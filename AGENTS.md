@@ -238,8 +238,8 @@ list, never those after it (the `layers` gate):
 `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-`behaviours` → `gateway` → `folders` → `setup`, `served`, `modules` →
-`api` → `cli`.
+`behaviours` → `gateway` → `folders` → `setup`, `served`, `modules`,
+`requests` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -278,6 +278,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
+- `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `api`: the HTTP routes and the node.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.

@@ -56,6 +56,7 @@ places = { path = "crates/places" }
 told = { path = "crates/told" }
 outline = { path = "crates/outline" }
 topics = { path = "crates/topics" }
+requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
 behaviours = { path = "crates/behaviours" }

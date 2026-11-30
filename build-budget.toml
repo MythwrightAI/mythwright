@@ -225,7 +225,11 @@ test_run_s = 300
 # language: its three crates (`reader`, `blueprint`, `texts`),
 # and the reader of YAML that was not ours that one test held every
 # shipped text to (`yaml-rust2`, with `arraydeque`).
-packages = 474
+#
+# Raised from 474 on 2026-11-30, at 475, for one crate of our own and no
+# new package: a project's saved requests of the API and their answers
+# (`requests`), which `api` was too near its ceiling to hold.
+packages = 475
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

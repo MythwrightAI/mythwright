@@ -15,7 +15,8 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-  `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules` →
+  `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules`,
+  `requests` →
   `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
@@ -365,6 +366,16 @@ ceilings, one test binary per crate) are at the end.
   `behaviour::Loads`) and the factory's keeper of the versions loaded
   (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
   `api` and `cli` link `wasmtime`.
+- **`requests`**: a project's saved requests of the API, in folders, and
+  each answer they were given: rows of `requests` and `responses` (models
+  `request` and `response`), declared by `std/requests`, applied as the
+  first is saved. A request is sent to this daemon's own routes as
+  whoever sends it, handed by `api` as a closure (`Routes`) that puts
+  `commands::Within` on it, so nothing here knows the router; `{{name}}`
+  is filled from an environment (`environments::filled`) and a secret's
+  value is in the request handed to the route and nowhere else
+  (`sent`). What a request may say is `written`, with its cases. The
+  API's routes are `routes/saved.rs`, thin.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the
