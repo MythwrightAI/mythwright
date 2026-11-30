@@ -68,6 +68,49 @@ they are saved. With --json, exactly what the daemon laid out
     )
 }
 
+/// `help analytics`.
+pub fn analytics() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board activity <project> [--by WHO] [--kind K] [--since 7d] [--limit N] [--before AT]
+{cli} board activity <project> --views [--since 7d]
+{cli} board activity <project> --counts [--since 7d]
+
+A board's Analytics, as its head's Analytics in the client shows it.
+
+First, everything that happened to its cards, newest first: each line of
+each card's history (made, moved, finished, given to somebody, labelled,
+changed, commented on, merged, worked on, taken away), when, the card and
+what was said of it, by whom, people and agents alike. What a blueprint's
+step did is the agent's whose decision it was, else the factory's bot's.
+--by holds it to one (a person's name, an agent's, an actor such as
+`agent:builder`, or `me`), --kind to one kind of change (made, moved,
+finished, assigned, labelled, changed, commented, merged, worked,
+removed, attached, other), --since to what happened since then (`7d`,
+`3h`, or a time in milliseconds). It is read --limit lines at a time
+(50 unless said); the line after the last says how to read on (--before).
+
+--views: who looked at the board and its cards, with how many views and
+when last, and how many views and viewers each day (thirty days unless
+--since says). A view is one a viewer, a page and a half hour, however
+often they looked in it: reading the board or a card whole, in the
+client or through the API, an agent's reading included. Whether views
+are kept is the factory's to say, on unless its manager said otherwise
+(PUT /api/system/views); each person may say theirs are not kept, and is
+then shown among nobody's (Settings, or PUT /api/me/views).
+
+--counts: who did what over the span: how many cards each made, moved,
+finished (moved into the last column), changed and commented on, and how
+many lines in all. Counted, never scored or ranked: the rows are in the
+order of who did anything last.
+
+Reading any of it takes what reading the board takes. Any other table's
+is read the same way through the API
+(GET /api/collections/<project>/<table>/activity and .../analytics).
+With --json, exactly what the daemon answered."
+    )
+}
+
 /// `help docs`: the program writing out what it says of itself.
 pub fn docs() -> String {
     let (cli, version) = (brand::CLI, crate::VERSION);
