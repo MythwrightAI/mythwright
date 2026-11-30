@@ -357,6 +357,35 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   diagram's box does). In the block editor it is a node of its own (`pipe_table` in
   `write/markdown.ts`), its text as written, edited as code is and written back unchanged; `[[`
   inside it puts a link in as text, as in a box. `cannotKeep` refuses only raw HTML.
+- **Any table with numbers in it can be seen as a chart, by whoever reads it**, whoever wrote it
+  (a person or an agent): pointing at it, or the keyboard in it, shows a Chart button at its top
+  right (always shown where nothing points, a phone), and pressed the chart takes the table's
+  place, with Table one press away (`WrittenTable` in `views/chartview.tsx`, round `ProseTable`).
+  In the block editor the button is under the table's text, in a widget that is no part of the
+  document (`write/charted.ts`), and the chart is drawn there. Nothing is written into the text,
+  and nothing in the words agents are asked in tells them of it: how a table is drawn is the
+  reader's, kept in their browser by its headings (`chartKey`, `client.chart.*`).
+- What a chart is drawn from is plain functions with cases (`ui/src/charts.ts`): a cell is a
+  number as people write one (`179,632`, `0.52%`, `958 ms`, `1,303 / s`, `$12.50`, `1.2k`; a
+  date, a version or a range is not), a column is numbers where every cell that says something is
+  one, in one unit or in units of one kind brought to the one most of its cells use (`ms` and
+  `s`, `MB` and `GB`), its unit else from its heading (`(ms)`, `Dropped %`). The first guess
+  (`guessed`) is bars along the first column of words with every column of numbers a series (lines
+  where the x axis is numbers going up, points where not); the controls are the kind (bars,
+  lines, scatter, stacked), the x axis, the series (at most `MOST_SERIES`, eight), counting the
+  rows by a column of words, and a log scale. **Series in different units are panels side by
+  side, one per unit, never one chart with two scales** (`plotted`).
+- It is drawn as plain SVG (`views/charted.tsx`), no library: bars at most 24px wide, rounded at
+  their value and square on the baseline, a 2px gap between the pieces of a stack, lines 2px,
+  points ringed with the page's colour, rulings faint (`scaleOf` and `tickSaid`: round steps,
+  zero taken in for bars, powers of ten on a log scale), the x axis's name under it and each
+  panel headed by what it draws. A legend is there for two series or more. The colours are the
+  eight of `CATEGORICAL` (`diagrams.ts`) as `--chart-1` to `--chart-8` in `charts.css`, one set for
+  light and one for dark, in a fixed order: a series' colour is its column's place among the
+  table's numbers, so leaving one out does not change the others', and no colour is used twice.
+  Each series has a shape of point of its own too, so nothing is told by colour alone. Pointing
+  over a panel reads off the nearest place, each series there as its cell said it. Full screen
+  (`fullscreen.tsx`) holds the same controls, and its panels take the room. `charts.mjs` checks it.
 - A block of code keeps what it is written in (`lang`, from `partsOf`). A renderer for a
   language is one entry in `RENDERERS` in `ui/src/views/codeblock.tsx`, chosen by `drawerOf`
   (only what was set up there: a block in `constructor` is its code), and handed the block as

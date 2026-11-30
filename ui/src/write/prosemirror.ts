@@ -20,6 +20,8 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { isBox, matching, splitHead } from './blocks.ts';
 import { pageLinks } from './linked.ts';
+import { chartsUnder } from './charted.ts';
+import type { ChartsIn } from './charted.ts';
 import { pagesAmong } from './livened.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
@@ -232,6 +234,8 @@ export function createWriter(options: {
   linking?: Linking;
   /** Where its links are written, and what draws a page among its words where a line is nothing but a link to one. */
   pages?: PagesIn;
+  /** What draws a table's chart under it, where the reader asks for one. */
+  charts?: ChartsIn;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
   const view = new EditorView(options.parent, {
@@ -244,6 +248,7 @@ export function createWriter(options: {
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
+        ...(options.charts ? [chartsUnder(options.charts)] : []),
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
