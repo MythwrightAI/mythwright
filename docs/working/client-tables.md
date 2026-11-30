@@ -304,7 +304,16 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   until Save, with Reset and Save in the panel too), for any other table saved with the view at
   once as the popover's are; Sort is a board's `SORTS`, and for any other table the reader's own
   sort by any column shown (`useSort`, the column head's). Chart is offered only where the page
-  hands one (`chart` of `TableTools`, `useTableTools(true)`).
+  hands one (`chart` of `TableTools`, `useTableTools(true)`): a project's table's page does
+  (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
+- **Its Chart tab draws the rows the view shows** as a written table's chart is drawn
+  (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
+  holds them and in the reader's own sort, each column it shows a column of the chart
+  (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
+  in the order its table declares them, even one nobody chose; a field naming records is left out.
+  A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
+  the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
+  again. What the reader chose is kept in their browser by the table and its view.
 - The reader's sort is one value per view on the page (`sorts` in `views/headmenu.tsx`), so the
   head and the panel say the same, and it orders every layout of rows in hand (`Laid`), not a table
   alone; an order goes by what comes before what.
