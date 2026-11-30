@@ -533,6 +533,7 @@ page guides/topics.md
 page guides/views.md
 page help/actions.md
 page help/agent.md
+page help/analytics.md
 page help/apart.md
 page help/api.md
 page help/apply.md
