@@ -159,7 +159,12 @@ the bot, or the client's channel views. How agents behave in channels is in
   channel is found by name, a kept one as the first kept channel of the same
   project with that title that has whoever applied the blueprint in it
   (`Channels::ensure_as`). It changes nothing of an existing channel, and
-  asking for a kept one where an open one has the name is refused.
+  asking for a kept one where an open one has the name is refused. A name
+  that is a channel's id, or its letters as a name is written (`ch_1…`
+  said `ch-1…`), is that channel or none (`by_id`): a kept one is found for
+  whoever is in it and missing for anybody else, and never made again as
+  an open one. No open channel is called the way an id is written
+  (`id_shaped` in `create_as`). Checked by `bots.rs` (API suite).
 - Not enforced (in the README): what a member's own blueprint emits of what
   it heard, the disk and search index, what was said while open, and agents'
   leftovers.
