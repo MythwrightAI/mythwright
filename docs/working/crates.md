@@ -262,7 +262,8 @@ ceilings, one test binary per crate) are at the end.
   are added, so add new ones at the end. A new block that uses no agent
   goes here, in a file of its own.
 - **`trash`**: reading the Trash, giving things back, deleting for good
-  and emptying it (`trash::Trash`).
+  and emptying it (`trash::Trash`), and what keeps it as the daemon runs
+  and how long the owner says what is deleted is kept (`trash::kept`).
 - **`places`**: a piece of work's place in a project's repository (the
   actions `place.make`, `place.keep`, `place.send`, `place.merge`,
   `place.clear`, `place.changed`, `place.take`, `place.follows`,

@@ -18,6 +18,7 @@
 //! given back with its project.
 
 mod attached;
+pub mod kept;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};
