@@ -92,14 +92,32 @@ pub fn read(text: &str) -> Result<At, String> {
             }
         }
     }
+    Ok(At { days: on, hour, minute, zone: zone_named(zone)?, named: zone.to_string() })
+}
+
+/// The zone of the zone database `zone` names, or why it is none.
+fn zone_named(zone: &str) -> Result<TimeZone, String> {
     let found = if zone == "UTC" { Ok(TimeZone::UTC) } else { TimeZone::get(zone) };
-    let zone_found = found.map_err(|_| {
+    found.map_err(|_| {
         format!(
             "`{zone}` is no zone this machine knows: write a zone by its name in the zone database, as \
              `Europe/Zagreb` or `America/New_York`, or `UTC`"
         )
-    })?;
-    Ok(At { days: on, hour, minute, zone: zone_found, named: zone.to_string() })
+    })
+}
+
+/// The day the moment `ms` is in, in the zone `zone` names, and the day
+/// `days` after it (before it, where it is fewer than none), each written
+/// as a day is written (`2026-11-30`); or why `zone` is no zone. A day is
+/// a day of the calendar there, however long its clocks make it.
+pub fn days_from(ms: i64, days: i64, zone: &str) -> Result<(String, String), String> {
+    let zone = zone_named(zone)?;
+    let moment = Timestamp::from_millisecond(ms).map_err(|_| format!("{ms} is no moment"))?;
+    let today = moment.to_zoned(zone).date();
+    let span = jiff::Span::new().try_days(days).map_err(|_| format!("{days} days is too far to count"))?;
+    let then =
+        today.checked_add(span).map_err(|_| format!("{days} days from {today} is past the calendar"))?;
+    Ok((today.to_string(), then.to_string()))
 }
 
 impl At {

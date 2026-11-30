@@ -262,6 +262,34 @@ impl Records {
         }
     }
 
+    /// The same, said in the record's history in `worded`'s words, each
+    /// a field's (`kernel::became::WORDED`) in place of what it changed
+    /// from and to: nothing more is said where it says nothing.
+    pub async fn update_worded(
+        &self,
+        id: &str,
+        fields: Map<String, Value>,
+        worded: Map<String, Value>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<Record> {
+        if worded.values().any(|words| !words.is_string()) {
+            return Err(Error::invalid(
+                "`worded` says a field's change in words, as `{ due: \"next in 6 days\" }`: each is a text",
+            ));
+        }
+        by.require("records:write")?;
+        let _turn = self.collections.changing(id).await;
+        match self.checked(id, fields, by).await? {
+            Checking::Same(record) => Ok(record),
+            Checking::Change(checked) if worded.is_empty() => self.write(*checked, by, through).await,
+            Checking::Change(checked) => {
+                let more = json!({ kernel::became::WORDED: worded });
+                self.write_also(*checked, by, through, (more, None)).await
+            }
+        }
+    }
+
     /// Every check a change of `fields` of the record `id` is asked, of
     /// `by` and the record as it is now, with what it would change; nothing
     /// is written. Whoever asks holds the record's turn
@@ -302,7 +330,7 @@ impl Records {
     /// what is said of it, as said by `by` or through `through`, under the
     /// turn the checks were asked in.
     pub async fn write(&self, checked: Checked, by: &Principal, through: Option<&Through>) -> Result<Record> {
-        self.write_also(checked, by, through, None).await
+        self.write_also(checked, by, through, (Value::Null, None)).await
     }
 
     /// The same, with what more is said of it (`more`, put into what
@@ -313,10 +341,9 @@ impl Records {
         checked: Checked,
         by: &Principal,
         through: Option<&Through>,
-        also: Option<(Value, crate::whole::Also)>,
+        (more, also): (Value, Option<crate::whole::Also>),
     ) -> Result<Record> {
         let Checked { collection, record, changed, was } = checked;
-        let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
         let updated = |record: &Record| {
             let mut data = Self::about(record);
             now_says(&collection, &changed, &record.data, &mut data);

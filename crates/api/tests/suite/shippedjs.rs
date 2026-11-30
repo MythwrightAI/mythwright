@@ -16,6 +16,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/timed", "3"),
     ("std/timed-cards", "1"),
     ("std/table", "2"),
+    ("std/spaced", "1"),
     ("std/docs", "3"),
     ("std/mockups", "2"),
     ("std/topics", "3"),

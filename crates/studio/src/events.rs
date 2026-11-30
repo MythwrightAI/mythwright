@@ -176,6 +176,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("changed", List, "the names of the fields that changed")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
             .maybe("asked", String, "the ask it was approved from, by its id")
+            .maybe("worded", Object, "what the line of its history says of each changed field in place of what it changed from and to, by field, as whatever changed it said (`record.update`'s `worded`)")
             .maybe("chose", Object, "what each changed field that is a choice now says, by its name; left out where none of them is one")
             .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one")
             .maybe("was", Object, WAS)
@@ -247,7 +248,9 @@ pub fn events() -> Vec<EventSpec> {
              says and it had none of, and the words of its history it now says and it had none of for their \
              event, and a list of words it had that is now declared to name records was made to name them: \
              nothing it had was changed or taken away, not a row, a value, a view, a column somebody added or \
-             words of its history somebody wrote. Said once for each table, with the fields.",
+             words of its history somebody wrote. Said once for each table, with the fields; and said too \
+             where a blueprint had a table keep the history of events it kept none of (`collection.history`), \
+             with no field.",
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")

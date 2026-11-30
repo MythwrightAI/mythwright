@@ -127,6 +127,7 @@ pub const VIEWS: &[Row] = &[
     ("*.kind.board", "word", "a column for each thing the choice `by` names can be"),
     ("*.kind.list", "word", "a line for each record"),
     ("*.kind.gallery", "word", "a tile for each record"),
+    ("*.kind.study", "word", "a record at a time, asked by its title, answered by the text `by` names"),
     (
         "*.kind.calendar",
         "word",
@@ -141,7 +142,8 @@ pub const VIEWS: &[Row] = &[
         "*.by",
         "string",
         "what it goes by: for a board the choice field its columns come from, for a calendar the date its records \
-         are put on the days of, for an order the field in which a record says which others come before it",
+         are put on the days of, for an order the field in which a record says which others come before it, for \
+         a study the text that answers",
     ),
     ("*.hides", "list", "the fields it leaves out"),
     (

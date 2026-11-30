@@ -33,6 +33,7 @@ pub mod first;
 pub mod forgotten;
 pub mod grown;
 mod held;
+mod historied;
 pub mod history;
 pub mod icons;
 mod indexed;

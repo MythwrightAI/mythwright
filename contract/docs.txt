@@ -43,6 +43,7 @@ page actions/channel.join.md
 page actions/channel.leave.md
 page actions/channel.post.md
 page actions/collection.ensure.md
+page actions/collection.history.md
 page actions/column.changed.md
 page actions/column.paced.md
 page actions/column.wrong.md
@@ -58,6 +59,7 @@ page actions/contest.shown.md
 page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
+page actions/day.after.md
 page actions/device.list.md
 page actions/device.pick.md
 page actions/discussion.end.md

@@ -244,6 +244,7 @@ mod slotted;
 mod slowed;
 mod snapshots;
 mod sought;
+mod spaced;
 mod spaces;
 mod spent;
 mod spoken;

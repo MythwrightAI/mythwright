@@ -36,7 +36,8 @@ pub struct View {
     /// calendar: the date its records are put on the days of, a field or
     /// one of `STAMPS`; when it was made, where none is said. For an
     /// order: the field in which a record says which others come before
-    /// it, by their ids.
+    /// it, by their ids. For a study: the text that answers what a record
+    /// asks; `answer` where none is said.
     #[serde(default)]
     pub by: Option<String>,
     /// The field its records are gathered by, each thing it names a band
@@ -198,6 +199,14 @@ impl View {
         {
             return Err(Error::invalid(format!(
                 "the view `{name}` is a calendar by `{named}`, which is not a date of its records; it goes by a date field, or by `created` or `updated`"
+            )));
+        }
+        if kind == "study"
+            && let Some(named) = self.by.as_deref()
+            && !by.is_some_and(|field| field.kind == "text" || field.kind == "document")
+        {
+            return Err(Error::invalid(format!(
+                "the view `{name}` is a study answered by `{named}`, which is not a text of its records; it goes by a text or a document field, or by none to be answered by `answer`"
             )));
         }
         if kind == "order" && !by.is_some_and(|field| field.kind == "list" || field.kind == "records") {

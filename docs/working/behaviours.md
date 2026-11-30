@@ -1811,6 +1811,48 @@ something posts in it now names and the side panel and a channel's
 list of what runs in it show; the client finds a channel's discussions,
 and the settings of what runs in a channel, by either name.
 
+## As built: a table studied as flashcards (`std/spaced`)
+
+`std/spaced` 1 (`behaviours/std/spaced.js`) schedules the rows of any
+table for review, as flashcards. It takes the project, the table, the
+names of four of its fields (`due`, a date; `interval` and `ease`,
+numbers; `grade`, the field a row is graded in; each defaults to that
+name), the four words a grade is (`grades`, default `again`, `hard`,
+`good`, `easy`) and the zone its days are counted in (`zone`, default
+`UTC`; the client's Study layout applies it with the reader's own).
+
+- **As it is applied** the table is made to keep the history of a change
+  to its rows (`collection.history`, `{ record.updated: "" }`), where it
+  keeps none of that event: a table made from the side panel
+  (`std/table`) keeps no history at all, and what the schedule writes is
+  said in it. Nothing else of the table is changed, and words of its
+  history it has stand.
+- **A row graded** (`record.updated` naming the grade, or a row added; in
+  the row's own turn) is read, and where its grade is one of the four its
+  next interval and ease are worked out (SM-2 with fixed first steps; the
+  rule is written at the top of the script, and its cases are a table,
+  `SCHEDULED`, beside six more): again, a day and ease less 0.2; hard,
+  the interval times 1.2 and ease less 0.15; good, 1 then 3 days then the
+  interval times the ease; easy, 3 days new, else 1.3 times what good
+  gives, and ease plus 0.15; the ease never under 1.3, whole days, good
+  and easy at least a day more than before, at most 36,500 days. The day
+  is asked of `day.after` (`blocks::days`, the factory's clock and
+  `behaviour::at::days_from`), since a behaviour has no clock: today in
+  the zone, and so many days after. The due day, interval, ease and the
+  grade cleared are one `record.update`, whose `worded` (new: a field's
+  change said in the writer's words, `kernel::became::WORDED`, carried in
+  `record.updated`) says the line: `<bot> studied: good, next in 6 days`.
+  Its own write is not heard by it again.
+- **A row with no due day is due now**, and is not written: the Study
+  layout and `mw study` count it among the due.
+- A day is the shortest step, since the row keeps a day: a card graded
+  again is due tomorrow, not in ten minutes.
+
+API suite `spaced.rs` (a table made as a person makes one, graded through
+every grade in a zone behind UTC, the ease floor, a table that is not
+there); `shippedjs.rs` loads it and runs its cases; the behaviour suite's
+`at.rs` holds `days_from`.
+
 ## As built: A/B tests and their judges in JavaScript
 
 Section 5 had these in Rust; the later rule (Rust for the core
