@@ -385,11 +385,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         }
     }
     let indexed = read.iter().filter(|field| field.indexed).count();
-    if indexed > kernel::window::MOST_INDEXED {
+    if indexed > windowed::window::MOST_INDEXED {
         return Err(Error::invalid(format!(
             "{indexed} fields say `indexed`, and a table has {} kept in order at most: say it of those it is \
              sorted or held by most",
-            kernel::window::MOST_INDEXED
+            windowed::window::MOST_INDEXED
         )));
     }
     Ok(read)

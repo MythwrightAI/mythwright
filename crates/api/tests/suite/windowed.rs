@@ -231,21 +231,21 @@ async fn the_first_page_of_a_view_and_a_page_from_the_middle_cost_the_same_besid
     let labelled = window(&rig, "many", "view=labelled&limit=50").await;
     assert_eq!(ids(&labelled).len(), 10);
     assert_eq!(labelled["short"], true);
-    assert_eq!(labelled["looked"], kernel::window::LOOK);
+    assert_eq!(labelled["looked"], windowed::window::LOOK);
     let on = window(
         &rig,
         "many",
         &format!("view=labelled&limit=50&after={}", labelled["after"].as_str().unwrap()),
     )
     .await;
-    assert!(ids(&on).is_empty() && on["looked"].as_u64().unwrap() <= kernel::window::LOOK);
+    assert!(ids(&on).is_empty() && on["looked"].as_u64().unwrap() <= windowed::window::LOOK);
     let few = window(&rig, "few", "view=labelled&limit=50").await;
     assert_eq!((ids(&few).len(), &few["short"], &few["after"]), (10, &json!(false), &Value::Null));
 
     // Searched for, the same: the first nineteen rows that say both words, and no more looked at.
     let found = window(&rig, "many", "find=row%205&limit=50").await;
     assert_eq!(ids(&found).len(), 19, "{found}");
-    assert_eq!((&found["short"], &found["looked"]), (&json!(true), &json!(kernel::window::LOOK)));
+    assert_eq!((&found["short"], &found["looked"]), (&json!(true), &json!(windowed::window::LOOK)));
     let few = window(&rig, "few", "find=row%205&limit=50").await;
     let same: Vec<String> = ids(&found).iter().map(|id| id.replace("many", "few")).collect();
     assert_eq!((ids(&few), &few["short"]), (same, &json!(false)));

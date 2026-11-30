@@ -423,7 +423,7 @@ got to (`after`, `before`: a place handed out and handed back unread;
 and how far it looked. What is counted of the view (how many rows it
 shows and the table has, its bands, the figures at its columns' feet)
 is a second question (`…/rows/counted`). Everything that decides is
-`kernel::window`, functions of plain values with their cases: the order
+`windowed::window`, functions of plain values with their cases: the order
 (a stretch of rows for each part of it, walked one way by one index:
 what says something, then what says nothing; a choice an option at a
 time), which rows a view shows, the place a reading got to, how a window
@@ -456,7 +456,7 @@ rules in memory, and says it was.
 A view is searched for words (`find`) as it is held to what it is held
 to: a row is shown where every word is somewhere in the columns the
 view shows, as words with capitals folded, the middle of one included
-(`kernel::window::found`); it is checked row by row as a window is
+(`windowed::window::found`); it is checked row by row as a window is
 walked, so a search of a large table goes in answers that each look at
 so many rows, and what is counted of it says how far it has looked
 (`looked`) until it has gone through. A row is gone to by its id or its

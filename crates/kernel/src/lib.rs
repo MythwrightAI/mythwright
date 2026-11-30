@@ -58,7 +58,6 @@ pub mod trash;
 pub mod walked;
 pub mod whole;
 pub mod why;
-pub mod window;
 pub mod worded;
 
 use std::future::Future;

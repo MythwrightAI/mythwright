@@ -1,16 +1,16 @@
-//! A table read a window at a time (`kernel::window`): the order its rows
+//! A table read a window at a time (`windowed::window`): the order its rows
 //! come in, what a view of it shows, where a reading got to, how it is
 //! read, and what is counted of it, case by case; the figures case for
 //! case with the table the client reads too.
 
 use std::collections::BTreeMap;
 
-use kernel::window::figures::{Counting, figure, ordered_bands};
-use kernel::window::read::{From, window};
-use kernel::window::{
+use serde_json::{Map, Value, json};
+use windowed::window::figures::{Counting, figure, ordered_bands};
+use windowed::window::read::{From, window};
+use windowed::window::{
     Asked, Column, Key, Order, SMALL, Sort, Way, cursor, held, holds, key, mark, place_of, plan, shows,
 };
-use serde_json::{Map, Value, json};
 
 fn columns() -> Vec<Column> {
     vec![
@@ -125,7 +125,7 @@ fn a_window_is_read_on_and_back_from_where_a_reading_got_to_and_from_a_rank() {
     let order = Order::of(&columns(), Some(&Sort { field: "points".into(), down: false })).unwrap();
     let rows = rows();
     let handed: Vec<(i64, &Map<String, Value>)> = rows.iter().map(|(number, data)| (*number, data)).collect();
-    let numbers = |read: &kernel::window::read::Window| -> Vec<i64> {
+    let numbers = |read: &windowed::window::read::Window| -> Vec<i64> {
         read.rows.iter().map(|at| rows[*at].0).collect()
     };
     let first = window(&order, &[], &handed, &From::Start, 2);
@@ -170,7 +170,7 @@ fn a_place_is_handed_back_as_it_was_and_is_no_place_in_another_reading() {
 fn a_window_is_walked_by_an_index_and_a_large_table_is_never_sorted_in_a_statement() {
     let columns = columns();
     let sort = |field: &str| Sort { field: field.into(), down: false };
-    let asked = |sort: Option<&Sort>, count: u64, indexed: &[String], held: &[kernel::window::Held]| {
+    let asked = |sort: Option<&Sort>, count: u64, indexed: &[String], held: &[windowed::window::Held]| {
         plan(&Asked { columns: &columns, held, sort, count, indexed })
     };
     let none: Vec<String> = Vec::new();
@@ -260,7 +260,7 @@ fn what_is_counted_of_a_view_is_of_the_rows_it_shows_and_its_bands_come_in_the_o
 
 #[test]
 fn a_search_finds_a_row_where_every_word_is_somewhere_in_the_columns_it_looks_through() {
-    use kernel::window::found::{Find, kept_out, rank_of, words};
+    use windowed::window::found::{Find, kept_out, rank_of, words};
     let columns = columns();
     let rows = rows();
     let found = |typed: &str, hides: &[&str]| -> Vec<i64> {
@@ -305,7 +305,7 @@ fn a_search_is_part_of_the_mark_of_a_reading_and_a_view_searched_for_nothing_is_
 #[test]
 fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_reader_and_the_hour() {
     use kernel::stamped;
-    use kernel::window::{Column, held, key_sql, shows, shows_sql, stamped as at};
+    use windowed::window::{Column, held, key_sql, shows, shows_sql, stamped as at};
     let edited = Column::stamp(stamped::of("edited").unwrap());
     let by = Column::stamp(stamped::of("edited_by").unwrap());
     assert_eq!(key_sql(&edited), "nullif(edited, '')");

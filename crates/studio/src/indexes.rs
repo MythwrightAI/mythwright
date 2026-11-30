@@ -19,7 +19,7 @@
 //! **It is made by asking, and named for what it is.** What a table is
 //! sorted by is not known when its file is made, so no step of the
 //! table's makes one: the daemon makes it when a window of a table of
-//! [`kernel::window::SMALL`] rows or more is first read by the column, or
+//! [`windowed::window::SMALL`] rows or more is first read by the column, or
 //! as the table is declared where a field says `indexed: true`. The
 //! file's own list of what it holds (`sqlite_master`) is the list of what
 //! is indexed: nothing is kept beside it to copy, move or put right, a
@@ -43,10 +43,10 @@
 
 use std::time::Instant;
 
-use kernel::window::statements::{NAMED, dropped, made, name};
-use kernel::window::{Column, MOST_INDEXED};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::json;
+use windowed::window::statements::{NAMED, dropped, made, name};
+use windowed::window::{Column, MOST_INDEXED};
 
 use crate::collections::{Collection, Collections, Store};
 

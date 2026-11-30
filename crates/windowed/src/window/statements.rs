@@ -1,7 +1,7 @@
 //! The statements a window of a table is read by, and those that make
 //! and take away the index of a column it is read in order by: functions
 //! of plain values, so that what is asked of the database is said where
-//! the order it keeps is (`kernel::window`), and the studio only asks it.
+//! the order it keeps is (`crate::window`), and the studio only asks it.
 //!
 //! Each names the index it reads by (`INDEXED BY`) and says the project
 //! and the table as literals: an index of one table's column holds that

@@ -3,12 +3,12 @@
 //! row's own column as one is made of any field's, and held to how far
 //! back a time reaches and to whoever reads.
 
-use kernel::window::Sort;
-use kernel::window::statements::Shape;
-use kernel::window::{Column, Order};
 use serde_json::json;
 use studio::collections::Spec;
 use studio::window::Asked;
+use windowed::window::Sort;
+use windowed::window::statements::Shape;
+use windowed::window::{Column, Order};
 
 use crate::{Rig, ada};
 

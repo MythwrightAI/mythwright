@@ -1,7 +1,7 @@
 //! A table read a window at a time, by the daemon.
 //!
 //! What a window of a view is and how it is read is decided in
-//! `kernel::window` (the order, what a view shows, where a reading got
+//! `windowed::window` (the order, what a view shows, where a reading got
 //! to, the plan), with its cases; this turns that into statements, each
 //! asking the index the order is walked by by name (`INDEXED BY`) and
 //! saying the project and the table as literals, which is what the index
@@ -11,12 +11,12 @@
 //! check what rows hold to know whether the view shows them stops at
 //! [`LOOK`] entries looked at and says where it got to (`short`).
 //!
-//! Three ways (`kernel::window::Way`): **walk** an index in the order
+//! Three ways (`windowed::window::Way`): **walk** an index in the order
 //! asked, a stretch at a time; **gather** the rows a view is held to by an
 //! indexed column where they are few, and sort them in the statement; or
 //! sort a **small** table in the statement. A table kept anywhere but the
 //! database is read whole where it is kept and windowed in memory by the
-//! same rules (`kernel::window::read`), and says it was.
+//! same rules (`windowed::window::read`), and says it was.
 //!
 //! What is counted of a view (how many rows, in each band, the figures at
 //! its columns' feet) is a second question ([`Collections::counted_rows`]):
@@ -29,16 +29,16 @@
 
 use std::collections::BTreeMap;
 
-use kernel::window::figures::{Counting, ordered_bands};
-use kernel::window::found::{self, Find};
-use kernel::window::read::{From, window as in_hand};
-use kernel::window::statements::{self, Shape};
-use kernel::window::{
+use kernel::{Error, Principal, Result};
+use serde_json::{Map, Value, json};
+use windowed::window::figures::{Counting, ordered_bands};
+use windowed::window::found::{self, Find};
+use windowed::window::read::{From, window as in_hand};
+use windowed::window::statements::{self, Shape};
+use windowed::window::{
     Asked as Planned, Column, Gather, Held, How, Order, PIECE, PIECES, Place, WHOLE_READ, Way, cursor, held,
     mark, place_of, plan,
 };
-use kernel::{Error, Principal, Result};
-use serde_json::{Map, Value, json};
 
 pub(crate) use ::windowed::Counts;
 pub use ::windowed::{Answer, Asked, Reading};
@@ -113,7 +113,7 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
     };
     // Whoever reads with a key is the key, as what they change is said to be the key's (`Records::write_also`).
     let me = reader.key.as_ref().map_or_else(|| reader.actor(), |key| format!("key:{key}"));
-    let held = kernel::window::stamped(held(&columns, &only, band), now, &me);
+    let held = windowed::window::stamped(held(&columns, &only, band), now, &me);
     let hides = view.and_then(|view| view.hides.clone()).unwrap_or_default();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &hides, typed));
     let group = by.and_then(|by| columns.iter().find(|column| column.name == by).cloned());
@@ -140,7 +140,7 @@ impl Collections {
     /// A window of `table` as `asked`. Whoever asks has said who may read it.
     pub async fn window(&self, table: &Collection, asked: &Asked, by: &Principal) -> Result<Answer> {
         let viewed = viewed(table, asked, (self.factory().now_ms(), by))?;
-        let limit = asked.limit.clamp(1, kernel::window::MOST);
+        let limit = asked.limit.clamp(1, windowed::window::MOST);
         let from = match &asked.reading {
             Reading::Start => From::Start,
             Reading::After(text) => From::After(place_of(text, &viewed.mark)?),
@@ -363,7 +363,7 @@ impl Collections {
         let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
         let mut found = Vec::new();
         let said_on = self.commented(table).await?;
-        for id in ids.iter().take(kernel::window::MOST) {
+        for id in ids.iter().take(windowed::window::MOST) {
             let number = id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok());
             let record = match number {
                 Some(number) if table.owns(id) => self.one(table, id, number).await?,
@@ -445,7 +445,7 @@ impl Collections {
     /// What is counted of a view held to nothing, read off the indexes of
     /// the columns asked about, where each part can be: the bands of a
     /// column that holds one value (not more of them than are shown), and
-    /// the figures [`kernel::window::statements::figure`] says. Nothing
+    /// the figures [`windowed::window::statements::figure`] says. Nothing
     /// where any part reads the rows.
     async fn off_index(
         &self,

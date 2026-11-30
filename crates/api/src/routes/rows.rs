@@ -25,10 +25,10 @@ use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::Error;
-use kernel::window::{Sort, USUAL};
 use serde::Deserialize;
 use serde_json::Value;
 use studio::window::{Asked, Reading};
+use windowed::window::{Sort, USUAL};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};

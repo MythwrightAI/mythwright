@@ -463,7 +463,7 @@ impl Collections {
             }
             // A column taken away, or made another kind, takes its index with it (`indexes`).
             if done.did == "removed" || done.did == "retyped" {
-                transaction.execute_batch(&kernel::window::statements::dropped(
+                transaction.execute_batch(&windowed::window::statements::dropped(
                     &project,
                     &name,
                     &done.field,
