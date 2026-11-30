@@ -157,13 +157,13 @@ try {
   const drawerSays = (words) => document.querySelector('.drawer-head')?.textContent.includes(words) ?? false;
   const drawerHead = () => desk.locator('.drawer-head').innerText().catch(() => '');
 
-  // Ctrl, Shift and F opens it over the page, in the middle across, with the caret in its box.
+  // Ctrl, Shift and F opens it over the page, in the middle across, wider than other dialogs so a hit and where it is fit on one line, with the caret in its box.
   await open();
   const laid = await modal.evaluate((one) => {
     const { left, right, top } = one.getBoundingClientRect();
     return { left, right, top, width: window.innerWidth, focused: document.activeElement?.getAttribute('aria-label') };
   });
-  expect(`the search in the middle of the page across: ${JSON.stringify(laid)}`, Math.abs((laid.left + laid.right) / 2 - laid.width / 2) < 2 && laid.top > 0 && laid.focused === 'Search');
+  expect(`the search in the middle of the page across: ${JSON.stringify(laid)}`, Math.abs((laid.left + laid.right) / 2 - laid.width / 2) < 2 && laid.top > 0 && laid.focused === 'Search' && laid.right - laid.left >= 760);
   await desk.keyboard.press('Control+Shift+F');
   expect('the search to stay open, pressed again', (await modal.count()) === 1);
   await desk.screenshot({ path: `${out}/searched-0-open${looked}.png` });
