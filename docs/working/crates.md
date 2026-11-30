@@ -115,7 +115,8 @@ ceilings, one test binary per crate) are at the end.
 - **`environments`**: the factory profile's variables
   (`environments::factory::Held`, the turn `Held::changing`) and a
   project's environments as plain values (`environments::project`),
-  with rules, flags and what is held for every conductor (`held`). The
+  with rules, flags and what is held for every conductor (`held`), and
+  what is asked of one over the API as plain values (`asked`). The
   runner offers it as `conductor::profile`, `Engine::variables`,
   `Engine::set_variables`, and keeps each environment with its events
   in `conductor::environs`.

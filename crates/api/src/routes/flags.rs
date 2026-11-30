@@ -81,7 +81,7 @@ fn row_of<'a>(rows: &'a [Record], project: &str, flag: &str) -> kernel::Result<&
 }
 
 async fn environment(app: &App, project: &str, name: &str) -> kernel::Result<Environment> {
-    app.engine.environment_of(project, name).await?.ok_or_else(|| super::environments::missing(project, name))
+    app.engine.environment_of(project, name).await?.ok_or_else(|| environments::asked::missing(project, name))
 }
 
 /// Each flag with what it says in each environment, the environments, and
