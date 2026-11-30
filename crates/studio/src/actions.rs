@@ -104,6 +104,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
     crate::said::register(registry, studio);
     crate::questioned::register(registry, studio);
     crate::change::register(registry, studio);
+    crate::historied::register(registry, studio);
     talk::register(registry, &studio.channels);
 
     add(
@@ -481,14 +482,16 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         ActionSpec::new("record.update", "Change some of a record's fields, leaving the others as they are.")
             .required("id", T::String, "the record")
             .required("fields", T::Object, "the fields to change, each by its name; empty to clear one")
+            .arg("worded", T::Object, "what the line of the record's history says of the change, by field, in place of what each changed from and to: `{ due: \"studied it: good, next in 6 days\", grade: \"\" }`, a field said as nothing being said with the others")
             .capability("records:write")
             .output("data", "what it now holds")
             .idempotent(),
         |studio, cx, args| async move {
             let id = text(&args, "id").unwrap_or_default();
             let fields = args.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
+            let worded = args.get("worded").and_then(Value::as_object).cloned().unwrap_or_default();
             let through = through(&cx);
-            Ok(json!(studio.records.update(&id, fields, cx.principal(), Some(&through)).await?))
+            Ok(json!(studio.records.update_worded(&id, fields, worded, cx.principal(), Some(&through)).await?))
         },
     );
 

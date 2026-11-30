@@ -511,9 +511,10 @@ How to read the table:
 | `collection.ensure` | `views.*.kind.board` | word | a column for each thing the choice `by` names can be |
 | `collection.ensure` | `views.*.kind.list` | word | a line for each record |
 | `collection.ensure` | `views.*.kind.gallery` | word | a tile for each record |
+| `collection.ensure` | `views.*.kind.study` | word | a record at a time, asked by its title, answered by the text `by` names |
 | `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
 | `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
-| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it |
+| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it, for a study the text that answers |
 | `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
 | `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |

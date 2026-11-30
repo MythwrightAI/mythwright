@@ -83,3 +83,24 @@ fn a_handler_goes_from_when_it_last_fired_at_the_same_time_from_now_at_another_a
     assert_eq!(begun(None, "02:00 UTC", now, Some(made)), (made, true));
     assert_eq!(begun(None, "02:00 UTC", now, None), (now, true));
 }
+
+#[test]
+fn a_day_so_many_days_on_is_counted_from_the_day_a_moment_is_in_where_it_is() {
+    use behaviour::at::days_from;
+    // 23:30 in New York on Monday is already Tuesday in Zagreb.
+    let late = MONDAY_NOON + 11 * HOUR + 30 * 60_000;
+    let cases = [
+        (MONDAY_NOON, 0, "UTC", ("2026-11-23", "2026-11-23")),
+        (MONDAY_NOON, 6, "Europe/Zagreb", ("2026-11-23", "2026-11-29")),
+        (late, 1, "Europe/Zagreb", ("2026-11-24", "2026-11-25")),
+        (late, 1, "America/New_York", ("2026-11-23", "2026-11-24")),
+        (MONDAY_NOON, 40, "UTC", ("2026-11-23", "2027-01-02")),
+        (MONDAY_NOON, -1, "UTC", ("2026-11-23", "2026-11-22")),
+    ];
+    for (ms, days, zone, (today, then)) in cases {
+        assert_eq!(days_from(ms, days, zone), Ok((today.to_string(), then.to_string())), "{days} in {zone}");
+    }
+    let refused = days_from(MONDAY_NOON, 1, "Europe/Zgreb").unwrap_err();
+    assert!(refused.contains("is no zone this machine knows"), "{refused}");
+    assert!(days_from(MONDAY_NOON, i64::MAX, "UTC").is_err());
+}

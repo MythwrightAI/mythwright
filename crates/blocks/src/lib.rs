@@ -5,8 +5,10 @@
 //! and `profile.set` ([`profile`]); a fourth asks the runner what a
 //! project's environments are and makes those it lacks,
 //! `environment.ensure` ([`environed`]), which is what a new project's
-//! environments are made ready by; and a fifth says a project's feature
-//! flag in one of its environments, `flag.set` ([`flagged`]). Each is an action like any
+//! environments are made ready by; a fifth says a project's feature
+//! flag in one of its environments, `flag.set` ([`flagged`]); and a sixth
+//! says what day it is in a zone, and the day so many after it,
+//! `day.after` ([`days`]). Each is an action like any
 //! other crate's: it is handed an [`conductor::ActionCx`] and asks the
 //! engine what anybody may ask it. So they are here, outside the runner,
 //! and whatever makes a registry for a factory adds them ([`register`]).
@@ -17,6 +19,7 @@
 //! here is the asking: what a behaviour hands, what it is handed back,
 //! and the little each needs of the engine to answer.
 
+pub mod days;
 pub mod environed;
 pub mod flagged;
 pub mod parts;
@@ -29,6 +32,7 @@ use conductor::Registry;
 /// Adds all of them to what a behaviour can decide.
 pub fn register(registry: &mut Registry) {
     profile::register(registry);
+    days::register(registry);
     environed::register(registry);
     flagged::register(registry);
     pool::register(registry);
