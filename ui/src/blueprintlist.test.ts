@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromSaid, latestRun, listsRuns, newWorkSaid, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './blueprintlist.ts';
+import { brief, fromSaid, latestRun, listsRuns, newWorkSaid, ordered, readsRuns, runSaid, settingsLine, settingsOf, stateOf, writtenIn } from './blueprintlist.ts';
 import type { Listed, Ran } from './blueprintlist.ts';
 import type { Run } from './gave.ts';
 
@@ -69,6 +69,31 @@ test("its row's settings line names each one set and counts those left as usual"
   assert.equal(settingsLine({ ...greeter, meta: { name: 'x', version: '1', takes: [{ name: 'a', kind: 'text' }] }, instances: [ran('a', 'active')] }), '1 setting, as usual');
   assert.equal(settingsLine({ ...greeter, meta: { name: 'x', version: '1' } }), 'None');
   assert.equal(settingsLine({ ...greeter, meta: null }), 'None', 'one not found any more says nothing of itself');
+});
+
+test('a value in its row is said short: a list by its count, a record by its field, a text by its first line', () => {
+  for (const [value, said] of [
+    ['shop', 'shop'],
+    ['[{"a":1},{"a":2},{"a":3}]', '3 rows'],
+    ['[{"a":1}]', '1 row'],
+    ['["x","y"]', '2 values'],
+    ['[]', 'none'],
+    ['{"stage":"work"}', 'stage work'],
+    ['{"a":1,"b":2}', '2 fields'],
+    ['{}', 'none'],
+    ['first line\nsecond line', 'first line …'],
+    ['first line\n\n', 'first line'],
+    ['`/home/someone/mw/capped.sh cargo xtask check --changed` did not pass: is_called', '`/home/someone/mw/capped.sh cargo xtask …'],
+    ['a'.repeat(60), `${'a'.repeat(40)} …`],
+    ['[not json', '[not json'],
+  ] as const) assert.equal(brief(value), said, value);
+});
+
+test('its row names the first few set and counts the rest, so a long setting never fills it', () => {
+  const takes = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => ({ name, kind: 'text' }));
+  const params = { a: 'one', b: 'two', c: 'three', d: 'four', e: 'five', f: 'x'.repeat(500) };
+  const many = { ...greeter, meta: { name: 'x', version: '1', takes }, instances: [ran('a', 'active', params)] };
+  assert.equal(settingsLine(many), 'a: one, b: two, c: three, d: four, 2 more set, 1 more as usual');
 });
 
 test('whether it runs, and on how many instances', () => {
