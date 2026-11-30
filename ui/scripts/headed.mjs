@@ -617,14 +617,16 @@ try {
   // ---- the layout's list of columns is in that order, and a column is moved there by keys
   await layout.click();
   const listed = () => shownColumns.locator('.layout-column .truncate').allInnerTexts();
-  expect(`the layout to list the columns as they stand, got ${(await listed()).join(' ')}`, (await listed()).join(' ') === moved.slice(1).join(' '));
-  expect('the first of them to have nowhere earlier to go, and the last nowhere later', (await shownColumns.getByRole('button', { name: 'Move Status up' }).isDisabled()) && (await shownColumns.getByRole('button', { name: 'Move Zone down' }).isDisabled()));
+  // After them, left out to begin with, when each record was made and last changed, and by whom: there to be turned on.
+  const STAMPS = ['Created', 'Created by', 'Last edited', 'Last edited by'];
+  expect(`the layout to list the columns as they stand, got ${(await listed()).join(' ')}`, (await listed()).join(' ') === [...moved.slice(1), ...STAMPS].join(' '));
+  expect('the first of them to have nowhere earlier to go, and the last nowhere later', (await shownColumns.getByRole('button', { name: 'Move Status up' }).isDisabled()) && (await shownColumns.getByRole('button', { name: `Move ${STAMPS.at(-1)} down` }).isDisabled()));
   await shownColumns.getByRole('button', { name: 'Move Points down' }).focus();
   await page.keyboard.press('Enter');
   const byKeys = ['Title', 'Status', 'Due', 'Points', 'Labels', 'Packed', 'Aisle', 'Bin', 'Maker', 'Note', 'Shelf', 'Zone'];
   await standsAs(page, byKeys);
   await standsAs(beside.page, byKeys);
-  await page.waitForFunction((wanted) => [...document.querySelectorAll('.layout-column .truncate')].map((one) => one.textContent).join(' ') === wanted, byKeys.slice(1).join(' '));
+  await page.waitForFunction((wanted) => [...document.querySelectorAll('.layout-column .truncate')].map((one) => one.textContent).join(' ') === wanted, [...byKeys.slice(1), ...STAMPS].join(' '));
   await page.screenshot({ path: `${out}/headed-09-the-layouts-list.png` });
   await page.keyboard.press('Escape');
 
