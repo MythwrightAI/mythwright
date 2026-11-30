@@ -10,14 +10,14 @@ import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
 import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
-import { NOTHING } from './compare.ts';
+import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
 import { keepTools } from './tabletools.ts';
+import { forgetViews } from './viewtools.ts';
 import { forgetRunning } from './running.ts';
 import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
-import type { Choice } from './compare.ts';
 import { titleOf } from './profiles.ts';
 import { coalesce, stream } from './events.ts';
 import { close, dock, fresh, group, groups, holding, move, resize, show } from './panes.ts';
@@ -419,6 +419,7 @@ let behind: string[] = [];
 function letGoOf(key: string): void {
   keepSought(key, null);
   keepTools(key, null);
+  forgetViews(key);
   forgetReturned(key);
 }
 

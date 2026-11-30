@@ -223,7 +223,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} onTool={tools.show} />
       </div>
       <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }} what="document" />}>
       {rows === null ? (

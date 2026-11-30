@@ -104,7 +104,7 @@ try {
   const chips = page.getByRole('group', { name: 'How this view is filtered and sorted' });
   const chipsSaid = async () => (await chips.count()) === 0 ? '' : (await chips.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | ');
   const filterBy = async (field, thing) => {
-    await page.locator('.board-acts').getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
     await menu.waitFor();
     await menu.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click();
     await beside.getByRole('menuitemcheckbox', { name: thing, exact: true }).click();
@@ -156,6 +156,8 @@ try {
   await page.reload();
   await column('ready').locator('.card[data-card="shop-3"]').waitFor();
   await shown('shop-3', 'the saved view read again');
+  // The kind is said by its name once the board's kinds are read, which may be a moment after its cards.
+  await page.waitForFunction(() => [...document.querySelectorAll('.view-chips .view-chip-said')].map((one) => one.getAttribute('aria-label')).join(' | ') === 'Label: ui | Kind: Bug', null, { timeout: 10_000 }).catch(() => undefined);
   expect(`the chips again after a reload, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui | Kind: Bug');
 
   // ── A chip taken away and saved; a column's own filter on top of the view's ──
@@ -178,7 +180,7 @@ try {
   // ── Sort for the whole view, a chip of its own, and Reset ──
   const ready = async () => (await column('ready').locator('.card').evaluateAll((all) => all.map((one) => one.getAttribute('data-card')))).join(' ');
   expect(`Ready as placed at first, got ${await ready()}`, (await ready()) === 'shop-3 shop-6');
-  await page.locator('.board-acts').getByRole('button', { name: 'Sort', exact: true }).click();
+  await page.locator('.view-tools').getByRole('button', { name: 'Sort', exact: true }).click();
   await menu.waitFor();
   await menu.getByRole('menuitemradio', { name: 'Newest first' }).click();
   await page.waitForFunction(() => document.querySelector('.board .column[data-column="ready"] .card')?.getAttribute('data-card') === 'shop-6');

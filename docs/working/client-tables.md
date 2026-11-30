@@ -81,12 +81,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (`lanes` of the view, `ui/src/lanes.ts`, `typed::views::Lane`), saved as any change to the
   view is. The button has the dot while a rule of the column is paused, something beside the
   board holds its cards until pressed, or the column is held to some (`marked` in
-  `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; in the
-  head between the name and the count, cut first where there is no room, is what the rules say
-  of it (`head`), so that nothing under the head moves as it comes. It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
+  `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; under the
+  name and the count, on a line of its own, is what the rules say of it (`head`): one plain
+  sentence, and only where it tells something (`1 worker free · takes cards from Ready`, `All 2
+  workers busy · 3 waiting in Ready`, nothing while nothing is at work or waiting; worded by
+  `deciding::rules::said`, with its cases in the `deciding` suite). It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
   does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself. The same filters
-  and orders for every column at once are the row of views' Filter and Sort (*A board's search,
-  filter and sort*), on top of which a column's lane applies.
+  and orders for every column at once are the view's Filter and Sort under its tabs (*A board's
+  search, filter and sort*), on top of which a column's lane applies.
 - The client knows no stage, agent or segment for this and reads no table by name: something new
   that goes with a table declares `beside`. One exception: a fleet declared by an older version
   declares neither word, so Send back finds the rows that say where a card goes by what sits
@@ -241,18 +243,30 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 ## A board's search, filter and sort
 
-- **The row of a board's views has its own search, Filter and Sort beside Add card**, as Notion's
-  view bar has them (`views/viewfind.tsx`, deciding in `ui/src/viewfind.ts` with cases). They apply
-  to every column and every way the board is laid out (board, table, list, gallery, order,
-  calendar): the page narrows and orders its cards once (`items` in `board.tsx`) and every layout
-  is drawn from them.
+- **A view's search, Filter and Sort sit in a row of their own under its tabs, on the left**, as
+  Notion has a view's tools (`ViewTools` in `views/viewfind.tsx`, deciding in `ui/src/viewfind.ts`
+  with cases). Add card stays at the right of the row of tabs, and the page's own buttons
+  (Analytics, Follow, the icons) above them. They act on the view showing alone, in every way it
+  is laid out (board, table, list, gallery, order, calendar): the page narrows and orders its
+  cards once (`items` in `board.tsx`) and every layout is drawn from them.
+- **Each view keeps its own** (`ui/src/viewtools.ts`, with cases): the words typed in its search
+  and what the reader chose of its Filter and Sort and has not saved are kept by the page's tab
+  and the view (`<project>.<table>.<view>`), in this browser, over switching views and reading
+  the page again, and let go of with the tab (`forgetViews` beside `keepTools`). A filter set on
+  a board's Board is not its Table's. `useViewsKept` is asked for before the page knows its view.
+- **Every other table page with view tabs has the same row** (`ViewsHead` in `views/laid.tsx`):
+  a project's table, a library and mockups. Its search is the page's own where it has one (a
+  table read a window at a time is searched by the daemon, `RowsFind`), else the magnifier, whose
+  words narrow the rows in hand in every layout (`rowsSought`, in `Laid`); its Filter and Sort
+  open the Tools panel beside it on that tab, and are not offered where there is none (the
+  drawer, mockups).
 - **The search**: a magnifier opens a box; what is typed narrows the cards to those with every word
   (in any case) in their id, title, details, labels or whom they are given to, by name or as written
   (`soughtIn`, over `matching.ts`). Each column's count then says `n of m` (`ColumnCount`, `sought`),
   the page head says how many of all, and the words are marked on the cards' faces (`Marked`,
   `marks`). A band folded by the reader and an order's folded Done are shown while words are typed
   (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. The words are the
-  reader's: kept by the tab (`board.find`), never with the view. Ctrl+F goes to the box where
+  reader's: kept by the tab and the view (`viewtools.ts`), never with the view. Ctrl+F goes to the box where
   nothing is being typed into and the board is in the pane that has the keyboard (`asksToFind`);
   the box takes the keyboard as it is drawn (a layout effect), so a check types at once. Escape in
   the box is the box's alone: it clears it and puts it away, the drawer staying.
@@ -260,8 +274,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (Label, Kind, Assigned to, Part of, Column, Due, Priority), then for what every row has that the
   view shows (`stamps.ts`), a menu of switches of what there is to hold to (`filters`: a choice what
   can be chosen, the columns in their order, days soonest first, anything else what a card holds);
-  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (`board.chosen`, kept by
-  the tab per view, `drafted`), until Save keeps it with the view for everybody (its `only` and
+  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (`chosen` of
+  `viewtools.ts`, kept by the tab per view, `drafted`), until Save keeps it with the view for everybody (its `only` and
   `sort`, one `Change`), or Reset goes back to how the view is saved. Save is offered to whoever may
   change a card; anyone else is told only they see it.
 - **What the whole view is held to and ordered by stands as chips under the row of views**
@@ -283,7 +297,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   to some, a column's own filter or bands read the board whole once from the daemon, and the
   page narrows what it has then as it always did. The counts say what is shown of every card the
   view holds; cleared, the board is read a window at a time again.
-- `boardsearch.mjs` checks it; `boardspeed.mjs` finds a card of Done that was never read.
+- `boardsearch.mjs` checks it; `boardspeed.mjs` finds a card of Done that was never read;
+  `viewtools.mjs` checks where the row stands, that each view keeps its own, and a column's
+  plain sentence.
 
 ## The Tools panel beside a table
 

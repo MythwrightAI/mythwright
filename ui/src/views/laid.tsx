@@ -47,6 +47,8 @@ import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } fro
 import { isStamped, stampsOffer } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
+import { FindBox, PanelButtons, useViewsKept, ViewTools } from './viewfind.tsx';
+import { rowsSought } from '../viewtools.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -85,6 +87,9 @@ export interface Views {
   of: { project: string; name: string };
   /** The fields the view leaves out, by name. */
   hides: string[];
+  /** The words typed in the view's search, the reader's and the view's alone (`viewtools.ts`), and what changes them. */
+  find: string;
+  seek: (typed: string) => void;
   /** What every row has that the view shows, as columns (`stamps.ts`). */
   stamps: Field[];
   lines: boolean;
@@ -119,6 +124,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
   }, [given]);
   const [lines, setLines] = useState(() => kept('client.table.lines') !== 'no');
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
+  const viewsKept = useViewsKept();
   const now = saved ?? table;
   const ways = layoutsOf(now.fields, now.views);
   // The views that are offered: an order is not, for now (`offered`).
@@ -163,6 +169,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
       }
       return left;
     });
+  const [mine, keepMine] = viewsKept(`${project}.${now.name}.${view.name}`);
   return {
     ways,
     all,
@@ -170,6 +177,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
     layout,
     ...goes(layout, now.fields, view, all),
     at: `${project}.${now.name}.${view.name}`,
+    find: mine.find ?? '',
+    seek: (find) => keepMine((was) => ({ ...was, find })),
     of: { project, name: now.name },
     fields: now.fields,
     hold: (only) => save((view) => ({ name: view.name, kind: view.kind, only })),
@@ -215,10 +224,15 @@ export function useViews(project: string, given: Collection | undefined, name: s
 }
 
 /**
- * What goes in a page's head for its views: how this one is laid out, and a tab for each. In the drawer (`aside`),
- * which has no gear, also the button for the tables that sit beside this one; a page that is a tab says those in its gear.
+ * What goes in a page's head for its views: how this one is laid out, a tab for each, and under them on the left the
+ * view's own search, Filter and Sort, as Notion has them. The search is the page's own where it has one (`search`: a
+ * table read a window at a time is searched by the daemon), else a box that narrows the rows in hand; Filter and Sort
+ * open the Tools panel beside the page on that tab (`onTool`), and are not offered where there is none. In the drawer
+ * (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab says
+ * those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'filter' | 'sort') => void }) {
+  const [sort] = useSort(views.heads.at);
   const [open, setOpen] = useState(false);
   // The view whose name is being written in its tab, from its menu's Rename.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -278,6 +292,10 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
         )}
       </div>
       <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
+      <ViewTools>
+        {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
+        {onTool && <PanelButtons held={views.only !== null} sorted={sort !== null} what={what} onShow={onTool} />}
+      </ViewTools>
       <Held
         only={views.only}
         fields={views.fields}
@@ -326,7 +344,9 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   const [sort] = useSort(views.heads.at);
   const sorts = sort && layout !== 'table' && layout !== 'order' && views.heads.fields.some((field) => field.name === sort.field);
   // What the view is held to is all it shows, however it is laid out; what a record names is still found among all of them.
-  const held = shownOf(all.rows, views.only, all.fields);
+  // And of those, the ones with the words typed in its search, where the page has the rows in hand: a table read a
+  // window at a time is searched by the daemon.
+  const held = reads && layout === 'table' ? shownOf(all.rows, views.only, all.fields) : rowsSought(shownOf(all.rows, views.only, all.fields), views.find, all.fields);
   const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, sort) : held, inOrder: sorts || undefined };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;

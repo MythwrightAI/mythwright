@@ -49,7 +49,7 @@ import type { Sort } from '../lanes.ts';
 import { wordsOf } from '../matching.ts';
 import { alike, chosenNow, drafted, filters, savedOf, soughtIn } from '../viewfind.ts';
 import type { Chosen } from '../viewfind.ts';
-import { FindBox, thingCalled, ViewChips, WholeButtons } from './viewfind.tsx';
+import { FindBox, thingCalled, useViewsKept, ViewChips, ViewTools, WholeButtons } from './viewfind.tsx';
 import type { Lane } from '../table.ts';
 import { saidOf } from '../rules.ts';
 import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
@@ -149,10 +149,8 @@ export function BoardView({ project }: { project: string }) {
   if (seen.current !== viewing) looking.current = seen.current = viewing;
   const [lines, setLines] = useState(() => kept('client.table.lines') !== 'no');
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
-  // The words typed in the board's search, and what the reader chose of each view's filter and order and has not saved:
-  // theirs, kept by the tab and with nothing else (`viewfind.ts`).
-  const [typed, setTyped] = useKept<string>('board.find', '');
-  const [drafts, setDrafts] = useKept<Record<string, Chosen>>('board.chosen', {});
+  // What the reader typed in each view's search and chose of its filter and order (`viewtools.ts`).
+  const viewsKept = useViewsKept();
 
   // The words that cards moved, each drawn as it comes, which a reading asked before one of them does not undo (`cardsmoved.ts`).
   const moves = useMemo(() => new Moves(), [project]);
@@ -365,12 +363,14 @@ export function BoardView({ project }: { project: string }) {
   // Every card, and those this view shows: all of them, unless it is held to some, as it is saved or as the reader chose
   // for now; of those, the ones that have the words typed in its search; in the order it is shown in (`viewfind.ts`).
   const every = workedOut(keptRows, [board.items], () => board.items.map(rowOf));
-  const chosen = chosenNow(view, drafts[view.name]);
-  const choose = (next: Chosen) => setDrafts((was) => {
-    const { [view.name]: _, ...rest } = was;
-    const draft = drafted(view, next);
-    return draft ? { ...rest, [view.name]: draft } : rest;
-  });
+  const at = `${project}.board.${view.name}`;
+  // The words typed in the view's search, and what the reader chose of its filter and order and has not saved: theirs,
+  // and the view's alone, kept by the tab in this browser (`viewtools.ts`).
+  const [mine, keepMine] = viewsKept(at);
+  const typed = mine.find ?? '';
+  const setTyped = (find: string) => keepMine((was) => ({ ...was, find }));
+  const chosen = chosenNow(view, mine.chosen);
+  const choose = (next: Chosen) => keepMine((was) => ({ ...was, chosen: drafted(view, next) ?? undefined }));
   const people = steady(keptPeople, agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name })), agents.value.map((slot) => slot.name).join('\n'));
   const heldIds = new Set(shown(every, chosen.only, table.fields).map((row) => row.id));
   const inView = heldIds.size === every.length ? board.items : board.items.filter((item) => heldIds.has(item.id));
@@ -401,12 +401,11 @@ export function BoardView({ project }: { project: string }) {
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
   // What the layout's menu offers to gather and hold the cards by, worked out of every card.
   const [groupsOf, holdingsOf] = workedOut(keptLaid, [every, table.fields, banded?.name, layout, view.only], () => [groupable(table.fields, 'board', 'status', banded?.name, every), holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)]);
-  const at = `${project}.board.${view.name}`;
   // What a column shows of its cards is kept with the view (`lanes.ts`): saved as any change to it is.
   const laneSaved = (column: string) => (lane: Lane) => save((view) => ({ name: view.name, kind: view.kind, lanes: withLane(view, column, lane, chosen.sort) }));
   // The whole view's filter and order as the reader chose them, kept with it for everybody; and back to how it is saved.
-  const unsaved = drafts[view.name] !== undefined && !alike(drafts[view.name]!, savedOf(view));
-  const forget = () => setDrafts(({ [view.name]: _, ...rest }) => rest);
+  const unsaved = mine.chosen !== undefined && !alike(mine.chosen, savedOf(view));
+  const forget = () => keepMine((was) => ({ ...was, chosen: undefined }));
   const keepChosen = () => {
     const now = chosen;
     forget();
@@ -569,18 +568,21 @@ export function BoardView({ project }: { project: string }) {
             onSelect={look}
             onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST }))}
           />
-          {/* The board's own actions: its search, the whole view's filter and order, and adding a card, which is the last. */}
-          <div class="board-acts" role="group" aria-label="Board actions">
-            <FindBox typed={typed} onTyped={setTyped} />
-            <WholeButtons {...whole} />
-            {writes && (
+          {/* The board's own action, adding a card, for whoever may. */}
+          {writes && (
+            <div class="board-acts" role="group" aria-label="Board actions">
               <button type="button" class="board-act" onClick={addCard}>
                 <span aria-hidden="true">+</span>
                 Add card
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
+        {/* The view's own search, filter and order, under its tabs on the left; each view has its own. */}
+        <ViewTools>
+          <FindBox key={view.name} typed={typed} onTyped={setTyped} />
+          <WholeButtons {...whole} />
+        </ViewTools>
         <ViewChips {...whole} drafted={unsaved} onSave={writes ? keepChosen : undefined} onReset={forget} />
       </div>
       <TableWith
@@ -675,7 +677,7 @@ export function BoardView({ project }: { project: string }) {
                     <span>{column}</span>
                     <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} sort={chosen.sort} shown={cards.length} total={total} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laneSaved(column)} />
                   </span>
-                  {/* What the bot's rules say of the column, quietly in its head where there is room, so that nothing under it moves as it comes. */}
+                  {/* What the bot's rules say of the column, one plain sentence under its name, only where it tells something. */}
                   {said?.head && (
                     <span class="faint column-rule" title={said.head}>
                       {said.head}

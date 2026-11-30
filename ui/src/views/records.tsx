@@ -190,8 +190,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const [sort, setSort] = useSort(views.heads.at);
   const keptView = (table?.views ?? []).some((one) => one.name === views.view.name);
   const says = { only: views.view.only ?? null, group: views.view.group ?? null, figures: views.view.figures ?? null };
-  // What is searched for among its rows, kept by the tab: the daemon looks for it row by row (`rowsfind.tsx`).
-  const [find, setFind] = useKept<string>('rows.find', '');
+  // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
+  // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
+  const find = views.find;
   const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, says, find }, table !== undefined);
   const counted = reading.counted;
   // Every row is read as well only while the table is small enough (`WHOLE`), for what still goes by all of them: the
@@ -333,8 +334,16 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             Add {/^[aeiou]/.test(what) ? 'an' : 'a'} {what}
           </button>
         )}
-        {views.layout === 'table' && <RowsFind find={find} onFind={setFind} reading={reading} fields={fields} onOpen={open} />}
-        <ViewsHead views={views} rows={rows} counted={counted} what={what} aside={aside} onPanel={aside ? undefined : () => tools.show('layout')} />
+        <ViewsHead
+          views={views}
+          rows={rows}
+          counted={counted}
+          what={what}
+          aside={aside}
+          onPanel={aside ? undefined : () => tools.show('layout')}
+          search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
+          onTool={aside ? undefined : tools.show}
+        />
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
