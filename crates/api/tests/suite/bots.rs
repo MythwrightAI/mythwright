@@ -150,3 +150,54 @@ async fn the_factorys_bot_is_on_the_cards_it_moved_or_gave_to_somebody_marked_as
         "{renamed:#}"
     );
 }
+
+/// The channels there are, by name, as the owner reads them.
+async fn names(rig: &Rig) -> Vec<String> {
+    let listed = rig.read("/api/channels").await;
+    listed["channels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_bot_given_a_kept_channels_id_joins_that_channel_and_no_open_channel_is_made_after_the_id() {
+    let rig = Rig::new().await;
+    let kept = rig.send("/api/channels", json!({ "name": "Few", "kept": true })).await;
+    let kept = kept["id"].as_str().unwrap().to_string();
+    let lettered = kernel::text::slug(&kept);
+    let before = names(&rig).await;
+
+    // Applied by somebody in it, the bot comes into the kept channel itself.
+    let hush = rig.send("/api/apply", applied(&kept, "hush")).await;
+    assert_eq!(hush["finished"]["status"], "ok", "{hush}");
+    let few = rig.read(&format!("/api/channels/{kept}")).await;
+    assert!(few["members"].as_array().unwrap().iter().any(|one| one["actor"] == "bot:hush"), "{few:#}");
+    assert_eq!(names(&rig).await, before, "no channel is made after the kept one's id");
+
+    // Asked for by the id's letters, it is the kept channel a step finds,
+    // and no open channel is made by hand, for it would be read as the
+    // kept one's by name.
+    let ensure = format!(
+        "blueprint: lettered\npermissions: [channels]\nsteps:\n  made: {{ do: channel.ensure, with: {{ name: {lettered} }} }}\n"
+    );
+    let made = rig.send("/api/apply", json!({ "source": ensure, "wait": true })).await;
+    assert_eq!(made["finished"]["steps"][0]["output"]["id"], kept.as_str(), "{made}");
+    let (status, refused) =
+        rig.call(Method::POST, "/api/channels", Some(&rig.token), Some(json!({ "name": lettered }))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(refused.to_string().contains("written as a channel's id is"), "{refused}");
+    assert_eq!(names(&rig).await, before);
+
+    // Somebody not in it is told there is no such channel, and nothing is made.
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let grace = person(&rig, "Grace").await;
+    let theirs = applied(&kept, "nosy");
+    let (_, answer) = rig.call(Method::POST, "/api/apply", Some(&grace.token), Some(theirs)).await;
+    let why =
+        answer["finished"]["error"].as_str().or(answer["error"].as_str()).unwrap_or_default().to_string();
+    assert!(why.contains(&format!("there is no channel `{kept}`")), "{answer:#}");
+    assert_eq!(names(&rig).await, before);
+}
