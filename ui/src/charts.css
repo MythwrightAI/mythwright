@@ -19,7 +19,8 @@
    (a table wider than its column gives that much more to its own scroll); there on pointing at the table or with the
    keyboard in it, and always where nothing points (a phone). */
 .table-charted { position: relative; }
-.table-charted[data-shown="table"]:not(.table-charted-under) { display: flex; align-items: flex-start; gap: 6px; }
+.table-charted:not(.table-charted-under) { display: flex; align-items: flex-start; gap: 6px; }
+.table-charted > .chart-full { flex: 1 1 auto; min-width: 0; }
 /* It stands where the table stood, with the table's room round it (`prosetables.css`). */
 .table-charted:not(.table-charted-under) { margin: calc(8px * var(--density)) 0; }
 * + .table-charted:not(.table-charted-under) { margin-top: calc(10px * var(--density)); }
@@ -31,7 +32,7 @@
   background: var(--bg1); color: var(--dim); font-size: calc(12px * var(--size));
   opacity: 0; transition: opacity 120ms ease;
 }
-.table-charted:hover > .chart-toggle, .table-charted:focus-within > .chart-toggle, .table-charted > .chart-toggle:focus-visible { opacity: 1; }
+.table-charted[data-shown="chart"] > .chart-toggle, .table-charted:hover > .chart-toggle, .table-charted:focus-within > .chart-toggle, .table-charted > .chart-toggle:focus-visible { opacity: 1; }
 .table-charted > .chart-toggle:hover { color: var(--text); }
 @media (hover: none) { .table-charted > .chart-toggle { opacity: 1; } }
 /* Under a table in a document being written, where its words are its text: over the right of its last line, shown on
@@ -52,7 +53,7 @@
 .chart-pick { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
 .chart-pick select { width: auto; max-width: 180px; height: calc(28px * var(--tall)); padding: 0 8px; }
 .chart-check { display: inline-flex; align-items: center; gap: 5px; color: var(--dim); white-space: nowrap; }
-.chart-table, .chart-full-enter { height: calc(26px * var(--tall)); padding: 0 9px; font-size: inherit; }
+.chart-full-enter { height: calc(26px * var(--tall)); padding: 0 9px; font-size: inherit; }
 .chart-series { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(12.5px * var(--size)); }
 .chart-series > .faint { margin-right: 4px; }
 .chart-chip { display: inline-flex; align-items: center; gap: 6px; height: calc(24px * var(--tall)); padding: 0 8px; border: 1px solid var(--line); border-radius: calc(999px * var(--round)); color: var(--faint); font-size: calc(12px * var(--size)); }
@@ -95,3 +96,8 @@
 .full-box.chart-full:fullscreen .chart-panels { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
 .full-box.chart-full:fullscreen .chart-plot { flex: 1; min-height: 240px; }
 .full-box.chart-full:fullscreen .chart-plot svg { position: absolute; inset: 0; }
+/* On a phone the way back to the table stands over the chart's top right, and leaves the chart the whole width. */
+@media (max-width: 760px) {
+  .table-charted[data-shown="chart"] { flex-direction: column; align-items: stretch; }
+  .table-charted[data-shown="chart"] > .chart-toggle { order: -1; align-self: flex-end; }
+}

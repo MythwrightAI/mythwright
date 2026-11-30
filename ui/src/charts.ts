@@ -304,13 +304,31 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
     if (panel) panel.series.push(series);
     else panels.push({ unit: column.unit, series: [series] });
   }
+  // What is told apart by: the columns that are neither the x axis nor drawn, words before numbers.
+  const others = [...from.filter((one) => !one.numeric && one !== x), ...from.filter((one) => one.numeric && one !== x && !chosen.includes(one))];
   return {
     axis: x.name,
-    labels: rows.map((row) => x.texts[row] ?? ''),
+    labels: byValue ? rows.map((row) => x.texts[row] ?? '') : toldApart(rows.map((row) => x.texts[row] ?? ''), rows, others),
     xs: byValue ? rows.map((row) => x.values[row]!) : null,
     names: rows.map((row) => (words ? words.texts[row] : x.texts[row]) ?? ''),
     panels,
   };
+}
+
+/**
+ * Labels of the x axis that repeat, each told apart by the first other column whose cells make every one different
+ * ("Round robin · 16", "Round robin · 10"); as they are where none does, or where none repeats.
+ */
+export function toldApart(labels: string[], rows: number[], others: Column[]): string[] {
+  if (new Set(labels).size === labels.length) return labels;
+  for (const other of others) {
+    const joined = labels.map((label, nth) => {
+      const more = other.texts[rows[nth]!] ?? '';
+      return more ? `${label} · ${more}` : label;
+    });
+    if (new Set(joined).size === joined.length) return joined;
+  }
+  return labels;
 }
 
 /** The least and the most a panel draws: each value, or each stack's sums where it is stacked; only what is above nothing on a log scale. */

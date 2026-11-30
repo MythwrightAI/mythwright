@@ -171,12 +171,22 @@ try {
   await table.hover();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.topic-post .table-charted > .chart-toggle')).opacity === '1');
   await page.screenshot({ path: `${out}/charts-1-pointed.png` });
+  const chartAt = await toggle.evaluate((one) => one.getBoundingClientRect().toJSON());
   await toggle.click();
   await ours.locator('.chart-view svg[data-kind="bars"]').first().waitFor();
   expect('the table to be gone where its chart is', (await table.count()) === 0);
   const titles = await ours.locator('.chart-panel-title').allInnerTexts();
   expect(`a panel for each unit: Throughput, p99 and Dropped %, got ${titles.join(' | ')}`, titles.join(' | ') === 'Throughput (/ s) | p99 (ms) | Dropped %');
-  expect('a legend of the three series', (await ours.locator('.chart-legend li').allInnerTexts()).join(' | ') === 'Throughput | p99 | Dropped %');
+  // The series are said once, by the chips that choose them, each in its colour: no legend beside them says them again.
+  expect('a chip for each of the three series drawn', (await ours.locator('.chart-series .chart-chip[aria-pressed="true"]').allInnerTexts()).map((one) => one.trim()).join(' | ') === 'Throughput | p99 | Dropped %');
+  expect('no legend saying the series again', (await ours.locator('.chart-legend').count()) === 0);
+  // The way back to the table stands as the way to the chart stood: beside the top right of what is shown, the chart
+  // now as the table then, and in sight without pointing.
+  const back = ours.locator('.table-charted > .chart-toggle');
+  const tableAt = await back.evaluate((one) => ({ ...one.getBoundingClientRect().toJSON(), opacity: getComputedStyle(one).opacity, says: one.textContent.trim() }));
+  const tableWas = { right: chartAt.left - 6 };
+  const drawnAt = await ours.locator('.table-charted > .chart-full').evaluate((one) => one.getBoundingClientRect().toJSON());
+  expect(`Table beside the chart's top right as Chart was beside the table's, and in sight: Chart ${JSON.stringify(chartAt)} after a table to ${tableWas.right}, Table ${JSON.stringify(tableAt)} after a chart ${JSON.stringify(drawnAt)}`, tableAt.says === 'Table' && tableAt.opacity === '1' && Math.abs(tableAt.left - drawnAt.right - 6) <= 1 && Math.abs(tableAt.top - drawnAt.top) <= 1 && tableAt.height === chartAt.height);
   expect('the chart drawn as bars at first', (await kind(page, 'Bars').getAttribute('aria-checked')) === 'true');
   const tallest = await barsHold(page, 'as bars');
   const firstBar = (await marksOf(page, 'Dropped %', 'path.chart-bar'))[0];
@@ -223,7 +233,7 @@ try {
   await page.waitForFunction(() => document.fullscreenElement === null);
 
   // Table puts the table back; Chart again draws it as it was left, and so does the page read again.
-  await ours.locator('.chart-view').getByRole('button', { name: 'Table', exact: true }).click();
+  await back.click();
   await table.waitFor();
   await table.hover();
   await toggle.click();
@@ -249,9 +259,12 @@ try {
   const fits = await small.evaluate(() => {
     const view = document.querySelector('.topic-post .chart-view').getBoundingClientRect();
     const svgs = [...document.querySelectorAll('.topic-post .chart-plot svg')].map((one) => one.getBoundingClientRect());
-    return { left: view.left, right: view.right, width: window.innerWidth, wide: document.documentElement.scrollWidth, svgs: svgs.map((one) => [one.left, one.right]) };
+    const back = document.querySelector('.topic-post .table-charted > .chart-toggle').getBoundingClientRect();
+    return { left: view.left, right: view.right, top: view.top, width: window.innerWidth, wide: document.documentElement.scrollWidth, svgs: svgs.map((one) => [one.left, one.right]), back: { bottom: back.bottom, right: back.right } };
   });
   expect(`the chart inside a phone's screen, got ${JSON.stringify(fits)}`, fits.left >= 0 && fits.right <= fits.width + 0.5 && fits.wide <= fits.width && fits.svgs.every(([left, right]) => left >= 0 && right <= fits.width + 0.5));
+  // On a phone Table stands over the chart's top right, and the chart has the column's whole width.
+  expect(`Table over the chart's top right on a phone, got ${JSON.stringify(fits)}`, fits.back.bottom <= fits.top + 0.5 && Math.abs(fits.back.right - fits.right) <= 1 && fits.right - fits.left >= fits.width - 48);
   await smallTopic.locator('.chart-view').scrollIntoViewIfNeeded();
   await small.screenshot({ path: `${out}/charts-7-phone.png` });
   await phone.close();
