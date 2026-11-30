@@ -596,10 +596,11 @@ fn go(steps: &mut Steps) -> Option<()> {
         let by = saying.as_ref().map(|(_, _, by)| by.clone()).unwrap_or_default();
         lead = steps.must("lead", "record.lead", json!({ "id": id, "not": by }))?;
     }
-    // The agent the rule gave the card to is its worker, and never its lead,
-    // whoever did the work this round (an A/B test's contender).
+    // The agent the rule gave the card to as it took it is its worker, and
+    // never its lead, whoever did the work this round (an A/B test's
+    // contender); one a person gave it to leads it, as before.
     let lead = match lead.text_or("/lead", "") {
-        lead if lead == given.text_or("/agent", "") => String::new(),
+        lead if given.holds("/given") && lead == given.text_or("/agent", "") => String::new(),
         lead => lead,
     };
     // Said in the channel by its agent and the round, there is only the

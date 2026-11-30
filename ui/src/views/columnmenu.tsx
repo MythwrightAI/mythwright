@@ -147,7 +147,7 @@ function lines(props: ColumnMenuProps, words: (lane: Lane) => void): (Offered | 
         hint: on.length > 0 ? `${on.length} on` : undefined,
         sub: things.map(
           (thing): Offered => ({
-            label: calledIn(thing, field, named),
+            label: field.kind === 'actor' ? thing.replace(/^agent:/, '') : calledIn(thing, field, named),
             on: () => (lane().only?.[field.name] ?? []).includes(thing),
             act: () => set(toggled(lane(), field.name, thing, !(lane().only?.[field.name] ?? []).includes(thing))),
           }),

@@ -19,6 +19,7 @@ fn view(kind: &str, by: Option<&str>, done: Option<&str>, group: Option<&str>) -
         done: done.map(str::to_string),
         only: None,
         shown: Default::default(),
+        lanes: None,
     }
 }
 
