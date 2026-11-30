@@ -15,6 +15,8 @@ import type { Beside, Comparison, Counts, Moved } from './comparing.ts';
 export type { Beside, BesideRow, Comparison, Counts, Moved, Way } from './comparing.ts';
 import type { Run } from './gave.ts';
 export type { Run, Step } from './gave.ts';
+import type { Device, HubLink } from './devices.ts';
+export type { Device, HubLink } from './devices.ts';
 import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
 import type { Route } from './tryroute.ts';
@@ -443,41 +445,6 @@ export interface Resources {
   os: string;
   arch: string;
   host: string;
-}
-/** Another device of the fleet, as this one (its hub) knows it. */
-export interface Device {
-  name: string;
-  connected: boolean;
-  since: number | null;
-  last_seen: number | null;
-  info: {
-    version: string;
-    os: string;
-    arch: string;
-    cpus: number;
-    load1: number | null;
-    free_mem_mb: number;
-    free_disk_mb: number | null;
-    instances: number;
-    services: { name: string; status: string; port: number }[];
-  } | null;
-  /** The short name of the key it proved when it was let in; none while it is only invited. */
-  id: string | null;
-  /** When its invitation stops working, while it has yet to use it. */
-  invited: number | null;
-}
-/** This device's link to the hub of a fleet it has joined. */
-export interface HubLink {
-  url: string;
-  /** The short name of the key the hub proves. */
-  id: string;
-  connected: boolean;
-  since: number;
-  hub: string | null;
-  device: string | null;
-  error: string | null;
-  failures: number;
-  retry_at: number | null;
 }
 export interface Fleet {
   device: { name: string; id: string; resources: Resources | null; address: string };
