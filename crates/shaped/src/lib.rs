@@ -148,6 +148,21 @@ struct Inner {
     /// Whether a new factory is given its workspace, and one from before offered it.
     gives: bool,
     state: Mutex<State>,
+    /// Held from reading what is kept to writing it again, so that two
+    /// changes at once are both kept.
+    changing: tokio::sync::Mutex<()>,
+}
+
+/// The keeper as what it holds holds it: weakly, so that nothing it holds
+/// keeps it, and the node, from being given back.
+#[derive(Clone)]
+pub struct Reading(std::sync::Weak<Inner>);
+
+impl Reading {
+    /// The keeper, while it is there.
+    pub fn get(&self) -> Option<Shaped> {
+        self.0.upgrade().map(|inner| Shaped { inner })
+    }
 }
 
 /// What the keeper is handed.
@@ -180,13 +195,21 @@ impl Shaped {
                 packages,
                 gives,
                 state: Mutex::new(state),
+                changing: tokio::sync::Mutex::default(),
             }),
         };
         // What came with this installation is read through what the factory keeps of its own of it.
-        let reading = shaped.clone();
-        shaped.inner.agents.came_with(Arc::new(move |folder| reading.manifest(folder)));
-        shaped.inner.engine.set_defaults(Arc::new(words::Defaulted(shaped.clone())));
+        // Held weakly by what the keeper holds itself: a node held by its own
+        // engine and agents through this would never be given back.
+        let reading = shaped.reading();
+        shaped.inner.agents.came_with(Arc::new(move |folder| reading.get()?.manifest(folder)));
+        shaped.inner.engine.set_defaults(Arc::new(words::Defaulted(shaped.reading())));
         Ok(shaped)
+    }
+
+    /// The keeper, held weakly: for what the keeper itself holds.
+    pub fn reading(&self) -> Reading {
+        Reading(Arc::downgrade(&self.inner))
     }
 
     /// What is kept, as it stands.
@@ -200,6 +223,7 @@ impl Shaped {
         change: impl FnOnce(&mut State),
         said: Option<(&str, Value)>,
     ) -> Result<State> {
+        let _turn = self.inner.changing.lock().await;
         let mut state = self.state();
         change(&mut state);
         let (value, said) =

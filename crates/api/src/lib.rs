@@ -556,7 +556,7 @@ impl Node {
             projects,
             kept,
             brought: from,
-            shaped: shaped.clone(),
+            shaped: shaped.reading(),
         }));
 
         // An owner before anybody is answered, where there is none and the

@@ -402,3 +402,59 @@ async fn a_factory_from_before_is_offered_the_workspace_once_and_given_it_only_o
     assert!(given["application"].is_string(), "{given}");
     assert_eq!(parts(&rig).await["workspace"], "given");
 }
+
+#[tokio::test]
+async fn a_package_manifest_changed_in_the_application_project_is_what_came_and_is_installed_only_when_asked()
+{
+    let mut rig = Rig::with("api-parts-packages", |config, _| {
+        config.makes_owner = true;
+        config.gives_workspace = true;
+        config.packages_dir = Some(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../extensions")));
+    })
+    .await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let (application, folder) = application(&rig).await;
+    let offered = rig.read("/api/packages").await["offered"].as_array().unwrap().clone();
+    let name = offered[0]["name"].as_str().unwrap().to_string();
+    let path = format!("packages/{name}/extension.yaml");
+    let shipped = std::fs::read_to_string(folder.join(&path)).unwrap();
+    rig.send("/api/packages", json!({ "name": name })).await;
+    let behind = |all: &Value| {
+        all["packages"].as_array().unwrap().iter().find(|one| one["name"] == name.as_str()).unwrap()["behind"]
+            .clone()
+    };
+    assert_eq!(behind(&rig.read("/api/packages").await), false);
+
+    // Changed here, it is what came, and the copy installed is not; nothing installs it unasked.
+    let line = shipped.lines().find(|line| line.starts_with("description: ")).unwrap();
+    let changed = shipped.replacen(line, "description: This factory's own way of running it.", 1);
+    write(&rig, &application, &path, &changed).await;
+    assert_eq!(behind(&rig.read("/api/packages").await), true);
+    let installed = rig.read("/api/packages").await;
+    let one =
+        installed["packages"].as_array().unwrap().iter().find(|one| one["name"] == name.as_str()).cloned();
+    assert_ne!(one.unwrap()["description"], "This factory's own way of running it.");
+
+    // Asked, it is installed; and it is what came, after a restart too.
+    let (status, taken) = rig
+        .call(Method::POST, &format!("/api/packages/{name}/update"), Some(&rig.token), Some(json!({})))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{taken}");
+    rig.restart().await;
+    assert_eq!(behind(&rig.read("/api/packages").await), false);
+}
+
+#[tokio::test]
+async fn a_node_let_go_of_gives_back_the_keeper_of_its_parts_and_nothing_it_handed_the_runner_keeps_it() {
+    let mut rig = new_factory().await;
+    let kept = rig.node().app.shaped.reading();
+    // What the runner and the agents were handed reads through it while the node is there.
+    assert!(kept.get().is_some());
+    rig.stop().await;
+    crate::in_time("the keeper of the parts to be given back", async {
+        while kept.get().is_some() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+}

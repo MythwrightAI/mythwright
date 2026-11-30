@@ -15,19 +15,18 @@ use behaviour::Behaviours;
 use conductor::words::{Defaults, Words};
 use serde_json::{Map, Value};
 
-use crate::Shaped;
-
 /// What the node hands the runner to find words with.
 pub struct Found {
     pub projects: studio::Projects,
     pub kept: std::sync::Arc<modules::Kept>,
     pub brought: std::sync::Arc<modules::Brought>,
-    pub shaped: Shaped,
+    /// Held weakly, since the runner that holds this is held by the keeper.
+    pub shaped: crate::Reading,
 }
 
 impl Words for Found {
     fn shipped(&self, name: &str) -> Option<String> {
-        let own = crate::catalog::of_words(name).and_then(|path| self.shaped.own(&path));
+        let own = crate::catalog::of_words(name).and_then(|path| self.shaped.get()?.own(&path));
         own.or_else(|| behaviours::words::words(name).map(str::to_string))
     }
 
@@ -48,11 +47,11 @@ impl Words for Found {
 }
 
 /// What the factory gives a behaviour unless told, as the runner asks it.
-pub(crate) struct Defaulted(pub Shaped);
+pub(crate) struct Defaulted(pub crate::Reading);
 
 impl Defaults for Defaulted {
     fn of(&self, name: &str) -> Option<Map<String, Value>> {
-        self.0.defaults(name)
+        self.0.get()?.defaults(name)
     }
 }
 

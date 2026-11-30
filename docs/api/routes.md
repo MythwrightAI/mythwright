@@ -251,6 +251,15 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/projects/{id}/blueprints` | `blueprints:read` | The blueprints the project runs, or has its own of: each one's `name`, the `version` its newest instance runs, what it is `written` in (`rust`, `javascript`, `typescript`, `webassembly`) and where it is `from` (`program`, `package`, `factory`, `project`), what begins there under the name now (`finds`), what it says of itself (`meta`, its settings as `takes`), how many instances are `live`, its `instances` there with their `params`, `version` and `from`, and its latest `runs`; and how many `texts` (blueprints, not blueprints) run there. |
 | `POST /api/projects/{id}/blueprints/{name}/take` | `blueprints:run` | Applies again by hand each instance of the name that stands in the project and runs another version than the name finds there now, so each takes it: what each `was` and how it `took` it. |
 
+## The factory's own parts
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/parts` | `projects:read` | How the factory stands with its own workspace (`workspace`: `none`, `offered`, `declined`, `giving`, `given`; `space`, `application`, `internal`, `gives`) and every part the application project holds as a file: its `path`, `kind` (`blueprint`, `prompt`, `package`, `theme`, `setting`) and `standing` (`shipped`, `own`, `waiting`, `left`, `marked`, `gone`), with the `card` and `conflicts` of one that waits. |
+| `GET /api/parts/part` | `projects:read` | One part, by `path`: its `file`, what it was last written as from what ships (`base`), what ships now (`shipped`), and where a new version waits, its `card`, `conflicts` and what the card `says`. |
+| `POST /api/parts/settle` | `admin` | What becomes of a part whose new version waits: `path`, and `how`: `take` (the two put together written as the file), `keep` (the file as it is), `leave` (the same, and no new version of it offered again) or `hand` (the two put together, marks and all, committed and its card put in `ready` for the project's fleet). |
+| `POST /api/parts/workspace` | `admin` | Answers the workspace offered to a factory from before: `set_up` true gives it, false turns it down for good. |
+
 ## Environments, deploys and flags
 
 | Route | Scope | What it does |
