@@ -217,8 +217,57 @@ pub const TOPIC: Model = Model {
     aside: &[],
 };
 
+/// What a request saved to be sent again is: a request of the factory's
+/// own API with its method, path, query, headers and body, each of which
+/// may say `{{name}}` of an environment, who it is sent as and the folder
+/// it is kept in. The answers it was given are rows of `responses`, each
+/// naming it; the newest of them are listed on it by the keeper of saved
+/// requests alone (`answers`).
+pub const REQUEST: Model = Model {
+    name: "request",
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "method", kind: "text", required: true, own: false },
+        Has { name: "path", kind: "text", required: true, own: false },
+        Has { name: "query", kind: "text", required: false, own: false },
+        Has { name: "headers", kind: "text", required: false, own: false },
+        Has { name: "body", kind: "text", required: false, own: false },
+        Has { name: "as", kind: "text", required: false, own: false },
+        Has { name: "folder", kind: "text", required: false, own: false },
+        Has { name: "notes", kind: "text", required: false, own: false },
+        Has { name: "environment", kind: "text", required: false, own: false },
+        Has { name: "answers", kind: "list", required: false, own: true },
+    ],
+    home: None,
+    doors: "sending it (Send on a saved request in Try, `api run`)",
+    aside: &[],
+};
+
+/// What one answer to a saved request is, as it was sent and kept: its
+/// status, how long it took, how large it was and its body up to what is
+/// kept, with what was sent written with each secret as its name.
+pub const RESPONSE: Model = Model {
+    name: "response",
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "request", kind: "record", required: false, own: false },
+        Has { name: "status", kind: "number", required: false, own: false },
+        Has { name: "ms", kind: "number", required: false, own: false },
+        Has { name: "size", kind: "number", required: false, own: false },
+        Has { name: "body", kind: "text", required: false, own: false },
+        Has { name: "cut", kind: "flag", required: false, own: false },
+        Has { name: "kind", kind: "text", required: false, own: false },
+        Has { name: "sent", kind: "text", required: false, own: false },
+        Has { name: "as", kind: "text", required: false, own: false },
+        Has { name: "environment", kind: "text", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+};
+
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC];
+pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.
@@ -548,6 +597,54 @@ impl Topic {
     /// left where it is, since the keeper reads nothing of it.
     pub fn read(data: &Map<String, Value>) -> Topic {
         let own: Map<String, Value> = TOPIC
+            .fields
+            .iter()
+            .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))
+            .collect();
+        serde_json::from_value(Value::Object(own)).unwrap_or_default()
+    }
+}
+
+/// A saved request, as the keeper of saved requests reads it out of its
+/// row. Its fields are `REQUEST`'s, one for one; a test says so.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Request {
+    #[serde(default, deserialize_with = "kept")]
+    pub title: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub method: String,
+    /// From the daemon's address, without the query: `/api/records/{{card}}`.
+    #[serde(default, deserialize_with = "kept")]
+    pub path: String,
+    /// A parameter a line, `name=value`, as they are read and not encoded.
+    #[serde(default, deserialize_with = "kept")]
+    pub query: String,
+    /// A header a line, `Name: value`.
+    #[serde(default, deserialize_with = "kept")]
+    pub headers: String,
+    /// JSON once each `{{name}}` in it is filled, or nothing.
+    #[serde(default, deserialize_with = "kept")]
+    pub body: String,
+    /// Who it is sent as: `me`, whoever sends it, or a key of theirs by its id.
+    #[serde(default, rename = "as", deserialize_with = "kept")]
+    pub sent_as: String,
+    /// The folder it is kept in, `/` between one folder and one inside it.
+    #[serde(default, deserialize_with = "kept")]
+    pub folder: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub notes: String,
+    /// The environment it is sent under unless another is chosen.
+    #[serde(default, deserialize_with = "kept")]
+    pub environment: String,
+    /// The newest of its answers, by their ids, the newest first.
+    #[serde(default, deserialize_with = "kept")]
+    pub answers: Vec<String>,
+}
+
+impl Request {
+    /// The request a record's `data` holds.
+    pub fn read(data: &Map<String, Value>) -> Request {
+        let own: Map<String, Value> = REQUEST
             .fields
             .iter()
             .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))
