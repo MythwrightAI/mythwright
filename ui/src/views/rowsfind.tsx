@@ -21,7 +21,8 @@ const TYPED = 250;
 
 export function RowsFind(props: { find: string; onFind: (find: string) => void; reading: Reading; fields: Field[]; onOpen: (row: Row) => void }) {
   const { reading } = props;
-  const [typed, setTyped] = useKept<string>('rows.find.typed', props.find);
+  // What is typed, asked a moment later; each view has its own search, and its box is drawn again for each (`key`).
+  const [typed, setTyped] = useState(props.find);
   const [going, setGoing] = useKept<string>('rows.goto.typed', '');
   const [said, setSaid] = useState<{ words: string; row?: Read } | null>(null);
   const box = useRef<HTMLInputElement>(null);

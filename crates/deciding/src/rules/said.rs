@@ -1,7 +1,7 @@
 //! What a board's rules are said as, column by column: each rule a column
 //! has, in a sentence with the bot's name; what a rule that moves cards
-//! into a column says there; and the few words a column's head says of
-//! them where there is room.
+//! into a column says there; and the one plain sentence a column's head
+//! says of them, only where it tells something.
 //!
 //! A rule is read from its row of `stages` as the fleet fills it in
 //! (`std/arrangement`): what is done is a review where nothing says, the
@@ -178,7 +178,7 @@ pub struct ColumnSaid {
     pub rules: Vec<RuleSaid>,
     /// What each rule that moves cards into this column says of it here.
     pub brings: Vec<String>,
-    /// The few words its head says where there is room.
+    /// The one plain sentence its head says, where it tells something.
     pub head: Option<String>,
     /// Something here wants looking at: a rule of it is paused.
     pub marked: bool,
@@ -436,11 +436,33 @@ fn brings(board: &BoardRules, rule: &Ruled, column: &str, bot: &str) -> Vec<Stri
 }
 
 /// What a column cards are worked in says in its head of the rule that
-/// brings them: where from, how many are at work, how many are free.
+/// brings them, as one plain sentence, and only where it tells something:
+/// whether one of its role is free or all are busy (or it is paused, or
+/// nobody is in the role), then how many cards wait in the column it
+/// takes from, or that it takes from there. With nothing at work and
+/// nothing waiting there is nothing to say, and it says nothing.
 fn brought_head(board: &BoardRules, rule: &Ruled, column: &str) -> Option<String> {
     if rule.does != "work" || column != DOING {
         return None;
     }
     let (working, has) = at_work(board, rule);
-    Some(format!("from {} · {working} at work · {} free", called(&rule.column), has.free))
+    let waiting =
+        board.cards.iter().filter(|card| card.status == rule.column && !a_person(&card.assignee)).count();
+    if working == 0 && waiting == 0 {
+        return None;
+    }
+    let from = called(&rule.column);
+    let who = match (rule.paused, has.count, has.free) {
+        (true, _, _) => "Paused".to_string(),
+        (_, 0, _) => format!("No {}", rule.role),
+        (_, 1, 0) => format!("The {} is busy", rule.role),
+        (_, count, 0) => format!("All {} busy", many(count, &rule.role)),
+        (_, _, free) => format!("{} free", many(free, &rule.role)),
+    };
+    let then = match (waiting, rule.paused) {
+        (0, true) => format!("takes no card from {from}"),
+        (0, false) => format!("takes cards from {from}"),
+        (waiting, _) => format!("{waiting} waiting in {from}"),
+    };
+    Some(format!("{who} · {then}"))
 }

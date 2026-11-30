@@ -1,13 +1,18 @@
-// What the row of a board's views has beside Add card, as Notion's view
-// bar has it: a magnifier that opens a box whose words narrow every column
-// and every layout to the cards that have them (Ctrl+F on the board goes
-// to it; Escape clears it), and Filter and Sort for the whole view, whose
-// choices stand as chips under the row with Reset and Save while they are
-// the reader's alone (`viewfind.ts` decides; this draws).
+// What a view has in the row under its tabs, on the left, as Notion has it
+// under a view: a magnifier that opens a box whose words narrow the view's
+// cards or rows in every way it is laid out (Ctrl+F on the page goes to it;
+// Escape clears it), and Filter and Sort for the whole view. On a board
+// their choices stand as chips under the row with Reset and Save while they
+// are the reader's alone (`viewfind.ts` decides; this draws); on any other
+// table they open the Tools panel beside it on its Filter or Sort. Each
+// view keeps its own (`viewtools.ts`): what is typed or chosen on one is not
+// another's.
 
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { keepView, viewsKept } from '../viewtools.ts';
+import type { ViewKept } from '../viewtools.ts';
 import { SORTS } from '../lanes.ts';
 import type { Sort } from '../lanes.ts';
 import { holding as toggled } from '../ordered.ts';
@@ -18,6 +23,7 @@ import type { Chip, Chosen, Filtering } from '../viewfind.ts';
 import type { Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { calledIn } from './layouts.tsx';
+import { useScope } from './returned.tsx';
 import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered, Said } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
@@ -33,8 +39,32 @@ export function asksToFind(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaK
   return (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f';
 }
 
-/** The magnifier, and the box it opens: what is typed narrows the board's cards, and is the reader's alone. */
-export function FindBox({ typed, onTyped }: { typed: string; onTyped: (typed: string) => void }) {
+/** What the reader has of one view, and what changes it by what it was, so that two changes in one moment both stand. */
+export type KeptView = [ViewKept, (change: (was: ViewKept) => ViewKept) => void];
+
+/**
+ * What the reader has of each view of the page, by where it is kept (`<project>.<table>.<view>`): kept by the page's tab
+ * in this browser (`viewtools.ts`), and outside a tab while the page is. Asked for before the page knows its view.
+ */
+export function useViewsKept(): (at: string) => KeptView {
+  const scope = useScope();
+  const [own, setOwn] = useState<Record<string, ViewKept>>({});
+  if (scope === null) return (at) => [own[at] ?? {}, (change) => setOwn((was) => ({ ...was, [at]: change(was[at] ?? {}) }))];
+  const all = viewsKept.value[scope];
+  return (at) => [all?.[at] ?? {}, (change) => keepView(scope, at, change(viewsKept.peek()[scope]?.[at] ?? {}))];
+}
+
+/** The row under a view's tabs, on its left, that holds the view's search, Filter and Sort. */
+export function ViewTools({ children }: { children: ComponentChildren }) {
+  return (
+    <div class="view-tools" role="toolbar" aria-label="Search, filter and sort this view">
+      {children}
+    </div>
+  );
+}
+
+/** The magnifier, and the box it opens: what is typed narrows the view's cards (or rows, `what`), and is the reader's alone. */
+export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTyped: (typed: string) => void; what?: string }) {
   const [open, setOpen] = useState(typed !== '');
   // Each time the box is asked for, it takes the keyboard as it is drawn, before anything is pressed in it.
   const [asked, setAsked] = useState(0);
@@ -65,7 +95,7 @@ export function FindBox({ typed, onTyped }: { typed: string; onTyped: (typed: st
   }, []);
   return (
     <div class={classes('view-find', open && 'open')} ref={here}>
-      <button type="button" class="ghost icon board-act view-find-button" aria-label="Search cards" title="Search cards (Ctrl F)" aria-expanded={open} onClick={() => (open && typed === '' ? setOpen(false) : toBox())}>
+      <button type="button" class="ghost icon board-act view-find-button" aria-label={`Search ${what}s`} title={`Search ${what}s (Ctrl F)`} aria-expanded={open} onClick={() => (open && typed === '' ? setOpen(false) : toBox())}>
         {signs.seek()}
       </button>
       {open && (
@@ -73,7 +103,7 @@ export function FindBox({ typed, onTyped }: { typed: string; onTyped: (typed: st
           ref={box}
           type="search"
           class="view-find-box"
-          aria-label="Search the cards of this view"
+          aria-label={`Search the ${what}s of this view`}
           placeholder="Type to search…"
           value={typed}
           onInput={(event) => onTyped(event.currentTarget.value)}
@@ -248,5 +278,24 @@ export function ViewChips(props: ChipsProps) {
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * Filter and Sort of a table that is not a board: each opens the Tools panel beside it on that tab, where the view's
+ * filter (saved with it) and the reader's own sort of it are, and is marked while the view is held or sorted.
+ */
+export function PanelButtons({ held, sorted, what, onShow }: { held: boolean; sorted: boolean; what: string; onShow: (tab: 'filter' | 'sort') => void }) {
+  return (
+    <>
+      <button type="button" class={classes('ghost board-act view-whole', held && 'on')} title={`Show only some of the ${what}s of this view`} onClick={() => onShow('filter')}>
+        {signs.filter()}
+        Filter
+      </button>
+      <button type="button" class={classes('ghost board-act view-whole', sorted && 'on')} title={`The order this view shows its ${what}s in`} onClick={() => onShow('sort')}>
+        {signs.sort()}
+        Sort
+      </button>
+    </>
   );
 }

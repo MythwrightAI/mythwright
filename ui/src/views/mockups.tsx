@@ -153,7 +153,8 @@ export function MockupsView({ project, name }: { project: string; name: string }
   }
 
   const folder = folderOf(kept);
-  const gallery = (
+  // Drawn of the mockups the view shows: what it is held to and what is typed in its search (`Laid`).
+  const gallery = (shown: Row[]) => (
     <div class="mockup-gallery">
       {rows === null && <p class="faint">Reading</p>}
       {rows?.length === 0 && (
@@ -161,7 +162,8 @@ export function MockupsView({ project, name }: { project: string; name: string }
           Begin one here, ask an agent for one in the project's channel, or put a folder with an <code>index.html</code> in {folder ? <code>{folder}/</code> : 'the project'}: it is a mockup as soon as it is there.
         </Empty>
       )}
-      {groups(all).map((group) => (
+      {rows !== null && rows.length > 0 && shown.length === 0 && <p class="faint">No mockup here fits this view's search and filter.</p>}
+      {groups(shown).map((group) => (
         <section key={group.first.id} class="mockup-group" aria-label={titleOf(group.first)}>
           {[group.first, ...group.variants].map((row) => (
             <div key={row.id} class={`mockup-card${row.id === group.first.id ? '' : ' variant'}`}>
@@ -208,7 +210,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
       </div>
       <Laid
         views={views}
-        own={{ gallery: () => gallery }}
+        own={{ gallery }}
         fields={columnsOf(kept.fields)}
         rows={all}
         people={[]}

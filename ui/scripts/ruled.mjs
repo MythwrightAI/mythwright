@@ -9,10 +9,12 @@
 // where this check listens; no agent's real program is started. Every
 // column's head has the button. Ready's menu says its rule in a sentence
 // with the bot's name and face; Doing's says the bot brings cards there
-// from Ready, with how many are at work and free. Ada pauses Ready's rule
-// from its menu, and its button is marked; three cards moved to Ready stay
-// there, and its head says they wait. She filters Ready by a label from its
-// menu, and its head says "2 of 3", then shows them all from the head;
+// from Ready, with how many are at work and free, and its head says
+// nothing while nothing is. Ada pauses Ready's rule from its menu, and its
+// button is marked; three cards moved to Ready stay there, its head says
+// they wait, and Doing's says "Paused · 3 waiting in Ready". She filters
+// Ready by a label from its menu, and its head says "2 of 3", then shows
+// them all from the head;
 // sorts it newest first, and the newest is at its top. She resumes the
 // rule, and the bot takes the first card: in Doing, it is given to the
 // worker, and its History says "conductor assigned it to shop-worker-1 · by
@@ -171,7 +173,8 @@ try {
   await doing.locator('.rule-said', { hasText: 'conductor brings cards here from Ready (0 at work, 1 worker free)' }).waitFor();
   await shoot(page, '1-doing-menu');
   await shut();
-  await column('doing').locator('.column-rule', { hasText: 'from Ready · 0 at work · 1 free' }).waitFor();
+  // Nothing at work and nothing waiting: Doing's head says nothing of it.
+  expect('nothing said in Doing’s head while it is idle', (await column('doing').locator('.column-rule').count()) === 0);
 
   // ── Paused from its menu: the button is marked, and cards stay ──────────
   expect('no mark on Ready’s button while nothing is paused or filtered', (await button('ready').locator('.column-set-dot').count()) === 0);
@@ -180,6 +183,7 @@ try {
   for (const id of ['shop-1', 'shop-2', 'shop-3']) await cli('board', 'move', id, 'ready');
   await column('ready').locator('.card[data-card="shop-3"]').waitFor();
   await column('ready').locator('.column-rule', { hasText: '3 wait while it is paused' }).waitFor();
+  await column('doing').locator('.column-rule', { hasText: 'Paused · 3 waiting in Ready' }).waitFor();
   const paused = await opened('ready');
   await paused.locator('.rule-said', { hasText: 'Paused: conductor takes no card from Ready until the rule is resumed.' }).waitFor();
   await shoot(page, '2-paused');
