@@ -55,13 +55,17 @@ async function underGear(page, expect, where) {
   return at;
 }
 
+/** Whether the head's buttons have none for a board's tables or its layout, and one Tools, which opens the panel beside it. */
+const onlyThePanel = (buttons) => !buttons.some((one) => /^(Its tables|Layout)/.test(one)) && buttons.filter((one) => /^Tools/.test(one)).length === 1;
+
 /** What the line that has the keyboard says. */
 const focused = (page) => page.evaluate(() => [...(document.activeElement?.querySelectorAll('.truncate, .hint') ?? [])].map((part) => part.textContent).join(' ').replace(/\s+/g, ' ').trim());
 
 /** The board's gear at the usual width: its lines, the keyboard, the layout it hangs, and what each line does. */
 export async function boardGear({ page, out, expect }) {
   const [gear, menu, hung] = [gearOf(page), menuOf(page), hungOn(page)];
-  expect(`the board's head to have no button for its tables, its tools or its layout; got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|Tools|Layout)/.test(one)));
+  // Its one Tools button opens the panel beside it of its layout, filter and sort (`tabletools.mjs`); what can be done to it stays in the gear.
+  expect(`the board's head to have no button for its tables or its layout, and one Tools, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
   await page.locator('.column').first().waitFor();
   const before = await still(page);
   // The table beside the board has been read by the time its line says how many rows it has.
@@ -280,7 +284,7 @@ export async function boardGearOnPhone({ page, out, expect }) {
     return at;
   };
   await page.locator('.column').first().waitFor();
-  expect(`a phone's head of the board to have no button for its tables or its tools; got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|Tools|Layout)/.test(one)));
+  expect(`a phone's head of the board to have no button for its tables or its layout, and one Tools, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
   await openGear(page, 'tap');
   await fits(menu, "the board's gear");
   const lines = await menu.locator('button .truncate').allInnerTexts();

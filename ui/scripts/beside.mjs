@@ -169,7 +169,7 @@ try {
   await line('shop', 'Board').click();
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
   await gearOf(page).waitFor();
-  expect(`the board's head to have no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|Tools)/.test(one)));
+  expect(`the board's head to have no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
   const menu = menuOf(page);
   const standing = () => page.locator('.split').first().evaluate((split) => [...split.querySelectorAll('.view-head *, .column')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
   const stoodBefore = await standing();
@@ -924,7 +924,7 @@ try {
   await narrow('in the board\'s head on a phone', '.view-head', 'h1, button, .muted');
   await narrow('in a column\'s head on a phone', '.board .column:nth-child(2) .column-head', HEAD);
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
-  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^(Its tables|Tools)/.test(one)));
+  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Its tables/.test(one)));
   const listedSmall = await openGear(small, 'tap');
   await listedSmall.getByRole('menuitem', { name: /^Agents/ }).waitFor();
   const reach = await listedSmall.boundingBox();
