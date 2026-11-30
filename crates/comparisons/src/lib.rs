@@ -3,8 +3,9 @@
 //! What a comparison is and how one is done is in [`compared`]; what a
 //! way reads in place of a linked file in [`instead`]; what is counted of
 //! what came of each thing in [`counted`]. The shapes, and what is a
-//! function of them alone, are `kernel::compared`, offered here under the
-//! names they always had.
+//! function of them alone, are [`shaped`], which came out of `kernel`
+//! when that was at its ceiling, and are offered here under the names
+//! they always had.
 //!
 //! This stands on the runner and is no part of it. The runner knows that
 //! something may answer for comparisons and asks it four things as it
@@ -23,8 +24,10 @@ mod compared;
 pub mod copy;
 mod counted;
 pub mod events;
+pub mod flagged;
 mod instead;
 mod rolled;
+pub mod shaped;
 
 use std::sync::Arc;
 

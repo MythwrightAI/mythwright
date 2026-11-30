@@ -278,7 +278,7 @@ async fn compare(
             .map_err(|wrong| Error::invalid(format!("`counts` is each thing to count: {wrong}")))?,
     };
     let (behaviour, per, param) = (text("blueprint"), text("per"), text("param"));
-    let asked = flags::compared(flags::Compared {
+    let asked = comparisons::flagged::compared(comparisons::flagged::Compared {
         flag: &called,
         environment: &name,
         percentage: &says,

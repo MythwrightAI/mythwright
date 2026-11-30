@@ -1,11 +1,11 @@
-//! A comparison's shares grown by a rule (`kernel::compared::rolled`): what
+//! A comparison's shares grown by a rule (`comparisons::shaped::rolled`): what
 //! the counts come to, a case for each way it can come out; what shares a
 //! part of a hundred comes to; and what is wrong with a rule as it is given.
 
-use kernel::compared::rolled::{
+use comparisons::shaped::rolled::{
     Rolled, Rolling, Rule, Seen, came_to, decide, percent, shares_at, tally, wrong,
 };
-use kernel::compared::{Comparison, Counted, Way, next};
+use comparisons::shaped::{Comparison, Counted, Way, next};
 
 /// Held to at least as often, the share now, what was read of the way that
 /// grows and of the other (things, how many came to it), what it comes to.
@@ -31,8 +31,8 @@ fn rule(at_least: bool) -> Rule {
     }
 }
 
-fn read(things: u32, came: u32) -> kernel::compared::rolled::Tally {
-    kernel::compared::rolled::Tally { things, came }
+fn read(things: u32, came: u32) -> comparisons::shaped::rolled::Tally {
+    comparisons::shaped::rolled::Tally { things, came }
 }
 
 fn ways(shares: &[(&str, u32)]) -> Vec<Way> {
@@ -124,7 +124,7 @@ fn a_rule_that_says_a_least_goes_back_a_step_where_it_does_not_hold_and_no_furth
         ),
         "{why}"
     );
-    let said = kernel::compared::rolled::said(&falls(10, false));
+    let said = comparisons::shaped::rolled::said(&falls(10, false));
     assert!(said.ends_with("and goes back as much each time it did not, to 10 at least"), "{said}");
 }
 

@@ -505,7 +505,7 @@ happens when the daemon stops in the middle of any of this is in
   start what it stands in for: started from inside that way, the name is
   started as written and counted with the way (`within_its_way`). Something new a comparison could go by is a field of
   `Comparison`. Pure shapes and functions are in
-  `kernel::compared`.
+  `comparisons::shaped`.
 - A way names a behaviour, or a version of the one compared
   (`<behaviour>@<version>`); a way's own is held to the version found as
   the comparison began. A way that sends a text of its own is refused.
@@ -547,7 +547,7 @@ happens when the daemon stops in the middle of any of this is in
   columns by way and text, rows by kind (`came`, `chose`, `spent`,
   `accepted`, `per_accepted`, `took`). The CLI and client only render it. A
   new figure is a cell field or row kind there. Accepted is a count's word
-  (`kernel::compared::accepted`), counted once per thing. A thing another
+  (`comparisons::shaped::accepted`), counted once per thing. A thing another
   process continues with is recorded as the way's (`compare.went`). A count
   reads no board: a board's last column is read when the comparison starts
   and handed in (`last_column`). An ended comparison keeps where it ended

@@ -18,7 +18,7 @@
 //!   ([`behaviour::labels::unit`]): what it came to in all, and for each
 //!   thing the column was given;
 //! - `accepted`, where the comparison says what of what it counts is a
-//!   thing being accepted ([`kernel::compared::accepted`]): how many of
+//!   thing being accepted ([`crate::shaped::accepted`]): how many of
 //!   the column's things were, each once, and that over how many it was
 //!   given;
 //! - `per_accepted`, beside it: each row of `spent` again, what it came

@@ -19,7 +19,6 @@ pub mod cards;
 pub mod chain;
 pub mod clock;
 pub mod columns;
-pub mod compared;
 pub mod contents;
 pub mod deepest;
 pub mod discussed;
