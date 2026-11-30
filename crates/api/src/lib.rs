@@ -26,7 +26,6 @@ mod mockups;
 pub mod opened;
 mod packaged;
 pub mod releases;
-pub mod resuming;
 mod routes;
 mod searched;
 mod spent;
@@ -68,7 +67,7 @@ pub use state::App;
 // to first, is `served`'s, offered here under the names it always had.
 pub use served::client as ui;
 pub use served::client::within as client_file;
-pub use served::{sent, store};
+pub use served::{resuming, sent, store};
 
 /// How often measurements are written to disk, where any are worth a
 /// write (`Journal::flush_metrics_when_due`).
