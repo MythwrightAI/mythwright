@@ -359,8 +359,11 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     if (topic && !open) openTopicDrawer(topic);
   };
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
+  // Taken as it is asked when this is run, not as it was when the page was drawn: an address that changed between the two (an
+  // article read, then `#history/1`) asked again, and the ask the page was drawn with would put away the newer one unseen.
   const wanted = topicAsked.value;
   useEffect(() => {
+    const wanted = topicAsked.peek();
     if (!wanted || wanted.topic !== ours || !topic || !parts) return;
     topicAsked.value = null;
     const answer = answerTo(wanted, parts.article);

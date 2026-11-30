@@ -59,12 +59,14 @@ export function Docs({ channel }: { channel: Channel }) {
   };
 
   // A file pressed where it is attached in this channel: read here, and kept to hand where whoever pressed may.
+  // Taken as it is asked when this is run: one pressed again since the channel was drawn is the one taken, and not put away unseen.
   const pressed = docAsked.value;
   useEffect(() => {
-    if (!pressed || pressed.channel !== channel.id) return;
+    const now = docAsked.peek();
+    if (!now || now.channel !== channel.id) return;
     docAsked.value = null;
-    const doc = `${pressed.project}/${pressed.path}`;
-    setOpen({ doc, kind: 'file', project: pressed.project, path: pressed.path, title: pressed.title, state: 'there', by: '', added: 0 });
+    const doc = `${now.project}/${now.path}`;
+    setOpen({ doc, kind: 'file', project: now.project, path: now.path, title: now.title, state: 'there', by: '', added: 0 });
     if (changes) answered(addDoc(channel.id, doc));
   }, [pressed, channel.id]);
 

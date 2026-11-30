@@ -87,10 +87,12 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
   const drawnIn = useRef<HTMLDivElement>(null);
   // A tab asked for from elsewhere in the form: Comments from Details, with the box given the keyboard once it is
   // drawn, where what it waits on is answered; a tab handed in from a question in Comments.
+  // Taken as it is asked when this is run: one asked again since the form was drawn is the one taken, and not put away unseen.
   const asked = tabAsked.value?.card === record ? tabAsked.value.tab : null;
   useEffect(() => {
-    if (asked === null) return;
-    const seq = tabAsked.value?.seq;
+    const now = tabAsked.peek();
+    if (now?.card !== record) return;
+    const { tab: asked, seq } = now;
     tabAsked.value = null;
     // A comment asked for by its line is shown as one a line of somebody's inbox opened is.
     setHeld(asked === COMMENTS && seq != null ? seq : null);
