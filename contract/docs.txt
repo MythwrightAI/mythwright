@@ -205,6 +205,7 @@ page commands/flag.md
 page commands/fleet.md
 page commands/follow.md
 page commands/following.md
+page commands/git.md
 page commands/give.md
 page commands/group.md
 page commands/help.md

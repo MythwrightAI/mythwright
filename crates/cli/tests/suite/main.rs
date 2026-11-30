@@ -13,6 +13,7 @@ mod beyond;
 mod bot;
 mod called;
 mod cardtalk;
+mod committed;
 mod compared;
 mod conversed;
 mod copies;
