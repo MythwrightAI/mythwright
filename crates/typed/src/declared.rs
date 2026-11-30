@@ -238,8 +238,20 @@ impl Spec {
             let (group, done, shown) =
                 (said("group"), said("done"), kernel::columns::Columns::read(&name, &about)?);
             let stamps = View::stamps_read(&name, about.get("stamps"))?;
-            let view =
-                View { name, kind, by, saved: false, hides, group, done, only, shown, lanes: None, stamps };
+            let view = View {
+                name,
+                kind,
+                by,
+                saved: false,
+                hides,
+                group,
+                done,
+                only,
+                shown,
+                lanes: None,
+                sort: None,
+                stamps,
+            };
             // Whether it goes by a field there is, is asked when the
             // collection is declared: by then the fields a model gives it
             // are among them, and a field that is not what its model
