@@ -145,6 +145,15 @@ part of itself; that one is not run alone.
   each frame to a budget; kept after a reload, reset by pressing it twice, and moved by the
   keyboard. `MEASURE=1` says only what a quick drag cost; `THROTTLE=<n>` slows the browser n
   times.
+- `sideslow.mjs`: the side panel's edge beside a board of three hundred cards in columns, the
+  window wide enough that the columns follow its width: live and to the frame budget as fast as
+  the browser goes, the board following and next to nothing done in scripts; with the browser
+  slowed ten times (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`), the drag switching to a
+  preview, the line following the pointer within a pixel each frame with the width beside it,
+  neither the panel nor a column of the board laid out on the way, and laid out once at the
+  let-go width with the edge where the panel ends; the next drag a preview from the start, one
+  called off leaving it as it was, the keyboard and pressing twice as before. `MEASURE=1` says
+  only what a drag costs both ways (`UI=<folder>` for another build).
 - `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
 - `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
   board shown as Roadmap (panel, head, tab, kept, cleared),
@@ -317,7 +326,8 @@ part of itself; that one is not run alone.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
 - `carried.mjs`: who is writing and which agent is working, at the top of the box (over the box
   in a thread); runs `offered.mjs`, `threadstep.mjs`.
-- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast; runs `toolsslid.mjs`,
+- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed twenty
+  times as a preview (`SLOWED=<n>`) (`sideslow.mjs` says what that is); runs `toolsslid.mjs`,
   `toolscard.mjs`.
 - `toolsback.mjs`: the back line of the Tools panel and of the drawer: a card's Comments scrolled,
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it

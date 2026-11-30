@@ -92,6 +92,21 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   edge holds the pointer (`setPointerCapture`) until it is let go, and a capture taken from it
   lets it go where it was. While held (`holding`, the class `edge-held`) the pointer keeps the
   edge's shape over everything, nothing is selected, and no `iframe` takes the pointer.
+- **Where the page cannot keep up, a drag is a preview.** Each frame drawn live is timed from the
+  frame the width went on in to the next, by the browser's own frame times (`runsLong` in
+  `held.ts`, with cases): four in a row over 60 ms (each missed three frames of a 60 Hz screen),
+  or one over 150 (longer than a check allows any frame of a live drag), the first of a drag not
+  counted (it is where `edge-held` restyles the page). The Tools panel's edge beside two
+  thousand things said, in Chromium with the machine's load at 26, drew five frames of 50 ms in
+  a row: that stays live. From there the rest of the drag only moves the edge, by a `transform`, its line lit and
+  the width beside the pointer (`showWidth`; `.edge-says`, a box of its own size, so its words
+  lay out nothing else), and the width is laid out once as it is let go. The page remembers it
+  (`paced`) and every later drag on it is a preview from the start; a reload forgets. In
+  Chromium a page that keeps up draws every frame at 16.7 ms, so it never switches; the board
+  beside the side panel in the desktop window's WebKit (drawn without a GPU), or in Chromium
+  slowed ten times, takes 80 to 160 ms a frame live. An edge that uses `hold` passes `show` and
+  `unshow` to have this (both edges do); without them it is always live. The keyboard and
+  pressing twice lay the width out at once, as before. `sideslow.mjs` checks it.
 - The side panel's edge is a `separator` that says its width (`aria-valuenow`, with the least
   and most): its line is lit a moment after the pointer rests on it and at once while it is
   held; the arrows move it a step, Shift a bigger one, Home and End to either end
@@ -625,6 +640,12 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   each line of the Tools panel's card list, uses `content-visibility: auto`, standing out of
   sight as tall as it was last laid out, kept by identity (`standsBy`, `useKeptSizes`), so a
   redrawn list has the same height and pixel positions.
+- A card of the board laid out in columns does too (`.board .card` in `style.css`, standing by
+  its last height or a guess, and laid out normally while pointed at, focused or carried): a
+  width change (the side panel's edge dragged) lays out the few cards in sight, not every card of
+  every column, which halved what a frame of that drag spent laying out beside three hundred.
+  Nothing of the client's own runs at such a width change beside the board (no observer is
+  told, no effect measures), and `sideslow.mjs` holds the scripts at each frame to next to nothing.
 - A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
   lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
   items); a scroll the list made itself is never taken for the reader's (`putAt` in
