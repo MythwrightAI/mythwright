@@ -31,6 +31,8 @@ pub struct Bot {
     pub channel: String,
     /// What the channel is called: an open one its name, a kept one its title.
     pub called: String,
+    /// Whether the channel is kept to its members, which says how it is named (`#general`, or a title).
+    pub kept: bool,
     pub project: Option<String>,
     /// What brings it in: what it is named by in what is said (`@uptime`).
     pub answers: String,
@@ -118,7 +120,7 @@ impl Bot {
     pub fn said(&self, read: bool) -> Value {
         let instance = self.instance.as_ref();
         json!({
-            "actor": self.actor, "name": self.name, "channel": self.channel, "called": self.called,
+            "actor": self.actor, "name": self.name, "channel": self.channel, "called": self.called, "kept": self.kept,
             "project": self.project, "answers": self.answers, "member": self.member,
             "blueprint": instance.map(|one| one.behaviour.clone()),
             "status": instance.map(|one| one.status.as_str()),
@@ -151,6 +153,7 @@ fn bot(channel: &Channel, actor: &str, name: &str, member: bool, instance: Optio
         name: name.to_string(),
         channel: channel.id.clone(),
         called: channel.title.clone().unwrap_or_else(|| channel.name.clone()),
+        kept: channel.kept,
         project: channel.project.clone(),
         answers: format!("@{handle}"),
         member,

@@ -10,6 +10,7 @@ mod args;
 mod asked;
 mod attached;
 mod behaved;
+mod bots;
 mod callers;
 mod channels;
 mod client;
@@ -221,6 +222,7 @@ async fn act(args: &Args) -> ExitCode {
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
+        "bots" => bots::bots(&client).await,
         "read" => channels::read(&client, args).await,
         "post" => channels::post(&client, args).await,
         "attachment" => attached::attachment(&client, args).await,
