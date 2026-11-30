@@ -272,9 +272,10 @@ function SortTab({ sort, what }: { sort: Sorted; what: string }) {
 /**
  * The panel of a table's page that is not a board (`laid.tsx`): its layout
  * as its popover has it, its Show only as the Filter, saved with the view as
- * the popover's are, and the reader's own sort by any column it shows.
+ * the popover's are, the reader's own sort by any column it shows, and its
+ * chart where the page hands one (`rowschart.tsx`).
  */
-export function ViewsTools({ tools, views, rows, named, what }: { tools: Tools; views: Views; rows: Row[] | null; named?: Named; what: string }) {
+export function ViewsTools({ tools, views, rows, named, what, chart }: { tools: Tools; views: Views; rows: Row[] | null; named?: Named; what: string; chart?: () => ComponentChildren }) {
   const [sort, setSort] = useSort(views.heads.at);
   const shown = views.heads.fields.filter((field) => !views.hides.includes(field.name) && (!field.stamp || views.stamps.includes(field)));
   return (
@@ -290,6 +291,7 @@ export function ViewsTools({ tools, views, rows, named, what }: { tools: Tools; 
         say: (field, thing) => calledIn(thing, field, named),
       }}
       sort={{ columns: shown, sort, onSort: setSort }}
+      chart={chart}
     />
   );
 }

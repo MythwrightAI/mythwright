@@ -50,6 +50,7 @@ import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
+import { RowsChart } from './rowschart.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -178,8 +179,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const [adding, setAdding] = useState(false);
   // Its own look is a table; whoever looks at it saves other views beside that.
   const views = useViews(project, table, name, 'table');
-  // How it is laid out, filtered and sorted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.
-  const tools = useTableTools(false, aside);
+  // How it is laid out, filtered, sorted and charted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.
+  const tools = useTableTools(true, aside);
   // Laid out as a table it is read a window at a time, sorted, held to what the view is held to and counted by the
   // daemon (`rowsread.ts`), whatever it holds; the reader's sort is sent with each reading and kept in their browser.
   const [sort, setSort] = useSort(views.heads.at);
@@ -333,7 +334,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
-      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={named} what={what} />}>
+      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={named} what={what} chart={() => <RowsChart views={views} rows={rows} what={what} />} />}>
       {views.layout !== 'table' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">

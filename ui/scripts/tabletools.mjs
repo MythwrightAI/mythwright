@@ -171,7 +171,7 @@ try {
   await atRest(page).waitFor();
   expect('the head button to say the panel is open', (await toolsButton(page).getAttribute('aria-pressed')) === 'true');
   await shownTab(page, 'Layout');
-  expect('the tabs Layout, Filter and Sort, in that order', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Filter Sort');
+  expect('the tabs Layout, Filter, Sort and Chart, in that order', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Filter Sort Chart');
   await besideIt(page, 'opened');
   await page.screenshot({ path: `${out}/tabletools-1-opened.png` });
 
