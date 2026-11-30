@@ -89,6 +89,12 @@ const MARK = [
   'M15.79,456.19c13.22-25.51,36.69-45.46,65.18-51.26C321.88,421.26,430.45,186.68,519.43,0c-31.2,196.95-134.33,454.47-371.23,445.37-37.94.38-95.93-2.94-132.41,10.82Z',
   'M0,507.17c85.85-122.45,338.72,112.94,491.12-321.1C439.45,551.34,309.59,507.31,0,507.17Z',
 ];
+// A glass with a handle: what finds things (a board's search, the search of everything on the rail).
+const SEEK = 'M7 2.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8zM10.2 10.2l3.4 3.4';
+// Lines that grow shorter: what holds a view to some of its records.
+const FILTER = 'M2.4 4h11.2M4.4 8h7.2M6.4 12h3.2';
+// An arrow up beside one down: the order a view shows its records in.
+const SORT = 'M5 13V3M2.8 5.2L5 3l2.2 2.2M11 3v10M8.8 10.8L11 13l2.2-2.2';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -133,6 +139,9 @@ export const signs = {
   person: () => <Sign d={PERSON} />,
   key: () => <Sign d={KEY} />,
   setUp: (size = 14) => <Sign d={SET_UP} size={size} />,
+  seek: (size = 15) => <Sign d={SEEK} size={size} />,
+  filter: () => <Sign d={FILTER} />,
+  sort: () => <Sign d={SORT} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
   folder: (size = 14) => <Sign d={FOLDER} size={size} />,
   openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,

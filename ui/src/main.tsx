@@ -102,6 +102,7 @@ import './palette.css';
 import './extensions.css';
 // Last, so that what it says of a narrow screen is said over the rest.
 import './panelseek.css';
+import './viewfind.css';
 import './folding.css';
 import './phone.css';
 import './navhint.css';

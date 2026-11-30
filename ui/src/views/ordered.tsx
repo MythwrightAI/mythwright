@@ -78,8 +78,10 @@ interface BandsProps {
   named: Named;
   /** Where what is folded is kept: the project, the table and the view. */
   at: string;
-  /** Draws some of the records: those of one band, or all of them (`null`) where they are not gathered. */
-  each: (only: Row[] | null, first: boolean) => ComponentChildren;
+  /** Draws some of the records: those of one band (whose key is `key`), or all of them (`null`) where they are not gathered. */
+  each: (only: Row[] | null, first: boolean, key?: string) => ComponentChildren;
+  /** Every band is shown unfolded, whatever the reader folded: while words typed in a search narrow what is shown. */
+  opened?: boolean;
 }
 
 /**
@@ -87,17 +89,17 @@ interface BandsProps {
  * head that folds it. Which are folded is the reader's, and is kept in
  * the browser with the view it is of.
  */
-export function Bands({ rows, by, named, at, each }: BandsProps) {
+export function Bands({ rows, by, named, at, each, opened = false }: BandsProps) {
   const { all, folded, fold } = useBands(rows, by, named, at);
   if (!by || !all) return <>{each(null, true)}</>;
   return (
     <div class="bands">
       {all.map((band, nth) => {
-        const shut = folded.includes(band.key);
+        const shut = !opened && folded.includes(band.key);
         return (
           <section key={band.key} class="bands-band" aria-label={band.name}>
             <BandHead band={band} by={by} shut={shut} onFold={() => fold(band.key)} />
-            {!shut && each(band.rows, nth === 0)}
+            {!shut && each(band.rows, nth === 0, band.key)}
           </section>
         );
       })}
@@ -173,6 +175,8 @@ interface OrderProps {
   marks?: (row: Row) => ComponentChildren;
   /** What the page puts above the columns: where a new record is being written. */
   above?: ComponentChildren;
+  /** What is done is shown, however the reader folded it, where any of it is shown: while words typed in a search narrow what is. */
+  opened?: boolean;
 }
 
 /** A sentence's count: `3 cards`, `1 card`. */
@@ -184,9 +188,9 @@ const some = (count: number, what: string) => `${count} ${what}${count === 1 ? '
  * carried anywhere, since where it stands is what it waits on and not
  * something to be let go of in another column.
  */
-export function OrderLayout({ fields, rows, every, named, by, doneBy, group, at, what, onOpen, marks, above }: OrderProps) {
+export function OrderLayout({ fields, rows, every, named, by, doneBy, group, at, what, onOpen, marks, above, opened = false }: OrderProps) {
   const [near, setNear] = useState<string | null>(null);
-  const [doneOpen, setDoneOpen] = useState(() => kept(`client.done.${at}`) === 'open');
+  const [doneKept, setDoneOpen] = useState(() => kept(`client.done.${at}`) === 'open');
   const comes = fields.find((field) => field.name === by && (field.kind === 'list' || field.kind === 'records'));
   const ends = fields.find((field) => field.name === doneBy && field.kind === 'choice') ?? fields.find((field) => field.kind === 'choice');
   // What comes first is worked out over every record, shown or not: one that waits on a record this view leaves out still waits on it.
@@ -275,6 +279,7 @@ export function OrderLayout({ fields, rows, every, named, by, doneBy, group, at,
     const of = (ids: string[]) => ids.filter((id) => seen.has(id) && (!here || here.has(id)));
     const over = of(order.done);
     const ring = of(order.ring);
+    const doneOpen = doneKept || (opened && over.length > 0);
     return (
       <div
         class={classes('ordered-lanes', alone && 'ordered-room')}
@@ -346,7 +351,7 @@ export function OrderLayout({ fields, rows, every, named, by, doneBy, group, at,
     <div class="ordered">
       {above && <div class="ordered-above">{above}</div>}
       <p class="faint ordered-sum">{said.join(' · ')}</p>
-      <Bands rows={sorted.filter((row) => seen.has(row.id))} by={fields.find((field) => field.name === group)} named={named} at={at} each={lanes} />
+      <Bands rows={sorted.filter((row) => seen.has(row.id))} by={fields.find((field) => field.name === group)} named={named} at={at} each={lanes} opened={opened} />
     </div>
   );
 }

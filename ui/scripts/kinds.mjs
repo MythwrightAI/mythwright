@@ -134,7 +134,7 @@ try {
   const layout = page.getByRole('dialog', { name: 'Layout' });
   await layout.waitFor();
   await layout.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
-  await page.locator('.held', { hasText: 'Bug' }).waitFor();
+  await page.locator('.view-chips', { hasText: 'Bug' }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 1);
   expect('the till to be the card shown', (await page.locator('.board .card').innerText()).includes('Fix the till'));
   await page.screenshot({ path: `${out}/kinds-5-held.png`, animations: 'disabled' });

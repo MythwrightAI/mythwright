@@ -4,9 +4,9 @@ This file covers how the client draws a project's tables: the table page and dra
 sit beside another, tables not written by hand, column groups, scope-list cells, order and band
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
-how what somebody may ask of the factory is shown. Read it before changing anything under
-`ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `headmenu.tsx`, `shaping.tsx` or the
-document comment panel. General client rules are in `client.md`; the side panel and page head in
+how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
+`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
 
 ## A table in the client
@@ -84,7 +84,9 @@ document comment panel. General client rules are in `client.md`; the side panel 
   `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; in the
   head between the name and the count, cut first where there is no room, is what the rules say
   of it (`head`), so that nothing under the head moves as it comes. It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
-  does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself.
+  does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself. The same filters
+  and orders for every column at once are the row of views' Filter and Sort (*A board's search,
+  filter and sort*), on top of which a column's lane applies.
 - The client knows no stage, agent or segment for this and reads no table by name: something new
   that goes with a table declares `beside`. One exception: a fleet declared by an older version
   declares neither word, so Send back finds the rows that say where a card goes by what sits
@@ -236,6 +238,47 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - Something new a view can do is a key of `View` and a line of `goes` in `ui/src/table.ts` (what
   carries over when the layout changes). The board's page is at its line limit; what it draws
   comes from separate files.
+
+## A board's search, filter and sort
+
+- **The row of a board's views has its own search, Filter and Sort beside Add card**, as Notion's
+  view bar has them (`views/viewfind.tsx`, deciding in `ui/src/viewfind.ts` with cases). They apply
+  to every column and every way the board is laid out (board, table, list, gallery, order,
+  calendar): the page narrows and orders its cards once (`items` in `board.tsx`) and every layout
+  is drawn from them.
+- **The search**: a magnifier opens a box; what is typed narrows the cards to those with every word
+  (in any case) in their id, title, details, labels or whom they are given to, by name or as written
+  (`soughtIn`, over `matching.ts`). Each column's count then says `n of m` (`ColumnCount`, `sought`),
+  the page head says how many of all, and the words are marked on the cards' faces (`Marked`,
+  `marks`). A band folded by the reader and an order's folded Done are shown while words are typed
+  (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. The words are the
+  reader's: kept by the tab (`board.find`), never with the view. Ctrl+F goes to the box where
+  nothing is being typed into and the board is in the pane that has the keyboard (`asksToFind`);
+  the box takes the keyboard as it is drawn (a layout effect), so a check types at once. Escape in
+  the box is the box's alone: it clears it and puts it away, the drawer staying.
+- **Filter and Sort for the whole view**: Filter offers, for each field of `WHOLE` the board keeps
+  (Label, Kind, Assigned to, Part of, Column, Due, Priority), then for what every row has that the
+  view shows (`stamps.ts`), a menu of switches of what there is to hold to (`filters`: a choice what
+  can be chosen, the columns in their order, days soonest first, anything else what a card holds);
+  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (`board.chosen`, kept by
+  the tab per view, `drafted`), until Save keeps it with the view for everybody (its `only` and
+  `sort`, one `Change`), or Reset goes back to how the view is saved. Save is offered to whoever may
+  change a card; anyone else is told only they see it.
+- **What the whole view is held to and ordered by stands as chips under the row of views**
+  (`ViewChips`, `chipsOf`): a field at a time in the Filter's order, labels drawn as their tags, then
+  the order where it is not as placed. A chip opens its switches; its × takes it away (`withoutChip`),
+  which is then the reader's until saved. On a board the chips are what `Held` is on other tables.
+  The layout panel's Only switches still save at once, and drop what the reader had chosen.
+- **A column's own lane applies on top**: its filter holds the view's cards to fewer, and its order
+  stands over the view's. A lane that says no order follows the view's (`laneCards`' `whole`);
+  `withLane` keeps a lane's order only where it differs from the view's, and the column's menu
+  shows the view's order as chosen where the lane says none.
+- A view's `sort` is a key of `typed::views::View` (one of `SORTS`, refused otherwise; as placed is
+  nothing said), carried with any change of the view (`goes`); `only` may name a date field (a
+  card's `due`), held to the days a record says one of, as the daemon holds any text.
+- In a table the reader's own sort of a column head stands over the view's; with none, the rows
+  stand in the view's order where it says one (`ordered` of `TableLayout`), else by number.
+- `boardsearch.mjs` checks it.
 
 ## Reading a table a window at a time
 

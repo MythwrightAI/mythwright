@@ -514,6 +514,8 @@ export interface View {
   stamps?: string[] | null;
   /** For a board: what each of its columns shows of its cards, by the column's name (`lanes.ts`). */
   lanes?: Record<string, Lane> | null;
+  /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
+  sort?: Lane['sort'];
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
@@ -605,7 +607,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
   const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
-  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && (stampHeld(name) || has(name, 'record', 'records', 'choice', 'actor', 'text', 'list')));
+  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && (stampHeld(name) || has(name, 'record', 'records', 'choice', 'actor', 'text', 'list', 'date')));
   const only = held.length > 0 ? Object.fromEntries(held) : null;
   // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery;
   // what every row has that a view shows is among its columns.
@@ -616,7 +618,9 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => there(name));
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
-  const shown = { ...(lanes ? { lanes } : {}), stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // And the order it shows its records in, however it is laid out.
+  const sort = view.sort && view.sort !== 'placed' ? view.sort : null;
+  const shown = { ...(lanes ? { lanes } : {}), ...(sort ? { sort } : {}), stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   if (kind !== 'order') return { by: goesBy(kind, fields, view.by), group, done: null, only, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
@@ -626,6 +630,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
 /** What is carried over to a view as it is saved (`goes`). */
 export interface Carried {
   lanes?: Record<string, Lane> | null;
+  sort?: Lane['sort'];
   by: string | null;
   group: string | null;
   done: string | null;
@@ -651,6 +656,7 @@ export interface Saved {
   figures?: Record<string, string> | null;
   widths?: Record<string, number> | null;
   lanes?: Record<string, Lane> | null;
+  sort?: Lane['sort'];
   stamps?: string[] | null;
 }
 
