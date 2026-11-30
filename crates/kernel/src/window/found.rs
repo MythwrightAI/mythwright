@@ -53,7 +53,7 @@ impl Find {
         }
         let columns = columns
             .iter()
-            .filter(|column| searched(&column.kind) && !hides.contains(&column.name))
+            .filter(|column| searched(&column.kind) && !column.stamp && !hides.contains(&column.name))
             .cloned()
             .collect();
         Some(Find { words, columns })

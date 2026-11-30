@@ -229,6 +229,25 @@ pub(crate) const COLLECTIONS: &[&str] = &[
     -- head of each file. A column added: no row is written again.
     ALTER TABLE collections ADD COLUMN fields_kept TEXT;
 ",
+    "
+    -- When a record was last edited, and by whom as its event says it
+    -- (`edited`, `edited_by`): the last change of what it holds that is
+    -- news of it, a move, or something said on it, kept in the write of
+    -- each, so that a table read a window at a time is sorted and held
+    -- to them by an index as by any column. `updated` stays when the row
+    -- was last written, whatever was, which an ask to change it is held
+    -- to. A record from before is given the last line of its history,
+    -- read by the history's key, a record at a time; one with none, when
+    -- it was last written, and who made it where that was as it was made.
+    ALTER TABLE records ADD COLUMN edited INTEGER;
+    ALTER TABLE records ADD COLUMN edited_by TEXT;
+    UPDATE records SET
+        edited = coalesce((SELECT max(ts) FROM record_history WHERE record = records.id), updated),
+        edited_by = coalesce(
+            (SELECT actor FROM record_history WHERE record = records.id ORDER BY seq DESC LIMIT 1),
+            CASE WHEN updated = created THEN created_by END
+        );
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

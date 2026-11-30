@@ -37,6 +37,21 @@ fn held(record: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
+/// When a record was made and last edited and by whom, which every record
+/// has and nobody writes: a line each, after what it holds.
+fn stamped(record: &Value) -> Vec<String> {
+    let when = |at: &str| record[at].as_i64().filter(|at| *at > 0).map(kernel::clock::rfc3339);
+    let who = |by: &str| record[by].as_str().map(|by| format!(" by {by}")).unwrap_or_default();
+    let mut lines = Vec::new();
+    if let Some(made) = when("created") {
+        lines.push(format!("  created: {made}{}", who("created_by")));
+    }
+    if let Some(edited) = when("edited") {
+        lines.push(format!("  last edited: {edited}{}", who("edited_by")));
+    }
+    lines
+}
+
 /// What a project's collection is made of: its fields, each with its `kind`.
 async fn fields_of(client: &Client, project: &str, collection: &str) -> Result<Vec<Value>, String> {
     let declared = client.get(&format!("/api/collections?project={}", encode(project))).await?;
@@ -223,6 +238,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &found, || {
                 let mut lines = vec![format!("{}  of {}", text(&found, "id"), text(&found, "collection"))];
                 lines.extend(held(&found).into_iter().map(|(name, value)| format!("  {name}: {value}")));
+                lines.extend(stamped(&found));
                 lines.join("\n")
             });
         }

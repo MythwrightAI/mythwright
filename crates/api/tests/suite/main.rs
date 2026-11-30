@@ -244,6 +244,7 @@ mod spaces;
 mod spent;
 mod spoken;
 mod staged;
+mod stamped;
 mod standin;
 mod steering;
 mod steps;

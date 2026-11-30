@@ -42,6 +42,8 @@ pub const RESERVED: &[&str] = &[
     "created",
     "updated",
     "created_by",
+    "edited",
+    "edited_by",
     "title",
     "body",
 ];

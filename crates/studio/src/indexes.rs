@@ -52,7 +52,13 @@ use crate::collections::{Collection, Collections, Store};
 
 /// A column as reading in order takes it.
 pub(crate) fn column(field: &crate::fields::Field) -> Column {
-    Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() }
+    Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone(), stamp: false }
+}
+
+/// The column of `table` called `name` a view is read by: a field, or
+/// what every row has (`crate::window::columns_of`).
+fn column_of(table: &Collection, name: &str) -> Option<Column> {
+    crate::window::columns_of(table).into_iter().find(|column| column.name == name)
 }
 
 pub(crate) use ::windowed::Indexes;
@@ -69,8 +75,7 @@ impl Collections {
         let key = (table.project.clone(), table.name.clone());
         let known = self.indexes.known(|known| known.made.get(&key).cloned().unwrap_or_default());
         let (kept, stale): (Vec<_>, Vec<_>) = known.into_iter().partition(|(field, sql, _)| {
-            table.field(field).is_some_and(|field| {
-                let column = column(field);
+            column_of(table, field).is_some_and(|column| {
                 column.how().is_some() && *sql == made(&table.project, &table.name, &column)
             })
         });
@@ -151,7 +156,7 @@ impl Collections {
         let _making = self.indexes.making().lock().await;
         let there = self.indexes_now(table).await?;
         for field in fields.iter().filter(|field| !there.contains(field)) {
-            let Some(column) = table.field(field).map(column).filter(|column| column.how().is_some()) else {
+            let Some(column) = column_of(table, field).filter(|column| column.how().is_some()) else {
                 continue;
             };
             let key = (table.project.clone(), table.name.clone());
@@ -223,7 +228,7 @@ impl Collections {
         Ok(known
             .into_iter()
             .filter(|(field, sql, _)| {
-                table.field(field).is_some_and(|one| *sql == made(&table.project, &table.name, &column(one)))
+                column_of(table, field).is_some_and(|one| *sql == made(&table.project, &table.name, &one))
             })
             .map(|(field, ..)| field)
             .collect())

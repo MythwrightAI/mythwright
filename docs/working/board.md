@@ -38,6 +38,15 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## When a card was made and last edited
+
+- A card has what every row has (`data.md`, *What every row has that
+  nobody writes*): `created`, `created_by`, `edited`, `edited_by` on the
+  board's items as on any record. A move, a press and something said on it
+  are when it was last edited; what `std/cards` and the stages keep on it
+  for themselves (`quiet`) is not. The board's view shows them on its cards'
+  faces as quiet lines where its `stamps` say (`client-tables.md`).
+
 ## What a card waits on and what it fixes
 
 - A card's `after` (the cards it waits on; **Waits on** in its form) and

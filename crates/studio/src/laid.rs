@@ -18,10 +18,9 @@
 
 use journal::Writing;
 use kernel::{Error, Principal, Result};
-use rusqlite::params;
 use serde_json::{Map, Value, json};
 
-use crate::collections::{Collection, RECORD, Record, Say, Store, record_id};
+use crate::collections::{Collection, Record, Say, Store, record_id};
 use crate::records::{Checking, Records, now_says, said_of};
 use crate::trash::{Kind, Trashed, new_entry, put_in};
 use crate::whole::Also;
@@ -156,6 +155,8 @@ impl Records {
             created_by: by.actor(),
             created: now,
             updated: now,
+            edited: now,
+            edited_by: Some(by.actor()),
         };
         let said = vec![Say::new("record.created", said_of(&collection, by, None, Self::about(&record)))];
         Ok(Ready::Put { collection, record, said, added: true })
@@ -179,6 +180,7 @@ impl Records {
             None => source,
         };
         let said = vec![Say::new("record.updated", (source, data))];
+        crate::whole::edited(&collection, &mut record, &said);
         Ok(Ready::Put { collection, record, said, added: false })
     }
 
@@ -301,20 +303,7 @@ fn put(writing: &mut Writing<'_>, row: &Record) -> rusqlite::Result<i64> {
         [&row.id],
         |found| found.get(0),
     )?;
-    writing.transaction().execute(
-        &format!("INSERT OR REPLACE INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
-        params![
-            row.id,
-            row.project,
-            row.collection,
-            row.number,
-            Value::Object(row.data.clone()).to_string(),
-            row.position,
-            row.created_by,
-            row.created,
-            row.updated
-        ],
-    )?;
+    ::windowed::put_record(writing.transaction(), row, true)?;
     Ok(was)
 }
 

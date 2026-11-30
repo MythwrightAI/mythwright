@@ -77,6 +77,10 @@ pub struct Column {
     pub name: String,
     pub kind: String,
     pub of: Vec<String>,
+    /// It is one of what every row has and nobody writes
+    /// (`crate::stamped`), kept as a column of the row under its name, and
+    /// not among what the row holds.
+    pub stamp: bool,
 }
 
 impl Column {
@@ -85,7 +89,19 @@ impl Column {
             name: name.to_string(),
             kind: kind.to_string(),
             of: of.iter().map(|one| one.to_string()).collect(),
+            stamp: false,
         }
+    }
+
+    /// One of what every row has and nobody writes.
+    pub fn stamp(stamp: &crate::stamped::Stamp) -> Column {
+        Column { stamp: true, ..Column::new(stamp.name, stamp.kind, &[]) }
+    }
+
+    /// What a row holds in it, as the database reads it: the row's own
+    /// column, or what it holds under the column's name.
+    pub fn cell_sql(&self) -> String {
+        if self.stamp { self.name.clone() } else { format!("json_extract(data, {})", path(&self.name)) }
     }
 
     /// It holds several things at once: a list of words, or several records.
@@ -254,11 +270,11 @@ fn item_words(value: &Value) -> Option<String> {
 /// what its index is made of and every statement that reads by it says,
 /// word for word, so that the index is the one asked.
 pub fn key_sql(column: &Column) -> String {
-    let at = path(&column.name);
+    let (at, cell) = (path(&column.name), column.cell_sql());
     match column.how() {
-        Some(How::Value) => format!("nullif(json_extract(data, {at}), '')"),
-        Some(How::Words) => format!("lower(nullif(json_extract(data, {at}), ''))"),
-        Some(How::Flag) => format!("nullif(nullif(json_extract(data, {at}), ''), 0)"),
+        Some(How::Value) => format!("nullif({cell}, '')"),
+        Some(How::Words) => format!("lower(nullif({cell}, ''))"),
+        Some(How::Flag) => format!("nullif(nullif({cell}, ''), 0)"),
         None => format!(
             "lower(nullif((SELECT group_concat(CAST(value AS TEXT), ', ') FROM json_each(data, {at})), ''))"
         ),
@@ -369,6 +385,11 @@ pub struct Held {
     pub column: Column,
     pub any: Vec<String>,
     pub nothing: bool,
+    /// Of a time every row has (`crate::stamped`): what a row is to say
+    /// at or after, a moment in milliseconds, where `any` says how far
+    /// back (`crate::stamped::SINCE`). What it says is the mark of a
+    /// reading; this is worked out at each.
+    pub since: Option<i64>,
 }
 
 /// What a view held to `only` (for each column named, the things a row
@@ -390,6 +411,7 @@ pub fn held(
                 column,
                 any: any.iter().map(|one| one.trim().to_string()).collect(),
                 nothing: false,
+                since: None,
             })
         })
         .collect();
@@ -401,9 +423,31 @@ pub fn held(
             column,
             any: if key.is_empty() { Vec::new() } else { vec![key.to_string()] },
             nothing: key.is_empty(),
+            since: None,
         });
     }
     held
+}
+
+/// What is held to in what every row has, for whoever reads at `now`:
+/// a time as how far back it reaches from then, and somebody said as
+/// [`crate::stamped::ME`] as the reader (`me`, an actor). Anything else
+/// is as it was.
+pub fn stamped(held: Vec<Held>, now: i64, me: &str) -> Vec<Held> {
+    held.into_iter()
+        .map(|mut one| {
+            if one.column.stamp && one.column.kind == "time" {
+                one.since = Some(crate::stamped::reach(&one.any).map_or(i64::MAX, |back| now - back));
+            } else if one.column.stamp {
+                for any in &mut one.any {
+                    if any == crate::stamped::ME {
+                        *any = me.to_string();
+                    }
+                }
+            }
+            one
+        })
+        .collect()
 }
 
 /// A value as words, as a cell says it: nothing for nothing and for a
@@ -444,6 +488,9 @@ pub fn holds(column: &Column, value: Option<&Value>) -> Vec<String> {
 /// Whether a row holding `data` is shown by a view held to `held`.
 pub fn shows(held: &[Held], data: &Map<String, Value>) -> bool {
     held.iter().all(|one| {
+        if let Some(since) = one.since {
+            return data.get(&one.column.name).and_then(Value::as_i64).is_some_and(|at| at >= since);
+        }
         let holds = holds(&one.column, data.get(&one.column.name));
         (one.nothing && holds.is_empty()) || holds.iter().any(|thing| one.any.contains(thing))
     })
@@ -458,6 +505,9 @@ pub fn shows_sql(held: &[Held]) -> String {
     let each: Vec<String> = held
         .iter()
         .map(|one| {
+            if let Some(since) = one.since {
+                return format!("(coalesce({}, 0) >= {since})", one.column.cell_sql());
+            }
             let at = path(&one.column.name);
             let any = one.any.iter().map(|thing| literal(thing)).collect::<Vec<_>>().join(", ");
             if one.column.several() {
@@ -473,7 +523,7 @@ pub fn shows_sql(held: &[Held]) -> String {
                 }
                 format!("({})", if ways.is_empty() { "0".into() } else { ways.join(" OR ") })
             } else {
-                let words = format!("trim(coalesce(json_extract(data, {at}), ''))");
+                let words = format!("trim(coalesce({}, ''))", one.column.cell_sql());
                 let mut ways = Vec::new();
                 if !one.any.is_empty() {
                     ways.push(format!("{words} IN ({any})"));
@@ -615,7 +665,9 @@ pub fn plan(asked: &Asked<'_>) -> Result<Plan> {
     let gather = asked
         .held
         .iter()
-        .filter(|one| !one.nothing && !one.any.is_empty() && one.column.how().is_some())
+        .filter(|one| {
+            !one.nothing && !one.any.is_empty() && one.since.is_none() && one.column.how().is_some()
+        })
         .find(|one| indexed(&one.column.name) || big)
         .map(|one| Gather {
             column: one.column.clone(),

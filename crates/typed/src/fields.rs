@@ -588,6 +588,9 @@ pub fn known(collection: &Collection, name: &str) -> Result<()> {
     if collection.field(name).is_some() {
         return Ok(());
     }
+    if let Some(stamp) = kernel::stamped::of(name) {
+        return Err(Error::invalid(kernel::stamped::refused(stamp, &collection.name)));
+    }
     let known: Vec<&str> = collection.fields.iter().map(|field| field.name.as_str()).collect();
     Err(Error::invalid(format!(
         "`{name}` is not a field of `{}`; its fields are: {}",

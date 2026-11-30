@@ -142,6 +142,9 @@ pub struct Item {
     pub created_by: String,
     pub created: i64,
     pub updated: i64,
+    /// When it was last edited, and by whom (`windowed::Record::edited`).
+    pub edited: i64,
+    pub edited_by: Option<String>,
 }
 
 /// A card on a board is read as the card it is: `item.title`, and not
@@ -187,6 +190,8 @@ pub(crate) fn item(record: Record) -> Item {
         created_by: record.created_by,
         created: record.created,
         updated: record.updated,
+        edited: record.edited,
+        edited_by: record.edited_by,
     }
 }
 
@@ -213,6 +218,7 @@ pub fn spec(columns: &[String], store: Store) -> Spec {
             only: None,
             shown: Default::default(),
             lanes: None,
+            stamps: None,
         }],
         history: rules(),
         store,

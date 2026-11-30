@@ -56,6 +56,8 @@ fn record(number: i64, data: Value) -> Record {
         created_by: "user:ada".into(),
         created: 0,
         updated: 0,
+        edited: 0,
+        edited_by: None,
     }
 }
 

@@ -798,6 +798,8 @@ impl Collections {
             created_by: by.actor(),
             created: now,
             updated: now,
+            edited: now,
+            edited_by: Some(by.actor()),
         };
         self.save(collection, &record, say(&record)).await?;
         Ok(record)

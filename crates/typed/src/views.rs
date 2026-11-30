@@ -69,6 +69,14 @@ pub struct View {
     /// column's name (`lanes`): the cards held to some, and their order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lanes: Option<BTreeMap<String, Lane>>,
+    /// Which of what every row has and nobody writes it shows
+    /// (`kernel::stamped`: when a row was made and last edited, and by
+    /// whom), by name: as columns of a table, as lines on a board's cards.
+    /// One that says nothing was made before a view could say, shows none
+    /// of them, and is offered them where it is laid out; one that says
+    /// none was offered them and said no, and is not offered them again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamps: Option<Vec<String>>,
 }
 
 /// What one column of a board shows of its cards: those holding one of
@@ -124,8 +132,42 @@ impl View {
     /// Says what is wrong with what it says of its columns (`kernel::columns`), asked as it is declared or
     /// saved and never of one that is kept, which may outlast a column.
     pub fn shows(&self, fields: &[Field]) -> Result<()> {
-        let kinds: Vec<_> = fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
-        self.shown.check(&self.name, &self.kind, &kinds)
+        let mut kinds: Vec<_> =
+            fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
+        kinds.extend(stamps_of(fields).map(|stamp| (stamp.name, stamp.kind)));
+        self.shown.check(&self.name, &self.kind, &kinds)?;
+        for named in self.stamps.iter().flatten() {
+            if !stamps_of(fields).any(|stamp| stamp.name == named) {
+                return Err(Error::invalid(format!(
+                    "the view `{}` says it shows `{named}` of every row, which is none of what every row has: {}",
+                    self.name,
+                    stamps_of(fields).map(|stamp| stamp.name).collect::<Vec<_>>().join(", ")
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Which of what every row has and nobody writes it shows, as a
+    /// behaviour writes it and a page sends it (`stamps: [created,
+    /// edited]`): nothing where nothing is said, and a list said empty
+    /// where it is.
+    pub fn stamps_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<String>>> {
+        match said {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Array(names)) if names.iter().all(Value::is_string) => {
+                let mut stamps: Vec<String> = Vec::new();
+                for one in names.iter().filter_map(Value::as_str).map(str::trim) {
+                    if !one.is_empty() && !stamps.iter().any(|kept| kept == one) {
+                        stamps.push(one.to_string());
+                    }
+                }
+                Ok(Some(stamps))
+            }
+            Some(_) => Err(Error::invalid(format!(
+                "the view `{name}` says `stamps`, which is a list of what every row has that it shows, as in `stamps: [created, edited]`"
+            ))),
+        }
     }
 
     /// Says what is wrong with this view of a collection with these
@@ -190,6 +232,19 @@ impl View {
             }
         }
         for (named, any) in self.only.iter().flatten() {
+            if let Some(stamp) = stamps_of(fields).find(|stamp| stamp.name == named) {
+                let reaches = |one: &String| kernel::stamped::SINCE.iter().any(|(word, _)| word == one);
+                if stamp.kind == "time" && !any.iter().all(reaches) {
+                    let words: Vec<&str> = kernel::stamped::SINCE.iter().map(|(word, _)| *word).collect();
+                    return Err(Error::invalid(format!(
+                        "the view `{name}` says `only` by `{named}`, which is held to how far back it is, as one of: {}",
+                        words.join(", ")
+                    )));
+                }
+                if !any.is_empty() && !any.iter().any(|one| one.trim().is_empty()) {
+                    continue;
+                }
+            }
             if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) {
                 return Err(Error::invalid(format!(
                     "the view `{name}` says `only` by `{named}`, which is not a field its records can be held to: {NAMING}"
@@ -261,4 +316,10 @@ impl View {
         }
         View { name: self.name.trim().to_string(), saved: true, hides: Some(hides), ..self }
     }
+}
+
+/// What every row has and nobody writes that a table with these fields
+/// has under its own name: all of it, but what a field is called.
+pub fn stamps_of(fields: &[Field]) -> impl Iterator<Item = &'static kernel::stamped::Stamp> + '_ {
+    kernel::stamped::STAMPED.iter().filter(|stamp| !fields.iter().any(|field| field.name == stamp.name))
 }

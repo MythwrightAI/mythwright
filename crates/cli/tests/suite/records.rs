@@ -78,10 +78,14 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let changed = rig.run(&["record", "set", "shop-sprints-1", "size=8", "code=", "open=false"]).await.ok();
     assert_eq!(changed.trim(), "changed shop-sprints-1");
     let shown = rig.run(&["record", "show", "shop-sprints-1"]).await.ok();
+    let (held, stamped) = shown.trim().split_once("\n  created: ").unwrap_or((shown.trim(), ""));
     assert_eq!(
-        shown.trim(),
+        held,
         "shop-sprints-1  of sprints\n  goals: ship, rest\n  open: false\n  size: 8\n  title: November"
     );
+    // When it was made and last edited, and by whom, which nobody writes, after what it holds.
+    let (made, edited) = stamped.split_once("\n  last edited: ").unwrap_or_default();
+    assert!(made.contains("Z by user:") && edited.contains("Z by user:"), "{shown}");
 
     // What is not so is said in the daemon's words, and nothing is changed.
     let wrong = rig.run(&["record", "set", "shop-sprints-1", "size=big"]).await;
