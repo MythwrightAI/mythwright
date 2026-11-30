@@ -75,8 +75,21 @@ function unitKey(unit: string): string {
   return unit.replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim();
 }
 
-/** A cell as a number with its unit, or nothing where it is no number (`2026-11-30`, `v1.2`, `10–20`, `three`). */
+/** A cell as a number with its unit, a range as its middle (`10–20` is 15), or nothing where it is no number (`2026-11-30`, `v1.2`, `three`). */
 export function numberOf(text: string): Read | null {
+  // A range of two numbers is its middle (`20–100 µs`, `~80–150 ms`, `5 to 10 GB`), its unit the one said: by an en or em
+  // dash, a hyphen with room either side, or `to`. A hyphen between digits alone is a date or a version, never a range.
+  const ranged = /^\s*[~≈]?\s*(.+?)\s*(?:[–—]|\s-\s|\sto\s)\s*(.+?)\s*$/.exec(text);
+  if (ranged) {
+    const high = single(ranged[2]!);
+    const low = high && single(/^[-+]?[$€£¥]?[\d.,]+[kKM]?$/.test(ranged[1]!.trim()) ? `${ranged[1]!.trim()}${high.unit ? ` ${high.unit}` : ''}` : ranged[1]!);
+    if (low && high && unitKey(low.unit) === unitKey(high.unit)) return { value: (low.value + high.value) / 2, unit: high.unit };
+  }
+  return single(text);
+}
+
+/** One number as written, with its unit. */
+function single(text: string): Read | null {
   const said = text
     .trim()
     .replace(/^[~≈]\s*/, '')
