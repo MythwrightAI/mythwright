@@ -207,24 +207,39 @@ member views. Channels themselves are in `docs/working/channels.md`.
   pages (`ThreadPost`; Add post where it has none). Any other is an
   article where its body says something or it has a parent, or where
   Write an article was pressed (kept by the tab until something is saved).
-  An article has three tabs in the head (`Tabs`): Article (`Article` in
-  `views/topicarticle.tsx`: summary, body, pages), Talk (`Talk` in
-  `views/topictalk.tsx`: answer, reply box, replies) and History (`History`
-  in `views/topichistory.tsx`). A thread draws the summary and `Talk`
-  untabbed with a question's post and the pages between, and History at its
-  head (a toggle, `aria-pressed`) draws `History` in their place (`partsOf`
-  shows `history` for a thread only where it is chosen). A reply asked for
-  by an address or an inbox line is kept in view while what is above it is
-  laid out (a post's editor loads after the replies), until the reader acts
-  on the page. The summary is drawn
+  An article's page is the article alone (`Article` in
+  `views/topicarticle.tsx`: summary, body, pages); a thread draws the
+  summary and `Talk` (`views/topictalk.tsx`: answer, reply box, replies)
+  with a question's post and the pages between. Nothing else is on the
+  page: the rest is in the frame's drawer, opened by the gear last in the
+  head (`.topic-drawer-open`) and by the status badge by the title (at
+  Details): `views/topicdrawer.tsx`, its plain values in
+  `ui/src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
+  where it is, the page it is under with Move to… (`WikiMoved`), who made
+  it, followers), Comments (`Talk`, `paned`; an article's only:
+  `panesOf`) and History (`History`), each counted as a card's are
+  (`countSaid`). The page holds the topic and what is kept of the drawer by
+  its tab (`useKept`: `pane`, `asked`, `revision`), since the drawer's own
+  scope is let go of each time it is opened afresh, and says them to the
+  drawer as it is drawn (`sayLive`); the drawer reads the revisions itself,
+  for History's count. A drawer of a topic is known by `topicOfDrawer`. A
+  reply asked for by an address or an inbox line is kept in view while what
+  is above it is laid out (a post's editor loads after the replies, what
+  answered it comes over them in Comments), until the reader acts on the
+  page. The summary is drawn
   only where it says something or Add summary was pressed; saved empty, it
   goes. A stored choice (replies off, say) would be a field of `std/topics`,
   which factories hold until applied again: avoid one.
-- The tab shown is kept by the page's tab (`useKept('part')`), said in the
-  bar as `#talk` or `#history/<n>` (`topicShowing`, `shownNow`), and asked
-  for by an address (`#talk`, `#talk/r-<seq>`, `#history`, `#history/<n>`;
-  none asks for Article) and by `showReply`, through `topicAsked` in
-  `ui/src/topicshown.ts`. A `hashchange` is taken at the address it changed
+- The drawer's tab is kept by the page's tab (`useKept('pane')`), said in
+  the bar while the drawer is open as `#comments`, `#history/<n>` or
+  `#details` (`showingOf`, `topicShowing`, `shownNow`), and asked for by an
+  address (`#comments`, `#comments/r-<seq>`, read also from `#talk` and
+  `#talk/r-<seq>` as they were written before, `#history`, `#history/<n>`,
+  `#details`; the topic alone puts the drawer away) and by `showReply`
+  (an inbox line, a search hit, a link to a reply), through `topicAsked` in
+  `ui/src/topicshown.ts`, taken up once the topic is read: `answerTo` says
+  what it comes to (a reply of a thread is marked on the page, the drawer
+  put away). A `hashchange` is taken at the address it changed
   to (`event.newURL`), since by then the bar may already have been put back
   to the tab showing.
 - Body and summary are read by everybody (`Prose`) and, for whoever may
@@ -253,18 +268,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   which makes a new revision: no route of its own. Replies are
   a tree with a box under each (`tree`, `startsFolded`: chains longer than
   five fold after the third, never the one with the answer); the answer is
-  shown first on Talk while the topic stands answered.
+  shown first in Comments while the topic stands answered.
 - A page shows its path above its title (`crumbsOf`), an editable title for
   whoever may change it, and the pages directly under it with *+ New page*
   (`freshPages` in `ui/src/topicshown.ts`). It is re-read for events of itself,
   of pages above or under it, of pages moved to or away (`movedHereOrAway`),
   and where the read topics show other children (`underOf`). An inbox line of
-  a reply opens it on Talk at that reply (`showReply`).
-- A page's status is chosen at its head by whoever may change it
-  (`StatusPick` in `views/topicpage.tsx`, a `RowMenu` of `statusChoices`:
-  the four, Answered only by marking a reply, and Not tracked for none);
-  with none it shows Add status, and its replies offer no Mark as the
-  answer (`mayAnswer`). The panel says a status beside a line only where it
+  a reply opens it with its drawer at Comments at that reply (`showReply`).
+- A page's status is chosen in its drawer's Details by whoever may change
+  it (`StatusPick` in `views/topicdrawer.tsx`, a `RowMenu` of
+  `statusChoices`: the four, Answered only by marking a reply, and Not
+  tracked for none); with none it shows Add status there and nothing by
+  the title, and its replies offer no Mark as the answer (`mayAnswer`). The panel says a status beside a line only where it
   is answered, closed or standing (`statusSaid`).
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,

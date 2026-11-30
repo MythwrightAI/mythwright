@@ -6,25 +6,29 @@
 // nothing stored to say which:
 //
 // - An **article**, where it is no tracked question and its post says
-//   something or it is a page under another: three tabs under its head,
-//   Article (`topicarticle.tsx`: its summary, its post, its References
-//   and the pages that link to it (`articleend.tsx`), the pages under it),
-//   Talk with how many replies it has (`topictalk.tsx`: what answered it,
-//   its replies as a tree) and History (`topichistory.tsx`: each revision,
-//   two compared, one restored).
+//   something or it is a page under another: the article alone is the page
+//   (`topicarticle.tsx`: its summary, its post, its References and the pages
+//   that link to it (`articleend.tsx`), the pages under it).
 // - A **thread**, where it is neither, and a tracked question (open,
 //   answered or closed) whatever its post says: its summary, what answered
 //   it, a question's post and the end of its article (its References and
-//   the pages that link to it), the pages under it and its replies, with
-//   no tabs; History at its head shows its history in their place.
+//   the pages that link to it), the pages under it and its replies.
+//
+// The rest of it is in the drawer the gear at the right of its head opens
+// (`topicdrawer.tsx`): Details (how it stands, chosen there; where it is and
+// where in its wiki; who made it; who follows it), Comments (an article's
+// replies, `topictalk.tsx`) and History (`topichistory.tsx`). A status set is
+// said by the title, and pressed opens Details. Which tab the drawer was
+// last open at is kept by the page's tab, said in the address bar while it
+// is open (`#comments`, `#history/3`, `#details`), and asked for by an
+// address, and by an inbox line, a search hit or a link of a reply, which
+// opens Comments at that reply (on a thread, the reply on the page:
+// `answerTo` in `topicdrawer.ts`, through `topicshown.ts`); an address of the
+// topic alone shows its page with the drawer put away.
 //
 // Each part is drawn only where it says something, and offered at the head
 // to whoever may change it where it does not: Add summary, Add post on a
-// question, and on any other thread Write an article, which brings the
-// tabs. Which tab shows is kept by the page's tab, said in the address bar
-// (`#talk`, `#history/3`), and asked for by an address and by an inbox
-// line of a reply, which opens Talk at that reply (`topicshown.ts`); an
-// address of the topic alone opens its article.
+// question, and on any other thread Write an article.
 //
 // What it says is read, by whoever may change it as by anybody else, until
 // Edit at its head opens its post (the article) and summary to be written
@@ -50,10 +54,10 @@
 // both. What is being written, there, in its title and in a reply's box,
 // is kept by the tab while another is shown.
 //
-// A topic that is a question has a status, shown at its head and chosen
-// there by whoever may change it, among the four or none (Not tracked); one
-// with none (a wiki's page, a thread that gathers what is known) shows none
-// and offers no reply to be marked as what answered it.
+// A topic that is a question has a status, shown by its title and chosen
+// in its drawer's Details by whoever may change it, among the four or none
+// (Not tracked); one with none (a wiki's page, a thread that gathers what is
+// known) shows none and offers no reply to be marked as what answered it.
 //
 // Whoever may change records may change it and mark what answered it, and
 // whoever may write records may reply: who may view a topic, and at which
@@ -65,14 +69,13 @@ import { api, ApiError, call } from '../api.ts';
 import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
-import { attempt, me, openTab, projects } from '../store.ts';
-import { isTopicId, partsOf, statusChoices, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
-import type { Handed, Status, TopicLine, TopicPart, TopicWhole } from '../topicpage.ts';
+import { attempt, drawer, me, openTab } from '../store.ts';
+import { isTopicId, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
+import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
 import { freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { workspaces } from '../spaces.ts';
 import { crumbsOf, movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
 import type { Named } from '../wikipage.ts';
 import { pathOf } from '../wikis.ts';
@@ -85,13 +88,16 @@ import type { Under } from './topicarticle.tsx';
 import { editAll, opened } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
-import { History } from './topichistory.tsx';
 import { Talk } from './topictalk.tsx';
 import { TOPIC_GLYPH } from './topics.tsx';
 import { Appearance } from './appearance.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
+import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
+import type { TopicPane } from '../topicdrawer.ts';
+import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
+import { signs } from './signs.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -112,41 +118,13 @@ const namedOf = (value: unknown): Named => {
   return { id, title: typeof one.title === 'string' && one.title ? one.title : id };
 };
 
-/**
- * How a topic stands, at its head: to whoever may change it, pressed to
- * choose another among the four or none (Not tracked), which a topic with
- * none is offered as Add status; to anybody else, said where it has one.
- */
-function StatusPick({ status, mayChange, onChoose }: { status: Status | null; mayChange: boolean; onChoose: (status: Status | null) => void }) {
-  if (!mayChange) return status ? <span class={classes('topic-status', `is-${status}`)}>{status}</span> : null;
-  const choose = (event: MouseEvent) => {
-    const from = event.currentTarget as HTMLElement;
-    const box = from.getBoundingClientRect();
-    const items = statusChoices(status).map((one) => ({
-      label: one.label,
-      chosen: one.chosen,
-      apart: one.value === null,
-      ...(one.closed ? { closed: one.closed } : {}),
-      act: () => void (one.chosen || onChoose(one.value)),
-    }));
-    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'Status' });
-  };
-  return status ? (
-    <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} aria-haspopup="menu" title="Change its status" onClick={choose}>
+/** How a topic stands, by its title, where it has a status: pressed, its drawer opens at Details, where it is chosen. */
+function StatusBadge({ status, onOpen }: { status: Status; onOpen: () => void }) {
+  return (
+    <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} title="Its status: see and change it in Details" onClick={onOpen}>
       {status}
     </button>
-  ) : (
-    <button type="button" class="ghost topic-status-add" aria-haspopup="menu" title="Track it as a question" onClick={choose}>
-      Add status
-    </button>
   );
-}
-
-/** Where a topic is, said under its title: the project it is of, or the workspace it is the own of. */
-function placeSaid(topic: TopicWhole): string {
-  if (topic.project) return `in ${projects.value.find((one) => one.id === topic.project)?.name ?? topic.project}`;
-  const space = workspaces.value.find((one) => one.id === topic.workspace);
-  return space ? `in ${space.name}` : '';
 }
 
 /**
@@ -344,39 +322,66 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   useEffect(() => {
     if (under !== null && under !== read.pages.map((page) => page.id).join(' ')) void readIt();
   }, [under]);
-  // The tab this reader chose, and the reply an address or an inbox line asked it to be opened at; kept by the tab.
-  const [chosen, setChosen] = useKept<TopicPart | null>('part', null);
+  const changed = () => {
+    void readIt();
+    void readTopics();
+  };
+  // Read again before it is said to be kept, so that what was written is what is read as the editor closes.
+  const set = async (fields: Record<string, unknown>) => {
+    const id = read.topic?.id;
+    if (!id) return false;
+    const done = await attempt(() => api.setRecord(id, fields));
+    if (done === undefined) return false;
+    void readTopics();
+    await readIt();
+    return true;
+  };
+  // The tab its drawer was last open at, the reply an address or an inbox line asked it to be opened at, and the
+  // revision its history shows, where it shows one: kept by the page's tab, so that the drawer opens again as it was left.
+  const [pane, setPane] = useKept<TopicPane>('pane', 'details');
   const [askedAt, setAskedAt] = useKept<number | null>('asked', null);
+  const [revision, setRevision] = useKept<number | null>('revision', null);
   // Write an article and Add summary, pressed: what draws the part before anything is written in it.
   const [writing, setWriting] = useKept('writing', false);
   const [summing, setSumming] = useKept('summing', false);
-  // What of it is open to be written; and the revision its history shows, where it shows one.
+  // What of it is open to be written.
   const [editing, setEditing] = useKept<Editing>('editing', {});
-  const [revision, setRevision] = useKept<number | null>('revision', null);
-  // Where its article is taken, and its headings (`topiccontents.tsx`).
-  const onArticle = chosen === null || chosen === 'article';
-  const sections = useSections(read.topic?.body ?? '', onArticle, [read.topic?.body, chosen, editing.body]);
-  const wanted = topicAsked.value;
-  useEffect(() => {
-    if (!wanted || wanted.topic !== ours) return;
-    setChosen(wanted.part);
-    if (wanted.part === 'history') setRevision(wanted.seq);
-    else if (wanted.seq !== null) setAskedAt(wanted.seq);
-    if (wanted.section) sections.jumpTo(wanted.section);
-    topicAsked.value = null;
-  }, [wanted, ours]);
   const topic = read.topic;
   const scopes = me.value?.principal.scopes ?? [];
   const mayChange = covers(scopes, 'records:write');
-  const parts = topic ? partsOf(topic, { mayChange, chosen, writing, summing }) : null;
-  // What the address bar says of it after the `#`: its talk or its history (at the revision shown) where that shows, its
-  // article's heading it was taken to, and nothing for its article otherwise or a thread.
-  const showingAt = parts?.showing === 'talk' || parts?.showing === 'history' ? parts.showing : '';
-  const showingRevision = showingAt === 'history' && revision !== null ? revision : undefined;
-  const showingSection = parts?.showing === 'article' ? sections.jump?.section : undefined;
+  const parts = topic ? partsOf(topic, { mayChange, writing, summing }) : null;
+  // Where its article is taken, and its headings (`topiccontents.tsx`).
+  const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article, editing.body]);
+  // Whether its drawer is open: the drawer showing is this topic's.
+  const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
+  const openAt = (at: TopicPane) => {
+    setPane(at);
+    if (topic && !open) openTopicDrawer(topic);
+  };
+  // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
+  const wanted = topicAsked.value;
   useEffect(() => {
-    if (topic) sayTopicShowing(topic.id, showingAt, showingRevision, showingSection);
-  }, [topic?.id, showingAt, showingRevision, showingSection]);
+    if (!wanted || wanted.topic !== ours || !topic || !parts) return;
+    topicAsked.value = null;
+    const answer = answerTo(wanted, parts.article);
+    if (answer.reply !== undefined) setAskedAt(answer.reply);
+    if (answer.revision !== undefined) setRevision(answer.revision);
+    if (answer.drawer) openAt(answer.drawer);
+    else if (open) drawer.value = null;
+    if (wanted.section) sections.jumpTo(wanted.section);
+  }, [wanted, ours, topic?.id]);
+  // What it has said to its drawer, as it is drawn.
+  useEffect(() => {
+    if (topic && parts) {
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed });
+    }
+  });
+  // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
+  // and otherwise its article's heading it was taken to, or nothing.
+  const showing = showingOf(open && parts ? paneShown(pane, parts.article) : null, revision, parts?.article ? sections.jump?.section : undefined);
+  useEffect(() => {
+    if (topic) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
+  }, [topic?.id, showing.part, showing.at, showing.section]);
 
   if (found && 'several' in found) return <Several name={id} lines={found.several} />;
   if (read.gone) {
@@ -392,22 +397,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     );
   }
   if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the topic'}</div>;
-  const changed = () => {
-    void readIt();
-    void readTopics();
-  };
-  // Read again before it is said to be kept, so that what was written is what is read as the editor closes.
-  const set = async (fields: Record<string, unknown>) => {
-    const done = await attempt(() => api.setRecord(topic.id, fields));
-    if (done === undefined) return false;
-    void readTopics();
-    await readIt();
-    return true;
-  };
   /** Opens its article to be written, with its summary, or brought to one of its headings (`at`), the summary as it was. */
   const edit = (at?: string) => {
-    // A thread's post is written where it is drawn; an article's on its Article tab.
-    if (parts.article) setChosen('article');
     setEditing((was) => editAll(was, at ?? null, topic.summaryWhole.trim() !== ''));
   };
   const editingOf = (name: DocName) => (open: boolean) => setEditing((was) => opened(was, name, open));
@@ -419,14 +410,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     changed();
     openTab({ kind: 'topic', id: made.id, title: 'Untitled' });
   };
-  const addSummary = () => {
-    setSumming(true);
-    setChosen('article');
-  };
-  const writeArticle = () => {
-    setWriting(true);
-    setChosen('article');
-  };
+  const addSummary = () => setSumming(true);
+  const writeArticle = () => setWriting(true);
   const saveBody = (body: string) => set({ body });
   const summary = parts.summary && (
     <Summary
@@ -457,25 +442,19 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       <PagesIn pages={read.pages} mayAdd={mayChange} onAdd={() => void newPage()} />
     </>
   );
-  const talk = (tabbed: boolean) => (
-    <Talk topic={topic} replies={read.replies} mayChange={mayChange} asked={askedAt} onChanged={changed} tabbed={tabbed} between={tabbed ? undefined : between} />
-  );
+
   return (
-    <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.showing ?? 'thread'}>
+    <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
       <Path path={read.path} />
       <div class="view-head topic-page-head">
         {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
-        <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void set({ status })} />
-        <span class="faint topic-page-where">
-          {placeSaid(topic)}
-          {topic.replies || read.replies.length ? ` · ${read.replies.length === 1 ? '1 reply' : `${read.replies.length} replies`}` : ''}
-        </span>
+        {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
         <span class="grow" />
         <FollowButton thing={{ kind: 'page', thing: topic.id }} />
         <Appearance />
         {/* What the head offers: a control of how the page is shown mounts first here, then Edit (an article's, or a
-            question's post), what adds a part, then Close or Open again; a thread's History last. */}
-        {mayChange && (parts.showing === 'article' || (parts.post && parts.showing === null)) && topic.body.trim() !== '' && !editing.body && (
+            question's post), what adds a part, then Close or Open again; the gear that opens its drawer last. */}
+        {mayChange && (parts.article || parts.post) && topic.body.trim() !== '' && !editing.body && (
           <button type="button" class="topic-edit" onClick={() => edit()}>
             Edit
           </button>
@@ -506,14 +485,18 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
               Close
             </button>
           ))}
-        {!parts.article && (
-          <button type="button" class="ghost topic-history-toggle" aria-pressed={parts.showing === 'history'} onClick={() => setChosen(parts.showing === 'history' ? null : 'history')}>
-            History
-          </button>
-        )}
-        {parts.article && parts.showing && <Tabs topic={topic} replies={read.replies} showing={parts.showing} choose={setChosen} />}
+        <button
+          type="button"
+          class="ghost icon topic-drawer-open"
+          aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
+          title={parts.article ? 'Details, comments and history' : 'Details and history'}
+          aria-expanded={open}
+          onClick={() => (open ? (drawer.value = null) : openAt(pane))}
+        >
+          {signs.gear()}
+        </button>
       </div>
-      {parts.showing === 'article' ? (
+      {parts.article ? (
         <Article
           topic={topic}
           pages={read.pages}
@@ -530,44 +513,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           onBack={(section) => section && sections.jumpTo(section)}
           boxes={sideBoxes(topic.body, topic.id)}
         />
-      ) : parts.showing === 'talk' ? (
-        talk(true)
-      ) : parts.showing === 'history' ? (
-        <History topic={topic} mayChange={mayChange} tabbed={parts.article} shown={revision} onShow={setRevision} onRestore={set} />
       ) : (
         <>
           {summary}
-          {talk(false)}
+          <Talk topic={topic} replies={read.replies} mayChange={mayChange} asked={askedAt} onChanged={changed} paned={false} between={between} />
         </>
       )}
-    </div>
-  );
-}
-
-/** Article, Talk and History, under the head of a topic that is an article: Talk says how many replies it has. */
-function Tabs({ topic, replies, showing, choose }: { topic: TopicWhole; replies: Reply[]; showing: TopicPart; choose: (part: TopicPart) => void }) {
-  const tab = (part: TopicPart, label: string, count?: number) => (
-    <button
-      type="button"
-      role="tab"
-      class="view-tab topic-tab"
-      id={`topic-tab-${part}-${topic.id}`}
-      data-part={part}
-      aria-selected={showing === part}
-      aria-controls={`topic-${part}-${topic.id}`}
-      onClick={() => choose(part)}
-    >
-      {label}
-      {count ? <span class="faint topic-tab-count">{count}</span> : null}
-    </button>
-  );
-  return (
-    <div class="view-tabs tabs-ruled topic-tabs">
-      <div class="view-tabs-list" role="tablist" aria-label="Article, talk and history">
-        {tab('article', 'Article')}
-        {tab('talk', 'Talk', replies.length)}
-        {tab('history', 'History')}
-      </div>
     </div>
   );
 }

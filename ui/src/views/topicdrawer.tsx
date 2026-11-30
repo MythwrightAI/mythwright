@@ -1,0 +1,249 @@
+// The drawer of a topic's page, opened from the gear at the right of its
+// head (and from its status, by its title, at Details): what is of the
+// topic beside what it says, a tab each, as a card's drawer has them.
+//
+// - **Details**: how it stands, chosen here by whoever may change it among
+//   the four or none (Not tracked); where it is (its project, or the
+//   workspace it is the own of); where it is in its wiki (the page it is
+//   under, or none), moved by Move to… as the Topics panel moves it; who
+//   made it and when; who follows it.
+// - **Comments**, with how many replies it has: its talk (`topictalk.tsx`),
+//   what answered it and its replies as a tree, with the box a reply is
+//   written in. Only an article's: a thread's replies are the page itself.
+// - **History**, with how many revisions it has (`topichistory.tsx`).
+//
+// The page holds what it read of the topic, and what is kept of its drawer
+// by its tab: which tab was last open there, the reply asked for and the
+// revision shown (`useKept` in `topicpage.tsx`). It says them here as it is
+// drawn (`sayLive`), and the drawer draws what the page said last of its
+// topic, so that the two never read it twice and the tab chosen outlives
+// the drawer put away. The drawer reads the revisions itself, so that its
+// tab says how many there are; again whenever the topic is written.
+
+import { signal } from '@preact/signals';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { drawer, projects } from '../store.ts';
+import type { Drawer } from '../store.ts';
+import { goneBy } from '../drawerkept.ts';
+import { peopleKnown, usePeople } from '../peopleknown.ts';
+import type { Reply } from '../replies.ts';
+import { revisionOf } from '../revisions.ts';
+import type { Revision } from '../revisions.ts';
+import { workspaces } from '../spaces.ts';
+import { panesOf, paneShown, PANE_NAMES } from '../topicdrawer.ts';
+import type { TopicPane } from '../topicdrawer.ts';
+import { statusChoices } from '../topicpage.ts';
+import type { Status, TopicWhole } from '../topicpage.ts';
+import { topics, topicsApi } from '../topicsread.ts';
+import { countSaid } from '../tabcounts.ts';
+import { classes, when } from '../util.ts';
+import type { Named } from '../wikipage.ts';
+import { useKept } from './returned.tsx';
+import { offer } from './rowmenu.tsx';
+import { History } from './topichistory.tsx';
+import { Talk } from './topictalk.tsx';
+import { WikiMoved } from './wikimoved.tsx';
+import { pageHref } from './topicarticle.tsx';
+
+/** What a topic's page says of its topic to its drawer, as it is drawn. */
+export interface TopicLive {
+  topic: TopicWhole;
+  replies: Reply[];
+  /** The pages above it, its wiki first: the last is the one it is under. */
+  path: Named[];
+  article: boolean;
+  mayChange: boolean;
+  /** The tab last chosen, kept by the page's tab. */
+  pane: TopicPane;
+  choose: (pane: TopicPane) => void;
+  /** The reply asked for (an address, an inbox line, a search hit), marked in Comments. */
+  asked: number | null;
+  /** The revision History shows, by its number; nothing for the list. */
+  revision: number | null;
+  onRevision: (nth: number | null) => void;
+  /** Sets the topic's fields, as its page sets them. */
+  set: (fields: Record<string, unknown>) => Promise<boolean>;
+  changed: () => void;
+}
+
+/** What each topic's page said last of its topic, by the topic's id. */
+const live = signal<Record<string, TopicLive>>({});
+
+/** Says what a topic's page has of its topic now, for its drawer to draw. */
+export function sayLive(now: TopicLive): void {
+  live.value = { ...live.peek(), [now.topic.id]: now };
+}
+
+/** The drawers opened for a topic's page, by the topic: a drawer given back to its tab is the same one. */
+const ours = new WeakMap<Drawer, string>();
+
+/** The topic the drawer `now` is of, where it is one of a topic's page. */
+export function topicOfDrawer(now: Drawer | null): string | null {
+  return now ? (ours.get(now) ?? null) : null;
+}
+
+/**
+ * Opens the drawer of a topic's page. It has no page to open out on: it
+ * is only ever opened beside the topic's own.
+ */
+export function openTopicDrawer(topic: TopicWhole): void {
+  const made: Drawer = { title: topic.title, body: () => <TopicDrawer key={topic.id} id={topic.id} />, gone: goneBy(() => topicsApi.read(topic.id)) };
+  ours.set(made, topic.id);
+  drawer.value = made;
+}
+
+/** The drawer's tabs, one row of them, and the one chosen under them. */
+function TopicDrawer({ id }: { id: string }) {
+  const now = live.value[id];
+  const [revisions, setRevisions] = useKept<Revision[] | null>('history:read', null);
+  const [failed, setFailed] = useState<string | null>(null);
+  // Of the readings on their way, only the one asked for last is taken.
+  const reading = useRef(0);
+  const updated = now?.topic.updated;
+  useEffect(() => {
+    const mine = ++reading.current;
+    topicsApi
+      .revisions(id)
+      .then((read) => {
+        if (mine !== reading.current) return;
+        setRevisions(read.map(revisionOf));
+        setFailed(null);
+      })
+      .catch((error) => mine === reading.current && setFailed(error instanceof Error ? error.message : String(error)));
+  }, [id, updated]);
+  if (!now) return <p class="faint">Reading the topic</p>;
+  const { topic, article } = now;
+  const shown = paneShown(now.pane, article);
+  const counts: Record<TopicPane, number | null> = { details: null, comments: now.replies.length, history: revisions?.length ?? null };
+  const tab = (pane: TopicPane) => (
+    <button
+      key={pane}
+      type="button"
+      role="tab"
+      class="view-tab record-tab topic-pane-tab"
+      id={`topic-pane-${pane}-${id}`}
+      data-tab={pane}
+      aria-selected={shown === pane}
+      aria-controls={`topic-${pane}-${id}`}
+      onClick={() => now.choose(pane)}
+    >
+      <span class="tab-named">
+        {PANE_NAMES[pane]}
+        {countSaid(counts[pane]) && (
+          <span class="tab-count" aria-hidden="true">
+            {countSaid(counts[pane])}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+  return (
+    <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
+      <div class="view-tabs tabs-ruled">
+        <div role="tablist" aria-label={article ? 'Details, comments and history' : 'Details and history'} class="view-tabs-list">
+          {panesOf(article).map(tab)}
+        </div>
+      </div>
+      {shown === 'details' && <Details now={now} />}
+      {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned />}
+      {shown === 'history' && (
+        <History topic={topic} mayChange={now.mayChange} of={article ? 'article' : 'thread'} revisions={revisions} failed={failed} shown={now.revision} onShow={now.onRevision} onRestore={now.set} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * How a topic stands: to whoever may change it, pressed to choose another
+ * among the four or none (Not tracked), which a topic with none is offered
+ * as Add status; to anybody else, said, or that it is not tracked.
+ */
+export function StatusPick({ status, mayChange, onChoose }: { status: Status | null; mayChange: boolean; onChoose: (status: Status | null) => void }) {
+  if (!mayChange) return status ? <span class={classes('topic-status', `is-${status}`)}>{status}</span> : <span class="faint">Not tracked</span>;
+  const choose = (event: MouseEvent) => {
+    const from = event.currentTarget as HTMLElement;
+    const box = from.getBoundingClientRect();
+    const items = statusChoices(status).map((one) => ({
+      label: one.label,
+      chosen: one.chosen,
+      apart: one.value === null,
+      ...(one.closed ? { closed: one.closed } : {}),
+      act: () => void (one.chosen || onChoose(one.value)),
+    }));
+    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'Status' });
+  };
+  return status ? (
+    <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} aria-haspopup="menu" title="Change its status" onClick={choose}>
+      {status}
+    </button>
+  ) : (
+    <button type="button" class="ghost topic-status-add" aria-haspopup="menu" title="Track it as a question" onClick={choose}>
+      Add status
+    </button>
+  );
+}
+
+/** Where a topic is: the project it is of, or the workspace it is the own of; nothing where neither is known. */
+export function placeSaid(topic: Pick<TopicWhole, 'project' | 'workspace'>): string {
+  if (topic.project) return projects.value.find((one) => one.id === topic.project)?.name ?? topic.project;
+  return workspaces.value.find((one) => one.id === topic.workspace)?.name ?? '';
+}
+
+/** Somebody by their actor, as the people read name them; an agent by its name; anybody else as somebody. */
+function nameOf(actor: string): string {
+  const known = peopleKnown.value.find((one) => one.actor === actor)?.name;
+  if (known) return known;
+  return actor.startsWith('agent:') ? actor.slice('agent:'.length) : 'somebody no longer here';
+}
+
+/** What a topic is and where, and how it stands, chosen here. */
+function Details({ now }: { now: TopicLive }) {
+  usePeople();
+  const { topic, mayChange } = now;
+  const [moving, setMoving] = useState(false);
+  const above = now.path.at(-1) ?? null;
+  const line = topics.value.find((one) => one.id === topic.id);
+  const followers = topic.followers.map(nameOf);
+  const place = placeSaid(topic);
+  return (
+    <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
+      <dl class="topic-details-list">
+        <dt>Status</dt>
+        <dd class="topic-details-status">
+          <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
+        </dd>
+        {place && (
+          <>
+            <dt>In</dt>
+            <dd class="topic-details-where">{place}</dd>
+          </>
+        )}
+        <dt>Under</dt>
+        <dd class="topic-details-under">
+          {above ? (
+            <a class="topic-details-page" href={pageHref(above)}>
+              {above.title}
+            </a>
+          ) : (
+            <span class="faint">A wiki of its own</span>
+          )}
+          {mayChange && line && (
+            <button type="button" class="ghost topic-details-move" onClick={() => setMoving(true)}>
+              Move to…
+            </button>
+          )}
+        </dd>
+        <dt>Made</dt>
+        <dd class="topic-details-made">
+          <span>
+            {topic.createdBy ? `By ${nameOf(topic.createdBy)}, ` : ''}
+            <time dateTime={new Date(topic.created).toISOString()}>{when(topic.created)}</time>
+          </span>
+        </dd>
+        <dt>Followers</dt>
+        <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
+      </dl>
+      {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
+    </div>
+  );
+}

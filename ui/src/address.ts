@@ -50,6 +50,7 @@ import type { Asked, Known, Shown, Tab } from './tab.ts';
 import { showView, viewShown } from './viewshown.ts';
 import { isTopicId } from './topicpage.ts';
 import { askTopic, topicShowing } from './topicshown.ts';
+import { paneOfPart } from './topicdrawer.ts';
 import { topics, topicsKnown } from './topicsread.ts';
 import { addressNames, namedIn } from './wikipage.ts';
 import { showRow } from './views/records.tsx';
@@ -140,9 +141,9 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
   if (tab.kind === 'members') askMembers(membersTabOf(shown.part ?? tab.at));
   if (tab.kind === 'board' && shown.card) return showCard(shown.card, tab.project, shown.at);
   if (tab.kind === 'table' && shown.row) return showRow(tab.project, tab.name, shown.row);
-  // A topic is asked for the tab the address says, its article where it says none, at the reply, revision or heading it says:
-  // so that a link to a topic open on its talk shows its article, and one to a reply its talk there.
-  if (tab.kind === 'topic') askTopic(tab.id, shown.part === 'talk' || shown.part === 'history' ? shown.part : 'article', shown.at ?? null, shown.section);
+  // A topic is asked for its drawer at the tab the address says, the page alone where it says none, at the reply, revision
+  // or heading it says: so that a link to a topic open on its comments shows its page, and one to a reply its comments there.
+  if (tab.kind === 'topic') askTopic(tab.id, paneOfPart(shown.part), shown.at ?? null, shown.section);
   if (shown.view && (tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups'))
     showView(tab.project, tab.kind === 'board' ? 'board' : tab.name, shown.view);
   if (shown.line || shown.comments) openTab(tab, shown.line ? { line: shown.line } : { comments: true });

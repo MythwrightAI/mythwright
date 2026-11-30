@@ -1,9 +1,9 @@
 // A topic's talk: the reply that answered it, while it stands answered,
 // drawn first so that it is the first thing read; then its replies as a
-// tree under a box that begins a new chain (`replies.tsx`). It is the
-// second of the page's two tabs where the topic is an article, and on a
-// thread it is the page under its head and summary, with the pages under it
-// (`between`) after what answered it.
+// tree under a box that begins a new chain (`replies.tsx`). Where the topic
+// is an article it is Comments in its page's drawer (`topicdrawer.tsx`), and
+// on a thread it is the page under its head and summary, with the pages
+// under it (`between`) after what answered it.
 
 import type { ComponentChildren } from 'preact';
 import { answerOf } from '../replies.ts';
@@ -22,8 +22,8 @@ interface Props {
   /** The reply the page was asked to show (an inbox line, a link to it): marked, its chain unfolded, brought into view once. */
   asked: number | null;
   onChanged: () => void;
-  /** Whether it is a tab's panel, beside the article; on a thread it is not. */
-  tabbed: boolean;
+  /** Whether it is Comments in the drawer beside an article; on a thread it is the page. */
+  paned: boolean;
   /** What a thread draws between what answered it and its replies: the pages under it. */
   between?: ComponentChildren;
 }
@@ -57,9 +57,9 @@ export function Talk(props: Props) {
       </section>
     </>
   );
-  if (!props.tabbed) return parts;
+  if (!props.paned) return parts;
   return (
-    <div class="topic-talk topic-parts" role="tabpanel" id={`topic-talk-${topic.id}`} aria-labelledby={`topic-tab-talk-${topic.id}`}>
+    <div class="topic-talk topic-parts" role="tabpanel" id={`topic-comments-${topic.id}`} aria-labelledby={`topic-pane-comments-${topic.id}`}>
       {parts}
     </div>
   );

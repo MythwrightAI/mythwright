@@ -183,18 +183,13 @@ export function titled(typed: string): { title: string; refused: string | null }
   return { title, refused: null };
 }
 
-/** The tabs of a topic that is an article: the article itself, its talk (its replies), and its history (its revisions). */
-export type TopicPart = 'article' | 'talk' | 'history';
-
 /** What a topic's page draws of it, and what its head offers to add. */
 export interface PartsShown {
   /**
-   * Whether it is an article, with its talk on a tab of its own beside it; a
-   * topic that is not is a thread, its replies drawn directly with no tabs.
+   * Whether it is an article, its replies in its drawer's Comments beside
+   * it; a topic that is not is a thread, its replies drawn on the page.
    */
   article: boolean;
-  /** The tab that shows: nothing for a thread, unless its history is asked for. */
-  showing: TopicPart | null;
   /** Whether its summary is drawn: where it says something, or is being written. */
   summary: boolean;
   /** Whether a thread draws its post, over its replies: a tracked question's, where it says something or is being written. */
@@ -207,7 +202,7 @@ export interface PartsShown {
 
 /**
  * What a topic's page draws, from the topic alone and what this reader
- * chose on it, with nothing stored. A question that is tracked (open,
+ * pressed on it, with nothing stored. A question that is tracked (open,
  * answered or closed) is talked out, so it is a thread whatever its post
  * says, its post drawn over its replies where it says something. Any other
  * is an article where its post says something or it is a page under
@@ -216,12 +211,11 @@ export interface PartsShown {
  * where it says something, or where whoever may change it pressed Add
  * summary. Each part not drawn is offered to whoever may change it, and
  * never to anybody else: Write an article on a thread that may be one, Add
- * post on a question. A thread's history shows in its place where it is
- * asked for.
+ * post on a question.
  */
 export function partsOf(
   topic: Pick<TopicWhole, 'body' | 'summaryWhole' | 'parent'> & { status?: Status | null },
-  how: { mayChange: boolean; chosen: TopicPart | null; writing: boolean; summing: boolean },
+  how: { mayChange: boolean; writing: boolean; summing: boolean },
 ): PartsShown {
   const question = topic.status === 'open' || topic.status === 'answered' || topic.status === 'closed';
   const says = topic.body.trim() !== '';
@@ -231,7 +225,6 @@ export function partsOf(
   const summary = topic.summaryWhole.trim() !== '' || (how.mayChange && how.summing);
   return {
     article,
-    showing: article ? (how.chosen ?? 'article') : how.chosen === 'history' ? 'history' : null,
     summary,
     post,
     addSummary: how.mayChange && !summary,

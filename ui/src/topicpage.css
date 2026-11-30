@@ -1,11 +1,10 @@
 /* A forum's topic as a page of its own (views/topicpage.tsx): its head, its summary in a band at its top, the
    reply that answered it, its post written as blocks and its replies as a tree, each part in one column a reader's width
-   with the room at its sides the head's. A topic that is an article has two tabs under its head, Article and Talk, each
-   a panel of those parts (`.topic-parts`); a thread draws them on the page itself. */
+   with the room at its sides the head's. A topic that is an article is its article alone, its replies in its drawer's
+   Comments (`.topic-drawer`); a thread draws them on the page itself. */
 .topic-page { min-height: 0; overflow-y: auto; padding-bottom: 32px; }
 .topic-page-head { align-items: baseline; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
-.topic-page-where { font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
 .topic-status.is-answered { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--text); }
 .topic-status.is-closed { color: var(--faint); }
@@ -78,9 +77,16 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-pages-status { flex: none; font-size: calc(12px * var(--size)); }
 .topic-new-page { margin-top: 4px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); color: var(--dim); }
 .topic-reply.asked > .topic-reply-body { padding: 6px 10px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); background: var(--bg1); }
-/* Article and Talk, on the head's last line, ruled under as a page's tabs are; Talk's count faint beside it. */
-.topic-tabs { margin-top: calc(4px * var(--density)); }
-.topic-tab-count { font-weight: 400; }
+/* The drawer of a topic's page (views/topicdrawer.tsx): its tabs as a card's, and under them its details as a list of
+   what each is beside what it is called, or its replies or its revisions in the drawer's width, with no room at their
+   sides but the drawer's own. */
+.topic-drawer { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.topic-drawer .topic-parts > section, .topic-drawer .topic-history { max-width: none; margin: 0 0 calc(14px * var(--density)); padding: 0; }
+.topic-details-list { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
+.topic-details-list dt { color: var(--dim); font-size: calc(12px * var(--size)); }
+.topic-details-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+.topic-details-move { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.topic-drawer-open { align-self: center; }
 /* The article's column, a reader's width, with room at its left for its contents and at its right for boxes beside it,
    each where the page hands one: on a narrow page those go above and under it. */
 .topic-article { display: flex; flex-wrap: wrap; align-items: flex-start; min-width: 0; }

@@ -267,22 +267,29 @@ test("a page of a wiki is addressed by its wiki's title and its own, two parts w
   assert.equal(keptAs(page), '/topic/%40-topics-9');
 });
 
-test("a topic's address names its talk after the `#`, and a reply in it; the topic alone is its article", () => {
+test("a topic's address names its drawer's comments after the `#`, and a reply in them, read from its talk as it was called; the topic alone is its page", () => {
   const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Which linker' };
   assert.equal(addressOf(tab), '/topic/Which%20linker');
-  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/topic/Which%20linker#talk');
-  assert.equal(addressOf(tab, undefined, { part: 'talk', at: 42 }), '/topic/Which%20linker#talk/r-42');
+  assert.equal(addressOf(tab, undefined, { part: 'comments' }), '/topic/Which%20linker#comments');
+  assert.equal(addressOf(tab, undefined, { part: 'comments', at: 42 }), '/topic/Which%20linker#comments/r-42');
+  assert.equal(addressOf(tab, undefined, { part: 'details' }), '/topic/Which%20linker#details');
+  // What no tab of its drawer is called says nothing after the `#`.
+  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/topic/Which%20linker');
   const opened = { kind: 'topic', id: 'Which linker', title: 'Which linker' };
   assert.deepEqual(tabAt('/topic/Which%20linker'), { tab: opened, shown: {} });
-  assert.deepEqual(tabAt('/topic/Which%20linker#talk'), { tab: opened, shown: { part: 'talk' } });
-  assert.deepEqual(tabAt('/topic/Which%20linker#talk/r-42'), { tab: opened, shown: { part: 'talk', at: 42 } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#comments'), { tab: opened, shown: { part: 'comments' } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#comments/r-42'), { tab: opened, shown: { part: 'comments', at: 42 } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#details'), { tab: opened, shown: { part: 'details' } });
+  // An address written while its replies were its talk opens its comments.
+  assert.deepEqual(tabAt('/topic/Which%20linker#talk'), { tab: opened, shown: { part: 'comments' } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#talk/r-42'), { tab: opened, shown: { part: 'comments', at: 42 } });
   const shownBy = (address: string) => {
     const asked = tabAt(address);
     return asked && 'shown' in asked ? asked.shown : null;
   };
-  assert.deepEqual(shownBy('/topic/Handbook/Rolling%20back#talk/r-7'), { part: 'talk', at: 7 });
-  // What it does not know after the `#` shows the article.
-  for (const after of ['article', 'talk/42', 'talk/r-', 'replies']) assert.deepEqual(shownBy(`/topic/Which%20linker#${after}`), {}, after);
+  assert.deepEqual(shownBy('/topic/Handbook/Rolling%20back#comments/r-7'), { part: 'comments', at: 7 });
+  // What it does not know after the `#` shows the page alone.
+  for (const after of ['article', 'talk/42', 'talk/r-', 'comments/r-', 'comments/7', 'details/3', 'replies']) assert.deepEqual(shownBy(`/topic/Which%20linker#${after}`), {}, after);
 });
 
 test("a topic's address names its history after the `#`, and a revision in it by its number", () => {

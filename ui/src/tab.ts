@@ -259,12 +259,14 @@ const NOTHING_KNOWN: Known = () => undefined;
  * (`#newest`); a line of a file or a blueprint (`#L12`); a document's
  * comments (`#comments`); a card of a board, at a comment of it where
  * one is said (`#shop-17`, `#shop-17/c-482`); a row of any other table
- * in its form, by its id (`#shop-test-runs-4`); a topic's talk, at a reply
- * of it where one is said (`#talk`, `#talk/r-42`), and its history, at a
- * revision of it where one is said (`#history`, `#history/3`), its article
- * being what shows where nothing is said, and its article at one of its
- * headings by the heading's slug (`#s/how-it-began`, `contents.ts`): under
- * `s/`, so that no heading's words are ever taken for a tab.
+ * in its form, by its id (`#shop-test-runs-4`); a topic's drawer at its
+ * comments, at a reply of it where one is said (`#comments`,
+ * `#comments/r-42`, read from `#talk` as they were called before), at its
+ * history, at a revision of it where one is said (`#history`, `#history/3`),
+ * or at its details (`#details`), the page alone being what shows where
+ * nothing is said, and its article at one of its headings by the heading's
+ * slug (`#s/how-it-began`, `contents.ts`): under `s/`, so that no heading's
+ * words are ever taken for a tab.
  */
 export interface Shown {
   view?: string;
@@ -273,11 +275,11 @@ export interface Shown {
   line?: number;
   comments?: boolean;
   card?: string;
-  /** Of a card, the comment it is opened at; of a topic's talk, the reply, by the number it was said at; of its history, the revision, by its number. */
+  /** Of a card, the comment it is opened at; of a topic's comments, the reply, by the number it was said at; of its history, the revision, by its number. */
   at?: number;
   /**
    * Of a project's Git page, and of the page about the program: the tab it shows, by what the tab is known by
-   * (`gittabs.ts`, `about.ts`); of a topic, `talk` or `history` where that shows.
+   * (`gittabs.ts`, `about.ts`); of a topic, the tab its drawer is open at (`comments`, `history`, `details`).
    */
   part?: string;
   /** Of a topic's article, the heading it is read at, by its slug. */
@@ -367,8 +369,9 @@ function shownOf(tab: Tab, shown: Shown): string {
   if (tab.kind === 'git' && shown.part) return way(shown.part);
   // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
-  if (tab.kind === 'topic' && shown.part === 'talk') return shown.at !== undefined ? `talk/r-${shown.at}` : 'talk';
+  if (tab.kind === 'topic' && shown.part === 'comments') return shown.at !== undefined ? `comments/r-${shown.at}` : 'comments';
   if (tab.kind === 'topic' && shown.part === 'history') return shown.at !== undefined ? `history/${shown.at}` : 'history';
+  if (tab.kind === 'topic' && shown.part === 'details') return 'details';
   if (tab.kind === 'topic' && shown.section) return `s/${encodeURIComponent(shown.section)}`;
   if (tab.kind === 'file' && shown.line) return `L${shown.line}`;
   if (tab.kind === 'file' && shown.comments) return 'comments';
@@ -430,8 +433,10 @@ function shownAt(tab: Tab, after: string): Shown {
   }
   if (tab.kind === 'git' || tab.kind === 'about') return { part: text };
   if (tab.kind === 'topic') {
-    const talk = /^talk(?:\/r-([0-9]+))?$/.exec(text);
-    if (talk) return talk[1] ? { part: 'talk', at: Number(talk[1]) } : { part: 'talk' };
+    // Its comments were called its talk before, and an address of then still opens them.
+    const comments = /^(?:comments|talk)(?:\/r-([0-9]+))?$/.exec(text);
+    if (comments) return comments[1] ? { part: 'comments', at: Number(comments[1]) } : { part: 'comments' };
+    if (text === 'details') return { part: 'details' };
     const history = /^history(?:\/([1-9][0-9]*))?$/.exec(text);
     if (history) return history[1] ? { part: 'history', at: Number(history[1]) } : { part: 'history' };
     const section = /^s\/(.+)$/.exec(text);

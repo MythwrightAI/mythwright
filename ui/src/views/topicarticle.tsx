@@ -1,4 +1,4 @@
-// A topic's article, the first of its page's tabs where it is one
+// A topic's article, its page itself where it is one
 // (`partsOf` in `topicpage.ts`): its summary where it has one, its post
 // (the article itself, read, and written as blocks once Edit is pressed),
 // its headings read each with what the page puts beside it (`headed`), its
@@ -143,7 +143,7 @@ export function Article(props: Props) {
   // What its post draws apart from its text, as last saved: its note at the top, and a series at its end.
   const boxed = boxedOf(read(topic.body));
   return (
-    <div class="topic-article" role="tabpanel" id={`topic-article-${topic.id}`} aria-labelledby={`topic-tab-article-${topic.id}`}>
+    <div class="topic-article" id={`topic-article-${topic.id}`}>
       {boxed.head && (
         <section class="topic-head-note" aria-label="Note">
           <NoteDrawn box={boxed.head} record={topic.id} head />
