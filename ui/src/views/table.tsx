@@ -21,6 +21,8 @@ import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
+import { attachingOf } from './picturein.tsx';
+import { WriteBox } from './writebox.tsx';
 
 /** Someone an `actor` field can hold: what is kept, and what they are called. */
 export interface Person {
@@ -372,12 +374,8 @@ export function FieldInput({ project, field, value, people, others, self, placeh
   // Words that run over a line, or to several, are read and written as such.
   const words = said(value);
   if (!number && (words.includes('\n') || words.length > 80)) {
-    return (
-      <label>
-        {name}
-        <textarea rows={Math.min(14, Math.max(3, words.split('\n').length + Math.floor(words.length / 90)))} value={words} onInput={(event) => onChange(event.currentTarget.value)} />
-      </label>
-    );
+    // Written in as a document is, as a card's details are, and kept as the Markdown it was (`writebox.tsx`).
+    return <WriteBox label={name} lines={Math.min(14, Math.max(3, words.split('\n').length + Math.floor(words.length / 90)))} value={words} picturing={self ? attachingOf(self) : undefined} onChange={onChange} />;
   }
   return (
     <label>

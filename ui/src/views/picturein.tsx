@@ -11,7 +11,7 @@ import { upload } from '../api.ts';
 import { ATTACHED, captionOf, CHOSEN, mediaOf, takenIn, withPictures } from '../pictures.ts';
 import { refusedBefore } from '../recordfiles.ts';
 import { attempt, toast } from '../store.ts';
-import type { Picturing } from '../write/pictured.ts';
+import type { Picturing, Put } from '../write/pictured.ts';
 import { Clip, pasted } from './attaching.tsx';
 
 /** What a file attached to a record is, as the daemon hands it back. */
@@ -35,6 +35,23 @@ async function attachTo(record: string, file: File): Promise<Attached | null> {
 export const picturingOf = (record: string): Picturing => ({
   record,
   attach: async (files) => (await attachedAll(record, files)).map((one) => ({ to: `${ATTACHED}${one.id}`, caption: captionOf(one.name, one.media), picture: true, name: one.name })),
+});
+
+/**
+ * How a box of a record's form takes files (a card's details): each attached to `record`, a picture or a page
+ * drawn where it is put, anything else a link to it by its name. A link to one is read by whoever may read the
+ * record, as the record's Attachments tab lists it.
+ */
+export const attachingOf = (record: string): Picturing => ({
+  record,
+  attach: async (files) => {
+    const put: Put[] = [];
+    for (const file of files) {
+      const one = await attachTo(record, file);
+      if (one) put.push({ to: `${ATTACHED}${one.id}`, caption: captionOf(one.name, one.media), picture: takenIn(one.media || mediaOf(file)), name: one.name });
+    }
+    return put;
+  },
 });
 
 /** Those of `files` that are put in a text, attached to `record`; any other is said not to be. */

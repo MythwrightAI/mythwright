@@ -79,6 +79,7 @@ import './tryroute.css';
 import './cardtabs.css';
 import './cardmembers.css';
 import './recordfiles.css';
+import './writebox.css';
 import './runs.css';
 import './pipelines.css';
 import './blueprints.css';

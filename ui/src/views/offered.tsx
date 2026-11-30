@@ -42,13 +42,15 @@ export const besideBox = (box: DOMRect, first: 'over' | 'under'): Beside => ({ l
 
 /**
  * Where a menu a composer's tool opens is put: over the tools, since they are at the foot of what is written, and
- * under them where a message is written at length and they are at the panel's top. As wide as its style says.
+ * under them where a message is written at length and they are at the panel's top, and where they stand over a box
+ * written in as a document is. As wide as its style says.
  */
 export function besideTool(tool: Element | null): Beside | null {
   if (!tool) return null;
   // Over or under all the tools, which go on to a second line where the box is narrow, and never over one of them.
-  const tools = (tool.closest('.composer-foot') ?? tool).getBoundingClientRect();
-  return { left: tool.getBoundingClientRect().left, above: tools.top - GAP, below: tools.bottom + GAP, first: tool.closest('.composer.wide') ? 'under' : 'over' };
+  // Over a box written in as a document is, the tools are at its top, and what they open is under them.
+  const tools = (tool.closest('.composer-foot, .write-box-tools') ?? tool).getBoundingClientRect();
+  return { left: tool.getBoundingClientRect().left, above: tools.top - GAP, below: tools.bottom + GAP, first: tool.closest('.composer.wide, .write-box-tools') ? 'under' : 'over' };
 }
 
 /**

@@ -22,7 +22,9 @@ import { agents, me } from '../store.ts';
 import type { Field } from '../table.ts';
 import { assignedWords } from './assignee.tsx';
 import type { About } from './cardform.tsx';
+import { attachingOf } from './picturein.tsx';
 import { FieldInput } from './table.tsx';
+import { WriteBox } from './writebox.tsx';
 
 /**
  * A card's inputs. `stands` and `has` are where the card stands and who has it as its form opens (the board's
@@ -81,11 +83,10 @@ export function CardInputs({
         Title
         <input ref={first} required value={filled.title} onInput={(event) => onFill({ title: event.currentTarget.value })} />
       </label>
-      <label>
-        Details
-        {/* Room for a card's description as it is usually written, a list of what is wanted, without dragging it taller first. */}
-        <textarea class="card-details" rows={20} value={filled.body} onInput={(event) => onFill({ body: event.currentTarget.value })} />
-      </label>
+      {/* Room for a card's description as it is usually written, a list of what is wanted, without dragging it taller
+          first; written in as a document is, and kept as the Markdown it was (`writebox.tsx`). Pictures and files put in
+          it are attached to the card, where there is a card yet. */}
+      <WriteBox class="card-details" label="Details" lines={20} value={filled.body} picturing={self ? attachingOf(self) : undefined} onChange={(body) => onFill({ body })} />
       <div class="field-many">
         <span>Labels</span>
         {/* A label at a time, so that one may hold a comma. */}
