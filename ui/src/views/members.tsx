@@ -45,10 +45,12 @@ export function MembersView({ at }: { at?: string }) {
   const [tab, setTab] = useKept<MembersTab>('members.tab', () => membersAsked.peek()?.at ?? membersTabOf(at));
   const row = useRef<HTMLDivElement>(null);
   // A tab somebody asked for (an address, an agent's name pressed elsewhere): taken once, here or as the page is next drawn.
+  // Taken as it is asked when this is run: one asked again since the page was drawn is the one taken, and not put away unseen.
   const asking = membersAsked.value;
   useEffect(() => {
-    if (!asking) return;
-    setTab(asking.at);
+    const asked = membersAsked.peek();
+    if (!asked) return;
+    setTab(asked.at);
     membersAsked.value = null;
   }, [asking]);
   // Where it was kept at a tab, that is now the page's to keep: the tab is kept as any other is from here on.
