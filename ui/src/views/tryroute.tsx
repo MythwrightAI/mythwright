@@ -207,6 +207,9 @@ function AnswerShown({ answer, route }: { answer: Trying['answer'] & {}; route: 
         <span class="faint">{fileSize(answer.size)}</span>
         <span class="faint">as {answer.asName}</span>
       </div>
+      {answer.headers.some(([name, value]) => name === 'content-type' && value.includes('event-stream')) && (
+        <p class="faint try-note">A stream, which stays open: what it sent first, and then it was closed.</p>
+      )}
       {refused && <p class="try-refused">{refused}</p>}
       {error && (
         <p class="try-error">

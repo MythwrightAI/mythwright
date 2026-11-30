@@ -8,7 +8,8 @@
 // route by area, and narrows it to `GET /api/meta` by its box. Try opens
 // it in the drawer; sent, the answer says 200 OK with how long it took and
 // how large it was, and its body is drawn folded, what is deep in it
-// folded until it is unfolded. She pastes the token of a key that holds
+// folded until it is unfolded. The stream of events, tried, ends at its
+// first frame and says so. She pastes the token of a key that holds
 // only `board:read`, which the page then offers to send as and never
 // shows, and tries moving a card (`PATCH /api/board/items/{id}`, its `{id}`
 // and body filled from the guide's worked example): it is refused, and
@@ -132,6 +133,15 @@ try {
   await drawer.getByRole('tab', { name: 'Body', exact: true }).click();
   await page.screenshot({ path: `${out}/tryroute-2-meta.png` });
 
+  // A stream that stays open is tried to its first frame, and closed.
+  await find.fill('GET /api/events');
+  await page.getByRole('button', { name: 'Try GET /api/events', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.drawer[data-rest]')?.textContent?.includes('Try GET /api/events'));
+  await drawer.getByRole('button', { name: 'Send', exact: true }).click();
+  await drawer.locator('.try-note', { hasText: 'A stream, which stays open' }).waitFor();
+  expect(`the stream's first frame, got ${await status.innerText()}`, (await status.innerText()) === '200 OK');
+  await find.fill('GET /api/meta');
+
   // A key's token pasted: offered to send as, and never shown.
   await drawer.getByLabel("A key's token").fill(token);
   await drawer.getByRole('button', { name: 'Use this key', exact: true }).click();
@@ -185,13 +195,13 @@ try {
 
   // What was sent, newest first, the first opened again into Try.
   const history = drawer.locator('.try-history .try-again');
-  expect(`both kept, got ${await history.count()}`, (await history.count()) === 2);
+  expect(`all three kept, got ${await history.count()}`, (await history.count()) === 3);
   expect('the newest first', (await history.first().innerText()).includes('PATCH'));
   await page.screenshot({ path: `${out}/tryroute-4-history.png` });
-  await history.nth(1).click();
+  await history.nth(2).click();
   await page.waitForFunction(() => document.querySelector('.drawer[data-rest]')?.textContent?.includes('Try GET /api/meta'));
   expect('opened again as it was sent', (await drawer.locator('.try-path').innerText()) === '/api/meta');
-  expect('the API page keeps it too', (await page.locator('.api-page .try-history .try-again').count()) === 2);
+  expect('the API page keeps it too', (await page.locator('.api-page .try-history .try-again').count()) === 3);
   await page.screenshot({ path: `${out}/tryroute-5-again.png` });
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });

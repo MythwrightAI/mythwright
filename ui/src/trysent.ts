@@ -89,7 +89,7 @@ export async function sendTried(request: { method: string; path: string; body?: 
   }
   const began = performance.now();
   const response = await fetch(path, { method: request.method, headers, body: request.body, credentials, redirect: 'manual', cache: 'no-store' });
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await bodyOf(response);
   const ms = Math.round(performance.now() - began);
   return {
     status: response.status,
@@ -99,6 +99,33 @@ export async function sendTried(request: { method: string; path: string; body?: 
     text: new TextDecoder().decode(bytes),
     size: bytes.length,
   };
+}
+
+/**
+ * What an answer's body is: whole, or of a stream that stays open (the
+ * events, `text/event-stream`) its first frame, and the stream closed, so
+ * that trying it ends.
+ */
+async function bodyOf(response: Response): Promise<Uint8Array> {
+  if (!(response.headers.get('content-type') ?? '').includes('event-stream') || !response.body) return new Uint8Array(await response.arrayBuffer());
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done || !value) break;
+    parts.push(value);
+    length += value.length;
+    if (new TextDecoder().decode(value).includes('\n\n')) break;
+  }
+  void reader.cancel();
+  const whole = new Uint8Array(length);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.length;
+  }
+  return whole;
 }
 
 /**
