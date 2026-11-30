@@ -39,6 +39,8 @@ export interface Field {
   label_chosen?: string | null;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
+  /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
+  stamp?: boolean;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
@@ -105,6 +107,10 @@ export interface Row {
   position: number;
   created: number;
   updated: number;
+  /** Who made it, and when it was last edited and by whom, where the daemon said (`stamps.ts`). */
+  created_by?: string | null;
+  edited?: number | null;
+  edited_by?: string | null;
 }
 
 export interface Layout {
@@ -466,11 +472,11 @@ export function sorted(rows: Row[], fields: Field[], sort: Sort | null): Row[] {
   const field = sort && fields.find((one) => one.name === sort.field);
   if (!sort || !field) return [...rows].sort((a, b) => a.number - b.number);
   const key = (row: Row): [number, number | string] => {
-    const value = row.data[field.name];
+    const value = field.stamp ? (row as unknown as Record<string, unknown>)[field.name] : row.data[field.name];
     const words = said(value);
     if (words === '') return [1, ''];
     if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-    if (field.kind === 'number') return [0, Number(value)];
+    if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
     return [0, words.toLowerCase()];
   };
   return [...rows].sort((a, b) => {
@@ -504,6 +510,8 @@ export interface View {
   figures?: Record<string, string> | null;
   /** How wide a column is: for each field named, whole pixels at the usual size of text (`widths.ts`). */
   widths?: Record<string, number> | null;
+  /** Which of what every row has and nobody writes it shows; nothing said, it was made before a view could say, and is offered them (`stamps.ts`). */
+  stamps?: string[] | null;
   /** For a board: what each of its columns shows of its cards, by the column's name (`lanes.ts`). */
   lanes?: Record<string, Lane> | null;
 }
@@ -514,6 +522,9 @@ export interface Lane {
   text?: string | null;
   sort?: 'placed' | 'newest' | 'priority' | 'due' | null;
 }
+
+/** The names of what every row has and nobody writes (`stamps.ts`, which this cannot import: it imports from here). */
+const STAMPED = ['created', 'created_by', 'edited', 'edited_by'];
 
 /** The fields a table says are left out of a view to begin with: what a new view of it leaves out. */
 export function leftOutAtFirst(fields: Field[]): string[] {
@@ -532,9 +543,12 @@ export function leftOutAtFirst(fields: Field[]): string[] {
  * what a field is called.
  */
 export function leftOut(view: View, fields: Field[]): string[] {
-  const known = titleField(fields);
-  const said = view.hides ?? leftOutAtFirst(fields);
-  return said.filter((name) => name !== known?.name && fields.some((field) => field.name === name));
+  const own = fields.filter((field) => !field.stamp);
+  const known = titleField(own);
+  const said = view.hides ?? leftOutAtFirst(own);
+  // What every row has is left out unless the view says it shows it (`stamps.ts`), and is never among what it hides.
+  const stamps = fields.filter((field) => field.stamp && !(view.stamps ?? []).includes(field.name)).map((field) => field.name);
+  return [...said.filter((name) => name !== known?.name && own.some((field) => field.name === name)), ...stamps];
 }
 
 /** The fields a view shows, in the order they were given. */
@@ -545,7 +559,8 @@ export function shownIn(view: View, fields: Field[]): Field[] {
 
 /** What a view leaves out once `name` is shown in it, or is not: what is saved when a column is turned on or off. */
 export function leavingOut(view: View, fields: Field[], name: string, shown: boolean): string[] {
-  const out = leftOut(view, fields).filter((one) => one !== name);
+  const own = fields.filter((field) => !field.stamp);
+  const out = leftOut(view, own).filter((one) => one !== name);
   return shown ? out : [...out, name];
 }
 
@@ -589,17 +604,19 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list';
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
-  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && has(name, 'record', 'records', 'choice', 'actor', 'text', 'list'));
+  const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
+  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && (stampHeld(name) || has(name, 'record', 'records', 'choice', 'actor', 'text', 'list')));
   const only = held.length > 0 ? Object.fromEntries(held) : null;
-  // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery.
-  const there = (name: string) => fields.some((field) => field.name === name);
+  // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery;
+  // what every row has that a view shows is among its columns.
+  const there = (name: string) => fields.some((field) => field.name === name) || (STAMPED.includes(name) && !fields.some((field) => field.name === name) && (view.stamps ?? []).includes(name));
   const order = ['table', 'list', 'gallery'].includes(kind) ? (view.columns ?? []).filter(there) : [];
   // What it is frozen up to, the figures at its columns' feet and how wide each is are a table's alone.
   const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => there(name));
   const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => there(name));
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
-  const shown = { ...(lanes ? { lanes } : {}), columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  const shown = { ...(lanes ? { lanes } : {}), stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   if (kind !== 'order') return { by: goesBy(kind, fields, view.by), group, done: null, only, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
@@ -617,6 +634,7 @@ export interface Carried {
   freezes: string | null;
   figures: Record<string, string> | null;
   widths: Record<string, number> | null;
+  stamps: string[] | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -633,6 +651,7 @@ export interface Saved {
   figures?: Record<string, string> | null;
   widths?: Record<string, number> | null;
   lanes?: Record<string, Lane> | null;
+  stamps?: string[] | null;
 }
 
 /**

@@ -12,6 +12,7 @@
 
 import type { Field, Named, Row } from './table.ts';
 import { idsOf, named, said } from './table.ts';
+import { REACHES, holds as stampHolds, stampsOf } from './stamps.ts';
 
 /** What is asked of a record to put it in order: what it waits on, and whether it is done. */
 export interface Waits {
@@ -227,12 +228,14 @@ export type Only = Record<string, string[]>;
  * longer has holds nothing back, and a view held to nothing shows all.
  */
 export function shown(rows: Row[], only: Only | null | undefined, fields: Field[]): Row[] {
+  // What every row has is held to as the daemon holds it, where no field of the table is called the same (`stamps.ts`).
+  const all = [...fields, ...stampsOf(fields)];
   const by = Object.entries(only ?? {}).flatMap(([name, any]) => {
-    const field = fields.find((one) => one.name === name);
+    const field = all.find((one) => one.name === name);
     return field && any.length > 0 ? [{ field, any }] : [];
   });
   if (by.length === 0) return rows;
-  return rows.filter((row) => by.every(({ field, any }) => holds(row, field).some((thing) => any.includes(thing))));
+  return rows.filter((row) => by.every(({ field, any }) => (field.stamp ? stampHolds(row, field, any) : holds(row, field).some((thing) => any.includes(thing)))));
 }
 
 /** A field a view can be held by, with the things there are to hold it to. */
@@ -304,8 +307,12 @@ export function heldTo(only: Only | null | undefined, fields: Field[]): string {
 
 /** The same a part at a time, for whoever draws it: each field a view is held by, what it is called in a sentence, and the things. */
 export function heldBy(only: Only | null | undefined, fields: Field[]): { field: Field; words: string; any: string[] }[] {
+  const all = [...fields, ...stampsOf(fields)];
   return Object.entries(only ?? {}).flatMap(([name, any]) => {
-    const field = fields.find((one) => one.name === name);
-    return field && any.length > 0 ? [{ field, words: name.replace(/[-_]/g, ' '), any }] : [];
+    const field = all.find((one) => one.name === name);
+    if (!field || any.length === 0) return [];
+    // What every row has is said as its column is headed, and how far back a time reaches as the menu says it.
+    if (field.stamp) return [{ field, words: (field.label_chosen ?? name).toLowerCase(), any: any.map((one) => REACHES.find((reach) => reach.word === one)?.says ?? one) }];
+    return [{ field, words: name.replace(/[-_]/g, ' '), any }];
   });
 }

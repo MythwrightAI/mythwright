@@ -345,11 +345,13 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
   }, [on]);
 
   useEvents(
-    ['record.created', 'record.updated', 'record.removed', 'collection.ensured', 'collection.fields'],
+    ['record.created', 'record.updated', 'record.removed', 'record.commented', 'collection.ensured', 'collection.fields'],
     (event) => {
       if (!on || event.data?.project !== project || (event.data?.collection ?? event.data?.name) !== name) return;
       const id = event.data?.id;
-      if (event.topic.startsWith('record.') && typeof id === 'string') hear(id, event.topic.slice('record.'.length) as Heard);
+      // Something said on a row is when it was last edited (`stamps.ts`): the row is read again as one changed is.
+      const heard = event.topic === 'record.commented' ? 'updated' : event.topic.slice('record.'.length);
+      if (event.topic.startsWith('record.') && typeof id === 'string') hear(id, heard as Heard);
       // What the table is made of changed: read again whole.
       else soon();
     },

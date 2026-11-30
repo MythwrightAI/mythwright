@@ -17,6 +17,8 @@ import { stroke } from './mark.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
+import { OfferLine } from './stamped.tsx';
+import type { StampsOffer } from './stamped.tsx';
 
 /** The views saved of a table, a tab each, and a way to save another. */
 export function ViewTabs({
@@ -259,6 +261,11 @@ export interface LayoutMenuProps {
   onRename: (name: string) => void;
   /** Takes the view away. Not given for the only one there is. */
   onRemove?: () => void;
+  /** What a view made before it could say when its rows were made and last edited is offered, once (`stamped.tsx`). */
+  offer?: StampsOffer;
+  /** For a board: what every row has that its cards can say, each with whether they say it, and what turns one (`stamps.ts`). */
+  properties?: { field: Field; shown: boolean }[];
+  onProperty?: (name: string, shown: boolean) => void;
 }
 
 /** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
@@ -270,7 +277,7 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, onClose, box }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement> }) {
+export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, onClose, box }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement> }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
     <div class="layout-menu" role="dialog" aria-label="Layout" ref={box}>
@@ -293,6 +300,7 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
           </button>
         ))}
       </div>
+      {offer && (now.kind === 'table' || now.kind === 'board') && <OfferLine offer={offer} />}
       {now.kind === 'table' &&
         options.map(([name, on, turn]) => (
           <label key={name} class="layout-option">
@@ -366,6 +374,22 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
                 )}
                 <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onColumn(field.name, event.currentTarget.checked)} />
               </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* What a board's cards say beside what is always on them: as a table's columns are turned on and off. */}
+      {now.kind === 'board' && properties && properties.length > 0 && onProperty && (
+        <div class="layout-columns" role="group" aria-label="Properties shown">
+          <div class="layout-heading">
+            Properties <span class="faint">on each card: {properties.filter((one) => one.shown).length} of {properties.length} shown</span>
+          </div>
+          <div class="layout-columns-all">
+            {properties.map(({ field, shown }) => (
+              <label key={field.name} class="layout-option layout-column">
+                <span class="grow truncate">{heading(field)}</span>
+                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onProperty(field.name, event.currentTarget.checked)} />
+              </label>
             ))}
           </div>
         </div>

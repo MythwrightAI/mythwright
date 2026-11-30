@@ -284,6 +284,31 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
 
+## Created and last edited
+
+- What every row has and nobody writes (`created`, `created_by`, `edited`,
+  `edited_by`; `data.md`) is four columns of any table (`STAMPS` in
+  `ui/src/stamps.ts`, with cases): fields marked `stamp`, headed Created,
+  Created by, Last edited and Last edited by, read from the row
+  (`valueOf`) and never written (a cell is read, the form has no input, the
+  column menu has no icon, name or shape lines and says who keeps it).
+- Which a view shows is its `stamps`, carried with every change of it
+  (`goes`); they are never among `hides`. A new view shows Created and
+  Last edited (`AT_FIRST`). A view that says nothing was made before a view
+  could, shows none, and its layout panel offers them once
+  (`OfferLine` in `views/stamped.tsx`: "Show when cards were made and last
+  edited?"); No thanks saves `[]`, which is never offered again.
+- In a table they are columns among the others: ordered, frozen and
+  widened by name, sorted by the daemon, and held to from their menu: a
+  time to the last hour, day, week or month, somebody to Me or whoever the
+  rows name (`holding`, `thingSaid`). On a board's card face they are
+  quiet lines (`CardStamps`: `Updated 2h ago`, `Created by Ada`), turned on
+  and off under Properties of the board's layout panel. A row's and a
+  card's form says them under Details (`StampsDetails`). A time says how
+  long ago (`since`) and, pointed at, exactly when in the reader's zone
+  (`exactly`), as the history does. Something said on a row reads the row
+  again (`rowsread.ts` follows `record.commented`). `stamps.mjs` checks it.
+
 ## Column icons
 
 - A column's icon is the field's, for everybody, and is a name: declared (`icon` of a field,

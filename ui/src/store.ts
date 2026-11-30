@@ -4,6 +4,7 @@
 // says when something changed, and only that thing is read again.
 
 import { batch, computed, effect, signal } from '@preact/signals';
+import { reading } from './stamps.ts';
 import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
@@ -49,6 +50,8 @@ export type { Tab };
 
 export const meta = signal<Meta | null>(null);
 export const me = signal<Me | null>(null);
+// Who reads, for a view held to what they last edited (`stamps.ts`).
+effect(() => void (reading.actor = me.value?.actor ?? null));
 /** False until the first answers are in; nothing is drawn before then. */
 export const ready = signal(false);
 export const connected = signal(false);

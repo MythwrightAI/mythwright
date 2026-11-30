@@ -209,6 +209,10 @@ part of itself; that one is not run alone.
 - `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
   edited.
+- `stamps.mjs`: Created and Last edited: an existing view offered them and shown them as columns,
+  read and not written; sorted by Last edited, held to edited by me and in the last day; the
+  board offered them, No thanks remembered, Last edited turned on and off on its card's face; a
+  card's form saying them under Details.
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, searched, live-updated.
 - `boardrows.mjs`: the board's table with three thousand cards, drawn a window at a time: the

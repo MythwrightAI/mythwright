@@ -15,6 +15,7 @@
 // same rows, cells and views, with a way to a tab of its own; and one row
 // of any table is opened into its form from wherever it is named.
 
+import { StampsDetails } from './stamped.tsx';
 import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -447,6 +448,7 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
             })}
           </Fragment>
         ))}
+        <StampsDetails row={row} fields={fields} people={people} />
         <p class="faint">{row.id}</p>
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
         {closed ? (

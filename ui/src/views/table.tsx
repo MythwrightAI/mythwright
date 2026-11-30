@@ -23,6 +23,17 @@ import { Tag } from './tag.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
 import { attachingOf } from './picturein.tsx';
 import { WriteBox } from './writebox.tsx';
+import { exactly, since } from '../stamps.ts';
+import { namer } from './stamped.tsx';
+
+/** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
+export function When({ at }: { at: number }) {
+  return (
+    <time class="cell-when" dateTime={new Date(at).toISOString()} title={exactly(at)}>
+      {since(at)}
+    </time>
+  );
+}
 
 /** Someone an `actor` field can hold: what is kept, and what they are called. */
 export interface Person {
@@ -49,6 +60,8 @@ export interface Rows {
 /** What is in a cell, as it is read. */
 export function Shown({ field, value, people, others }: { field: Field; value: unknown; people: Person[]; others?: Named }) {
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  // A moment every row has: how long ago, in the reader's words, and exactly when on pointing at it, in their zone.
+  if (field.kind === 'time') return <When at={Number(value)} />;
   if (field.kind === 'record') {
     const one = named(field, value, others ?? {});
     if (!one) return null;
@@ -93,7 +106,7 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
   if (field.kind === 'actor') {
     const words = String(value);
     const known = people.find((person) => person.value === words);
-    const name = known?.name ?? words.slice(words.indexOf(':') + 1);
+    const name = known?.name ?? namer(people)(words);
     // Their face first, as on a card's face: the same somebody looks the same in every view of the board.
     return (
       <span class={classes('cell-who', words.startsWith('agent:') && 'agent')}>

@@ -1,0 +1,12 @@
+/* What every row has and nobody writes (`stamps.ts`): a time is how long ago, quiet, and says exactly when where it is pointed at. */
+.cell-when { color: var(--dim); white-space: nowrap; }
+/* The line of a layout panel that offers a view made before it could say them. */
+.layout-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--accent-soft); }
+.layout-offer .grow { min-width: 12em; }
+/* Quiet lines on a card's face, under what it is about. */
+.card-stamps { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: calc(11px * var(--size)); }
+.card-stamp { white-space: nowrap; }
+/* Under Details in a form: a line each, its name before what it says. */
+.stamps-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0; font-size: calc(12px * var(--size)); }
+.stamps-line { display: contents; }
+.stamps-details dd { margin: 0; }
