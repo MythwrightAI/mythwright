@@ -237,9 +237,9 @@ list, never those after it (the `layers` gate):
 `manual`, `windowed` → `environments` → `conductor`, `projects` →
 `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-`behaviours` → `gateway` → `folders` → `setup`, `served`, `modules`,
-`requests` → `shaped` → `api` → `cli`.
+`told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+`agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
+`modules`, `requests` → `shaped` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -270,6 +270,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `told`: what a told inbox line shows and does; approvals.
 - `outline`: how a project's things are arranged in the side panel.
 - `topics`: the forum's topics.
+- `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).

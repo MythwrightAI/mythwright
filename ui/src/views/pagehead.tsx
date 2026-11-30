@@ -40,6 +40,7 @@ import type { Offered, Said } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
 import { followableOf } from '../following.ts';
+import { analysedOf } from '../analytics.ts';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -203,6 +204,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
       );
     }
     all.push(...(more?.() ?? []));
+    // A table's or a library's Analytics is a line of its gear; a board's is a button of its head.
+    if (analysed && !analysed.button) all.push({ label: 'Analytics', mark: glyph('◔'), act: openAnalytics });
     if (said) all.push(note(said.whole, all.length > 0));
     return all;
   };
@@ -220,6 +223,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
   });
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
+  const analysed = analysedOf(tab);
+  const openAnalytics = () => analysed && openTab({ kind: 'analytics', project: analysed.project, name: analysed.name });
   return (
     <>
       <div class="head-acts">
@@ -232,6 +237,12 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
           <span class="head-quiet" title={quiet.more}>
             {quiet.words}
           </span>
+        )}
+        {analysed?.button && (
+          <button type="button" class="ghost head-analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
+            {glyph('◔')}
+            Analytics
+          </button>
         )}
         {followable && <FollowButton thing={followable} />}
         {share && (

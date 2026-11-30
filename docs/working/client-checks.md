@@ -238,6 +238,12 @@ part of itself; that one is not run alone.
 - `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
   edited.
+- `analysed.mjs`: a board's Analytics from Analytics beside Follow in its head, a tab of its own:
+  who looked (people and an agent marked so, each with their views), today's views and viewers
+  in the chart, who did what counted and sorted by a column's head, everything that happened
+  newest first, held to a person and to a kind and back, a move made from the terminal coming in
+  at the top as it happens, a line opening its card in the drawer; nothing over anything else on a
+  desk and at a phone's width; Settings' Views with one's own switch and the factory's.
 - `stamps.mjs`: Created and Last edited: an existing view offered them and shown them as columns,
   read and not written; sorted by Last edited, held to edited by me and in the last day; the
   board offered them, No thanks remembered, Last edited turned on and off on its card's face; a

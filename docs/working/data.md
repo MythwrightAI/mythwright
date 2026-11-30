@@ -135,6 +135,49 @@ record, or anything that deletes.
   wiki's pages), written in the write of the change, with the line
   pointing at its row.
 
+## A table's whole history, and who looked at it
+
+- A table's Analytics (`analytics`; a board's from Analytics in its head,
+  any table's from its gear, `GET /api/collections/{project}/{name}/activity`
+  and `…/analytics`, `mw board activity`) reads what history already
+  keeps: every line of its records' histories, newest first, a window at
+  a time, held to whom a line is credited to, its kind
+  (`analytics::kinds`, a function of the line and the same test as SQL,
+  with cases holding the two together), a record and a span. Nothing is
+  kept for it beside two indexes of `record_history`, made by the
+  studio's step after the last: the table a line is of as its record's
+  id says it (`analytics::feed::KEPT`: `shop-`, `shop-notes-`,
+  `shop-docs:`), then when; and the same with whom it is credited to
+  between (`CREDITED`: what a blueprint's step did is the deciding
+  agent's, else the bot's, `system`, as `kernel::worded::as_called` says
+  it). A statement reads by one of them (`INDEXED BY`), or by the
+  history's key for one record. A window cost the same steps beside 2,000
+  lines and 20,000 (`costs.rs` in the analytics suite); measured over
+  400,000 lines in memory, release build: the indexes made in 0.45 s, a
+  window 0.05 to 0.21 ms whole, by who, by kind, over a span or further
+  on, who did what over all of it 387 ms and over its last tenth 36 ms
+  (counts read every line of their span, which is what counting is).
+- Who did what is counted per actor a line is credited to (made, moved,
+  finished: moved into the board's last column, changed, commented, all
+  lines), in the order of who did anything last, never scored or ranked.
+- Who looked is kept, one row a viewer, a page (the table, or one of its
+  records) and a half hour (`page_views`, in the journal that keeps the
+  project's records, `Told::Says("project")`, carried by a copy), in the
+  write that says `collection.viewed`, quietly: heard by whoever may read
+  the table, of a private table only by whoever holds its scope
+  (`Source::taking`), and told in nobody's inbox. Kept for a person or an
+  agent who read the board (`GET /api/board/{project}`) or a record
+  (`GET /api/records/{id}`) whole, or whom the client showed a table or a
+  record (`POST …/viewed`, from a table's page, a row's form and a card's
+  drawer); held in memory for the half hour so a page read again writes
+  nothing. Whether views are kept is the factory's (`system.views`, on
+  where unsaid, `admin` to change) and each person's own
+  (`identity.views`, heard by them alone); both are words of the
+  factory's `kv` (`views`), which a copy keeps. A person who says theirs
+  are not kept is not kept from then and not shown among who looked.
+  API suite `analysed.rs`, CLI suite `analysed.rs`, client check
+  `analysed.mjs`.
+
 ## What every row has that nobody writes
 
 - Every record has four things no table declares and nobody writes, as

@@ -79,6 +79,7 @@ import './members.css';
 import './agenthistory.css';
 import './cardcost.css';
 import './cardpath.css';
+import './analytics.css';
 import './tryroute.css';
 import './cardtabs.css';
 import './cardmembers.css';

@@ -73,6 +73,7 @@ import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
+import { AnalyticsView, analysedTitle } from './views/analytics.tsx';
 import { BlueprintsView } from './views/blueprints.tsx';
 import { runTitle } from './runread.ts';
 import { Metrics } from './views/metrics.tsx';
@@ -535,6 +536,8 @@ function View({ tab }: { tab: Tab }) {
       return <MockupsView project={tab.project} name={tab.name} />;
     case 'table':
       return <RecordsView project={tab.project} name={tab.name} />;
+    case 'analytics':
+      return <AnalyticsView project={tab.project} name={tab.name} />;
     case 'project':
       return <ProjectHome id={tab.id} />;
     case 'repo':
@@ -608,6 +611,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
       return { glyph: '▥', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
     }
+    case 'analytics':
+      return { glyph: '◔', title: `${analysedTitle(tab.project, tab.name)} analytics` };
     case 'project':
       // The product's mark, as a project's line in the side panel is drawn: a project has no picture of its own.
       return { glyph: signs.mark(12), title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };

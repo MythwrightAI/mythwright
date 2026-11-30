@@ -17,6 +17,7 @@ import { ThemePanel } from './themes.tsx';
 import { ClockPanel } from './clocked.tsx';
 import { FollowingPanel } from './followingpanel.tsx';
 import { PartsPanel } from './partspanel.tsx';
+import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
@@ -109,6 +110,7 @@ export function Settings() {
         <AppearancePanel />
         <ClockPanel />
         <FollowingPanel />
+        <ViewsPanel />
 
         <div class="panel">
           <div class="panel-head">
