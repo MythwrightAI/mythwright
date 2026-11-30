@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, shown, SHORTCUTS, tabAfter, turnsTabs, searchKeys } from './shortcuts.ts';
+import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, shown, SHORTCUTS, tabAfter, turnsTabs, searchKeys, movesPage } from './shortcuts.ts';
 
 const press = (key: string, held: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; code: string }> = {}) => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, ...held });
 
@@ -97,4 +97,13 @@ test('the tabs go round: after the last is the first, and before the first is th
 test('the rail says the keys that open the search of everything, as the keyboard in front of the reader has them', () => {
   assert.equal(searchKeys(false), 'Ctrl K · Ctrl Shift F');
   assert.equal(searchKeys(true), '⌘ K · ⌘ Shift F');
+});
+
+test('Ctrl and Shift with J or K move the page down or up, and no letter by itself does', () => {
+  assert.equal(movesPage(press('J', { ctrlKey: true, shiftKey: true, code: 'KeyJ' })), 1);
+  assert.equal(movesPage(press('K', { ctrlKey: true, shiftKey: true, code: 'KeyK' })), -1);
+  assert.equal(movesPage(press('j')), 0, 'j by itself is a modal editor package\'s, or a j');
+  assert.equal(movesPage(press('J', { shiftKey: true })), 0);
+  assert.equal(movesPage(press('j', { ctrlKey: true })), 0);
+  assert.equal(movesPage(press('J', { ctrlKey: true, shiftKey: true, metaKey: true })), 0);
 });
