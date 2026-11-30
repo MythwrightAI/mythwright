@@ -142,7 +142,10 @@ ceilings, one test binary per crate) are at the end.
   `blocks::register`, and what parts put together come to (`parts`).
 - **`talk`**: channels, who is in each, messages and attachments, the
   factory's bot, inboxes, conversations, kept channels, the bot's
-  commands (`talk::bidden`, `asking`, `commanded`). Knows no project
+  commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
+  follows something what changed and each digest as it is due
+  (`talk::followers`, asking the factory what things are called through
+  `followers::Named`). Knows no project
   table or file. Its actions are added from `Studio::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
   `events.rs`). Something new of a conversation, a bot block, or what

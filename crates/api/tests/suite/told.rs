@@ -539,11 +539,11 @@ pub(crate) fn held_to(
 /// and why each is no second answer to who may be told.
 const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/followers.rs",
+        "crates/talk/src/followers.rs",
         "takes: event.source.takes.clone(),",
         1,
         "what tells whoever follows something keeping what a change took with it, so that the one question is \
-         asked of it as each follower is told, at once or in a digest later (`followers::may`, which asks \
+         asked of it as each follower is told, at once or in a digest later (`talk::followers`, by `api`'s `followers::may`, which asks \
          `Journal::may_tell_as`): it hands nothing over itself",
     ),
     (
