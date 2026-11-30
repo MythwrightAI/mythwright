@@ -11,7 +11,6 @@
 //! client reads a thing once and then follows the stream.
 
 pub mod commands;
-mod cursor;
 pub mod documented;
 mod documents;
 pub mod drain;

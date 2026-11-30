@@ -413,7 +413,7 @@ async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
 #[derive(Deserialize)]
 struct EventsQuery {
     /// Go on from this place: a `cursor` or a frame's `id` handed back as
-    /// it was, or an event's number (`crate::cursor`). Without it, only
+    /// it was, or an event's number (`journal::cursor`). Without it, only
     /// what happens from now on is sent.
     since: Option<String>,
     /// Comma-separated topic patterns; everything when absent.
@@ -452,8 +452,8 @@ async fn events(
         .headers
         .get("last-event-id")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| crate::cursor::read(value).ok());
-    let asked = crate::cursor::said(query.since.as_deref())?;
+        .and_then(|value| journal::cursor::read(value).ok());
+    let asked = journal::cursor::said(query.since.as_deref())?;
     let from = resumed.or(asked);
     let since = from.clone().unwrap_or_else(|| app.journal.now());
     // What every journal says: each one's events in its own order, and
@@ -476,7 +476,7 @@ async fn events(
     // back, and dispatches to nobody.
     let first = match (missed, from.is_some()) {
         (true, _) => Some(behind()),
-        (false, false) => Some(SseEvent::default().id(crate::cursor::at(&since))),
+        (false, false) => Some(SseEvent::default().id(journal::cursor::at(&since))),
         (false, true) => None,
     };
     let held = (follow, app, who, bearing, withdrawn, first);
@@ -516,7 +516,7 @@ async fn events(
                 // Only stored events move the client's position; a passing log
                 // line must not make it think it has seen everything up to zero.
                 if event.is_durable() {
-                    frame = frame.id(crate::cursor::at(&follow.after(&event)));
+                    frame = frame.id(journal::cursor::at(&follow.after(&event)));
                 }
                 return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
             }
@@ -545,7 +545,7 @@ struct RecentQuery {
     topics: Option<String>,
     instance: Option<String>,
     run: Option<String>,
-    /// Only what was said after this place (`crate::cursor`).
+    /// Only what was said after this place (`journal::cursor`).
     after: Option<String>,
     limit: Option<usize>,
 }
@@ -556,7 +556,7 @@ async fn recent_events(
     Auth(who): Auth,
     Query(query): Query<RecentQuery>,
 ) -> ApiResult<Json<Value>> {
-    let after = crate::cursor::said(query.after.as_deref())?;
+    let after = journal::cursor::said(query.after.as_deref())?;
     // Where the journal has got to is read first, and nothing after it is
     // handed out here. Whoever asked follows the stream from that place
     // next (`cursor`, handed back as `since`): read the other way round,
@@ -586,7 +586,7 @@ async fn recent_events(
     Ok(Json(json!({
         "events": events,
         "last_seq": last_seq,
-        "cursor": crate::cursor::at(&now),
+        "cursor": journal::cursor::at(&now),
         "most": most,
         "more": more,
     })))

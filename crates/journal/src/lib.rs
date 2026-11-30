@@ -13,6 +13,7 @@
 pub mod apart;
 pub mod checkpoint;
 pub mod copy;
+pub mod cursor;
 pub mod db;
 pub mod disk;
 mod events;

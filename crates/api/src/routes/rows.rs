@@ -104,7 +104,7 @@ async fn rows(
     let asked = asked(&query)?;
     // Where the events had got to before the rows were read: what is said
     // after it may not be in them.
-    let at = crate::cursor::at(&app.journal.now());
+    let at = journal::cursor::at(&app.journal.now());
     let records = &app.studio.records;
     if let Some(ids) = listed(query.ids.as_deref()) {
         let rows = records.window_ids(&project, &name, &asked, &ids, &who).await?;
