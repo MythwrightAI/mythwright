@@ -4,7 +4,7 @@
 //! services and commands that were running, each instance and its runs,
 //! the agents and the links to other devices. That took a fifth to half a
 //! second at a hundred cards in flight, and longer with more, and nothing
-//! was answered meanwhile. So it listens first ([`crate::Node::start`]),
+//! was answered meanwhile. So it listens first (`api::Node::start`),
 //! and while it takes up:
 //!
 //! - What is read is answered, from what is written. What reads a
@@ -23,20 +23,22 @@
 //!   waited is let through.
 //!
 //! A start that fails part way answers what waited with why, and stops.
+//!
+//! It came out of the daemon (`api`) when that crate was at its ceiling:
+//! what holds a request is handed what is being taken up, and `api`
+//! offers it as `api::resuming` and holds each request by it.
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use axum::Json;
-use axum::extract::{Request, State};
+use axum::extract::Request;
 use axum::http::{Method, StatusCode, header::UPGRADE};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use conductor::Engine;
 use serde_json::{Value, json};
-
-use crate::state::App;
 
 /// What a daemon taking up is doing now.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -67,17 +69,17 @@ pub struct Resuming {
 
 impl Resuming {
     /// Has a test that holds the start told of each request held.
-    pub(crate) fn tells(&self, held: Arc<Held>) {
+    pub fn tells(&self, held: Arc<Held>) {
         let _ = self.held.set(held);
     }
 
     /// Says what it is doing now.
-    pub(crate) fn now(&self, doing: Doing) {
+    pub fn now(&self, doing: Doing) {
         *self.doing.lock().expect("resuming lock") = doing;
     }
 
     /// Says it is over, as it came out, and lets through what waited.
-    pub(crate) fn ends(&self, came: Result<(), String>) {
+    pub fn ends(&self, came: Result<(), String>) {
         *self.over.lock().expect("resuming lock") = Some(came);
         self.ended.store(true, Ordering::SeqCst);
         self.told.notify_waiters();
@@ -145,15 +147,15 @@ fn changes(request: &Request) -> bool {
 }
 
 /// Holds what may change anything until the daemon has taken up what it
-/// was doing; lets everything else through at once.
-pub async fn holds(State(app): State<App>, request: Request, next: Next) -> Response {
-    if app.resuming.is_over() || !changes(&request) {
+/// was doing (`resuming`); lets everything else through at once.
+pub async fn holds(resuming: &Resuming, request: Request, next: Next) -> Response {
+    if resuming.is_over() || !changes(&request) {
         return next.run(request).await;
     }
-    if let Some(held) = app.resuming.held.get() {
+    if let Some(held) = resuming.held.get() {
         held.waiting.add_permits(1);
     }
-    match app.resuming.over().await {
+    match resuming.over().await {
         Ok(()) => next.run(request).await,
         Err(why) => {
             let message = format!(
@@ -208,7 +210,7 @@ impl Held {
     }
 
     /// For the start: says it is here, at `addr`, and waits to be let go.
-    pub(crate) async fn here(&self, addr: SocketAddr) {
+    pub async fn here(&self, addr: SocketAddr) {
         *self.at.lock().expect("held lock") = Some(addr);
         self.reached.notify_one();
         self.go.notified().await;

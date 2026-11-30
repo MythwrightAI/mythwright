@@ -9,7 +9,8 @@
 //! ([`library`]); what a way in is ([`ways`]), and mockups and a
 //! project's pages served under one ([`mockups`], [`pages`]); where a
 //! node listens, and waiting for its address to be let go of
-//! ([`listening`]); and the
+//! ([`listening`]); what may change anything held while the daemon takes
+//! up what it was doing ([`resuming`]); and the
 //! store program, a store service that keeps records in one database file
 //! and is run as a program of its own ([`store`]).
 //!
@@ -29,6 +30,7 @@ pub mod library;
 pub mod listening;
 pub mod mockups;
 pub mod pages;
+pub mod resuming;
 pub mod sent;
 pub mod store;
 pub mod ways;

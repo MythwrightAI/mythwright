@@ -157,7 +157,7 @@ pub fn router(app: App) -> Router {
         .fallback(client)
         // What changes anything waits while the daemon takes up what it
         // was doing; the rest is answered at once (`resuming`).
-        .layer(middleware::from_fn_with_state(app.clone(), crate::resuming::holds))
+        .layer(middleware::from_fn_with_state(app.clone(), holds))
         // Before any route, and measured like any other: whether this was
         // asked of this daemon at all (`guard`).
         .layer(middleware::from_fn_with_state(app.names.clone(), served::guard::guard))
@@ -177,6 +177,12 @@ pub fn router(app: App) -> Router {
 /// recognise and pass on.
 /// A file of the client, or its entry page for any path that is not a
 /// file: the client does its own routing (`served::client::serve`).
+/// Holds what may change anything until the daemon has taken up what it
+/// was doing (`served::resuming`).
+async fn holds(State(app): State<App>, request: axum::extract::Request, next: middleware::Next) -> Response {
+    served::resuming::holds(&app.resuming, request, next).await
+}
+
 async fn client(State(app): State<App>, uri: axum::http::Uri) -> Response {
     served::client::serve(&app.client, uri).await
 }
