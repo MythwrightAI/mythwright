@@ -17,8 +17,8 @@ use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use gateway::Shut;
 use gateway::wire::{HELLO_PATH, LINK_PATH, REPORT_PATH};
+use gateway::{Shut, invited};
 use kernel::Error;
 use serde_json::{Value, json};
 
@@ -55,46 +55,8 @@ async fn devices(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Valu
     })))
 }
 
-/// Where this hub can be reached, as far as it can tell: the address
-/// whoever is asking used, the address it listens on, and each name it has
-/// been told is its own, at the port it listens on. An address that is
-/// every address (`0.0.0.0`, `[::]`) is where it listens and nowhere it is
-/// reached: it is left out, and where nothing else is known, this machine's
-/// own address is said, as the daemon says where it is.
-fn reached_at(app: &App, headers: &HeaderMap) -> Vec<String> {
-    let asked = headers.get(HOST).and_then(|host| host.to_str().ok()).map(str::to_string);
-    let mut places: Vec<String> = asked.into_iter().collect();
-    places.push(app.addr.to_string());
-    places.extend(app.names.told().into_iter().map(|name| format!("{name}:{}", app.addr.port())));
-    let mut at: Vec<String> = Vec::new();
-    for place in places.into_iter().filter(|place| !everywhere(place)) {
-        let place = format!("http://{place}");
-        if !at.contains(&place) {
-            at.push(place);
-        }
-    }
-    if at.is_empty() {
-        at.push(folders::own_url(app.addr));
-    }
-    at
-}
-
-/// Whether a place is every address of the machine rather than one of them.
-fn everywhere(place: &str) -> bool {
-    place.parse::<SocketAddr>().is_ok_and(|addr| addr.ip().is_unspecified())
-}
-
-/// Whether a place is reached only from this machine.
-fn only_here(place: &str) -> bool {
-    let host = place.trim_start_matches("http://");
-    match host.parse::<SocketAddr>() {
-        Ok(addr) => addr.ip().is_loopback(),
-        Err(_) => host.rsplit_once(':').map_or(host, |(name, _)| name).eq_ignore_ascii_case("localhost"),
-    }
-}
-
 /// Makes an invitation for a device and returns it, once, with the
-/// command to run on that device.
+/// command to run on that device (`gateway::invited`).
 async fn device_invite(
     State(app): State<App>,
     Auth(who): Auth,
@@ -102,41 +64,12 @@ async fn device_invite(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let name = required(&body, "name")?;
-    let expires = match body.get("expires").and_then(Value::as_str).filter(|said| !said.trim().is_empty()) {
-        Some(said) => Some(Duration::from_millis(kernel::duration::parse(said).map_err(|why| {
-            Error::invalid(format!("`{said}` is not how long an invitation works: {why}. Say it as 2h or 3d"))
-        })?)),
-        None => None,
-    };
-    // Said, where it is said; otherwise as well as this daemon can tell.
-    let said: Vec<String> = match body.get("at") {
-        Some(Value::String(place)) => vec![place.clone()],
-        Some(Value::Array(places)) => {
-            places.iter().filter_map(|place| place.as_str().map(str::to_string)).collect()
-        }
-        _ => Vec::new(),
-    };
-    let guessed = said.is_empty();
-    let at = if guessed { reached_at(&app, &headers) } else { said };
-    let local = guessed && at.iter().all(|place| only_here(place));
-    let invited = app.gateway.invite(name, expires, at.clone(), &who).await?;
-    Ok(Json(json!({
-        "name": invited.name,
-        "invitation": invited.invitation,
-        "expires": invited.expires,
-        "at": at,
-        "join": format!("{} device join {}", brand::CLI, invited.invitation),
-        "note": local.then(|| match app.addr.ip().is_unspecified() {
-            false => format!(
-                "this daemon only listens on {}, so the invitation says to reach it there: another device can once this one is started with `--listen` on an address it can see, or the invitation is made with `--at http://host:port`",
-                app.addr
-            ),
-            true => format!(
-                "this daemon listens on every address of this machine and was asked at {}, which another device cannot reach: make the invitation with `--at http://host:port`, saying an address of this machine another device can see",
-                at.join(", ")
-            ),
-        }),
-    })))
+    let expires = invited::lasts(&body)?;
+    let host = headers.get(HOST).and_then(|host| host.to_str().ok());
+    let guessed = || invited::reached_at(host, app.addr, app.names.told(), folders::own_url(app.addr));
+    let (at, local) = invited::places(&body, guessed);
+    let made = app.gateway.invite(name, expires, at.clone(), &who).await?;
+    Ok(Json(invited::answer(&made, &at, local, app.addr)))
 }
 
 async fn device_remove(
