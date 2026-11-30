@@ -433,3 +433,8 @@ These are pages a browser opens by their address, not for a service.
 | `GET /mockups/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /mockups/in/{name}/` | none: the way in, for as long as it lasts | A mockup's page, in a sandbox. |
 | `GET /mockups/in/{name}/{*path}` | none: the way in | A file of the mockup's folder, in a sandbox. |
+| `POST /api/pages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, and its `address`. |
+| `GET /pages/{project}/{*path}` | `projects:read`, and what a table keeps private | A page's own address: opens a way in and sends the browser to the page under it. |
+| `GET /pages/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
+| `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |
+| `GET /pages/in/{name}/{*path}` | none: the way in | A file of the project, held to what its reader may read and what the project lists, in a sandbox. |

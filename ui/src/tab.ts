@@ -220,8 +220,8 @@ export function fromKept(hash: string): Tab | null {
  * client's or a thing's, and never two of them.
  */
 export const RESERVED = {
-  /** What the daemon answers itself: what is asked of it, a library's pages, mockups, what is said from outside. */
-  daemon: ['api', 'library', 'mockups', 'in'],
+  /** What the daemon answers itself: what is asked of it, a library's pages, mockups, a project's pages, what is said from outside. */
+  daemon: ['api', 'library', 'mockups', 'pages', 'in'],
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */

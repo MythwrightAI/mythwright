@@ -54,8 +54,8 @@ pub struct Inner {
     pub addr: SocketAddr,
     /// The names this daemon answers to besides its own addresses.
     pub names: Arc<served::Names>,
-    /// The ways in to mockups that are open now (`crate::mockups`).
-    pub ways: served::mockups::Ways,
+    /// The ways in to mockups and pages that are open now (`served::ways`).
+    pub ways: served::ways::Ways,
     /// The calls taken lately from callers that sign (`crate::callers`).
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
@@ -126,7 +126,7 @@ impl App {
             client,
             addr,
             names,
-            ways: served::mockups::Ways::default(),
+            ways: served::ways::Ways::default(),
             seen: Default::default(),
             stop,
             drain: Default::default(),
@@ -202,19 +202,24 @@ pub const SHOWN: &str = "by";
 /// address beside the cookie (`by`), where it is one that only reads and
 /// cannot carry the page's key: a file or a picture shown, something
 /// attached, the stream of events, a page of a library and what its links
-/// lead to, a mockup's own address. Said anywhere else, it is not heard:
+/// lead to, a mockup's or a page's own address. Said anywhere else, it is not heard:
 /// an address is no way to ask for anything that changes something.
 fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
-    // address. Not anything that begins or ends as one of them does (a
-    // project that is called `raw`, an attachment shown as a page, which
-    // the page asks for with its key). What is under a mockup's way in
-    // asks for no one at all (`served::mockups`).
+    // address, a page's address. Not anything that begins or ends as one
+    // of them does (a project that is called `raw`, an attachment shown as
+    // a page, which the page asks for with its key). What is under a way
+    // in asks for no one at all (`served::ways`).
     let parts_of: Vec<&str> = asked_at(parts).split('/').filter(|part| !part.is_empty()).collect();
     let fetched = matches!(
         parts_of.as_slice(),
-        ["projects", _, "raw"] | ["attachments", _] | ["events"] | ["library", _, _, ..] | ["mockups", _]
+        ["projects", _, "raw"]
+            | ["attachments", _]
+            | ["events"]
+            | ["library", _, _, ..]
+            | ["mockups", _]
+            | ["pages", _, _, ..]
     );
     if parts.method != axum::http::Method::GET || !fetched {
         return None;

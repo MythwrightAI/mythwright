@@ -1,4 +1,4 @@
-// A page of a library or a mockup's address, opened where it says nothing
+// A page of a library, a mockup's address or a page's, opened where it says nothing
 // beside the browser's cookie (typed, kept, copied before): the daemon
 // sends the browser here, to the client's page, saying where it was going
 // (`/?to=...`, `crates/api/src/through.rs`). The cookie reads nothing by
@@ -14,7 +14,7 @@ export const THROUGH = 'to';
 
 /**
  * Where the browser is to be sent on to, from what is after the `?` of
- * this page's address: a page of a library or a mockup's address on this
+ * this page's address: a page of a library, a mockup's or a page's address on this
  * same daemon, and nothing else, whatever the address says.
  */
 export function sentOn(search: string): string | null {
@@ -25,7 +25,7 @@ export function sentOn(search: string): string | null {
     return null;
   }
   if (!to || to.startsWith('//') || to.includes('\\')) return null;
-  return to.startsWith('/library/') || to.startsWith('/mockups/') ? to : null;
+  return to.startsWith('/library/') || to.startsWith('/mockups/') || to.startsWith('/pages/') ? to : null;
 }
 
 /**

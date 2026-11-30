@@ -25,11 +25,7 @@ use tokio::net::TcpListener;
 /// daemon of this factory's, by what its folder says, or something
 /// else's. Asked again it would be refused the same way, so what keeps a
 /// daemon running does not ask again ([`folder`]).
-pub(crate) async fn listen_at(
-    listen: SocketAddr,
-    remembered: bool,
-    data: &std::path::Path,
-) -> Result<TcpListener> {
+pub async fn listen_at(listen: SocketAddr, remembered: bool, data: &std::path::Path) -> Result<TcpListener> {
     let mut waited = Duration::ZERO;
     loop {
         let err = match TcpListener::bind(listen).await {
@@ -76,7 +72,7 @@ pub(crate) async fn listen_at(
 /// is in it, and a connection nobody answers takes a second or two to be
 /// refused there.
 #[cfg(unix)]
-pub(crate) async fn let_go_of(addr: SocketAddr, told: &impl Fn(&str)) {
+pub async fn let_go_of(addr: SocketAddr, told: &impl Fn(&str)) {
     use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
     let mut at = addr;
     if at.ip().is_unspecified() {
@@ -114,4 +110,4 @@ pub(crate) async fn let_go_of(addr: SocketAddr, told: &impl Fn(&str)) {
 }
 
 #[cfg(not(unix))]
-pub(crate) async fn let_go_of(_: SocketAddr, _: &impl Fn(&str)) {}
+pub async fn let_go_of(_: SocketAddr, _: &impl Fn(&str)) {}
