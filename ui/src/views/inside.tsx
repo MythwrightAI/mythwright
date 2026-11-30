@@ -1,10 +1,11 @@
-// What is under a project's Environments, Blueprints and Git lines in the
-// side panel once they are unfolded: its environments, each saying how it
-// stands; the blueprints it runs, each saying whether it runs and on how
-// many instances; its own branches, the one its folder is on first. Each
-// is read the first time its line is unfolded and followed by what the
-// daemon says while it is (`envsheld.ts`, `blueprintsheld.ts`,
-// `githeld.ts`), never on a timer; what was read is kept for the page, so
+// What is under a project's Environments, Pipelines, Blueprints and Git
+// lines in the side panel once they are unfolded: its environments, each
+// saying how it stands; its pipelines, each saying how its last run went;
+// the blueprints it runs, each saying whether it runs and on how many
+// instances; its own branches, the one its folder is on first. Each is
+// read the first time its line is unfolded and followed by what the
+// daemon says while it is (`envsheld.ts`, `pipelinesheld.ts`,
+// `blueprintsheld.ts`, `githeld.ts`), never on a timer; what was read is kept for the page, so
 // that Expand all unfolds what was read and asks for nothing (`heldRead`).
 // What each line says is `inside.ts`.
 
@@ -13,7 +14,8 @@ import { blueprintsOf, blueprintsRead, followBlueprints } from '../blueprintshel
 import { environmentsOf, followEnvironments } from '../envsheld.ts';
 import { branchesRead, followRepository, seenOf } from '../githeld.ts';
 import { showGit } from '../gitshown.ts';
-import { blueprintHeld, branchesHeld, environmentHeld } from '../inside.ts';
+import { blueprintHeld, branchesHeld, environmentHeld, pipelineHeld } from '../inside.ts';
+import { followPipelines, pipelinesOf, pipelinesRead, showPipeline } from '../pipelinesheld.ts';
 import type { Held } from '../inside.ts';
 import { FIRST_ROWS, MARKS, MORE_ROWS, NOTHING_INSIDE } from '../linemarks.ts';
 import type { Mark } from '../linemarks.ts';
@@ -22,11 +24,13 @@ import type { Tab } from '../store.ts';
 import { ago } from '../util.ts';
 import { openBlueprint } from './blueprints.tsx';
 import { openEnvironment, openedEnvironment } from './envdrawer.tsx';
+import { whatIs } from './running.tsx';
 import { Line } from './navtree.tsx';
 
 /** How many lines were read under a project's thing on this page, by its key: nothing where they were not read, or it holds none of these. */
 export function heldRead(project: string, thing: string): number | null {
   if (thing === 'environments') return environmentsOf.value[project]?.length ?? null;
+  if (thing === 'pipelines') return pipelinesRead(project);
   if (thing === 'blueprints') return blueprintsRead(project);
   if (thing === 'git') return branchesRead(project);
   return null;
@@ -35,6 +39,7 @@ export function heldRead(project: string, thing: string): number | null {
 /** What is under a thing that holds its environments, blueprints or branches: nothing for any other. */
 export function Inside({ project, thing, page }: { project: string; thing: string; page: Tab }) {
   if (thing === 'environments') return <Environments project={project} page={page} />;
+  if (thing === 'pipelines') return <Pipelines project={project} page={page} />;
   if (thing === 'blueprints') return <Blueprints project={project} page={page} />;
   if (thing === 'git') return <Branches project={project} />;
   return null;
@@ -83,6 +88,22 @@ function Environments({ project, page }: { project: string; page: Tab }) {
       more={() => openTab(page)}
     />
   );
+}
+
+/** Its pipelines, each saying how its last run went, as its row on the Pipelines page marks it; pressed, that page with it shown. */
+function Pipelines({ project, page }: { project: string; page: Tab }) {
+  useEffect(
+    () =>
+      followPipelines(project, (instance) => {
+        // A run of something of another project's is nothing of this one's; one of something not read yet may be, as the page has it.
+        const what = instance ? whatIs(instance) : 'gone';
+        return what === undefined || (what !== 'gone' && what.project === project);
+      }),
+    [project],
+  );
+  const read = pipelinesOf.value[project];
+  const held = read ? read.names.map((name) => pipelineHeld(name, read.marks[name], ago)) : null;
+  return <Lines held={held} mark={MARKS.pipelines} press={(one) => showPipeline(project, one.key)} current={() => false} more={() => openTab(page)} />;
 }
 
 /** The blueprints it runs, each saying whether it runs and on how many instances; pressed, its details in the drawer beside its Blueprints page. */

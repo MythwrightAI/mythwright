@@ -235,9 +235,9 @@ checks in `client-checks.md`.
   folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`; drawn by
   `views/folding.tsx`): the parts, each listed project, a project's files only where its folder
   was already looked at on this page (`hasLooked`), and a thing's rows (or a project's
-  environments, blueprints and branches) only where they were read on this page and are some
-  (`thingsUnfolded`, `heldRead`); a page that holds nothing (Pipelines) stays folded, and so does a
-  line its reader hid. It asks the daemon for nothing. A project's environments are read as it is
+  environments, pipelines, blueprints and branches) only where they were read on this page and are some
+  (`thingsUnfolded`, `heldRead`); a line that holds nothing stays folded, and so does a line its
+  reader hid. It asks the daemon for nothing. A project's environments are read as it is
   listed, so Expand all unfolds them wherever there are any.
 - The panel's search box holds open a part where it finds something (`held`); emptied, folds are as
   they were.
@@ -277,15 +277,18 @@ checks in `client-checks.md`.
   rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
   again as the table's records change while it is, `More…` opening the page that holds the rest);
   a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
-  form over its table). The Repo unfolds into its files, read as before. Pipelines is a page and
-  holds nothing.
-- **Environments, Blueprints and Git unfold into what the project holds of each** (`views/inside.tsx`,
+  form over its table). The Repo unfolds into its files, read as before.
+- **Environments, Pipelines, Blueprints and Git unfold into what the project holds of each** (`views/inside.tsx`,
   what each line says in `ui/src/inside.ts` with cases), read the first time the line is unfolded and
   followed while it is, each by the module its page reads by: the environments (`envsheld.ts`,
   `followEnvironments`: again as something is applied in the project and as a run or instance they
   name ends), each saying how it stands from its *Last run* (`deployed`, `deploying`, `failing`, `ran`,
   `running`, `not run`), the page's whole sentence its title, pressed opening it on the Environments
-  page; the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
+  page; its pipelines (`pipelinesheld.ts`, shared with the Pipelines page: what its triggers' rows
+  name and its own blueprints, and each one's latest runs, again as a run of the project begins or
+  ends and as a triggers row changes), each saying how its newest run went (`succeeded`, `failed`,
+  `running`, `never run`), pressed opening the Pipelines page with it marked and in view
+  (`showPipeline`, `pipelineAsked`); the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
   whether it runs and on how many instances, pressed opening its details in the drawer beside that
   page (`openBlueprint`); its own branches (`githeld.ts`, `GET /api/projects/{id}/git` as the Git
   page reads it, followed by `project.git.changed`), the one the folder is on first with `here` and
