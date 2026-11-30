@@ -689,6 +689,8 @@ try {
     for (const one of form.children) {
       if (one.matches('h3.form-band')) said.push([one.textContent.trim()]);
       else if (one.matches('label, .field-many')) said.at(-1).push((one.getAttribute('aria-label') ?? one.firstChild.textContent).trim().replace(/, separated by commas$/, ''));
+      // Words that run over a line (what a role is told) are written in a box of their own, as a card's details are.
+      else if (one.matches('.write-field')) said.at(-1).push(one.querySelector('.write-field-name').textContent.trim());
     }
     return said.map(([name, ...fields]) => [name, fields.join(' ')]);
   });
