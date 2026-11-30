@@ -212,23 +212,7 @@ async fn running(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     Ok(Json(json!({ "channel": channel.id, "instances": app.engine.shown(posting) })))
 }
 
-/// The instances that say they post in `channel`: each has a param or a
-/// word of state called `channel` that names it. Of an instance and what
-/// it started, the one at the top: stopping that stops the rest.
-pub(super) fn posts_in<'a>(channel: &studio::Channel, live: &'a [InstanceInfo]) -> Vec<&'a InstanceInfo> {
-    let names = |said: Option<&Value>| {
-        said.and_then(Value::as_str).is_some_and(|said| {
-            let said = said.trim_start_matches('#');
-            said == channel.id || said == channel.name
-        })
-    };
-    let posts = |one: &InstanceInfo| names(one.params.get("channel")) || names(one.state.get("channel"));
-    let found: Vec<&InstanceInfo> = live.iter().filter(|one| posts(one)).collect();
-    let under = |one: &InstanceInfo| {
-        one.parent.as_ref().is_some_and(|parent| found.iter().any(|other| &other.id == parent))
-    };
-    found.iter().copied().filter(|one| !under(one)).collect()
-}
+pub(super) use talk::bots::posts_in;
 
 async fn message_post(
     State(app): State<App>,

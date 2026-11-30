@@ -261,7 +261,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 ### What runs in a channel
 
 - Whether an instance posts in a channel is read from a param or state word
-  called `channel` (`posts_in` in `crates/api/src/routes/talk.rs`). A
+  called `channel` (`posts_in` in `crates/talk/src/bots.rs`). A
   blueprint that names its channel otherwise is not found.
 - Running here (`RunsIn` in `views/runsin.tsx`, over `ui/src/runsin.ts`) lists
   each live instance that posts there, as the daemon reports

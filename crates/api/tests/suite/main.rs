@@ -66,6 +66,7 @@ mod became;
 mod behaved;
 mod beyond;
 mod botdone;
+mod bots;
 mod byhand;
 mod carded;
 mod cardsnamed;

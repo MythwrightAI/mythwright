@@ -96,6 +96,11 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
             mark(&mut all, by, "commented");
         }
     }
+    // The factory's bot, where it moved the card or gave it to somebody.
+    let bot = talk::channels::bot_actor(&app.studio.channels.speaker.name());
+    for did in studio::done::on_card(&history) {
+        mark(&mut all, &bot, did);
+    }
     let (talk, followed) = app.agents.following(&card).await;
     for name in &talk.following {
         mark(&mut all, &format!("agent:{name}"), "following");
@@ -181,14 +186,14 @@ async fn one(
             }),
         );
         applies.insert("program".into(), json!(slot.as_ref().map(|slot| slot.adapter.clone())));
-    } else {
+    } else if !on.actor.starts_with("bot:") {
         let (notify, from) = members::notify(member);
         applies.insert("notify".into(), json!({ "value": notify, "from": from }));
     }
     json!({
         "actor": on.actor,
         "name": name,
-        "kind": if agent.is_some() { "agent" } else { "person" },
+        "kind": match talk::channels::kind_of(&on.actor) { "agent" => "agent", "bot" => "bot", _ => "person" },
         "marks": on.marks,
         "own": member.map(Member::settings).unwrap_or_default(),
         "applies": applies,

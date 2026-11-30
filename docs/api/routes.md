@@ -322,6 +322,7 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |
 | `PUT /api/system/speaker/holds` | `admin`, giving only what one holds | What the bot may do at most: `holds`, or `null`. |
 | `GET /api/system/speaker/history` | signed in (what one may read) | What the bot did and said lately; `limit`. |
+| `GET /api/bots` | `channels:read` (each instance: `blueprints:read`) | Every bot: the factory's own (`speaker`: name, actor, how many channels it is in) and each bot of a channel one reads, with its channel, what it answers to, whether it is in it, and what runs it. |
 
 ## The inbox, following, and topics
 

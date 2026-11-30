@@ -25,6 +25,7 @@ pub mod archived;
 mod asking;
 pub mod attachments;
 pub mod bidden;
+pub mod bots;
 pub mod channels;
 pub mod commanded;
 pub mod commented;

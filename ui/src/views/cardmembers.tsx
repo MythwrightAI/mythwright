@@ -1,7 +1,8 @@
 // A card's Members tab: everyone on the card (whom it is given to, whoever
 // the fleet has given it to now, its reviewers and the seats of its review,
 // whoever said something on it, the agents following it, whoever was
-// brought onto it), each by name with their face and marked as which; Add
+// brought onto it, and the factory's bot where it moved the card or gave
+// it to somebody), each by name with their face and marked as which; Add
 // member, which brings a person or an agent onto it by name; and for each,
 // what they do on this card only, each setting over what the board or
 // they themselves say, with what applies otherwise. Pressing a name opens
@@ -98,12 +99,17 @@ export function MembersPanel({ card }: { card: string }) {
                 <span class="faint card-member-kind">{kindSaid(one, me.value?.actor ?? null)}</span>
               </span>
               <span class="grow" />
-              <span class="faint card-member-role" title="Role here">
-                {roleCalled((one.applies.role?.value as string | null) ?? null)}
-              </span>
-              <button type="button" class="ghost card-member-open" aria-expanded={open === one.actor} aria-label={`Settings of ${one.name} on this card`} onClick={() => setOpen(open === one.actor ? null : one.actor)}>
-                Settings
-              </button>
+              {/* The factory's bot is here for what it did, and has no role or anything to set on the card. */}
+              {one.kind !== 'bot' && (
+                <>
+                  <span class="faint card-member-role" title="Role here">
+                    {roleCalled((one.applies.role?.value as string | null) ?? null)}
+                  </span>
+                  <button type="button" class="ghost card-member-open" aria-expanded={open === one.actor} aria-label={`Settings of ${one.name} on this card`} onClick={() => setOpen(open === one.actor ? null : one.actor)}>
+                    Settings
+                  </button>
+                </>
+              )}
             </div>
             {open === one.actor && <Settings one={one} may={members.may_change} change={(set) => change({ who: one.actor, set })} remove={() => change({ who: one.actor, remove: true })} />}
           </li>
