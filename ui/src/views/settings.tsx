@@ -1,5 +1,6 @@
 // Settings: the workspace the side panel is of (`spacesettings.tsx`, and at the foot its removal), who you are, who else is here, and keys for scripts. The agents are a tab of the Members page (`members.tsx`).
 
+import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -197,6 +198,8 @@ export function Settings() {
                   if (answer) {
                     setIssued(answer.token);
                     setHeld(answer.scopes ?? []);
+                    // The page holds it until it is closed, so that Try can send as it (`trysent.ts`); it is never kept.
+                    holdToken({ id: answer.id, name: answer.name, scopes: answer.scopes ?? [] }, answer.token);
                     reload();
                   }
                 }}

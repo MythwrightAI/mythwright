@@ -16,6 +16,7 @@ import type { Run } from './gave.ts';
 export type { Run, Step } from './gave.ts';
 import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
+import type { Route } from './tryroute.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -549,7 +550,7 @@ export const session = { onExpired: () => {}, onBehind: () => {} };
  */
 const PAGE_KEY = 'page-key';
 
-function pageKey(): Record<string, string> {
+export function pageKey(): Record<string, string> {
   try {
     const key = typeof localStorage === 'undefined' ? null : localStorage.getItem(PAGE_KEY);
     return key ? { 'x-page-key': key } : {};
@@ -925,5 +926,7 @@ export const api = {
   setTier: (tier: string) => call<{ tier: string }>('POST', '/tier', { tier }),
   credentials: () => call<{ credentials: Credential[] }>('GET', '/credentials').then((r) => r.credentials),
   /** A key that holds what whoever asks does: no scopes are named, so none is left out. */
-  issueKey: (name: string) => call<{ token: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),
+  issueKey: (name: string) => call<{ token: string; id: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),
+  /** Every route the daemon serves, by area, as its API guide writes it down (`tryroute.ts`). */
+  routes: () => call<{ areas: string[]; routes: Route[]; sender?: string }>('GET', '/routes'),
 };

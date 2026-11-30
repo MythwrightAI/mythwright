@@ -17,7 +17,11 @@ window at a time; then it goes through one service's work from beginning
 to end, and the requests used most, with what came back. [Every route, by
 area](api/routes.md) is the second half: each route there is, with the
 scope it takes and what it does. A test holds the two to the routes the
-daemon serves: each of them is written down, and no other.
+daemon serves: each of them is written down, and no other. The daemon
+answers the same as data, `GET /api/routes`, with the worked examples here
+beside each route they send to; the client's **API** page (Factory, in
+Resources) lists them and tries one from the page, and `mw api <METHOD>
+<path> [--body JSON|-]` sends one as the terminal is signed in.
 
 The requests and answers here were sent with `curl` to a factory running
 from the repository at `http://127.0.0.1:7795`, written `$URL`, and are

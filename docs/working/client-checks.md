@@ -351,6 +351,11 @@ part of itself; that one is not run alone.
   no overlap or sideways scroll at three widths and a phone's.
 - `themed.mjs`: themes kept with the account, light versions, looks, files; runs `picked.mjs`.
 - `trashed.mjs`: the Trash: things deleted, restored and deleted for good.
+- `tryroute.mjs`: the API page under Factory, every route by area, narrowed by its box; Try in the
+  drawer sends `GET /api/meta` (200 OK, its time and size, the body folded), a key's token pasted
+  and never shown, a board write as a key holding only `board:read` refused by scope, copied as
+  curl with `$TOKEN` and as `mw api`, what was sent kept newest first and opened again; Try at the
+  end of each route's row of the guide read as a page in a library; nothing asked of another origin.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups.
 
