@@ -174,11 +174,12 @@ pub fn fields(columns: Value) -> Value {
         "seating": { "type": "text", "suggests": ["together", "each"] },
         "decides": { "type": "text", "suggests": ["all", "enough"] },
         // Where what its worker asks or reports for a person goes, over its
-        // column's, a field at a time (`deciding::asks`).
-        "asks_first": { "type": "text", "suggests": ["card", "channel"] },
-        "asks_wait": { "type": "text", "suggests": ["1h", "never"] },
-        "asks_then": { "type": "text", "suggests": ["channel", "nowhere"] },
-        "asks_lead": { "type": "text", "suggests": ["on", "off"] },
+        // column's, a field at a time (`deciding::asks`): set on a card
+        // where it is to go otherwise, and so no column of a view by default.
+        "asks_first": { "type": "text", "suggests": ["card", "channel"], "hidden": true },
+        "asks_wait": { "type": "text", "suggests": ["1h", "never"], "hidden": true },
+        "asks_then": { "type": "text", "suggests": ["channel", "nowhere"], "hidden": true },
+        "asks_lead": { "type": "text", "suggests": ["on", "off"], "hidden": true },
         // Who is on it and what each does there, set in its Members tab
         // alone (so no form has a place for it), and said in its history in
         // the words of what changed.

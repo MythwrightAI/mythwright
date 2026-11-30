@@ -97,6 +97,11 @@ pub struct Model {
     /// What writes the fields it keeps for itself (`own`), for whoever is
     /// refused one at a door that writes any record.
     pub doors: &'static str,
+    /// The fields that are set on a record only where it is to differ from
+    /// what applies otherwise (a card's own settings): given where a
+    /// collection leaves them out, they are no column of a view to begin
+    /// with, as a collection that declares them says of them too.
+    pub aside: &'static [&'static str],
 }
 
 /// What a card is: the fields `Card` reads, in the order they are shown.
@@ -140,6 +145,7 @@ pub const CARD: Model = Model {
     ],
     home: Some("board"),
     doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
+    aside: &ASKS,
 };
 
 /// The field of a card that says how it came to be where it is.
@@ -184,6 +190,7 @@ pub const ACTION: Model = Model {
     ],
     home: None,
     doors: "nothing",
+    aside: &[],
 };
 
 /// What a topic is (`kernel::topics`): a forum's topic, a row of the
@@ -207,6 +214,7 @@ pub const TOPIC: Model = Model {
     home: None,
     doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
             `topic make --under`, `topic move` and `topic follow`)",
+    aside: &[],
 };
 
 /// Every model there is.
@@ -278,10 +286,18 @@ impl Model {
                         said(has.kind, has.required)
                     )));
                 }
-                None => declared.push(has.field(Vec::new())),
+                None => declared.push(self.given(has)),
             }
         }
         Ok(declared)
+    }
+
+    /// A field of the model as it is given to a collection that leaves it
+    /// out: one set aside is no column of a view to begin with.
+    fn given(&self, has: &Has) -> Field {
+        let mut field = has.field(Vec::new());
+        field.hidden |= self.aside.contains(&has.name);
+        field
     }
 
     /// Gives a collection declared before the model had them the fields
@@ -289,7 +305,7 @@ impl Model {
     pub fn complete(&self, fields: &mut Vec<Field>) {
         for has in self.fields.iter().filter(|has| has.stands_alone()) {
             if !fields.iter().any(|field| field.name == has.name) {
-                fields.push(has.field(Vec::new()));
+                fields.push(self.given(has));
             }
         }
     }
