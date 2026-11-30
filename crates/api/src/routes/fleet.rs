@@ -345,27 +345,13 @@ async fn metrics(
     Query(query): Query<MetricsQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
-    let window = millis(&query.since, 3_600_000)?;
-    let step = millis(&query.step, 0)?;
     let now = app.journal.now_ms();
-    let series = app
-        .journal
-        .query_metrics(MetricQuery {
-            name: query.name,
-            since_ms: now - window as i64,
-            until_ms: 0,
-            group_by: query
-                .by
-                .iter()
-                .flat_map(|by| by.split(','))
-                .map(|key| key.trim().to_string())
-                .filter(|k| !k.is_empty())
-                .collect(),
-            step_minutes: (step / 60_000) as i64,
-            labels: pairs(&query.labels),
-        })
-        .await?;
-    Ok(Json(json!({ "series": with_units(series), "since": now - window as i64, "until": now })))
+    let (since, by, step, labels) =
+        (query.since.as_deref(), query.by.as_deref(), query.step.as_deref(), query.labels.as_deref());
+    let asked = MetricQuery::written(query.name, since, by, step, labels, now)?;
+    let since = asked.since_ms;
+    let series = app.journal.query_metrics(asked).await?;
+    Ok(Json(json!({ "series": with_units(series), "since": since, "until": now })))
 }
 
 /// Series as they are handed out: each says what its values are of where
@@ -383,24 +369,6 @@ pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
         one
     };
     series.into_iter().map(said).collect()
-}
-
-/// A length of time as it is written in a query, or `default`.
-fn millis(text: &Option<String>, default: u64) -> Result<u64, Error> {
-    match text {
-        Some(text) => kernel::duration::parse(text).map_err(Error::invalid),
-        None => Ok(default),
-    }
-}
-
-/// `key:value,key:value` as it is written in a query.
-fn pairs(labels: &Option<String>) -> Vec<(String, String)> {
-    labels
-        .iter()
-        .flat_map(|labels| labels.split(','))
-        .filter_map(|pair| pair.split_once(':'))
-        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
-        .collect()
 }
 
 #[derive(Deserialize)]
@@ -422,13 +390,9 @@ async fn metric_labels(
     Query(query): Query<LabelsQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
-    let window = millis(&query.since, 3_600_000)?;
-    let asked = MetricQuery {
-        name: query.name.unwrap_or_else(|| "*".to_string()),
-        since_ms: app.journal.now_ms() - window as i64,
-        labels: pairs(&query.labels),
-        ..MetricQuery::default()
-    };
+    let name = query.name.unwrap_or_else(|| "*".to_string());
+    let (since, labels) = (query.since.as_deref(), query.labels.as_deref());
+    let asked = MetricQuery::written(name, since, None, None, labels, app.journal.now_ms())?;
     let found = app.journal.metric_labels(asked, behaviour::labels::TAKEN).await?;
     Ok(Json(json!({ "labels": found })))
 }
