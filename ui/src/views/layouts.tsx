@@ -14,6 +14,7 @@ import type { Holding, Only } from '../ordered.ts';
 import { heading, LAYOUTS, titled } from '../table.ts';
 import type { Field, Layout, Named, View } from '../table.ts';
 import { stroke } from './mark.tsx';
+import { signs } from './signs.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
@@ -266,6 +267,8 @@ export interface LayoutMenuProps {
   /** For a board: what every row has that its cards can say, each with whether they say it, and what turns one (`stamps.ts`). */
   properties?: { field: Field; shown: boolean }[];
   onProperty?: (name: string, shown: boolean) => void;
+  /** Opens the same in the Tools panel beside the page, where the page has one (`tabletools.tsx`). */
+  onPanel?: () => void;
 }
 
 /** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
@@ -277,10 +280,26 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, onClose, box }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement> }) {
+export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
-    <div class="layout-menu" role="dialog" aria-label="Layout" ref={box}>
+    // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
+    <div class={inPanel ? 'layout-panel' : 'layout-menu'} role={inPanel ? 'group' : 'dialog'} aria-label="Layout" ref={box}>
+      {/* The popover is for a quick change; the panel keeps it in sight beside the table while more is changed, as a long message is written beside a channel. */}
+      {!inPanel && onPanel && (
+        <button
+          type="button"
+          class="ghost layout-to-panel"
+          title="Open the layout in the Tools panel beside the table, which stays open as it is changed"
+          onClick={() => {
+            onClose();
+            onPanel();
+          }}
+        >
+          {signs.openOut(14)}
+          Open in the panel
+        </button>
+      )}
       <input
         class="layout-name"
         aria-label="What this view is called"
@@ -324,31 +343,7 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
       )}
       {/* What the view is held to: only the records that hold one of the things turned on, in each field that has any on. */}
       {holdings && holdings.length > 0 && onOnly && (
-        <div class="layout-columns" role="group" aria-label="Show only">
-          <div class="layout-heading">
-            Show only <span class="faint">{Object.keys(only ?? {}).length === 0 ? 'everything, until something here is on' : 'what holds one of those that are on'}</span>
-          </div>
-          <div class="layout-columns-all">
-            {holdings.map(({ field, things }) => (
-              <div key={field.name} role="group" aria-label={`Only by ${heading(field)}`}>
-                <div class="faint layout-only">{heading(field)}</div>
-                {things.map((thing) => (
-                  <label key={thing} class="layout-option">
-                    <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : calledIn(thing, field, named)}</span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      class="switch"
-                      aria-label={`Only ${heading(field)} ${calledIn(thing, field, named)}`}
-                      checked={(only?.[field.name] ?? []).includes(thing)}
-                      onChange={(event) => onOnly(holding(only, field.name, thing, event.currentTarget.checked))}
-                    />
-                  </label>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        <OnlySwitches filtering={holdings.map((one) => ({ ...one, label: heading(one.field) }))} only={only ?? null} onOnly={onOnly} say={(field, thing) => calledIn(thing, field, named)} />
       )}
       {/* Which columns this view shows. One left out is a switch away, and is no more private for being left out. */}
       {now.kind === 'table' && columns && columns.length > 0 && onColumn && (
@@ -405,6 +400,48 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
           Remove this view
         </button>
       )}
+    </div>
+  );
+}
+
+/** A field a view can be held by, what it is called there, and the things there are to hold it to. */
+export interface Holdable {
+  field: Field;
+  label: string;
+  things: string[];
+}
+
+/**
+ * The switches of what a view is held to: a field at a time, a switch for
+ * each thing there is to hold it to, on where it is held to that thing. The
+ * layout's Show only and the Tools panel's Filter are these.
+ */
+export function OnlySwitches({ filtering, only, onOnly, say }: { filtering: Holdable[]; only: Only | null; onOnly: (next: Only | null) => void; say: (field: Field, thing: string) => string }) {
+  return (
+    <div class="layout-columns" role="group" aria-label="Show only">
+      <div class="layout-heading">
+        Show only <span class="faint">{Object.keys(only ?? {}).length === 0 ? 'everything, until something here is on' : 'what holds one of those that are on'}</span>
+      </div>
+      <div class="layout-columns-all">
+        {filtering.map(({ field, label, things }) => (
+          <div key={field.name} role="group" aria-label={`Only by ${label}`}>
+            <div class="faint layout-only">{label}</div>
+            {things.map((thing) => (
+              <label key={thing} class="layout-option">
+                <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : say(field, thing)}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="switch"
+                  aria-label={`Only ${label} ${say(field, thing)}`}
+                  checked={(only?.[field.name] ?? []).includes(thing)}
+                  onChange={(event) => onOnly(holding(only, field.name, thing, event.currentTarget.checked))}
+                />
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
