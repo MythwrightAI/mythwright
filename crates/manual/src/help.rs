@@ -57,6 +57,7 @@ working together
 finding and measuring
   search <words...> [--kind KIND] [--project P] [--in P] | search --settings | search --set NAME=VALUE   everything you may read, held to the filters it says (kind: project: by: label: before: after: field:value) | its settings
   events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]...   what happened | what can | say one
+  api <METHOD> <path> [--body JSON|-]   one request of the HTTP API, as you are signed in, and what it answered (help api)
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels runs were given, to split and narrow by
   compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
   blueprint list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help blueprint)
@@ -87,7 +88,20 @@ pub fn topic(name: &str) -> Option<String> {
         // are written out.
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
-        "api" | "http" => body(guide("api")).to_string(),
+        // The command that sends one request, then the guide to all of them.
+        "api" | "http" => format!(
+            "{cli} api <METHOD> <path> [--body JSON|-]
+
+Sends one request of the daemon's HTTP API as this terminal is signed in,
+and prints what it answered: `{cli} api GET /api/meta`, `{cli} api PATCH
+/api/board/items/shop-1 --body '{{\"status\": \"ready\"}}'`. `--body -` reads
+the body from standard input. A refusal is said as the daemon says it. The
+client's API page (Factory, in Resources) lists every route and tries one,
+and copies what it tried as this command.
+
+{}",
+            body(guide("api"))
+        ),
         "docs" | "version" => crate::help_more::docs(),
         "topic" | "topics" => crate::help_more::topics(),
         "blueprint" | "blueprints" => crate::help_more::behaviours(),

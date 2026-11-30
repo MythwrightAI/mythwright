@@ -45,6 +45,7 @@ mod records;
 mod removed;
 mod repack;
 mod routed;
+mod sent;
 mod serve;
 mod settled;
 mod signins;
@@ -236,6 +237,7 @@ async fn act(args: &Args) -> ExitCode {
         "search" => sought::search(&client, args).await,
         "events" => collab::events(&client, args).await,
         "emit" => collab::emit(&client, args).await,
+        "api" => sent::api(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,

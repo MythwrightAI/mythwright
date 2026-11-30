@@ -180,6 +180,7 @@ page actions/work.worked.md
 page commands/actions.md
 page commands/agent.md
 page commands/apart.md
+page commands/api.md
 page commands/apply.md
 page commands/approve.md
 page commands/ask.md
