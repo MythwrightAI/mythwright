@@ -70,6 +70,7 @@ import './files.css';
 import './cited.css';
 import './boxes.css';
 import './prosetables.css';
+import './charts.css';
 import './mentioned.css';
 import './wikis.css';
 import './relation.css';

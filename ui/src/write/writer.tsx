@@ -16,6 +16,9 @@ import type { Handing } from './handle.ts';
 import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
+import { WrittenTable } from '../views/chartview.tsx';
+import { plainOf } from '../prose.ts';
+import { tableAt } from '../tables.ts';
 import type { PagesIn } from './livened.ts';
 import type { Picturing } from './pictured.ts';
 import type { Writer as Handle } from './prosemirror.ts';
@@ -147,6 +150,7 @@ export function Writer(props: {
         picturing: latest.current.picturing,
         linking: latest.current.linking,
         pages: latest.current.pages && pagesIn(latest.current.pages),
+        charts: chartUnder,
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
@@ -183,4 +187,11 @@ function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn 
       return () => render(null, host);
     },
   };
+}
+
+/** A table's chart under its text, from what its cells say once drawn (`**0.52**` says 0.52). */
+function chartUnder(host: HTMLElement, text: string): () => void {
+  const table = tableAt(text.split('\n'), 0);
+  if (table) render(<WrittenTable head={table.head.map(plainOf)} rows={table.rows.map((row) => row.map(plainOf))} />, host);
+  return () => render(null, host);
 }

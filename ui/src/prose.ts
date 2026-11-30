@@ -253,7 +253,7 @@ export function cardsIn(text: string, projects: string[]): (string | { card: str
 }
 
 /** What spans say, their marks drawn as nothing: a link by its words, a picture and a footnote's marker by none. */
-function saidOf(all: Span[]): string {
+export function saidOf(all: Span[]): string {
   return all.map((span) => (span.is === 'text' || span.is === 'code' ? span.text : 'inside' in span ? saidOf(span.inside) : '')).join('');
 }
 

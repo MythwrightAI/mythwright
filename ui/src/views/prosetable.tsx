@@ -4,19 +4,34 @@
 // the right (`---:`, as numbers are) at the right with its figures lined up.
 // Its cells are drawn as a line's words are, links and footnotes' markers
 // with them. Wider than its column, it scrolls sideways in its own box,
-// marked at the edge that has more (`wider.tsx`).
+// marked at the edge that has more (`wider.tsx`). One with numbers in it
+// has a Chart button on pointing at it, which draws it as a chart in its
+// place for the reader alone (`chartview.tsx`).
 
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
+import { saidOf } from '../prose.ts';
 import type { Block, Span } from '../prose.ts';
 import type { Align } from '../tables.ts';
+import { WrittenTable } from './chartview.tsx';
 import { useMoreShown } from './wider.tsx';
 
 /** The class a cell of a column is drawn with, by where its words stand. */
 const alignClass = (align: Align | undefined): string | undefined => (align ? `align-${align}` : undefined);
 
-/** A table, its cells drawn by `drawn`. */
-export function ProseTable({ block, drawn }: { block: Extract<Block, { is: 'table' }>; drawn: (spans: Span[]) => ComponentChildren[] }) {
+type Table = Extract<Block, { is: 'table' }>;
+
+/** A table, its cells drawn by `drawn`, and seen as a chart where the reader asks. */
+export function ProseTable({ block, drawn }: { block: Table; drawn: (spans: Span[]) => ComponentChildren[] }) {
+  return (
+    <WrittenTable head={block.head.map(saidOf)} rows={block.rows.map((row) => row.map(saidOf))}>
+      <Ruled block={block} drawn={drawn} />
+    </WrittenTable>
+  );
+}
+
+/** The table itself, measured for its sideways scroll each time it is drawn again in place of its chart. */
+function Ruled({ block, drawn }: { block: Table; drawn: (spans: Span[]) => ComponentChildren[] }) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useMoreShown(frame, box);
