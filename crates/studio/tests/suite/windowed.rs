@@ -191,6 +191,7 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
                     reading: Reading::Start,
                     limit: 13,
                     fields: None,
+                    drafted: None,
                 };
                 let meant = as_in_memory(&table, &records, &asked);
                 let (on, back) = read_through(&rig, &table, asked.clone()).await;

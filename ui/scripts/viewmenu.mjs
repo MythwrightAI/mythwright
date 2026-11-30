@@ -7,8 +7,8 @@
 //
 // Shop has a table, Runs, with its one view. Its menu offers Rename,
 // Duplicate, Copy link and Settings, and not Remove, which a table's last
-// view is not offered. Duplicate saves Runs copy beside it, looked at; its
-// menu offers Remove too. Rename writes the name in the tab itself: Escape
+// view is not offered. Duplicate saves Runs copy beside it, looked at, which
+// is Ada's own: its menu offers Share with everyone and Remove too. Rename writes the name in the tab itself: Escape
 // leaves it as it was, Enter keeps what was written, and the page opened
 // again shows it. Copy link copies the address that opens the table at that
 // view; Settings opens the layout panel. Remove takes the view away. Shift
@@ -115,7 +115,8 @@ try {
 
   // ── Rename in the tab: Escape leaves it, Enter keeps it, and it is kept ──
   await tab(page, 'Runs copy').click({ button: 'right' });
-  expect(`a view's menu to offer Remove beside another, got ${await lines(page)}`, (await lines(page)).join() === 'Rename,Duplicate,Copy link,Settings,Remove');
+  // The copy is Ada's own, which she may share with everyone.
+  expect(`a view's menu to offer Share with everyone and Remove beside another, got ${await lines(page)}`, (await lines(page)).join() === 'Rename,Duplicate,Share with everyone,Copy link,Settings,Remove');
   await choose(page, 'Rename');
   const field = tabs(page).getByLabel('What this view is called');
   await field.waitFor();

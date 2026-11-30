@@ -14,7 +14,8 @@
 //     above them;
 //   - a filter set on Board is not on Table, nor Table's on Board, a search
 //     typed on Board narrows Board alone, and each is as it was after
-//     switching views and after the page is read again;
+//     switching views and after the page is read again; Board's filter is
+//     the reader's own change to a view everybody sees, said so by its bar;
 //   - a project's table has the same row under its tabs, its search there,
 //     and its Filter opens the Tools panel beside it on Filter;
 //   - Doing's head says nothing while nothing is at work or waiting, then
@@ -210,6 +211,8 @@ try {
   await findBox.fill('cart');
   await shown('shop-1', 'Board searched for "cart"');
   expect(`Board's chip, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui');
+  // Board is everybody's view: the filter is the reader's own change to it, said so, until saved for everybody.
+  await page.locator('.view-drafted').getByText('Only you see these changes').waitFor();
   await shoot(page, 'board');
 
   // ── Table has nothing of them, and its own filter is its own ──
@@ -244,7 +247,7 @@ try {
   // ── Board's search and filter put away, for what Doing says ──
   await tabOf('Board').click();
   await findBox.press('Escape');
-  await chips.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.locator('.view-drafted').getByRole('button', { name: 'Reset', exact: true }).click();
   await shown('shop-1 shop-2 shop-3', 'Board as it is saved');
 
   // ── Paused, with cards waiting: one plain sentence, on a line of its own ──

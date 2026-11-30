@@ -62,6 +62,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("themes_chosen", Told::Factory),
     // How somebody arranged the side panel: kept with their account.
     ("arranged", Told::Factory),
+    // What somebody changed of a view and keeps to themselves: with their account.
+    ("drafted", Told::Factory),
     // How a time is written for somebody: kept with their account.
     ("clocked", Told::Factory),
     // How what somebody reads looks for them: kept with their account.

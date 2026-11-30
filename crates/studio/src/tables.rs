@@ -277,6 +277,13 @@ pub(crate) const COLLECTIONS: &[&str] = &[
         PRIMARY KEY (project, collection, half, viewer, record)
     ) WITHOUT ROWID;
 ",
+    "
+    -- Every view kept from before a view was shared or private is shared:
+    -- everybody who read its table saw it, and still does.
+    UPDATE collections SET views = (
+        SELECT json_group_array(json_set(value, '$.visibility', 'shared')) FROM json_each(collections.views)
+    ) WHERE json_valid(views) AND json_array_length(views) > 0;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

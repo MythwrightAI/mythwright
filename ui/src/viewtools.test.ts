@@ -4,19 +4,16 @@ import type { Row } from './table.ts';
 import { keepingView, lettingGo, rowsSought, viewsKeptOf } from './viewtools.ts';
 import type { ViewsKept } from './viewtools.ts';
 
-const ui = { only: { labels: ['ui'] }, sort: 'placed' as const };
-
-test('each view of a tab keeps its own search and filter: a filter set on Board is not Table’s, and the reverse', () => {
+test('each view of a tab keeps its own search: words typed on Board are not Table’s, and the reverse', () => {
   let all: ViewsKept = {};
-  all = keepingView(all, 'tab1', 'shop.board.board', { chosen: ui });
+  all = keepingView(all, 'tab1', 'shop.board.board', { find: 'bug' });
   all = keepingView(all, 'tab1', 'shop.board.table', { find: 'cart' });
-  assert.deepEqual(all, { tab1: { 'shop.board.board': { chosen: ui }, 'shop.board.table': { find: 'cart' } } });
-  all = keepingView(all, 'tab1', 'shop.board.board', { chosen: ui, find: 'bug' });
-  assert.deepEqual(all.tab1!['shop.board.board'], { chosen: ui, find: 'bug' }, 'the search beside the filter, on the same view');
+  assert.deepEqual(all, { tab1: { 'shop.board.board': { find: 'bug' }, 'shop.board.table': { find: 'cart' } } });
+  all = keepingView(all, 'tab1', 'shop.board.board', { find: 'till' });
   assert.deepEqual(all.tab1!['shop.board.table'], { find: 'cart' }, 'the other view untouched');
 });
 
-test('a view with nothing typed and nothing chosen is as nothing was kept, and a tab with nothing kept is left out', () => {
+test('a view with nothing typed is as nothing was kept, and a tab with nothing kept is left out', () => {
   const cases: [string, ViewsKept, ViewsKept][] = [
     ['nothing typed', keepingView({}, 'tab1', 'v', { find: '' }), {}],
     ['nothing at all', keepingView({}, 'tab1', 'v', null), {}],
@@ -35,8 +32,9 @@ test('what the browser kept is read back, leaving out what makes no sense', () =
     ['{"tab1":{"v":{"find":"cart"}}}', { tab1: { v: { find: 'cart' } } }],
     ['{"tab1":{"v":{"find":""}}}', {}],
     ['{"tab1":{"v":{"find":3}}}', {}],
-    ['{"tab1":{"v":{"chosen":{"only":{"labels":["ui"]},"sort":"newest"}}}}', { tab1: { v: { chosen: { only: { labels: ['ui'] }, sort: 'newest' } } } }],
-    ['{"tab1":{"v":{"chosen":{"only":{"labels":[1]},"sort":"sideways"}}}}', { tab1: { v: { chosen: { only: null, sort: 'placed' } } } }],
+    // A filter and order kept here before they were changes to the view, kept with the account (`drafts.ts`), are let go.
+    ['{"tab1":{"v":{"chosen":{"only":{"labels":["ui"]},"sort":"newest"}}}}', {}],
+    ['{"tab1":{"v":{"find":"cart","chosen":{"sort":"newest"}}}}', { tab1: { v: { find: 'cart' } } }],
     ['{"tab1":"no"}', {}],
   ];
   for (const [saved, want] of cases) assert.deepEqual(viewsKeptOf(saved), want, String(saved));

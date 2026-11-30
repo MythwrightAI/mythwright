@@ -23,3 +23,11 @@
   .view-find-box { width: 140px; }
 }
 .view-chip-label { color: var(--text); }
+/* A view the reader changed and keeps to themselves until saved for everybody (`views/drafted.tsx`), on every page
+   that lays a table out; and the lock in the tab of a view only its owner sees. */
+.view-drafted { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+.view-drafted .sign { flex: none; }
+.view-drafted-said { margin-right: auto; }
+.view-drafted button { height: calc(24px * var(--tall)); padding: 0 10px; }
+.view-tab-lock { display: inline-flex; margin-left: 4px; color: var(--dim); }
+.view-who { display: block; max-width: 260px; white-space: normal; font-size: calc(12px * var(--size)); }

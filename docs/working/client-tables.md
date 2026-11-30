@@ -6,7 +6,7 @@ views, windowed reading of large tables and live updates, column icons, column h
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
 Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
-`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
+`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
 
 ## A table in the client
@@ -31,13 +31,43 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   cases), opened by the right button, by Shift+F10 or the menu key on a tab that has the keyboard,
   and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, Enter or
   leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
-  that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at), Copy link
-  (`viewLink`: the table's page at that view), Settings (the layout panel) and Remove, not offered
-  for the table's last view. The view it is opened on is looked at first, since each line acts on
+  that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
+  reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's
+  page at that view), Settings (the layout panel) and Remove, not offered for the table's last view,
+  and at its foot who sees the view. The view it is opened on is looked at first, since each line acts on
   the view looked at, as the layout panel does. Its lines are the side panel's row menu (`offer`),
   whose keys are listened for as it is drawn and let go of as it goes (a layout effect), so that an
   Escape pressed at once is its own and the next is what its line opened.
   `viewmenu.mjs` checks it.
+
+## Views are private or shared, and a change is yours until saved
+
+- **A view is shared or private** (`visibility`, with its `owner`; `typed::whose`). Shared is
+  everybody who may read the table: every view a blueprint declares, every view from before (a step
+  of the studio's tables made each shared) and one its owner shared. Private is its owner alone: the
+  factory's other people never see it, its name included, and no agent does (`Collection::seen_by`,
+  asked by every route that hands a table out, `api::routes::views::seen`). A view somebody makes
+  (Add a view, Duplicate) is private and has a lock in its tab (`ViewTabs`); **Share with everyone**
+  in its menu shares it, for whoever may change the table. Names are the table's: one only somebody
+  else's private view has is made free (`Mine 2`), never refused, which would say the other is there.
+  Saving, sharing and removing a view take what saving one always took.
+- **A change to a shared view is the reader's own until saved** (`ui/src/drafts.ts`, with cases; the
+  daemon keeps it with their account, `people::drafted`, so it follows them to every browser). Its
+  filter, sort, columns, layout and lanes, from the layout panel, the column menu, the view row's
+  Filter and Sort, a column's own lane, anywhere: each change goes through `sendChange` in
+  `views/drafted.tsx`, into the draft for a shared view (none where it comes back to the view as
+  saved, `sameAs`) and saved for one's own private view, a new view or a rename. A table is handed
+  out with the reader's drafts beside its views (`drafts`), drawn in their place (`asDrafted`), and
+  a window of rows is read as the reader has the view (`windowed::Asked::drafted`).
+- **A bar says so** (`DraftBar`): "Only you see these changes", with **Reset** for anybody and **Save
+  for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
+  does. Somebody who only reads the table keeps their own changes from the layout panel and the view
+  row, with no Save; the column menu's view lines stay with whoever may save a view.
+- The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
+  from the factory's other people, not from whoever runs the machine.
+- One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,
+  is gone). `drafted.kept` (heard by its owner alone) has every page read the tables again.
+  `privateviews.mjs` checks it.
 
 ## Tables that sit beside another
 
@@ -249,11 +279,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (Analytics, Follow, the icons) above them. They act on the view showing alone, in every way it
   is laid out (board, table, list, gallery, order, calendar): the page narrows and orders its
   cards once (`items` in `board.tsx`) and every layout is drawn from them.
-- **Each view keeps its own** (`ui/src/viewtools.ts`, with cases): the words typed in its search
-  and what the reader chose of its Filter and Sort and has not saved are kept by the page's tab
-  and the view (`<project>.<table>.<view>`), in this browser, over switching views and reading
-  the page again, and let go of with the tab (`forgetViews` beside `keepTools`). A filter set on
-  a board's Board is not its Table's. `useViewsKept` is asked for before the page knows its view.
+- **Each view keeps its own.** What the reader chose of its Filter and Sort and has not saved is a
+  change to the view: their draft of it, kept with their account (*Views are private or shared*,
+  `drafts.ts`). The words typed in its search are no part of a view and stay in the browser
+  (`ui/src/viewtools.ts`, with cases), kept by the page's tab and the view
+  (`<project>.<table>.<view>`) over switching views and reading the page again, and let go of with
+  the tab (`forgetViews` beside `keepTools`). A filter set on a board's Board is not its Table's.
+  `useViewsKept` is asked for before the page knows its view.
 - **Every other table page with view tabs has the same row** (`ViewsHead` in `views/laid.tsx`):
   a project's table, a library and mockups. Its search is the page's own where it has one (a
   table read a window at a time is searched by the daemon, `RowsFind`), else the magnifier, whose
@@ -266,7 +298,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the page head says how many of all, and the words are marked on the cards' faces (`Marked`,
   `marks`). A band folded by the reader and an order's folded Done are shown while words are typed
   (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. The words are the
-  reader's: kept by the tab and the view (`viewtools.ts`), never with the view. Ctrl+F goes to the box where
+  reader's: kept by the tab and the view in the browser (`viewtools.ts`), never with the view, since a search is
+  no part of a view. Ctrl+F goes to the box where
   nothing is being typed into and the board is in the pane that has the keyboard (`asksToFind`);
   the box takes the keyboard as it is drawn (a layout effect), so a check types at once. Escape in
   the box is the box's alone: it clears it and puts it away, the drawer staying.
@@ -274,15 +307,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (Label, Kind, Assigned to, Part of, Column, Due, Priority), then for what every row has that the
   view shows (`stamps.ts`), a menu of switches of what there is to hold to (`filters`: a choice what
   can be chosen, the columns in their order, days soonest first, anything else what a card holds);
-  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (`chosen` of
-  `viewtools.ts`, kept by the tab per view, `drafted`), until Save keeps it with the view for everybody (its `only` and
-  `sort`, one `Change`), or Reset goes back to how the view is saved. Save is offered to whoever may
-  change a card; anyone else is told only they see it.
+  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (their draft of the view,
+  kept with their account), until Save for everyone keeps it with the view for everybody (its `only` and
+  `sort`, one `Change`), or Reset goes back to how the view is saved, in the bar every view has
+  (`DraftBar`). Save for everyone is offered to whoever may change a card; anyone else keeps theirs.
 - **What the whole view is held to and ordered by stands as chips under the row of views**
   (`ViewChips`, `chipsOf`): a field at a time in the Filter's order, labels drawn as their tags, then
   the order where it is not as placed. A chip opens its switches; its × takes it away (`withoutChip`),
   which is then the reader's until saved. On a board the chips are what `Held` is on other tables.
-  The layout panel's Only switches still save at once, and drop what the reader had chosen.
+  The layout panel's Only switches change the same draft.
 - **A column's own lane applies on top**: its filter holds the view's cards to fewer, and its order
   stands over the view's. A lane that says no order follows the view's (`laneCards`' `whole`);
   `withLane` keeps a lane's order only where it differs from the view's, and the column's menu
@@ -298,8 +331,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   page narrows what it has then as it always did. The counts say what is shown of every card the
   view holds; cleared, the board is read a window at a time again.
 - `boardsearch.mjs` checks it; `boardspeed.mjs` finds a card of Done that was never read;
-  `viewtools.mjs` checks where the row stands, that each view keeps its own, and a column's
-  plain sentence.
+  `viewtools.mjs` checks where the row stands, that each view keeps its own search and changes, and a
+  column's plain sentence.
 
 ## The Tools panel beside a table
 
@@ -481,8 +514,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   drawn by `views/shaping.tsx`.
 - **Sorting is the reader's own**, not part of a view: everybody has it, it saves nothing, and
   it is kept in the browser per view (`useSort`, `client.sort.<project>.<table>.<view>`).
-- Every other line changes the view, which is the table's for everybody, and is offered only to
-  whoever may save one (`mayChoose`): hold the view to values of the column (`only`;
+- Every other line changes the view (a shared one as the reader's draft until saved for everybody), and
+  is offered only to whoever may save one (`mayChoose`): hold the view to values of the column (`only`;
   `holdableBy` in `ui/src/ordered.ts`; no line for numbers or dates), group rows by it (`group`;
   `useBands`, `BandHead` in `views/ordered.tsx`), a figure at its foot (`figures`), freeze up to
   it (`freezes`), hide it (`hides`), move it (`columns`). Each is a `Change` computed from the

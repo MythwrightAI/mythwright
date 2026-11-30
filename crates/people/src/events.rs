@@ -143,6 +143,16 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(
+            "drafted.kept",
+            "Somebody changed a view of a table everybody sees and kept the change to themselves until it is saved, \
+             or it was saved, reset, or its view renamed or taken away: heard by them alone.",
+        )
+        .field("owner", String, "whose draft it is, as an actor")
+        .field("project", String, "the project of the table")
+        .field("name", String, "the table")
+        .field("view", String, "the view it is a draft of, by its name")
+        .field("kept", Bool, "a draft is kept of it now; false where none is"),
+        EventSpec::new(
             "clock.kept",
             "Somebody changed how a time is written for them (the zone and whether on a clock of twelve hours or \
              twenty-four): heard by them alone.",
@@ -173,6 +183,8 @@ pub fn events() -> Vec<EventSpec> {
             ("identity.group.held", "admin"),
             ("theme", crate::themes::READ),
             ("arranged", crate::arranged::READ),
+            // One's own draft of a view is heard as the tables it is of are listed.
+            ("drafted", "projects:read"),
             ("clock", crate::clocked::READ),
             ("appearance", crate::appearance::READ),
         ],

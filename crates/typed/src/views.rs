@@ -88,6 +88,26 @@ pub struct View {
     /// none was offered them and said no, and is not offered them again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamps: Option<Vec<String>>,
+    /// Who sees it (`visibility`): everybody who may read the table, or
+    /// whoever made it alone (`crate::whose`). A behaviour's is shared; one
+    /// somebody makes is theirs alone until they share it.
+    #[serde(default)]
+    pub visibility: Visibility,
+    /// Who made it, as an actor, where somebody did: whose a private one is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+}
+
+/// Who sees a view of a table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Visibility {
+    /// Everybody who may read the table: every view from before a view
+    /// could be anything else, and every view a behaviour declares.
+    #[default]
+    Shared,
+    /// Its owner alone: not the factory's other people, nor any agent.
+    Private,
 }
 
 /// What one column of a board shows of its cards: those holding one of

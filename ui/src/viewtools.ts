@@ -1,24 +1,19 @@
-// What a reader has chosen of each view of a page and not saved with it:
-// the words typed in its search, and on a board the filter and order chosen
-// from its Filter and Sort until they are saved (`viewfind.ts`). As Notion
-// has them, a view's search, filter and sort sit under its tab and act on
-// that view alone, so each is kept by the view: a filter set on a board's
-// Board is not its Table's. They are kept by the page's tab, in this
-// browser, over the page being read again, and let go of with the tab, as
-// the Tools panel beside a table is (`tabletools.ts`).
+// The words a reader typed in each view's search. As Notion has them, a
+// view's search, filter and sort sit under its tab and act on that view
+// alone, so the search is kept by the view: words typed on a board's Board
+// are not its Table's. A search is no part of a view, so it is kept by the
+// page's tab, in this browser, over the page being read again, and let go
+// of with the tab, as the Tools panel beside a table is (`tabletools.ts`).
+// What the reader chooses of a view's filter and order is a change to the
+// view, kept with their account until saved for everybody (`drafts.ts`).
 
 import { signal } from '@preact/signals';
-import { SORTS } from './lanes.ts';
-import type { Sort } from './lanes.ts';
 import { says, wordsOf } from './matching.ts';
-import type { Only } from './ordered.ts';
 import type { Field, Row } from './table.ts';
-import type { Chosen } from './viewfind.ts';
 
-/** What is kept of one view: the words typed in its search, and what was chosen of its filter and order and not saved. */
+/** What is kept of one view: the words typed in its search. */
 export interface ViewKept {
   find?: string;
-  chosen?: Chosen;
 }
 
 /** Every tab's views as they are kept: by the tab's scope, then by the view (`<project>.<table>.<view>`). */
@@ -27,27 +22,11 @@ export type ViewsKept = Record<string, Record<string, ViewKept>>;
 /** Where every tab's is kept in the browser. */
 export const SAVED_VIEWS = 'client.viewtools';
 
-/** What is held to in each field, where it is a list of words; nothing where it is not. */
-function onlyOf(read: unknown): Only | null {
-  if (!read || typeof read !== 'object' || Array.isArray(read)) return null;
-  const out: Only = {};
-  for (const [name, any] of Object.entries(read as Record<string, unknown>)) {
-    if (Array.isArray(any) && any.every((one) => typeof one === 'string') && any.length > 0) out[name] = any as string[];
-  }
-  return Object.keys(out).length > 0 ? out : null;
-}
-
-/** One view's, as the browser kept it: what makes no sense is left out, and nothing where nothing is left. */
+/** One view's, as the browser kept it: what makes no sense is left out (a filter or order a page kept here before they were kept with the view), and nothing where nothing is left. */
 function oneOf(read: unknown): ViewKept | null {
   if (!read || typeof read !== 'object' || Array.isArray(read)) return null;
-  const { find, chosen } = read as Record<string, unknown>;
-  const out: ViewKept = {};
-  if (typeof find === 'string' && find !== '') out.find = find;
-  if (chosen && typeof chosen === 'object' && !Array.isArray(chosen)) {
-    const { only, sort } = chosen as Record<string, unknown>;
-    out.chosen = { only: onlyOf(only), sort: SORTS.some((one) => one.sort === sort) ? (sort as Sort) : 'placed' };
-  }
-  return out.find !== undefined || out.chosen !== undefined ? out : null;
+  const { find } = read as Record<string, unknown>;
+  return typeof find === 'string' && find !== '' ? { find } : null;
 }
 
 /** Every tab's views as the browser kept them: what makes no sense is left out, and all of it where nothing was kept. */
@@ -72,13 +51,10 @@ export function viewsKeptOf(saved: string | null | undefined): ViewsKept {
   return out;
 }
 
-/** What is kept once a tab's view is as `now` says: nothing typed and nothing chosen is as nothing was kept, and is left out. */
+/** What is kept once a tab's view is as `now` says: nothing typed is as nothing was kept, and is left out. */
 export function keepingView(all: ViewsKept, scope: string, view: string, now: ViewKept | null): ViewsKept {
   const { [view]: _, ...others } = all[scope] ?? {};
-  const tidy: ViewKept = {};
-  if (now?.find) tidy.find = now.find;
-  if (now?.chosen) tidy.chosen = now.chosen;
-  const views = tidy.find !== undefined || tidy.chosen !== undefined ? { ...others, [view]: tidy } : others;
+  const views = now?.find ? { ...others, [view]: { find: now.find } } : others;
   const { [scope]: __, ...rest } = all;
   return Object.keys(views).length > 0 ? { ...rest, [scope]: views } : rest;
 }

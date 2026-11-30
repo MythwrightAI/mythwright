@@ -4,7 +4,8 @@
 //! runs), `collab` (the board, records, agents), `talk` (channels),
 //! `inbox` (what was addressed to whoever asks), `themes` (the client's
 //! themes whoever asks made, and those offered to everybody), `arranged`
-//! (how whoever asks arranged the side panel for themselves), `clocked`
+//! (how whoever asks arranged the side panel for themselves), `views`
+//! (the views of a table as whoever asks sees them), `clocked`
 //! (how a time is written for whoever asks), `appearance` (how what they
 //! read looks for them),
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
@@ -67,6 +68,7 @@ mod talk;
 mod talked;
 mod themes;
 pub(crate) mod topics;
+mod views;
 mod work;
 mod workspaces;
 
@@ -123,6 +125,7 @@ pub fn router(app: App) -> Router {
         .merge(themes::routes())
         .merge(parts::routes())
         .merge(arranged::routes())
+        .merge(views::routes())
         .merge(across::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())

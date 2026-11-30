@@ -517,6 +517,10 @@ export interface View {
   lanes?: Record<string, Lane> | null;
   /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
   sort?: Lane['sort'];
+  /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
+  visibility?: 'shared' | 'private';
+  /** Who made it, as an actor, where somebody did. */
+  owner?: string | null;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */

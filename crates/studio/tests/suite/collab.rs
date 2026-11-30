@@ -411,10 +411,11 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
         lanes: None,
         sort: None,
         stamps: None,
+        ..Default::default()
     };
 
     let kept = collections
-        .save_view(&project, "board", view("When", "calendar", Some("due")), &ada())
+        .save_view(&project, "board", view("When", "calendar", Some("due")), &Default::default(), &ada())
         .await
         .unwrap();
     let names = |collection: &studio::Collection| -> Vec<String> {
@@ -424,7 +425,7 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
 
     // A calendar goes by a date of its records, and says so of anything else.
     let error = collections
-        .save_view(&project, "board", view("Wrong", "calendar", Some("title")), &ada())
+        .save_view(&project, "board", view("Wrong", "calendar", Some("title")), &Default::default(), &ada())
         .await
         .unwrap_err()
         .to_string();
@@ -546,8 +547,9 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         lanes: None,
         sort: None,
         stamps: None,
+        ..Default::default()
     };
-    let kept = collections.save_view(&project, "notes", theirs, &ada()).await.unwrap();
+    let kept = collections.save_view(&project, "notes", theirs, &Default::default(), &ada()).await.unwrap();
     assert_eq!(hides(&kept, "short"), Some(vec!["kept".to_string()]));
     // One saved saying nothing is kept as leaving nothing out: it is not taken for one from before.
     let plain = studio::View {
@@ -563,8 +565,9 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         lanes: None,
         sort: None,
         stamps: None,
+        ..Default::default()
     };
-    let kept = collections.save_view(&project, "notes", plain, &ada()).await.unwrap();
+    let kept = collections.save_view(&project, "notes", plain, &Default::default(), &ada()).await.unwrap();
     assert_eq!(hides(&kept, "Mine"), Some(Vec::new()));
 
     // The behaviour applied again, with the field somebody's view leaves out gone from the table:

@@ -100,9 +100,9 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     assert!(card.err.contains("Use `board.add`, `board.update` and `board.move`"), "{}", card.err);
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
-        unknown
-            .err
-            .contains("try list, add, show, set, comment, attach, attachments, detach, title or remove"),
+        unknown.err.contains(
+            "try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
+        ),
         "{}",
         unknown.err
     );
@@ -587,4 +587,43 @@ async fn a_comment_is_replied_to_by_its_number_and_the_history_says_whom_the_rep
     );
     let word = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", "first", "Hm."]).await;
     assert!(word.code != 0 && word.err.contains("`--reply-to` takes the number"), "{}", word.err);
+}
+
+#[tokio::test]
+async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    assert_eq!(
+        rig.run(&["record", "views", "shop", "sprints"]).await.ok().trim(),
+        "no views are kept of it: it is shown as it is"
+    );
+    // A view made is its maker's alone; one they changed of a shared view is said to be theirs, unsaved.
+    let body = r#"{"name": "Soon", "kind": "table"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/views", "--body", body]).await.ok();
+    let shared = r#"{"name": "Open", "kind": "list"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/views", "--body", shared]).await.ok();
+    rig.run(&["record", "share", "shop", "sprints", "Open"]).await.ok();
+    let draft = r#"{"kind": "table"}"#;
+    rig.run(&["api", "PUT", "/api/collections/shop/sprints/views/Open/draft", "--body", draft]).await.ok();
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    let lines: Vec<String> =
+        listed.lines().map(|line| line.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+    assert_eq!(
+        lines,
+        ["Soon table private: only you", "Open list shared: everybody changed by you, not saved"],
+        "{listed}"
+    );
+    // Shared, it is everybody's; one there is not is said to be missing.
+    let said = rig.run(&["record", "share", "shop", "sprints", "Soon"]).await.ok();
+    assert_eq!(said.trim(), "`Soon` of `sprints` is shared: everybody who may read the table sees it now");
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    assert!(
+        listed.split_whitespace().collect::<Vec<_>>().join(" ").contains("Soon table shared: everybody"),
+        "{listed}"
+    );
+    let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
+    assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
 }

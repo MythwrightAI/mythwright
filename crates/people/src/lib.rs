@@ -11,8 +11,9 @@
 //! links that sign somebody in once ([`opened`]), the themes somebody makes for the client, which
 //! are kept with their account ([`themes`]), and how they arranged the
 //! client's side panel, how a time is written for them and how what they
-//! read looks, each kept the same way ([`arranged`], [`clocked`],
-//! [`appearance`]): which it keeps
+//! read looks, and what they changed of a view and keep to themselves
+//! until saved, each kept the same way ([`arranged`], [`clocked`],
+//! [`appearance`], [`drafted`]): which it keeps
 //! as text and acts on none of. It stands on the journal and on nothing above it, and
 //! knows no project, table or channel.
 //!
@@ -28,6 +29,7 @@ pub mod appearance;
 pub mod arranged;
 pub mod callers;
 pub mod clocked;
+pub mod drafted;
 pub mod enrolled;
 pub mod events;
 pub mod given;
@@ -44,6 +46,7 @@ pub mod themes;
 pub use appearance::Appearance;
 pub use arranged::Arranged;
 pub use clocked::Clocked;
+pub use drafted::Drafted;
 pub use groups::{Group, Groups};
 pub use handle::{handle, held, named};
 pub use hashing::Hashing;
@@ -52,13 +55,14 @@ pub use keys::Withdrawing;
 pub use themes::Themes;
 
 /// The names the tables kept here are migrated under, each with how many
-/// steps this build knows of it: six lines of `studio::copy::KNOWS`,
+/// steps this build knows of it: seven lines of `studio::copy::KNOWS`,
 /// which is what a copy of a factory is held to.
-pub const KNOWS: [(&str, usize); 6] = [
+pub const KNOWS: [(&str, usize); 7] = [
     ("identity", identity::SCHEMA.len()),
     ("themes", themes::SCHEMA.len()),
     ("arranged", arranged::SCHEMA.len()),
     ("clocked", clocked::SCHEMA.len()),
     ("groups", groups::SCHEMA.len()),
     ("appearance", appearance::SCHEMA.len()),
+    ("drafted", drafted::SCHEMA.len()),
 ];

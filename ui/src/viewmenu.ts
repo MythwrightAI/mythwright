@@ -6,17 +6,22 @@
 // Holds nothing of the page, so that its test can read it.
 
 /** What a view's menu does, line by line. */
-export type ViewAct = 'rename' | 'duplicate' | 'link' | 'settings' | 'remove';
+export type ViewAct = 'rename' | 'duplicate' | 'share' | 'link' | 'settings' | 'remove';
 
-/** The lines of a view's menu, in order: Remove only where it is not the table's last view, which a table always keeps. */
-export function viewActs(views: number): ViewAct[] {
-  return ['rename', 'duplicate', 'link', 'settings', ...(views > 1 ? (['remove'] as const) : [])];
+/**
+ * The lines of a view's menu, in order: Share with everyone only where the
+ * view is the reader's own and they may change the table (`share`), and
+ * Remove only where it is not the table's last view, which a table always keeps.
+ */
+export function viewActs(views: number, share = false): ViewAct[] {
+  return ['rename', 'duplicate', ...(share ? (['share'] as const) : []), 'link', 'settings', ...(views > 1 ? (['remove'] as const) : [])];
 }
 
 /** What each line of a view's menu says. */
 export const VIEW_SAYS: Record<ViewAct, string> = {
   rename: 'Rename',
   duplicate: 'Duplicate',
+  share: 'Share with everyone',
   link: 'Copy link',
   settings: 'Settings',
   remove: 'Remove',

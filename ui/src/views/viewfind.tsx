@@ -2,11 +2,12 @@
 // under a view: a magnifier that opens a box whose words narrow the view's
 // cards or rows in every way it is laid out (Ctrl+F on the page goes to it;
 // Escape clears it), and Filter and Sort for the whole view. On a board
-// their choices stand as chips under the row with Reset and Save while they
-// are the reader's alone (`viewfind.ts` decides; this draws); on any other
-// table they open the Tools panel beside it on its Filter or Sort. Each
-// view keeps its own (`viewtools.ts`): what is typed or chosen on one is not
-// another's.
+// their choices stand as chips under the row, a change to the view that is
+// the reader's alone until saved for everybody, as any change to a view
+// everybody sees is (`drafts.ts`; `viewfind.ts` decides; this draws); on any
+// other table they open the Tools panel beside it on its Filter or Sort.
+// Each view keeps its own search (`viewtools.ts`): what is typed on one is
+// not another's.
 
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -223,19 +224,13 @@ export function WholeButtons(props: WholeProps) {
   );
 }
 
-/** What the chips under the row of views are drawn with. */
-export interface ChipsProps extends WholeProps {
-  /** The view as the reader has it is not as it is saved. */
-  drafted: boolean;
-  /** Keeps it with the view, for everybody; not given where the view is not the reader's to change. */
-  onSave?: () => void;
-  onReset: () => void;
-}
-
-/** How the whole view is held and ordered, a chip at a time, each taken away by its ×; and while that is the reader's alone, Reset and Save. */
-export function ViewChips(props: ChipsProps) {
+/**
+ * How the whole view is held and ordered, a chip at a time, each taken away by its ×. While that is the reader's alone,
+ * the bar under it says so, with Reset and Save for everyone (`drafted.tsx`).
+ */
+export function ViewChips(props: WholeProps) {
   const chips = chipsOf(props.chosen, props.fields, props.say);
-  if (chips.length === 0 && !props.drafted) return null;
+  if (chips.length === 0) return null;
   const reopen = (chip: Chip, from: HTMLElement) => {
     if (offeredBy(from)) return putAway();
     const box = from.getBoundingClientRect();
@@ -264,19 +259,6 @@ export function ViewChips(props: ChipsProps) {
           </button>
         </span>
       ))}
-      {props.drafted && (
-        <span class="view-chips-acts">
-          {!props.onSave && <span class="faint">Only you see this</span>}
-          <button type="button" class="ghost" title="Back to the filter and order the view is saved with" onClick={props.onReset}>
-            Reset
-          </button>
-          {props.onSave && (
-            <button type="button" class="primary" title="Keep this filter and order with the view, for everybody who looks at it" onClick={props.onSave}>
-              Save
-            </button>
-          )}
-        </span>
-      )}
     </div>
   );
 }

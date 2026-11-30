@@ -19,6 +19,7 @@
 // (`OnlySwitches`); the Sort tab the board's orders, or for any other table
 // the reader's own sort a column's head gives. Nothing is decided here.
 
+import { DRAFT_SAYS } from '../drafts.ts';
 import type { ComponentChildren } from 'preact';
 import { sortedBy } from '../columns.ts';
 import { DEFAULT_WIDTH } from '../context.ts';
@@ -181,18 +182,18 @@ export function TableTools({ tools, layout, filter, sort, chart, what }: Props) 
   );
 }
 
-/** Reset and Save, while what is chosen is the reader's alone: as the chips under a board's views have them. */
+/** Reset and Save for everyone, while the reader's changes to the view are theirs alone: as the bar over the view has them (`drafted.tsx`). */
 function DraftLine({ draft }: { draft?: Drafted }) {
   if (!draft?.drafted) return null;
   return (
     <div class="table-tools-draft">
-      <span class="faint grow">{draft.onSave ? 'Only you see this until it is saved' : 'Only you see this'}</span>
-      <button type="button" class="ghost" title="Back to the filter and order the view is saved with" onClick={draft.onReset}>
-        Reset
+      <span class="faint grow">{DRAFT_SAYS.said}</span>
+      <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={draft.onReset}>
+        {DRAFT_SAYS.reset}
       </button>
       {draft.onSave && (
-        <button type="button" class="primary" title="Keep this filter and order with the view, for everybody who looks at it" onClick={draft.onSave}>
-          Save
+        <button type="button" class="primary" title="Keep these changes with the view, for everybody who looks at it" onClick={draft.onSave}>
+          {DRAFT_SAYS.save}
         </button>
       )}
     </div>

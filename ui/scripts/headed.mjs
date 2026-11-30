@@ -112,12 +112,14 @@ try {
     page.setDefaultTimeout(20_000);
     page.on('pageerror', (err) => problems.push(err.message));
     const counted = { saves: 0, answered: 0, asked: [] };
+    // A change to a view: saved, or, of a view everybody sees, kept as the reader's own until saved for everybody (`drafts.ts`).
+    const saving = (request) => (request.method() === 'POST' && request.url().endsWith('/views')) || (['PUT', 'DELETE'].includes(request.method()) && request.url().endsWith('/draft'));
     page.on('request', (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/views')) counted.saves += 1;
+      if (saving(request)) counted.saves += 1;
       if (request.url().includes('/api/')) counted.asked.push({ at: Date.now(), what: `${request.method()} ${new URL(request.url()).pathname}${new URL(request.url()).search}`, request });
     });
     page.on('requestfinished', async (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/views')) counted.answered += 1;
+      if (saving(request)) counted.answered += 1;
       const one = counted.asked.find((asked) => asked.request === request);
       if (one) one.status = (await request.response())?.status() ?? 'none';
     });
