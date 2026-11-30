@@ -42,6 +42,7 @@ fn told(owner: &str, about: &str, said_by: Option<&str>) -> Tell {
         says: Some("the build is green".into()),
         said_by: said_by.map(str::to_string),
         parts: None,
+        agent: None,
     }
 }
 

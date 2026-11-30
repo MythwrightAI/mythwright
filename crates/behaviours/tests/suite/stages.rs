@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "20", "updated", "regiven"),
+        ("std/working", "21", "updated", "regiven"),
         ("std/reviewing", "20", "updated", "marked"),
         ("std/planning", "7", "updated", "taken_off"),
     ] {

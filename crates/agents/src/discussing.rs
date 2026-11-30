@@ -158,6 +158,7 @@ impl Agents {
             place: channel.id.clone(),
             said_by: format!("answering {} {kind}", channel.id),
             parts: vec![json!({ "kind": "message", "channel": channel.id, "message": said.id })],
+            agent: String::new(),
         };
         let _ = channels.tell(&Principal::system(), told).await;
     }

@@ -236,6 +236,7 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
         says: Some(format!("the build is green ({said_by})")),
         said_by: Some(said_by.into()),
         parts: None,
+        agent: None,
     };
     let told = keeper.tell(build("run_1/tell")).await.unwrap().unwrap();
     assert_eq!(keeper.tell(build("run_1/tell")).await.unwrap(), None, "the same telling done twice");
@@ -493,6 +494,7 @@ async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one
             says: Some(format!("the {says} is in")),
             said_by: Some(format!("run_1/{says}")),
             parts: None,
+            agent: None,
         };
         keeper.tell(tell).await.unwrap().unwrap().id
     };

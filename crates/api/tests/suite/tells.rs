@@ -106,7 +106,7 @@ async fn asks(rig: &Rig, id: &str, after: u64) -> u64 {
 /// its handler `flow`: the run that event set off is over.
 pub(crate) async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/told@7" && event.data["flow"] == flow
+        event.seq > said && event.data["blueprint"] == "std/told@8" && event.data["flow"] == flow
     })
     .await;
 }
@@ -133,7 +133,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
         journal::EventQuery { topics: "**".into(), after: before, limit: 100_000, ..Default::default() };
     let said = rig.said(all).await;
     let told = rig.read("/api/instances?project=shop&live=true").await;
-    let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told@7");
+    let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told@8");
     let told = told.expect("what tells is attached to the fleet")["id"].as_str().unwrap().to_string();
     Journey {
         said: said.len(),
@@ -143,7 +143,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
             .iter()
             .filter(|event| {
                 event.source.instance.as_deref() == Some(told.as_str())
-                    || event.data["blueprint"] == "std/told@7"
+                    || event.data["blueprint"] == "std/told@8"
             })
             .count(),
     }

@@ -14,7 +14,8 @@
 // page is headed by the card, its id and title once, with its state as a
 // badge (Blocked); its tab is called by the title and state; nothing on
 // the page says the card and its state twice. Who told it is the factory's
-// bot, telling what the card's agent said. The report is drawn: its
+// bot, telling what the card's agent said, as the line keeps it: still that
+// agent once the card is given to another. The report is drawn: its
 // headings, bold, list items, inline code and block of code as elements,
 // none of their marks left; what it needs is a box of its own, heading
 // kept, with a way to the answer. Beside it what can be done to the card:
@@ -71,8 +72,9 @@ const REPORT = [
   '',
   'Nothing was changed in the cart.',
 ].join('\n');
-/** Leaves a card for a person as one whose agent could not do what it needed, as what works it says. */
-const BLOCKS = blueprint({ name: 'blocks-shop-1', steps: [{ key: 'left', do: 'emit', with: { topic: 'card.left', card: 'shop-1', project: 'shop', why: REPORT, as: 'blocked' } }] });
+/** Leaves a card for a person as one whose agent (`agent`) could not do what it needed, as what works it says. */
+const blocks = (agent) =>
+  blueprint({ name: 'blocks-shop-1', steps: [{ key: 'left', do: 'emit', with: { topic: 'card.left', card: 'shop-1', project: 'shop', why: REPORT, as: 'blocked', agent } }] });
 
 let failed = null;
 try {
@@ -82,9 +84,11 @@ try {
   await cli('fleet', 'init', 'shop');
   await cli('apply', 'fleet', '--project', 'shop');
   await cli('board', 'add', 'shop', TITLE);
-  const worker = JSON.parse((await cli('agent', 'list', '--json')).stdout).agents.map((one) => one.name).find((name) => name.startsWith('shop-worker'));
+  const names = JSON.parse((await cli('agent', 'list', '--json')).stdout).agents.map((one) => one.name);
+  const worker = names.find((name) => name.startsWith('shop-worker'));
+  const architect = names.find((name) => name.startsWith('shop-architect'));
   await cli('board', 'give', 'shop-1', worker);
-  await loaded(cli, home, BLOCKS);
+  await loaded(cli, home, blocks(worker));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -231,6 +235,13 @@ try {
   expect(`the card moved to ${to}`, (await changed(() => moving.selectOption(to))).status === to);
   const giving = acts.getByLabel('Assigned to');
   expect('the card given to nobody', !(await changed(() => giving.selectOption(''))).assignee);
+  // Given to another agent, the line still says whose words it hands on: the agent's that said them.
+  expect(`the card given to ${architect}`, (await changed(() => giving.selectOption(`agent:${architect}`))).assignee === `agent:${architect}`);
+  // Read again from nothing, as a page opened later reads it.
+  await page.reload();
+  await shown.locator('.inbox-card-acts').getByLabel('Assigned to').and(page.locator(`select:has(option[value="agent:${architect}"]:checked)`)).waitFor();
+  const saidBy = await shown.locator('.inbox-page-said').innerText();
+  expect(`the line to say ${worker}'s words once the card is ${architect}'s, got "${saidBy}"`, saidBy === `conductor · the factory's bot, telling what ${worker} said`);
   expect(`the card given back to ${worker}`, (await changed(() => giving.selectOption(`agent:${worker}`))).assignee === `agent:${worker}`);
   // From what it needs, the box that answers on the card has the keyboard.
   await asks.getByRole('button', { name: 'Answer on the card', exact: true }).click();

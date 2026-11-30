@@ -78,6 +78,9 @@ pub struct Telling {
     /// What it tells with beside its words, as they are kept
     /// (`kernel::parts::read`): nothing where it was told with none.
     pub parts: Vec<serde_json::Value>,
+    /// Whose words it hands on, where they are an agent's, by its name:
+    /// kept with the line (`Line::agent`). Nothing otherwise.
+    pub agent: String,
 }
 
 /// What reads the cards a column of a project's board holds, by their ids
@@ -155,6 +158,7 @@ impl Channels {
                     says: Some(asked.says.clone()),
                     said_by: Some(asked.said_by.clone()),
                     parts: (!asked.parts.is_empty()).then(|| serde_json::Value::from(asked.parts.clone())),
+                    agent: (!asked.agent.trim().is_empty()).then(|| asked.agent.trim().to_string()),
                 };
                 channels.inbox.tell_in(writing, &tell, now)?;
                 came.told.push(owner);

@@ -142,6 +142,47 @@ async fn a_card_whose_agent_could_not_do_what_it_needed_is_left_for_a_person_who
 }
 
 #[tokio::test]
+async fn a_line_of_a_card_left_blocked_says_whose_words_it_hands_on_after_the_card_is_given_to_another_agent()
+{
+    let (owned, _) = rig().await;
+    let rig = &owned;
+    shop(rig, json!({})).await;
+
+    // Its agent says what it could not do and ends `blocked`: that it was
+    // left says whose words why is, and so does the line it is told in.
+    let id = add(rig, REFUSED, &[]).await;
+    move_card(rig, &id, "ready", None).await;
+    let its = id.clone();
+    let left = rig.event("card.left", move |event| event.data["card"] == its.as_str()).await;
+    let agent = left.data["agent"].as_str().unwrap_or_else(|| panic!("whose words: {left:?}")).to_string();
+    assert!(agent.starts_with("shop-worker-"), "{left:?}");
+    heard(rig, "on.left", left.seq).await;
+    let line =
+        |lines: Vec<serde_json::Value>| lines.into_iter().find(|line| line["why"] == "blocked").unwrap();
+    assert_eq!(line(crate::tells::inbox(rig, &rig.token).await.0)["agent"], json!(agent));
+
+    // Given to another agent, the line still says the first agent's words.
+    let (status, changed) = rig
+        .call(
+            reqwest::Method::PATCH,
+            &format!("/api/board/items/{id}"),
+            Some(&rig.token),
+            Some(json!({ "assignee": "agent:shop-architect-1" })),
+        )
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{changed}");
+    assert_eq!(crate::fleets::card(rig, &id).await["assignee"], "agent:shop-architect-1");
+    assert_eq!(line(crate::tells::inbox(rig, &rig.token).await.0)["agent"], json!(agent));
+
+    // A line no agent's words are handed on in says nobody's.
+    let lines = crate::tells::inbox(rig, &rig.token).await.0;
+    assert!(
+        lines.iter().filter(|line| line["why"] != "blocked").all(|line| line.get("agent").is_none()),
+        "{lines:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_card_whose_review_is_stopped_with_nothing_said_waits_for_a_person_who_is_told_so() {
     // The fleet's own stand-ins: its reviewer waits at a hold, so that a
     // review is in session for as long as the test wants.

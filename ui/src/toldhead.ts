@@ -184,8 +184,13 @@ export function cardTitle(data: Record<string, unknown> | undefined, id: string)
   return typeof title === 'string' && title.trim() ? title.trim() : id;
 }
 
-/** The agent a card is given to, by its name, from its row as it was read; nothing where it is given to nobody or to a person. */
-export function agentOf(data: Record<string, unknown> | undefined): string | null {
-  const assignee = data?.assignee;
-  return typeof assignee === 'string' && assignee.startsWith('agent:') ? assignee.slice('agent:'.length) : null;
+/**
+ * Whose words a told line hands on, where the daemon kept that they are an
+ * agent's (`agent` of the line: the card's agent that said why it could not
+ * go on, as it was then). Nothing for a line told before that was kept, and
+ * never whoever the card is given to now, which may be somebody else.
+ */
+export function agentOf(line: Line): string | null {
+  const agent = line.kind === 'told' ? line.agent?.trim() : '';
+  return agent ? agent : null;
 }

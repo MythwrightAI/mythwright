@@ -25,7 +25,6 @@ const NOT_YET: &[&str] = &[
     "card.finished",
     "card.fixed",
     "card.freed",
-    "card.left",
     "card.marked",
     "card.merged",
     "card.pushed",

@@ -100,6 +100,8 @@ export interface Line {
   on_record?: OnRecord;
   /** What a blueprint told it with beside its words, each a part with a `kind` (`reviewed.ts`): as kept, and read for what each comes to now. */
   parts?: unknown[];
+  /** Whose words a told line hands on, where they are an agent's, by its name, as it was when it was told. */
+  agent?: string;
 }
 
 /** What is said of a box as it changes, as far as these go by it. */

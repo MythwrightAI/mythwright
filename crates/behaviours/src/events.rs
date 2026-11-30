@@ -29,6 +29,30 @@ pub fn events() -> Vec<EventSpec> {
             "the card's lead to be named first where the question is said on the card, by name, which asks it there \
              (`asks_first: card` and `asks_lead: on`); left out where nobody is to be named so",
         ),
+        EventSpec::new(
+            "card.left",
+            "A card is left for a person: nobody is working it, and it waits where it is for somebody to take it up \
+             (`std/working`, `std/reviewing`, `std/planning`, `std/proposal`); whoever the project's `tells` says is \
+             told why (`std/told`).",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "the project whose board it is on")
+        .maybe("why", String, "why, in the words of whoever left it: its agent's, a reviewer's, or the fleet's own")
+        .maybe(
+            "as",
+            String,
+            "which way it came to be left: `blocked`, its agent could not do what it needed; `nobody`, there was \
+             nobody to give it to; `external`, it is an external agent's to take up; or the word its agent ended \
+             with, `unfinished` or `cut`",
+        )
+        .maybe("rounds", Int, "how often it was sent back, where it is left for having been sent back as often as it may be")
+        .maybe("words", String, "what it was last sent back with, there")
+        .maybe(
+            "agent",
+            String,
+            "the agent whose words `why` is, by its name, as it was when it was left: kept with what tells of it \
+             (`agent` of a told line), whoever the card is given to since",
+        ),
     ];
     heard(all, &[("card", "board:read")])
 }
