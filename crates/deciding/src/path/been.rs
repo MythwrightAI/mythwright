@@ -73,9 +73,10 @@ impl Visit {
 
 /// Where the card has been, from its history in the order it was kept:
 /// `columns` are its board's, left to right, and `status` the column it is
-/// in now, where its history says nothing. Who has it now (`assignee`, an
-/// agent's name) is said of the stay it is in where nobody did anything
-/// there yet, unless it is finished. The agents that took the turns of
+/// in now, where its history says nothing. Whom it is given to
+/// (`assignee`, an agent's name) is said to have it where it is in hand
+/// and nobody did anything there yet: anywhere else being given to an
+/// agent is not having it. The agents that took the turns of
 /// each round of its cost (`rounds`, as `crate::spent::rounds` lays them
 /// out) held it too, where its history does not name them (a council
 /// that sent it back marks nothing): one that worked or planned it in the
@@ -137,10 +138,18 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str, rou
                     ..Visit::default()
                 });
             }
+            // What its worker said of the work is said as the round hands the card on, after the move: it
+            // is of the stay where it was in hand.
+            "card.worked" => {
+                let worked =
+                    stays.iter().rposition(|stay| stay.column == DOING).or(stays.len().checked_sub(1));
+                if let Some(at) = worked {
+                    stays[at].held(text(&line.data, "agent"));
+                }
+            }
             topic => {
                 let Some(stay) = stays.last_mut() else { continue };
                 match topic {
-                    "card.worked" => stay.held(text(&line.data, "agent")),
                     "card.marked" => stay.held(text(&line.data, "by")),
                     "card.approved" => {
                         stay.held(text(&line.data, "by"));
@@ -180,7 +189,7 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str, rou
             stay.now = true;
             stay.until = None;
             if stay.who.is_empty()
-                && columns.last() != Some(&stay.column)
+                && stay.column == DOING
                 && let Some(agent) = assignee.strip_prefix("agent:").filter(|name| !name.is_empty())
             {
                 stay.who.push(agent.to_string());

@@ -472,10 +472,18 @@ fn where_a_card_has_been_is_each_stay_how_it_came_and_went_who_held_it_and_its_r
     let now = stays.last().unwrap();
     assert!(now.now && now.until.is_none() && stays.iter().filter(|one| one.now).count() == 1);
     assert_eq!((now.by.as_str(), now.seq), ("conductor", 11));
-    // Who has it now is said where nobody did anything there yet.
+    // Whom it is given to has it where it is in hand and nobody did anything there yet; anywhere else it does not.
+    assert!(been(&columns(), &history(), "review", "agent:shop-worker-1", &[]).pop().unwrap().who.is_empty());
+    let mut again = history();
+    again.push(line(
+        12,
+        "board.item.moved",
+        "conductor",
+        json!({ "from": "review", "to": "doing", "note": "Again." }),
+    ));
     assert_eq!(
-        been(&columns(), &history(), "review", "agent:shop-reviewer-2", &[]).last().unwrap().who,
-        ["shop-reviewer-2"]
+        been(&columns(), &again, "doing", "agent:shop-worker-1", &[]).pop().unwrap().who,
+        ["shop-worker-1"]
     );
 }
 
@@ -581,4 +589,15 @@ fn the_agents_that_took_a_rounds_turns_held_the_card_where_its_history_does_not_
     let mut done = history();
     done.push(line(12, "board.item.moved", "conductor", json!({ "from": "review", "to": "done" })));
     assert!(been(&columns(), &done, "done", "agent:shop-worker-1", &[]).pop().unwrap().who.is_empty());
+}
+
+#[test]
+fn what_a_worker_said_of_its_work_after_the_card_was_handed_on_is_of_the_stay_where_it_was_worked() {
+    let mut said = history();
+    // As a round says it: the card moved on to review, then that it was worked.
+    let worked = said.remove(9);
+    said.insert(10, Said { seq: 12, ..worked });
+    let stays = been(&columns(), &said, "review", "", &[]);
+    assert_eq!(stays[4].who, ["shop-worker-1"]);
+    assert!(stays[5].who.is_empty(), "{:?}", stays[5]);
 }
