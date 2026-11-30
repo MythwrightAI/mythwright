@@ -3,7 +3,9 @@
 //
 // Each changes the text in the box (`format.ts` says how) and leaves the
 // caret in it: pressing one does not take the caret out, so what was
-// selected is still selected when the tool is used on it.
+// selected is still selected when the tool is used on it. The same row
+// stands over a box written in as a document is (`writebox.tsx`), where
+// each is used on its blocks and marks instead (`write/tooled.ts`).
 
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -124,7 +126,15 @@ const keys = (held: string[]) => {
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
 
-export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | null> }) {
+/**
+ * The tools, used on the box of text `area`, or by `apply` where what is written is not a box of text. `offers` is
+ * which of them there are, where that is not all of them; `tabbed` is false where the row is reached by its own key
+ * and not by Tab, which goes on to the next input.
+ */
+export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefObject<HTMLTextAreaElement | null>; apply?: (tool: Tool) => void; offers?: Tool[]; tabbed?: boolean }) {
+  const used = (tool: Tool) => (apply ? apply(tool) : use(area?.current ?? null, tool));
+  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
+  const tab = tabbed ? undefined : -1;
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLSpanElement>(null);
   // The menu is on the page's body (`offered.tsx`): a press in it is not one outside.
@@ -143,21 +153,21 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
     };
   }, [open]);
   const button = ([tool, name, held, mark]: (typeof TOOLS)[number]) => (
-    <button key={tool} type="button" class="ghost icon" aria-label={name} data-tip={`${name} (${keys(held)})`} onMouseDown={stay} onClick={() => use(area.current, tool)}>
+    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} data-tip={`${name} (${keys(held)})`} onMouseDown={stay} onClick={() => used(tool)}>
       {mark}
     </button>
   );
   return (
     <div class="format" role="toolbar" aria-label="Formatting">
-      {TOOLS.slice(0, 4).map(button)}
+      {offered(TOOLS.slice(0, 4)).map(button)}
       <span class="format-lines" ref={menu}>
-        <button type="button" class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
+        <button type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
           ¶<span class="faint">▾</span>
         </button>
         {open && (
           // Over what is above it, moving nothing, and over whatever the composer is drawn in: the tools are at the foot of the window.
           <Floating beside={() => besideTool(menu.current?.querySelector('button') ?? null)} own={kinds} class="format-menu" role="menu" label="Kind of line">
-            {LINES.map(([tool, name]) => (
+            {offered(LINES).map(([tool, name]) => (
               <button
                 key={tool}
                 type="button"
@@ -166,7 +176,7 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
                 onMouseDown={stay}
                 onClick={() => {
                   setOpen(false);
-                  use(area.current, tool);
+                  used(tool);
                 }}
               >
                 {name}
@@ -176,9 +186,9 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
         )}
       </span>
       <span class="format-rule" />
-      {TOOLS.slice(4, 7).map(button)}
+      {offered(TOOLS.slice(4, 7)).map(button)}
       <span class="format-rule" />
-      {TOOLS.slice(7).map(button)}
+      {offered(TOOLS.slice(7)).map(button)}
     </div>
   );
 }
