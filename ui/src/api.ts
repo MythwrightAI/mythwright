@@ -18,6 +18,7 @@ export type { Run, Step } from './gave.ts';
 import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
 import type { Route } from './tryroute.ts';
+import type { Kept, SavedData, SavedRequest } from './saved.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -942,4 +943,25 @@ export const api = {
   issueKey: (name: string) => call<{ token: string; id: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),
   /** Every route the daemon serves, by area, as its API guide writes it down (`tryroute.ts`). */
   routes: () => call<{ areas: string[]; routes: Route[]; sender?: string }>('GET', '/routes'),
+  /** A project's saved requests of the API, and each sent through the daemon (`saved.ts`). */
+  savedRequests: (project: string) => call<{ requests: SavedRequest[] }>('GET', `/projects/${encodeURIComponent(project)}/requests`).then((r) => r.requests),
+  saveRequest: (project: string, fields: Partial<SavedData>) => call<SavedRequest>('POST', `/projects/${encodeURIComponent(project)}/requests`, fields),
+  changeRequest: (project: string, id: string, fields: Partial<SavedData>) => call<SavedRequest>('PATCH', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}`, fields),
+  savedRequest: (project: string, id: string) => call<{ request: SavedRequest; answers: Kept[] }>('GET', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}`),
+  runRequest: (project: string, id: string, asked: { environment?: string; as?: string }) =>
+    call<{ request: string; response: Kept; answer: SentAnswer }>('POST', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}/run`, asked),
 };
+
+/** What came back from a saved request sent through the daemon, each secret written as its name. */
+export interface SentAnswer {
+  status: number;
+  ms: number;
+  size: number;
+  headers: [string, string][];
+  text: string;
+  cut: boolean;
+  /** Who it was sent as, by name. */
+  as: string;
+  /** What was sent: its method and path, each secret written as its name. */
+  sent: string;
+}

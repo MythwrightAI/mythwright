@@ -8,17 +8,29 @@
 // among what was sent from the page.
 //
 // It goes to the page's own origin only (`trysent.ts`): there is no address to type.
+//
+// It is saved in a project, in a folder, and sent under one of the
+// project's environments (`savedtry.tsx`): `{{name}}` is filled from it.
+// A saved request is sent by the daemon, which fills a secret too and
+// keeps each answer; one not yet saved is sent from the page, filled with
+// the environment's variables alone.
 
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
+import { api } from '../api.ts';
+import { environmentsOf } from '../envsheld.ts';
+import { fillShown, namesIn, paramsOf, queryLines, routeOf } from '../saved.ts';
+import type { Kept, SavedRequest } from '../saved.ts';
 import { drawer, me, meta, toast } from '../store.ts';
 import { bodyOf, bodyToBegin, commandOf, sentWith, errorOf, filled, fromSent, kept, partsOf, queryOf, refusalOf, sendsBody, statusSaid } from '../tryroute.ts';
 import type { Param, Route, Tried } from '../tryroute.ts';
-import { heldKeys, letTokenGo, pasted, sendTried, sender, triedHere } from '../trysent.ts';
+import { heldKeys, letTokenGo, pasted, routesServed, sendTried, sender, triedHere } from '../trysent.ts';
 import type { Answered } from '../trysent.ts';
 import { fileSize } from '../util.ts';
 import { Pills } from '../ui.tsx';
 import { JsonFold } from './jsonfold.tsx';
+import { firstProject, KeptAnswers, SavedBox } from './savedtry.tsx';
+import type { Place } from './savedtry.tsx';
 
 /** What is being tried, as it is typed: kept outside the panel, so that the drawer brought back is as it was left. */
 interface Trying {
@@ -30,6 +42,8 @@ interface Trying {
   answer?: Answered & { asName: string; held: string[] | null };
   sending?: boolean;
   wrong?: string;
+  /** Where it is saved, or would be, and the environment it is sent under. */
+  place: Place;
 }
 
 const trying = signal<Trying | null>(null);
@@ -43,10 +57,43 @@ let sentCount = 0;
 /** Opens Try in the drawer on a route, filled as the guide's example sent it, or as something sent before was. */
 export function openTry(route: Route, again?: Tried): void {
   const sent = route.example ? fromSent(route.path, route.example.path) : { values: {}, params: [] };
+  const was = trying.value?.place;
+  const place: Place = { project: firstProject(was?.project), environment: was?.environment ?? '', folder: was?.folder ?? '', title: '' };
   trying.value = again
-    ? { route, values: { ...again.values }, params: again.params.map((one) => ({ ...one })), body: again.body, as: heldKeys.value.some((key) => key.id === again.as) ? again.as : 'you' }
-    : { route, values: sent.values, params: sent.params, body: bodyToBegin(route), as: trying.value?.as ?? 'you' };
+    ? { route, values: { ...again.values }, params: again.params.map((one) => ({ ...one })), body: again.body, as: heldKeys.value.some((key) => key.id === again.as) ? again.as : 'you', place }
+    : { route, values: sent.values, params: sent.params, body: bodyToBegin(route), as: trying.value?.as ?? 'you', place };
   drawer.value = { title: `Try ${route.method} ${route.path}`, body: () => <TryPanel /> };
+}
+
+/** Opens a saved request in Try, as it was saved; one whose route this daemon does not serve says so. */
+export function openSaved(saved: SavedRequest): void {
+  const found = routeOf(saved.data, routesServed.value ?? []);
+  if (!found) return toast(`This daemon serves no ${saved.data.method} ${saved.data.path}.`, true);
+  const said = saved.data.as ?? 'me';
+  trying.value = {
+    route: found.route,
+    values: found.values,
+    params: paramsOf(saved.data.query),
+    body: saved.data.body ?? '',
+    as: said === 'me' || said === '' ? 'you' : said,
+    place: { project: saved.project, environment: saved.data.environment ?? '', folder: saved.data.folder ?? '', title: saved.data.title, saved: saved.id },
+  };
+  drawer.value = { title: `Try ${saved.data.title}`, body: () => <TryPanel /> };
+}
+
+/** What is typed, as a saved request keeps it. */
+function fieldsOf(now: Trying) {
+  const { route, place } = now;
+  return {
+    method: route.method,
+    path: filled(route.path, now.values).path,
+    query: queryLines(now.params),
+    body: sendsBody(route.method) ? now.body : '',
+    as: now.as === 'you' ? 'me' : now.as,
+    folder: place.folder.trim(),
+    title: place.title.trim(),
+    environment: place.environment,
+  };
 }
 
 function TryPanel() {
@@ -61,16 +108,62 @@ function TryPanel() {
   const request = { method: route.method, path: whole, body };
   const cli = meta.value?.cli ?? 'mw';
 
+  const { place } = now;
+  const save = async () => {
+    change({ sending: true, wrong: undefined });
+    try {
+      const fields = fieldsOf(now);
+      const saved = place.saved ? await api.changeRequest(place.project, place.saved, fields) : await api.saveRequest(place.project, fields);
+      change({ sending: false, place: { ...place, saved: saved.id, title: saved.data.title } });
+      toast(`Saved as ${saved.data.title}${saved.data.folder ? ` in ${saved.data.folder}` : ''}.`);
+    } catch (err) {
+      change({ sending: false, wrong: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  // A saved request is sent by the daemon, as what is typed now: kept first, then sent, and what came back kept there.
+  const sendSaved = async (id: string) => {
+    change({ sending: true, wrong: undefined });
+    try {
+      await api.changeRequest(place.project, id, fieldsOf(now));
+      const sent = await api.runRequest(place.project, id, { environment: place.environment, as: now.as === 'you' ? 'me' : now.as });
+      const { answer } = sent;
+      const shown = { status: answer.status, statusText: '', ms: answer.ms, headers: answer.headers, text: answer.text, size: answer.size };
+      change({ sending: false, answer: { ...shown, asName: answer.as, held: null } });
+    } catch (err) {
+      change({ sending: false, wrong: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  const showKept = (kept: Kept) => {
+    const { data } = kept;
+    const shown = { status: data.status ?? 0, statusText: '', ms: data.ms ?? 0, headers: data.kind ? ([['content-type', data.kind]] as [string, string][]) : [], text: data.body ?? '', size: data.size ?? 0 };
+    change({ answer: { ...shown, asName: data.as ?? '', held: null } });
+  };
+
   const send = async () => {
     if (path.missing.length > 0) return change({ wrong: `Fill in ${path.missing.map((name) => `{${name}}`).join(', ')} first.` });
-    const read = bodyOf(body);
+    if (place.saved) return sendSaved(place.saved);
+    // Not saved: filled here with the environment's variables, and never a secret, which the page is not handed.
+    let [sendPath, sendBody] = [whole, body];
+    if (namesIn(whole + body).length > 0) {
+      const environment = (environmentsOf.value[place.project] ?? []).find((one) => one.name === place.environment);
+      if (!environment) return change({ wrong: `This says ${namesIn(whole + body).map((name) => `{{${name}}}`).join(', ')}, which is filled from an environment: choose one.` });
+      const vars = Object.fromEntries(Object.entries(environment.vars).map(([name, one]) => [name, one.value]));
+      const secrets = Object.keys(environment.secrets ?? {});
+      const [shownPath, shownBody] = [fillShown(whole, vars, secrets), fillShown(body, vars, secrets)];
+      const named = [...new Set([...shownPath.secrets, ...shownBody.secrets])];
+      if (named.length > 0) return change({ wrong: `${named.map((name) => `{{${name}}}`).join(', ')} is a secret, which the factory fills as it sends a saved request, and this page is never handed: save it to send it.` });
+      const missing = [...new Set([...shownPath.missing, ...shownBody.missing])];
+      if (missing.length > 0) return change({ wrong: `${place.environment} has no variable called ${missing.join(', ')}.` });
+      [sendPath, sendBody] = [shownPath.text, shownBody.text];
+    }
+    const read = bodyOf(sendBody);
     if (read.wrong) return change({ wrong: read.wrong });
     const key = heldKeys.value.find((one) => one.id === now.as);
     const asName = key ? key.name : 'you';
     const held = key ? key.scopes : (me.value?.principal.scopes ?? null);
     change({ sending: true, wrong: undefined });
     try {
-      const answer = await sendTried({ method: route.method, path: whole, body: read.value === undefined ? undefined : JSON.stringify(read.value) }, now.as);
+      const answer = await sendTried({ method: route.method, path: sendPath, body: read.value === undefined ? undefined : JSON.stringify(read.value) }, now.as);
       // A key's token that is refused is let go: it was withdrawn, or rolled.
       if (key && answer.status === 401) letTokenGo(key.id);
       change({ sending: false, answer: { ...answer, asName, held } });
@@ -127,6 +220,7 @@ function TryPanel() {
       )}
 
       <SentAs as={now.as} onAs={(as) => change({ as })} />
+      <SavedBox place={place} onPlace={(next) => change({ place: { ...place, ...next } })} onSave={() => void save()} saving={!!now.sending} />
 
       <div class="try-acts">
         <button type="button" class="primary" disabled={now.sending} onClick={() => void send()}>
@@ -143,6 +237,7 @@ function TryPanel() {
       </div>
       {now.wrong && <p class="try-wrong">{now.wrong}</p>}
       {now.answer && <AnswerShown answer={now.answer} route={route} />}
+      {place.saved && <KeptAnswers project={place.project} id={place.saved} onShow={showKept} />}
       <TriedList />
     </div>
   );
@@ -172,6 +267,7 @@ function SentAs({ as, onAs }: { as: string; onAs: (as: string) => void }) {
             The key {key.name} ({key.scopes.join(', ') || 'nothing'})
           </option>
         ))}
+        {as !== 'you' && !heldKeys.value.some((key) => key.id === as) && <option value={as}>The key {as}, as it was saved</option>}
       </select>
       <p class="faint try-note">
         A key is offered only where this page holds its token, which the factory never shows again once it is made. To send as one of your keys, paste its token here: it is held in this page's memory

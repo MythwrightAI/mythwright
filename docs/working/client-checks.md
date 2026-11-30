@@ -424,6 +424,11 @@ part of itself; that one is not run alone.
   and never shown, a board write as a key holding only `board:read` refused by scope, copied as
   curl with `$TOKEN` and as `mw api`, what was sent kept newest first and opened again; Try at the
   end of each route's row of the guide read as a page in a library; nothing asked of another origin.
+- `savedrequests.mjs`: Try on `GET /api/records/{id}` with `{{card}}` refused under no
+  environment, saved in a project into the folder Cards under `dev` and listed in the API page's
+  Saved section, sent by the daemon with `{{card}}` filled from `dev` and its answer kept, sent
+  again after the card moved, the two kept answers compared side by side (the status among what
+  differs), opened again from Saved as it was saved; `mw api answers` lists both.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups.
 

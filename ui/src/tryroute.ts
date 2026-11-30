@@ -45,9 +45,17 @@ export function filled(path: string, values: Record<string, string>): { path: st
     const value = (values[name] ?? '').trim();
     if (!value) missing.push(name);
     // The rest of a path keeps its `/`; any other part is one part, whatever it holds.
-    return star ? value.split('/').map(encodeURIComponent).join('/') : encodeURIComponent(value);
+    return star ? value.split('/').map(encodedKeeping).join('/') : encodedKeeping(value);
   });
   return { path: written, missing };
+}
+
+/** A part of a path encoded, each `{{name}}` in it kept as it is: what is filled from an environment as it is sent (`saved.ts`). */
+function encodedKeeping(value: string): string {
+  return value
+    .split(/(\{\{\s*[A-Za-z0-9_.-]+\s*\}\})/)
+    .map((piece, at) => (at % 2 === 1 ? piece : encodeURIComponent(piece)))
+    .join('');
 }
 
 /** A query parameter, as typed: one with no name is not sent. */
