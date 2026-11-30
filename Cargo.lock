@@ -948,6 +948,7 @@ name = "desktop"
 version = "0.2.0"
 dependencies = [
  "brand",
+ "gtk",
  "kernel",
  "serde_json",
  "tao",

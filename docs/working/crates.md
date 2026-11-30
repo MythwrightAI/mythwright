@@ -20,7 +20,14 @@ ceilings, one test binary per crate) are at the end.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
-  `cargo build` and the gates skip it (`cargo build -p desktop`).
+  `cargo build` and the gates skip it (`cargo build -p desktop`;
+  `cargo clippy -p desktop --all-targets` and `cargo test -p desktop`
+  for its lints and suite). `main.rs` is the window and nothing that
+  can be decided without one: what is decided is in the library, as
+  functions of plain values with their cases in `tests/suite`, such as
+  where the window opens and what is kept of where it was left
+  (`desktop::placed`, kept in `window.json` in the user's settings
+  folder, `brand::config_dir`).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but

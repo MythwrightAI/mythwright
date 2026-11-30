@@ -984,8 +984,9 @@ named by its file under
   other) is not in `cargo xtask check`, which skips that crate: the
   hosted run, which is asked for after a batch of changes and runs for
   a pull request, builds it and runs its suite (`desktop/tests/suite`:
-  `main.rs`, `window.rs`, and `asked.rs` for what it is told on its
-  command line).
+  `main.rs`, `window.rs`, `asked.rs` for what it is told on its
+  command line, and `placed.rs` for where it opens, given what was kept
+  of where it was left and the screens there are, and what is kept).
 
 What an event's number says is narrow, and is all that will stay true as
 a factory comes to keep each project's events apart: no other event in

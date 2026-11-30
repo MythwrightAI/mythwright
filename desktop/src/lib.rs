@@ -10,6 +10,8 @@
 //! title bar does ([`Ask`]): move, resize, minimise, maximise, close. The
 //! app tells the page how it is framed as the page loads ([`page_setup`]).
 
+pub mod placed;
+
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};

@@ -120,6 +120,9 @@ toml = { version = "0.8.2", default-features = false, features = ["parse"] }
 # system's GUI toolkit, which takes minutes to build and is not on servers.
 wry = "0.57.2"
 tao = "0.37.2"
+# On Linux, the room a screen leaves for windows (its work area), which
+# `tao` does not say; the same version `tao` builds, so nothing more is built.
+gtk = "0.18.2"
 # What runs a behaviour loaded while the daemon runs (`modules`): a
 # script, by one JavaScript engine built ahead of time into WebAssembly
 # (`crates/modules/engine/`), or a module of its own. Only what that
