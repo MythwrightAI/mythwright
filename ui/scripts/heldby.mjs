@@ -242,7 +242,8 @@ try {
   const faces = face('shop-1').locator('.card-here-line');
   await faces.waitFor();
   expect(`two faces on its face, got ${await faces.getAttribute('data-here')}`, (await faces.getAttribute('data-here')) === '2' && (await faces.locator('.avatar').count()) === 2);
-  expect('no assignee words on a card given to nobody', (await faces.locator('.card-assigned-said').count()) === 0);
+  // The fleet's bot gave it to its worker as it took it: whom it is assigned to is said, the worker's face counted once.
+  expect('whom it is assigned to said on a card the bot gave its worker', (await faces.locator('.card-assigned-said').count()) === 1);
   await shoot(face('shop-1'), '4-faces');
 
   // ── A face's foot: whom it is given to, who has it, who talks, its labels ─

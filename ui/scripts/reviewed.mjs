@@ -375,7 +375,7 @@ try {
   const said = async (one) => (await one.locator('.told-card-row').innerText()).replace(/\s+/g, ' ');
   const row = await said(first);
   // The last thing said on it is its worker's report, which a fleet's worker says on its card first.
-  expect(`the row to say the card, that it is given to nobody, its column and the worker's report on it, got "${row}"`, row.includes('storefront-1 Fix the cart nobody') && row.includes('staging') && row.includes(`${WORKER}: I changed what the card asks.`));
+  expect(`the row to say the card, the worker the bot gave it to, its column and the worker's report on it, got "${row}"`, row.includes(`storefront-1 Fix the cart ${WORKER}`) && row.includes('staging') && row.includes(`${WORKER}: I changed what the card asks.`));
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });
     await laidOut(page, `at ${width} wide`, TABLE.includes(width) ? true : undefined);
