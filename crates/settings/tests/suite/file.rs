@@ -21,6 +21,7 @@ fn table(name: &str, fields: Value) -> Collection {
         takes: None,
         reads: None,
         steers: None,
+        fields_kept: Default::default(),
         shown: Default::default(),
         created: 0,
         updated: 0,

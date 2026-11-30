@@ -115,7 +115,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// what it said for each of a list as a decision of its own (`fire-1`, …),
 /// which a run begun so goes on with.
 pub const WAS: &[(&str, &str)] =
-    &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6"), ("std/told", "6")];
+    &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6"), ("std/told", "6"), ("std/docs", "2")];
 
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {

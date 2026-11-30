@@ -63,6 +63,54 @@ impl Store {
     }
 }
 
+/// Where a library keeps what its documents say beyond their title,
+/// their text and where they are (`fields_kept`, as a behaviour writes it).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FieldsKept {
+    /// In a block of settings at the head of each file: what the files
+    /// themselves say, read by anything else that reads them.
+    #[default]
+    File,
+    /// Beside the files, in the factory's own data: a row of each
+    /// document's, by its id, and nothing written into a file for it. A
+    /// field a file's own block says is still read from there, and
+    /// written there.
+    Beside,
+}
+
+impl FieldsKept {
+    pub fn parse(text: &str) -> Option<FieldsKept> {
+        match text {
+            "file" => Some(FieldsKept::File),
+            "beside" => Some(FieldsKept::Beside),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FieldsKept::File => "file",
+            FieldsKept::Beside => "beside",
+        }
+    }
+
+    /// Kept in the files, which is what saying nothing means.
+    pub fn in_file(&self) -> bool {
+        *self == FieldsKept::File
+    }
+
+    /// As it is kept in a table's row: nothing for the files.
+    pub fn kept(self) -> Option<&'static str> {
+        (!self.in_file()).then(|| self.as_str())
+    }
+
+    /// As a table's row keeps it.
+    pub fn read(kept: Option<String>) -> FieldsKept {
+        kept.as_deref().and_then(FieldsKept::parse).unwrap_or_default()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Collection {
     pub project: String,
@@ -95,6 +143,9 @@ pub struct Collection {
     /// those as it stands (`steered`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steers: Option<String>,
+    /// For a library: where its documents' own fields are kept.
+    #[serde(default, skip_serializing_if = "FieldsKept::in_file")]
+    pub fields_kept: FieldsKept,
     /// What it says of how it is shown, and nothing else (`shown`): the
     /// table it sits beside, and its columns in groups.
     #[serde(flatten)]

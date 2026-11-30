@@ -8,18 +8,24 @@
 // (`docs`, unless another is said) and in the folders under it, as they
 // are. A document's title is the heading it begins with, or its file's
 // name; what is declared beyond that is kept in a block of settings at the
-// head of a document that has any of it. A document is known by where it
+// head of a document that has any of it, or, with `fields_kept=beside`, in
+// the factory's own data beside the files, with nothing written into them
+// (a block a file has is still read). Whether a document is public is its
+// file's either way: `public: true` in its block, or `<!-- public -->` on
+// its first line. A document is known by where it
 // is (`shop-docs:guides:install` is `guides/install.md`), and what happens
 // to it is kept as its history, as a card's is.
 //
 //   mw apply std/docs --project shop
 //   mw apply std/docs --project shop --param folder=notes
+//   mw apply std/docs --project shop --param fields_kept=beside
 
 var meta = {
   name: "std/docs",
-  version: 2,
+  version: 3,
   takes: [
     { name: "folder", kind: "text", default: "docs", says: "The folder of the project the documents are in, from the top of the project; `.` for the project itself." },
+    { name: "fields_kept", kind: "text", default: "file", says: "Where a document's tags and other fields are kept: `file`, a block of settings at the head of each file, or `beside`, the factory's own data, with nothing written into the files." },
   ],
   does: ["collection.ensure"],
   ends: ["on"],
@@ -33,7 +39,7 @@ var meta = {
 };
 
 // The documents, and what is kept of each.
-function library(folder) {
+function library(folder, kept) {
   return {
     key: "library",
     do: "collection.ensure",
@@ -41,6 +47,7 @@ function library(folder) {
       name: "docs",
       store: "documents",
       at: folder,
+      fields_kept: kept || "file",
       fields: {
         title: { type: "text", required: true },
         body: { type: "text" },
@@ -61,7 +68,8 @@ function library(folder) {
 }
 
 function next(view) {
-  var decided = library((view.about || {}).folder);
+  var about = view.about || {};
+  var decided = library(about.folder, about.fields_kept);
   var done = (view.done || []).filter(function (one) { return one.key === "library"; })[0];
   if (!done || done.status === "in hand") return { do: [decided] };
   if (done.status === "failed") {

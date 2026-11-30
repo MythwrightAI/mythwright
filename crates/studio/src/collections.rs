@@ -28,7 +28,7 @@ pub use crate::whole::Say;
 // What a collection is, and what its records are made of, came out of
 // this crate as plain values (`typed`), and is offered under the names
 // it had here.
-pub use ::typed::{Collection, LAYOUTS, STAMPS, Store};
+pub use ::typed::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 
 // A record as it is read from its row came out of this crate with a
 // table read a window at a time (`windowed`), and is offered under the
@@ -108,10 +108,11 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         reads: row.get(12)?,
         steers: row.get(13)?,
         shown: crate::shown::Shown::read(row.get(14)?),
+        fields_kept: ::typed::FieldsKept::read(row.get(15)?),
     })
 }
 
-pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside";
+pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept";
 /// What is said of a collection a project has not got.
 pub(crate) fn missing(project: &str, name: &str) -> Error {
     Error::not_found(format!("the project `{project}` has no collection called `{name}`"))
@@ -346,6 +347,7 @@ impl Collections {
             takes: spec.takes,
             reads: spec.reads,
             steers: spec.steers,
+            fields_kept: spec.fields_kept,
             shown: spec.shown,
             created: existing.as_ref().map_or(now, |c| c.created),
             updated: now,
@@ -375,7 +377,7 @@ impl Collections {
             .call(move |connection| {
                 crate::added::carry(connection, &mut row)?;
                 connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"),
+                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"),
                     params![
                         row.project,
                         row.name,
@@ -391,7 +393,8 @@ impl Collections {
                         row.takes,
                         row.reads,
                         row.steers,
-                        row.shown.kept()
+                        row.shown.kept(),
+                        row.fields_kept.kept()
                     ],
                 )?;
                 Ok((row.fields, row.shown))
@@ -755,11 +758,11 @@ impl Collections {
         self.steered(collection, by).await?;
         self.may_name(collection, &data, None, by).await?;
         self.pointed(collection, &data, None).await?;
-        if matches!(collection.store, Store::Documents | Store::Mockups) {
-            let record = match collection.store {
-                Store::Documents => self.add_document(collection, data, by).await?,
-                _ => self.add_mockup(collection, data, by).await?,
-            };
+        if collection.store == Store::Documents {
+            return self.add_document(collection, data, by, say).await;
+        }
+        if collection.store == Store::Mockups {
+            let record = self.add_mockup(collection, data, by).await?;
             self.say_after(say(&record)).await;
             return Ok(record);
         }

@@ -142,7 +142,8 @@ impl Collections {
                 self.projects().write(&collection.project, &path, &text, &Principal::system()).await?;
             }
             Store::Service => self.service.put(collection, record).await?,
-            Store::Documents => self.save_document(collection, record).await?,
+            // What it keeps beside its file is kept in the write that says so.
+            Store::Documents => return self.save_document(collection, record, say).await,
             Store::Mockups => self.save_mockup(collection, record).await?,
         }
         self.say_after(say).await;

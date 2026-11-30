@@ -93,6 +93,9 @@ pub struct Spec {
     /// The collection whose records its own steer (`steers`, as a
     /// behaviour writes it).
     pub steers: Option<String>,
+    /// For a library: where its documents' own fields are kept
+    /// (`fields_kept`, as a behaviour writes it).
+    pub fields_kept: crate::FieldsKept,
     /// How it is shown: the table it sits beside, and its columns in
     /// groups (`beside`, `about` and `groups`, as a behaviour writes them).
     pub shown: crate::shown::Shown,
@@ -169,6 +172,26 @@ impl Spec {
         }
     }
 
+    /// The same, with where a library keeps its documents' own fields:
+    /// `fields_kept`, as a behaviour writes it, `file` (in a block of
+    /// settings at the head of each, which is what saying nothing means)
+    /// or `beside` (in the factory's own data, and nothing written into
+    /// a file for them). Said of a library alone.
+    pub fn keeping_fields(mut self, said: Option<&str>) -> Result<Spec> {
+        let Some(said) = said.map(str::trim).filter(|said| !said.is_empty()) else { return Ok(self) };
+        self.fields_kept = crate::FieldsKept::parse(said).ok_or_else(|| {
+            Error::invalid(format!(
+                "`fields_kept: {said}` is not where a library keeps its documents' fields; there are `file` (a block of settings at the head of each file, the usual) and `beside` (the factory's own data, with nothing written into the files)"
+            ))
+        })?;
+        if !self.fields_kept.in_file() && self.store != Store::Documents {
+            return Err(Error::invalid(
+                "`fields_kept` is said of a library (`store: documents`), whose records are files someone else may read: any other table keeps its fields where it keeps its records",
+            ));
+        }
+        Ok(self)
+    }
+
     /// The same, with what its behaviour says is the history of its
     /// records: `history`, as a behaviour writes it.
     pub fn with_history(mut self, written: &Value) -> Result<Spec> {
@@ -232,6 +255,7 @@ impl Spec {
             takes: None,
             reads: None,
             steers: None,
+            fields_kept: Default::default(),
             shown: Default::default(),
             through: None,
             anew: false,

@@ -6,6 +6,7 @@
 //! an action registered here.
 
 mod actions;
+mod alongside;
 pub use actions::declared;
 pub mod added;
 pub mod apart;
@@ -84,7 +85,7 @@ use kernel::Result;
 
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
-pub use collections::{Collection, Collections, Record, Store, View};
+pub use collections::{Collection, Collections, FieldsKept, Record, Store, View};
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
 pub use models::Card;
 pub use projects::{Change, Entry, Holdings, Project, Projects};

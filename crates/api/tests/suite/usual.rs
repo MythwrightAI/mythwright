@@ -901,7 +901,7 @@ async fn what_a_project_starts_with_is_set_up_as_it_is_added_by_what_each_bluepr
             .collect()
     };
     assert_eq!(of("board"), ["columns", "store", "database", "kinds"], "{settings}");
-    assert_eq!(of("docs"), ["folder"], "{settings}");
+    assert_eq!(of("docs"), ["folder", "fields_kept"], "{settings}");
     assert_eq!(of("environments"), ["names"], "{settings}");
     // The fleet's is the text a project's own is written from, and says its project and its channel itself.
     let fleet = of("fleet");
