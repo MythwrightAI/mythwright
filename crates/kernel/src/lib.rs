@@ -36,6 +36,7 @@ pub mod given;
 pub mod go;
 pub mod id;
 pub mod inside;
+pub mod members;
 pub mod named;
 pub mod outline;
 pub mod parts;

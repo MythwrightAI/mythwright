@@ -412,6 +412,7 @@ async fn item_add(
     Path(project): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    super::membered::may_split(&app, &who).await?;
     let card = studio::board::New {
         title: required(&body, "title")?.to_string(),
         body: text(&body, "body").unwrap_or_default().to_string(),
@@ -507,6 +508,7 @@ async fn item_change(
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect(),
+        ..Changes::default()
     };
     // Changed and moved, it is changed first; everything the move asks is
     // asked before that, so that a move refused leaves the card as it was.

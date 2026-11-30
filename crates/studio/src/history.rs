@@ -75,7 +75,8 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
 /// Whether an event says only that something changed which is not news of
 /// the record: where it sits among the others, or a field its collection
 /// declared `quiet`, which is there to show what an event of its own has
-/// already said.
+/// already said; but one the door that changed it said in words of its own
+/// (`crate::became::said_by_door`), which is the news.
 fn not_news(collection: &Collection, data: &Value) -> bool {
     let Some(changed) = data.get("changed").and_then(Value::as_array) else {
         return false;
@@ -83,7 +84,9 @@ fn not_news(collection: &Collection, data: &Value) -> bool {
     !changed.is_empty()
         && changed.iter().all(|name| {
             name.as_str().is_some_and(|name| {
-                name == "position" || collection.field(name).is_some_and(|field| field.quiet)
+                name == "position"
+                    || (collection.field(name).is_some_and(|field| field.quiet)
+                        && crate::became::said_by_door(data, name).is_none())
             })
         })
 }
@@ -379,16 +382,20 @@ impl Collections {
         event: &Event,
         identity: &Identity,
     ) -> Option<talk::commented::Comment> {
-        // Only a page of a wiki is followed: no other record is read for it.
-        let follow = match collection.model.as_deref() == Some(kernel::topics::MODEL) {
-            true => match self.record(record).await {
-                Ok((_, kept)) => self.following(collection, &kept, event.seq).await,
-                Err(_) => Default::default(),
-            },
-            false => Default::default(),
-        };
+        // Only a page of a wiki is followed, and only a card says who of it
+        // is told what: no other record is read for it.
+        let (mut follow, mut told) = (Default::default(), Default::default());
+        if collection.model.as_deref() == Some(kernel::topics::MODEL) {
+            if let Ok((_, kept)) = self.record(record).await {
+                follow = self.following(collection, &kept, event.seq).await;
+            }
+        } else if collection.model.as_deref() == Some(crate::models::CARD.name)
+            && let Ok((_, kept)) = self.record(record).await
+        {
+            told = crate::named::notified(&kept.data);
+        }
         let whose = self.whose(&event.data, event, identity).await;
-        crate::named::comment(collection, record, event, whose, follow)
+        crate::named::comment(collection, record, event, whose, follow, told)
     }
 
     /// What a change of `record` is to whoever follows it, or a page above

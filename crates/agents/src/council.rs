@@ -117,6 +117,7 @@ pub(crate) async fn council(
     let apart = text(&args, "apart").unwrap_or_else(|| format!("{thread}:"));
     let asking = text(&args, "asking");
     let options = listed(&args, "options").unwrap_or_else(|| vec![rules.yes.clone(), rules.no.clone()]);
+    let lookers = lookers(&args);
     // What each seat is asked with: the step's arguments, with its own
     // conversation and its own word for which asking it is.
     let seat_args = |seat: usize| {
@@ -125,10 +126,11 @@ pub(crate) async fn council(
         // it: a seat is chosen among those who look, apart from the rest.
         own.remove("slot");
         own.remove("given");
-        // A council of one may be one agent named to look (`looker`): a
-        // rung of a project's chain that reviews, where nobody of the role
-        // is there to.
-        if let Some(looker) = text(&args, "looker").filter(|_| rules.seats == 1) {
+        // A seat may be an agent named to look (`looker`): a rung of a
+        // project's chain that reviews, where nobody of the role is there
+        // to; or the reviewers a card names, one a seat from the first,
+        // each once (`lookers`).
+        if let Some(looker) = lookers.get(seat - 1) {
             own.insert("slot".into(), json!(looker));
         }
         own.insert("thread".into(), json!(format!("{thread}:{seat}")));
@@ -159,6 +161,18 @@ pub(crate) async fn council(
     let kept: Vec<Value> = seats.iter().map(Seat::kept).collect();
     cx.checkpoint(json!({ "seats": kept })).await?;
     decide(&agents, &cx, &rules, &seats).await
+}
+
+/// The agents named to look, one a seat from the first (`looker`, the
+/// names apart by spaces or commas), each once.
+fn lookers(args: &Fields) -> Vec<String> {
+    let mut named: Vec<String> = Vec::new();
+    for name in text(args, "looker").unwrap_or_default().split([' ', ',']).filter(|name| !name.is_empty()) {
+        if !named.iter().any(|one| one == name) {
+            named.push(name.to_string());
+        }
+    }
+    named
 }
 
 /// The conductor was started again while the council waited: it goes on

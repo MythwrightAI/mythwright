@@ -5,7 +5,7 @@
 //
 // Ada, who owns the factory, on a page that is never read again, and
 // from a terminal. A card with a log attached from the terminal: its
-// drawer's one row of tabs says Details, Comments, History and
+// drawer's one row of tabs says Details, Comments, Members, History and
 // Attachments (1). Opened, each is said with how big it is, who added it
 // and when; the log is read in place. A picture pasted into the tab and a
 // file dropped on it are added, and the tab says how many; the picture is
@@ -133,7 +133,7 @@ try {
   const drawer = await opened(page);
   await tab(drawer).filter({ hasText: 'Attachments (1)' }).waitFor();
   const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim());
-  expect(`Details, Comments, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Comments', 'History', 'Attachments (1)']));
+  expect(`Details, Comments, Members, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Comments', 'Members', 'History', 'Attachments (1)']));
   await tab(drawer).click();
   const files = drawer.locator('.record-files');
   await files.locator('.record-file').first().waitFor();

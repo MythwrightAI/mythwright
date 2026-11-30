@@ -44,7 +44,7 @@ working together
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
-  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board holding <project>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who has each card just now
+  board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project>     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, and what a table is called for people (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
   record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
@@ -254,6 +254,23 @@ own in the card's history. It is asked only where it may read the card,
 and only by whoever holds what it holds. `{cli} board talking <card>`
 says which agents follow a card; `{cli} board diff <card> [--whole]` shows
 what its work changed on its branch.
+
+`{cli} board members <card>` lists everyone on a card: whom it is given
+to, whoever the fleet has given it to now, its reviewers and the seats of
+its review, whoever said something on it, the agents following it, and
+whoever was brought onto it, each with what they do there and where that
+comes from. `board members <card> add|set <who>` brings somebody onto it
+or sets, for this card only, `--role worker|reviewer|watcher|asked` (a
+reviewer sits in its review in place of whoever its stage picks; its
+worker is whom it is given to), `--follows on|off` (an agent answers
+without being named, or only when named), `--may read|change` (an agent
+only reads and comments, or also moves, sets and splits it, never beyond
+what it holds), `--model <model>` (what an agent's turns here run on),
+`--turns <n>` and `--cost <dollars>` (past either an agent stops here and
+says so) and `--notify all|mentions|none` (what a person is told);
+`unset` leaves one to the board's or their own. `board members <card>
+remove <who>` takes them off it. Whoever may change the card may, and
+each change is a line of its history.
 
 A file is attached to any record, a card included, with `attach`, by
 whoever may change it: a screenshot, a short video or a log that shows

@@ -126,6 +126,11 @@ const TAKES_VALUE: &[&str] = &[
     "in",
     "rename",
     "remove",
+    "follows",
+    "may",
+    "turns",
+    "cost",
+    "notify",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

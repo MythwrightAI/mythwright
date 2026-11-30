@@ -278,6 +278,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                     .get("due")
                     .and_then(Value::as_str)
                     .map(|day| (!day.is_empty()).then(|| day.to_string())),
+                ..Changes::default()
             };
             let id = text(&args, "id").unwrap_or_default();
             let through = through(&cx);

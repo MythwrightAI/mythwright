@@ -63,6 +63,13 @@ pub struct Comment {
     /// The pages above it, the nearest first, each with who follows it:
     /// told where they follow it with its pages.
     pub above: Vec<(String, Vec<String>)>,
+    /// Whoever the record says is told of everything said on it (a card's
+    /// member whose notifications there are every comment), each an actor:
+    /// told as one it names is, named or not.
+    pub every: Vec<String>,
+    /// Whoever the record says is told nothing of it (a card's member whose
+    /// notifications there are none): not told, even where it names them.
+    pub muted: Vec<String>,
 }
 
 impl Comment {
@@ -177,7 +184,11 @@ impl Channels {
     /// How many were told.
     pub async fn tell_commented(&self, comment: Comment) -> Result<usize> {
         let names = mentions(&comment.body);
-        if names.is_empty() && comment.followers.is_empty() && comment.above.is_empty() {
+        if names.is_empty()
+            && comment.followers.is_empty()
+            && comment.above.is_empty()
+            && comment.every.is_empty()
+        {
             return Ok(0);
         }
         let (inbox, naming) = (self.inbox.clone(), self.naming.get().cloned());
@@ -196,6 +207,14 @@ impl Channels {
                     named.push((actor, held));
                 }
             }
+            // Told of everything said on it, named or not, as one it names is.
+            for actor in &comment.every {
+                if !named.iter().any(|(one, _)| one == actor) {
+                    let held = inbox.held(transaction, actor)?;
+                    named.push((actor.clone(), held));
+                }
+            }
+            named.retain(|(actor, _)| !comment.muted.contains(actor));
             let (follows, mut told) = crate::followed::tell_in(writing, &inbox, &comment.change())?;
             for (actor, held) in named {
                 let follows = follows.contains(&actor);

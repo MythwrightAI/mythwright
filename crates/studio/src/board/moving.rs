@@ -100,6 +100,7 @@ impl Board {
         // table it is asked what any change of one is.
         self.collections.steered(&board, by).await?;
         let mut card = Card::read(std::mem::take(&mut record.data));
+        super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
         let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
         if through.and_then(|through| through.had).is_some_and(|had| had != moves) {

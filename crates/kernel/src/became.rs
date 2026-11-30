@@ -10,7 +10,10 @@
 //! a table's history may say a field's change in words of its own
 //! (`<topic>.<field>`, and of a list `<topic>.<field>.added` and
 //! `<topic>.<field>.taken`), and a sentence of its own may say `{changes}`,
-//! `{was}` and `{now}`, and `{was.<field>}` and `{now.<field>}`.
+//! `{was}` and `{now}`, and `{was.<field>}` and `{now.<field>}`. A door
+//! that knows what a field means may say its change in words of its own (a
+//! card's members, `kernel::members::said`), carried by the event as
+//! `worded.<field>` ([`WORDED`]) and said in place of any other.
 
 use serde_json::{Map, Value, json};
 
@@ -21,6 +24,10 @@ pub const WAS: &str = "was";
 
 /// What an event says each changed field holds now, of those it carries.
 pub const NOW: &str = "now";
+
+/// What an event carries of the words a door said a field's change in,
+/// by the field's name: said in place of any other.
+pub const WORDED: &str = "worded";
 
 /// What a line's sentence says a change as, beside what its event says:
 /// every field's, one after another (`{changes}`).
@@ -109,6 +116,8 @@ pub struct Change {
 pub enum Said {
     /// Too long to say, or not carried: only that it changed.
     Long,
+    /// In the words the door that changed it said it in ([`WORDED`]).
+    Own(String),
     /// One value, from what to what.
     One { was: String, now: String },
     /// A list: all it held and holds, and what came into it and went;
@@ -203,6 +212,7 @@ pub fn clause(rules: &[Rule], topic: &str, change: &Change) -> String {
     let own = |suffix: &str| declared(rules, &format!("{topic}.{}{suffix}", change.field));
     match &change.said {
         Said::Long => format!("changed its {field}"),
+        Said::Own(words) => words.clone(),
         Said::One { was, now } => match own("") {
             Some(sentence) => sentence_of(sentence, &json!({ "field": field, "was": was, "now": now }), ""),
             None => format!("changed its {field} from {was} to {now}"),
@@ -259,7 +269,7 @@ pub fn words(rules: &[Rule], topic: &str, changes: &[Change]) -> Map<String, Val
     let (mut was, mut now) = (Vec::new(), Vec::new());
     for change in changes {
         let (before, after) = match &change.said {
-            Said::Long => continue,
+            Said::Long | Said::Own(_) => continue,
             Said::One { was, now } => (was.clone(), now.clone()),
             Said::List { was, now, .. } => (listed(was), listed(now)),
         };

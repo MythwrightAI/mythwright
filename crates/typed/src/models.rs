@@ -134,13 +134,20 @@ pub const CARD: Model = Model {
         Has { name: "asks_wait", kind: "text", required: false, own: false },
         Has { name: "asks_then", kind: "text", required: false, own: false },
         Has { name: "asks_lead", kind: "text", required: false, own: false },
+        // Who is on it beyond who has it, and what each is to do on it
+        // (`kernel::members`), written through its Members alone.
+        Has { name: MEMBERS, kind: "list", required: false, own: true },
     ],
     home: Some("board"),
-    doors: "the board, as a card is moved and pressed",
+    doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
 };
 
 /// The field of a card that says how it came to be where it is.
 pub const MOVED: &str = "moved";
+
+/// The field of a card that says who is on it and what each is to do
+/// there, a line a member (`kernel::members`).
+pub const MEMBERS: &str = "members";
 
 /// The field of a card that keeps what was pressed on it.
 pub const PRESSED: &str = "pressed";
@@ -380,6 +387,10 @@ pub struct Card {
     pub asks_then: Option<String>,
     #[serde(default, deserialize_with = "some_text")]
     pub asks_lead: Option<String>,
+    /// Who is on it beyond who has it, and what each is to do on it, a
+    /// line a member (`kernel::members`): written through its Members alone.
+    #[serde(default, deserialize_with = "kept")]
+    pub members: Vec<String>,
     /// What else its board keeps of it: the fields the board's behaviour
     /// declared beyond a card's own, each by its name, where it has one.
     /// Nothing here reads them; they are carried.

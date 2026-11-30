@@ -31,12 +31,15 @@ mod adding;
 mod approved;
 mod changing;
 mod legacy;
+mod membered;
 mod moving;
 
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
 pub(crate) use legacy::LEGACY;
+pub use membered::Membered;
+pub(crate) use membered::may_act;
 
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
@@ -432,6 +435,7 @@ impl Board {
     pub async fn remove(&self, id: &str, by: &Principal) -> Result<Option<String>> {
         by.require("board:write")?;
         let (board, record) = self.card(id).await?;
+        may_act(&Card::read(record.data.clone()), by, None, id)?;
         let data = json!({ "id": record.id, "project": record.project });
         let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
         Ok(self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash)

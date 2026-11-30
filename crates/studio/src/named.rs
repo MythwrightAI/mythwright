@@ -44,10 +44,11 @@ pub(crate) fn comment(
     event: &Event,
     (from, by): (String, String),
     (followers, above): Followed,
+    (every, muted): (Vec<String>, Vec<String>),
 ) -> Option<Comment> {
     let body = event.data.get("body").and_then(Value::as_str)?;
     let followed = !followers.is_empty() || above.iter().any(|(_, followers)| !followers.is_empty());
-    if talk::channels::mentions(body).is_empty() && !followed {
+    if talk::channels::mentions(body).is_empty() && !followed && every.is_empty() {
         return None;
     }
     let from = if from.is_empty() { by.clone() } else { from };
@@ -61,7 +62,31 @@ pub(crate) fn comment(
         at: event.ts,
         followers,
         above,
+        every,
+        muted,
     })
+}
+
+/// Who a card's Members say is told of everything said on it, and who of
+/// nothing (`kernel::members::notify`): its people, each an actor.
+pub(crate) fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
+    let lines: Vec<String> = data
+        .get(crate::models::MEMBERS)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    let (mut every, mut muted) = (Vec::new(), Vec::new());
+    for member in kernel::members::read(&lines).iter().filter(|one| !one.is_agent()) {
+        match kernel::members::notify(Some(member)).0 {
+            "all" => every.push(member.actor.clone()),
+            "none" => muted.push(member.actor.clone()),
+            _ => {}
+        }
+    }
+    (every, muted)
 }
 
 /// Who follows a page as a change of it was made, and the pages above it

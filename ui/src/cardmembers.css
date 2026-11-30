@@ -1,0 +1,27 @@
+/* A card's Members tab (`views/cardmembers.tsx`): everyone on the card, a
+   line each with their face, name and what counts them, and under one
+   opened what they do on this card only. Everything wraps where the drawer
+   or the Tools panel is narrow, and nothing leaves it. */
+.card-members { display: grid; gap: 10px; min-width: 0; }
+.card-members-list { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.card-member { display: grid; gap: 6px; min-width: 0; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--bg0); }
+.card-member-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.card-member-said { display: grid; min-width: 0; }
+.card-member-name { justify-self: start; max-width: 100%; height: auto; padding: 0; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.card-member-name:hover, .card-member-name:focus-visible { text-decoration: underline; }
+.card-member-kind { font-size: calc(11.5px * var(--size)); overflow-wrap: anywhere; }
+.card-member-role { flex: none; font-size: calc(12px * var(--size)); }
+.card-member-open { flex: none; }
+.card-member-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px 12px; min-width: 0; padding-top: 4px; }
+.card-member-setting { display: grid; gap: 2px; min-width: 0; font-size: calc(12.5px * var(--size)); }
+.card-member-setting > select, .card-member-setting > input { min-width: 0; width: 100%; }
+.card-member-spent, .card-member-why, .card-member-stopped { grid-column: 1 / -1; margin: 0; font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
+.card-member-stopped { color: var(--bad); }
+.card-member-remove { grid-column: 1 / -1; justify-self: start; }
+.card-members-add { justify-self: start; }
+.card-members-adding { display: grid; gap: 4px; min-width: 0; }
+.card-members-offered { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.card-members-offered button { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; }
+/* A name in the "members are here" list that opens them. */
+.person-pressed { width: 100%; height: auto; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.person-pressed:hover, .person-pressed:focus-visible { background: var(--bg2); }

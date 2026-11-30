@@ -477,6 +477,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `board:read` or `records:read`, plus the table's `reads`); never the author
   or a key's maker. Agents the factory starts get no line; named on a card
   they are asked there (*An agent talked with on a card*, below).
+- A card's Members say what a person on it is told of what is said there
+  (`kernel::members::notify`): every comment, each told as a comment that
+  names them (`Comment::every`), or nothing, named or not
+  (`Comment::muted`); read by the keeper as it tells, from the card as it
+  is then (`studio::named::notified`).
 - Shown and skipped through `Inbox::records_with` (`commented::OnRecords`):
   current read requirements from the tables held in memory
   (`named::Declared`), so a line of a table made private since, or of an
@@ -558,7 +563,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and a ring stops; naming nobody it asks nobody. What the factory, its bot
   or a behaviour's step says (`through`, as `record.ask` does) asks nobody.
   Nothing is kept for following: it is read from the comments each time
-  (`GET /api/board/items/{id}/talking`, `mw board talking`).
+  (`GET /api/board/items/{id}/talking`, `mw board talking`). What the
+  card's own Members say of an agent is over the board's (`talk_as`,
+  `kernel::members::following`): one set to follow, or a watcher there,
+  follows from the first comment, answers what people say without being
+  named, and is not handed off by another named; one set not to, or one
+  that answers when asked, answers only when named. Words of stopping
+  stop any agent all the same: one its Members set to follow is set there
+  not to (`Agents::stopped_on`), as whoever said them where they may
+  change the card, else as the factory, and its history says so; so a
+  person can always stop an agent by words (`board.md`, *A card's
+  members*). A reply in a thread is a comment for following, telling and
+  spending as any other.
 - **A worker asking its card's lead.** What a behaviour's step says on a
   card for an agent (`record.ask` with `asker` an agent) naming agents to
   ask (`naming`, kept on the comment, `studio::records::NAMING`) is

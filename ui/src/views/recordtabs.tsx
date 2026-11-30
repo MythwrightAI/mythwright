@@ -4,7 +4,8 @@
 // what was said on it with the box something is said in; History, what
 // happened to it; Attachments, with how many; and after those whatever
 // tabs whoever draws it hands (a card's tables about cards,
-// `cardtabs.tsx`). A card's form and a row's form are this one drawing.
+// `cardtabs.tsx`), and right after Comments those it hands to stand there
+// (a card's Members). A card's form and a row's form are this one drawing.
 // Which tab shows is kept by the tab the form is drawn beside (`useKept`).
 
 import type { ComponentChildren } from 'preact';
@@ -45,8 +46,11 @@ export interface MoreTab {
  * where nothing has been kept of it. `head` stands at the top of Comments
  * (who is here, on a card). `reply` says where a reply to a comment is
  * written, and that one may be: Reply is offered under each thread.
+ * `beside` are tabs that stand right after Comments (a card's Members),
+ * `more` those after the rest.
  */
-export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, more = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
+export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, beside = [], more: after = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; beside?: MoreTab[]; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
+  const more = [...beside, ...after];
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
   const [held, setHeld] = useState<number | null>(at ?? null);
@@ -91,9 +95,10 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
         <div role="tablist" aria-label={of} class="view-tabs-list">
           {tab(DETAILS, 'Details')}
           {tab(COMMENTS, 'Comments')}
+          {beside.map((one) => tab(one.which, one.label, one.table))}
           {tab(HISTORY, 'History')}
           {tab(ATTACHMENTS, tabCalled(attached?.length ?? null))}
-          {more.map((one) => tab(one.which, one.label, one.table))}
+          {after.map((one) => tab(one.which, one.label, one.table))}
         </div>
       </div>
       {/* The form stays on the page while another tab shows, so that nothing typed in it is lost. */}

@@ -87,13 +87,14 @@ export function peopleFirst<T extends { actor: string }>(all: readonly T[]): T[]
  * as what that line opens). It is what a channel's head shows of who is
  * in it, and a card's Comments of who is here.
  *
- * The arrows, Home and End go through what can be pressed in the list,
- * which is that line: who is in it has nothing to press, and the keyboard
- * passes them by, as a menu passes by a line that only says something.
- * Opened from the keyboard, the list has it at the line; Escape puts the
- * list away and gives it back to what opened it.
+ * With `pick`, each of them is pressed to open them (a card's members);
+ * without, who is in it has nothing to press. The arrows, Home and End go
+ * through what can be pressed in the list, and the keyboard passes by a
+ * line that only says something, as a menu does. Opened from the
+ * keyboard, the list has it at the first that can be pressed; Escape puts
+ * the list away and gives it back to what opened it.
  */
-export function FacesMenu({ people, after, label, line, class: also, children }: { people: FaceOf[]; after: (count: number) => string; label: string; line?: { called: string; press: () => void } | null; class?: string; children?: ComponentChildren }) {
+export function FacesMenu({ people, after, label, line, pick, class: also, children }: { people: FaceOf[]; after: (count: number) => string; label: string; line?: { called: string; press: () => void } | null; pick?: (one: FaceOf) => void; class?: string; children?: ComponentChildren }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keys'>(false);
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -102,7 +103,8 @@ export function FacesMenu({ people, after, label, line, class: also, children }:
   // keyboard, the list has it at its line as it is drawn.
   useLayoutEffect(() => {
     if (!open) return;
-    if (open === 'keys') (lineAt.current ?? box.current?.querySelector<HTMLElement>('.menu'))?.focus();
+    const pressable = () => [...(box.current?.querySelectorAll<HTMLElement>('.menu [role="menuitem"]:not([aria-disabled="true"])') ?? [])];
+    if (open === 'keys') (pressable()[0] ?? box.current?.querySelector<HTMLElement>('.menu'))?.focus();
     const away = (event: Event) => {
       if (event instanceof KeyboardEvent) {
         if (event.key === 'Escape') {
@@ -111,9 +113,12 @@ export function FacesMenu({ people, after, label, line, class: also, children }:
           if (had) opener.current?.focus();
           return;
         }
-        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && lineAt.current) {
+        const all = pressable();
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && all.length > 0) {
           event.preventDefault();
-          lineAt.current.focus();
+          const at = all.indexOf(document.activeElement as HTMLElement);
+          const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key] ?? 0;
+          all[(to + all.length) % all.length]!.focus();
         }
         return;
       }
@@ -158,13 +163,34 @@ export function FacesMenu({ people, after, label, line, class: also, children }:
             {all.map((one) => (
               // The name, and under it in fewer words what they are: a long name wraps whole within the list, which
               // is never wider than the window and never scrolls sideways.
-              <div key={one.actor} class="person" role="menuitem" aria-disabled="true" data-actor={one.actor}>
-                <Face actor={one.actor} name={one.name} />
-                <span class="person-said">
-                  <strong class="person-name">{one.name}</strong>
-                  <span class="faint person-kind">{one.kind}</span>
-                </span>
-              </div>
+              pick ? (
+                <button
+                  key={one.actor}
+                  type="button"
+                  class="person person-pressed"
+                  role="menuitem"
+                  data-actor={one.actor}
+                  title={`Open ${one.name}`}
+                  onClick={() => {
+                    setOpen(false);
+                    pick(one);
+                  }}
+                >
+                  <Face actor={one.actor} name={one.name} />
+                  <span class="person-said">
+                    <strong class="person-name">{one.name}</strong>
+                    <span class="faint person-kind">{one.kind}</span>
+                  </span>
+                </button>
+              ) : (
+                <div key={one.actor} class="person" role="menuitem" aria-disabled="true" data-actor={one.actor}>
+                  <Face actor={one.actor} name={one.name} />
+                  <span class="person-said">
+                    <strong class="person-name">{one.name}</strong>
+                    <span class="faint person-kind">{one.kind}</span>
+                  </span>
+                </div>
+              )
             ))}
           </div>
           {line && (

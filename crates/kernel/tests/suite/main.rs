@@ -16,6 +16,7 @@ mod experiments;
 mod flags;
 mod following;
 mod go;
+mod members;
 mod outline;
 mod parts;
 mod partsread;
