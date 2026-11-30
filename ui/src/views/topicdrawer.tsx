@@ -69,9 +69,17 @@ export interface TopicLive {
 /** What each topic's page said last of its topic, by the topic's id. */
 const live = signal<Record<string, TopicLive>>({});
 
+/**
+ * What each topic is called as its page read it last, apart from the rest, so that the drawer's head follows a rename
+ * and the frame that draws it is drawn again for nothing else.
+ */
+const titles = signal<Record<string, string>>({});
+
 /** Says what a topic's page has of its topic now, for its drawer to draw. */
 export function sayLive(now: TopicLive): void {
-  live.value = { ...live.peek(), [now.topic.id]: now };
+  const { id, title } = now.topic;
+  live.value = { ...live.peek(), [id]: now };
+  if (titles.peek()[id] !== title) titles.value = { ...titles.peek(), [id]: title };
 }
 
 /** The drawers opened for a topic's page, by the topic: a drawer given back to its tab is the same one. */
@@ -87,7 +95,14 @@ export function topicOfDrawer(now: Drawer | null): string | null {
  * is only ever opened beside the topic's own.
  */
 export function openTopicDrawer(topic: TopicWhole): void {
-  const made: Drawer = { title: topic.title, body: () => <TopicDrawer key={topic.id} id={topic.id} />, gone: goneBy(() => topicsApi.read(topic.id)) };
+  const made: Drawer = {
+    // Called what the topic is called now, as its page last read it.
+    get title() {
+      return titles.value[topic.id] ?? topic.title;
+    },
+    body: () => <TopicDrawer key={topic.id} id={topic.id} />,
+    gone: goneBy(() => topicsApi.read(topic.id)),
+  };
   ours.set(made, topic.id);
   drawer.value = made;
 }

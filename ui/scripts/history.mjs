@@ -172,7 +172,7 @@ try {
   // ── History ─────────────────────────────────────────────────────────────
   await tabTo(page, drawerGear(page), 'the gear that opens the drawer');
   await page.keyboard.press('Enter');
-  await inPane(page, 'details', 'the drawer opened by the keyboard, at Details');
+  await inPane(page, 'comments', 'the drawer opened by the keyboard, at Comments, the tab it was last open at');
   await paneTab(page, 'history').focus();
   await page.keyboard.press('Enter');
   await inPane(page, 'history', 'History chosen by the keyboard');

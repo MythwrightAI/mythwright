@@ -217,8 +217,12 @@ try {
   await phone.locator('.topic-post').screenshot({ path: shot('3-phone') });
 
   // ── Replies: an SVG, a view, diagrams, somewhere else, and one that is not there ───
-  // Its post says something, so it is an article: its replies are in its drawer's Comments.
+  // Its post says something, so it is an article: its replies are in its drawer's Comments, which is made as wide as a
+  // page's column by its edge, so that its replies are drawn as they are read on a wide window.
   await openPane(page, 'comments');
+  await page.locator('.drawer .drawer-edge').focus();
+  for (let step = 0; step < 14; step += 1) await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => document.querySelector('.drawer').getBoundingClientRect().width >= 730);
   const replyBox = page.getByLabel('Reply to the topic', { exact: true });
   const reply = async (words, put) => {
     await replyBox.click();
