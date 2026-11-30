@@ -120,6 +120,7 @@ import './viewfind.css';
 import './folding.css';
 import './phone.css';
 import './navhint.css';
+import './tabstrip.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

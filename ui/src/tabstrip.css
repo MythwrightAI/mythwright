@@ -1,0 +1,30 @@
+/* The row of tabs, as a browser draws its own: tabs with rounded tops standing on a darker strip, the one shown
+   lifted into the page's ground and flaring into it at its feet, so tab and page are one shape; between the others a
+   short divider, gone beside the one shown and the one pointed at. Kept apart from style.css, which is at its size. */
+/* Where there is a desk's width and a pointer: on a phone the row is drawn as phone.css draws it. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .tabs { padding-top: 5px; gap: 0; }
+  .tab {
+    position: relative; flex: 0 1 220px; min-width: 76px; margin: 0 1px; padding: 0 6px 0 12px;
+    border: 0; border-radius: calc(9px * var(--round)) calc(9px * var(--round)) 0 0; background: transparent;
+  }
+  /* The divider at a tab's right: short and centred, as a browser's. */
+  .tab::after {
+    content: ''; position: absolute; right: -1.5px; top: 25%; bottom: 25%; width: 1px; background: var(--line); pointer-events: none;
+  }
+  .tab[aria-selected='true']::after, .tab:hover::after, .tab:has(+ .tab[aria-selected='true'])::after, .tab:has(+ .tab:hover)::after { opacity: 0; }
+  .tab:not([aria-selected='true']):hover { background: color-mix(in srgb, var(--bg2) 75%, transparent); color: var(--text); }
+  /* The tab shown: the page's own ground, lifted, its feet curving out into the page. */
+  .tab[aria-selected='true'] { z-index: 1; background: var(--bg0); color: var(--text); box-shadow: none; }
+  .tab[aria-selected='true']::before {
+    content: ''; position: absolute; bottom: 0; width: calc(9px * var(--round) + 1px); height: calc(9px * var(--round) + 1px); pointer-events: none;
+  }
+  .tab[aria-selected='true']::before { left: calc(-9px * var(--round) - 1px); background: radial-gradient(circle at 0 0, transparent calc(9px * var(--round)), var(--bg0) calc(9px * var(--round) + 0.5px)); }
+  .tab[aria-selected='true']::after {
+    opacity: 1; right: calc(-9px * var(--round) - 1px); left: auto; top: auto; bottom: 0; width: calc(9px * var(--round) + 1px); height: calc(9px * var(--round) + 1px);
+    background: radial-gradient(circle at 100% 0, transparent calc(9px * var(--round)), var(--bg0) calc(9px * var(--round) + 0.5px));
+  }
+  /* The pane in use: its shown tab says so by a line of the accent along its top, inside the curve. */
+  .tabs.focused .tab[aria-selected='true'] { box-shadow: inset 0 2px 0 var(--accent); }
+  .tabs-side, .tabs-split { border: 0; }
+}
