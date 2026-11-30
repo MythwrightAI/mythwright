@@ -5002,6 +5002,27 @@ The app follows the system's light or dark setting. A web view does that by
 itself everywhere but one place: a Linux app shown on a Windows desktop sees
 Linux's setting, which nobody set. There the app asks Windows.
 
+The window opens as it was left (`desktop::placed`): its size, its place,
+maximised or full screen, and the screen it was on (by its name and place)
+are kept in `window.json` in the user's settings folder, the one that keeps
+the session (`brand::config_dir`), written as the window is closed and once
+a move or resize has been still for a moment, in one step (written beside
+and put in place). It opens there where that screen is still there and the
+window's top would be on a screen to take hold of; otherwise at its size in
+the middle of the main screen. The size is made to fit the screen's room
+for windows and is never under the smallest the window takes (880 by 560);
+a file missing or broken is no file. While it is maximised or full screen
+the size and place it goes back to are what is kept beside that. The code
+is the same on every system; what differs is what each says. Places are
+counted in pixels on Windows and in points on Linux and macOS, as each
+places windows. The room for windows (the screen less its bars and docks)
+is GTK's on Linux; on Windows and macOS asking for it is unsafe code, so
+there the whole screen is taken, and a window made to fit a screen may
+reach under its taskbar or dock. Wayland lets no window place itself, so
+there (WSLg among them, unless GTK is told `GDK_BACKEND=x11`) the window
+opens at its size and maximised or full screen as it was, where the system
+puts it.
+
 ## Extending it
 
 - A new **action**: one function registered with a spec (name, arguments,
@@ -5087,7 +5108,9 @@ Stated plainly, so nobody finds out by trying.
   `tail` and a shell.
 - **The desktop app** has been seen running on Linux only (through WSLg),
   and its own top bar has only been seen in a headless browser: whether
-  dragging, resizing and maximising work in a real window is unconfirmed.
+  dragging, resizing and maximising work in a real window is unconfirmed,
+  and so is its opening where it was left, which is held by its cases and
+  has not been seen on a screen.
   Its macOS part is written against the windowing library and has been
   checked by the compiler from Linux, never built and never run. Its
   Windows part has been built on Windows by that system's own toolchain
