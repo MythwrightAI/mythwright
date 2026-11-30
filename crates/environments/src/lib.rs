@@ -15,12 +15,14 @@
 //! changed or taken away ([`events`]), what each last ran, in words
 //! ([`last`]), and what each holds to as something comes to run under
 //! it ([`rules`]); and what a project's feature flag says in one of
-//! them, its variable written with what is said of it ([`flagged`]); and
-//! what is asked of one over the API, as plain values ([`asked`]).
+//! them, its variable written with what is said of it ([`flagged`]);
+//! what is asked of one over the API, as plain values ([`asked`]); and
+//! `{{name}}` filled from one as something is sent ([`filled`]).
 
 pub mod asked;
 pub mod events;
 pub mod factory;
+pub mod filled;
 pub mod flagged;
 pub mod held;
 pub mod kept;
