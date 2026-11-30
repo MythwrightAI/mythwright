@@ -841,6 +841,14 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         1,
         "that what was old of many runs was let go of: no one run's, and it says nothing a run kept",
     ),
+    (
+        "crates/runs/src/handed.rs",
+        "None | Some(Value::Null) => Source::default(),",
+        1,
+        "where the event that set a run off came from, read back as the run kept it so that whoever is handed the \
+         run is asked the one question of it (`runs::handed`): a run that kept none came from nowhere, and nothing \
+         is said with it",
+    ),
 ];
 
 #[test]
