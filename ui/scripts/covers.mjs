@@ -288,24 +288,24 @@ try {
   now = await laidOf(page);
   const contents = await page.locator('nav.contents').boundingBox();
   expect(`the Contents column under the cover, never over it: ${JSON.stringify([contents, now.cover])}`, contents !== null && contents.y >= now.cover.bottom);
-  await page.locator('.topic-page-head button.topic-edit').click();
-  await page.locator('.topic-page-head .topic-editing-mark').waitFor();
+  // Written in place (live editing): the article taken into, its head held in sight as the page scrolls.
+  await page.locator('.topic-post [contenteditable="true"]').first().click();
+  await page.locator('.topic-page-head.is-writing').waitFor();
   await page.evaluate(() => {
     for (let up = document.querySelector('.topic-post'); up; up = up.parentElement) if (up.scrollHeight > up.clientHeight + 1 && getComputedStyle(up).overflowY !== 'visible') up.scrollTop = 600;
   });
   const held = await page.evaluate(() => {
     const head = document.querySelector('.topic-page-head').getBoundingClientRect();
     const cover = document.querySelector('.topic-cover').getBoundingClientRect();
-    const done = document.querySelector('.topic-editing-done').getBoundingClientRect();
-    const met = document.elementFromPoint(done.left + done.width / 2, done.top + done.height / 2);
+    const met = document.elementFromPoint(head.left + 20, head.top + head.height / 2);
     const contents = document.querySelector('nav.contents')?.getBoundingClientRect();
-    return { head: head.top, coverBottom: cover.bottom, done: Boolean(met?.closest('.topic-editing-done')), contents: contents ? contents.top - head.bottom : null };
+    return { head: head.top, coverBottom: cover.bottom, seen: Boolean(met?.closest('.topic-page-head')), contents: contents ? contents.top - head.bottom : null };
   });
-  expect(`the head held in sight with the cover scrolled away under it: ${JSON.stringify(held)}`, held.done && held.coverBottom <= held.head + 1);
+  expect(`the head held in sight with the cover scrolled away under it: ${JSON.stringify(held)}`, held.seen && held.coverBottom <= held.head + 1);
   expect(`the Contents column below the held head, got ${held.contents}`, held.contents === null || held.contents >= -1);
   await page.screenshot({ path: `${out}/covers-07-editing.png` });
-  await page.locator('.topic-page-head').getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.locator('.topic-page-head .topic-editing-mark').waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  await page.mouse.click(1270, 850);
 
   // ── In the light: a picture pasted ──────────────────────────────────────
   const light = await signedIn(DESK, 'light');
