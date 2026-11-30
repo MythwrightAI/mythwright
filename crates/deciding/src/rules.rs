@@ -126,19 +126,21 @@ impl Takes {
         match self {
             Takes::Take => String::new(),
             Takes::Paused => {
-                format!("the rule for {here} is paused: no card is taken from here until it is resumed")
+                format!("the rule for {here} is paused, and no card is taken from here until it is resumed")
             }
             Takes::ByHand(Driver::Agent(name)) => {
-                format!("the rule for {here} is {name}'s: a card is taken from here when {name} moves it on")
+                format!(
+                    "the rule for {here} is {name}'s, and a card is taken from here when {name} moves it on"
+                )
             }
             Takes::ByHand(_) => {
                 format!(
-                    "the rule for {here} is a person's: a card is taken from here when somebody moves it on"
+                    "the rule for {here} is a person's, and a card is taken from here when somebody moves it on"
                 )
             }
             Takes::Held(_) => "it is given to a person, whose it is to move on".to_string(),
             Takes::Unpicked => format!(
-                "the rule for {here} leaves who works a card to a person: it is taken once it is given to an agent"
+                "the rule for {here} leaves who works a card to a person, and it is taken once it is given to an agent"
             ),
         }
     }

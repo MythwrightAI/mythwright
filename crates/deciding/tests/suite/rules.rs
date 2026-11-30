@@ -51,19 +51,19 @@ fn the_bot_takes_a_card_unless_the_rule_is_paused_moved_by_hand_or_the_card_is_a
 #[test]
 fn why_a_card_is_not_taken_is_said_with_what_lets_it_go() {
     let cases = [
-        (Takes::Paused, "the rule for Ready is paused: no card is taken from here until it is resumed"),
+        (Takes::Paused, "the rule for Ready is paused, and no card is taken from here until it is resumed"),
         (
             Takes::ByHand(Driver::Person),
-            "the rule for Ready is a person's: a card is taken from here when somebody moves it on",
+            "the rule for Ready is a person's, and a card is taken from here when somebody moves it on",
         ),
         (
             Takes::ByHand(Driver::Agent("lead".into())),
-            "the rule for Ready is lead's: a card is taken from here when lead moves it on",
+            "the rule for Ready is lead's, and a card is taken from here when lead moves it on",
         ),
         (Takes::Held("user:7".into()), "it is given to a person, whose it is to move on"),
         (
             Takes::Unpicked,
-            "the rule for Ready leaves who works a card to a person: it is taken once it is given to an agent",
+            "the rule for Ready leaves who works a card to a person, and it is taken once it is given to an agent",
         ),
         (Takes::Take, ""),
     ];
