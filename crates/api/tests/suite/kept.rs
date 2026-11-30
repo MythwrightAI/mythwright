@@ -861,9 +861,16 @@ fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
 #[test]
 fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_on_by_it() {
     // The node, what it serves beside its routes (`served`), what it asks
-    // of its data folder (`folders`), and what tells followers
+    // of its data folder (`folders`), what follows each project's
+    // repository for it (`places::seen::follow`), and what tells followers
     // (`talk::followers`).
-    let node = ["crates/api/src/", "crates/served/src/", "crates/folders/src/", "crates/talk/src/"];
+    let node = [
+        "crates/api/src/",
+        "crates/served/src/",
+        "crates/folders/src/",
+        "crates/places/src/",
+        "crates/talk/src/",
+    ];
     let lines: Vec<_> = lines_of(&["crates"])
         .into_iter()
         .filter(|(file, ..)| node.iter().any(|at| file.starts_with(at)))
