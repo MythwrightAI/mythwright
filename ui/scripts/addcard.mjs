@@ -367,7 +367,9 @@ try {
   // ---- somebody who may not change a card is offered none to add --------------------------
   const reader = await signedIn({ holds: ['projects:read', 'records:read', 'board:read', 'channels', 'search', 'blueprints:read', 'fleet:read', 'agents:read'] });
   await reader.locator('.view-head .view-bar .view-tabs').waitFor();
-  expect('somebody who may not change a card to be offered no Add card', (await reader.locator('.view-head .board-acts').count()) === 0);
+  // The board's search, Filter and Sort are everybody's (`views/viewfind.tsx`); Add card is only for whoever may change a card.
+  await reader.locator('.view-head .board-acts').getByRole('button', { name: 'Search cards' }).waitFor();
+  expect('somebody who may not change a card to be offered no Add card', (await reader.locator('.view-head .board-acts').getByRole('button', { name: /Add card/ }).count()) === 0);
   await reader.context().close();
 
   await browser.close();
