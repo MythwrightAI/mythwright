@@ -189,6 +189,7 @@ page commands/asked.md
 page commands/attachment.md
 page commands/blueprint.md
 page commands/board.md
+page commands/bots.md
 page commands/caller.md
 page commands/channel.md
 page commands/compare.md
@@ -522,6 +523,7 @@ page help/api.md
 page help/apply.md
 page help/ask.md
 page help/blueprint.md
+page help/bots.md
 page help/caller.md
 page help/channel.md
 page help/compare.md

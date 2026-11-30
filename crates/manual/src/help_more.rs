@@ -209,6 +209,26 @@ topics up, applying `std/topics`, which takes `admin`."
     )
 }
 
+/// What `help bots` says.
+pub fn bots() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} bots
+
+Lists every bot, as the Members page's Bots does. First the factory's own,
+`conductor` unless it has been called something else (`{cli} channel speaker
+<name>`), which says what its blueprints say and takes commands, with how
+many channels you read it is in. Then each other bot of a channel you read:
+what it is called, the channel (and its project), what it answers to
+(`@uptime`), and, where you may read what is applied, whether what runs it
+runs, which instance that is (`{cli} instance <id>`, `{cli} stop <id>`) and
+its blueprint (`std/bot`, or one of your own that joins a channel as a
+name). One applied that has not come into its channel yet is said to be
+coming in; one in a channel that nothing runs any more says so.
+`--json` has each as the API hands it (`GET /api/bots`)."
+    )
+}
+
 /// What `help follow` says.
 pub fn following() -> String {
     let cli = brand::CLI;
