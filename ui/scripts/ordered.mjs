@@ -288,7 +288,10 @@ try {
   expect(`the board's bands to be the same, got ${await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'))}`, (await page.locator('.bands-band').count()) === 3);
   // Waited for, as the page shows it: the band is drawn a moment before its columns are filled from the view just saved.
   await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card', { hasText: 'Draw the basket' }).waitFor({ timeout: 10_000 }).catch(() => undefined);
-  expect('a band of the board to hold its own cards in their columns', (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
+  const basketSaid = await band('A basket').evaluate((one) => one.innerText.replace(/\s+/g, ' '));
+  const bandsNow = await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'));
+  if (!basketSaid.includes('Draw the basket')) await page.screenshot({ path: `${out}/ordered-band-missing.png` });
+  expect(`a band of the board to hold its own cards in their columns, got "${basketSaid}" among ${bandsNow}`, (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
   expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 15);
   await still('with the board in bands');
   await page.screenshot({ path: `${out}/ordered-7-the-board-in-bands.png` });
@@ -337,7 +340,7 @@ try {
     await held.getByRole('button', { name: 'Save', exact: true }).click();
     await held.waitFor({ state: 'detached' });
   };
-  const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.faint')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
+  const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.column-count')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
   await only('before-preview', true);
   await held.waitFor();
   expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Label: before-preview');
