@@ -82,3 +82,15 @@ test('a part is read when its tab shows and nothing of it was read, and git\'s o
   assert.equal(toRead(tabs[0], {}), false);
   assert.equal(toRead(null, {}), false);
 });
+
+test('a commit opened has a tab of its own after git\'s, known by its id, before any package\'s', () => {
+  const tabs = gitTabs(seen([sample]), '8f340d97a1b2');
+  assert.deepEqual(
+    tabs.map((tab) => tab.key),
+    ['changes', 'commits', 'branches', 'remotes', 'commit:8f340d97a1b2', 'pulls', 'checks'],
+  );
+  const opened = tabs[4]!;
+  assert.deepEqual([opened.title, opened.commit], ['Commit 8f340d9', '8f340d97a1b2']);
+  assert.equal(showing(tabs, 'commit:8f340d97a1b2'), opened);
+  assert.equal(gitTabs(seen(), null).some((tab) => tab.commit), false);
+});

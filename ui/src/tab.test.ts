@@ -100,6 +100,10 @@ test('a project’s Git page says the tab it shows after the #, and an address o
   assert.deepEqual(tabAt('/shop/git#pulls', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'pulls' } });
   assert.deepEqual(tabAt('/shop/git#sample.pulls', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'sample.pulls' } });
   assert.deepEqual(tabAt('/shop/git', known), { tab: { kind: 'git', project: 'shop' }, shown: {} });
+  // A commit's view is said with its colon as it is written, and read either way.
+  assert.equal(addressOf({ kind: 'git', project: 'shop' }, known, { part: 'commit:8f340d97' }), '/shop/git#commit:8f340d97');
+  assert.deepEqual(tabAt('/shop/git#commit:8f340d97', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'commit:8f340d97' } });
+  assert.deepEqual(tabAt('/shop/git#commit%3A8f340d97', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'commit:8f340d97' } });
 });
 
 test('an address written before addresses were paths opens what it always did', () => {

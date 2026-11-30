@@ -316,6 +316,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   /api/projects/{id}/file?path=…&head`, which returns the entry and nothing of its content,
   refused as reading would be: `ui/src/pathsknown.ts`), at most `MOST_ASKED` per piece of text.
   A path the page does not know stays plain text.
+- A commit of the repository of the project the words are of, named by its id or its first seven
+  letters or more (`Landed on release at 8f340d97`), is a link that opens it on the project's Git
+  page (`commitPieces`, `commitsAsked` in `ui/src/commitlinked.ts`, with cases; `CommitLink` and
+  `withCommits` in `views/pathlink.tsx`), wherever a path would be one: `withPaths` draws both, and
+  `useAskedPaths` and `PathsIn` ask for both. A word is one only where the daemon said it is a
+  commit there: every word of hex drawn in a moment is asked of it in one request for each
+  project (`POST /api/projects/{id}/git/commits/known`, `ui/src/commitsknown.ts`), kept for the
+  page's life. A word of hex that names nothing, names a branch or names something that is no
+  commit stays words; so does one of no project's words. `ui/scripts/commitlinks.mjs` checks it.
 - Something new that draws somebody's words says whose project they are of with `WordsOf`.
   `ui/scripts/pathlinks.mjs` checks it.
 - A project's `.html` file pressed anywhere (the Repo tree and page, a path link, a link in a

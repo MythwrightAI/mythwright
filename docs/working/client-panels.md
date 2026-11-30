@@ -705,12 +705,13 @@ checks in `client-checks.md`.
   anything before an `@` in a `://` URL (`git::shown`), where credentials go.
 - **Git emits nothing as it changes a repository**, so the repository's folders are watched (`.git`,
   `refs` and below, by `hosting::Watch`: `places::seen::followed`, a task per project in
-  `api::routes::git::follow`), fully only once somebody has looked at that repository since the
+  `places::seen::follow`), fully only once somebody has looked at that repository since the
   daemon started (`places::seen::Looked`), since agents commit all day. A folder that is not a
   repository is watched for one being made. Changes emit `project.git.changed` (passed on, not
   kept).
 - **A repository is followed once, whatever for**: the Git page and a pipeline's branch trigger
-  (`branches.follow`) share one follower per project (`places::seen::For`, `places::seen::Heard`).
+  (`branches.follow`) share one follower per project (`places::seen::For`, `places::seen::Heard`,
+  begun by `places::seen::follow` for every project).
   Something new emitted as a repository changes is emitted by that follower; the API suite counts
   followers (`Watch::followers`, `gitpage.rs`).
 - The page reads again on that event and on `project.file.changed`, one reading at a time
@@ -730,6 +731,23 @@ checks in `client-checks.md`.
   clash), kept by `useKept` and carried after `#` (`/<project>/git#pulls`); requested with
   `showGit(project, at)` (`ui/src/gitshown.ts`). Rows show only their declared columns; a link only
   if `http` or `https`.
+- **A commit has a view of its own**, the Commit tab (`views/gitcommit.tsx` over
+  `ui/src/commitshown.ts`), after git's own tabs and before a package's, there while it is the
+  commit opened last; known by `commit:<id>` (`commitKey`, `commitOfKey` in `commitlinked.ts`),
+  so its address is `/<project>/git#commit:<id>` and `showGit(project, 'commit:<id>')` opens it.
+  It shows the message (its first line the heading, the rest drawn by `Prose` as of the
+  project), author and committer (the committer only where it says something apart), its parents
+  (each opening its own view), the branches that hold it, Copy id, and each file it changed
+  against its first parent with its lines. A commit in the Commits list opens it too. It is read
+  from `GET /api/projects/{id}/git/commits/{commit}` (`places::commit::shown`), and `mw git show`
+  says the same as text. The questions and what reads git's answers are `places::commit` (the
+  kernel is full), with cases in the agents' suite (`commits.rs`): only a word of hex reaches
+  git, and only as itself.
+- **Open on <host>** is a plain link the person presses (`target="_blank"`, `noopener`), shown
+  where a remote's branch holds the commit and the remote's address is `https://`, `http://` or
+  SSH written `user@host:path` or `ssh://user@host/path` with no port
+  (`places::commit::page_of`, with cases): the host's page for it is taken to be
+  `<repository>/commit/<id>`. Nothing is asked of the host, and nothing names one.
 - Nothing names a service in the application; a package's parts (for example the GitHub package's
   `pulls`, `issues-open`, `checks`) are its own. Something new shown of git is a `kernel::git`
   question with a case; of a service, a package part. Actions from the page are not built and would

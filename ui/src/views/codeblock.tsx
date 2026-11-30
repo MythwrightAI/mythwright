@@ -32,7 +32,7 @@ const SAYS_FOR = 1600;
 const WIDEST = (['idle', 'copied', 'failed'] as const).map(copyWord).sort((a, b) => b.length - a.length)[0];
 
 /** Puts text on the clipboard: by the browser's own way where the page may, and by a selection copied where it may not. */
-async function onClipboard(text: string): Promise<void> {
+export async function onClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
   // A page served at a name that is not this machine's is not one the browser hands the clipboard to.
   const area = document.createElement('textarea');

@@ -283,9 +283,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 .card-link:hover { background: transparent; text-decoration: underline; }
 .card-link code { color: inherit; }
 /* A file of a project named in what somebody wrote (`views/pathlink.tsx`): a link on the words themselves, which may break where a path does. */
-.path-link { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
-.path-link:hover { text-decoration: underline; }
-code .path-link, .code-block-text .path-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); }
+.path-link, .commit-link { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.path-link:hover, .commit-link:hover { text-decoration: underline; }
+code .path-link, .code-block-text .path-link, code .commit-link, .code-block-text .commit-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); }
 /* An agent being read about in it. */
 .context-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .context-about h3 { margin-top: 6px; }
