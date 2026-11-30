@@ -183,6 +183,8 @@ try {
   });
   const said = await lines.allInnerTexts();
   expect(`the newest first, each with who made it and what it changed, got ${JSON.stringify(said)}`, /^2\s*Ada.*Article.*Current/s.test(said[0]) && /^1\s*Ada.*Made/s.test(said[1]));
+  // The pointer is taken off the page first: a tip takes the title of whatever the pointer rests on while it is shown.
+  await page.mouse.move(1, 1);
   expect('when each was made, whole on hover', Boolean(await lines.first().locator('time').getAttribute('title')));
   expect(`History to say how many it has, got ${await paneTab(page, 'history').innerText()}`, (await paneTab(page, 'history').innerText()).replace(/\s+/g, ' ').trim() === 'History (2)');
   await laid(page, 'as the history is listed');
