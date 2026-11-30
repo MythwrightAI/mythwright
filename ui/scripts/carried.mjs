@@ -38,7 +38,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'),
 const slow = join(home, 'slow.sh');
 await writeFile(slow, '#!/bin/sh\ncat >/dev/null\nsleep 7\necho It is done.\n');
 await chmod(slow, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `slow=${slow}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `slow=${slow}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });

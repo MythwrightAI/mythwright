@@ -94,16 +94,16 @@ export function ThemePanel() {
             </div>
           ))}
         </div>
-        {offeredThemes.value.length > 0 && (
+        {offeredThemes.value.some((one) => !one.stands_for) && (
           <section class="theme-group" aria-label="Offered to everybody">
             <h3 class="theme-heading">Offered to everybody</h3>
             <div class="theme-samples">
-              {offeredThemes.value.map((one) => (
+              {offeredThemes.value.filter((one) => !one.stands_for).map((one) => (
                 <div key={one.id} class="theme-made">
                   {chosen({ id: one.id, name: one.name, says: withLook(`Offered by ${one.offered?.name || one.owner_name}.`, one.look) }, listOf(wornOf(one, prefersLight.value)))}
                   <span class="row">
                     {saving(one.name, one.colours, one.light, one.look)}
-                    {offering && (
+                    {offering && one.owner !== 'system' && (
                       <button class="ghost link" aria-label={`Withdraw ${one.name}`} onClick={() => ask(themes.withdraw(one.id))}>
                         Withdraw
                       </button>

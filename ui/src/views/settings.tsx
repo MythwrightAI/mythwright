@@ -16,6 +16,7 @@ import { SpaceRemoval, SpaceSettings } from './spacesettings.tsx';
 import { ThemePanel } from './themes.tsx';
 import { ClockPanel } from './clocked.tsx';
 import { FollowingPanel } from './followingpanel.tsx';
+import { PartsPanel } from './partspanel.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
@@ -102,6 +103,7 @@ export function Settings() {
       </div>
       <div class="view-body stack settings-panels" style="gap:20px">
         <WherePanel />
+        <PartsPanel />
         <SpaceSettings at={space} />
         <ThemePanel />
         <AppearancePanel />

@@ -129,7 +129,7 @@ const ASKS = blueprint({
   steps: [{ key: 'ask', do: 'agent.task', with: { slot: 'teller', prompt: 'Count the shelf, size=small' } }],
 });
 const TALLIES = talliesFor(tells);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `waits=${waits}`, '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `waits=${waits}`, '--walls', 'off'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

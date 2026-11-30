@@ -71,7 +71,7 @@ for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: tr
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 // Walls are held: an agent the factory starts is then in a conversation where it is behind one. The agents run
 // on the assistant that is built in, which is no program, so nothing is started behind them.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

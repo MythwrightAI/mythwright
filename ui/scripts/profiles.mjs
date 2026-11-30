@@ -34,7 +34,7 @@ const PASSWORD = 'correct horse';
 
 /** Starts a daemon and says where it answers, which for a named one is where it chose. */
 async function start(args) {
-  const daemon = spawn(binary, ['serve', '--adapter', 'builtin', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+  const daemon = spawn(binary, ['serve', '--workspace', 'off', '--adapter', 'builtin', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
   endsWithThis(daemon);
   return { daemon, url: await saysWhere(daemon) };
 }

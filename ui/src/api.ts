@@ -37,6 +37,8 @@ export interface Meta {
   /** What this factory's profile is called, when it has one; a daemon from before profiles says nothing. */
   profile?: string | null;
   needs_setup: boolean;
+  /** The factory's own projects, its parts and the person's notes on them, which its first steps are not about: nothing where it has none, or a daemon from before. */
+  own_projects?: (string | null)[];
   signed_in: boolean;
   /** What a new project may start with, in the order it is given; a daemon from before says nothing. */
   project_starts?: Start[];

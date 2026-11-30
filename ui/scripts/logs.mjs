@@ -38,7 +38,7 @@ await mkdir(home, { recursive: true });
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
 // Started to say what its steps were handed, so that every step writes its file.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--handed'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--handed'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

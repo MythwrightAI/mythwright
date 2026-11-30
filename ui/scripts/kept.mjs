@@ -38,7 +38,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 // No walls: an agent of such a factory is in no private channel, which the daemon says in a sentence this reads.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

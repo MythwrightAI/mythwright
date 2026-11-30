@@ -37,7 +37,7 @@ await mkdir(home, { recursive: true });
 // Started as the window starts it when it finds none running: with a word
 // on why, for the factory's log.
 const NOTE = 'The daemon was not running, so the window started it. It keeps running when the window is closed.';
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--note', NOTE], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--note', NOTE], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

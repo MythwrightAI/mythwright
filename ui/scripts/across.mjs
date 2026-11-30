@@ -38,7 +38,7 @@ await mkdir(home, { recursive: true });
 
 /** Starts a daemon and says where it answers. */
 async function start(args) {
-  const daemon = spawn(binary, ['serve', '--adapter', 'builtin', '--listen', '127.0.0.1:0', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+  const daemon = spawn(binary, ['serve', '--workspace', 'off', '--adapter', 'builtin', '--listen', '127.0.0.1:0', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
   endsWithThis(daemon);
   return { daemon, url: await saysWhere(daemon) };
 }

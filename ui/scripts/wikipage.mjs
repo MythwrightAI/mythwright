@@ -53,7 +53,7 @@ const as = (dir) => ({
   XDG_CONFIG_HOME: join(dir, 'config'),
   XDG_DATA_HOME: join(dir, 'share'),
 });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env: as(home),
   stdio: ['ignore', 'pipe', 'inherit'],

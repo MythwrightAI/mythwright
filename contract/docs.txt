@@ -225,6 +225,7 @@ page commands/metrics.md
 page commands/names.md
 page commands/open.md
 page commands/package.md
+page commands/part.md
 page commands/post.md
 page commands/profiles.md
 page commands/project.md
@@ -561,6 +562,7 @@ page help/names.md
 page help/open.md
 page help/outlives.md
 page help/packages.md
+page help/part.md
 page help/path.md
 page help/play.md
 page help/profile.md

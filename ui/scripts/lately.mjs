@@ -49,7 +49,7 @@ const folders = { Shop: join(out, 'lately-shop'), Depot: join(out, 'lately-depot
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, ...Object.values(folders)]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

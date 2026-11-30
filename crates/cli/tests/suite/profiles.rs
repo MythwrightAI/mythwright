@@ -67,6 +67,8 @@ impl Home {
             .env("HOME", &self.0)
             .env("XDG_CONFIG_HOME", self.0.join("config"))
             .env("XDG_DATA_HOME", self.0.join("share"))
+            // Its factories are the test's: given no workspace of their parts.
+            .env(brand::env_var("WORKSPACE"), "off")
             .stdin(Stdio::null());
         command
     }

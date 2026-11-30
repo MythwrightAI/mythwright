@@ -16,8 +16,7 @@ ceilings, one test binary per crate) are at the end.
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
   `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules`,
-  `requests` →
-  `api` → `cli`.
+  `requests` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -376,6 +375,21 @@ ceilings, one test binary per crate) are at the end.
   value is in the request handed to the route and nowhere else
   (`sent`). What a request may say is `written`, with its cases. The
   API's routes are `routes/saved.rs`, thin.
+- **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
+  that a person may change (the blueprints that ship as JavaScript, the
+  words agents are told, the packages' manifests, the client's themes and
+  what the blueprints that ship in Rust are applied with), held as files
+  of its application project (`catalog`), read from there first
+  (`words::Found`, which the runner finds words through;
+  `conductor::words::Defaults`; `agents::Agents::came_with`), loaded as
+  the factory's own blueprint as a file is saved (`followed`), and
+  carried across an upgrade: what was not changed written again, what
+  was offered as a card with a three-way merge (`merged`, `upgraded`,
+  `settled`). The workspace given to a new factory and offered to one
+  from before (`given`, `offered`). Just below `api`, since it uses
+  `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
+  Something new a factory reads that a person may change goes here as a
+  kind of part.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the

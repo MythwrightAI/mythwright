@@ -62,7 +62,7 @@ async fn offer(shaped: &Shaped) {
         says: format!(
             "Set up the {product} workspace? It holds the parts this factory runs (its blueprints, the words its \
              agents are told, its packages, its themes and its settings) as files you can change, kept across \
-             upgrades, and a project for your own notes. Say yes or no in Settings, or `{} parts set-up` (or \
+             upgrades, and a project for your own notes. Say yes or no in Settings, or `{} part set-up` (or \
              `decline`).",
             brand::CLI
         ),

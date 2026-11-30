@@ -1,0 +1,8 @@
+/* Settings → the factory's own workspace (views/partspanel.tsx): the offer, or where the parts are and each whose new
+   version waits, its card's words opened under its path and the four answers under them. */
+.parts-waiting { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.part-waiting { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.part-path { padding: 0; }
+.part-says { margin: 0; padding: 10px 12px; max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg0); border: 1px solid var(--line); border-radius: calc(6px * var(--round)); font-size: calc(12px * var(--size)); }
+.parts-heading { margin: 4px 0 0; font-size: calc(13px * var(--size)); font-weight: 600; }
+.parts-offer, .parts-given { margin: 0; }

@@ -11,7 +11,9 @@ import { giveBoard } from './giveboard.tsx';
 export function Home() {
   const firstChannel = channels.value.find((one) => !one.conversation);
   const anyAgent = agents.value.some((slot) => slot.active);
-  const firstProject = projects.value[0];
+  // The factory's own projects (its parts, and the notes on them) are not what its first steps are about.
+  const own = meta.value?.own_projects ?? [];
+  const firstProject = projects.value.find((one) => !own.includes(one.id));
   // What runs in it, by name whatever version: kept current by what instances say, not by asking again on a timer.
   const runs = new Set(firstProject ? (used.value[firstProject.id]?.applied ?? []) : []);
   const [giving, setGiving] = useState(false);

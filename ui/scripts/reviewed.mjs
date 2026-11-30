@@ -78,7 +78,7 @@ const asked = join(home, 'asked.txt');
 const writes = join(home, 'writes.sh');
 await writeFile(writes, `#!/bin/sh\necho '=== a turn' >> '${asked}'\ncat >> '${asked}'\necho 'I changed what the card asks.'\necho 'DECISION: done'\n`);
 await chmod(writes, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `writes=${writes}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `writes=${writes}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });

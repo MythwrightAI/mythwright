@@ -51,7 +51,8 @@ export const prefersLight = computed(() => lightWorn(colourChosen.value, systemL
 /** Puts the page in a theme: by its name, and for one somebody made by its list of colours as well. */
 function wear(id: string): void {
   const root = document.documentElement;
-  const own = wearable.value.find((one) => one.id === id);
+  // A theme that ships which the factory changed is worn as the factory has it.
+  const own = wearable.value.find((one) => one.id === id) ?? wearable.value.find((one) => one.stands_for === id);
   const list = own ? listOf(wornOf(own, prefersLight.value)) : null;
   // What a theme of somebody's own put on the page is taken off before the next is put on.
   for (const name of Object.keys(listOf(STARTS[DEFAULT_THEME]!))) root.style.removeProperty(name);

@@ -75,7 +75,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'),
 const asks = join(home, 'asks.sh');
 await writeFile(asks, "#!/bin/sh\ncat >/dev/null\necho 'Which total: with tax, or without? The card does not say, and the two come to different sums on every line of the receipt.'\necho 'DECISION: ask'\n");
 await chmod(asks, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `asks=${asks}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `asks=${asks}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 // Where a told line's link leads: this machine, on a port of its own, counting who asks.

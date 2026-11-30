@@ -75,7 +75,7 @@ const path = join(home, 'writer');
 await writeFile(path, `#!/bin/sh\nexec '${standin}' swallow held ${work.at} worker append CHANGES.md changed say 'I changed it.'\n`);
 await chmod(path, 0o755);
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${path}`], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${path}`], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

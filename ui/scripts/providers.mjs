@@ -33,7 +33,7 @@ const config = join(out, 'providers-config');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, config]) await rm(dir, { recursive: true, force: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 // Only this client's session goes elsewhere; the agents' programs are signed in under the real home.

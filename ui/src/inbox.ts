@@ -312,7 +312,7 @@ export function isOf(id: string, event: Changed): boolean {
 }
 
 /** What a line a blueprint told opens. */
-export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string };
+export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string } | { kind: 'settings'; id: string };
 
 /**
  * What pressing a line a blueprint told opens, by the id it says:
@@ -326,6 +326,8 @@ export function thingOf(line: Line, channels: string[]): Thing | null {
   const id = line.kind === 'told' ? line.place.trim() : '';
   if (!id) return null;
   if (channels.includes(id)) return { kind: 'channel', id };
+  // What the daemon offers that is answered in Settings (the workspace of the factory's own parts).
+  if (id === 'settings') return { kind: 'settings', id };
   // As an id of something running is told wherever one is written (`running.ts`): long, with a figure in it.
   if (/^in_(?=[a-z]*\d)[0-9a-z]{10,}$/.test(id)) return { kind: 'running', id };
   // A run is told the same way, beginning as a run's id does.

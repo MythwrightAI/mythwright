@@ -1,11 +1,92 @@
 # Projects: setup, pipelines, environments and flags
 
-This file covers what a project is given when it is added (`std/project` and
+This file covers the factory's own workspace and its parts, what a project is given when it is added (`std/project` and
 setups), its folder moved on the disk, what can be given to it later, how a project's pipelines are run by
 the rows of its `triggers` table, a project's environments and their secrets,
 feature flags, and the application's own experiments. Read it before changing
 how a project is set up, how a pipeline is triggered, or anything an
 environment holds.
+
+## The factory's own workspace and its parts
+
+- A new factory (one whose owner its start made: `Node::start`'s `made`)
+  is given, as it starts and before `system.started`, a workspace named
+  after the product (`brand::DISPLAY`; one of that name is used where there
+  is one) holding two projects (`shaped::given`): the **application
+  project** (`<DISPLAY>`, a number after it where that is taken), with a
+  board and a library, its folder in the factory's place for projects and
+  holding each part the factory runs as a file, in its first commit; and
+  the **internal project** (`<DISPLAY> internal`), a board and a library
+  whose `docs/overview.md` says what the two are for. Each step is kept as
+  done (`Standing::Giving`), so a start stopped half way gives the rest.
+  `Config::gives_workspace`, said by `serve.rs` unless `--workspace off`
+  (`<PREFIX>_WORKSPACE=off`); a test's node gives nothing. The CLI suite's
+  commands and every client check but `walkthrough.mjs` and `shaped.mjs`
+  start their factories with it off.
+- **A factory from before** (an owner, and nothing kept of the parts) is
+  offered it once (`shaped::offered`): `part.offered`, a told line in its
+  owner's inbox whose place is `settings`, which the client opens as
+  Settings, and the Settings panel (`views/partspanel.tsx`); yes
+  (`POST /api/parts/workspace` `set_up: true`, `mw part set-up`) gives it,
+  no is kept (`part.declined`). Both take `admin`.
+- **The parts** (`shaped::catalog`): `blueprints/std/<name>.js` (each of
+  `behaviours::SCRIPTS`, its `version` line taken out so that a changed one
+  loads as the factory's own, whose version is its hash), `prompts/<name>.md`
+  (`std/prompts/<name>.md` as a behaviour names them), `packages/<folder>/
+  extension.yaml` (each that came with the installation, `Config::
+  packages_dir`), `themes/<id>.json` (the client's three, held to
+  `ui/src/themes.ts` by the crate's suite), and `settings/std/<name>.toml`
+  (each Rust behaviour that takes settings, a line a setting with its
+  sentence above it, one with no default as a remark).
+- **What ships, kept beside**: each part as it was last written from what
+  ships, in the factory's place for the application project's own
+  (`<data>/blueprints/projects/<project>/shipped/<path>`), out of the
+  repository, so no branch of an agent's changes it. A file that differs
+  is the factory's own (`Shaped::own`), and is read in place of what ships
+  wherever a part is read: words (`shaped::words::Found::shipped`, through
+  which the runner and `agents::carded` find every word), what came of the
+  packages (`Agents::came_with`: `mw package list` then says the installed
+  copy is not what came, and `mw package update` installs it; nothing
+  installs it unasked), the themes offered to everybody (`GET /api/themes`,
+  each `part-<id>` with `stands_for` where it is one that ships, which the
+  client wears in its place), and what a behaviour is applied with unless
+  told (`conductor::words::Defaults`, filled in `Engine::read` for a
+  setting the request does not say, checked against the behaviour's kinds
+  by `shaped::words::fitted`). A file holding the marks of a merge is not
+  read.
+- **Loaded live** (`shaped::followed`): the application project's folders
+  are followed (`hosting::Watch`, and `project.file.changed` of the
+  project), and each `blueprints/**/*.js` the factory changed is loaded as
+  the factory's own (`modules::Kept::load_in`, no project) as whom the
+  parts were given to, within `settings::allowed()`: one that may run a
+  command or use a secret is refused, said once, and is loaded by hand.
+  Put back as it ships, what was loaded is taken away
+  (`blueprint.removed`) and what ships is found again. A part that cannot
+  be used as it is (a setting of another kind, a theme that does not read,
+  a manifest that does not check, a file still marked) is said once in
+  the owner's inbox and as `part.refused`.
+- **An upgrade** (`shaped::upgraded`, as the node starts, after
+  `take_up`): a part whose file is as it was written is written again as
+  it ships, and committed as the factory (`committed`), all said once as
+  `part.updated`; a file taken away is left away; one changed here to what
+  ships now is only kept beside; one changed here and left
+  (`State::left`) is left; any other changed here whose shipped version
+  changed is left as it is and waits (`part.waiting`, `State::waiting`):
+  a card on the application project's board (`Merge the new <path>`,
+  raised where an earlier version had one) whose body is the diff of what
+  ships now against what it began from, the diff of the file against the
+  same, and the two put together a line at a time (`shaped::merged`,
+  diff3 by the base's lines neither side changed, a place both changed
+  marked between `<<<<<<< yours` and `>>>>>>> as it ships now`), and a
+  line in the owner's inbox. What becomes of it (`POST
+  /api/parts/settle`, `mw part take|keep|leave|hand`, Settings), each
+  `admin`, each then keeping what ships beside: `take` writes the merge;
+  `keep` leaves the file; `leave` leaves it and offers no new version of
+  it again; `hand` writes the merge, marks and all, commits it, gives the
+  project the usual fleet where it has none and puts the card in `ready`.
+  Played by the API suite's `shaped.rs`, which makes an earlier program's
+  shipped text by writing what is kept beside while the node is stopped,
+  and by `ui/scripts/shaped.mjs`.
 
 ## A project's library and records
 

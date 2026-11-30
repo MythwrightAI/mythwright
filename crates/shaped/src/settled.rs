@@ -158,7 +158,7 @@ pub async fn settle(shaped: &Shaped, path: &str, how: How, by: &Principal) -> Re
     }
     let shipped = shaped.shipped_at(path).ok_or_else(|| {
         Error::not_found(format!(
-            "`{path}` is no part this program ships: say one as `{} parts` lists it",
+            "`{path}` is no part this program ships: say one as `{} part` lists it",
             brand::CLI
         ))
     })?;
