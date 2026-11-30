@@ -21,7 +21,7 @@ test('a record with no title is known by its first text', () => {
 
 test('a table can be laid out every way, offered in one order whatever its views are laid out as', () => {
   const offered = (views: { kind: string }[]) => layouts(card, views).map((one) => one.kind);
-  assert.deepEqual(offered([]), ['table', 'board', 'list', 'gallery', 'calendar']);
+  assert.deepEqual(offered([]), ['table', 'board', 'list', 'gallery', 'calendar', 'study']);
   // The view being changed is one of these: laid out another way, it must find the choices where they were.
   assert.deepEqual(offered([{ kind: 'board' }, { kind: 'gallery' }]), offered([]));
   assert.deepEqual(offered([{ kind: 'list' }]), offered([{ kind: 'table' }]));
@@ -30,7 +30,7 @@ test('a table can be laid out every way, offered in one order whatever its views
 test('a table with no choice among its fields cannot be a board', () => {
   assert.deepEqual(
     layouts([field('title', 'text'), field('count', 'number')]).map((one) => one.kind),
-    ['table', 'list', 'gallery', 'calendar'],
+    ['table', 'list', 'gallery', 'calendar', 'study'],
   );
 });
 

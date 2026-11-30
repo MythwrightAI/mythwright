@@ -167,6 +167,9 @@ part of itself; that one is not run alone.
   forget.
 - `outlinedrag.mjs`: outline lines carried to another place by pointer and by Alt plus arrows.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
+- `study.mjs`: a table of cards made as a person makes one, studied in a Study view held to one
+  page: the schedule applied from the view, each card shown (Space) and graded (keys), the count,
+  nothing due with the next day, the days in the table's own view, a card graded by touch on a phone.
 - `members.mjs`: the Members line under Factory: people and agents, each line's menu, direct
   messages, and the factory's bot last; the Members page its name opens, People, Agents and Bots tabs, the line still folding,
   `/agents` landing on Agents.

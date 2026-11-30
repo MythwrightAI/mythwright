@@ -215,6 +215,7 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
     gallery: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
     calendar: 'M2.5 3.5h11v10h-11zM2.5 6.8h11M5.5 2v3M10.5 2v3M5.5 9.5h.01M8 9.5h.01M10.5 9.5h.01M5.5 11.5h.01M8 11.5h.01',
     order: 'M2 3h3.5v3H2zM2 10h3.5v3H2zM6.8 6.5h3v3h-3zM11 6.5h3v3h-3zM5.5 4.5h1.3v2M5.5 11.5h1.3v-2M9.8 8H11',
+    study: 'M4.5 2.5h9v8h-9zM2.5 5v8.5h9M7 5.5h4M7 7.5h3',
   }[kind];
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -269,6 +270,10 @@ export interface LayoutMenuProps {
   onProperty?: (name: string, shown: boolean) => void;
   /** Opens the same in the Tools panel beside the page, where the page has one (`tabletools.tsx`). */
   onPanel?: () => void;
+  /** For a study: the texts that may answer what a row asks, the one that does, and what chooses another (`study.ts`). */
+  answers?: Field[];
+  answer?: string | null;
+  onAnswer?: (name: string) => void;
 }
 
 /** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
@@ -280,7 +285,7 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
+export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
@@ -334,6 +339,20 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
           <select aria-label="Group by" value={group ?? ''} onChange={(event) => onGroup(event.currentTarget.value || null)}>
             <option value="">nothing</option>
             {groups.map((field) => (
+              <option key={field.name} value={field.name}>
+                {heading(field)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {/* What answers what a study asks: a text of its rows, its answer or its body where none is chosen. */}
+      {now.kind === 'study' && answers && onAnswer && (
+        <label class="layout-option">
+          <span class="grow">Answer</span>
+          <select aria-label="Answer" value={answer ?? ''} onChange={(event) => onAnswer(event.currentTarget.value)}>
+            {answer === null && <option value="">none</option>}
+            {answers.map((field) => (
               <option key={field.name} value={field.name}>
                 {heading(field)}
               </option>
