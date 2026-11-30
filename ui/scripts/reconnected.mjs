@@ -6,6 +6,8 @@
 // A run of a handler is begun and shown under way on Activity, the page
 // loses the daemon, the run ends meanwhile, and once the page has the
 // daemon again it shows the run as over with nothing read again by hand.
+// The workspaces, which could not be read as the page opened, are read
+// again then too, so the side panel says its workspace at its foot.
 //
 //   DAEMON=../target/debug/factory node scripts/reconnected.mjs [out-dir]
 //
@@ -52,6 +54,8 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 const daemonAt = new URL(url);
 const streams = new Set();
 let cut = false;
+// While this holds, the workspaces are not answered, as when the daemon is going down for an upgrade as the page reads them.
+let spacesRefused = false;
 // How many times a stream was asked for while it was cut, and opened since it was let be.
 let refused = 0;
 let opened = 0;
@@ -60,6 +64,10 @@ const front = createServer((asked, answer) => {
   if (isStream && cut) {
     refused++;
     return void asked.socket.destroy();
+  }
+  if (spacesRefused && asked.url?.startsWith('/api/workspaces')) {
+    answer.writeHead(503);
+    return void answer.end();
   }
   const onward = request(
     { host: daemonAt.hostname, port: daemonAt.port, path: asked.url, method: asked.method, headers: asked.headers },
@@ -114,6 +122,8 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
+  // The workspaces cannot be read as the page opens: the panel has no workspace to say at its foot.
+  spacesRefused = true;
   await page.goto(pageAt);
   await page.getByLabel('Email').fill('ada@example.com');
   await page.getByLabel('Password').fill('correct horse');
@@ -122,6 +132,9 @@ try {
   const resources = page.getByRole('navigation', { name: 'Resources' });
   const railed = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await railed.getAttribute('aria-pressed')) !== 'true') await railed.click();
+  const spaceFoot = page.locator('.space-pick[aria-label^="Workspace: "]');
+  expect('no workspace said at the panel\'s foot while they could not be read', (await spaceFoot.count()) === 0);
+  spacesRefused = false;
   await unfoldAll(page);
   await resources.locator('.nav').getByText('Activity', { exact: true }).click();
   await page.locator('.tab[aria-selected="true"]', { hasText: 'Activity' }).first().waitFor();
@@ -152,6 +165,8 @@ try {
   cut = false;
   await until(() => opened > before, 'the browser to have opened the stream again');
   await row.locator('.badge.ok').waitFor();
+  // And the workspaces, which could not be read as the page opened, are read again with the daemon back.
+  await spaceFoot.waitFor();
   await page.screenshot({ path: `${out}/reconnected-2-read-again.png` });
 
   await browser.close();
