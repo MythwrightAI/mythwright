@@ -12,6 +12,10 @@
 //! said as each is made or changed, and every event said of it after
 //! that is held to saying the same. What a table's or a board's events
 //! say is held already, by their descriptions: `project`, always.
+//!
+//! It came out of the daemon (`api`), which holds every event to it in a
+//! build made to be tested, beside what is described ([`crate::EventList`]),
+//! when that crate was at its ceiling.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -20,7 +24,7 @@ use serde_json::Value;
 
 /// What the events said so far have told of slots and channels.
 #[derive(Default)]
-pub(crate) struct Whose {
+pub struct Whose {
     /// The project each slot is in, by its name; none for one in no project.
     slots: Mutex<HashMap<String, Option<String>>>,
     /// The project each channel belongs to, by its id.
@@ -43,7 +47,7 @@ const OF_A_CHANNEL: &[&str] = &["channel.joined", "channel.left", "channel.messa
 impl Whose {
     /// What is wrong with an event as it is said, if anything: it is of
     /// something known to be a project's and does not say so.
-    pub(crate) fn fault(&self, topic: &str, data: &Value) -> Option<String> {
+    pub fn fault(&self, topic: &str, data: &Value) -> Option<String> {
         let said = data.get("project").and_then(Value::as_str).filter(|project| !project.is_empty());
         let (known, key, what) = match topic {
             // Where a slot or a channel is made or put somewhere, the

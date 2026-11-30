@@ -63,8 +63,10 @@ ceilings, one test binary per crate) are at the end.
   crate describes itself by: the catalog of actions (`catalog`:
   `ActionSpec`, `intrinsics`), events (`events`: `EventSpec`, `EventList`),
   labels, the kinds of a value (`types::ValueType`), times of day (`at`),
-  the topics only the program says (`topics`) and which an event said
-  from outside may be and what it may carry (`outside`). Names no piece of
+  the topics only the program says (`topics`), which an event said from
+  outside may be and what it may carry (`outside`), and the check, in a
+  build made to be tested, that an event of a project's slot or channel
+  says its project (`whose`). Names no piece of
   work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that

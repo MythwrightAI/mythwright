@@ -30,7 +30,6 @@ mod state;
 mod taken;
 mod through;
 mod trash;
-mod whose;
 mod words;
 
 use std::net::SocketAddr;
@@ -489,7 +488,7 @@ impl Node {
             let engine = described.clone();
             // And an event of a project's slot or channel says which
             // project, which is what whose it is, is read from.
-            let whose = whose::Whose::default();
+            let whose = behaviour::whose::Whose::default();
             journal.hold(Arc::new(move |topic, data| {
                 let engine = engine.get().and_then(conductor::Downgraded::upgrade);
                 let described = match (own.get(topic), engine) {
