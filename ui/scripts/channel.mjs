@@ -571,6 +571,21 @@ try {
     expect(`the channel to list who is in it by kind, got ${within.join(' | ')}`, within.join('|') === '· Ada you|builder|reviewer|◇ Parrot');
     const stands = await panel.locator('.nav-who.agent', { hasText: 'builder' }).getByRole('img').getAttribute('aria-label');
     expect(`an agent under its channel to say how it stands, got "${stands}"`, stands === 'idle');
+    // Pointed at in the side panel, who it is stands beside the panel, level with its line, covering none of the panel.
+    const named = panel.locator('.nav-who.agent', { hasText: 'builder' });
+    await named.hover();
+    const besideCard = page.locator('.who-card');
+    await besideCard.waitFor();
+    const [cardBox, sideBox, lineBox] = [await besideCard.boundingBox(), await panel.boundingBox(), await named.boundingBox()];
+    expect(`the card beside the side panel, at ${cardBox.x} with the panel ending at ${sideBox.x + sideBox.width}`, cardBox.x >= sideBox.x + sideBox.width);
+    expect(`the card level with its line, at ${cardBox.y} with the line at ${lineBox.y}`, Math.abs(cardBox.y - lineBox.y) <= 6);
+    await page.screenshot({ path: `${out}/channel-14-beside.png` });
+    // The pointer crossing the rest of the panel to reach it keeps it.
+    await page.mouse.move(sideBox.x + sideBox.width - 4, lineBox.y + lineBox.height / 2, { steps: 4 });
+    await page.mouse.move(cardBox.x + 20, cardBox.y + 20, { steps: 4 });
+    expect('the card kept while the pointer crosses to it', (await besideCard.count()) === 1);
+    await page.mouse.move(sideBox.x + sideBox.width + 400, 5);
+    await besideCard.waitFor({ state: 'detached' });
     await page.screenshot({ path: `${out}/channel-14-tree.png` });
 
     // Alt and a number show a view of the rail; pressed again it stays.
