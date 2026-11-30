@@ -269,3 +269,33 @@ async fn what_each_column_of_a_board_shows_is_kept_with_its_view_and_an_order_th
         rig.call(Method::POST, "/api/collections/shop/board/views", Some(&rig.token), Some(table)).await;
     assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "{said}");
 }
+
+#[tokio::test]
+async fn the_order_a_whole_board_shows_and_the_days_it_is_held_to_are_kept_with_its_view_and_an_order_that_is_none_is_refused()
+ {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let view = json!({
+        "name": "board", "kind": "board", "by": "status", "sort": "priority",
+        "only": { "labels": ["ui"], "due": ["2026-12-01"] }, "lanes": { "ready": { "sort": "newest" } },
+    });
+    let saved = rig.send("/api/collections/shop/board/views", view).await;
+    let board =
+        saved["views"].as_array().unwrap().iter().find(|one| one["name"] == "board").cloned().unwrap();
+    assert_eq!(board["sort"], "priority", "{saved}");
+    assert_eq!(board["only"], json!({ "due": ["2026-12-01"], "labels": ["ui"] }), "{saved}");
+    assert_eq!(board["lanes"], json!({ "ready": { "sort": "newest" } }), "{saved}");
+
+    // As placed is the order nothing says, and is kept as nothing said.
+    let placed = json!({ "name": "board", "kind": "board", "by": "status", "sort": "placed" });
+    let saved = rig.send("/api/collections/shop/board/views", placed).await;
+    let board =
+        saved["views"].as_array().unwrap().iter().find(|one| one["name"] == "board").cloned().unwrap();
+    assert!(board.get("sort").is_none(), "{saved}");
+
+    let wrong = json!({ "name": "board", "kind": "board", "by": "status", "sort": "loudest" });
+    let (status, said) =
+        rig.call(Method::POST, "/api/collections/shop/board/views", Some(&rig.token), Some(wrong)).await;
+    assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "{said}");
+    assert!(said.to_string().contains("sorts its records by `loudest`"), "{said}");
+}

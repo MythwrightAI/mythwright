@@ -20,6 +20,7 @@ fn view(kind: &str, by: Option<&str>, done: Option<&str>, group: Option<&str>) -
         only: None,
         shown: Default::default(),
         lanes: None,
+        sort: None,
         stamps: None,
     }
 }
@@ -86,6 +87,7 @@ async fn an_order_and_a_band_are_kept_with_the_collection_and_refused_where_they
         "who": { "type": "actor" },
         "due": { "type": "date" },
         "labels": { "type": "list" },
+        "size": { "type": "number" },
     });
     let spec = Spec::read(&fields, &json!(null), None).unwrap();
     collections.ensure(&project, "tasks", spec, None, &ada()).await.unwrap();
@@ -155,12 +157,16 @@ async fn an_order_and_a_band_are_kept_with_the_collection_and_refused_where_they
             kind.0
         );
     }
+    // And to the days a record is wanted by: a card held to those due on some.
+    let kept = save(held("board", Some("status"), "due", &["2026-12-01"])).await.unwrap();
+    let steps = kept.views.iter().find(|one| one.name == "steps").unwrap();
+    assert_eq!(serde_json::to_value(&steps.only).unwrap(), json!({ "due": ["2026-12-01"] }));
     save(held("table", None, "status", &["now"])).await.unwrap();
-    // To a field that names something, and to at least one thing there.
-    for field in ["due", "nowhere"] {
+    // To a field that names something or says a day, and to at least one thing there.
+    for field in ["size", "nowhere"] {
         let said = refused(held("table", None, field, &["x"])).await;
         let wanted = format!(
-            "says `only` by `{field}`, which is not a field its records can be held to: a `record`, `records`, `choice`, `actor`, `text` or `list`"
+            "says `only` by `{field}`, which is not a field its records can be held to: a `record`, `records`, `choice`, `actor`, `text`, `list` or `date`"
         );
         assert!(said.contains(&wanted), "{said}");
     }

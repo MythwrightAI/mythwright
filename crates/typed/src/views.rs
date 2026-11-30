@@ -20,6 +20,11 @@ use crate::{LAYOUTS, STAMPS};
 const NAMES: &[&str] = &["record", "records", "choice", "actor", "text", "list"];
 /// Those kinds, as a sentence ends with them.
 const NAMING: &str = "a `record`, `records`, `choice`, `actor`, `text` or `list`";
+/// The kinds of field a view's records can be held to: those, and a day
+/// (a card's `due`), held to the days a record is to say one of.
+const HELD: &[&str] = &["record", "records", "choice", "actor", "text", "list", "date"];
+/// Those kinds, as a sentence ends with them.
+const HOLDING: &str = "a `record`, `records`, `choice`, `actor`, `text`, `list` or `date`";
 
 /// A way of looking at a collection.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +74,11 @@ pub struct View {
     /// column's name (`lanes`): the cards held to some, and their order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lanes: Option<BTreeMap<String, Lane>>,
+    /// The order its records are shown in where nothing else orders them
+    /// (`sort`, one of [`SORTS`]): for a board, every column whose own
+    /// lane says no order of its own. Nothing said is as they were placed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
     /// Which of what every row has and nobody writes it shows
     /// (`kernel::stamped`: when a row was made and last edited, and by
     /// whom), by name: as columns of a table, as lines on a board's cards.
@@ -211,6 +221,12 @@ impl View {
                 "the view `{name}` says `group: {named}`, which is for a board, an order, a table or a list and names the field its records are gathered by: {NAMING}"
             )));
         }
+        if let Some(sort) = self.sort.as_deref().filter(|sort| !SORTS.contains(sort)) {
+            return Err(Error::invalid(format!(
+                "the view `{name}` sorts its records by `{sort}`, which is no order they are shown in; there are: {}",
+                SORTS.join(", ")
+            )));
+        }
         for (column, lane) in self.lanes.iter().flatten() {
             if kind != "board" {
                 return Err(Error::invalid(format!(
@@ -245,9 +261,9 @@ impl View {
                     continue;
                 }
             }
-            if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) {
+            if !field(named).is_some_and(|field| HELD.contains(&field.kind.as_str())) {
                 return Err(Error::invalid(format!(
-                    "the view `{name}` says `only` by `{named}`, which is not a field its records can be held to: {NAMING}"
+                    "the view `{name}` says `only` by `{named}`, which is not a field its records can be held to: {HOLDING}"
                 )));
             }
             if any.is_empty() || any.iter().any(|one| one.trim().is_empty()) {

@@ -218,6 +218,7 @@ pub fn spec(columns: &[String], store: Store) -> Spec {
             only: None,
             shown: Default::default(),
             lanes: None,
+            sort: None,
             stamps: None,
         }],
         history: rules(),

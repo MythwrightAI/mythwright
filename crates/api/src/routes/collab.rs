@@ -253,6 +253,8 @@ async fn view_save(
             None => Default::default(),
         },
         lanes: studio::View::lanes_of(text(&body, "name").unwrap_or_default(), body.get("lanes"))?,
+        // The order its records are shown in where nothing else orders them; as placed is nothing said.
+        sort: text(&body, "sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
         // What every row has that it shows: not said, it was never offered them; said empty, it said no.
         stamps: studio::View::stamps_read(text(&body, "name").unwrap_or_default(), body.get("stamps"))?,
     };
