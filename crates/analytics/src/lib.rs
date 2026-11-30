@@ -82,6 +82,13 @@ fn time_of(said: Option<&String>, now: i64, name: &str) -> Result<Option<i64>> {
     Ok(Some(now - back as i64))
 }
 
+/// What `body` says `name` is, `true` or `false`.
+fn flag(body: &Value, name: &str) -> Result<bool> {
+    body.get(name)
+        .and_then(Value::as_bool)
+        .ok_or_else(|| Error::invalid(format!("`{name}` is `true` or `false`")))
+}
+
 impl Analytics {
     pub fn new(journal: Journal, studio: Studio) -> Self {
         Self { journal, studio, memory: Arc::default() }
@@ -258,9 +265,10 @@ impl Analytics {
         json!({ "kept": kept, "own": !off.contains(&by.actor()), "may": by.can(MANAGE) })
     }
 
-    /// Says whether the factory keeps views from now on: its manager's to say.
-    pub async fn keep(&self, kept: bool, by: &Principal) -> Result<Value> {
+    /// Says whether the factory keeps views from now on (`{ "kept": false }`): its manager's to say.
+    pub async fn keep(&self, body: &Value, by: &Principal) -> Result<Value> {
         by.require(MANAGE)?;
+        let kept = flag(body, "kept")?;
         self.settings().await;
         let source = Source::actor(by.actor());
         self.journal
@@ -276,8 +284,9 @@ impl Analytics {
     }
 
     /// Says whether what `by` looks at is kept, and shown among who looked:
-    /// a person's own to say, for themselves alone.
-    pub async fn keep_own(&self, keep: bool, by: &Principal) -> Result<Value> {
+    /// a person's own to say, for themselves alone (`{ "keep": false }`).
+    pub async fn keep_own(&self, body: &Value, by: &Principal) -> Result<Value> {
+        let keep = flag(body, "keep")?;
         if by.kind != PrincipalKind::User {
             return Err(Error::invalid(
                 "only a person says whether what they look at is kept; an agent's views are kept as the factory says",
@@ -303,6 +312,20 @@ impl Analytics {
             };
         }
         Ok(self.told(by).await)
+    }
+
+    /// Keeps that the client showed `by` the table `collection` of
+    /// `project`, or its record `record`, where they may read it.
+    pub async fn shown(
+        &self,
+        by: &Principal,
+        project: &str,
+        collection: &str,
+        record: Option<&str>,
+    ) -> Result<()> {
+        self.table(project, collection, by).await?;
+        self.viewed(by, project, collection, record).await;
+        Ok(())
     }
 
     /// Keeps that `by` looked at the table `collection` of `project`, or at

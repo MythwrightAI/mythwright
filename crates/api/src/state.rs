@@ -78,6 +78,8 @@ pub struct Inner {
     pub settings: settings::Settings,
     /// The factory's own parts, as files of its application project (`shaped`).
     pub shaped: shaped::Shaped,
+    /// Each table's Analytics, and who looked at what lately (`analytics`).
+    pub analytics: analytics::Analytics,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -139,6 +141,7 @@ impl App {
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
+        let analytics = analytics::Analytics::new(journal.clone(), studio.clone());
         let inner = Inner {
             journal,
             engine,
@@ -160,6 +163,7 @@ impl App {
             brought,
             settings,
             shaped,
+            analytics,
         };
         App { inner: Arc::new(inner) }
     }

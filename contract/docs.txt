@@ -325,6 +325,7 @@ page events/collection.history.md
 page events/collection.icon.md
 page events/collection.indexed.md
 page events/collection.titled.md
+page events/collection.viewed.md
 page events/collection.views.md
 page events/device.added.md
 page events/device.changed.md
@@ -357,6 +358,7 @@ page events/identity.renamed.md
 page events/identity.signed_out.md
 page events/identity.taken.md
 page events/identity.tier.md
+page events/identity.views.md
 page events/inbox.away.md
 page events/inbox.follows.md
 page events/inbox.read.md
@@ -485,6 +487,7 @@ page events/system.started.md
 page events/system.stopped.md
 page events/system.stopping.md
 page events/system.unnamed.md
+page events/system.views.md
 page events/theme.chosen.md
 page events/theme.gone.md
 page events/theme.kept.md
