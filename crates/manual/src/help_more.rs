@@ -650,6 +650,7 @@ pub fn part() -> String {
 {cli} part show <path>
 {cli} part take|keep|leave|hand <path>
 {cli} part set-up|decline
+{cli} part css [on|off]
 
 A new factory is given the {product} workspace: an application project whose
 folder holds every part the factory runs as a file, and an internal project
@@ -684,7 +685,22 @@ changes against what you changed, and the two put together a line at a time.
   {cli} part set-up           a factory from before is offered the workspace
   {cli} part decline          once; this gives it, or turns it down for good
 
-Saying what becomes of a part, and giving the workspace, take admin. A
+The application project may also hold a stylesheet of the factory's own,
+`styles/custom.css`, which every page of the client puts after its own
+styles, for everybody using the factory; saved, every open page takes it up
+at once. Nothing of it ships, so an upgrade never touches it. A picture or a
+font it names by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`)
+is read from the application project; one it names elsewhere is refused by
+the client, so nothing leaves the machine.
+
+  {cli} part css              whether there is one, and whether it is on
+  {cli} part css off          no page wears it: for a sheet that breaks the
+                              client (`?nocss` in the client's address leaves
+                              it out of that one window)
+  {cli} part css on           every page wears it again
+
+Saying what becomes of a part, giving the workspace and switching the
+stylesheet take admin. A
 factory started with `{cli} up --workspace off` is given and offered nothing.
 A blueprint that may run a command or use a secret is not loaded from a file
 heard saved: load it by hand (`{cli} blueprint load`)."

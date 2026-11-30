@@ -8,7 +8,8 @@
 // class `READING` (`appearance.ts`), and the width and the text are that
 // element's (`appearance.css`). `AppearancePanel` is the same five in
 // Settings, and how the side panel's trees fold (`folds`), which is offered
-// there alone. The menu is on the page's body (`Floating`), so a head that
+// there alone, and the factory's own stylesheet (`ownstyle.tsx`). The menu
+// is on the page's body (`Floating`), so a head that
 // scrolls or clips does not cut it off; it takes the arrows, Home and End,
 // and Escape gives the keyboard back to its button.
 
@@ -18,6 +19,7 @@ import type { AppearanceSetting } from '../appearance.ts';
 import { appearance, keepAppearance, writesAppearance } from '../appearancekept.ts';
 import { classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
+import { OwnStyleLine } from './ownstyle.tsx';
 
 const choose = (setting: AppearanceSetting, word: string) => void keepAppearance(changed(appearance.peek(), setting, word));
 
@@ -134,6 +136,7 @@ export function AppearancePanel() {
             </div>
           </div>
         ))}
+        <OwnStyleLine />
         <span class="faint">
           Text and width are those of what is read: a topic, a document; Typeface is an article's and a document's letters. They are also offered from the button at the head of such a page. Tree folds is how every tree of the side panel shows what folds: a box with a plus or a minus, or a chevron. Colour is the whole client's: Automatic is light or dark as your
           system asks.

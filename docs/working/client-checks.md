@@ -91,7 +91,19 @@ part of itself; that one is not run alone.
   earlier program shipped), Settings saying the new version waits, its diff and the two put
   together opened under it, its card's drawer saying the same, and Take the merge writing both
   into the file. Every other check starts its daemon with `--workspace off`, but the walkthrough,
-  which plays a first start as a person meets it.
+  which plays a first start as a person meets it, and `ownstyle.mjs`.
+- `ownstyle.mjs`: the factory's own stylesheet (`styles/custom.css`, `ownstylekept.ts`), with a
+  curved heads-up-display side panel a person made (`scripts/ownstyle-hud.css`) and thirty projects
+  so the panel scrolls: written from the command line, worn by the page already open with no reload
+  (the panel's `::after` frame and perspective are the sheet's, and it is the page's last sheet);
+  Settings › Appearance says it is in use, with its file and the switch; written again changed,
+  worn again; `?nocss` leaves it out of a window; `part css off` takes it off live, On in Settings
+  puts it back; a sheet asking for a sheet, a font, a picture, a cursor and a mask elsewhere sends
+  nothing off the machine (every request watched, and the page's policy seen refusing them) while a
+  picture beside it is drawn. Shot dark and light; prints whether the browser ties animations to
+  scrolling, a top row's transform against a middle one's, and what between the panel and a row
+  draws flat (`.nav`, which scrolls), and shoots the same sheet with a perspective in each row's
+  own transform.
 - `firstrun.mjs`: a fresh daemon with no registration, `mw open` and its link, a password set on
   the Profile.
 - `canary.mjs`: what is running during a rollout under Activity, and the measurements after.

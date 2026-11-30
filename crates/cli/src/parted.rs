@@ -7,6 +7,7 @@
 //! part show <path>                       one part, and where it waits, what the card says
 //! part take|keep|leave|hand <path>       what becomes of one whose new version waits
 //! part set-up | decline                  the workspace offered to a factory from before
+//! part css [on|off]                      the factory's own stylesheet, and its switch
 //! ```
 
 use serde_json::{Value, json};
@@ -50,9 +51,26 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                 false => format!("the {} workspace is not offered again", brand::DISPLAY),
             });
         }
+        Some("css") => {
+            let stands = match args.word(2) {
+                None => client.get("/api/parts/css").await?,
+                Some(word @ ("on" | "off")) => {
+                    client
+                        .call(reqwest::Method::PUT, "/api/parts/css", Some(json!({ "on": word == "on" })))
+                        .await?
+                }
+                Some(other) => {
+                    return Err(format!(
+                        "`{other}` is not something `{} part css` does: on, off, or nothing to say how it stands",
+                        brand::CLI
+                    ));
+                }
+            };
+            show(client, &stands, || styled(&stands));
+        }
         Some(other) => {
             return Err(format!(
-                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up or decline",
+                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up, decline or css",
                 brand::CLI
             ));
         }
@@ -84,4 +102,18 @@ fn said(listed: &Value) -> String {
         lines.push(format!("{} of {all} parts as they ship", all - changed.len()));
     }
     lines.join("\n")
+}
+
+/// How the factory's own stylesheet stands, in a line.
+fn styled(stands: &Value) -> String {
+    let path = text(stands, "path");
+    let switched = match stands["on"].as_bool() {
+        Some(false) => format!("switched off: no page wears it (`{} part css on` puts it back)", brand::CLI),
+        _ => format!("switched on: every page wears it (`{} part css off` takes it off)", brand::CLI),
+    };
+    match (stands["there"].as_bool(), stands["project"].as_str()) {
+        (Some(true), Some(project)) => format!("{path} of {project}, {switched}"),
+        (_, Some(project)) => format!("{path} of {project} is not there; {switched}"),
+        _ => format!("this factory has no application project to hold {path}; {switched}"),
+    }
 }

@@ -489,6 +489,9 @@ with more authority than whoever asked for it.
   cannot send a header, and counts with what its address carries beside
   the cookie (`by`, `shown` in `ui/src/api.ts`): a new address of that kind
   is made with `shown` and added to `state::shown`, and only if it reads.
+  A picture or a font the factory's own stylesheet names
+  (`/api/parts/style/file`) is one: the daemon writes the `by` the page
+  asked for the sheet with into each such address it makes (`kernel::sheet`).
   The cookie alone reads nothing. A cookie is sent to every port of the
   machine.
 - A page the browser opens at its address and then follows the links of

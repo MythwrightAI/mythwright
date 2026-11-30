@@ -40,6 +40,7 @@ pub mod given;
 pub mod merged;
 pub mod offered;
 pub mod settled;
+pub mod styled;
 pub mod themes;
 pub mod upgraded;
 pub mod words;
@@ -129,6 +130,13 @@ pub struct State {
     /// was said of.
     #[serde(default)]
     pub refused: BTreeMap<String, String>,
+    /// The version of the factory's own stylesheet last said (`styled`),
+    /// nothing where there was none.
+    #[serde(default)]
+    pub style: Option<String>,
+    /// Whether that stylesheet is switched off for everybody.
+    #[serde(default)]
+    pub style_off: bool,
 }
 
 /// The factory's keeper of its own parts.

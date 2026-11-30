@@ -39,3 +39,7 @@
   .appearance-menu button { min-height: calc(44px * var(--tall)); }
   .appearance-button { min-width: calc(40px * var(--tall)); min-height: calc(40px * var(--tall)); }
 }
+/* The factory's own stylesheet in Settings (`views/ownstyle.tsx`): what it says, its file and its switch on one line,
+   wrapping where the panel is narrow. */
+.own-style .own-style-path { padding: 0 2px; min-width: 0; overflow-wrap: anywhere; }
+.own-style > .faint { flex: 1 1 16rem; min-width: 0; }

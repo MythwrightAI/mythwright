@@ -3544,6 +3544,7 @@ dependencies = [
  "journal",
  "kernel",
  "modules",
+ "people",
  "projects",
  "runs",
  "serde",

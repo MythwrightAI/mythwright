@@ -2,7 +2,8 @@
 //! and turned down, parts written again from what ships as it starts, a
 //! changed part waiting on somebody's word and how it was settled, and a
 //! part that could not be read. Each is the factory's, said with what is
-//! kept of the parts in one write, for whoever may manage the factory.
+//! kept of the parts in one write, for whoever may manage the factory; and
+//! its own stylesheet changed, for everybody whose client wears it.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -52,6 +53,18 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("path", String, "where it is in the application project")
         .field("why", String, "why, in a sentence"),
+        EventSpec::new(
+            "part.style",
+            "The factory's own stylesheet (`styles/custom.css` of the application project) was saved, made or \
+             taken away, or switched on or off for everybody: heard by whoever reads the client's themes, whose \
+             pages take it up.",
+        )
+        .field("path", String, "where it is in the application project")
+        .maybe("project", String, "the application project, where there is one")
+        .field("there", Bool, "whether there is such a file")
+        .field("on", Bool, "whether it is switched on")
+        .maybe("version", String, "a hash of its text, where there is one")
+        .maybe("by", String, "who switched it, as an actor"),
     ];
     behaviour::events::heard(
         all,
@@ -63,6 +76,7 @@ pub fn events() -> Vec<EventSpec> {
             ("part.waiting", "admin"),
             ("part.settled", "admin"),
             ("part.refused", "admin"),
+            ("part.style", people::themes::READ),
         ],
     )
 }

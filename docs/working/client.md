@@ -614,6 +614,33 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   never by `prefers-color-scheme`; the one exception is `page.css`, which a published page uses with
   no client. A view in its box is told the same (`viewframe.tsx`).
 
+## The factory's own stylesheet
+
+- `styles/custom.css` of the application project (`shaped::styled`) is worn by every page, for
+  everybody signed in who reads themes (`themes:read`): `ui/src/ownstylekept.ts` reads how it stands
+  (`GET /api/parts/css`) once the stream is there, follows `part.style`, and puts the sheet's text
+  (`GET /api/parts/style`, `204` for none or off) in a `<style id="own-style">` at the end of the
+  body, after every style of the client's, including those an editor adds to the head later.
+  Saved by anything (the client's editor, `mw file write`, an agent, another program), it is worn
+  at once with no reload; the plain values are `ownstyle.ts`, with cases.
+- It is the factory's alone: nothing of it ships, so an upgrade never writes or merges it, and
+  nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
+  (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
+  switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
+- What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
+  an address of the daemon's as it is served (`kernel::sheet`): `GET /api/parts/style/file`, a
+  picture or a font of the application project and nothing else, inert by itself, carrying the
+  page's `by`. What it names elsewhere (an `@import`, a font, a picture, a cursor, a mask by an
+  address) is refused by the page's policy (`served::client::CLIENT_POLICY`, unchanged): nothing
+  leaves the machine. `ownstyle.mjs` checks all of it.
+- What the client does that such a sheet meets: the side panel's list (`.nav`) scrolls
+  (`overflow: auto`), so a 3D transform of a row is drawn flat in it whatever `perspective` the
+  panel has; a sheet that bends rows gives each its own (`transform: perspective(420px) ...`).
+  A line of the panel out of sight has `content-visibility: auto` (`folding.css`), which contains
+  its paint but leaves its own transform and a scroll-driven animation on it alone. The desktop
+  window's WebKit may not tie animations to scrolling (`animation-timeline`), so a sheet that does
+  keeps that inside `@supports`.
+
 ## Tags
 
 - A word drawn as a tag (an option of a choice, an item of a list such as a card's label) is one

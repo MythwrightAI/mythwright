@@ -20,6 +20,7 @@ doctest = false
 brand = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
+people = { workspace = true }
 behaviour = { workspace = true }
 runs = { workspace = true }
 conductor = { workspace = true }

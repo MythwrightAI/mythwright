@@ -64,6 +64,7 @@ mod spaces;
 mod standin;
 mod stores;
 mod studied;
+mod styled;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;

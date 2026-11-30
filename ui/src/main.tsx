@@ -12,6 +12,8 @@ import './clockkept.ts';
 import './appearancekept.ts';
 // What reads and follows each project's environments, which the side panel and an apply go by.
 import './envsheld.ts';
+// What reads and follows the factory's own stylesheet, worn after every style of the client's.
+import './ownstylekept.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
