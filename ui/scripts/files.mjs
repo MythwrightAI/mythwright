@@ -316,7 +316,19 @@ try {
   await unfold(reader, 'Shop repo');
   const theirTree = reader.locator('nav.sidebar[aria-label="Resources"] [data-project="shop"]');
   await theirTree.getByText('notes', { exact: true }).waitFor();
-  expect('no menu on the Repo line or a folder\'s for them', (await theirTree.getByRole('button', { name: /^More for (Shop repo|notes|archive)$/ }).count()) === 0 && (await theirTree.getByRole('button', { name: 'More for Shop', exact: true }).count()) === 1);
+  // Every reader may hide a line from their own tree: the Repo line's menu (and a folder's, where it has one) offers
+  // them that alone, and nothing that makes a file or a folder.
+  const theirMenus = theirTree.getByRole('button', { name: /^More for (Shop repo|notes|archive)$/ });
+  expect('a menu on the Repo line for them too', (await theirTree.getByRole('button', { name: 'More for Shop repo', exact: true }).count()) === 1 && (await theirTree.getByRole('button', { name: 'More for Shop', exact: true }).count()) === 1);
+  for (let nth = 0; nth < (await theirMenus.count()); nth += 1) {
+    const which = await theirMenus.nth(nth).getAttribute('aria-label');
+    await theirMenus.nth(nth).click();
+    await menuOf(reader).waitFor();
+    const lines = (await menuOf(reader).getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
+    expect(`${which} to offer them only to hide it from their tree, got ${JSON.stringify(lines)}`, JSON.stringify(lines) === JSON.stringify(["Hide from this project's tree"]));
+    await reader.keyboard.press('Escape');
+    await menuOf(reader).waitFor({ state: 'detached' });
+  }
   await theirTree.getByText('Repo', { exact: true }).click();
   await reader.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
   expect('no button to make anything in the head for them', (await reader.locator('.view-head').getByRole('button', { name: /^New / }).count()) === 0);
