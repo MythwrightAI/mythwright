@@ -3,7 +3,7 @@
 // the agent stands beside what it is; what a member may ask of the
 // factory, by area, changed for an agent of a fleet's row where its row
 // is changed; the panel's edge dragged, with what the drag costs
-// counted, and dragged in a browser slowed twenty times, as a preview; everybody of the channel a card in the Channel tab, with their
+// counted, and dragged in a browser slowed eight times, followed by the panel frame by frame; everybody of the channel a card in the Channel tab, with their
 // picture and what they are, by the boxes at three widths, and the bot's
 // pressed where it is read about; and the Board tab with two workspaces, offering the boards of
 // the one the side panel is of, beginning on the channel's own; and the
@@ -199,13 +199,13 @@ try {
     const cost = await page.evaluate(() => {
       const seen = window.__seen;
       const gaps = [...seen.gaps].sort((a, b) => a - b);
-      return { drawn: (window.__drawn?.channel ?? 0) - seen.drawn, frames: seen.frames, slow: seen.slow, took: Math.round(performance.now() - seen.began), slowest: Math.round(seen.slowest), middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), longest: Math.round(seen.longest), messages: document.querySelectorAll('.channel > .split .messages > .message').length, said: [...document.querySelectorAll('.channel > .split .messages > .message')].filter((one) => one.textContent.includes('Something said, number')).length, cards: document.querySelectorAll('.context .context-row').length, measured: (window.__held?.frames ?? []).map(Math.round).join(' '), cursor: getComputedStyle(document.querySelector('.channel .message')).cursor, select: getComputedStyle(document.querySelector('.channel .message')).userSelect };
+      return { drawn: (window.__drawn?.channel ?? 0) - seen.drawn, frames: seen.frames, slow: seen.slow, took: Math.round(performance.now() - seen.began), slowest: Math.round(seen.slowest), middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), longest: Math.round(seen.longest), messages: document.querySelectorAll('.channel > .split .messages > .message').length, said: [...document.querySelectorAll('.channel > .split .messages > .message')].filter((one) => one.textContent.includes('Something said, number')).length, cards: document.querySelectorAll('.context .context-row').length, cursor: getComputedStyle(document.querySelector('.channel .message')).cursor, select: getComputedStyle(document.querySelector('.channel .message')).userSelect };
     });
     const held = await across();
     await page.mouse.up();
     if (process.env.TRACE) await browser.stopTracing();
     await page.evaluate(() => (window.__seen.going = false));
-    console.log(`the edge dragged 300 across in 60 steps, ${cost.messages} messages drawn (${cost.said} of them said here) and ${cost.cards} cards listed beside them: the channel drawn again ${cost.drawn} times while it was held; ${cost.took} ms in all, ${cost.frames} frames of which ${cost.slow} took over 34 ms, the middle one ${cost.middle} ms, the slowest ${cost.slowest} ms, the longest task ${cost.longest} ms; the frames the edge measured: ${cost.measured}`);
+    console.log(`the edge dragged 300 across in 60 steps, ${cost.messages} messages drawn (${cost.said} of them said here) and ${cost.cards} cards listed beside them: the channel drawn again ${cost.drawn} times while it was held; ${cost.took} ms in all, ${cost.frames} frames of which ${cost.slow} took over 34 ms, the middle one ${cost.middle} ms, the slowest ${cost.slowest} ms, the longest task ${cost.longest} ms`);
     const footAfter = await foot();
     if (Math.abs(footHeld - footBefore) > 2 || Math.abs(footAfter - footBefore) > 2) throw new Error(`expected what was last said to stay at the foot of the channel while the edge is held and after, and it was ${footBefore}, ${footHeld} and ${footAfter} from it`);
     return { cost, before, held };
@@ -514,27 +514,52 @@ try {
   expect(`an arrow to move the edge a step, got ${await across()}`, (await across()) === left - 24);
   await panel.getByRole('separator').dblclick();
   expect(`pressing the edge twice to put the panel as it started, got ${await across()}`, (await across()) === 388);
-  // Where the browser cannot keep up, the drag goes on as a preview, as the side panel's does (`sideslow.mjs`): the edge's line follows the pointer by itself, with the width beside
-  // it, the panel is not laid out on the way, and let go it is laid out once at that width. Slowed twenty times (`SLOWED=<n>`):
-  // beside a channel, which lays out only what is in sight, six times is still kept up with, and the drag stays live.
+  // Where the browser is slowed (`SLOWED=<n>`, eight times), the panel itself still follows the pointer: at every frame its edge is
+  // where the pointer was as the frame began, the channel beside laid out at each width as it goes (it lays out only what is in sight).
   {
     const cdp = await page.context().newCDPSession(page);
-    const slowed = Number(process.env.SLOWED ?? 20);
+    const slowed = Number(process.env.SLOWED ?? 8);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowed });
     const grip = await panel.getByRole('separator').boundingBox();
     const [x, y] = [grip.x + grip.width / 2, grip.y + 300];
     await page.mouse.move(x, y);
+    await page.evaluate(() => {
+      const seen = { rows: [], going: true, x: null, last: performance.now() };
+      window.__slowed = seen;
+      seen.pointed = (event) => (seen.x = event.clientX);
+      window.addEventListener('pointermove', seen.pointed, true);
+      const [aside, line] = [document.querySelector('.context'), document.querySelector('.context .panel-edge')];
+      const tick = (now) => {
+        const box = line.getBoundingClientRect();
+        seen.rows.push({ took: now - seen.last, x: seen.x, left: aside.getBoundingClientRect().left, line: box.left + box.width / 2 });
+        seen.last = now;
+        if (seen.going) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await page.mouse.down();
     await page.mouse.move(x - 200, y, { steps: 40 });
-    const line = () => page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => { const box = document.querySelector('.context .panel-edge').getBoundingClientRect(); drawn(box.left + box.width / 2); }))));
-    console.log(`the edge dragged slowed ${slowed} times: the frames it measured before it was a preview, ${(await page.evaluate(() => window.__held.frames.map(Math.round))).join(' ')}`);
-    await page.locator('.context .panel-edge.previewing').waitFor({ timeout: 10_000 });
-    expect(`the line where the pointer is while it is a preview, ${x - 200}, got ${await line()}`, Math.abs((await line()) - (x - 200)) <= 1);
-    const laid = await across();
-    expect(`the panel not laid out at the pointer's width while it is a preview, got ${laid}`, Math.abs(laid - 588) > 20);
-    expect('the width said beside the pointer', (await page.locator('.context .panel-edge .edge-says').textContent()).includes('588'));
+    const followed = await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const seen = window.__slowed;
+              seen.going = false;
+              window.removeEventListener('pointermove', seen.pointed, true);
+              // What frame n drew is read as frame n + 1 begins; the pointer, as frame n began; frames before it moved left out.
+              const frames = seen.rows.slice(1).map((row, nth) => ({ took: row.took, x: seen.rows[nth].x, left: row.left, line: row.line })).filter((one) => one.x !== null);
+              const took = frames.slice(1).map((one) => one.took).sort((a, b) => a - b);
+              done({ away: frames.slice(1).map((one) => Math.round(Math.abs(one.left - one.x))), loose: Math.round(Math.max(0, ...frames.map((one) => Math.abs(one.line - one.left)))), middle: Math.round(took[Math.floor(took.length / 2)] ?? 0), slowest: Math.round(took.at(-1) ?? 0) });
+            }),
+          ),
+        ),
+    );
+    console.log(`the edge dragged slowed ${slowed} times, 200 across in 40 steps: ${followed.away.length} frames, the middle one ${followed.middle} ms, the slowest ${followed.slowest} ms; the panel's edge from the pointer at each: ${followed.away.join(' ')}`);
+    expect(`the panel's edge within 3 px of where the pointer was at every frame slowed, got ${followed.away.join(' ')}`, followed.away.length > 5 && Math.max(...followed.away) <= 3);
+    expect(`the edge's line where the panel begins at every frame slowed, ${followed.loose} px from it at the most`, followed.loose <= 2);
     await page.mouse.up();
-    expect(`the panel laid out at the width it was let go at, 588, got ${await across()}`, Math.abs((await across()) - 588) <= 2 && (await page.locator('.panel-edge.previewing').count()) === 0);
+    expect(`the panel laid out at the width it was let go at, 588, got ${await across()}`, Math.abs((await across()) - 588) <= 2);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await panel.getByRole('separator').dblclick();
   }

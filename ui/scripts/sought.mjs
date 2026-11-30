@@ -260,8 +260,8 @@ try {
   await type('Resources', 'item');
   await until(() => items().count(), 200, 'the first two hundred files found drawn');
   const more = resources.locator('[data-project="bulk"] .nav-more');
-  expect(`the line after them to say how many more, got "${await more.innerText()}"`, (await more.innerText()).trim().endsWith(`${BULK - 200} more files found`));
-  expect('the first drawn to be the first by name, and the last the two hundredth', (await items().first().innerText()) === 'item-000.md' && (await items().last().innerText()) === 'item-199.md');
+  expect(`the line after them to say how many more, got "${await more.textContent()}"`, (await more.textContent()).trim().endsWith(`${BULK - 200} more files found`));
+  expect('the first drawn to be the first by name, and the last the two hundredth', (await items().first().textContent()) === 'item-000.md' && (await items().last().textContent()) === 'item-199.md');
   await laid('Resources', 'with two hundred files found');
   await page.screenshot({ path: `${out}/sought-2b-many.png` });
   await more.click();

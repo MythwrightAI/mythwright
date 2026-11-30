@@ -154,21 +154,22 @@ part of itself; that one is not run alone.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
 - `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when
-  pointed at and not while held; held where the panel ends, following the pointer within a pixel each frame in small moves, in many
-  quick ones (never back, never past) and in one big one, clamped, the pointer's shape kept,
-  no `iframe` taking it, its width not handed down to the page, the channel not drawn again and
-  each frame to a budget; kept after a reload, reset by pressing it twice, and moved by the
-  keyboard. `MEASURE=1` says only what a quick drag cost; `THROTTLE=<n>` slows the browser n
-  times.
-- `sideslow.mjs`: the side panel's edge beside a board of three hundred cards in columns, the
-  window wide enough that the columns follow its width: live and to the frame budget as fast as
-  the browser goes, the board following and next to nothing done in scripts; with the browser
-  slowed ten times (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`), the drag switching to a
-  preview, the line following the pointer within a pixel each frame with the width beside it,
-  neither the panel nor a column of the board laid out on the way, and laid out once at the
-  let-go width with the edge where the panel ends; the next drag a preview from the start, one
-  called off leaving it as it was, the keyboard and pressing twice as before. `MEASURE=1` says
-  only what a drag costs both ways (`UI=<folder>` for another build).
+  pointed at and not while held; held where the panel ends, following the pointer within a pixel
+  each frame in small moves, in many quick ones (never back, never past, the panel's own edge
+  within 3 px of where the pointer was at every frame, the line at the panel's edge and the
+  page beside against it, neither the page nor the channel laid out at another width) and in one
+  big one, clamped, the pointer's shape kept, no `iframe` taking it, the shell keeping its width
+  until let go, the channel not drawn again and each frame to a budget; kept after a reload,
+  reset by pressing it twice, and moved by the keyboard. `MEASURE=1` says only what a quick drag
+  cost; `THROTTLE=<n>` slows the browser n times.
+- `sideslow.mjs`: the side panel's edge with the browser slowed eight times
+  (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`) beside a board of three hundred cards in
+  columns and beside a topic that is a list of six hundred, two hundred topics in the panel's
+  tree: out, back and narrower than it was, the panel's edge within 3 px of the pointer at every
+  frame, the line at the panel's edge, the page beside against it (the room it has not taken
+  drawn as its ground) and never laid out at another width; let go, laid out once with nothing
+  left moved; called off, as it was; the keyboard and pressing twice. Says what each drag cost,
+  frame by frame with `FRAMES=1`; `MEASURE=1` only says (`UI=<folder>` for another build).
 - `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
 - `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
   board shown as Roadmap (panel, head, tab, kept, cleared),
@@ -355,8 +356,8 @@ part of itself; that one is not run alone.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
 - `carried.mjs`: who is writing and which agent is working, at the top of the box (over the box
   in a thread); runs `offered.mjs`, `threadstep.mjs`.
-- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed twenty
-  times as a preview (`SLOWED=<n>`) (`sideslow.mjs` says what that is); runs `toolsslid.mjs`,
+- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed eight
+  times (`SLOWED=<n>`), the panel's edge at the pointer at every frame; runs `toolsslid.mjs`,
   `toolscard.mjs`.
 - `toolsback.mjs`: the back line of the Tools panel and of the drawer: a card's Comments scrolled,
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
