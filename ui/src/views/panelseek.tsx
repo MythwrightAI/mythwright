@@ -27,7 +27,7 @@ import { gitListed } from '../gitpage.ts';
 import { outlineOf } from '../outlined.ts';
 import { placed, placedItems } from '../foldered.ts';
 import { anyShown, everywhere, keptItems, memberItems, MOST_FILES, narrowed, nothingFound, projectItem, seekHint } from '../panelsought.ts';
-import { everybody } from './direct.tsx';
+import { botsListed, everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
@@ -183,7 +183,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
     { id: FACTORY.metrics, says: ['Measurements'] },
     { id: FACTORY.api, says: ['API', 'routes', 'HTTP'] },
     // Everybody here and the agents of the workspace, under the Members line (`direct.tsx`), found by name and by the words beside each.
-    ...memberItems(everybody.value),
+    ...memberItems([...everybody.value, ...botsListed.value.map((line) => ({ actor: line.key, name: line.name, said: line.said }))]),
     { id: FACTORY.trash, says: ['Trash', 'deleted'] },
   ];
   const found = narrowed(items, text);

@@ -454,9 +454,13 @@ reviews, segments and its tables) is in `fleet.md`.
   board members <card>`, the card's Members tab after Comments,
   `ui/src/views/cardmembers.tsx`): its assignee, whoever has it now
   (`agents::holding`, marked as in its review for a seat), the reviewers it
-  names, whoever commented, the agents following its conversation, and
-  whoever was brought onto it, each once and marked as which
-  (`api::routes::membered`). Read by whoever may read the board.
+  names, whoever commented, the agents following its conversation,
+  whoever was brought onto it, and the factory's bot where a blueprint's
+  step moved the card (`moved`) or gave it to somebody (`assigned`), as
+  its history says (`studio::done::on_card`; a step that did what an agent
+  decided is the agent's), each once and marked as which
+  (`api::routes::membered`); the bot is `kind: bot`, by its current name,
+  with no role or settings. Read by whoever may read the board.
 - **Kept.** What a card says of somebody on it is its own field `members`
   (`models::MEMBERS`, `own`: written only by `Board::set_members`, in
   `studio/src/board/membered.rs`), a line a member

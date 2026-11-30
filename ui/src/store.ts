@@ -201,7 +201,7 @@ export function showMember(actor: string): void {
 }
 /** The factory's own bot: what it is called and what it takes, as the daemon says; nothing until that is read. */
 export const speaker = signal<Speaker | null>(null);
-async function refreshSpeaker(): Promise<void> {
+export async function refreshSpeaker(): Promise<void> {
   speaker.value = await api.speaker().catch(() => null);
 }
 // The bot called something else joins every channel it is in under its new

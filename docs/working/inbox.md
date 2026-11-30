@@ -475,10 +475,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ui/src/direct.ts`, `views/direct.tsx`): every person with an account
   (`GET /people`, re-read on registration and on unfolding), the reader first
   as `you`, and the agents of the panel's workspace (its projects' via
-  `holdsProject`, and the factory's own). Never a bot.
+  `holdsProject`, and the factory's own); then the bots (`botsListed` over
+  `botLines` in `ui/src/bots.ts`): the factory's own first, then each bot of
+  a channel the workspace holds (`holdsChannel`), said with its channel. A
+  bot's line has no menu: it opens as the Members page's Bots tab opens it
+  (`openBot`).
 - It is a fold (`FACTORY_FOLDS.members`, `factory:members`), folded at first;
   the older stored `channels:members` is dropped. Its name opens the Members
-  page (`views/members.tsx`: People and Agents tabs), its arrow folds, as a
+  page (`views/members.tsx`: People, Agents and Bots tabs), its arrow folds, as a
   project's line does. Panel search finds by name
   and description (`memberItems`, `ofMembers`).
 - A member's line opens a menu (`RowMenu`), never an action directly:
@@ -497,7 +501,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `Message…` asks for the first message and writes a conversation through the
   usual route. Unread is shown on the line (`waitsIn`) and on the folded
   Members line. Lines are `.member-line`, never `.grouped`. Checked by
-  `ui/scripts/members.mjs`, `folding.mjs`, `sought.mjs`.
+  `ui/scripts/members.mjs`, `bots.mjs`, `folding.mjs`, `sought.mjs`.
 
 ## Somebody named in a comment on a record
 

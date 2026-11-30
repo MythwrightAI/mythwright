@@ -31,9 +31,9 @@ export type Tab =
   /** Every route of the factory's own HTTP API, by area, each tried from there (`views/apipage.tsx`): the factory's page, under Resources. */
   | { kind: 'api' }
   /**
-   * Everybody in the factory, a tab each for the people and the agents: the factory's page, under Resources. `at` is the
-   * tab it shows (`membersshown.ts`: `people`, `agents`), said where it was opened at the agents (a tab kept from when they
-   * were a page of their own) and no part of what the tab is known by.
+   * Everybody in the factory, a tab each for the people, the agents and the bots: the factory's page, under Resources. `at`
+   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `bots`), said where it was opened at the agents (a tab kept
+   * from when they were a page of their own) or by an address of the bots, and no part of what the tab is known by.
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
@@ -183,7 +183,7 @@ export function fromKept(hash: string): Tab | null {
   }
   const [kind, first, ...rest] = parts;
   // So is the Members page, which has no word of its own a project could not take (`addressOf`).
-  if (kind === 'members') return first ? null : { kind };
+  if (kind === 'members') return !first ? { kind } : first === 'bots' && rest.length === 0 ? { kind, at: 'bots' } : null;
   if (!first || rest.some((one) => one === '')) return null;
   const more = rest.join('/');
   switch (kind) {
@@ -408,7 +408,8 @@ function shownOf(tab: Tab, shown: Shown): string {
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
  * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`), with
- * the Members page at `agents` (its Agents tab) and `/#/members` (its People):
+ * the Members page at `agents` (its Agents tab), `/#/members` (its People) and
+ * `/#/members/bots` (its Bots):
  * a browser keeps each by its address, so that a thing is shown again by
  * Back and Forward and opened in a tab of the browser's own. A file's
  * path and an entry keep their `/`.
@@ -416,7 +417,10 @@ function shownOf(tab: Tab, shown: Shown): string {
 export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown = {}): string | null {
   // The agents are where the Agents page was; the people have no word of the factory's own, which a project could have
   // taken, and are said as a thing is said whose word a project took (`/#/...`).
-  if (tab.kind === 'members') return (shown.part ?? tab.at) === 'agents' ? '/agents' : '/#/members';
+  if (tab.kind === 'members') {
+    const part = shown.part ?? tab.at;
+    return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
+  }
   const path = pathOf(tab, known);
   if (path === null) return null;
   const after = path.startsWith('/#') ? '' : shownOf(tab, shown);
