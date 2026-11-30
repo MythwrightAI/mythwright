@@ -7,7 +7,7 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
 import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
-import type { Channel, Collection, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
+import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
 import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
 import { NOTHING } from './compare.ts';
@@ -314,11 +314,14 @@ export interface Drawer {
 }
 export const drawer = signal<Drawer | null>(null);
 export const paletteOpen = signal(false);
-/** What the search of everything opens with: what was typed in a side panel's box where it was handed on from there, and nothing otherwise. */
-export const paletteWith = signal('');
-/** Opens the search of everything, with `text` in it already. */
-export function searchEverything(text = ''): void {
-  paletteWith.value = text;
+/**
+ * What the search of everything opens with: what was typed in a side panel's box, and the kind the Search panel
+ * looked among, where it was handed on from there; nothing otherwise.
+ */
+export const paletteWith = signal<{ text: string; kind: Hit['kind'] | null }>({ text: '', kind: null });
+/** Opens the search of everything, with `text` in it already, looking among `kind` (or everything). */
+export function searchEverything(text = '', kind: Hit['kind'] | null = null): void {
+  paletteWith.value = { text, kind };
   paletteOpen.value = true;
 }
 /** Whether the list of keyboard shortcuts is open over the page. */

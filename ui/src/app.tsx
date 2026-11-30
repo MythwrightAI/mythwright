@@ -36,7 +36,6 @@ import {
   projects,
   ready,
   reload,
-  searchEverything,
   select,
   shortcutsOpen,
   showSide,
@@ -89,6 +88,7 @@ import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
 import { ExtensionsSide } from './views/extensions.tsx';
 import { Palette } from './views/search.tsx';
+import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
@@ -168,6 +168,7 @@ export function App() {
       {side.value === 'resources' && <ResourcesSide />}
       {/* The inbox of whoever is signed in, a view of the rail as the others are (`views/inbox.tsx`). */}
       {side.value === 'inbox' && readsInbox() && <InboxSide />}
+      {side.value === 'search' && <SearchSide />}
       {side.value === 'extensions' && <ExtensionsSide />}
       {side.value !== null && !phone.value && <SideEdge />}
       {asking.value === 'project' && <NewProject onClose={() => (asking.value = null)} />}
@@ -304,7 +305,7 @@ function Notices() {
 const COG =
   'M7.02 3.76L7.80 1.80L10.20 1.80L10.98 3.76L11.30 3.90L13.24 3.06L14.94 4.76L14.10 6.70L14.24 7.02L16.20 7.80L16.20 10.20L14.24 10.98L14.10 11.30L14.94 13.24L13.24 14.94L11.30 14.10L10.98 14.24L10.20 16.20L7.80 16.20L7.02 14.24L6.70 14.10L4.76 14.94L3.06 13.24L3.90 11.30L3.76 10.98L1.80 10.20L1.80 7.80L3.76 7.02L3.90 6.70L3.06 4.76L4.76 3.06L6.70 3.90zM9 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z';
 
-/** A glass with a handle, on the rail's grid: the search of everything. */
+/** A glass with a handle, on the rail's grid: the Search panel. */
 const SEEK = 'M7.6 2.8a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6zM11.1 11.1l4.1 4.1';
 
 /** Whether the keys in front of whoever reads are a Mac's, which say ⌘ for Ctrl. */
@@ -326,12 +327,12 @@ function Rail() {
   const waiting = channelsWait(channels.value, unread.value);
   // What the program is called is what its daemon says: before that is read, what the place is.
   const about = meta.value?.name ? `About ${meta.value.name}` : 'About';
-  const view = (name: SideView, label: string, drawing: ComponentChildren) => (
+  const view = (name: SideView, label: string, drawing: ComponentChildren, more?: string) => (
     <button
       class={classes('rail-button', name === 'channels' && waiting && side.value !== 'channels' && 'waiting')}
       aria-label={label}
       aria-pressed={side.value === name}
-      data-tip={side.value === name ? `${label} (click to hide)` : label}
+      data-tip={side.value === name ? `${label} (click to hide${more ? `; ${more}` : ''})` : more ? `${label} (${more})` : label}
       onClick={() => showSide(name)}
     >
       {drawing}
@@ -339,17 +340,14 @@ function Rail() {
   );
   return (
     <div class="rail">
-      {/* First, as Notion's sidebar has it: the search of everything, which its keys open too, said where it is pointed at.
-          It shows the side panel nothing, so it is no place of the rail, and is set apart from them. */}
-      <button class="rail-button rail-search" aria-label="Search everything" aria-keyshortcuts="Control+K Control+Shift+F" data-tip={`Search everything (${searchKeys(mac)})`} onClick={() => searchEverything()}>
-        {icon(SEEK)}
-      </button>
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
       {/* Just after the channels: a forum's topics, a place of their own, drawn as the panel's own signs are. */}
       {view('topics', 'Topics', signs.topic(20))}
       {view('resources', 'Resources', icon('M2.5 4.5h4.5l1.5 1.5h7v8.5h-13z'))}
       {/* Directly below Resources: the reader's box, with how many lines wait on it. */}
       <InboxRail icon={icon(INBOX)} />
+      {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
+      {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
       {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
       {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. At the

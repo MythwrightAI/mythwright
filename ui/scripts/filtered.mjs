@@ -93,7 +93,7 @@ try {
 
   const desk = await signedIn({ width: 1350, height: 860 });
   await desk.keyboard.press('Control+k');
-  const box = desk.getByLabel('Search', { exact: true });
+  const box = desk.getByRole('textbox', { name: 'Search', exact: true });
   await box.waitFor();
 
   // Each filter typed is a chip, and only what they hold is found.
@@ -137,7 +137,7 @@ try {
   // At a phone's width the chips and the line stay inside, and nothing scrolls sideways.
   const phone = await signedIn({ width: 390, height: 800 }, { hasTouch: true, isMobile: true });
   await phone.keyboard.press('Control+k');
-  const phoneBox = phone.getByLabel('Search', { exact: true });
+  const phoneBox = phone.getByRole('textbox', { name: 'Search', exact: true });
   await phoneBox.waitFor();
   await phoneBox.fill('chekout kind:card label:ui project:shop ');
   await until(phone, `(shown) => shown.chips.length === 3 && shown.instead === 'Showing results for checkout'`, 'three chips and the line at a phone width');

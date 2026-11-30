@@ -96,17 +96,15 @@ try {
   await mark.waitFor();
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
-    const places = [...document.querySelectorAll('.rail > .rail-button:not(.rail-search)')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() }));
+    const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect().toJSON() }));
     const drawn = document.querySelector('.rail .rail-about svg');
     return { strip: strip.toJSON(), places, paths: drawn.querySelectorAll('path').length, fill: drawn.getAttribute('fill'), drawn: drawn.getBoundingClientRect().toJSON(), colour: getComputedStyle(drawn).color, settingsColour: getComputedStyle(document.querySelector('.rail .rail-button[aria-label="Settings"]')).color };
   });
-  // Search everything stands over the places, set apart from them, and shows the side panel nothing (`rail-search`).
-  expect('Search everything first on the rail, over its places', (await page.locator('.rail > .rail-button').first().getAttribute('aria-label')) === 'Search everything');
   const names = rail.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
   const at = names.indexOf(`About ${NAME}`);
   expect(`the mark's place just over who is signed in and Settings at the rail's foot, got ${names.join(', ')}`, at === names.length - 3 && names[at + 1].startsWith('You:') && names[at + 2] === 'Settings');
-  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 5).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'].join());
-  const [extensions, about, settings] = [rail.places[4].box, rail.places[at].box, rail.places.at(-1).box];
+  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 6).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'].join());
+  const [extensions, about, settings] = [rail.places[5].box, rail.places[at].box, rail.places.at(-1).box];
   const told = JSON.stringify({ extensions, about, settings, strip: rail.strip });
   expect(`the mark's place as big as the others, in line with them and inside the rail: ${told}`, Math.abs(about.width - settings.width) < 0.5 && Math.abs(about.height - settings.height) < 0.5 && Math.abs(about.left - settings.left) < 0.5 && about.left >= rail.strip.left - 0.5 && about.right <= rail.strip.right + 0.5);
   expect(`the mark's place under the side panel's and over the foot's, none over another: ${told}`, about.top >= extensions.bottom - 0.5 && about.bottom <= rail.places[at + 1].box.top + 0.5);

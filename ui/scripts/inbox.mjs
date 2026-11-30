@@ -113,30 +113,28 @@ try {
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
   };
   const rail = (on, name) => on.locator('.rail').getByRole('button', { name, exact: true });
-  // The rail's places by their boxes, in their order: the inbox directly below Resources and over Packages, as big as the others,
+  // The rail's places by their boxes, in their order: the inbox directly below Resources and over Search, as big as the others,
   // in the rail, and its count over its own corner and no other place.
   const railed = async (on, what) => {
     const found = await on.evaluate(() => {
       const strip = document.querySelector('.rail').getBoundingClientRect();
-      const places = [...document.querySelectorAll('.rail > .rail-button:not(.rail-search)')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
+      const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
       const count = document.querySelector('.rail .rail-inbox .inbox-count');
       const counted = count && count.textContent.trim() ? count.getBoundingClientRect() : null;
       return { strip: { left: strip.left, right: strip.right }, places, counted };
     });
-    // Search everything stands over the places, set apart from them, and shows the side panel nothing (`rail-search`).
-    expect(`${what}: Search everything first on the rail`, (await on.locator('.rail > .rail-button').first().getAttribute('aria-label')) === 'Search everything');
     const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
     const at = (name) => found.places[names.indexOf(name)];
-    expect(`${what}: the inbox to be directly below Resources and over Packages, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Packages') === names.indexOf('Inbox') + 1);
+    expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
     // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'];
+    const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
     expect(`${what}: the rail's places to be ${order.join(', ')}, got ${JSON.stringify(names)}`, JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
       expect(`${what}: ${name} to stand under ${order[nth]}, as big as it is and inside the rail, got ${JSON.stringify({ up, down })}`, down.top >= up.bottom - 0.5 && Math.abs(down.left - up.left) < 0.5 && Math.abs(down.width - up.width) < 0.5 && Math.abs(down.height - up.height) < 0.5 && down.left >= found.strip.left - 0.5 && down.right <= found.strip.right + 0.5);
     });
-    const [over, inbox, under] = [at('Resources').box, at('Inbox').box, at('Packages').box];
-    expect(`${what}: the inbox to stand under Resources and over Packages, as big as they are, got ${JSON.stringify({ over, inbox, under })}`, inbox.top >= over.bottom - 0.5 && under.top >= inbox.bottom - 0.5 && Math.abs(inbox.left - over.left) < 0.5 && Math.abs(inbox.width - over.width) < 0.5 && Math.abs(inbox.height - over.height) < 0.5);
+    const [over, inbox, under] = [at('Resources').box, at('Inbox').box, at('Search').box];
+    expect(`${what}: the inbox to stand under Resources and over Search, as big as they are, got ${JSON.stringify({ over, inbox, under })}`, inbox.top >= over.bottom - 0.5 && under.top >= inbox.bottom - 0.5 && Math.abs(inbox.left - over.left) < 0.5 && Math.abs(inbox.width - over.width) < 0.5 && Math.abs(inbox.height - over.height) < 0.5);
     expect(`${what}: the inbox to be inside the rail`, inbox.left >= found.strip.left - 0.5 && inbox.right <= found.strip.right + 0.5);
     if (found.counted) {
       const c = found.counted;

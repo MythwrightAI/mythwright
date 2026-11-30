@@ -785,7 +785,7 @@ async function walk(browser, url, width, whole, problems) {
     if ((await talk.getAttribute('aria-pressed')) !== 'true') await talk.tap();
     await type(page.getByLabel('Search these channels', { exact: true }), 'checkout');
     await page.getByRole('button', { name: 'Search everything for “checkout”', exact: true }).tap();
-    expect('the search to open with what was typed in the box', (await page.getByLabel('Search', { exact: true }).inputValue()) === 'checkout');
+    expect('the search to open with what was typed in the box', (await page.getByRole('textbox', { name: 'Search', exact: true }).inputValue()) === 'checkout');
     await page.locator('.hit').first().waitFor();
     await onScreen(dialog, 'the search');
     await seen('search');

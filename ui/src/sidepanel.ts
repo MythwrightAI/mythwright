@@ -50,15 +50,16 @@ export const CHANNELS_CALLED = 'Channels';
 /**
  * Which view the side panel shows; `null` is closed, for more room. The
  * inbox is one of them, the reader's own box (`views/inbox.tsx`), and so
- * are a forum's topics (`views/topics.tsx`). `channels` is the
+ * are a forum's topics (`views/topics.tsx`) and the search of everything
+ * (`views/searchside.tsx`). `channels` is the
  * channels' panel, whatever it is called on the page (`CHANNELS_CALLED`):
  * a browser kept it as that while it was called Messaging and held the
  * topics too, and shows the channels for it now.
  */
-export type SideView = 'channels' | 'topics' | 'resources' | 'inbox' | 'extensions';
+export type SideView = 'channels' | 'topics' | 'resources' | 'inbox' | 'search' | 'extensions';
 /** A view the panel was left showing, as this browser kept it. */
 function viewOf(saved: string | null): SideView {
-  return saved === 'extensions' || saved === 'resources' || saved === 'inbox' || saved === 'topics' ? saved : 'channels';
+  return saved === 'extensions' || saved === 'resources' || saved === 'inbox' || saved === 'topics' || saved === 'search' ? saved : 'channels';
 }
 const SAVED_SIDE = 'client.side';
 function savedSide(): SideView | null {

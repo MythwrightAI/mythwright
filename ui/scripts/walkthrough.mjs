@@ -754,19 +754,19 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
 }
 
 await page.keyboard.press('Control+k');
-await page.getByLabel('Search', { exact: true }).fill('fleet');
+await page.getByRole('textbox', { name: 'Search', exact: true }).fill('fleet');
 await page.locator('.hit').first().waitFor();
 // Under what was typed: how much was found, and what narrows it to one kind of thing.
 {
   const says = await page.locator('.palette-found').innerText();
   if (!/^(1 result|\d+ results|\d+ or more results)$/.test(says)) problems.push(`the search says it found "${says}"`);
-  if ((await page.getByLabel('Search', { exact: true }).evaluate((box) => getComputedStyle(box).borderBottomWidth)) !== '0px') problems.push('there is a line under what is typed in the search');
+  if ((await page.getByRole('textbox', { name: 'Search', exact: true }).evaluate((box) => getComputedStyle(box).borderBottomWidth)) !== '0px') problems.push('there is a line under what is typed in the search');
   await shot('search');
   const among = page.getByRole('group', { name: 'Look among' });
   await among.getByRole('button', { name: 'Files' }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.hit .badge')].every((kind) => kind.textContent === 'file'));
   if ((await among.getByRole('button', { name: 'Files' }).getAttribute('aria-pressed')) !== 'true') problems.push('narrowing the search to files does not show as chosen');
-  if (!(await page.getByLabel('Search', { exact: true }).evaluate((box) => document.activeElement === box))) problems.push('narrowing the search took the caret out of it');
+  if (!(await page.getByRole('textbox', { name: 'Search', exact: true }).evaluate((box) => document.activeElement === box))) problems.push('narrowing the search took the caret out of it');
 }
 await page.keyboard.press('Escape');
 

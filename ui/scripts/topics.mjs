@@ -184,13 +184,11 @@ try {
   // ── The rail: Topics just after Channels, as big as the rest; Alt and 5, and pressed again put away ──
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
-    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button:not(.rail-search)')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
+    return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
   });
-  // Search everything stands over the places, set apart from them, and shows the side panel nothing (`rail-search`).
-  expect('Search everything first on the rail, over its places', (await page.locator('.rail > .rail-button').first().getAttribute('aria-label')) === 'Search everything');
-  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'];
-  expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 5).map((one) => one.name).join() === order.join());
-  rail.places.slice(1, 5).forEach((one, nth) => {
+  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
+  expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 6).map((one) => one.name).join() === order.join());
+  rail.places.slice(1, 6).forEach((one, nth) => {
     const up = rail.places[nth].box;
     expect(`${one.name} under ${rail.places[nth].name}, as big and in the rail, got ${JSON.stringify({ up, it: one.box })}`, one.box.top >= up.bottom - 0.5 && Math.abs(one.box.width - up.width) < 0.5 && Math.abs(one.box.height - up.height) < 0.5 && Math.abs(one.box.left - up.left) < 0.5 && one.box.right <= rail.strip.right + 0.5);
   });
