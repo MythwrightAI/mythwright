@@ -4,7 +4,8 @@
 //! to the folder is done with no daemon there, or before one has opened
 //! anything in it: who has the folder ([`folder`]), what the factory is
 //! called and where it listens ([`profile`]), which factories there
-//! are beside it on this device ([`registry`]), a copy of it to start
+//! are beside it on this device ([`registry`]) and where a page in one
+//! can open another ([`reached`]), a copy of it to start
 //! another from ([`snapshot`]) and a factory started from one
 //! ([`arrival`]), a project of a factory from before moved to a journal
 //! of its own ([`moved`]), its database written out again
@@ -23,6 +24,7 @@ pub mod moved;
 pub mod place;
 pub mod profile;
 pub mod project_folder;
+pub mod reached;
 pub mod registry;
 pub mod repack;
 pub mod restarting;
