@@ -224,11 +224,15 @@ async fn written(
     if let Some(file) = design::file_of(path) {
         let text = std::str::from_utf8(content)
             .map_err(|_| Error::invalid(format!("`{path}` is a design file, and is text")))?;
-        let tokens = match file {
-            design::File::Component(_) => app.studio.projects.read(id, design::TOKENS).await.ok(),
-            design::File::Tokens => None,
-        };
-        design::checked(path, text, tokens.as_deref()).map_err(Error::invalid)?;
+        let tokens = app.studio.projects.read(id, design::TOKENS).await.ok();
+        match file {
+            design::File::Component(_) => design::checked(path, text, tokens.as_deref()),
+            // Tokens are held to the components that name them too: none is left naming what is gone.
+            design::File::Tokens => {
+                design::tokens_leave(text, tokens.as_deref(), &design_components(app, id).await)
+            }
+        }
+        .map_err(Error::invalid)?;
     }
     // A file that is a library's document: what it held is read first, so
     // that what of the document changed can be said of it, by whom. One
@@ -245,6 +249,19 @@ async fn written(
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }
     Ok(json!(written))
+}
+
+/// Each component of a project's design library, its name and what its file holds.
+async fn design_components(app: &App, id: &str) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for entry in app.studio.projects.tree(id).await.unwrap_or_default() {
+        if let Some(design::File::Component(name)) = design::file_of(&entry.path).filter(|_| !entry.dir)
+            && let Ok(text) = app.studio.projects.read(id, &entry.path).await
+        {
+            found.push((name, text));
+        }
+    }
+    found
 }
 
 async fn file_remove(

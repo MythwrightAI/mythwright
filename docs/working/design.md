@@ -85,9 +85,21 @@ the order of their names' letters, so the first refusal is the same each
 time and on both sides.
 
 The daemon checks a design file as it is written through the file routes
-(`api` `routes/files.rs`, `written`): the tokens alone, a component with
-the project's tokens where they read. What does not check is refused (400)
-and the file is left as it was. A file written straight to the disk (an
+(`api` `routes/files.rs`, `written`): a component with the project's tokens
+where they read; the tokens alone, and then against every component
+(`design::leaves`, `leaves` in `designtree.ts`): tokens that would leave a
+component wrong that was right with those there (a token it names taken
+away, or made another type) are refused, naming the component and the
+token: `These tokens would leave the component `chip` wrong: ... Change
+`chip` first, or keep the token.` A component that was wrong already does
+not hold the tokens up. What does not check is refused (400) and the file
+is left as it was; the Design page says the same before Save.
+
+Refusing, and not warning, keeps the rule that a file that is written
+checks: a rename is then the new token added, the components moved to it,
+and the old one taken away, each a write that checks. Renaming a token
+across the components in one step is for the editor (D3) to offer as that
+sequence, not a reason to let a library be left naming what is gone. A file written straight to the disk (an
 agent in its place, an editor) is not refused; the Design page says what
 is wrong with it instead.
 
