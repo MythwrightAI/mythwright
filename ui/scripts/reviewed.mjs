@@ -14,8 +14,9 @@
 // opened once and never read again: the line pressed opens its page, which
 // lists the two cards it was told of, under the cards that were in
 // staging, each with whom it is given to, its column, the last thing said
-// on it, its thread and Pass and Fail. Something said in a card's thread
-// is said on the card and is in its thread. One card passed is approved
+// on it (its worker's report, said on the card first), its thread and Pass
+// and Fail. Something said in a card's thread
+// is said on the card and is in its thread, after its worker's report. One card passed is approved
 // by her, a line of its history with no comment written, and goes to
 // done where the part says, said in a line; and it is still listed, as in
 // done, with nothing to press, its row by the boxes at three widths. Fail asks why, and is closed saying so until something
@@ -373,7 +374,8 @@ try {
   const first = card(shown, 'storefront-1');
   const said = async (one) => (await one.locator('.told-card-row').innerText()).replace(/\s+/g, ' ');
   const row = await said(first);
-  expect(`the row to say the card, that it is given to nobody, its column and that nothing was said, got "${row}"`, row.includes('storefront-1 Fix the cart nobody') && row.includes('staging') && row.includes('nothing said'));
+  // The last thing said on it is its worker's report, which a fleet's worker says on its card first.
+  expect(`the row to say the card, that it is given to nobody, its column and the worker's report on it, got "${row}"`, row.includes('storefront-1 Fix the cart nobody') && row.includes('staging') && row.includes(`${WORKER}: I changed what the card asks.`));
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 860 });
     await laidOut(page, `at ${width} wide`, TABLE.includes(width) ? true : undefined);
@@ -434,8 +436,9 @@ try {
   await first.waitFor();
 
   // ── Its thread: something said there is said on the card ──
-  await first.getByRole('button', { name: 'Discuss' }).click();
-  await first.getByText('Nothing was said on it since it came to staging.').waitFor();
+  // What was said since it came to staging is its worker's report, said on the card first: one comment.
+  await first.getByRole('button', { name: '1 comment' }).click();
+  await first.locator('.told-said', { hasText: 'I changed what the card asks.' }).waitFor();
   await first.getByLabel('Say something on storefront-1').fill('Mind the tax on shipping. The total at checkout leaves it out for every address outside the country, and the receipt then says the wrong amount as well.');
   await first.locator('.told-say').getByRole('button', { name: 'Comment' }).click();
   await first.locator('.told-said', { hasText: 'Mind the tax on shipping.' }).waitFor();
@@ -491,8 +494,9 @@ try {
   const history = (await cli('board', 'history', 'storefront-1')).stdout;
   expect(`its history to say it went back to ready with why, got ${history}`, history.includes('moved it from staging to ready, saying: The cart forgets the tax.'));
   // Worked again, it comes back to staging, listed again on the page that was never read again.
-  // Its thread is what was said since it came there, which is nothing yet: so it is the card come back.
-  await card(shown, 'storefront-1').locator('.told-card-last', { hasText: 'nothing said' }).waitFor({ timeout: 90_000 });
+  // Its thread is what was said since it came there, which is its worker's report on the card: so it is the card come back.
+  const reported = `${WORKER}: I changed what the card asks.`;
+  await card(shown, 'storefront-1').locator('.told-card-last', { hasText: reported }).waitFor({ timeout: 90_000 });
   await card(shown, 'storefront-1').getByRole('button', { name: 'Pass', exact: true }).waitFor();
   const again = (await turns()).slice(before);
   expect(`the stand-in to have been given the card once more, got ${again.length} turns`, again.length === 1);
@@ -510,7 +514,7 @@ try {
   await back.getByLabel('Why it fails').fill('Still the tax.');
   await back.getByRole('button', { name: 'Fail it' }).click();
   await shown.locator('.told-done', { hasText: 'storefront-1 failed: moved to ready.' }).waitFor();
-  await card(shown, 'storefront-1').locator('.told-card-last', { hasText: 'nothing said' }).waitFor({ timeout: 90_000 });
+  await card(shown, 'storefront-1').locator('.told-card-last', { hasText: reported }).waitFor({ timeout: 90_000 });
   const third = (await turns()).slice(before + 1);
   expect(`one turn more, got ${third.length}`, third.length === 1);
   expect(`the stand-in shown what was said since its last turn and not before, got ${third[0]}`, third[0].includes('- Ada: The total is still short.') && !third[0].includes('Mind the tax on shipping.') && third[0].includes('Still the tax.'));
