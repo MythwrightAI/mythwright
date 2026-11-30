@@ -145,7 +145,9 @@ export function RowMenu() {
     box.style.visibility = '';
     if (opened?.keys) (buttons(box).find((one) => one.getAttribute('aria-disabled') !== 'true') ?? buttons(box)[0])?.focus();
   }, [opened?.of, opened?.at, opened?.keys]);
-  useEffect(() => {
+  // Listened for as it is drawn and let go of as it goes, not a moment after as effects are: a key pressed as soon as it shows
+  // (Escape, an arrow) is its own.
+  useLayoutEffect(() => {
     if (!shown) return;
     const within = () => [...(drawn.current?.querySelectorAll('button') ?? [])];
     // Opened by something that keeps the keyboard, it takes the keyboard: at what is chosen (a switch that is on is not that), or at its first.
@@ -187,7 +189,9 @@ export function RowMenu() {
     // Heard before anything else hears the key (the frame puts a drawer away on it): the menu it was opened from stays.
     // And the menu itself is put away before anything under it hears the key: a drawer open beside the page went with it.
     const besideFirst = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // A menu put away (a line chosen) is let go of a moment later, as effects are: until then it hears nothing, or it
+      // would take the next Escape from what its line opened (a view's Settings, its layout panel).
+      if (event.key !== 'Escape' || menu.peek() !== shown) return;
       event.stopPropagation();
       event.preventDefault();
       if (now.current) return shutBeside(true);

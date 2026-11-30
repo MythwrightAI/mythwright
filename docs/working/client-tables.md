@@ -27,6 +27,17 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - The views of a table that is not a board are one thing (`ui/src/views/laid.tsx`): a page
   supplies its own look (a library's list, mockups' gallery) and is given the view tabs, saving
   and other layouts. A new page of a table uses it, never a second switcher.
+- **A view's tab has a menu** (`ViewsHead` in `views/laid.tsx`, over `ui/src/viewmenu.ts` with
+  cases), opened by the right button, by Shift+F10 or the menu key on a tab that has the keyboard,
+  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, Enter or
+  leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
+  that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at), Copy link
+  (`viewLink`: the table's page at that view), Settings (the layout panel) and Remove, not offered
+  for the table's last view. The view it is opened on is looked at first, since each line acts on
+  the view looked at, as the layout panel does. Its lines are the side panel's row menu (`offer`),
+  whose keys are listened for as it is drawn and let go of as it goes (a layout effect), so that an
+  Escape pressed at once is its own and the next is what its line opened.
+  `viewmenu.mjs` checks it.
 
 ## Tables that sit beside another
 
