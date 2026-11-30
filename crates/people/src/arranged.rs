@@ -2,11 +2,14 @@
 //! with their account, so that it follows them to every window and
 //! browser they sign in to.
 //!
-//! **An arrangement** is three things, each a list of text and nothing
+//! **An arrangement** is four things, each a list of text and nothing
 //! more: the groups of channels somebody made (each an id, what they
 //! called it and which channels are in it, in the order they were made),
-//! the channels they pinned to the top, and what they pinned at the top
-//! of Resources (each the address that opens it, what follows the `#`).
+//! the channels they pinned to the top, what they pinned at the top
+//! of Resources (each the address that opens it, what follows the `#`),
+//! and the lines of a project's tree they hid from it (each the
+//! project's id and the line's key in its outline, `shop/blueprints`),
+//! which is theirs alone: the project's outline is everybody's.
 //! It is one row of `arranged`, the factory's own and never a project's,
 //! under the account it is of. A copy of the factory keeps it, as it
 //! keeps the accounts. What is folded, the open tabs and what was lately
@@ -23,7 +26,7 @@
 //! beside the client's): every id text of one line and not long, every
 //! name something and not long, nothing twice (a group, a group's name
 //! whatever its capitals, a channel in two groups, a pin), a bounded
-//! number of each, and nothing beside the three. Anything else is
+//! number of each, and nothing beside the four. Anything else is
 //! refused in a sentence and nothing is written.
 //!
 //! **Whose it is.** Nothing here takes an owner from whoever asks: the
@@ -60,6 +63,8 @@ pub const GROUPED: usize = 2000;
 pub const PINNED: usize = 200;
 /// The most things pinned in Resources.
 pub const THINGS: usize = 200;
+/// The most lines of projects' trees hidden.
+pub const HIDDEN: usize = 1000;
 /// The most letters a group's name has.
 pub const LONGEST_NAME: usize = 60;
 /// The most letters an id has: a channel's, a group's or a thing's address.
@@ -94,6 +99,11 @@ pub struct Arrangement {
     /// What is pinned in Resources, each by the address that opens it,
     /// in the order it was pinned.
     pub things: Vec<String>,
+    /// The lines hidden from projects' trees, each `<project>/<key>`, in
+    /// the order they were hidden. Said only where there are any, so an
+    /// arrangement from before reads as it always did.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<String>,
 }
 
 /// What somebody is handed of their arrangement.
@@ -153,11 +163,13 @@ fn ids(list: Option<&Value>, what: &str, of: &str, most: usize) -> std::result::
 /// The arrangement `said` is, as it is kept, or why it is not one.
 pub fn checked(said: &Value) -> std::result::Result<Arrangement, String> {
     let Some(said) = said.as_object() else {
-        return Err("An arrangement is a mapping of `groups`, `pinned` and `things`.".to_string());
+        return Err("An arrangement is a mapping of `groups`, `pinned`, `things` and `hidden`.".to_string());
     };
-    if let Some(other) = said.keys().find(|key| !["groups", "pinned", "things"].contains(&key.as_str())) {
+    if let Some(other) =
+        said.keys().find(|key| !["groups", "pinned", "things", "hidden"].contains(&key.as_str()))
+    {
         return Err(format!(
-            "`{other}` is nothing an arrangement says: it says `groups`, `pinned` and `things`."
+            "`{other}` is nothing an arrangement says: it says `groups`, `pinned`, `things` and `hidden`."
         ));
     }
     let groups = match said.get("groups") {
@@ -217,7 +229,8 @@ pub fn checked(said: &Value) -> std::result::Result<Arrangement, String> {
     }
     let pinned = ids(said.get("pinned"), "channels pinned", "pinned", PINNED)?;
     let things = ids(said.get("things"), "things pinned", "things", THINGS)?;
-    Ok(Arrangement { groups: kept, pinned, things })
+    let hidden = ids(said.get("hidden"), "lines hidden", "hidden", HIDDEN)?;
+    Ok(Arrangement { groups: kept, pinned, things, hidden })
 }
 
 /// The account whose arrangement `by`'s is: a person's, or a key's maker's.

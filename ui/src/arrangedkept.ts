@@ -25,7 +25,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { ApiError, call } from './api.ts';
-import { arrangementOf, copyOf, copyRead, groupingFrom, isEmpty, isLater, NOTHING_ARRANGED, takenUp, thingsFrom } from './arranged.ts';
+import { arrangementOf, copyOf, copyRead, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withHidden } from './arranged.ts';
 import type { Arrangement, KeptArrangement } from './arranged.ts';
 import { groupingOf } from './channelgroups.ts';
 import type { Grouping } from './channelgroups.ts';
@@ -224,3 +224,12 @@ effect(() => {
 export const groupingNow = () => groupingFrom(arrangement.value);
 /** What is pinned in Resources as the page draws it. */
 export const thingsNow = () => thingsFrom(arrangement.value);
+
+/** The lines hidden from `project`'s tree by whoever is signed in, as the page draws them. */
+export const hiddenNow = (project: string): Set<string> => new Set(hiddenOf(arrangement.value, project));
+
+/** Hides a line from `project`'s tree for whoever is signed in, or shows it again: kept with their arrangement. */
+export const hide = (project: string, thing: string, hidden = true): Promise<void> => arrange((now) => withHidden(now, project, thing, hidden));
+
+/** Shows again every line of `project` whoever is signed in hid. */
+export const showHidden = (project: string): Promise<void> => arrange((now) => shownAgain(now, project));
