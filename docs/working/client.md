@@ -705,6 +705,33 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   what the table says, not by the field's name; the names listed there are for boards declared
   before tables could say so.
 
+## Trying a route of the API
+
+- The **API** page (`{ kind: 'api' }`, `/routes`, Factory in Resources; `views/apipage.tsx`) lists
+  every route the daemon serves by area, as `GET /api/routes` answers them (`manual::routes`, read
+  from `docs/api/routes.md` and the guide's worked examples when the program is built), narrowed by
+  its box (`narrowed` in `ui/src/tryroute.ts`). Each row's Try is first in it, where the drawer it
+  opens leaves it in sight.
+- **Try** is the drawer (`views/tryroute.tsx`): the path's parts as fields, query parameters, a
+  JSON body begun from the guide's example (its path fills the fields, `fromSent`) and checked as
+  JSON before anything is sent, and who it is sent as. Everything that is a function of the route
+  and what was typed is in `ui/src/tryroute.ts` with cases; the answer's body is drawn folded by
+  `views/jsonfold.tsx` over `treeOf`.
+- **It goes to the page's own origin only** (`ownPath` in `ui/src/trysent.ts`): there is no address
+  field. As you, it carries what every request of the client carries; as a key, that key's token
+  and no cookie (`credentials: 'omit'`), so the answer is the key's.
+- **A key's token is held in memory only** (`trysent.ts`): one made in Settings → Credentials this
+  time the page was opened, or pasted into Try (asked of `GET /api/me` with that token alone, and
+  held only where it is a key's). It is never drawn, written to storage or put in what is copied:
+  curl is copied with `$TOKEN` and `$URL`. A key whose token the page does not hold is not offered.
+  Signing out lets every token go, and what was sent.
+- What was sent is kept on the page (`triedHere`), newest first, in Try and on the API page, each
+  opened again into Try. Nothing of it is kept anywhere else.
+- A page drawn from a document (`WholePage`, and `PagePreview` of a library's document) gives each
+  table row whose first cell is `` `METHOD /path` `` of a route served a Try button
+  (`views/tryrows.ts`). The frame runs nothing: the button is put there by the client, which hears
+  its press as it hears a link's. `tryroute.mjs` checks all of it.
+
 ## The program's About page
 
 - The program's own page opens from its mark at the foot of the rail, as a tab (`{ kind:

@@ -40,6 +40,7 @@ import type { Heard } from './resaved.ts';
 import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
+import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
 
 // What a tab is, and the key it is known by, are in a file with nothing of the page in it (`tab.ts`).
@@ -959,6 +960,7 @@ function leave(): void {
   forgetSought();
   forgetRunning();
   forgetAllReturned();
+  letTokensGo();
   edited.value = new Set();
   closing.value = null;
   leaving.value = null;

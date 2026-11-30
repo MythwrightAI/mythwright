@@ -1,0 +1,60 @@
+/* Try, in the drawer (`views/tryroute.tsx`), the API page (`views/apipage.tsx`), and an answer folded (`views/jsonfold.tsx`). */
+.try { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 20px; min-width: 0; }
+.try-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.try-path { overflow-wrap: anywhere; min-width: 0; }
+.try-does, .try-scope, .try-note { margin: 0; font-size: calc(12px * var(--size)); }
+.try-method { display: inline-block; min-width: 4.2em; padding: 1px 6px; border-radius: calc(4px * var(--round)); font: 600 calc(11px * var(--size)) var(--mono); text-align: center; background: var(--bg2); color: var(--dim); }
+.try-get { color: var(--ok); }
+.try-post { color: var(--accent); }
+.try-put, .try-patch { color: var(--info); }
+.try-delete { color: var(--bad); }
+.try-group { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); min-width: 0; }
+.try-group legend { padding: 0 4px; font-size: calc(12px * var(--size)); color: var(--dim); }
+.try-field { display: grid; grid-template-columns: minmax(5em, max-content) minmax(0, 1fr); align-items: center; gap: 8px; }
+.try-field span { font: calc(12px * var(--size)) var(--mono); color: var(--dim); }
+.try-param { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; }
+.try-param:has(> input:only-of-type) { grid-template-columns: minmax(0, 1fr) auto; }
+.try-add { align-self: flex-start; }
+.try-body { width: 100%; box-sizing: border-box; font: calc(12px * var(--size)) var(--mono); resize: vertical; }
+.try-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.try-wrong, .try-refused { margin: 0; color: var(--bad); font-size: calc(13px * var(--size)); }
+.try-refused { font-weight: 600; }
+.try-error { margin: 0; padding: 6px 8px; border-left: 3px solid var(--bad); background: var(--bg2); overflow-wrap: anywhere; }
+.try-answer { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.try-status { font: 600 calc(13px * var(--size)) var(--mono); }
+.try-good { color: var(--ok); }
+.try-bad { color: var(--bad); }
+.try-text { margin: 0; padding: 8px; max-height: 60vh; overflow: auto; background: var(--bg2); border-radius: calc(6px * var(--round)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.try-headers { border-collapse: collapse; font: calc(12px * var(--size)) var(--mono); }
+.try-headers th { text-align: left; padding: 2px 12px 2px 0; color: var(--dim); font-weight: 400; vertical-align: top; }
+.try-headers td { padding: 2px 0; overflow-wrap: anywhere; }
+.try-history h3 { margin: 4px 0; font-size: calc(13px * var(--size)); }
+.try-history ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.try-again { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; min-width: 0; }
+.try-again code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+
+.json-fold { padding: 8px 8px 8px calc(8px + 1.4em); max-height: 60vh; overflow: auto; background: var(--bg2); border-radius: calc(6px * var(--round)); font: calc(12px * var(--size)) var(--mono); }
+.json-line { display: flex; align-items: baseline; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.5em; }
+.json-in { padding-left: 1.4em; }
+.json-turn { display: inline-block; width: 1.4em; min-width: 1.4em; padding: 0; margin-left: -1.4em; text-align: center; color: var(--dim); }
+.json-said { padding: 0 4px; font: inherit; color: var(--dim); }
+.json-key { color: var(--accent); }
+.json-string { color: var(--ok); }
+.json-number, .json-boolean { color: var(--info); }
+.json-null { color: var(--faint); }
+
+.api-page .view-body { max-width: 1200px; }
+.api-said { margin: 0; }
+.api-find { width: 100%; max-width: 520px; }
+.api-routes { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.api-routes td { padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.api-way { width: 34%; }
+.api-way code { overflow-wrap: anywhere; }
+.api-scope { width: 22%; color: var(--dim); font-size: calc(12px * var(--size)); }
+.api-does { font-size: calc(13px * var(--size)); }
+.api-try { width: 4.5em; }
+@media (max-width: 700px) {
+  .api-routes, .api-routes tbody, .api-route, .api-routes td { display: block; width: auto; }
+  .api-route { padding: 6px 0; border-top: 1px solid var(--line); }
+  .api-routes td { border-top: 0; padding: 2px 10px; text-align: left; }
+}

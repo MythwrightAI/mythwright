@@ -85,6 +85,8 @@ import { MembersView } from './views/members.tsx';
 import { Secrets } from './views/secrets.tsx';
 import { Releases } from './views/releases.tsx';
 import { AboutView } from './views/about.tsx';
+import { ApiPage } from './views/apipage.tsx';
+import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
 import { TOPIC_GLYPH } from './views/topics.tsx';
@@ -566,6 +568,8 @@ function View({ tab }: { tab: Tab }) {
       return <Releases />;
     case 'about':
       return <AboutView />;
+    case 'api':
+      return <ApiPage />;
     case 'inbox':
       return <InboxPage id={tab.id} />;
     case 'topic':
@@ -621,6 +625,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '↻', title: 'Activity' };
     case 'metrics':
       return { glyph: '◔', title: 'Measurements' };
+    case 'api':
+      return { glyph: API_GLYPH, title: 'API' };
     case 'members':
       return { glyph: signs.person(), title: 'Members' };
     case 'extension':

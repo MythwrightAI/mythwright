@@ -150,7 +150,7 @@ export function NothingFound({ text, files }: { text: string; files?: boolean })
 export const Sought = createContext<Found | null>(null);
 
 /** The Factory's lines, as what is found knows them. */
-export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', trash: 'factory:trash' };
+export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', api: 'factory:api', trash: 'factory:trash' };
 
 /** What the Resources panel lists, in the order it draws it (`SECTIONS`), held to what was typed. */
 export function resourcesFound(text: string): { found: Found | null; any: boolean } {
@@ -181,6 +181,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
     ),
     { id: FACTORY.activity, says: ['Activity'] },
     { id: FACTORY.metrics, says: ['Measurements'] },
+    { id: FACTORY.api, says: ['API', 'routes', 'HTTP'] },
     // Everybody here and the agents of the workspace, under the Members line (`direct.tsx`), found by name and by the words beside each.
     ...memberItems(everybody.value),
     { id: FACTORY.trash, says: ['Trash', 'deleted'] },

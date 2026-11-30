@@ -23,6 +23,8 @@ export type Tab =
   | { kind: 'run'; id: string }
   | { kind: 'activity' }
   | { kind: 'metrics' }
+  /** Every route of the factory's own HTTP API, by area, each tried from there (`views/apipage.tsx`): the factory's page, under Resources. */
+  | { kind: 'api' }
   /**
    * Everybody in the factory, a tab each for the people and the agents: the factory's page, under Resources. `at` is the
    * tab it shows (`membersshown.ts`: `people`, `agents`), said where it was opened at the agents (a tab kept from when they
@@ -229,7 +231,7 @@ export const RESERVED = {
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -353,6 +355,7 @@ const PAGES = [
   ['releases', 'releases'],
   ['about', 'about'],
   ['profile', 'profile'],
+  ['routes', 'api'],
 ] as const satisfies readonly (readonly [(typeof RESERVED.pages)[number], Tab['kind']])[];
 
 /** What goes after the `#` for how a thing is shown, without the `#`; nothing where nothing is said. */
@@ -389,7 +392,7 @@ function shownOf(tab: Tab, shown: Shown): string {
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
- * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`), with
+ * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`), with
  * the Members page at `agents` (its Agents tab) and `/#/members` (its People):
  * a browser keeps each by its address, so that a thing is shown again by
  * Back and Forward and opened in a tab of the browser's own. A file's

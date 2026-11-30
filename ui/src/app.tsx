@@ -94,6 +94,7 @@ import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
 import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, tabAfter, turnsTabs } from './shortcuts.ts';
 import { Workbench } from './workbench.tsx';
+import { API_GLYPH } from './tryroute.ts';
 
 export function App() {
   useEffect(() => {
@@ -554,11 +555,13 @@ function ResourcesSide() {
               )}
             </Section>
           )}
-          {some(FACTORY.activity, FACTORY.metrics, ofMembers.part, FACTORY.trash) && (
+          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
               {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
               {some(FACTORY.activity) && <Line tab={{ kind: 'activity' }} mark={{ glyph: '↻' }} label="Activity" />}
               {some(FACTORY.metrics) && <Line tab={{ kind: 'metrics' }} mark={{ glyph: '◔' }} label="Measurements" />}
+              {/* Every route of the factory's own API, each tried from there: anybody signed in may read them. */}
+              {some(FACTORY.api) && <Line tab={{ kind: 'api' }} mark={{ glyph: API_GLYPH }} label="API" />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />

@@ -36,6 +36,7 @@ import { besideDocument, sourceTaking } from './bringing.tsx';
 import { GalleryDialog } from './gallery.tsx';
 import { KeptFile, PdfFile, PictureFile, PlayedFile } from './shownfile.tsx';
 import { ModelFile } from './modelview.tsx';
+import { offerTry } from './tryrows.ts';
 
 export function FileView({ project, path }: { project: string; path: string }) {
   // What is not text is shown as itself, by what its name says; what may be text is opened to find out.
@@ -435,7 +436,8 @@ export function PagePreview({ source, name, whole, onLink, files }: { source: st
   if (whole) return <WholePage html={html} name={name} onLink={onLink} />;
   // A document's pictures beside it are the project's files, read as the client reads them: the frame is of the
   // client's origin for that, and runs nothing (it allows no script, and the page says so itself too).
-  if (files) return <iframe class="page-frame" title={`${name} as a page`} sandbox="allow-same-origin" srcdoc={inert(framed(withFiles(html, files)))} />;
+  // A route it writes down is given Try (`tryrows.ts`), which the client hears pressed as it would a link.
+  if (files) return <iframe class="page-frame" title={`${name} as a page`} sandbox="allow-same-origin" srcdoc={inert(framed(withFiles(html, files)))} onLoad={(event) => offerTry(event.currentTarget)} />;
   return <iframe class="page-frame" title={`${name} as a page`} sandbox="" srcdoc={framed(html)} />;
 }
 
@@ -514,6 +516,7 @@ export function WholePage({ html, name, onLink, shows }: { html: string; name: s
       const whole = inside?.documentElement;
       if (!inside || !whole) return;
       inside.addEventListener('click', follow);
+      offerTry(box);
       watching?.disconnect();
       watching = new ResizeObserver(fit);
       watching.observe(whole);
