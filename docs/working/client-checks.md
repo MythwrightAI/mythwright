@@ -238,6 +238,15 @@ part of itself; that one is not run alone.
   to another column at its foot, drawn before the board is read again, then sliding when moved;
   added to Ready where a stand-in fleet takes it on at once, drawn in Ready and sliding on to
   Doing; the gear's line and Cancel; nobody without `board:write` offered it.
+- `carddetails.mjs`: a card's Details written as a document is: twenty lines tall with the
+  composer's tools along its top (no underline or strikethrough); Tab from the title into it and
+  on to Labels, Alt and F10 to the tools, the arrows along them, Escape back; `# Goal` a heading as
+  typed, a list from the toolbar, a word bolded with Ctrl and B, Source showing the Markdown and
+  back; saved, `mw record show` holds that Markdown. A card `mw` wrote with headings, a starred
+  list in a list, a fence, a link and a table opens formatted, is saved byte for byte unchanged,
+  and with a word added and a link made with the tool only its last line is written again. A new
+  card's form and a row's long field have the same box; on a phone's width the box and its tools
+  are in the window; nobody without `board:write` can write in it (`carddetails-*.png`).
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
 - `cardcost.mjs`: what a card cost by round, in its drawer.

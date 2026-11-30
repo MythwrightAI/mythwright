@@ -687,6 +687,21 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   input of a card goes in `CardInputs` (`views/cardinputs.tsx`), which the form of a card being
   added draws too (`views/newcard.tsx`, see `board.md`).
   `toolscard.mjs` (run by `tools.mjs`) checks the panel's form against the drawer's.
+- **A card's Details, and a row's long text field, are written in as a document is**
+  (`WriteBox` in `views/writebox.tsx`, the editor in `write/boxed.ts`, fetched when first drawn):
+  shown formatted as typed, with Write's Markdown shortcuts, the composer's `Formatting` over it
+  (given `apply` and `offers`; underline and strikethrough are left out, having no Markdown the
+  box keeps; `write/tooled.ts` is each tool as a command) and the composer's keys, and Source for
+  the raw text. What is kept is Markdown: `write/kept.ts` cuts the text where its blocks begin and
+  end and writes back every block nobody changed as the very text it was read from, so a body `mw`
+  or an agent wrote opens and saves byte for byte, and an edit rewrites only the blocks it
+  touched. A line ended inside a paragraph stays a line (as the textarea showed it), and Shift
+  and Enter makes one. It is one input of the form: Tab moves on (lists nest with Ctrl and ] or
+  [), the tools are reached with Alt and F10, and a `fieldset` closed round it makes it read
+  only. The box hands back what it says a drawing or more late, so each value it said is held
+  until the form hands it back, and only a value it never said is taken as written elsewhere.
+  Pictures and files pasted or dropped are attached to the card (`attachingOf`), where there is
+  one yet. `carddetails.mjs` checks it.
 - A card's Members tab stands right after Comments (`beside` of `RecordTabs`, kept as
   `@members`): everyone on the card with their face, marks and role here, Add member, and each
   one's settings for this card, each choice that leaves one unsaid saying what applies instead
