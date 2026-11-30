@@ -566,8 +566,8 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
 
 /**
  * What a view of this kind is saved with beside its name: what it goes
- * by, what its records are gathered by (a board, an order, and a table,
- * whose rows are then under a line for each thing), for an order which
+ * by, what its records are gathered by (a board, an order, a table and a
+ * list, whose rows are then under a line for each thing), for an order which
  * choice says one is done, and what it says of its columns: the order
  * they stand in (a table, a list and a gallery, which draw a record's
  * fields side by side), which it is frozen up to, the figures at their
@@ -577,7 +577,7 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
  */
 export function goes(kind: string, fields: Field[], view: View, all: View[] = []): Carried {
   const has = (name: string | null | undefined, ...kinds: string[]) => fields.find((field) => field.name === name && kinds.includes(field.kind))?.name ?? null;
-  const banded = kind === 'board' || kind === 'order' || kind === 'table';
+  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list';
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
   const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && has(name, 'record', 'records', 'choice', 'actor', 'text', 'list'));

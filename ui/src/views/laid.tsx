@@ -252,6 +252,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside }: { vi
         {open && (
           <LayoutPanel
             {...views.menu}
+            // A list is drawn from every row in hand, so what two of them share is offered to gather it by: tags.
+            groups={rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
             holdings={holdable(views.fields, views.layout === 'board' ? views.by : null, rows ?? [], views.only)}
             only={views.only}
             onOnly={views.hold}
@@ -275,8 +277,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside }: { vi
 
 interface LaidProps extends Rows {
   views: Views;
-  /** The page's own way of drawing a layout, where it has one: a library its list, by folder. */
-  own?: Partial<Record<Layout['kind'], () => ComponentChildren>>;
+  /** The page's own way of drawing a layout, where it has one: a library its list, by folder. It is handed the rows the view shows. */
+  own?: Partial<Record<Layout['kind'], (rows: Row[]) => ComponentChildren>>;
   /** A new row is being written in the table, asked for from outside it. */
   adding?: boolean;
   /** Changes a field of a record. Not given where the records are not changed here. */
@@ -294,7 +296,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   // What the view is held to is all it shows, however it is laid out; what a record names is still found among all of them.
   const rows = { ...all, rows: shownOf(all.rows, views.only, all.fields) };
   const drawn = own?.[layout];
-  if (drawn) return <>{drawn()}</>;
+  if (drawn) return <>{drawn(rows.rows)}</>;
   const unchanged = () => undefined;
   // What the view leaves out is not drawn as a column, nor as a line of a list or a card of a gallery. A row is still opened to the whole of it.
   const shown = { ...rows, fields: rows.fields.filter((field) => !views.hides.includes(field.name)) };
@@ -339,10 +341,19 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
       </>
     );
   }
+  if (layout === 'list') {
+    // A list gathered by a field is a list under a head for each thing it names, one that names several in each.
+    return (
+      <div class="rows-page">
+        {writing}
+        <Bands rows={shown.rows} by={shown.fields.find((field) => field.name === views.group) ?? all.fields.find((field) => field.name === views.group)} named={named} at={views.at} each={(only) => <ListLayout {...shown} rows={only ?? shown.rows} />} />
+      </div>
+    );
+  }
   return (
     <div class="rows-page">
       {writing}
-      {layout === 'gallery' ? <GalleryLayout {...shown} /> : <ListLayout {...shown} />}
+      <GalleryLayout {...shown} />
     </div>
   );
 }

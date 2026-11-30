@@ -360,10 +360,10 @@ test('what a view says of its columns goes with it where the layout has a use fo
   // Called something else it is still a table: all of it is carried, less what names a column that is gone.
   const renamed = changed(kept, [table], 'Table', (view) => ({ name: 'Rows', kind: view.kind, was: view.name }));
   assert.deepEqual([renamed.columns, renamed.freezes, renamed.figures, renamed.widths, renamed.group], [['due', 'points'], 'due', { points: 'sum' }, { title: 320 }, 'status']);
-  // A list and a gallery say a record's fields side by side in that order, and have no column to freeze or foot to say a figure at.
-  for (const kind of ['list', 'gallery']) {
+  // A list and a gallery say a record's fields side by side in that order, and have no column to freeze or foot to say a figure at; a list is still gathered.
+  for (const [kind, group] of [['list', 'status'], ['gallery', null]] as const) {
     const laid = changed(kept, [table], 'Table', (view) => ({ name: view.name, kind }));
-    assert.deepEqual([laid.columns, laid.freezes, laid.figures, laid.widths, laid.group], [['due', 'points'], null, null, null, null]);
+    assert.deepEqual([laid.columns, laid.freezes, laid.figures, laid.widths, laid.group], [['due', 'points'], null, null, null, group]);
   }
   // A board has no columns of fields at all, and is still gathered.
   const board = changed(kept, [table], 'Table', (view) => ({ name: view.name, kind: 'board' }));
