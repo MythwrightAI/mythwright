@@ -1,7 +1,9 @@
 // How somebody arranged the side panel, as the daemon keeps it with their
 // account (`people::arranged`), and what it comes to on the page: their
 // groups of channels and the channels pinned to the top (`channelgroups.ts`,
-// a `Grouping`), and what is pinned at the top of Resources (`lately.ts`).
+// a `Grouping`), what is pinned at the top of Resources (`lately.ts`), and
+// the lines they hid from a project's tree (`hidden`, theirs alone: how
+// the project is laid out for everybody is its outline, `outline.ts`).
 //
 // What is kept is text and nothing more: a channel by its id, a thing by
 // how it is kept (`keptAs`: what an address said after its `#` before
@@ -22,6 +24,8 @@ export interface Arrangement {
   pinned: string[];
   /** What is pinned in Resources, each by its address. */
   things: string[];
+  /** The lines hidden from projects' trees, each `<project>/<key>` (`hiddenOf`); said only where there are any. */
+  hidden?: string[];
 }
 
 export const NOTHING_ARRANGED: Arrangement = { groups: [], pinned: [], things: [] };
@@ -64,7 +68,7 @@ export function arrangementOf(grouping: Grouping, things: Tab[]): Arrangement {
 
 /** The same arrangement with its groups and pins of channels changed. */
 export function withGrouping(arrangement: Arrangement, grouping: Grouping): Arrangement {
-  return { ...arrangementOf(grouping, []), things: arrangement.things };
+  return { ...arrangementOf(grouping, []), things: arrangement.things, ...hiddenPart(arrangement.hidden ?? []) };
 }
 
 /** The same arrangement with what is pinned in Resources changed. */
@@ -74,7 +78,34 @@ export function withThings(arrangement: Arrangement, things: Tab[]): Arrangement
 
 /** Whether an arrangement says nothing at all. */
 export function isEmpty(arrangement: Arrangement): boolean {
-  return !arrangement.groups.length && !arrangement.pinned.length && !arrangement.things.length;
+  return !arrangement.groups.length && !arrangement.pinned.length && !arrangement.things.length && !arrangement.hidden?.length;
+}
+
+/** The part that says what is hidden, where anything is: an arrangement that hides nothing says nothing of it, as the daemon hands it. */
+const hiddenPart = (hidden: string[]): Pick<Arrangement, 'hidden'> => (hidden.length ? { hidden } : {});
+
+/** How a line of a project's tree is said among what is hidden: the project's id and the line's key in its outline. */
+export const hiddenAs = (project: string, thing: string): string => `${project}/${thing}`;
+
+/** The keys of the lines somebody hid from `project`'s tree, in the order they hid them. */
+export function hiddenOf(arrangement: Arrangement, project: string): string[] {
+  const of = `${project}/`;
+  return (arrangement.hidden ?? []).filter((one) => one.startsWith(of)).map((one) => one.slice(of.length));
+}
+
+/** The same arrangement with the line `thing` of `project` hidden from its tree, or shown again; one hidden already stays where it was. */
+export function withHidden(arrangement: Arrangement, project: string, thing: string, hidden: boolean): Arrangement {
+  const one = hiddenAs(project, thing);
+  const rest = (arrangement.hidden ?? []).filter((each) => each !== one);
+  const next = hidden ? ((arrangement.hidden ?? []).includes(one) ? (arrangement.hidden ?? []) : [...rest, one]) : rest;
+  const { hidden: _, ...others } = arrangement;
+  return { ...others, ...hiddenPart(next) };
+}
+
+/** The same arrangement with every line of `project` shown again. */
+export function shownAgain(arrangement: Arrangement, project: string): Arrangement {
+  const { hidden: _, ...others } = arrangement;
+  return { ...others, ...hiddenPart((arrangement.hidden ?? []).filter((one) => !one.startsWith(`${project}/`))) };
 }
 
 /**
@@ -111,6 +142,7 @@ export function copyOf(arrangement: Arrangement, listed: Set<string> | null, gon
       const tab = fromKept(address);
       return !tab || !gone(tab);
     }),
+    ...hiddenPart(arrangement.hidden ?? []),
   };
 }
 
@@ -124,7 +156,7 @@ export function copyRead(saved: string | null | undefined): Arrangement | null {
     const groups = (Array.isArray(read.groups) ? read.groups : []).flatMap((group) =>
       group && typeof group.id === 'string' && typeof group.name === 'string' ? [{ id: group.id, name: group.name, channels: texts(group.channels) }] : [],
     );
-    return { groups, pinned: texts(read.pinned), things: texts(read.things) };
+    return { groups, pinned: texts(read.pinned), things: texts(read.things), ...hiddenPart(texts(read.hidden)) };
   } catch {
     return null;
   }

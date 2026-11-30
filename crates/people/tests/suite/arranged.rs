@@ -51,7 +51,12 @@ fn an_arrangement_is_kept_or_refused_in_its_sentence_case_for_case() {
 fn what_is_kept_is_each_name_trimmed_and_nothing_said_is_nothing() {
     let kept = checked(&json!({ "groups": [{ "id": "g1", "name": "  Work " }] })).unwrap();
     assert_eq!(kept.groups[0].name, "Work");
-    assert!(kept.groups[0].channels.is_empty() && kept.pinned.is_empty() && kept.things.is_empty());
+    assert!(
+        kept.groups[0].channels.is_empty()
+            && kept.pinned.is_empty()
+            && kept.things.is_empty()
+            && kept.hidden.is_empty()
+    );
     // An id is text and nothing more: one that names nothing is kept.
     let gone = checked(&json!({ "pinned": ["ch_in_the_trash"], "things": ["/project/gone"] })).unwrap();
     assert_eq!((gone.pinned.len(), gone.things.len()), (1, 1));

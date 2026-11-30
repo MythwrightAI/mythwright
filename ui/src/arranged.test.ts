@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { arrangementOf, copyOf, copyRead, groupingFrom, isLater, NOTHING_ARRANGED, takenUp, thingsFrom, withGrouping, withThings } from './arranged.ts';
+import { arrangementOf, copyOf, copyRead, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withGrouping, withHidden, withThings } from './arranged.ts';
 import type { Arrangement } from './arranged.ts';
 import { LONGEST, NO_GROUPS, pinned, placed, withGroup } from './channelgroups.ts';
 import type { Tab } from './tab.ts';
@@ -91,4 +91,31 @@ test('a copy is read back as it was, and what is not one is nothing', () => {
     pinned: [],
     things: [],
   });
+});
+
+test('a line hidden from a project tree is hidden for that project alone, once, and shown again', () => {
+  const { arrangement } = mine();
+  const hid = withHidden(withHidden(arrangement, 'shop', 'blueprints', true), 'cafe', 'git', true);
+  assert.deepEqual(hid.hidden, ['shop/blueprints', 'cafe/git']);
+  assert.deepEqual(hiddenOf(hid, 'shop'), ['blueprints']);
+  assert.deepEqual(hiddenOf(hid, 'sho'), [], 'a project whose id begins another is not that one');
+  assert.deepEqual(withHidden(hid, 'shop', 'blueprints', true), hid, 'hidden again, it stays where it was');
+  const table = withHidden(hid, 'shop', 'table:a/b', true);
+  assert.deepEqual(hiddenOf(table, 'shop'), ['blueprints', 'table:a/b']);
+  assert.deepEqual(hiddenOf(withHidden(table, 'shop', 'blueprints', false), 'shop'), ['table:a/b']);
+  const again = shownAgain(table, 'shop');
+  assert.deepEqual(again.hidden, ['cafe/git']);
+  // Shown again entirely, it says nothing of what is hidden, as the daemon hands one that hides nothing.
+  assert.deepEqual(shownAgain(again, 'cafe'), arrangement);
+  assert.ok(!('hidden' in withHidden(arrangement, 'shop', 'git', false)));
+});
+
+test('what is hidden is kept through a change of the groups, in the browser copy, and read back from it', () => {
+  const hid = withHidden(mine().arrangement, 'shop', 'git', true);
+  assert.deepEqual(withGrouping(hid, NO_GROUPS).hidden, ['shop/git']);
+  assert.deepEqual(withThings(hid, []).hidden, ['shop/git']);
+  const copy = copyOf(hid, null, () => false);
+  assert.deepEqual(copyRead(JSON.stringify(copy)), copy);
+  assert.deepEqual(copyRead(JSON.stringify({ ...copy, hidden: ['shop/git', 7] }))?.hidden, ['shop/git']);
+  assert.equal(isEmpty({ ...NOTHING_ARRANGED, hidden: ['shop/git'] }), false);
 });
