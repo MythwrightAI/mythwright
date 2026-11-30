@@ -102,7 +102,8 @@ try {
   }
   expect('no field headed After any more', (await drawer.getByRole('combobox', { name: 'After', exact: true }).count()) === 0);
 
-  // The card's own review fields, left empty, say what applies and where that comes from.
+  // The card's own review fields, in its Process tab, left empty, say what applies and where that comes from.
+  await drawer.locator('[role="tab"][data-tab="@process"]').click();
   const placeholder = async (name) => {
     const input = drawer.getByLabel(new RegExp(`^${name}`)).first();
     return (await input.getAttribute('placeholder')) ?? '';
@@ -117,6 +118,7 @@ try {
   );
   await drawer.getByLabel(/^Decides/).first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/waitson-review-fields.png`, animations: 'disabled' });
+  await drawer.locator('[role="tab"][data-tab="details"]').click();
   await drawer.getByLabel('Title', { exact: true }).scrollIntoViewIfNeeded();
 
   // A card for Waits on, found by typing part of its title: the other cards are offered by their titles, never this one.

@@ -1,4 +1,4 @@
-// What a card cost, by round, in its drawer.
+// What a card cost, by round, in its drawer's Process tab.
 //
 //   DAEMON=../target/debug/factory node scripts/cardcost.mjs [out-dir]
 //
@@ -156,6 +156,8 @@ try {
   expect(`the daemon to lay out two rounds, sent back and passed, got ${JSON.stringify(laid.rounds.map((round) => round.decided.came))}`, laid.rounds.map((round) => round.decided.came).join() === 'back,passed');
   await done.click();
   const drawer = drawerAtRest(page);
+  // What it cost is in the card's Process tab, under its path.
+  await drawer.locator('[role="tab"][data-tab="@process"]').click();
   const cost = drawer.getByRole('region', { name: 'What it cost' });
   // The second round is read once its decision is in the card's history, which may come a moment after the move.
   await cost.locator('.cost-round[data-round="2"][data-came="passed"]').waitFor({ timeout: 20000 });
@@ -253,6 +255,7 @@ try {
   await board(phone, true);
   const small = phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a cart' });
   await small.tap();
+  await drawerAtRest(phone).locator('[role="tab"][data-tab="@process"]').tap();
   const there = drawerAtRest(phone).getByRole('region', { name: 'What it cost' });
   await there.locator('.cost-round[data-round="2"]').waitFor();
   await there.scrollIntoViewIfNeeded();
@@ -265,7 +268,8 @@ try {
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   await page.locator('.card', { hasText: 'Write the returns policy' }).click();
-  await drawerAtRest(page).getByLabel('Title').waitFor();
+  await drawerAtRest(page).locator('[role="tab"][data-tab="@process"]').click();
+  await drawerAtRest(page).locator('.card-process').waitFor();
   expect('no part saying what it cost for a card nobody worked', (await drawerAtRest(page).getByRole('region', { name: 'What it cost' }).count()) === 0);
 
   await browser.close();
