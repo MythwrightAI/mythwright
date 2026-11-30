@@ -53,14 +53,19 @@ export function saidOf(rules: BoardRules, column: string): ColumnSaid | undefine
 }
 
 /** Whether a column's button is marked: a rule of it is paused, or it is held to some of its cards. */
-export function marked(said: ColumnSaid | undefined, lane: Lane): boolean {
-  return (said?.marked ?? false) || filtering(lane);
+export function marked(said: ColumnSaid | undefined, lane: Lane, holds = false): boolean {
+  return (said?.marked ?? false) || filtering(lane) || holds;
 }
 
 /** What a column's button is said to be, for whoever reads the page out and points at it: what it opens, and why it is marked. */
-export function buttonSays(column: string, said: ColumnSaid | undefined, lane: Lane, shown: number, total: number): string {
-  const why = [said?.marked ? 'a rule of it is paused' : '', filtering(lane) ? `showing ${shown} of ${total} cards` : ''].filter(Boolean);
+export function buttonSays(column: string, said: ColumnSaid | undefined, lane: Lane, shown: number, total: number, holds = false): string {
+  const why = [said?.marked ? 'a rule of it is paused' : '', holds ? 'something holds its cards until it is pressed' : '', filtering(lane) ? `showing ${shown} of ${total} cards` : ''].filter(Boolean);
   return `${column}: its rules, filter and sort${why.length > 0 ? ` (${why.join('; ')})` : ''}`;
+}
+
+/** The line that opens a rule's row to change it, naming the row. */
+export function changeSays(rule: RuleSaid): string {
+  return `Change this rule (${rule.title || rule.row})…`;
 }
 
 /** The words under a rule in the menu: how it stands, what waits because of it, and what is wrong with it. */

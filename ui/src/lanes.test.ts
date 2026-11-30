@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { Item } from './api.ts';
 import { cleared, counted, filterable, filtering, laneCards, laneOf, says, toggled, withLane } from './lanes.ts';
-import { buttonSays, marked, pauseSays, rereads, ruleUnder } from './rules.ts';
+import { buttonSays, changeSays, marked, pauseSays, rereads, ruleUnder } from './rules.ts';
 import type { ColumnSaid, RuleSaid } from './rules.ts';
 import { goes } from './table.ts';
 import type { Field, Row, View } from './table.ts';
@@ -92,6 +92,9 @@ test('a column’s button is marked while a rule of it is paused or it is held t
   assert.equal(marked(undefined, { text: 'till' }), true);
   assert.equal(buttonSays('ready', column([rule()]), {}, 3, 3), 'ready: its rules, filter and sort');
   assert.equal(buttonSays('ready', column([rule()], true), { only: { labels: ['ui'] } }, 3, 12), 'ready: its rules, filter and sort (a rule of it is paused; showing 3 of 12 cards)');
+  assert.equal(marked(column([rule()]), {}, true), true, 'something holds its cards until it is pressed');
+  assert.equal(buttonSays('ready', column([rule()]), {}, 1, 1, true), 'ready: its rules, filter and sort (something holds its cards until it is pressed)');
+  assert.equal(changeSays(rule()), 'Change this rule (work)…');
   assert.equal(pauseSays(rule(), 'ready'), 'Pause the rule for Ready (work)');
   assert.equal(pauseSays(rule({ paused: true, title: 'ready' }), 'ready'), 'Resume the rule for Ready');
   assert.equal(ruleUnder(rule({ state: 'Paused: conductor takes no card from Ready until the rule is resumed.', waits: ['2 wait while it is paused'] })), 'Paused: conductor takes no card from Ready until the rule is resumed. · 2 wait while it is paused');
