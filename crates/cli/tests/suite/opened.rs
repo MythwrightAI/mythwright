@@ -28,7 +28,9 @@ async fn spend(url: &str, link: &str) -> (u16, Value) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_first_start_makes_the_owner_and_signs_its_command_line_in_with_nothing_to_register() {
-    let mut daemon = Daemon::start("serve").await;
+    // With the workspace of the factory's own parts, which a daemon of
+    // these tests is otherwise not given.
+    let mut daemon = Daemon::start_told("serve", None, None, &["--workspace", "on"]).await;
     // Nobody has said what they are called: the owner is a placeholder, and
     // so is the workspace made with them.
     daemon.until("owner   Unnamed, made now: nobody registers to begin").await;

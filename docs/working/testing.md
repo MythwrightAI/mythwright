@@ -420,7 +420,7 @@ the test program in `crates/hosting/standin`.
   on after as long as any wait of nothing said (`Stage::run_of`): a run
   of hundreds of steps on a crowded machine goes on well past one wait,
   and a stuck one is still found as soon. The largest cases are begun
-  first, and no case's factory is given the workspace of its own parts.
+  first.
 
 ## The gate
 

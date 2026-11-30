@@ -157,6 +157,12 @@ impl Daemon {
             // and what one that is killed had written is the system's
             // to keep. A daemon that is run is never told this.
             .env("JOURNAL_DISK", "unwaited")
+            // And it is given no workspace of the factory's own parts, as a
+            // factory a command starts here is not (`command_in`): making
+            // them was two seconds of every start, and of every start
+            // again. A test of those parts asks for them (`--workspace on`,
+            // which is heard before this).
+            .env(brand::env_var("WORKSPACE"), "off")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             // Kept, for when it ends without a word of where it is

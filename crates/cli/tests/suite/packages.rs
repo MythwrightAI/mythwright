@@ -721,13 +721,6 @@ pub(crate) struct Played {
     pub places: Vec<String>,
 }
 
-/// What a case's factory is started with: no workspace of the factory's
-/// own parts, as a factory a command of this suite starts is given none
-/// (`command_in`). No case is about those parts, and making them, and
-/// reading them again at each start after a stop, was two seconds of every
-/// start: a third of what this test took.
-const ALONE: [&str; 2] = ["--workspace", "off"];
-
 /// Plays `case`, called `said`.
 pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Played {
     // Where the daemon looks for programs: the stand-in's folder, and
@@ -739,7 +732,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
     std::fs::create_dir_all(&standin).unwrap();
     let path = standin.to_str().unwrap();
     let daemon = match case["agent"].as_str() {
-        None => Daemon::start_told("serve", Some(path), case["profile"].as_str(), &ALONE).await,
+        None => Daemon::start_as("serve", Some(path), case["profile"].as_str()).await,
         // A stand-in for an agent's program too, which a fleet's agents
         // run on where their row says `scripted`. A fleet asks git about
         // the project's folder, so git is found beside the stand-in, and
@@ -753,7 +746,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
                 .find(|git| Path::new(git).exists());
             std::os::unix::fs::symlink(git.expect("git is on this system"), standin.join("git")).unwrap();
             let runs = format!("scripted={}", agent.display());
-            let told = [&["--command", runs.as_str(), "--walls", "off"][..], &ALONE].concat();
+            let told = ["--command", runs.as_str(), "--walls", "off"];
             Daemon::start_told("serve", Some(path), case["profile"].as_str(), &told).await
         }
     };
