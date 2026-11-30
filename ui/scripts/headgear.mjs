@@ -251,6 +251,9 @@ async function newCards({ page, expect }) {
 export async function boardGearAt({ page, out, expect }, where, pictured = false) {
   const [menu, hung] = [menuOf(page), hungOn(page)];
   await page.locator('.column').first().waitFor();
+  // Read as the page is drawn: a card of the board is laid out only once it is in sight, which the browser finds out as it
+  // draws the next frame (`content-visibility`), and until then it stands at the height it is given to stand in.
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   const stood = await still(page);
   await openGear(page);
   await onScreen(page, expect, menu, `on the board ${where}`);
