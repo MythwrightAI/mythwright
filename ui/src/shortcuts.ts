@@ -30,6 +30,7 @@ export const SHORTCUTS: Section[] = [
       { does: 'The next tab, as a browser turns its own', keys: ['Ctrl', 'Tab'], desktop: true },
       { does: 'The tab before, the same way', keys: ['Ctrl', 'Shift', 'Tab'], desktop: true },
       { does: 'The next tab, or the one before', keys: ['Ctrl', 'Page Down / Page Up'] },
+      { does: 'Down or up the page, wherever the keyboard is', keys: ['Ctrl', 'Shift', 'J / K'] },
       { does: 'Keyboard shortcuts', keys: ['Mod', 'Shift', '/'] },
       { does: 'Close what is open over the page', keys: ['Esc'] },
     ],
@@ -202,4 +203,17 @@ export function tabAfter(tabs: string[], showing: string, step: 1 | -1): string 
   // With none of them showing, the first going forward and the last going back.
   if (at === -1) return step === 1 ? tabs[0]! : tabs.at(-1)!;
   return tabs[(at + step + tabs.length) % tabs.length]!;
+}
+
+/**
+ * Which way a key press moves the page in the pane that has the keyboard: Ctrl and Shift with J down, with K up. A
+ * letter is never typed with those held, so it moves the page wherever the keyboard is, a box being typed in too. The
+ * keys a modal editor gives (j and k by themselves, gg, G) are a package's to add, never the client's own.
+ */
+export function movesPage(event: Pressed): 1 | -1 | 0 {
+  if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return 0;
+  // By where the key is: held with Shift it is named by its capital, or otherwise on some layouts.
+  if (event.code === 'KeyJ' || event.key === 'J' || event.key === 'j') return 1;
+  if (event.code === 'KeyK' || event.key === 'K' || event.key === 'k') return -1;
+  return 0;
 }

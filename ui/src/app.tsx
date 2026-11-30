@@ -93,7 +93,7 @@ import { Shortcuts } from './views/shortcuts.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
-import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, searchKeys, tabAfter, turnsTabs } from './shortcuts.ts';
+import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, movesPage, railView, searchKeys, tabAfter, turnsTabs } from './shortcuts.ts';
 import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
@@ -138,6 +138,13 @@ export function App() {
         }
       } else if (event.key === 'Escape' && drawer.value && !paletteOpen.value && !shortcutsOpen.value) {
         drawer.value = null;
+      } else if (movesPage(event)) {
+        // Down or up the page in the pane that has the keyboard, by a few lines, wherever the keyboard is.
+        const page = me.value && !paletteOpen.value && !shortcutsOpen.value ? pageScroller() : null;
+        if (page) {
+          event.preventDefault();
+          page.scrollBy({ top: movesPage(event) * 3 * (parseFloat(getComputedStyle(page).lineHeight) || 20) });
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -375,6 +382,19 @@ function Rail() {
       </button>
     </div>
   );
+}
+
+/** What scrolls the page in the pane that has the keyboard: the tallest thing in it that scrolls up and down. */
+function pageScroller(): HTMLElement | null {
+  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>('.view');
+  if (!pane) return null;
+  let best: HTMLElement | null = null;
+  for (const one of [pane, ...pane.querySelectorAll<HTMLElement>('*')]) {
+    if (one.scrollHeight <= one.clientHeight + 1) continue;
+    const scrolls = /(auto|scroll)/.test(getComputedStyle(one).overflowY);
+    if (scrolls && (!best || one.clientHeight > best.clientHeight)) best = one;
+  }
+  return best;
 }
 
 /** Whether a key pressed here is being typed into something. */
