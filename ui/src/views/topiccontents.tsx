@@ -69,11 +69,20 @@ export function useSections(body: string, onArticle: boolean, drawn: unknown[]) 
   const done = useKeptRef('jumped', 0);
   const jumpTo = (section: string) => setJump((was) => ({ section, nth: (was?.nth ?? done.current) + 1 }));
   useEffect(() => {
-    if (!jump || jump.nth === done.current || !page.current) return;
-    const found = sectionsIn(page.current).find((one) => one.slug === jump.section);
-    if (!found) return;
-    done.current = jump.nth;
-    found.at.scrollIntoView({ block: 'start' });
+    const at = page.current;
+    if (!jump || jump.nth === done.current || !at) return;
+    const take = () => {
+      const found = sectionsIn(at).find((one) => one.slug === jump.section);
+      if (!found) return false;
+      done.current = jump.nth;
+      found.at.scrollIntoView({ block: 'start' });
+      return true;
+    };
+    if (take()) return;
+    // Not drawn yet (the editor is made a moment after the page): taken there as soon as it is.
+    const watching = new MutationObserver(() => take() && watching.disconnect());
+    watching.observe(at, { childList: true, subtree: true });
+    return () => watching.disconnect();
   }, [jump?.nth, ...drawn]);
   useEffect(() => {
     if (!onArticle && jump) setJump(null);

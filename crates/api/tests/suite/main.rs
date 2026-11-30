@@ -275,6 +275,7 @@ mod threaded;
 mod tidied;
 mod timed;
 mod timedplayed;
+mod together;
 mod told;
 mod toldtabs;
 mod topiccovers;

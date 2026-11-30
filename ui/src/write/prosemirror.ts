@@ -23,6 +23,8 @@ import { pageLinks } from './linked.ts';
 import { chartsUnder } from './charted.ts';
 import type { ChartsIn } from './charted.ts';
 import { drawnUnder } from './rendered.ts';
+import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
+import type { Cursor } from './collab.ts';
 import type { DrawnIn } from './rendered.ts';
 import { pagesAmong } from './livened.ts';
 import type { PagesIn } from './livened.ts';
@@ -227,9 +229,28 @@ export interface Writer {
   /**
    * Shows `markdown` in place of what it says, changing only the blocks that differ, as one step that undoing does not
    * take back (it is what somebody else wrote, or what a save was put together as): the rest of the document, the
-   * cursor and what is chosen stay where they were, and nothing is drawn anew but what changed.
+   * cursor and what is chosen stay where they were, and nothing is drawn anew but what changed. Written with others,
+   * it is a change of this page's to send them (`mine`), or one they have already (the room's own text).
    */
-  replace(markdown: string): void;
+  replace(markdown: string, mine?: boolean): void;
+  /** Written with others (`live`): its own steps not yet taken by the room, at its version. */
+  sendable(): { version: number; steps: unknown[] } | null;
+  /** The first `taken` of them were taken. */
+  confirm(taken: number): void;
+  /** Steps of others the room took after its version: false where they do not go onto what it has. */
+  receive(steps: unknown[]): boolean;
+  /** Set to the room's text at `version`, with nothing unsent: joined afresh. */
+  restart(markdown: string, version: number): void;
+  /** The version of the room it is at. */
+  version(): number;
+  /** How many of its own steps are not yet taken. */
+  unsent(): number;
+  /** Carried on in a room joined afresh at `version` whose text is `markdown`, made from what it said as it was saved. */
+  carryOn(markdown: string, version: number): void;
+  /** The version what it shows will be at once its own steps are taken: what places in it are said at. */
+  shownAt(): number;
+  /** Others' cursors and selections, drawn in their colours. */
+  cursors(all: Cursor[]): void;
 }
 
 /** The headings a page reads as headings (`prose.ts` reads `#` to `###`), where each is in the document, in order. */
@@ -262,6 +283,10 @@ export function createWriter(options: {
   charts?: ChartsIn;
   /** What draws a block of code in a language the page draws as something else (a diagram) under its text. */
   drawn?: DrawnIn;
+  /** Written with others, at this version of the room's document (`collab.ts`). */
+  live?: number;
+  /** Told where the cursor and the other end of the selection are as they move. */
+  onSelect?: (anchor: number, head: number) => void;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
   const view = new EditorView(options.parent, {
@@ -276,6 +301,7 @@ export function createWriter(options: {
         ...(options.pages ? [pagesAmong(options.pages)] : []),
         ...(options.charts ? [chartsUnder(options.charts)] : []),
         ...(options.drawn ? [drawnUnder(options.drawn)] : []),
+        ...(options.live !== undefined ? [live(options.live), cursors()] : []),
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
@@ -326,6 +352,7 @@ export function createWriter(options: {
       // Only a change to the document is a change to the file: opening one
       // and moving about in it must not rewrite it.
       if (transaction.docChanged) options.onChange(head + written(view.state.doc));
+      if (transaction.docChanged || transaction.selectionSet) options.onSelect?.(view.state.selection.anchor, view.state.selection.head);
     },
   });
   // A click in the margin round the document, or below its last line, is a
@@ -381,7 +408,7 @@ export function createWriter(options: {
       const split = splitHead(markdown);
       return split.head + written(parsed(split.body));
     },
-    replace: (markdown) => {
+    replace: (markdown, mine = false) => {
       const next = parsed(splitHead(markdown).body);
       const { doc } = view.state;
       const start = doc.content.findDiffStart(next.content);
@@ -393,7 +420,28 @@ export function createWriter(options: {
         endA += overlap;
         endB += overlap;
       }
-      view.dispatch(view.state.tr.replace(start, endA, next.slice(start, endB)).setMeta('addToHistory', false));
+      const tr = view.state.tr.replace(start, endA, next.slice(start, endB)).setMeta('addToHistory', false);
+      view.dispatch(mine ? tr : theirs(tr));
     },
+    sendable: () => sendable(view.state),
+    confirm: (taken) => view.dispatch(confirmed(view.state, taken)),
+    receive: (steps) => {
+      // Steps that do not go onto the document it has (it went another way than the room): the page joins afresh.
+      try {
+        view.dispatch(received(view.state, schema, steps));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    restart: (markdown, version) => {
+      const next = parsed(splitHead(markdown).body);
+      view.dispatch(restarted(view.state.tr.replaceWith(0, view.state.doc.content.size, next.content), version));
+    },
+    version: () => versionOf(view.state),
+    shownAt: () => shownAt(view.state),
+    unsent: () => unsentOf(view.state),
+    carryOn: (markdown, version) => view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version)),
+    cursors: (all) => view.dispatch(showCursors(view.state, all)),
   };
 }

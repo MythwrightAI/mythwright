@@ -1,0 +1,236 @@
+//! A topic's page written by several at once, as Google Docs is: what the
+//! daemon holds of each document of it that is open, in memory alone, and
+//! is the one authority over.
+//!
+//! **Steps.** Each document open somewhere (a topic's body, its summary) is a
+//! room: the text the page last saved (`base`, at version `based`) and every
+//! step sent since, each numbered by the version it makes. A page sends its
+//! steps at the version it has; the room takes them only at its own
+//! version, and refuses a page that is behind, handing it the steps it has
+//! not seen, which it puts under its own and sends again. Every step taken
+//! is passed on to whoever may read the page (`topic.live.steps`, never
+//! kept). What a step says is the client's (a ProseMirror step, as JSON): the
+//! daemon keeps and hands it on, and reads nothing of it.
+//!
+//! **Saving** stays as `Topics::save` makes it: one page of those writing a
+//! document saves it, at a version, and the room then holds that text as its
+//! base and forgets the steps it takes in. A whole text saved by any other
+//! door (an agent's) is put together with the page's by that save.
+//!
+//! **Who is here** (`topic.live.here`) is never kept: each page says where its
+//! cursor and its selection are, by the positions of the document at its
+//! version, and that it goes; one not heard from for `GONE_AFTER_MS` is
+//! counted gone the next time anyone asks.
+//!
+//! Nothing of it outlives the daemon: started again, it has no rooms, and a
+//! page that sends to one that is not there, or at a version it never made,
+//! is told to read the page again and join afresh.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// How many rooms were made in this daemon's life: a room's name is made of one of these and of what is drawn at random
+/// for each, so that it is never another's, in this life or the one before.
+static NAMES: AtomicU64 = AtomicU64::new(1);
+
+use serde_json::{Value, json};
+
+/// How long a page may go unheard from before it is counted gone.
+pub const GONE_AFTER_MS: i64 = 60_000;
+/// The most steps a room holds unsaved: a page that sends more is asked to save first.
+pub const MOST_STEPS: usize = 20_000;
+
+/// One step taken: the version it made, what it says, and which page sent it.
+#[derive(Clone, Debug)]
+pub struct Stepped {
+    pub version: u64,
+    pub step: Value,
+    pub client: String,
+}
+
+/// Where a page says it is: the document its cursor is in, where the other end of its selection and its cursor are,
+/// and the version of the document those are at.
+pub type Said = (Option<String>, Option<u64>, Option<u64>, u64);
+
+/// Somebody with a page open: who, by which page, and where in which document.
+#[derive(Clone, Debug)]
+pub struct Here {
+    pub client: String,
+    pub actor: String,
+    pub name: String,
+    /// The document their cursor is in, and where it and their selection's other end are, at `version`.
+    pub field: Option<String>,
+    pub anchor: Option<u64>,
+    pub head: Option<u64>,
+    pub version: u64,
+    /// When they were last heard from.
+    pub at: i64,
+    pub agent: bool,
+    /// Whether they may write it: only somebody who may is among those who save it.
+    pub writes: bool,
+}
+
+impl Here {
+    pub fn said(&self) -> Value {
+        json!({
+            "client": self.client, "by": self.actor, "name": self.name, "field": self.field,
+            "anchor": self.anchor, "head": self.head, "version": self.version, "agent": self.agent,
+            "writes": self.writes,
+        })
+    }
+}
+
+#[derive(Default)]
+struct Room {
+    /// What the room is called, made as it is: a page that has another's versions (the daemon was started again since,
+    /// or every page left and it was let go) is to join afresh.
+    name: String,
+    version: u64,
+    based: u64,
+    base: String,
+    steps: Vec<Stepped>,
+}
+
+/// What joining a document hands a page: the text the steps go from, the version that text is at, the steps since, and
+/// the version they come to.
+#[derive(Clone, Debug)]
+pub struct Joined {
+    pub room: String,
+    pub base: String,
+    pub based: u64,
+    pub steps: Vec<Stepped>,
+    pub version: u64,
+}
+
+/// Why steps were not taken.
+#[derive(Clone, Debug)]
+pub enum Refused {
+    /// The page is behind: these are the steps it has not seen, to the version the room is at.
+    Behind { steps: Vec<Stepped>, version: u64 },
+    /// The room does not know the version the page says (it was started again, or the page is from another time): the
+    /// page reads the topic again and joins afresh.
+    Unknown,
+    /// Too much is unsaved: the page saves first.
+    Full,
+}
+
+/// Every document open somewhere, and who is here, of every topic: in memory, for the daemon's life.
+#[derive(Clone, Default)]
+pub struct Rooms {
+    rooms: Arc<Mutex<HashMap<(String, String), Room>>>,
+    here: Arc<Mutex<HashMap<String, HashMap<String, Here>>>>,
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+impl Rooms {
+    /// Joins `field` of `topic`, whose text as saved is `saved`: the room is made from that where there is none.
+    pub fn join(&self, topic: &str, field: &str, saved: &str) -> Joined {
+        let mut rooms = locked(&self.rooms);
+        let room = rooms.entry((topic.to_string(), field.to_string())).or_insert_with(|| Room {
+            name: format!(
+                "r-{}-{}",
+                NAMES.fetch_add(1, Ordering::Relaxed),
+                kernel::id::random_below(1 << 40)
+            ),
+            base: saved.to_string(),
+            ..Room::default()
+        });
+        Joined {
+            room: room.name.clone(),
+            base: room.base.clone(),
+            based: room.based,
+            steps: room.steps.clone(),
+            version: room.version,
+        }
+    }
+
+    /// Takes `steps` sent by `client` at `version` of the room `name`: the version they come to, or why not. Steps
+    /// sent to a room of another name (one let go of, or of the daemon's life before) are to be sent afresh.
+    pub fn send(
+        &self,
+        topic: &str,
+        field: &str,
+        (name, client): (&str, &str),
+        version: u64,
+        steps: Vec<Value>,
+    ) -> Result<(u64, Vec<Stepped>), Refused> {
+        let mut rooms = locked(&self.rooms);
+        if rooms.get(&(topic.to_string(), field.to_string())).is_some_and(|room| room.name != name) {
+            return Err(Refused::Unknown);
+        }
+        let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else {
+            return Err(Refused::Unknown);
+        };
+        if version > room.version || version < room.based {
+            return Err(Refused::Unknown);
+        }
+        if version < room.version {
+            let since = room.steps.iter().filter(|one| one.version > version).cloned().collect();
+            return Err(Refused::Behind { steps: since, version: room.version });
+        }
+        if room.steps.len() + steps.len() > MOST_STEPS {
+            return Err(Refused::Full);
+        }
+        let taken: Vec<Stepped> = steps
+            .into_iter()
+            .enumerate()
+            .map(|(at, step)| Stepped { version: version + at as u64 + 1, step, client: client.to_string() })
+            .collect();
+        room.version += taken.len() as u64;
+        room.steps.extend(taken.iter().cloned());
+        Ok((room.version, taken))
+    }
+
+    /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, and the steps up to it are let go.
+    /// A save at a version the room has gone past, or does not know, changes nothing of it.
+    pub fn saved(&self, topic: &str, field: &str, (name, version): (&str, u64), text: &str) {
+        let mut rooms = locked(&self.rooms);
+        let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else { return };
+        // A save at a version of a room let go of (the daemon started again since) says nothing of this one's.
+        if room.name != name || version < room.based || version > room.version {
+            return;
+        }
+        room.base = text.to_string();
+        room.based = version;
+        room.steps.retain(|one| one.version > version);
+    }
+
+    /// The version a room is at, where there is one.
+    pub fn version(&self, topic: &str, field: &str) -> Option<u64> {
+        locked(&self.rooms).get(&(topic.to_string(), field.to_string())).map(|room| room.version)
+    }
+
+    /// Somebody is here, or here somewhere else in it now: what is said of them.
+    pub fn here(&self, topic: &str, now: Here) -> Value {
+        let said = now.said();
+        locked(&self.here).entry(topic.to_string()).or_default().insert(now.client.clone(), now);
+        said
+    }
+
+    /// A page of the topic went: the rooms nobody is in are let go of, unsaved steps and all (the page saves as it goes).
+    pub fn gone(&self, topic: &str, client: &str) {
+        let mut here = locked(&self.here);
+        let empty = here.get_mut(topic).is_some_and(|all| {
+            all.remove(client);
+            all.is_empty()
+        });
+        if empty {
+            here.remove(topic);
+            locked(&self.rooms).retain(|(one, _), _| one != topic);
+        }
+    }
+
+    /// Who is here now, those not heard from for [`GONE_AFTER_MS`] counted gone.
+    pub fn present(&self, topic: &str, now_ms: i64) -> Vec<Value> {
+        let mut here = locked(&self.here);
+        let Some(all) = here.get_mut(topic) else { return Vec::new() };
+        all.retain(|_, one| now_ms - one.at <= GONE_AFTER_MS);
+        let mut said: Vec<&Here> = all.values().collect();
+        said.sort_by(|one, other| one.client.cmp(&other.client));
+        said.into_iter().map(Here::said).collect()
+    }
+}

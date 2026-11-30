@@ -7,8 +7,8 @@
 // summary was pressed, which whoever may change it takes away by emptying
 // it or by Remove summary.
 
-import { useContext, useEffect, useRef } from 'preact/hooks';
-import { Prose } from '../ui.tsx';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { Headed, Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { Writer } from '../write/writer.tsx';
 import type { Writer as Handle } from '../write/prosemirror.ts';
@@ -21,6 +21,9 @@ import type { SaveState } from '../topicsaving.ts';
 import { useKept, useKeptRef } from './returned.tsx';
 import { HeldBy } from './topicheld.tsx';
 import type { Field } from './topicheld.tsx';
+import { LiveOf } from './topiclive.tsx';
+import type { Live } from './topiclive.tsx';
+import type { Joined } from '../topicsread.ts';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
@@ -73,15 +76,41 @@ export function DocField(props: {
   const alive = useRef(true);
   const state = useRef<SaveState>(draft !== null ? 'waiting' : 'saved');
   const writing = props.editable && holding !== null;
+  // Written with others (`topiclive.tsx`): the room it joined, once it has; nothing while it joins, `alone` where it
+  // could not (it is written alone then, as a page saves itself).
+  const live = useContext(LiveOf);
+  const [joined, setJoined] = useState<Joined | 'alone' | null>(live && writing ? null : 'alone');
+  const together = live !== null && joined !== null && joined !== 'alone';
+  // The room it writes through, as it last joined it.
+  const room = useRef('');
+  if (together && !room.current) room.current = joined.room;
+  useEffect(() => {
+    if (!writing || !live) return;
+    let gone = false;
+    void live.join(props.name).then((answer) => gone || setJoined(answer ?? 'alone'));
+    return () => {
+      gone = true;
+    };
+  }, [writing, live !== null]);
   const stated = (now: SaveState) => {
     state.current = now;
     holding?.stated(props.name, now);
   };
   const same = () => showing.current === (shown.current ?? base.current);
 
-  const save = async (leaving: boolean) => {
+  /** `force`: saved though nothing was typed, and by whichever page: to put together what was changed elsewhere, or as the room is joined afresh. */
+  const save = async (leaving: boolean, force = false) => {
     window.clearTimeout(timer.current);
-    if (!holding || same()) return;
+    if (!holding || (same() && !force)) return;
+    // Written with others, one page saves, of the document as the room has it: its own steps taken first.
+    if (together && !force) {
+      if (!live.leads()) return stated(editor.current?.sendable() ? 'saving' : 'saved');
+      if (editor.current?.sendable()) {
+        void push();
+        timer.current = window.setTimeout(() => void latest.current(leaving), SAVE_AFTER_MS);
+        return;
+      }
+    }
     if (flying.current) {
       // Saved again as the one on its way is answered.
       timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
@@ -91,7 +120,7 @@ export function DocField(props: {
     stated('saving');
     const sent = showing.current;
     const text = props.kept ? props.kept(sent) : sent;
-    const kept = await holding.save(props.name, text, base.current, leaving);
+    const kept = await holding.save(props.name, text, base.current, leaving, together && editor.current ? { room: room.current, version: editor.current.version() } : undefined);
     flying.current = false;
     if (!kept) return stated('failed');
     // What the daemon kept took in whatever was changed elsewhere before it; anything after is read again behind it.
@@ -100,10 +129,12 @@ export function DocField(props: {
     base.current = after.base;
     const handle = editor.current;
     if (after.show !== null && handle) {
+      // Written with others, what the save was put together as is a change of this page's, sent to them as steps.
       replacing.current = true;
-      handle.replace(after.show);
+      handle.replace(after.show, together);
       replacing.current = false;
       showing.current = handle.written();
+      if (together) void push();
     }
     shown.current = handle ? handle.normal(base.current) : null;
     if (after.again || !same()) {
@@ -118,6 +149,96 @@ export function DocField(props: {
   const latest = useRef(save);
   latest.current = save;
 
+  // Steps the room took after the version the page has, in order: those of this page's own it had not heard taken are
+  // taken now, the rest are others', put under what it has not sent.
+  const takeIn = (steps: Joined['steps']) => {
+    const handle = editor.current;
+    if (!handle || !live) return;
+    const after = steps.filter((one) => one.version > handle.version());
+    let own = 0;
+    while (own < after.length && after[own]!.client === live.client) own++;
+    if (own > 0) handle.confirm(own);
+    const theirs = after.slice(own);
+    if (theirs.length > 0 && !handle.receive(theirs.map((one) => one.step))) void rejoin();
+  };
+  // This page's steps, sent to the room one lot at a time.
+  const pushing = useRef(false);
+  const push = async (): Promise<void> => {
+    const handle = editor.current;
+    if (!together || pushing.current || rejoining.current || !handle) return;
+    const out = handle.sendable();
+    if (!out) return;
+    pushing.current = true;
+    const answer = await live.send(props.name, room.current, out.version, out.steps);
+    pushing.current = false;
+    const now = editor.current;
+    // Not sent (the daemon not answering): sent again with what is typed next.
+    if (!now || !answer) return;
+    if (answer.taken) {
+      if (now.version() < (answer.version ?? 0)) now.confirm(out.steps.length);
+    } else if (answer.rejoin) return rejoin();
+    else if (answer.save) await latest.current(false, true);
+    else if (answer.steps) takeIn(answer.steps);
+    if (now.sendable()) void push();
+  };
+  // The room is gone (the daemon was started again), or went past what the page has seen: what the page shows is saved
+  // first, put together with what was saved meanwhile, and the page carries on from the room as it is then.
+  const rejoining = useRef(false);
+  const rejoin = async () => {
+    const was = editor.current;
+    if (!was || !live || rejoining.current) return;
+    rejoining.current = true;
+    try {
+      await rejoined(was, live);
+    } finally {
+      rejoining.current = false;
+    }
+    if (editor.current?.sendable()) void push();
+  };
+  const rejoined = async (was: Handle, live: Live) => {
+    // What it shows, and how many of its own steps were not yet taken as it did.
+    const snapshot = was.written();
+    const kept = was.unsent();
+    // What it shows and the room had not saved is saved first: by the page that saves, all it shows that is not saved;
+    // by any other, what it had not sent (what it had sent, the page that saves has too).
+    if (live.leads() ? !same() : kept > 0) await latest.current(false, true);
+    const again = await live.join(props.name);
+    const now = editor.current;
+    if (!again || !now) return;
+    room.current = again.room;
+    // The room made from what it showed then: it carries on, what was typed since its steps to send. Made from anything
+    // else (another page's, a save put together with a change made elsewhere): it takes the room's text.
+    if (now.normal(again.base) === now.normal(snapshot)) now.carryOn(again.base, again.based);
+    else now.restart(again.base, again.based);
+    takeIn(again.steps);
+  };
+  // Whether the room is still the one it joined, and what it has not seen: the room as it is now asked, and joined
+  // afresh where it is another (the daemon was started again since).
+  const check = async () => {
+    const again = live ? await live.join(props.name) : null;
+    const now = editor.current;
+    if (!again || !now) return;
+    if (again.room !== room.current || again.based > now.version()) return rejoin();
+    takeIn(again.steps);
+  };
+  // Others' steps as they are taken, and where their cursors are.
+  useEffect(() => {
+    if (!together) return;
+    const hearing = live.hear(props.name, (heard) => {
+      const now = editor.current;
+      if (!now) return;
+      const at = now.version();
+      if (heard.room !== room.current) void check();
+      else if (heard.from > at) void check();
+      else if (heard.from === at && !now.receive(heard.steps)) void rejoin();
+    });
+    const watching = live.watch(() => editor.current?.cursors(live.cursors(props.name)));
+    return () => {
+      hearing();
+      watching();
+    };
+  }, [together]);
+
   // What the daemon keeps changed, by somebody else, while nothing is typed here: put into the editor where it differs.
   // Only a change of what is read counts: what was read before a save of this page was answered is no change.
   // One that came while something was typed is put in once nothing is (where a save did not take it in first).
@@ -126,6 +247,17 @@ export function DocField(props: {
   useEffect(() => {
     const fresh = props.saved !== read.current;
     read.current = props.saved;
+    // Written with others, the room brings what they typed; what was saved by any other door (an agent's whole text) is
+    // put together by the page that saves, as a save, and sent to the others as steps.
+    if (together) {
+      if (!fresh || props.saved === base.current) return;
+      // The page that saves puts it together with what the room has, as a save; any other asks whether the room is
+      // still the one it is in (saved by a page in another, the daemon was started again), and joins that one where not.
+      // Its base stays what its document was begun from: what it then saves is put together with what is kept.
+      if (live.leads()) void latest.current(false, true);
+      else void check();
+      return;
+    }
     if (fresh && props.saved !== base.current) pending.current = true;
     if (!pending.current || draft !== null || flying.current) return;
     pending.current = false;
@@ -166,10 +298,11 @@ export function DocField(props: {
       holding.stated(props.name, 'saved');
     };
   }, [writing]);
-  // Gone from the page (another tab shown, the page closed), what was typed is saved as it goes.
+  // Gone from the page (another tab shown, the page closed), what was typed is sent and saved as it goes.
   useEffect(
     () => () => {
       alive.current = false;
+      void push();
       if (!same()) void latest.current(true);
       window.clearTimeout(timer.current);
     },
@@ -199,31 +332,46 @@ export function DocField(props: {
         props.onLeave();
       }}
     >
-      <Writer
-        key={made}
-        markdown={draft ?? base.current}
-        elsewhere
-        picturing={picturingOf(props.record)}
-        linking={{ page: props.record }}
-        pages={{ project: own, document: null, where: `topic:${props.record}` }}
-        onChange={(markdown) => {
-          showing.current = markdown;
-          if (replacing.current) return;
-          const typed = !same();
-          setDraft(typed ? markdown : null);
-          window.clearTimeout(timer.current);
-          if (!typed) return stated(flying.current ? 'saving' : 'saved');
-          stated(flying.current ? 'saving' : 'waiting');
-          timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
-        }}
-        onSave={() => holding.saveAll()}
-        onReady={(handle) => {
-          editor.current = handle;
-          shown.current = handle.normal(base.current);
-          showing.current = handle.written();
-          takeUp();
-        }}
-      />
+      {joined === null ? (
+        // Joining the room: the document as it was saved, read, until the editor has the room's; its headings no place
+        // the article is taken to, since they are about to go.
+        <Headed.Provider value={null}>
+          <Prose text={props.saved} attached={props.record} notes={props.name === 'body' ? 'apart' : 'here'} pages={`topic:${props.record}`} />
+        </Headed.Provider>
+      ) : (
+        <Writer
+          key={made}
+          markdown={together ? joined.base : (draft ?? base.current)}
+          live={together ? joined.based : undefined}
+          onSelect={(anchor, head) => live?.here(props.name, anchor, head, editor.current?.shownAt() ?? 0)}
+          elsewhere
+          picturing={picturingOf(props.record)}
+          linking={{ page: props.record }}
+          pages={{ project: own, document: null, where: `topic:${props.record}` }}
+          onChange={(markdown) => {
+            showing.current = markdown;
+            if (together) void push();
+            if (replacing.current) return;
+            const typed = !same();
+            setDraft(typed ? markdown : null);
+            window.clearTimeout(timer.current);
+            if (!typed) return stated(flying.current ? 'saving' : 'saved');
+            stated(flying.current ? 'saving' : 'waiting');
+            timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
+          }}
+          onSave={() => holding.saveAll()}
+          onReady={(handle) => {
+            editor.current = handle;
+            if (together) {
+              takeIn(joined.steps);
+              handle.cursors(live.cursors(props.name));
+            }
+            shown.current = handle.normal(base.current);
+            showing.current = handle.written();
+            takeUp();
+          }}
+        />
+      )}
       {props.remove && (
         <div class="topic-doc-acts">
           <button

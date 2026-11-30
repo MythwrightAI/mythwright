@@ -85,6 +85,10 @@ export function Writer(props: {
   pages?: WrittenIn & { where: string };
   /** Handed the editor once it is made, a moment after it is drawn: what puts the cursor at a section, and says where it is. */
   onReady?: (editor: Handle) => void;
+  /** Written with others, at this version of the room's document (`collab.ts`). */
+  live?: number;
+  /** Told where the cursor and the other end of the selection are as they move. */
+  onSelect?: (anchor: number, head: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
@@ -155,6 +159,8 @@ export function Writer(props: {
         pages: latest.current.pages && pagesIn(latest.current.pages),
         charts: chartUnder,
         drawn: drawnOf(latest.current.picturing?.record ?? null),
+        live: latest.current.live,
+        onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
