@@ -167,7 +167,7 @@ try {
   const tab = drawer.getByRole('tab', { name: 'A/B testing' });
   await tab.waitFor({ timeout: 20000 });
   const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
-  expect(`Details, Comments, Members, History and Attachments first, then the tests, in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Comments|Members|History|Attachments|A/B testing');
+  expect(`Details, Process, Comments, Members, History and Attachments first, then the tests, in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Process|Comments|Members|History|Attachments|A/B testing');
   await tab.click();
   await drawer.getByText('No test of this card yet.').waitFor();
   await page.screenshot({ path: `${out}/contested-1-empty.png` });
