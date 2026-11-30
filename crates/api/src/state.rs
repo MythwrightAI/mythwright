@@ -63,7 +63,7 @@ pub struct Inner {
     /// Told when the owner asks the daemon to stop.
     pub stop: tokio::sync::Notify,
     /// Its drain, once it was asked to stop when what is in hand is done.
-    pub drain: crate::drain::Drain,
+    pub drain: served::drain::Drain,
     /// How far it has come in taking up what it was doing, as it starts.
     pub resuming: crate::resuming::Resuming,
     /// What kind of factory this is, and how it is known on this device.
@@ -88,6 +88,28 @@ pub struct Place {
     pub registry: Option<crate::registry::Registry>,
     /// What this factory calls a browser's session cookie.
     pub cookie: String,
+}
+
+impl served::drain::Daemon for App {
+    fn journal(&self) -> &Journal {
+        &self.journal
+    }
+
+    fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    fn agents(&self) -> &Agents {
+        &self.agents
+    }
+
+    fn drain(&self) -> &served::drain::Drain {
+        &self.drain
+    }
+
+    fn stop(&self) {
+        self.stop.notify_one();
+    }
 }
 
 impl std::ops::Deref for App {

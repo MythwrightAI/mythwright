@@ -2,7 +2,7 @@
 //! who is let in from outside. What is said of its data folder (a copy,
 //! an arrival, a move, a repack), and that a step asked for it to be
 //! started again, is `folders`'; that the client it serves was replaced,
-//! and the names it answers to, `served`'s.
+//! the names it answers to, and that it drains, `served`'s.
 
 use behaviour::events::ANYONE;
 use behaviour::{EventSpec, ValueType::*};
@@ -58,15 +58,6 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("of", String, "the blueprint that step is a step of, where one was named")
             .maybe("drained", Bool, "where it drained first: whether everything in hand had ended")
             .maybe("cut", List, "where it drained first: what was still in hand at the bound, with what becomes of each"),
-        EventSpec::new(
-            "system.draining",
-            "The daemon was asked to stop once what is in hand is done: it begins nothing new from now, and stops \
-             when the turns in hand and the runs under way have ended, or at the bound.",
-        )
-        .field("since", Int, "when it began draining, in milliseconds")
-        .field("until", Int, "the latest it stops, in milliseconds")
-        .field("turns", Int, "how many turns of agents were in hand as this was said")
-        .field("runs", Int, "how many runs were under way as this was said"),
         EventSpec::new(
             "system.across",
             "What every page says across its top changed: whoever manages the factory said it may stop, or what it is to say.",
@@ -132,7 +123,6 @@ pub fn events() -> Vec<EventSpec> {
         &[
             ("system.started", ANYONE),
             ("system.stopping", ANYONE),
-            ("system.draining", ANYONE),
             ("system.across", ANYONE),
             ("system.stopped", ANYONE),
             ("system.experiment", ANYONE),
