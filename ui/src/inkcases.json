@@ -1,0 +1,17 @@
+{
+  "about": "The palette of colours words may be written in or on (ui/src/inks.ts), and what a text says with them dropped: read by the client's tests and by kernel::inked's, so that the page and the daemon's search drop the same marks.",
+  "palette": ["grey", "amber", "green", "blue", "red", "purple", "rose", "olive"],
+  "plain": [
+    ["A <span data-color=\"blue\">blue word</span> here.", "A blue word here."],
+    ["<mark data-bg=\"amber\">on amber</mark> and <span data-color=\"red\"><mark data-bg=\"grey\">both</mark></span>", "on amber and both"],
+    ["**<span data-color=\"olive\">bold</span>** stays bold", "**bold** stays bold"],
+    ["Two lines <span data-color=\"rose\">one</span>\nand <mark data-bg=\"purple\">two</mark>", "Two lines one\nand two"],
+    ["<span data-color=\"papaya\">not of the palette</span>", "<span data-color=\"papaya\">not of the palette</span>"],
+    ["<span data-color=\"red\" style=\"x\">more than a name</span>", "<span data-color=\"red\" style=\"x\">more than a name</span>"],
+    ["<span data-color=\"red\">never closed", "<span data-color=\"red\">never closed"],
+    ["<span data-color=\"red\">across\na line</span>", "<span data-color=\"red\">across\na line</span>"],
+    ["<span data-color=\"red\"></span>", "<span data-color=\"red\"></span>"],
+    ["A lone </span> and </mark> stay.", "A lone </span> and </mark> stay."],
+    ["No colour at all.", "No colour at all."]
+  ]
+}

@@ -13,10 +13,12 @@
 //   ![a caption](attachment:<id> "side")   a picture (`pictures.ts`)
 //   [words](topic:<id>)    a link to another page (`pagelinks.ts`)
 //   words.[^1]   and, on a line of its own,   [^1]: where it comes from   (`cited.ts`)
+//   <span data-color="blue">words</span>   <mark data-bg="amber">words</mark>   a colour of the
+//       palette, the one piece of HTML read, and only so (`inks.ts`)
 //   | a | b |   then   |---|--:|   then a line a row: a table (`tables.ts`),
 //       whose cells hold what a line holds
 //
-// Deliberately not Markdown: no HTML, and nothing but a table that needs
+// Deliberately not Markdown: no HTML but a colour, and nothing but a table that needs
 // more than the line it is on to be understood (a table is its lines, and
 // ends at the first that is not one of its rows). What is not one of these
 // is shown as it was written.
@@ -32,6 +34,8 @@ import type { Picture } from './pictures.ts';
 import { pageLinkOf } from './pagelinks.ts';
 import { tableAt } from './tables.ts';
 import type { Align } from './tables.ts';
+import { INKED } from './inks.ts';
+import type { Ink, Side } from './inks.ts';
 
 export type Span =
   | { is: 'text'; text: string }
@@ -42,6 +46,8 @@ export type Span =
   | { is: 'page'; topic: string; reply: number | null; inside: Span[] }
   // A footnote's marker, by its label.
   | { is: 'cite'; label: string }
+  // Words in a colour of the palette (`text`), or on one (`ground`).
+  | { is: 'ink'; side: Side; ink: Ink; inside: Span[] }
   | ({ is: 'image' } & Picture);
 
 /** One thing in a list: how far in it is, what marks it (a dot, or the number it was given), and what it says. */
@@ -103,6 +109,7 @@ const MARKS = new RegExp(
     '(^|[^\\w/.@-])(https?://[^\\s<>]*[^\\s<>.,;:!?)\\]\'"])', // 11, 12
     PICTURE, // 13, 14, 15
     '\\[\\^([^\\]\\s]+)\\]', // 16
+    INKED, // 17, 18, 19, 20
   ].join('|'),
   'g',
 );
@@ -134,6 +141,8 @@ export function spans(text: string): Span[] {
       else if (page) found.push({ is: 'page', ...page, inside: spans(match[2]) });
       else found.push({ is: 'link', to: match[3]!, inside: spans(match[2]) });
     } else if (match[16] !== undefined) found.push({ is: 'cite', label: match[16] });
+    else if (match[17] !== undefined) found.push({ is: 'ink', side: 'text', ink: match[17] as Ink, inside: spans(match[18]!) });
+    else if (match[19] !== undefined) found.push({ is: 'ink', side: 'ground', ink: match[19] as Ink, inside: spans(match[20]!) });
     else if (match[4] !== undefined) found.push({ is: 'bold', inside: spans(match[4]) });
     else if (match[5] !== undefined) found.push({ is: 'strike', inside: spans(match[5]) });
     else if (match[6] !== undefined) found.push({ is: 'underline', inside: spans(match[6]) });

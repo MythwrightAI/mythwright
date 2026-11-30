@@ -34,6 +34,7 @@ pub mod git;
 pub mod given;
 pub mod go;
 pub mod id;
+pub mod inked;
 pub mod inside;
 pub mod members;
 pub mod named;

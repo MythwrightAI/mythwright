@@ -26,7 +26,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
 import { drawer } from '../store.ts';
 import { heldOf, pressOf } from '../topicediting.ts';
-import type { DocName, Held } from '../topicediting.ts';
+import type { Chosen, DocName, Held } from '../topicediting.ts';
 import { Modal } from '../ui.tsx';
 import { Formatting } from './formatting.tsx';
 import { wasPassed } from '../write/passed.ts';
@@ -47,6 +47,8 @@ export interface Holding {
   say(name: DocName, held: Held | null, field: { current: Field } | null): void;
   focused(name: DocName): void;
   saveAll(): void;
+  /** Something pressed on the bar over words chosen as a document was read: it opens with them chosen and that done. */
+  chose(name: DocName, chosen: Chosen): void;
 }
 
 export const HeldBy = createContext<Holding | null>(null);
@@ -85,7 +87,9 @@ function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'pag
  * What a topic's page keeps of its documents being written, as its head
  * draws it: `holding` is handed to them (`HeldBy`); `head` is the page's head.
  */
-export function useHolding(head: RefObject<HTMLElement | null>) {
+export function useHolding(head: RefObject<HTMLElement | null>, onChosen: (name: DocName, chosen: Chosen) => void) {
+  const chosenTo = useRef(onChosen);
+  chosenTo.current = onChosen;
   const fields = useRef(new Map<DocName, { current: Field }>());
   const now = useRef<Partial<Record<DocName, Held>>>({});
   const [held, setHeld] = useState(now.current);
@@ -120,6 +124,7 @@ export function useHolding(head: RefObject<HTMLElement | null>) {
     },
     focused: (name) => (last.current = name),
     saveAll: () => void saving(false),
+    chose: (name, chosen) => chosenTo.current(name, chosen),
   }).current;
   const { editing, unsaved } = heldOf(held);
   // What else stays in sight as the page scrolls keeps below the head while it does.

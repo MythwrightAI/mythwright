@@ -1,12 +1,8 @@
 // Comments on a selection of the document, in the block editor.
 //
-// Words chosen within one block have a small bar over them with Comment
-// on it: pressed, a comment is begun on those words,
-// with what is either side of them and the headings over them
-// (`anchors.ts`). The bar is drawn only once the pointer has let go, so
-// that nothing comes under the pointer as a selection is dragged out, and
-// it lies over the page in the editor's own scrolling box like the
-// handle: nothing of the text moves as it comes and goes.
+// Words chosen within one block have Comment on the bar over them
+// (`formatbar.ts`): pressed, a comment is begun on those words, with what
+// is either side of them and the headings over them (`anchors.ts`).
 //
 // The words each comment on a few words is about are marked where they
 // are found (a `DecorationSet`, worked out again whenever the document or
@@ -107,7 +103,7 @@ export function markComments(view: EditorView, comments: OnWords[]): void {
 }
 
 /** The words chosen, where they are within one block and may be commented on. */
-function chosen(view: EditorView): { anchor: Anchor; from: number; to: number } | null {
+export function chosen(view: EditorView): { anchor: Anchor; from: number; to: number } | null {
   const { selection } = view.state;
   if (!(selection instanceof TextSelection) || selection.empty) return null;
   const { $from, $to } = selection;
@@ -122,48 +118,14 @@ function chosen(view: EditorView): { anchor: Anchor; from: number; to: number } 
 }
 
 /** Where the words between two places of the document are on the screen now: from the top of the first line to the bottom of the last. */
-function between(view: EditorView, from: number, to: number): Box {
+export function between(view: EditorView, from: number, to: number): Box {
   const start = view.coordsAtPos(from, 1);
   const end = view.coordsAtPos(to, -1);
   return { top: start.top, bottom: end.bottom, left: start.left, right: end.right };
 }
 
-/** The bar over words chosen, and the marks over words commented on. */
-export function commented(host: HTMLElement, commenting: Commenting): Plugin<Marked> {
-  const bar = document.createElement('div');
-  bar.className = 'select-bar';
-  bar.hidden = true;
-  bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Chosen words');
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'ghost';
-  button.textContent = 'Comment';
-  bar.append(button);
-  host.append(bar);
-  // Whether the pointer is held: nothing is drawn under it while a selection is dragged out.
-  let held = false;
-  let now: ReturnType<typeof chosen> = null;
-  // The words a comment was begun on: the bar is not drawn over them again until something else is chosen.
-  let begun: string | null = null;
-
-  const draw = (view: EditorView) => {
-    now = !held && commenting.takes() ? chosen(view) : null;
-    if (now && `${now.from}:${now.to}` === begun) now = null;
-    else if (!now || `${now.from}:${now.to}` !== begun) begun = null;
-    bar.hidden = now === null;
-    if (!now) return;
-    const start = view.coordsAtPos(now.from);
-    const within = host.getBoundingClientRect();
-    const height = bar.offsetHeight || 32;
-    // Over the first line of what is chosen, and under the last where that would be above the page's top.
-    let top = start.top - within.top + host.scrollTop - height - 6;
-    if (top < host.scrollTop) top = view.coordsAtPos(now.to).bottom - within.top + host.scrollTop + 6;
-    const left = Math.max(host.scrollLeft, Math.min(start.left - within.left, host.clientWidth - bar.offsetWidth - 8));
-    bar.style.top = `${top}px`;
-    bar.style.left = `${left}px`;
-  };
-
+/** The marks over words commented on; the bar over words chosen, with its Comment, is `formatbar.ts`. */
+export function commented(_host: HTMLElement, commenting: Commenting): Plugin<Marked> {
   return new Plugin<Marked>({
     key: markedKey,
     state: {
@@ -174,38 +136,6 @@ export function commented(host: HTMLElement, commenting: Commenting): Plugin<Mar
         if (comments || open) return marked(state.doc, comments ?? was.comments, open ?? was.open);
         return tr.docChanged ? marked(state.doc, was.comments, was.open) : was;
       },
-    },
-    view: (view) => {
-      const down = () => {
-        held = true;
-        draw(view);
-      };
-      const up = () => {
-        if (!held) return;
-        held = false;
-        // The selection a press makes is the editor's a moment after the pointer lets go.
-        requestAnimationFrame(() => draw(view));
-      };
-      view.dom.addEventListener('mousedown', down);
-      window.addEventListener('mouseup', up);
-      // Before the editor loses the selection to the press.
-      button.addEventListener('mousedown', (event) => event.preventDefault());
-      button.addEventListener('click', () => {
-        if (!now) return;
-        const { from, to } = now;
-        commenting.begin(now.anchor, () => between(view, from, to));
-        begun = `${from}:${to}`;
-        bar.hidden = true;
-      });
-      draw(view);
-      return {
-        update: draw,
-        destroy: () => {
-          view.dom.removeEventListener('mousedown', down);
-          window.removeEventListener('mouseup', up);
-          bar.remove();
-        },
-      };
     },
     props: {
       decorations: (state) => markedKey.getState(state)?.set ?? null,

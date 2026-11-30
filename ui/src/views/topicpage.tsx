@@ -85,7 +85,7 @@ import { ArticleEnd } from './articleend.tsx';
 import { Article, PagesIn, ThreadPost, pageHref } from './topicarticle.tsx';
 import { sideBoxes } from './boxes.tsx';
 import type { Under } from './topicarticle.tsx';
-import { editAll, opened } from '../topicediting.ts';
+import { choseIn, editAll, opened } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
@@ -357,7 +357,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article, editing.body]);
   // What of it is being written, as its documents say: the head says so, and leaves it (`topicheld.tsx`).
   const head = useRef<HTMLDivElement>(null);
-  const held = useHolding(head);
+  const held = useHolding(head, (name, chosen) => setEditing((was) => choseIn(was, name, chosen)));
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {

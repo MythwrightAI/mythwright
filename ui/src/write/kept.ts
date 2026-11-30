@@ -23,7 +23,7 @@ import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import { MarkdownParser, MarkdownSerializer, defaultMarkdownSerializer } from 'prosemirror-markdown';
 import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import type { Node } from 'prosemirror-model';
-import { Reader, footnotes, parser, schema, serializer } from './markdown.ts';
+import { Reader, footnotes, marked, parser, schema, serializer } from './markdown.ts';
 
 /** A line ended inside a paragraph is a line's end in its text, not a space. */
 function lineEnds(md: MarkdownIt): void {
@@ -38,7 +38,7 @@ function lineEnds(md: MarkdownIt): void {
   });
 }
 
-const lined = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(lineEnds), parser.tokens);
+const lined = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(lineEnds), parser.tokens);
 
 /** What the library's writer keeps of where it is, which it does not offer by name. */
 type Writing = MarkdownSerializerState & { inAutolink?: boolean; atBlockStart: boolean };

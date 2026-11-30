@@ -115,7 +115,8 @@ pub(crate) fn row_entry(row: &Row) -> Entry {
         kind: kind(row).into(),
         project: row.project.clone(),
         title: row.title.clone(),
-        body: row.text.clone(),
+        // Its words as they read: a colour it is written in is no word of it.
+        body: kernel::inked::unmarked(&row.text).into_owned(),
         link: link(row),
         by: by(&row.created_by, ""),
         fields: fields(row),
@@ -157,8 +158,10 @@ pub(crate) fn document_entry(library: &Library, path: &str, stamp: String, text:
         stamp,
         kind: "document".into(),
         project: Some(library.project.clone()),
-        title: parts.heading.unwrap_or_else(|| name.to_string()),
-        body: text,
+        title: parts
+            .heading
+            .map_or_else(|| name.to_string(), |heading| kernel::inked::unmarked(&heading).into_owned()),
+        body: kernel::inked::unmarked(&text).into_owned(),
         link: json!({ "path": path, "library": library.name, "where": place }),
         fields: crate::fts::fields([("path".into(), json!(path)), ("library".into(), json!(library.name))]),
         ..Entry::default()

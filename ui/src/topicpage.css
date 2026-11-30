@@ -27,7 +27,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-doc .writer .ProseMirror { min-height: 3.4em; }
 .topic-post .topic-doc .writer .ProseMirror { min-height: 6em; }
 .topic-doc-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: calc(28px * var(--tall)); font-size: calc(12.5px * var(--size)); }
-.topic-doc-read { font-size: calc(15px * var(--size)); line-height: 1.55; overflow-wrap: anywhere; }
+.topic-doc-read { position: relative; font-size: calc(15px * var(--size)); line-height: 1.55; overflow-wrap: anywhere; }
 .topic-doc-empty { margin: 0; font-size: calc(13px * var(--size)); }
 /* The replies: each under the one it answers, a line down from it to what answers it. */
 .topic-replies, .topic-replies-under { list-style: none; margin: 0; padding: 0; min-width: 0; }

@@ -32,7 +32,11 @@ import { blockHandle } from './handle.ts';
 import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
 import type { Picturing } from './pictured.ts';
-import { commented, markComments, showOpen } from './selected.ts';
+import { blocksOfDoc, commented, markComments, showOpen } from './selected.ts';
+import { actOn, chooseIn, formatBar } from './formatbar.ts';
+import type { Act } from './barbuilt.ts';
+import { found, spanOf } from '../anchors.ts';
+import type { Anchor } from '../anchors.ts';
 import { backToText, blockRules, markRules } from './typing.ts';
 import type { Commenting } from './selected.ts';
 import type { OnWords } from '../anchored.ts';
@@ -211,6 +215,10 @@ export interface Writer {
   sectionOf(): number;
   /** Uses one of the composer's tools on what is chosen, as a box written as a document does (`tooled.ts`), and gives it the keyboard back. */
   use(tool: Tool): void;
+  /** Chooses the words an anchor is about, where they are found, with the keyboard in the editor: whether they were. */
+  choose(anchor: Anchor): boolean;
+  /** Does to the words chosen what the bar over them would (`formatbar.ts`). */
+  act(act: Act): void;
 }
 
 /** The headings a page reads as headings (`prose.ts` reads `#` to `###`), where each is in the document, in order. */
@@ -257,6 +265,7 @@ export function createWriter(options: {
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
+        formatBar(options.parent, options.commenting),
         typed,
         keymap({
           'Mod-z': undo,
@@ -265,6 +274,8 @@ export function createWriter(options: {
           'Mod-b': toggleMark(marks.strong),
           'Mod-i': toggleMark(marks.em),
           'Mod-e': toggleMark(marks.code),
+          'Mod-u': toggleMark(marks.underline),
+          'Shift-Mod-x': toggleMark(marks.strike),
           'Mod-s': () => {
             options.onSave();
             return true;
@@ -351,5 +362,14 @@ export function createWriter(options: {
       commandOf(tool)?.(view.state, view.dispatch);
       view.focus();
     },
+    choose: (anchor) => {
+      const blocks = blocksOfDoc(view.state.doc);
+      const at = found(anchor, blocks);
+      if (!at) return false;
+      const { from, to } = spanOf(blocks[at.block]!, at.from, at.to);
+      chooseIn(view, from, to);
+      return true;
+    },
+    act: (act) => actOn(view, act),
   };
 }

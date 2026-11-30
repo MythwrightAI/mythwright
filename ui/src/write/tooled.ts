@@ -137,6 +137,10 @@ export function commandOf(tool: Tool): Command | null {
       return toggleMark(marks.em);
     case 'code':
       return toggleMark(marks.code);
+    case 'underline':
+      return toggleMark(marks.underline);
+    case 'strike':
+      return toggleMark(marks.strike);
     case 'bullets':
       return listOf(nodes.bullet_list);
     case 'numbers':

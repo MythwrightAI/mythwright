@@ -64,6 +64,7 @@ import './archived.css';
 import './topic.css';
 import './topicpage.css';
 import './contents.css';
+import './inks.css';
 import './topichistory.css';
 import './pictures.css';
 import './files.css';
