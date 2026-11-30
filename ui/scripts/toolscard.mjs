@@ -25,6 +25,8 @@ const parts = async (on) => {
   const tabs = on.locator('.card-tabs');
   const tab = (name) => tabs.getByRole('tab', { name, exact: true });
   const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  // The card's details are written in a box that is loaded as the form is drawn, its tools above it.
+  await tabs.getByRole('textbox', { name: 'Details', exact: true }).waitFor();
   const details = await shown(tabs);
   await tab('Comments').click();
   await tabs.getByLabel('Say something on this card').waitFor();
