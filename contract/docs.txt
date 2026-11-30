@@ -243,6 +243,7 @@ page commands/signin.md
 page commands/status.md
 page commands/stop.md
 page commands/store.md
+page commands/study.md
 page commands/tier.md
 page commands/to.md
 page commands/topic.md

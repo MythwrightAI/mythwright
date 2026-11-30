@@ -132,6 +132,8 @@ const TAKES_VALUE: &[&str] = &[
     "turns",
     "cost",
     "notify",
+    "filter",
+    "answer",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

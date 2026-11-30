@@ -69,6 +69,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("board", &[]),
     ("record", &["records"]),
     ("topic", &["topics"]),
+    ("study", &[]),
     ("follow", &[]),
     ("unfollow", &[]),
     ("following", &[]),

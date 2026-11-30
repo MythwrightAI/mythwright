@@ -55,6 +55,7 @@ mod signins;
 mod sought;
 mod spent;
 mod store;
+mod studied;
 mod topics;
 mod trash;
 mod work;
@@ -235,6 +236,7 @@ async fn act(args: &Args) -> ExitCode {
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "topic" | "topics" => topics::topic(&client, args).await,
+        "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,
         "following" => follows::following(&client).await,
