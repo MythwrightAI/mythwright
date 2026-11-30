@@ -301,7 +301,8 @@ ceilings, one test binary per crate) are at the end.
   A/B tests and their judges, or anything else a team is likely to
   change is a file there, with its cases in its meta.
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
-  `place`).
+  `place`), and an invitation as it is asked for and answered
+  (`invited`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:
   who holds the folder (`folder`), its name (`profile`), the factories on
   the device (`registry`) and where a page in one can open another

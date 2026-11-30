@@ -30,6 +30,7 @@ pub mod door;
 pub mod events;
 pub mod http;
 pub mod hub;
+pub mod invited;
 pub mod member;
 pub mod own;
 pub mod place;
