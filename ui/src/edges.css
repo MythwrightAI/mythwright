@@ -15,20 +15,15 @@
 .side-edge::after, .panel-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background 0.12s; }
 .side-edge:hover::after, .panel-edge:hover::after { background: var(--accent); transition-delay: 0.25s; }
 .side-edge.held::after, .panel-edge.held::after { background: transparent; transition: none; }
-/* Where the page cannot be laid out at every frame of a drag (`held.ts`), the edge alone moves, by a transform, its line
-   lit, the width it would be said beside the pointer: of a size of its own (`contain: strict`), so its words changing
-   lay out nothing else. */
-.edge-says { display: none; }
-.side-edge.previewing::after, .panel-edge.previewing::after { background: var(--accent); }
-.previewing > .edge-says {
-  display: block; position: absolute; top: 0; left: 14px; width: calc(68px * var(--size)); height: calc(24px * var(--size)); contain: strict;
-  border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg3); color: var(--text);
-  font: calc(12px * var(--size))/calc(22px * var(--size)) var(--mono); text-align: center; white-space: nowrap; pointer-events: none;
-}
-.panel-edge.previewing > .edge-says { left: auto; right: 14px; }
 .side-edge:focus-visible::after, .panel-edge:focus-visible::after { background: var(--line-strong); }
 .side-edge:focus-visible, .panel-edge:focus-visible { outline: none; }
 /* While an edge is held the pointer keeps the shape of one over whatever it crosses, nothing is selected on the way, and
    no frame on the page (a view, a page of the site) takes the pointer from the edge as it is crossed. */
 .edge-held, .edge-held * { cursor: col-resize !important; user-select: none !important; }
 .edge-held iframe { pointer-events: none !important; }
+/* While the side panel's edge is held, the page beside it is moved across by a transform (`views/sideedge.tsx`), as a
+   layer of its own, so that moving it draws nothing of it again: what is moved past the window is cut off there, and
+   cannot be scrolled to; and where the panel is narrower than it was, the room the page has not yet taken at its right
+   is the page's ground (the panel is never narrowed by more than 380 of it: `side.ts`). */
+.shell { overflow: clip; }
+.shell > .main.side-sliding { will-change: transform; box-shadow: 200px 0 var(--bg0), 400px 0 var(--bg0); }

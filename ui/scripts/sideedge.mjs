@@ -6,10 +6,14 @@
 // one big move it is where the pointer is the next frame; never past what
 // it may be however far the pointer goes, the pointer keeping its shape
 // over the page and nothing selected, nothing of a frame (`iframe`) taking
-// the pointer, its line lit with nothing fading, and the width not handed
-// down to the page beside it (`--side-width` is the shell's, the panel's
-// and the edge's), with the channel drawn again not once while it is held
-// and what each frame took said and held to a budget; let go, it is kept
+// the pointer, its line unlit with nothing fading; at every frame of a
+// quick drag the panel's own edge is within a few pixels of where the
+// pointer was as the frame was drawn, the line where the panel ends and
+// the page beside against it, the page beside never laid out at another
+// width (an observer is told of no size of it or of the channel), the
+// shell keeping its width until the edge is let go, the width handed
+// down to nothing in the page, the channel drawn again not once while it
+// is held, and what each frame took said and held to a budget; let go, it is kept
 // as it was left, after a reload too; pressed twice it is as wide as it
 // usually is; and with the keyboard the arrows move it a step, with Shift
 // a bigger one, Home and End to either end, each saying how wide it is
@@ -118,24 +122,47 @@ try {
   const grip = await edge.boundingBox();
   const [x0, y] = [grip.x + grip.width / 2, grip.y + 400];
 
-  /** Counts what the panel is drawn as at each frame from here on, how long each frame took, and the channel drawn. */
+  /**
+   * Counts what the panel is drawn as at each frame from here on, how long each frame took, and the channel drawn; and at
+   * each frame where the pointer was as it began and where the panel's edge, the edge's line and the page beside were
+   * drawn in it (read as the next begins, when nothing is waiting to be laid out), and every size an observer is told of
+   * the page beside and of the channel in it.
+   */
   const watch = () =>
     page.evaluate(async () => {
-      const seen = { widths: [], gaps: [], longest: 0, going: true, last: performance.now(), drawn: window.__drawn?.channel ?? 0 };
+      const seen = { widths: [], gaps: [], rows: [], resized: [], longest: 0, going: true, last: performance.now(), drawn: window.__drawn?.channel ?? 0, x: null };
       window.__seen = seen;
-      const panel = document.querySelector('.shell > .sidebar');
-      // The first the observer says is where the panel stands as it begins, which is waited for before anything is done.
+      seen.pointed = (event) => (seen.x = event.clientX);
+      window.addEventListener('pointermove', seen.pointed, true);
+      const [panel, line, main] = [document.querySelector('.shell > .sidebar'), document.querySelector('.side-edge'), document.querySelector('.main')];
+      // The first each observer says is where it stands as it begins, which is waited for before anything is done.
+      let first = 3;
       let begun;
       const begins = new Promise((told) => (begun = told));
+      const started = () => --first === 0 && begun();
+      let panelFirst = true;
       seen.sized = new ResizeObserver((entries) => {
-        if (begun) return void (begun(), (begun = null));
+        if (panelFirst) return void ((panelFirst = false), started());
         for (const entry of entries) seen.widths.push(Math.round(entry.borderBoxSize[0].inlineSize * 10) / 10);
       });
       seen.sized.observe(panel);
+      let besideFirst = 2;
+      seen.beside = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          if (besideFirst > 0) {
+            besideFirst -= 1;
+            started();
+          } else seen.resized.push(`${entry.target.className.split(' ')[0]} ${Math.round(entry.borderBoxSize[0].inlineSize)}`);
+        }
+      });
+      seen.beside.observe(main);
+      seen.beside.observe(document.querySelector('.channel > .split'));
       await begins;
       const tick = (now) => {
         seen.gaps.push(now - seen.last);
         seen.last = now;
+        const box = line.getBoundingClientRect();
+        seen.rows.push({ x: seen.x, right: panel.getBoundingClientRect().right, line: box.left + box.width / 2, begins: main.getBoundingClientRect().left });
         if (seen.going) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -149,10 +176,20 @@ try {
       const seen = window.__seen;
       seen.going = false;
       seen.sized.disconnect();
+      seen.beside.disconnect();
       seen.tasks.disconnect();
+      window.removeEventListener('pointermove', seen.pointed, true);
       const widths = seen.widths;
       const gaps = seen.gaps.slice(1).sort((a, b) => a - b);
-      return { widths, frames: gaps.length, middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), slowest: Math.round(gaps.at(-1) ?? 0), slow: gaps.filter((gap) => gap > 34).length, longest: Math.round(seen.longest), drawn: (window.__drawn?.channel ?? 0) - seen.drawn };
+      // What frame n drew is read as frame n + 1 begins; the pointer, as frame n began; frames before it moved left out.
+      const rows = seen.rows;
+      const frames = rows.slice(1).map((row, nth) => ({ x: rows[nth].x, right: row.right, line: row.line, begins: row.begins })).filter((one) => one.x !== null);
+      const most = (values) => Math.round(Math.max(0, ...values));
+      const away = frames.slice(1).map((one) => Math.round(Math.abs(one.right - one.x)));
+      return {
+        widths, frames: gaps.length, middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), slowest: Math.round(gaps.at(-1) ?? 0), slow: gaps.filter((gap) => gap > 34).length, longest: Math.round(seen.longest), drawn: (window.__drawn?.channel ?? 0) - seen.drawn,
+        away, loose: most(frames.map((one) => Math.abs(one.line - one.right))), gap: most(frames.map((one) => Math.abs(one.begins - one.right))), resized: seen.resized,
+      };
     });
 
   // What the browser itself spent working out styles and laying out, from its own counts (`THROTTLE=<n>` slows it n times).
@@ -209,6 +246,11 @@ try {
   expect(`the panel never to go back on the way while the pointer only went on, got ${cost.widths.join(' ')}`, back.length === 0);
   expect(`the panel never past the pointer on the way, got ${cost.widths.join(' ')}`, cost.widths.every((width) => width <= USUAL + 300 + 1));
   expect(`the channel not to be drawn again while the edge is held, and it was ${cost.drawn} times`, cost.drawn === 0);
+  // The panel itself follows the pointer, its line at its edge and the page beside against it, and the page is not laid out on the way.
+  expect(`the panel's edge within 3 px of where the pointer was at every frame, got ${cost.away.join(' ')}`, cost.away.length > 10 && Math.max(...cost.away) <= 3);
+  expect(`the edge's line where the panel ends at every frame, ${cost.loose} px from it at the most`, cost.loose <= 1);
+  expect(`the page beside against the panel at every frame, ${cost.gap} px from it at the most`, cost.gap <= 1);
+  expect(`the page beside not laid out at another width while the edge is held, got ${cost.resized.join(', ')}`, cost.resized.length === 0);
   console.log(`the edge dragged 300 across in 60 steps beside ${SAID} things said: drawn at ${cost.widths.length} widths over ${cost.frames} frames, the middle one ${cost.middle} ms, the slowest ${cost.slowest} ms, ${cost.slow} over 34 ms, the longest task ${cost.longest} ms; ${cost.styles} ms working out styles and ${cost.layout} ms laying out`);
   // Every frame to a budget, as the Tools panel's edge is held to (`tools.mjs`): what is left is the browser laying out the channel at each width.
   expect(`the drag to keep to the screen's pace, its middle frame ${cost.middle} ms (at most 25) and its slowest ${cost.slowest} ms (at most 150)`, cost.middle <= 25 && cost.slowest <= 150);
@@ -237,7 +279,7 @@ try {
   expect(`the edge's line not lit while it is held, and nothing fading, got ${whileHeld.lit} ${whileHeld.line}`, unlit(whileHeld.lit) && whileHeld.line === '0s');
   expect(`the edge where the panel ends while it is held, at ${whileHeld.edge} with the panel ending at ${whileHeld.right}`, Math.abs(whileHeld.edge - whileHeld.right) <= 3);
   expect(`nothing moving the panel but the pointer, got ${whileHeld.moving} animations`, whileHeld.moving === 0);
-  expect(`the width the shell's (${whileHeld.shell}) and not handed down to the page beside it (${whileHeld.page}) nor to what is said there (${whileHeld.message})`, whileHeld.shell === `${USUAL + 300}px` && whileHeld.page === `${USUAL}px` && whileHeld.message === `${USUAL}px`);
+  expect(`the shell to keep the width it had while the edge is held (${whileHeld.shell}), handed down to neither the page beside it (${whileHeld.page}) nor what is said there (${whileHeld.message})`, whileHeld.shell === `${USUAL}px` && whileHeld.page === `${USUAL}px` && whileHeld.message === `${USUAL}px`);
   expect(`the edge to say how wide it is while held, got ${await said()}`, (await said()) === USUAL + 300);
 
   // ---- in small moves, a frame between each: within a pixel of the pointer every frame, either way --------------------
