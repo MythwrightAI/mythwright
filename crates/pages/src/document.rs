@@ -1,8 +1,10 @@
 //! A document as the file it is: a Markdown file, with what is kept of
-//! it beyond its heading and its body in a block of settings at its head
+//! it beyond its heading and its body in a block of settings at its head,
+//! or beside it in the factory's own data where its library says so
 //! (`studio::documents`, which makes a record of one, offers what is here
-//! under the names it had). Functions of a file's text and of the folder
-//! it is in, and nothing of the table it is a record of.
+//! under the names it had), and any HTML comments it begins with, such as
+//! the mark that says it is public ([`MARK`]). Functions of a file's text
+//! and of the folder it is in, and nothing of the table it is a record of.
 
 use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -26,22 +28,84 @@ pub fn stem(path: &str) -> &str {
     name.strip_suffix(ENDING).unwrap_or(name)
 }
 
-/// A document's text as its three parts: the lines of the block of
-/// settings at its head, the heading it begins with, and the rest.
+/// How a document says it is public on its first line, where a guide of
+/// a repository says so: a comment, which a repository's page of the file
+/// does not show, where a block of settings is shown as a table above the
+/// text. It is the block's `public: true` for whatever reads the document
+/// (`manual::guides::MARK` is the same, for the guides built in).
+pub const MARK: &str = "<!-- public -->";
+
+/// The name of the field the mark says something of.
+pub const MARKED: &str = "public";
+
+/// A document's text as its parts: the HTML comments it begins with
+/// (`lead`, a line each as written, the mark among them where it has it),
+/// the lines of the block of settings at its head, the comments between
+/// that and its heading, the heading it begins with, and the rest. A
+/// comment before the heading is no part of what the document says, so
+/// the heading after it is still its title.
 pub struct Parts {
+    pub lead: Vec<String>,
     pub head: Vec<String>,
+    pub between: Vec<String>,
     pub heading: Option<String>,
     pub body: String,
 }
 
+impl Parts {
+    /// Whether it has [`MARK`] among the comments it begins with.
+    pub fn marked(&self) -> bool {
+        self.lead.iter().any(|line| line.trim() == MARK)
+    }
+
+    /// What its block of settings says of `name`, as it is written.
+    pub fn said(&self, name: &str) -> Option<&str> {
+        let line = self.head.iter().find(|line| named(line) == Some(name))?;
+        line.split_once(':').map(|(_, said)| said.trim())
+    }
+}
+
+/// The HTML comments `text` begins with, each a run of whole lines (blank
+/// lines before each are passed over), and what is after them. A comment
+/// that something else follows on the line it ends on is no comment of
+/// its own, and is where the text begins.
+fn comments(text: &str) -> (Vec<String>, &str) {
+    let mut found = Vec::new();
+    let mut rest = text;
+    loop {
+        let from = rest.trim_start_matches('\n');
+        if !from.starts_with("<!--") {
+            break;
+        }
+        let Some(end) = from.find("-->").map(|at| at + 3) else { break };
+        let (tail, next) = from[end..].split_once('\n').unwrap_or((&from[end..], ""));
+        if !tail.trim().is_empty() {
+            break;
+        }
+        found.extend(from[..end].lines().map(str::to_string));
+        rest = next;
+    }
+    match found.is_empty() {
+        true => (found, text),
+        false => (found, rest),
+    }
+}
+
 pub fn parts(text: &str) -> Parts {
     let text = text.replace("\r\n", "\n");
-    let (head, rest) = match text.strip_prefix("---\n").and_then(|after| after.split_once("\n---")) {
+    let (lead, rest) = comments(&text);
+    // The block is at the very head, or after the comments a file begins with.
+    let from = if lead.is_empty() { rest } else { rest.trim_start_matches('\n') };
+    let (head, rest) = match from.strip_prefix("---\n").and_then(|after| after.split_once("\n---")) {
         // The closing line is three dashes and nothing else.
         Some((head, rest)) if rest.is_empty() || rest.starts_with('\n') => {
-            (head.lines().map(str::to_string).collect(), rest.to_string())
+            (head.lines().map(str::to_string).collect(), rest)
         }
-        _ => (Vec::new(), text),
+        _ => (Vec::new(), from),
+    };
+    let (between, rest) = match head.is_empty() {
+        true => (Vec::new(), rest),
+        false => comments(rest),
     };
     let rest = rest.trim_start_matches('\n');
     let (heading, body) = match rest.strip_prefix("# ") {
@@ -51,15 +115,39 @@ pub fn parts(text: &str) -> Parts {
         },
         None => (None, rest),
     };
-    Parts { head, heading, body: body.trim().to_string() }
+    Parts { lead, head, between, heading, body: body.trim().to_string() }
+}
+
+/// `text` with [`MARK`] on its first line, or without it: what is
+/// changed of a file to say it is public, or no longer, and nothing else
+/// of it. Saying what it says already is the text as it is.
+pub fn marking(text: &str, on: bool) -> String {
+    let first = text.split_once('\n').map_or(text, |(first, _)| first);
+    let marked = first.trim_end_matches('\r').trim() == MARK;
+    match (on, marked) {
+        (true, true) | (false, false) => text.to_string(),
+        (true, false) if text.is_empty() => format!("{MARK}\n"),
+        (true, false) => {
+            let gap = if text.starts_with('\n') || text.starts_with("\r\n") { "" } else { "\n" };
+            format!("{MARK}\n{gap}{text}")
+        }
+        // The mark goes with the blank line it was set apart by.
+        (false, true) => {
+            let rest = text.split_once('\n').map_or("", |(_, rest)| rest);
+            rest.strip_prefix("\r\n").or_else(|| rest.strip_prefix('\n')).unwrap_or(rest).to_string()
+        }
+    }
 }
 
 /// What a document's own block of settings says of `name`, whether or not
-/// its library keeps a field called that: `true` for `public: true`.
+/// its library keeps a field called that: `true` for `public: true`, and
+/// for [`MARK`] on its first line where its block says nothing of it.
 pub fn setting(text: &str, name: &str) -> Option<String> {
     let parts = parts(text);
-    let line = parts.head.iter().find(|line| named(line) == Some(name))?;
-    line.split_once(':').map(|(_, said)| said.trim().trim_matches(['"', '\'']).to_string())
+    if let Some(said) = parts.said(name) {
+        return Some(said.trim_matches(['"', '\'']).to_string());
+    }
+    (name == MARKED && parts.marked()).then(|| "true".to_string())
 }
 
 /// The lines of a document's own block of settings, as they are written.
