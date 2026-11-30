@@ -9,6 +9,11 @@ export type Tab =
   | { kind: 'home' }
   | { kind: 'channel'; id: string }
   | { kind: 'file'; project: string; path: string }
+  /**
+   * A page of a project's files run as the page it is: an `.html` file, with what it uses from anywhere in the project,
+   * served through a way in and held apart from the client (`views/livepage.tsx`). Its file is the `file` of the same path.
+   */
+  | { kind: 'page'; project: string; path: string }
   | { kind: 'board'; project: string }
   /** A library of a project: the collection called `name`, whose records are documents. */
   | { kind: 'library'; project: string; name: string }
@@ -85,6 +90,8 @@ export function tabKey(tab: Tab): string {
       return `channel:${tab.id}`;
     case 'file':
       return `file:${tab.project}:${tab.path}`;
+    case 'page':
+      return `page:${tab.project}:${tab.path}`;
     case 'board':
       return `board:${tab.project}`;
     case 'library':
@@ -155,7 +162,8 @@ export function keptAs(tab: Tab): string | null {
     case 'table':
       return `/${tab.kind}/${part(tab.project)}/${part(tab.name)}`;
     case 'file':
-      return `/file/${part(tab.project)}/${part(tab.path)}`;
+    case 'page':
+      return `/${tab.kind}/${part(tab.project)}/${part(tab.path)}`;
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
     default:
@@ -202,6 +210,7 @@ export function fromKept(hash: string): Tab | null {
     case 'table':
       return rest.length === 1 ? { kind, project: first, name: more } : null;
     case 'file':
+    case 'page':
       return more ? { kind, project: first, path: more } : null;
     default:
       return null;
@@ -248,7 +257,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'git', 'environments', 'pipelines', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'blueprints', 'tables'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -323,6 +332,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       }
       return at(`/repo/${part(tab.path)}`);
     }
+    case 'page':
+      return at(`/run/${part(tab.path)}`);
     case 'instance':
     case 'run':
     case 'inbox':
@@ -385,7 +396,7 @@ function shownOf(tab: Tab, shown: Shown): string {
  * top of the page (`/`).
  *
  * Under a project (`/<project>`, its page): `board`, `repo` (its files),
- * `repo/<path>` (one of them), `git`, `environments`, `pipelines`,
+ * `repo/<path>` (one of them), `run/<path>` (a page of them, run), `git`, `environments`, `pipelines`,
  * `blueprints`, `<table>` (a table, a
  * library or mockups by its name; `tables/<table>` for one called as one
  * of those words), and `<library>/<path>` (a document, by where it is in
@@ -514,6 +525,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
       return more ? null : named({ kind: second, project });
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
+    case 'run':
+      return more ? named({ kind: 'page', project, path: more }) : null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;
@@ -546,6 +559,30 @@ export function thingOfLink(href: string, here: { origin: string }, known: Known
   } catch {
     return null;
   }
-  if (to.origin !== here.origin || isServedApart(to.pathname)) return null;
-  return tabAt(`${to.pathname}${to.search}${to.hash}`, known);
+  if (to.origin !== here.origin) return null;
+  // A page's own address, served by the daemon, is opened as the page it is.
+  const served = /^\/pages\/([^/]+)\/(.+)$/.exec(to.pathname);
+  if (served && served[1] !== 'in') {
+    try {
+      return { tab: { kind: 'page', project: decodeURIComponent(served[1]!), path: served[2]!.split('/').map(decodeURIComponent).join('/') }, shown: {} };
+    } catch {
+      return null;
+    }
+  }
+  if (isServedApart(to.pathname)) return null;
+  const asked = tabAt(`${to.pathname}${to.search}${to.hash}`, known);
+  return asked && 'tab' in asked ? { tab: asOpened(asked.tab), shown: asked.shown } : asked;
+}
+
+/** Whether a project's file is a page: one whose name ends in `.html` or `.htm`. */
+export function isPage(path: string): boolean {
+  return /\.html?$/i.test(path);
+}
+
+/**
+ * What pressing something that names a thing opens: a project's file that is a page opens as the page it is, run
+ * live, and its source is a press away there; anything else is what it names.
+ */
+export function asOpened(tab: Tab): Tab {
+  return tab.kind === 'file' && isPage(tab.path) ? { kind: 'page', project: tab.project, path: tab.path } : tab;
 }

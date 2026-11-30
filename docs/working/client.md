@@ -318,6 +318,19 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   A path the page does not know stays plain text.
 - Something new that draws somebody's words says whose project they are of with `WordsOf`.
   `ui/scripts/pathlinks.mjs` checks it.
+- A project's `.html` file pressed anywhere (the Repo tree and page, a path link, a link in a
+  document, a topic or a message, a README's link) opens as the page run, the `page` tab
+  (`asOpened` in `ui/src/tab.ts`), never as its text: its source is the `file` tab of the same
+  path, reached from the page's bar. An address names what it says (`/<project>/repo/<path>` the
+  file, `/<project>/run/<path>` the page). Something new that opens a project's file by a press
+  goes through `asOpened`.
+- A page run is in a frame with `sandbox="allow-scripts allow-forms allow-modals"` and never
+  `allow-same-origin` (`LiveFrame` in `ui/src/views/livepage.tsx`), from a way in asked for as it is
+  drawn (`api.pageWay`). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
+  to a page (`linesOf` and `pageOfLink` in `ui/src/livepage.ts`, with cases): by `Prose` where it is
+  handed `pages` (a topic's article), and in the block editor by a widget under the line
+  (`ui/src/write/livened.ts`), never written into the text. How tall a reader made one is kept in
+  `localStorage` by the page and where it is drawn.
 
 ## Kinds of block in somebody's words, and pictures
 

@@ -297,6 +297,15 @@ searching, in what is said as they are written, or from behind the wall
 of an agent working in the project. Nobody who may not read the library
 can put a file in it either.
 
+## A page that runs, among the words
+
+A link to an `.html` file of the project, on a line of its own, has the
+page run there, as the factory serves it: `[The simulator](../web/index.html)`
+under a write-up shows the simulator itself, with a bar over it and a
+foot to make it taller by, and the same link in a sentence opens it in a
+tab. What a page may reach, and the rest, is in
+[Mockups](mockups.md#any-page-of-a-project).
+
 ## Other views of a library
 
 The library's page lists documents by folder. Anyone who reads it can

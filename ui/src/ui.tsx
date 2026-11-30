@@ -24,6 +24,9 @@ import { PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
+import { PageAmong } from './views/livepage.tsx';
+import { linesOf, pageOfLink } from './livepage.ts';
+import type { Piece } from './livepage.ts';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -224,7 +227,7 @@ function drawnBlock<K extends Block['is']>(block: Extract<Block, { is: K }>, dra
  * Inside `Headed` (an article read) each heading is known by its slug and
  * has what the page hands beside it.
  */
-export function Prose({ text, attached, notes = 'here' }: { text: string; attached?: string; notes?: 'here' | 'apart' }) {
+export function Prose({ text, attached, notes = 'here', pages }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string }) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
   useAskedPaths(text);
@@ -240,9 +243,11 @@ export function Prose({ text, attached, notes = 'here' }: { text: string; attach
   if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
   const noted = notesOf(blocks);
   const drawn = (spans: Span[]) => drawnOf(spans, own, record, noted);
+  // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
+  const among = (block: Block) => (pages ? pagesIn(block, own) : null);
   // Words and nothing else stay in the line they are put in, as they always have.
   const only = blocks.length === 1 ? blocks[0] : undefined;
-  if (only?.is === 'text' && noted.list.length === 0) return <span>{drawn(only.spans)}</span>;
+  if (only?.is === 'text' && noted.list.length === 0 && !among(only)) return <span>{drawn(only.spans)}</span>;
   // What stands at the side has the words after it go round it, and nothing after the text.
   const aside = blocks.some((block) => block.is === 'figure' && block.place === 'side');
   // An article's headings, each with what stands beside it, in the order they stand.
@@ -254,16 +259,36 @@ export function Prose({ text, attached, notes = 'here' }: { text: string; attach
   };
   return (
     <>
-      {blocks.map((block, index) => (
-        <Fragment key={index}>
-          {gapped.has(block) && <div class="prose-gap" aria-hidden="true" />}
-          {drawnBlock(block, drawn, record, atOf(block))}
-        </Fragment>
-      ))}
+      {blocks.map((block, index) => {
+        const page = among(block);
+        return (
+          <Fragment key={index}>
+            {gapped.has(block) && <div class="prose-gap" aria-hidden="true" />}
+            {page
+              ? page.map((piece, nth) =>
+                  'page' in piece ? (
+                    <PageAmong key={nth} project={piece.page.project} path={piece.page.path} height={piece.page.height} where={pages!} />
+                  ) : (
+                    <div key={nth} class="prose-text">
+                      {drawn(piece.words)}
+                    </div>
+                  ),
+                )
+              : drawnBlock(block, drawn, record, atOf(block))}
+          </Fragment>
+        );
+      })}
       {aside && <div class="prose-after-side" aria-hidden="true" />}
       {notes === 'here' && noted.list.length > 0 && <NotesList notes={noted} drawn={(note) => drawn(note.spans ?? [])} />}
     </>
   );
+}
+
+/** A block of words, with each line of it that is nothing but a link to a page of a project taken out as that page; nothing where it has none. */
+function pagesIn(block: Block, own: string | null): Piece[] | null {
+  if (block.is !== 'text' || typeof location === 'undefined') return null;
+  const pieces = linesOf(block.spans, (href) => pageOfLink(href, { project: own, document: null }, location.origin));
+  return pieces.some((piece) => 'page' in piece) ? pieces : null;
 }
 
 /** A card's id, pressed to see the card. */
@@ -315,6 +340,8 @@ function drawnOf(spans: Span[], own: string | null, record: string | null, noted
       return note ? [<Cite note={note} source={note.spans ? drawn(note.spans) : null} />] : [];
     }
     if (span.is !== 'link') return [];
+    // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`).
+    if (span.to.startsWith('/')) return [<a href={span.to}>{drawn(span.inside)}</a>];
     // Somewhere else, so in a window of its own, which is told nothing of this one.
     return [
       <a href={span.to} target="_blank" rel="noopener noreferrer">

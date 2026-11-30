@@ -20,6 +20,8 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { isBox, matching, splitHead } from './blocks.ts';
 import { pageLinks } from './linked.ts';
+import { pagesAmong } from './livened.ts';
+import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
 import { parsed, schema, written } from './markdown.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
@@ -228,6 +230,8 @@ export function createWriter(options: {
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is, which is not offered. */
   linking?: Linking;
+  /** Where its links are written, and what draws a page among its words where a line is nothing but a link to one. */
+  pages?: PagesIn;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
   const view = new EditorView(options.parent, {
@@ -239,6 +243,7 @@ export function createWriter(options: {
         blockMenu(options.parent, options.picturing, Boolean(options.linking)),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
+        ...(options.pages ? [pagesAmong(options.pages)] : []),
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),

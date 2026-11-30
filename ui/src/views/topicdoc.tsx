@@ -11,13 +11,14 @@
 // kept by its tab), so that Edit at its head opens them, and anything else
 // may open the article at one of its headings (`TopicPage`'s `edit`).
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Modal, Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { slugsOf } from '../contents.ts';
 import { Writer } from '../write/writer.tsx';
 import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
+import { WordsOf } from './pathlink.tsx';
 import { openOf } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { useKept, useKeptRef } from './returned.tsx';
@@ -58,6 +59,8 @@ export function DocField(props: {
   /** Saved and closed, or left: the heading of the section the cursor was in, by its slug, to be read at. */
   onBack?: (section: string | null) => void;
 }) {
+  // The project its words are of, where they are a project's: a link from the top of it names a page there.
+  const own = useContext(WordsOf);
   const [draft, setDraft] = useKept<string | null>(`draft:${props.name}`, null);
   const showing = useKeptRef(`showing:${props.name}`, draft ?? props.saved);
   const [made, setMade] = useKept(`made:${props.name}`, 0);
@@ -142,7 +145,7 @@ export function DocField(props: {
           </button>
         )}
         {/* The post's sources are its article's References, listed at its end. */}
-        <Prose text={props.saved} attached={props.record} notes={props.name === 'body' ? 'apart' : 'here'} />
+        <Prose text={props.saved} attached={props.record} notes={props.name === 'body' ? 'apart' : 'here'} pages={`topic:${props.record}`} />
       </div>
     ) : (
       <p class="faint topic-doc-empty">{props.empty}</p>
@@ -158,6 +161,7 @@ export function DocField(props: {
         elsewhere
         picturing={picturingOf(props.record)}
         linking={{ page: props.record }}
+        pages={{ project: own, document: null, where: `topic:${props.record}` }}
         onChange={(markdown) => {
           showing.current = markdown;
           setDraft(markdown === props.saved ? null : markdown);

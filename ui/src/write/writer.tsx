@@ -2,6 +2,7 @@
 // the client, fetched the first time a document is opened this way.
 
 import type { ComponentChildren } from 'preact';
+import { render } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { marginOf, roomy } from '../anchored.ts';
@@ -13,6 +14,9 @@ import type { Offered, Said } from '../views/grouped.tsx';
 import type { Line } from './handled.ts';
 import type { Handing } from './handle.ts';
 import type { Linking } from './linked.ts';
+import type { WrittenIn } from '../livepage.ts';
+import { PageAmong } from '../views/livepage.tsx';
+import type { PagesIn } from './livened.ts';
 import type { Picturing } from './pictured.ts';
 import type { Writer as Handle } from './prosemirror.ts';
 import type { Box, Commenting } from './selected.ts';
@@ -71,6 +75,8 @@ export function Writer(props: {
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
   linking?: Linking;
+  /** Where its links are written (its project, and the document it is), for a line that is nothing but a link to a page of a project to have the page run under it: `where` is what the page is kept by there. */
+  pages?: WrittenIn & { where: string };
   /** Handed the editor once it is made, a moment after it is drawn: what puts the cursor at a section, and says where it is. */
   onReady?: (editor: Handle) => void;
 }) {
@@ -140,6 +146,7 @@ export function Writer(props: {
         commenting,
         picturing: latest.current.picturing,
         linking: latest.current.linking,
+        pages: latest.current.pages && pagesIn(latest.current.pages),
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
@@ -165,4 +172,15 @@ export function Writer(props: {
       {aside && props.beside ? createPortal(<>{props.beside}</>, aside) : null}
     </div>
   );
+}
+
+/** What draws a page among a document's words, from where its links are written: the page as a topic draws it, taken away with the line. */
+function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn {
+  return {
+    ...written,
+    draw: (host, page) => {
+      render(<PageAmong project={page.project} path={page.path} height={page.height} where={where} />, host);
+      return () => render(null, host);
+    },
+  };
 }
