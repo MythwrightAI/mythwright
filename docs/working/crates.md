@@ -75,7 +75,9 @@ ceilings, one test binary per crate) are at the end.
   a running instance comes to from its definition alone (`ran`), event delivery to handlers (`delivery`),
   turns taken by key (`turns`), work done whole once begun (`whole`),
   the pure half of a run a behaviour decides (`asked`),
-  what a run holds back until its next write (`held`), stops under way
+  what a run holds back until its next write (`held`), a run as it is
+  handed to whoever may or may not be told what set it off (`handed`),
+  stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `conductor` re-exports it
   (`conductor::InstanceInfo`, `conductor::copy`). Something new of the
