@@ -1,0 +1,32 @@
+[package]
+name = "requests"
+description = "Requests of the factory's own API saved to be sent again, in folders: each a row of its project's requests, filled from an environment as it is sent through the daemon's own routes as whoever sends it, and each answer kept as a row of responses with every secret written as its name."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+axum = { workspace = true }
+behaviour = { workspace = true }
+brand = { workspace = true }
+conductor = { workspace = true }
+environments = { workspace = true }
+futures-util = { workspace = true }
+hosting = { workspace = true }
+kernel = { workspace = true }
+serde_json = { workspace = true }
+studio = { workspace = true }
+tokio = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

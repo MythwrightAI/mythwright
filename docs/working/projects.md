@@ -364,6 +364,16 @@ environment holds.
   environment is never marked (`may_hand`). Anything new an environment holds
   is off for agents unless marked.
 
+### Saved requests under an environment
+
+- `{{name}}` in a saved request of the API (`requests` crate) is filled as it is sent from the
+  environment it is sent under (`environments::filled`): a variable where it has one of the name,
+  else its secret, and refused naming what is neither. An agent is filled with what is marked for
+  agents alone and refused an unmarked secret, as what it applies is; anybody else needs
+  `secrets:use` to have a secret filled. The secret's value is in the request handed to the route
+  and nowhere else: what is kept and answered writes it as its name (`filled::hidden`). Something
+  new that fills from an environment for something sent goes through `filled`.
+
 ### An instance's environment
 
 - An instance runs under one environment of its project, or none, for its
