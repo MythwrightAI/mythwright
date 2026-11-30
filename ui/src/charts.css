@@ -101,3 +101,12 @@
   .table-charted[data-shown="chart"] { flex-direction: column; align-items: stretch; }
   .table-charted[data-shown="chart"] > .chart-toggle { order: -1; align-self: flex-end; }
 }
+/* In a topic's article, where the column is a reading measure with the page's room beside it: a table written in
+   words takes the column's whole width, and its Chart button, or its chart's Table button, stands in the margin beside
+   the column's top right, where it covers nothing and gives the table none of its width. */
+.topic-article .prose-table-frame, .topic-article .table-charted > .prose-table-frame { flex: 1 1 auto; min-width: 0; }
+.topic-article .prose-table { width: 100%; }
+@media (min-width: 761px) {
+  .topic-article .table-charted:not(.table-charted-under) { display: block; }
+  .topic-article .table-charted:not(.table-charted-under) > .chart-toggle { position: absolute; top: 0; left: calc(100% + 8px); z-index: 1; margin: 0; white-space: nowrap; }
+}
