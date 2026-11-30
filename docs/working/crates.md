@@ -289,8 +289,8 @@ ceilings, one test binary per crate) are at the end.
   `program`, `performed::once`), behaviours and words it brings
   (`brought`), how a manifest is read (`reading`: the syntax blueprints
   were written in, with the expressions and templates a manifest's agent
-  and actions are still written with), what it shows of a repository
-  (`shown`), how its program is handed a sign-in (`handed`), wall needs (`walled::Needs`,
+  and actions are still written with), a package as it is listed
+  (`Extension::listed`), what it shows of a repository (`shown`), how its program is handed a sign-in (`handed`), wall needs (`walled::Needs`,
   `Behind`), and one turn (`Adapter`, `Turn`, `running`). Emits no event.
   Offered as `agents::extension`, `agents::adapter`, `agents::Turn`.
   Something new a package says, or a turn is run with, goes here.
