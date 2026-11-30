@@ -55,6 +55,7 @@ mod renamed;
 mod reviewed;
 mod routed;
 mod rows;
+mod saved;
 mod secrets;
 mod settled;
 mod setups;
@@ -140,6 +141,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(saved::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())

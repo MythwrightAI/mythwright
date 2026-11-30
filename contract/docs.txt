@@ -417,6 +417,7 @@ page events/record.detached.md
 page events/record.removed.md
 page events/record.reworded.md
 page events/record.updated.md
+page events/request.answered.md
 page events/router.failed.md
 page events/router.listening.md
 page events/router.routed.md

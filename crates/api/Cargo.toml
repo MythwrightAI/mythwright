@@ -32,6 +32,7 @@ studio = { workspace = true }
 projects = { workspace = true }
 talk = { workspace = true }
 pages = { workspace = true }
+requests = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
 outline = { workspace = true }

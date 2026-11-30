@@ -195,6 +195,23 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `POST /api/projects/{id}/settings/{kind}/export` | `records:read`, `projects:write` | Writes the file from the rows and keeps it with them from then on; `over` writes over a file that says what the rows do not. |
 | `POST /api/projects/{id}/settings/{kind}/apply` | `records:write`, and what each row's table and cells take | Applies `text`, or the file on the disk, as one write; `over` applies a file written from an earlier version. Answered once what hears the rows has taken them (`untaken` where not). |
 
+### Saved requests
+
+A project's requests of this API, saved to be sent again, each a row of
+its `requests` table in a `folder`, and each answer a row of its
+`responses` naming it. `{{name}}` in a request's path, query, headers and
+body is filled as it is sent from the environment it is sent under; a
+secret is filled by the daemon and is never in what is kept or answered.
+`{request}` is the request's id or its title.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/projects/{id}/requests` | `records:read` | The project's saved requests: `title`, `method`, `path`, `query`, `headers`, `body`, `as`, `folder`, `notes`, `environment`. |
+| `POST /api/projects/{id}/requests` | `records:write`; `projects:write` for the first, which makes the tables | Saves a request (`method`, `path` of the API, the rest as listed), sent `as` `me` or a key of yours by its id, never with a token. |
+| `GET /api/projects/{id}/requests/{request}` | `records:read` | One saved request and its newest `answers`, the newest first. |
+| `PATCH /api/projects/{id}/requests/{request}` | `records:write` | Changes what a saved request says, and leaves the rest. |
+| `POST /api/projects/{id}/requests/{request}/run` | `records:write`, and what its route takes of whoever it is sent as | Sends it under its `environment` or the one said, as itself says or `as` says, and keeps the `response`: status, time, size and the body up to 64 kB, each secret written as its name. An agent is filled with what is marked for agents and sends as itself. |
+
 ## Blueprints, instances and runs
 
 | Route | Scope | What it does |
