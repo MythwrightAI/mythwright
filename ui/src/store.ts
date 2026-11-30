@@ -13,6 +13,7 @@ import { addMessage, loadMessages, loadThread, messages, placedFile, threads } f
 import { NOTHING } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
+import { keepTools } from './tabletools.ts';
 import { forgetRunning } from './running.ts';
 import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
@@ -414,6 +415,7 @@ let behind: string[] = [];
 /** Lets go of what was kept for a thing while it was not shown (what it read, where it was scrolled, its drawer), but what is half written in it. */
 function letGoOf(key: string): void {
   keepSought(key, null);
+  keepTools(key, null);
   forgetReturned(key);
 }
 

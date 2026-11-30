@@ -19,7 +19,7 @@ import { groupable, holdable, shown as shownOf } from '../ordered.ts';
 import type { Only } from '../ordered.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
-import { changed, columns as columnsOf, goes, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titled, titleField } from '../table.ts';
+import { changed, columns as columnsOf, goes, sorted, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titled, titleField } from '../table.ts';
 import type { Change, Field, Layout, Row, View } from '../table.ts';
 import { classes } from '../util.ts';
 import { arrangementOf } from '../slid.ts';
@@ -28,6 +28,7 @@ import { Held } from './held.tsx';
 import { Bands, OrderLayout } from './ordered.tsx';
 import { Beside, useBeside } from './sits.tsx';
 import { ColumnSetUp } from './columnset.tsx';
+import { useSort } from './headmenu.tsx';
 import type { Heads } from './headmenu.tsx';
 import { LayoutPanel, ViewTabs } from './layouts.tsx';
 import type { LayoutMenuProps } from './layouts.tsx';
@@ -212,7 +213,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
  * What goes in a page's head for its views: how this one is laid out, and a tab for each. In the drawer (`aside`),
  * which has no gear, also the button for the tables that sit beside this one; a page that is a tab says those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void }) {
   const [open, setOpen] = useState(false);
   // The view whose name is being written in its tab, from its menu's Rename.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -266,6 +267,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside }: { vi
             holdings={holdable(views.fields, views.layout === 'board' ? views.by : null, rows ?? [], views.only)}
             only={views.only}
             onOnly={views.hold}
+            onPanel={onPanel}
             onClose={() => setOpen(false)}
           />
         )}
@@ -302,8 +304,13 @@ interface LaidProps extends Rows {
 /** A table's records, laid out as the view being looked at says. */
 export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...all }: LaidProps) {
   const { layout, by } = views;
+  // The reader's own sort (a column's head, the Tools panel) orders every layout of rows in hand, as it orders a table;
+  // an order goes by what comes before what, and a table read a window at a time is sorted by the daemon.
+  const [sort] = useSort(views.heads.at);
+  const sorts = sort && layout !== 'table' && layout !== 'order' && views.heads.fields.some((field) => field.name === sort.field);
   // What the view is held to is all it shows, however it is laid out; what a record names is still found among all of them.
-  const rows = { ...all, rows: shownOf(all.rows, views.only, all.fields) };
+  const held = shownOf(all.rows, views.only, all.fields);
+  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, sort) : held, inOrder: sorts || undefined };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
   const unchanged = () => undefined;

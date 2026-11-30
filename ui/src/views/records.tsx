@@ -45,6 +45,7 @@ import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { useSort } from './headmenu.tsx';
+import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
@@ -177,6 +178,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const [adding, setAdding] = useState(false);
   // Its own look is a table; whoever looks at it saves other views beside that.
   const views = useViews(project, table, name, 'table');
+  // How it is laid out, filtered and sorted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.
+  const tools = useTableTools(false, aside);
   // Laid out as a table it is read a window at a time, sorted, held to what the view is held to and counted by the
   // daemon (`rowsread.ts`), whatever it holds; the reader's sort is sent with each reading and kept in their browser.
   const [sort, setSort] = useSort(views.heads.at);
@@ -307,6 +310,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             menu={() => tableLines(project, name)}
             // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
             every={counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined}
+            tool={tools.tool}
           />
         )}
         {aside && (
@@ -325,10 +329,11 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           </button>
         )}
         {views.layout === 'table' && <RowsFind find={find} onFind={setFind} reading={reading} fields={fields} onOpen={open} />}
-        <ViewsHead views={views} rows={rows} counted={counted} what={what} aside={aside} />
+        <ViewsHead views={views} rows={rows} counted={counted} what={what} aside={aside} onPanel={aside ? undefined : () => tools.show('layout')} />
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
+      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={named} what={what} />}>
       {views.layout !== 'table' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
@@ -363,6 +368,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           }
         />
       )}
+      </TableWith>
     </div>
   );
 }

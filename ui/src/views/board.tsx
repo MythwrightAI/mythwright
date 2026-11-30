@@ -44,14 +44,17 @@ import { startLines } from './starts.tsx';
 import { TableActs } from './tablehead.tsx';
 import { useBeside } from './sits.tsx';
 import { ColumnCount, ColumnMenu, useRules } from './columnmenu.tsx';
-import { cleared, filtering, laneCards, laneOf, sortedBy, withLane } from '../lanes.ts';
+import { cleared, filtering, laneCards, laneOf, sortedBy, SORTS, withLane } from '../lanes.ts';
+import type { Sort } from '../lanes.ts';
 import { wordsOf } from '../matching.ts';
-import { alike, chosenNow, drafted, savedOf, soughtIn } from '../viewfind.ts';
+import { alike, chosenNow, drafted, filters, savedOf, soughtIn } from '../viewfind.ts';
 import type { Chosen } from '../viewfind.ts';
 import { FindBox, Marked, thingCalled, ViewChips, WholeButtons } from './viewfind.tsx';
 import type { Lane } from '../table.ts';
 import { saidOf } from '../rules.ts';
 import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
+import type { LayoutMenuProps } from './layouts.tsx';
+import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
 import { note, pressOutside, Titled } from './pagehead.tsx';
 import type { Lines as MenuLines } from './pagehead.tsx';
 import { signs } from './signs.tsx';
@@ -107,6 +110,8 @@ export function BoardView({ project }: { project: string }) {
   const [shaping, setShaping] = useState<'add' | 'arrange' | 'kinds' | null>(null);
   // How the view is laid out, hung under the gear while its line of the gear's menu has opened it.
   const [laying, setLaying] = useState(false);
+  // How the view is laid out, filtered and sorted, in a panel beside the board that its tab keeps (`tabletools.tsx`).
+  const tools = useTableTools();
   // The table the board is, as its blueprint declared it.
   const [table, setTable] = useKept<Collection | null>('board.table', null);
   // The same, as it was last read or a change to its views last left it,
@@ -308,6 +313,32 @@ export function BoardView({ project }: { project: string }) {
   };
   const whole = { chosen, fields: stamped, rows: every, columns: board.columns, stamps, say, onChosen: choose };
 
+  // How the view is laid out: hung under the gear for a quick change, and the Layout tab of the Tools panel beside the board.
+  const layoutOf: LayoutMenuProps = {
+    layouts: ways,
+    layout,
+    name: view.name,
+    onLayout: (kind) => save((view) => ({ name: view.name, kind })),
+    onRename: (name) => save((view) => ({ name, kind: view.kind, was: view.name })),
+    onRemove: tabbed.length > 1 ? remove : undefined,
+    options: [
+      ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
+      ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
+    ],
+    columns: listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped)),
+    onMove: (name, by) => save(steps(table.groups, name, by, true)),
+    onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
+    offer: stampsOffered(view, table.fields) ? stampsOffer(save, 'cards') : undefined,
+    properties: stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) })),
+    onProperty: (name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) })),
+    groups: groupable(table.fields, 'board', 'status', banded?.name, every),
+    holdings: holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only),
+    only: view.only,
+    onOnly: (only) => (forget(), save((view) => ({ name: view.name, kind: view.kind, only }))),
+    named: laid.named,
+    group: banded?.name ?? null,
+    onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+  };
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
     setAdding(false);
@@ -333,6 +364,8 @@ export function BoardView({ project }: { project: string }) {
   // says once it has been seen where it was added, so that it slides on from there as any card moved does
   // (`cardsmoved.ts`), and is never seen to appear where it was taken.
   const writes = covers(me.value?.principal.scopes ?? [], 'board:write');
+  // The whole view's filter and order, in the panel as in the row of views: the reader's until saved.
+  const drafting = { drafted: unsaved, onSave: writes ? keepChosen : undefined, onReset: forget };
   const added = (card: Item) => {
     setBoard((was) => (was && !was.items.some((one) => one.id === card.id) ? { ...was, items: [...was.items, card] } : was));
     requestAnimationFrame(() =>
@@ -361,7 +394,7 @@ export function BoardView({ project }: { project: string }) {
     },
   };
   const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, kinds: signs.pencil, layout: () => <LayoutMark kind={layout} /> };
-  const tools = (): MenuLines =>
+  const toolLines = (): MenuLines =>
     boardLines(board.columns, ways.find((way) => way.kind === layout)?.name, kinded ? kindsHint(kinded.kinds.length, kinded.offered) : undefined).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
 
   return (
@@ -386,37 +419,12 @@ export function BoardView({ project }: { project: string }) {
           rows={every}
           what="card"
           menu={() => startLines(project, 'board')}
-          tools={tools}
+          tools={toolLines}
+          tool={tools.tool}
           last
           hung={(gear) =>
             laying && (
-              <HungLayout
-                from={gear}
-                onClose={() => setLaying(false)}
-                layouts={ways}
-                layout={layout}
-                name={view.name}
-                onLayout={(kind) => save((view) => ({ name: view.name, kind }))}
-                onRename={(name) => save((view) => ({ name, kind: view.kind, was: view.name }))}
-                onRemove={tabbed.length > 1 ? remove : undefined}
-                options={[
-                  ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
-                  ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
-                ]}
-                columns={listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped))}
-                onMove={(name, by) => save(steps(table.groups, name, by, true))}
-                onColumn={(name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) }))}
-                offer={stampsOffered(view, table.fields) ? stampsOffer(save, 'cards') : undefined}
-                properties={stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) }))}
-                onProperty={(name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) }))}
-                groups={groupable(table.fields, 'board', 'status', banded?.name, every)}
-                holdings={holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)}
-                only={view.only}
-                onOnly={(only) => (forget(), save((view) => ({ name: view.name, kind: view.kind, only })))}
-                named={laid.named}
-                group={banded?.name ?? null}
-                onGroup={(name) => save((view) => ({ name: view.name, kind: view.kind, group: name }))}
-              />
+              <HungLayout from={gear} onClose={() => setLaying(false)} {...layoutOf} onPanel={() => tools.show('layout')} />
             )
           }
         />
@@ -446,6 +454,18 @@ export function BoardView({ project }: { project: string }) {
         </div>
         <ViewChips {...whole} drafted={unsaved} onSave={writes ? keepChosen : undefined} onReset={forget} />
       </div>
+      <TableWith
+        tools={tools}
+        panel={() => (
+          <TableTools
+            tools={tools}
+            what="card"
+            layout={layoutOf}
+            filter={{ filtering: filters(stamped, every, board.columns, chosen.only, stamps), only: chosen.only, onOnly: (only) => choose({ ...chosen, only }), say: (field, thing) => say(field.name, thing), draft: drafting }}
+            sort={{ orders: SORTS, chosen: chosen.sort, onOrder: (sort) => choose({ ...chosen, sort: sort as Sort }), draft: drafting }}
+          />
+        )}
+      >
       {layout === 'calendar' && (
         <CalendarLayout
           {...laid}
@@ -480,7 +500,8 @@ export function BoardView({ project }: { project: string }) {
       {(layout === 'list' || layout === 'gallery') && (
         <div class="rows-page">
           {adding && <NewCard onDone={addFirst} />}
-          {layout === 'list' ? <ListLayout {...laid} fields={inOrder} /> : <GalleryLayout {...laid} fields={inOrder} />}
+          {/* Sorted for the whole view, a list and a gallery are in its order; as placed, by number as they always were. */}
+          {layout === 'list' ? <ListLayout {...laid} fields={inOrder} inOrder={chosen.sort !== 'placed'} /> : <GalleryLayout {...laid} fields={inOrder} inOrder={chosen.sort !== 'placed'} />}
         </div>
       )}
       {layout === 'order' && (
@@ -576,6 +597,7 @@ export function BoardView({ project }: { project: string }) {
           );
         })}
       </div>} />}
+      </TableWith>
       {shaping === 'kinds' && <KindSet project={project} onClose={() => setShaping(null)} />}
       {shaping && shaping !== 'kinds' && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
     </div>

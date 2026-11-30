@@ -210,7 +210,7 @@
   /* ---- a channel ---------------------------------------------------------- */
 
   /* Its head is one line: what it is called gives way to what is done there. */
-  .channel, .doc-with { grid-template-columns: minmax(0, 1fr) !important; }
+  .channel, .doc-with, .table-with { grid-template-columns: minmax(0, 1fr) !important; }
   .channel > .split { min-width: 0; }
   /* What the channel is for is a line of its own under that one (`topic.css`), so the head wraps; what it is called
      is held to nothing as lines are made (`flex-basis: 0`), so it never pushes what is done there onto a line of its own. */
@@ -278,12 +278,12 @@
   .typing-edge + .composer .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px + var(--waiting, 74px)); }
 
   /* The tools panel, and a thread read in it, have the screen; the way back is at their head. */
-  .context, .doc-tools {
+  .context, .doc-tools, .table-tools {
     position: fixed; z-index: 12; inset: 0; border-left: 0;
     padding: var(--top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
   /* Its copy going out has the screen as it had. */
-  .context-leaving, .doc-tools-leaving { position: fixed; z-index: 12; inset: 0; width: auto; }
+  .context-leaving, .doc-tools-leaving, .table-tools-leaving { position: fixed; z-index: 12; inset: 0; width: auto; }
   .panel-edge { display: none; }
   .context-tabs { gap: 4px; padding: 6px 8px 0; }
   .context-tabs .view-tabs-list { flex: 1; overscroll-behavior-x: contain; }
