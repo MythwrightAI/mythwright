@@ -268,8 +268,11 @@ impl Ran {
     }
 }
 
+/// How long anything is waited for before the test gives up on it.
+pub const SOON: Duration = Duration::from_secs(40);
+
 pub async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
-    match tokio::time::timeout(Duration::from_secs(40), work).await {
+    match tokio::time::timeout(SOON, work).await {
         Ok(value) => value,
         Err(_) => panic!("timed out waiting for: {what}"),
     }

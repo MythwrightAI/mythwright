@@ -416,6 +416,11 @@ the test program in `crates/hosting/standin`.
   `packages.rs`) waits for the run that step set off, found by what set
   it off (`Stage::set_off_after`), never the first run of that handler to
   finish. A case's daemon is given the suite's `JOURNAL_GATHERS`.
+  That run is waited for while the daemon says something, and given up
+  on after as long as any wait of nothing said (`Stage::run_of`): a run
+  of hundreds of steps on a crowded machine goes on well past one wait,
+  and a stuck one is still found as soon. The largest cases are begun
+  first, and no case's factory is given the workspace of its own parts.
 
 ## The gate
 
