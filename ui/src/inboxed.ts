@@ -19,6 +19,7 @@ import { coalesce, stream } from './events.ts';
 import { covers } from './holds.ts';
 import { heard, readBySeeing, sentenceOf, titleOf } from './inbox.ts';
 import type { Line } from './inbox.ts';
+import { cardCalled } from './toldhead.ts';
 import { me, showSide, showing, side } from './store.ts';
 import type { Row } from './table.ts';
 
@@ -45,16 +46,21 @@ export const waiting = signal(0);
 /** Each line a page of its own read last, by id: what its tab is called by where the box no longer lists it. */
 export const opened = signal<Record<string, Line>>({});
 
-/** What the tab of a line's page is called: its first words, as the box or its page last read it. */
+/** The title of each card a line's page is about, by the card's id, as its page last read it: what the page's tab is called by. */
+export const cardTitles = signal<Record<string, string>>({});
+
+/** What the tab of a line's page is called: of a card, its title and state; else its first words, as the box or its page last read it. */
 export function lineTitle(id: string): string {
   const line = lines.value.find((one) => one.id === id) ?? opened.value[id];
-  return line ? titleOf(line) : 'Inbox message';
+  if (!line) return 'Inbox message';
+  return cardCalled(line, cardTitles.value[line.place] ?? null) ?? titleOf(line);
 }
 
-/** What the tab of a line's page says where it is pointed at: the line's first sentence whole, as its page is headed. */
+/** What the tab of a line's page says where it is pointed at: as its page is headed, the card's title and state or the line's first sentence whole. */
 export function lineSentence(id: string): string {
   const line = lines.value.find((one) => one.id === id) ?? opened.value[id];
-  return line ? sentenceOf(line) : 'Inbox message';
+  if (!line) return 'Inbox message';
+  return cardCalled(line, cardTitles.value[line.place] ?? null, true) ?? sentenceOf(line);
 }
 
 /** Whether whoever is signed in reads a box at all: a page signed in with less has no inbox on its rail. */
