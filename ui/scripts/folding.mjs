@@ -283,7 +283,7 @@ try {
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
   // The board's cards were never read, and what runs in it is a page that holds nothing: both are left folded.
-  const everything = '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements API − Members Ada Trash';
+  const everything = '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements API − Members Ada conductor Trash';
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, and the page that holds nothing, got ${JSON.stringify(shut)}`, shut.length === 3);
