@@ -1,0 +1,318 @@
+// The Tools panel beside a table: its Layout, Filter and Sort.
+//
+//   DAEMON=../target/debug/factory node scripts/tabletools.mjs [out-dir]
+//
+// A project has a table of stock, a board and a library. Held here:
+//
+//   - the head's Tools button opens the panel beside the table, sliding in
+//     and taking room, so that the table stays wholly in sight beside it
+//     and nothing of the panel lies over it; it is at rest once in place;
+//   - its Layout tab is the layout popover's panel: a column left out there
+//     is gone from the table beside it at once, the view laid out as a list
+//     is a list beside it, and laid out as a table again a table;
+//   - its Filter tab holds the view to some of its rows, and its Sort tab
+//     orders them by a column, the reader's own, in the table and in the
+//     list alike;
+//   - read again, the page has the panel open on the tab it was left on,
+//     there at once, and the table filtered and sorted as it was;
+//   - its close button puts it away, giving the room back; and the Layout
+//     popover's Open in the panel opens it on Layout;
+//   - a board's panel has the board's own Filter and Sort, whose order
+//     stands as a chip under its views; a library's has its layout;
+//   - and at a phone's width the panel lies over the page as the drawer
+//     does, with the way back at its head, which puts it away.
+//
+// The environment variables are those of walkthrough.mjs.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { sideSettled } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { unfoldAll } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'tabletools-data');
+const home = join(out, 'tabletools-home');
+
+const TABLES = blueprint({
+  name: 'stock',
+  description: 'A table of stock, to lay out, filter and sort from the Tools panel.',
+  holds: ['projects', 'board'],
+  steps: [{ key: 'stock', do: 'collection.ensure', with: { name: 'stock', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'doing', 'done'] }, points: { type: 'number' }, aisle: { type: 'text' }, maker: { type: 'text' } } } }],
+});
+/** The stock, by number: what each is called, where it stands and its points. Those doing, most points first, are 3, 1, 5. */
+const STOCK = [
+  ['Crates', 'doing', 5],
+  ['Shelving', 'todo', 9],
+  ['Ladders', 'doing', 12],
+  ['Boxes', 'done', 3],
+  ['Pallets', 'doing', 1],
+];
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+// The daemon and the command line are given a home of their own, so that
+// nothing here reads or writes what a factory already on this machine keeps.
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failed = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', '--bare', 'Shop');
+  await cli('apply', 'std/board', '--project', 'shop');
+  await cli('board', 'add', 'shop', 'Basket');
+  await cli('board', 'add', 'shop', 'Trolley');
+  const docs = join(data, 'projects', 'shop', 'docs');
+  await rm(docs, { recursive: true, force: true });
+  await mkdir(docs, { recursive: true });
+  await writeFile(join(docs, 'welcome.md'), '# Welcome\n\nWhere the shop keeps its words.\n');
+  await cli('apply', 'std/docs', '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'stock', '--project', 'shop');
+  for (const [title, status, points] of STOCK) await cli('record', 'add', 'shop', 'stock', `title=${title}`, `status=${status}`, `points=${points}`, `aisle=A${points}`, `maker=Maker ${points}`);
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const scheme = process.env.SCHEME ?? 'dark';
+
+  const signIn = async (page) => {
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (err) => problems.push(err.message));
+    await page.goto(url);
+    await page.locator('.panes').or(page.getByLabel('Email')).first().waitFor();
+    if (await page.getByLabel('Email').count()) {
+      await page.getByLabel('Email').fill('ada@example.com');
+      await page.getByLabel('Password').fill('correct horse');
+      await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    }
+    await page.locator('.panes').waitFor();
+  };
+  /** Shows one of the project's things from the side panel, by what its line says. */
+  const show = async (page, called, touch = false) => {
+    const press = (locator) => (touch ? locator.tap() : locator.click());
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    await sideSettled(page);
+    const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+    if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
+    await unfoldAll(page);
+    const nav = page.locator('.nav');
+    await nav.getByText('Shop', { exact: true }).waitFor();
+    const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
+    if (await twist.count()) await press(twist);
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
+  };
+  const panel = (page) => page.locator('.table-with > .table-tools');
+  const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
+  const toolsButton = (page) => page.locator('.view > .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true });
+  const tab = (page, name) => panel(page).getByRole('tab', { name, exact: true });
+  const shownTab = (page, name) => page.waitForFunction((name) => document.querySelector('.table-tools [role="tab"][aria-selected="true"]')?.textContent === name, name);
+  const heads = (page) => page.locator('.table-main table.grid thead th[data-column] .grid-head .truncate').allInnerTexts();
+  /** The rows of the table beside the panel, by their numbers, once they are as wanted. */
+  const rowsAre = (page, wanted, what) =>
+    page
+      .waitForFunction((wanted) => [...document.querySelectorAll('.table-main table.grid tbody tr[data-row]')].map((one) => one.dataset.row.replace(/^shop-stock-/, '')).join(' ') === wanted, wanted.join(' '), { timeout: 10_000 })
+      .catch(async () => expect(`${what}: rows ${wanted.join(' ')}, got ${(await page.locator('.table-main table.grid tbody tr[data-row]').evaluateAll((all) => all.map((one) => one.dataset.row))).join(' ')}`, false));
+  /** The panel beside what the page draws of its records, by their boxes: the two side by side, nothing of either over the other, both in the window. */
+  const besideIt = async (page, where, body = '.table-main table.grid') => {
+    const at = await page.evaluate((body) => {
+      const box = (selector) => {
+        const one = document.querySelector(selector);
+        if (!one) return null;
+        const { left, top, right, bottom, width } = one.getBoundingClientRect();
+        return { left, top, right, bottom, width };
+      };
+      const head = document.querySelector('.table-main table.grid thead th[data-column]');
+      const point = head ? head.getBoundingClientRect() : null;
+      const under = point ? document.elementFromPoint(point.left + point.width / 2, point.top + point.height / 2) : null;
+      return { window: window.innerWidth, wide: document.documentElement.scrollWidth, main: box('.table-with > .table-main'), panel: box('.table-with > .table-tools'), body: box(body), scroller: box('.table-main .grid-scroll'), headSeen: head ? head.contains(under) : null };
+    }, body);
+    expect(`${where}: the panel and what it is beside to be drawn, got ${JSON.stringify(at)}`, at.main && at.panel && at.body);
+    expect(`${where}: the panel to take room beside the table, at its right, and it is at ${JSON.stringify(at.panel)} beside ${JSON.stringify(at.main)}`, at.panel.left >= at.main.right - 0.5 && at.panel.right <= at.window + 0.5);
+    expect(`${where}: the table to keep the greater share, got ${at.main.width} beside ${at.panel.width}`, at.main.width > at.panel.width);
+    expect(`${where}: what is drawn of the records to be inside the room left to it, and it is at ${JSON.stringify(at.body)} in ${JSON.stringify(at.main)}`, at.body.left >= at.main.left - 0.5 && Math.min(at.body.right, at.scroller?.right ?? at.body.right) <= at.main.right + 0.5);
+    expect(`${where}: a column's head to be seen, nothing over it`, at.headSeen !== false);
+    expect(`${where}: the page no wider than the window, got ${at.wide} in ${at.window}`, at.wide <= at.window);
+  };
+
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  const page = await context.newPage();
+  await signIn(page);
+  await show(page, 'Stock');
+  await page.getByRole('heading', { name: 'Shop stock', level: 1 }).waitFor();
+  await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
+  expect('no panel before it is asked for', (await panel(page).count()) === 0);
+
+  // Opened from the head, it slides in beside the table and is at rest there, on Layout.
+  await toolsButton(page).click();
+  await panel(page).waitFor();
+  expect('the panel to slide in as it is opened', (await page.locator('.table-tools.table-tools-coming').count()) === 1);
+  await atRest(page).waitFor();
+  expect('the head button to say the panel is open', (await toolsButton(page).getAttribute('aria-pressed')) === 'true');
+  await shownTab(page, 'Layout');
+  expect('the tabs Layout, Filter and Sort, in that order', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Filter Sort');
+  await besideIt(page, 'opened');
+  await page.screenshot({ path: `${out}/tabletools-1-opened.png` });
+
+  // A column left out in the panel is gone from the table beside it, the panel still open.
+  expect('the column Aisle in the table to begin with', (await heads(page)).includes('Aisle'));
+  await panel(page).getByRole('switch', { name: 'Aisle', exact: true }).click();
+  await page.waitForFunction(() => ![...document.querySelectorAll('.table-main table.grid thead .grid-head .truncate')].some((one) => one.textContent === 'Aisle'));
+  expect('the switch for Aisle to be off', !(await panel(page).getByRole('switch', { name: 'Aisle', exact: true }).isChecked()));
+  await besideIt(page, 'with a column left out');
+  await page.screenshot({ path: `${out}/tabletools-2-column.png` });
+
+  // Filter: the view held to those doing.
+  await tab(page, 'Filter').click();
+  await shownTab(page, 'Filter');
+  await panel(page).getByRole('switch', { name: 'Only Status doing', exact: true }).click();
+  await rowsAre(page, ['1', '3', '5'], 'held to those doing');
+  await besideIt(page, 'filtered');
+  await page.screenshot({ path: `${out}/tabletools-3-filtered.png` });
+
+  // Sort: most points first, which the column's head says too.
+  await tab(page, 'Sort').click();
+  await shownTab(page, 'Sort');
+  await panel(page).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).click();
+  await rowsAre(page, ['3', '1', '5'], 'sorted by points, most first');
+  expect('the pressed order to say so', (await panel(page).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).getAttribute('aria-pressed')) === 'true');
+  const pointsHead = page.locator('.table-main table.grid thead th[data-column]', { has: page.locator('.grid-head .truncate', { hasText: /^Points$/ }) });
+  expect('the head of Points to say it is sorted, greatest first', (await pointsHead.getAttribute('aria-sort')) === 'descending');
+  await besideIt(page, 'sorted');
+  await page.screenshot({ path: `${out}/tabletools-4-sorted.png` });
+
+  // The layout as a list beside the panel, filtered and sorted the same; then a table again.
+  await tab(page, 'Layout').click();
+  await panel(page).getByRole('radio', { name: 'List', exact: true }).click();
+  await page.locator('.table-main .rows-list').waitFor();
+  expect('no table drawn once the view is a list', (await page.locator('.table-main table.grid').count()) === 0);
+  const lines = await page.locator('.table-main .rows-list .rows-line .grow').allInnerTexts();
+  expect(`the list held and sorted as the table was, got ${lines.join(', ')}`, lines.join(', ') === 'Ladders, Crates, Pallets');
+  await besideIt(page, 'laid out as a list', '.table-main .rows-list');
+  expect('the layout tile List to be chosen', (await panel(page).getByRole('radio', { name: 'List', exact: true }).getAttribute('aria-checked')) === 'true');
+  await page.screenshot({ path: `${out}/tabletools-5-list.png` });
+  await panel(page).getByRole('radio', { name: 'Table', exact: true }).click();
+  await rowsAre(page, ['3', '1', '5'], 'a table again');
+  expect('Aisle still left out', !(await heads(page)).includes('Aisle'));
+
+  // Read again on Sort: the panel is open there at once, the table as it was left.
+  await tab(page, 'Sort').click();
+  await shownTab(page, 'Sort');
+  await page.reload();
+  await page.locator('.panes').waitFor();
+  await atRest(page).waitFor();
+  await shownTab(page, 'Sort');
+  expect('the panel there at once, not sliding in, when the page is read again', (await page.locator('.table-tools.table-tools-coming').count()) === 0);
+  await rowsAre(page, ['3', '1', '5'], 'read again');
+  await besideIt(page, 'read again');
+  await page.screenshot({ path: `${out}/tabletools-6-reloaded.png` });
+
+  // Put away by its close button, the room given back; opened again from the Layout popover, on Layout.
+  const wideBefore = await page.locator('.table-with > .table-main').evaluate((one) => one.getBoundingClientRect().width);
+  await panel(page).getByRole('button', { name: 'Close the tools panel' }).click();
+  await panel(page).waitFor({ state: 'detached' });
+  await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
+  const wideAfter = await page.locator('.table-with > .table-main').evaluate((one) => one.getBoundingClientRect().width);
+  expect(`the table to have the room back, ${wideBefore} then ${wideAfter}`, wideAfter > wideBefore + 100);
+  expect('the head button to say the panel is put away', (await toolsButton(page).getAttribute('aria-pressed')) === 'false');
+  await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).click();
+  const popover = page.getByRole('dialog', { name: 'Layout' });
+  await popover.waitFor();
+  await popover.getByRole('button', { name: 'Open in the panel' }).click();
+  await atRest(page).waitFor();
+  await shownTab(page, 'Layout');
+  expect('the popover put away once its layout is in the panel', (await page.getByRole('dialog', { name: 'Layout' }).count()) === 0);
+  await besideIt(page, 'opened from the popover');
+
+  // A board: the panel's Filter and Sort are the board's own, and what it chose stands as a chip under its views.
+  await show(page, 'Board');
+  await page.locator('.board .card').first().waitFor();
+  expect('the board to have its own panel, put away', (await panel(page).count()) === 0);
+  await toolsButton(page).click();
+  await atRest(page).waitFor();
+  await tab(page, 'Sort').click();
+  await panel(page).getByRole('radio', { name: 'Newest first' }).click();
+  await page.locator('.view-chip[data-chip="sort"]', { hasText: 'Newest first' }).waitFor();
+  // By what the faces say and not as drawn: a card out of sight is not drawn (`content-visibility`).
+  const order = await page.locator('.board .column').first().locator('.card .id').allTextContents();
+  expect(`the board's cards newest first, got ${order.join(' ')}`, order.join(' ') === 'shop-2 shop-1');
+  await tab(page, 'Filter').click();
+  expect('the board Filter to offer its columns', (await panel(page).getByRole('group', { name: 'Only by Column' }).count()) === 1);
+  const board = await page.evaluate(() => {
+    const [main, tools] = ['.table-with > .table-main', '.table-with > .table-tools'].map((one) => document.querySelector(one).getBoundingClientRect());
+    return { main: main.right, tools: tools.left };
+  });
+  expect(`the board's panel beside it, got ${JSON.stringify(board)}`, board.tools >= board.main - 0.5);
+  await page.screenshot({ path: `${out}/tabletools-7-board.png` });
+
+  // A library: its layout in the panel beside its documents.
+  await show(page, 'Docs');
+  await page.getByRole('heading', { name: /^Shop docs/i, level: 1 }).waitFor();
+  await toolsButton(page).click();
+  await atRest(page).waitFor();
+  await shownTab(page, 'Layout');
+  expect('the library to be laid out as a list in its panel', (await panel(page).getByRole('radio', { name: 'List', exact: true }).getAttribute('aria-checked')) === 'true');
+  await page.screenshot({ path: `${out}/tabletools-8-library.png` });
+
+  // A phone: the stock shown last, and so first on the phone, with its panel open as it was left; there it lies over the
+  // page as the drawer does, the way back at its head, and the head's button brings it back.
+  await page.locator('.tab', { hasText: 'Shop stock' }).click();
+  await atRest(page).waitFor();
+  const phone = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  const small = await phone.newPage();
+  await signIn(small);
+  await atRest(small).waitFor();
+  await shownTab(small, 'Layout');
+  const over = await small.evaluate(() => {
+    const { left, top, right, bottom } = document.querySelector('.table-tools').getBoundingClientRect();
+    return { left, top, right, bottom, width: window.innerWidth, height: window.innerHeight, position: getComputedStyle(document.querySelector('.table-tools')).position };
+  });
+  expect(`the panel to have the screen at a phone's width, got ${JSON.stringify(over)}`, over.position === 'fixed' && over.left <= 0.5 && over.right >= over.width - 0.5 && over.bottom >= over.height - 0.5);
+  await small.screenshot({ path: `${out}/tabletools-9-phone.png` });
+  await panel(small).getByRole('button', { name: 'Back to the table' }).tap();
+  await panel(small).waitFor({ state: 'detached' });
+  await small.locator('.table-tools-leaving').waitFor({ state: 'detached' });
+  await small.locator('.table-main table.grid').waitFor();
+  await small.screenshot({ path: `${out}/tabletools-10-phone-back.png` });
+  await toolsButton(small).tap();
+  await atRest(small).waitFor();
+  await tab(small, 'Sort').tap();
+  await panel(small).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).waitFor();
+  await small.screenshot({ path: `${out}/tabletools-11-phone-sort.png` });
+  await phone.close();
+
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`the Tools panel beside a table held its layout, filter and sort; pictures are in ${out}`);
