@@ -6,7 +6,7 @@
 //! tried over what the card holds, so that what a change would do is seen
 //! before it is made; nothing is written. Read as it is each time it is
 //! asked, and nothing is kept for it. What `GET
-//! /api/board/items/{id}/path`, `mw board path` and a card's Process tab
+//! /api/board/items/{id}/path`, `mw board path` and a card's Stages tab
 //! say.
 
 use std::collections::BTreeMap;

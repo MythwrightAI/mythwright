@@ -1,4 +1,4 @@
-/* A card's path, at the top of its Process tab: plain SVG in the theme's colours. Where it has been is drawn
+/* A card's path, at the top of its Stages tab: plain SVG in the theme's colours. Where it has been is drawn
    solid, where it is now marked in the accent, where it is expected to go dashed; an edge's condition is in the
    dimmer text colour beside it. How each stay ended is in the colour that says so. */
 .card-process { gap: 12px; }

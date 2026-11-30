@@ -102,7 +102,7 @@ try {
   }
   expect('no field headed After any more', (await drawer.getByRole('combobox', { name: 'After', exact: true }).count()) === 0);
 
-  // The card's own review fields, in its Process tab, left empty, say what applies and where that comes from.
+  // The card's own review fields, in its Stages tab, left empty, say what applies and where that comes from.
   await drawer.locator('[role="tab"][data-tab="@process"]').click();
   const placeholder = async (name) => {
     const input = drawer.getByLabel(new RegExp(`^${name}`)).first();

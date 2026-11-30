@@ -22,7 +22,7 @@
 // merged, and that the judge took the other, whose branch is kept.
 // A third card's judge decides nothing, and its test asks a person: the
 // question is said on the card naming whoever applied the fleet, says
-// where what it names is marked and leads there, the card's A/B testing
+// where what it names is marked and leads there, the card's Testing
 // tab, where the test that asks and each attempt it names are marked.
 // Nothing of the tab lies over anything else, leaves the drawer or
 // scrolls sideways at three widths and a phone's. The attempts' own table
@@ -164,10 +164,10 @@ try {
   const card = page.locator('.card', { hasText: 'Add a cart' });
   await card.click();
   const drawer = drawerAtRest(page);
-  const tab = drawer.getByRole('tab', { name: 'A/B testing' });
+  const tab = drawer.getByRole('tab', { name: 'Testing' });
   await tab.waitFor({ timeout: 20000 });
   const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
-  expect(`Details, Process, Comments, Members, History and Attachments first, then the tests, in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Process|Comments|Members|History|Attachments|A/B testing');
+  expect(`Details, Stages, Comments, Members, History and Attachments first, then the tests (Testing), in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Stages|Comments|Members|History|Attachments|Testing');
   await tab.click();
   await drawer.getByText('No test of this card yet.').waitFor();
   await page.screenshot({ path: `${out}/contested-1-empty.png` });
@@ -200,7 +200,7 @@ try {
   });
   await done.click();
   const opened = drawerAtRest(page);
-  await opened.getByRole('tab', { name: 'A/B testing' }).click();
+  await opened.getByRole('tab', { name: 'Testing' }).click();
   const test = opened.locator(`.about-card .about-card-row[data-row="${begun.id}"]`);
   await test.waitFor();
   const entries = (await json('record', 'list', 'shop', 'entries')).records ?? [];
@@ -305,7 +305,7 @@ try {
   await tillDone.waitFor({ timeout: 120000 });
   await tillDone.click();
   const shadowed = drawerAtRest(page);
-  await shadowed.getByRole('tab', { name: 'A/B testing' }).click();
+  await shadowed.getByRole('tab', { name: 'Testing' }).click();
   const shadowTests = await json('record', 'list', 'shop', 'contests');
   const shadowTest = (shadowTests.records ?? shadowTests).find((row) => row.data.card === till);
   const shadowRow = shadowed.locator(`.about-card .about-card-row[data-row="${shadowTest.id}"]`);
@@ -334,7 +334,7 @@ try {
 
   // ── A test the judge decides nothing of asks a person ──
   // Its question is said on the card for the test, by the factory's bot, naming whoever applied the fleet, says that what
-  // it names is marked in the card's A/B testing tab, and leads there: the test that asks and each attempt its question
+  // it names is marked in the card's Testing tab, and leads there: the test that asks and each attempt its question
   // names are marked.
   await shadowed.getByRole('button', { name: 'Close', exact: true }).click();
   await shadowed.waitFor({ state: 'detached' });
@@ -359,9 +359,9 @@ try {
   // Whose it is, the test's, is read a moment after the line.
   await question.locator('.journey-for', { hasText: 'the contest of' }).waitFor();
   const questionSays = await question.innerText();
-  expect(`the question said for the test, naming Ada and saying where what it names is marked, got ${questionSays}`, questionSays.includes('for the contest of') && questionSays.includes('@ada') && questionSays.includes("Each is marked in the card's A/B testing tab."));
+  expect(`the question said for the test, naming Ada and saying where what it names is marked, got ${questionSays}`, questionSays.includes('for the contest of') && questionSays.includes('@ada') && questionSays.includes("Each is marked in the card's Testing tab."));
   await question.locator('.journey-tab').click();
-  await asking.locator('[role="tab"][aria-selected="true"]', { hasText: 'A/B testing' }).waitFor();
+  await asking.locator('[role="tab"][aria-selected="true"]', { hasText: 'Testing' }).waitFor();
   const lampTest = ((await json('record', 'list', 'shop', 'contests')).records ?? []).find((row) => row.data.card === lamp);
   const asks = asking.locator(`.about-card .about-card-row[data-row="${lampTest.id}"]`);
   await asks.waitFor();
@@ -416,7 +416,7 @@ try {
   await board(phone, true);
   await phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a cart' }).tap();
   const small = drawerAtRest(phone);
-  await small.getByRole('tab', { name: 'A/B testing' }).tap();
+  await small.getByRole('tab', { name: 'Testing' }).tap();
   await small.locator(`.about-card .about-card-row[data-row="${begun.id}"] .about-card-named`).first().waitFor();
   await laidOut(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/contested-4-phone.png` });
@@ -425,7 +425,7 @@ try {
   await small.waitFor({ state: 'detached' });
   await phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a till' }).tap();
   const smallShadow = drawerAtRest(phone);
-  await smallShadow.getByRole('tab', { name: 'A/B testing' }).tap();
+  await smallShadow.getByRole('tab', { name: 'Testing' }).tap();
   await smallShadow.locator(`.about-card .about-card-row[data-row="${shadowTest.id}"] .about-card-named`).first().waitFor();
   await laidOut(phone, "with a shadow test at a phone's width");
   await phone.screenshot({ path: `${out}/contested-6-shadow-phone.png` });

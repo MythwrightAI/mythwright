@@ -133,7 +133,7 @@ try {
   const drawer = await opened(page);
   await tab(drawer).filter({ hasText: 'Attachments (1)' }).waitFor();
   const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
-  expect(`Details, Process, Comments, Members, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Process', 'Comments', 'Members', 'History', 'Attachments (1)']));
+  expect(`Details, Stages, Comments, Members, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Stages', 'Comments', 'Members', 'History', 'Attachments (1)']));
   await tab(drawer).click();
   const files = drawer.locator('.record-files');
   await files.locator('.record-file').first().waitFor();

@@ -2,7 +2,7 @@
 // with the panel open beside the channel of a project whose board has the card: the card's own form, as
 // the drawer beside its board has it, every part the drawer draws there too (what it is called, what it
 // says, its labels, its column, whom it is given to, its day, what it comes after, its priority and what it
-// is part of; where it is and who added it; Delete and Save, under Details; Process, how it is worked;
+// is part of; where it is and who added it; Delete and Save, under Details; Stages, how it is worked;
 // Comments, with Say and Public, and History, in the one row of tabs beside Details; what it offers to be pressed); nothing of it over anything else, outside the panel or scrolling sideways at the
 // panel's usual width, dragged as narrow as it goes and on a phone; what was typed there kept while the
 // tab is away; saved, and the daemon holding what was saved; and somebody who may read the board and not
@@ -102,7 +102,7 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   await opened(panel);
   const here = await parts(panel);
   const { details, comments } = here;
-  expect(`one row of tabs, Details, Process, Comments, Members and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 5).join('|') === 'Details|Process|Comments|Members|History');
+  expect(`one row of tabs, Details, Stages, Comments, Members and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 5).join('|') === 'Details|Stages|Comments|Members|History');
   for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'Waits on', 'Fixes', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => !one.startsWith('button:') && one.includes(`:${label}`)));
   expect(`its labels, Delete and Save under Details, got ${JSON.stringify(details)}`, details.said.includes('Labels') && details.controls.includes('button:Delete') && details.controls.includes('button:Save') && details.where);
   expect(`what was said, Say and Public under Comments, got ${JSON.stringify(comments)}`, comments.said.includes('history') && comments.controls.includes('textarea:Say something on this card') && comments.controls.includes('input:Public'));

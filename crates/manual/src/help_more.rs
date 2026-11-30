@@ -61,7 +61,7 @@ own over its column's (`{cli} board review <card>`).
 A field of its review policy or of where its worker's questions go,
 given as `seats=3` or `asks_first=channel`, is tried over the card: what
 is expected is said as it would be, and nothing is changed. An empty value
-(`needed=`) is the column's. The client's Process tab of a card draws the
+(`needed=`) is the column's. The client's Stages tab of a card draws the
 same, and redraws what is expected as those fields are changed, before
 they are saved. With --json, exactly what the daemon laid out
 (GET /api/board/items/<card>/path)."

@@ -1387,7 +1387,7 @@ mw board path shop-12
 mw board path shop-12 seats=3 needed=2   # as it would go, nothing changed
 ```
 
-The card's Process tab in the client draws the same, holds its policy's
+The card's Stages tab in the client draws the same, holds its policy's
 fields and where its worker's questions go, and redraws what is expected
 as one of them is changed, before it is saved.
 

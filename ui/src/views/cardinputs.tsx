@@ -123,7 +123,7 @@ export function CardInputs({
         </label>
       )}
       {/* What else this board keeps of a card, as its blueprint declared it: but what says how it is worked, where
-          that has a tab of its own (`omit`, a card's Process). */}
+          that has a tab of its own (`omit`, a card's Stages). */}
       <ExtraInputs project={project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={self} review={review} fields={about.extras.filter((field) => !omit.includes(field.name))} />
     </fieldset>
   );
@@ -131,7 +131,7 @@ export function CardInputs({
 
 /**
  * Inputs of what else a card's board keeps of it (`fields`, of `about.extras`), each as its table draws it, in the
- * order a card's form holds them: what its form holds, and what its Process tab holds of how it is worked. A field
+ * order a card's form holds them: what its form holds, and what its Stages tab holds of how it is worked. A field
  * that takes more than changing the card does is closed to whoever does not hold that.
  */
 export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {

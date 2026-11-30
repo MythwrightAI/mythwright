@@ -127,7 +127,7 @@ function TabOfRecord({ line, record }: { line: HistoryLine; record: NonNullable<
   if (!tab || line.data?.collection !== 'board' || !card) return null;
   return (
     <button type="button" class="ghost link journey-tab" data-tab={tab.name} onClick={() => showCardTab(card, tab.name)}>
-      See it in {tabOf(tab)}
+      See it in {tabOf(tab).label}
     </button>
   );
 }

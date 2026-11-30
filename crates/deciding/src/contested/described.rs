@@ -105,7 +105,8 @@ pub fn not_kept(entry: &Entry) -> String {
 
 /// Where what a question names is shown: each entry is marked as named
 /// in the card's tab of its tests, which the question on the card leads to.
-pub const MARKED: &str = "Each is marked in the card's A/B testing tab.";
+/// The tab is named as the client calls it (`TAB_WORDS` in `ui/src/cardtabs.ts`).
+pub const MARKED: &str = "Each is marked in the card's Testing tab.";
 
 /// What a person is asked where `kept` are the entries whose work was
 /// kept and `lead` says what is asked: with one kept, whether to take

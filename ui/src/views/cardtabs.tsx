@@ -1,5 +1,5 @@
 // The tabs of a card's form, one row of them: Details, the card itself (its form, what a card that was left
-// says); Process, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
+// says); Stages, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
 // its form hands in; Comments, what was said on it, with the box
 // something is said in; Members, everyone on it and what each does there
 // (`cardmembers.tsx`); History, what happened to it; and then a tab for
@@ -49,7 +49,8 @@ export const MEMBERS_TAB = '@members';
  */
 export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, next = [], children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; next?: MoreTab[]; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
-  const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
+  // Which shows is kept by the table's name, as Comments asks for it (`cardasked.ts`); it is called as its key says (`tabOf`).
+  const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table).label, table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
   const members = useMembersCount(card);
   const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', count: members, panel: () => <MembersPanel card={card} /> }];
   return (
@@ -87,7 +88,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
     openRow(project, name, row, was ? () => (drawer.value = was) : undefined);
   };
   return (
-    <div class="about-card" aria-label={tabOf(table)}>
+    <div class="about-card" aria-label={tabOf(table).label}>
       {mine.length === 0 && <p class="faint">No {one} of this card yet.</p>}
       {mine.map((row) => (
         <section key={row.id} class={classes('about-card-row', asking?.asker === row.id && 'about-card-asks')} data-row={row.id}>

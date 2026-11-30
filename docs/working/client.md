@@ -795,6 +795,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   again on the card's history, moves and turns, and shows what a change answered at once. A
   name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
   `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
+- A card's tab is known by a key and called by a label, which is only words (`Tab` in
+  `ui/src/cardtabs.ts`). The client's own tabs are keyed by their word (`@process`); a table's
+  by the table and the one view its blueprint declared (`contests:A/B testing`), or the table
+  alone. What a tab of what ships is called is the client's words, by key (`TAB_WORDS`:
+  Stages for `@process`, Testing for the A/B tests), so calling one something else is one line
+  here, with no blueprint's version and no upgrade: the view keeps its name, which is what
+  everything else knows it by. A tab with no words there is called what its blueprint called
+  its view, where that says more than the table's name, else by the table's name. The told line
+  that points at the A/B tests' tab (`MARKED` in `deciding`) says the same word.
 - A card's tabs say how many each holds after its name (`Comments (5)`, `History (23)`,
   `Members (3)`, as `Attachments (2)` always did), none where there are none: `counted` of
   `RecordTabs`, the count of what each tab shows (`ui/src/tabcounts.ts`: every comment and reply,

@@ -12,7 +12,7 @@
 // is written or something is said of a turn of its, the last reading
 // asked for being the one that is kept. Nothing is drawn where no agent
 // has taken a turn on the card: a person's card costs nothing to say so.
-// It stands in the card's Process tab, under its path, whose nodes ask for
+// It stands in the card's Stages tab, under its path, whose nodes ask for
 // a round (`at`): that round is brought into view and marked, each time it
 // is asked; which rounds there are is told back (`onRounds`).
 

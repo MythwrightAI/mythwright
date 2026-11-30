@@ -5,7 +5,7 @@
 // happened to it; Attachments, with how many; and after those whatever
 // tabs whoever draws it hands (a card's tables about cards,
 // `cardtabs.tsx`), right after Details those it hands to stand there (a
-// card's Process), and right after Comments those it hands to stand there
+// card's Stages), and right after Comments those it hands to stand there
 // (a card's Members). A card's form and a row's form are this one drawing.
 // Which tab shows is kept by the tab the form is drawn beside (`useKept`).
 
@@ -68,7 +68,7 @@ export interface MoreTab {
  * where nothing has been kept of it. `head` stands at the top of Comments
  * (who is here, on a card). `reply` says where a reply to a comment is
  * written, and that one may be: Reply is offered under each thread.
- * `next` are tabs that stand right after Details (a card's Process),
+ * `next` are tabs that stand right after Details (a card's Stages),
  * `beside` those that stand right after Comments (a card's Members),
  * `more` those after the rest. `counted` tabs say how many each holds
  * after its name (`Comments (5)`), as what it shows comes to

@@ -1,4 +1,4 @@
-// A card's Process tab: how it is worked, apart from what it is (its Details). At its top its path drawn, where it
+// A card's Stages tab (`PROCESS_TAB`): how it is worked, apart from what it is (its Details). At its top its path drawn, where it
 // has been, where it is and where it is expected to go (`cardpath.tsx`); under that what its review is under, the
 // inputs of how it is worked (its own review policy and where what its worker asks goes, the fields of `PROCESS`),
 // how often it was sent back and given more rounds, and what each round of it cost. Each of those inputs left
@@ -26,7 +26,7 @@ import { CardReview } from './cardreview.tsx';
 /** Where what a card's worker asks or reports for a person goes, which the card may say for itself. */
 export const ASKS = ['asks_first', 'asks_wait', 'asks_then', 'asks_lead'];
 
-/** The fields of a card that say how it is worked, held in its Process tab and not its Details. */
+/** The fields of a card that say how it is worked, held in its Stages tab and not its Details. */
 export const PROCESS = [...POLICY, ...ASKS];
 
 /** Where what a card's worker asks goes, field by field and whose each is, as the daemon lays it out (`GET /api/board/items/{id}/asks`). */
@@ -52,9 +52,6 @@ function useAsks(id: string, project: string): Asked | null {
   useEvents(['collection.history', 'record.updated'], (event) => (event.data?.record === id || event.data?.project === project) && read.soon(), [id, project, read]);
   return laid;
 }
-
-/** The tab of a card's Process, as its tabs keep which shows: a word no table is called. */
-export const PROCESS_TAB = '@process';
 
 export function CardProcess({ item, about, changes, filled, onFill, kept, review, onSave }: { item: Item; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept: (name: string) => unknown; review: Laid | null; onSave: (event: Event) => void }) {
   const path = usePath(item.id, item.project, triedQuery(filled.more));

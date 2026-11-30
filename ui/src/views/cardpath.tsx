@@ -1,4 +1,4 @@
-// A card's path, drawn at the top of its Process tab: where it has been (solid), where it is now (marked, with who
+// A card's path, drawn at the top of its Stages tab: where it has been (solid), where it is now (marked, with who
 // has it), and where it is expected to go (dashed), each branch's condition on its edge. It is the daemon's laying
 // out (`GET /api/board/items/{id}/path`), read when the tab opens, again when a line of the card's history is
 // written or a row of its project's tables changes, and again at once as an input of how it is worked is changed
