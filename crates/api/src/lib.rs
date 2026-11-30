@@ -460,6 +460,7 @@ impl Node {
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry);
+        requests::register(&mut registry);
         registry.emits(modules::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
