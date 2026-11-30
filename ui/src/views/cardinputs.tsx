@@ -134,7 +134,7 @@ export function CardInputs({
  * order a card's form holds them: what its form holds, and what its Process tab holds of how it is worked. A field
  * that takes more than changing the card does is closed to whoever does not hold that.
  */
-export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: CardReview | null; fields: Field[] }) {
+export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {
   const held = me.value?.principal.scopes ?? [];
   const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
   return (
