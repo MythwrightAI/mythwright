@@ -220,6 +220,16 @@ async fn written(
 ) -> kernel::Result<Value> {
     who.require("projects:write")?;
     app.studio.projects.may_read_path(id, path, who).await?;
+    // A file of the design library is held to its form as it is written: a component to the tokens it names.
+    if let Some(file) = design::file_of(path) {
+        let text = std::str::from_utf8(content)
+            .map_err(|_| Error::invalid(format!("`{path}` is a design file, and is text")))?;
+        let tokens = match file {
+            design::File::Component(_) => app.studio.projects.read(id, design::TOKENS).await.ok(),
+            design::File::Tokens => None,
+        };
+        design::checked(path, text, tokens.as_deref()).map_err(Error::invalid)?;
+    }
     // A file that is a library's document: what it held is read first, so
     // that what of the document changed can be said of it, by whom. One
     // that is not text is no document's words, and is written and no more.

@@ -51,6 +51,8 @@ export type Tab =
   | { kind: 'environments'; project: string }
   /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
   | { kind: 'pipelines'; project: string }
+  /** A project's design library: its tokens and its components, each drawn in every variant in light and dark (`designlib.ts`). */
+  | { kind: 'design'; project: string }
   /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
   | { kind: 'blueprints'; project: string }
   | { kind: 'settings' }
@@ -124,6 +126,8 @@ export function tabKey(tab: Tab): string {
       return `environments:${tab.project}`;
     case 'pipelines':
       return `pipelines:${tab.project}`;
+    case 'design':
+      return `design:${tab.project}`;
     case 'blueprints':
       return `blueprints:${tab.project}`;
     default:
@@ -151,6 +155,8 @@ export function keptAs(tab: Tab): string | null {
       return `/${tab.kind}/${part(tab.id)}`;
     case 'pipelines':
       return `/pipelines/${part(tab.project)}`;
+    case 'design':
+      return `/design/${part(tab.project)}`;
     case 'blueprints':
       return `/blueprints/${part(tab.project)}`;
     case 'board':
@@ -197,6 +203,7 @@ export function fromKept(hash: string): Tab | null {
     case 'inbox':
       return more ? null : { kind, id: first };
     case 'pipelines':
+    case 'design':
     case 'blueprints':
       return more ? null : { kind, project: first };
     case 'topic':
@@ -261,7 +268,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'design', 'blueprints', 'tables'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -319,6 +326,7 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'git':
     case 'environments':
     case 'pipelines':
+    case 'design':
     case 'blueprints':
       return at(`/${tab.kind}`);
     case 'library':
@@ -530,6 +538,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'git':
     case 'environments':
     case 'pipelines':
+    case 'design':
     case 'blueprints':
       return more ? null : named({ kind: second, project });
     case 'repo':

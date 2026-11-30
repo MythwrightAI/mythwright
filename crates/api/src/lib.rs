@@ -475,6 +475,7 @@ impl Node {
         documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry);
+        design::actions::register(&mut registry, studio.projects.clone());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));

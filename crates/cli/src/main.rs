@@ -20,6 +20,7 @@ mod committed;
 mod compare;
 mod created;
 mod credential;
+mod designed;
 mod devices;
 mod docs;
 mod drained;
@@ -263,6 +264,7 @@ async fn act(args: &Args) -> ExitCode {
         "flag" | "flags" => flagged::run(&client, args).await,
         "settings" => settled::run(&client, args).await,
         "part" => parted::run(&client, args).await,
+        "design" => designed::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

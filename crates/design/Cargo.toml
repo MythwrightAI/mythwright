@@ -1,0 +1,27 @@
+[package]
+name = "design"
+description = "A project's design library as files: its tokens in the W3C design-tokens form with light and dark, and its components as trees of nodes with props and variants, each read and checked as plain values and refused in a sentence; the library a project starts with, and the action that writes it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# All tests live in tests/suite.
+test = false
+doctest = false
+
+[dependencies]
+behaviour = { workspace = true }
+conductor = { workspace = true }
+kernel = { workspace = true }
+projects = { workspace = true }
+serde_json = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

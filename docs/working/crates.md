@@ -12,7 +12,7 @@ ceilings, one test binary per crate) are at the end.
   never those after it:
   `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `conductor`, `projects` →
-  `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
+  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
   `agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
@@ -163,6 +163,16 @@ ceilings, one test binary per crate) are at the end.
   `studio::site`, `studio::documents`, `studio::mockups`. Something new
   of how a page is made, or of a document or mockup as a file, goes
   here; making a record of one is the studio's.
+- **`design`**: a project's design library as files ([design.md](design.md)):
+  its tokens (`tokens`, the W3C design-tokens form with light and dark),
+  the tree of nodes a component and later a screen is (`tree`), a
+  component (`component`), what a value of each type may be (`values`),
+  each read and checked as plain values and refused in a sentence held
+  to the client's by one table of cases (`ui/src/designcases.json`);
+  whether a file written may be (`design::checked`, which the file routes
+  ask), the library that ships (`starter`) and the action that writes it
+  (`design.init`, `actions`). Something new of a design file's form goes
+  here; drawing one is the client's (`ui/src/designrender.ts`).
 - **`workspaces`**: workspaces and which projects and channels belong to
   each (`Workspaces`, `place_new`, `forget_project`, `place_channel`).
   Offered as `studio::workspaces`. Something new of a workspace's goes

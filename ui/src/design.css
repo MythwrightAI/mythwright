@@ -1,0 +1,40 @@
+/* A project's Design page (`views/design.tsx`): the Tokens panel, and each component drawn in frames, light and dark side by side. */
+.design-body { gap: 16px; }
+.design-wrong { margin: 0; padding: 8px 14px; color: var(--bad); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.design-reading { padding: 12px 14px; }
+
+.design-tokens { padding: 4px 14px 14px; display: grid; gap: 14px; min-width: 0; }
+.design-section { display: grid; gap: 2px; min-width: 0; }
+.design-row { display: grid; grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; align-items: center; min-width: 0; }
+.design-row-head { color: var(--dim); font-size: calc(12px * var(--size)); padding-top: 6px; }
+.design-row-head h3 { margin: 0; font-size: calc(13px * var(--size)); color: var(--text); }
+.design-name { font-family: var(--mono, ui-monospace, monospace); font-size: calc(12px * var(--size)); overflow-wrap: anywhere; min-width: 0; }
+.design-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.design-value { flex: 1; min-width: 0; width: 100%; font-family: var(--mono, ui-monospace, monospace); font-size: calc(12px * var(--size)); }
+.design-sample { flex: none; width: 44px; display: flex; align-items: center; overflow: hidden; }
+.design-pick { padding: 0; cursor: pointer; }
+.design-pick::-webkit-color-swatch-wrapper { padding: 0; }
+.design-pick::-webkit-color-swatch { border: 0; border-radius: calc(5px * var(--round)); }
+.design-swatch { flex: none; width: 22px; height: 22px; border-radius: calc(6px * var(--round)); border: 1px solid var(--line-strong); }
+.design-type { flex: none; width: 2.6em; overflow: hidden; white-space: nowrap; line-height: 1.1; }
+.design-bar { flex: none; height: 8px; max-width: 100%; min-width: 1px; border-radius: calc(2px * var(--round)); background: var(--accent); }
+.design-corner { flex: none; width: 22px; height: 22px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+.design-shadow { flex: none; width: 22px; height: 22px; border-radius: calc(4px * var(--round)); background: var(--bg1); }
+/* The two modes' fields side by side: under the token's name where the page is narrow. */
+@media (max-width: 640px) {
+  .design-sample { width: 26px; }
+  .design-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .design-row > .design-name, .design-row-head > h3 { grid-column: 1 / -1; }
+}
+
+.design-components { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 16px; min-width: 0; }
+.design-component { min-width: 0; }
+.design-component h2 { margin: 0; font-size: calc(14px * var(--size)); }
+.design-about { padding: 8px 14px 0; display: grid; gap: 6px; color: var(--dim); }
+.design-about p { margin: 0; }
+.design-props { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.design-props code { font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
+.design-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 10px; padding: 10px 14px 14px; min-width: 0; }
+.design-frame { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.design-frame figcaption { color: var(--dim); font-size: calc(12px * var(--size)); }
+.design-drawn { display: block; width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: transparent; }

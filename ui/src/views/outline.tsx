@@ -37,6 +37,7 @@ import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
 import type { Tab } from '../tab.ts';
+import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
@@ -50,6 +51,7 @@ export function listingOf(project: Project): Listing {
     tables: tablesOf(id),
     libraries: librariesOf(id),
     mockups: mockupsOf(id),
+    design: hasDesign(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
     blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
@@ -219,7 +221,7 @@ export function shownLine(project: Project): Offered[] {
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
-  if (thing === 'board' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
+  if (thing === 'board' || thing === 'design' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
   return null;
 }
 

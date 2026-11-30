@@ -73,6 +73,7 @@ import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
+import { DesignView } from './views/design.tsx';
 import { AnalyticsView, analysedTitle } from './views/analytics.tsx';
 import { BlueprintsView } from './views/blueprints.tsx';
 import { runTitle } from './runread.ts';
@@ -552,6 +553,8 @@ function View({ tab }: { tab: Tab }) {
       return <PipelineRun id={tab.id} />;
     case 'pipelines':
       return <PipelinesView project={tab.project} />;
+    case 'design':
+      return <DesignView project={tab.project} />;
     case 'blueprints':
       return <BlueprintsView project={tab.project} />;
     case 'activity':
@@ -630,6 +633,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '▷', title: runTitle(tab.id) };
     case 'blueprints':
       return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'blueprints', 'blueprints')}` };
+    case 'design':
+      return { glyph: '◐', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'design', 'design')}` };
     case 'pipelines':
       return { glyph: '▶', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':

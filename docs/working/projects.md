@@ -327,6 +327,9 @@ environment holds.
 - Something new a project starts with is a row of `std/project` and nothing in
   the client; something new offered on a page is that page handing its head
   `startLines`.
+- The design row (`std/design-library`, `--with design`, `mw design init`) writes
+  the design library that ships into the project's `design` folder where its
+  files are not there (`design.init`; [design.md](design.md)).
 - The environments row (`std/environments`) makes `dev` and `prod` with no
   variables unless its `names` says others (action `environment.ensure` of
   `blocks`, as whoever adds the project). It is off unless asked for, because

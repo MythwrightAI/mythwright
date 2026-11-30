@@ -90,6 +90,7 @@ dependencies = [
  "comparisons",
  "conductor",
  "deciding",
+ "design",
  "environments",
  "extensions",
  "folders",
@@ -962,6 +963,17 @@ dependencies = [
  "quote",
  "rustc_version",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "design"
+version = "0.2.0"
+dependencies = [
+ "behaviour",
+ "conductor",
+ "kernel",
+ "projects",
+ "serde_json",
 ]
 
 [[package]]

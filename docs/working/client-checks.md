@@ -365,6 +365,13 @@ part of itself; that one is not run alone.
   page.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's
   address opened bare is sent through the client to a way in.
+- `designlib.mjs`: a project's Design page (`docs/working/design.md`): the Design line only under
+  the project with a library, every component drawn in every variant in light and in dark (which
+  differ), the accent token changed in the Tokens panel changing the button's computed background
+  in every variant drawn with it at once and nothing else, a token that does not check refused in
+  its sentence with the frames kept, Save, the tokens written by another program followed, the
+  daemon refusing a file that does not check, and nothing crowded at 390 wide; pictures in the
+  scheme it runs in (`SCHEME=light` for light).
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again
