@@ -161,3 +161,8 @@ test('a tracked question is a thread whatever its post says, its post drawn over
   assert.equal(partsOf({ ...bare, status: null }, { ...may, writing: true }).article, true);
 });
 
+
+test('what pages writing a topic together say to one another is no change of it', () => {
+  assert.equal(topicOfEvent({ topic: 'topic.live.steps', data: { record: '@-topics-2' } }), null);
+  assert.equal(topicOfEvent({ topic: 'topic.live.here', data: { record: '@-topics-2' } }), null);
+});

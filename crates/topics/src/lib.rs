@@ -30,6 +30,7 @@
 pub mod context;
 pub mod events;
 mod linked;
+pub mod live;
 mod revised;
 mod tree;
 
@@ -421,6 +422,108 @@ impl Topics {
         Ok((record, conflicts))
     }
 
+    /// Joins the document `field` of a topic open to be written by several at
+    /// once (`live`): the text the room's steps go from and the version it is
+    /// at, the steps since, the version they come to, and who is here.
+    pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
+        let record = self.find(named, by).await?;
+        let field = live_field(field)?;
+        let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
+        let joined = rooms.join(&record.id, field, saved);
+        Ok(json!({
+            "topic": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
+            "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
+            "here": rooms.present(&record.id, self.journal.now_ms()),
+        }))
+    }
+
+    /// Steps of the document `field` of a topic, sent by the page `client`
+    /// at `version` of the room `room`: taken, and passed on to whoever may read it
+    /// (`topic.live.steps`, never kept); or what the page is to do first:
+    /// take the steps it has not seen (`steps`, to `version`), join afresh
+    /// (`rejoin`), or save (`save`).
+    pub async fn send(
+        &self,
+        rooms: &live::Rooms,
+        named: &str,
+        (field, room, client, version): (&str, &str, &str, u64),
+        steps: Vec<Value>,
+        by: &Principal,
+    ) -> Result<Value> {
+        by.require("records:write")?;
+        let record = self.find(named, by).await?;
+        let (table, _) = self.studio.collections.record(&record.id).await?;
+        table.may_change(by)?;
+        let field = live_field(field)?;
+        match rooms.send(&record.id, field, (room, client), version, steps) {
+            Ok((now, taken)) => {
+                let mut said = revised::about(&record.id, &record.data);
+                said["field"] = json!(field);
+                said["from"] = json!(version);
+                said["version"] = json!(now);
+                said["steps"] = json!(taken.iter().map(|one| one.step.clone()).collect::<Vec<_>>());
+                said["client"] = json!(client);
+                said["room"] = json!(room);
+                said["by"] = json!(by.actor());
+                let source = Source::actor(by.actor()).taking(table.reads.as_deref());
+                self.journal.pass_on("topic.live.steps", source, said).await?;
+                Ok(json!({ "taken": true, "version": now }))
+            }
+            Err(live::Refused::Behind { steps, version }) => Ok(json!({
+                "taken": false, "version": version, "steps": steps.iter().map(stepped).collect::<Vec<_>>(),
+            })),
+            Err(live::Refused::Unknown) => Ok(json!({ "taken": false, "rejoin": true })),
+            Err(live::Refused::Full) => Ok(json!({ "taken": false, "save": true })),
+        }
+    }
+
+    /// Says where the page `client` of whoever asks is in a topic (`here`:
+    /// the document, its cursor and the other end of its selection, at a
+    /// version), or that it went (`here` nothing): passed on to whoever may
+    /// read the topic (`topic.live.here`), and held in memory alone.
+    pub async fn here(
+        &self,
+        rooms: &live::Rooms,
+        named: &str,
+        client: &str,
+        here: Option<live::Said>,
+        by: &Principal,
+    ) -> Result<Value> {
+        let record = self.find(named, by).await?;
+        let (table, _) = self.studio.collections.record(&record.id).await?;
+        let mut said = revised::about(&record.id, &record.data);
+        match here {
+            Some((field, anchor, head, version)) => {
+                let field = field.as_deref().map(live_field).transpose()?.map(str::to_string);
+                let now = live::Here {
+                    client: client.to_string(),
+                    actor: by.actor(),
+                    name: by.name.clone(),
+                    field,
+                    anchor,
+                    head,
+                    version,
+                    at: self.journal.now_ms(),
+                    agent: by.kind == PrincipalKind::Agent,
+                    writes: by.can("records:write") && table.may_change(by).is_ok(),
+                };
+                for (key, value) in rooms.here(&record.id, now).as_object().into_iter().flatten() {
+                    said[key] = value.clone();
+                }
+                said["gone"] = json!(false);
+            }
+            None => {
+                rooms.gone(&record.id, client);
+                said["client"] = json!(client);
+                said["by"] = json!(by.actor());
+                said["gone"] = json!(true);
+            }
+        }
+        let source = Source::actor(by.actor()).taking(table.reads.as_deref());
+        self.journal.pass_on("topic.live.here", source, said).await?;
+        Ok(json!({ "here": rooms.present(&record.id, self.journal.now_ms()) }))
+    }
+
     /// Each revision of a topic, oldest first, each with who made it by
     /// name (`who`), as a record's history names them.
     pub async fn revisions(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {
@@ -455,6 +558,22 @@ impl Topics {
         }
         Ok(revisions)
     }
+}
+
+/// A document of a topic written by several at once: its body or its summary.
+fn live_field(field: &str) -> Result<&'static str> {
+    match field {
+        "body" => Ok("body"),
+        "summary" => Ok("summary"),
+        other => Err(Error::invalid(format!(
+            "a topic's page is written together as its `body` or its `summary`, not `{other}`"
+        ))),
+    }
+}
+
+/// A step as it is handed to a page: the version it made, what it says, and which page sent it.
+fn stepped(one: &live::Stepped) -> Value {
+    json!({ "version": one.version, "step": one.step, "client": one.client })
 }
 
 /// Makes a topic of `table`, at `place`, under the page `under` where one

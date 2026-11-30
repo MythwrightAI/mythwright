@@ -117,10 +117,13 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    page scrolls, with the tools on a line under it, its height said as `--held-head` to what else stays in sight (the
    Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
    head, and nothing moves as it is said. */
-.topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid var(--line); background: var(--bg0); }
+.topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
+.topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
 .topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); }
 .topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
+/* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
+.topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
 /* A save put together with a change made elsewhere, both changed the same lines: said over the article until it is seen. */
 .topic-merged { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(var(--column) + 40px); margin: 0 20px calc(10px * var(--density)); padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--card) 50%, var(--line)); border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--card) 10%, var(--bg0)); font-size: calc(13px * var(--size)); }
 .topic-merged > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

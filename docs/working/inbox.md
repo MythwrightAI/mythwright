@@ -285,6 +285,33 @@ member views. Channels themselves are in `docs/working/channels.md`.
   keeps the sitting, a column added by a step at the end), and
   `topic.revised` is said only as a revision begins. The topic as it was
   made stays its own revision; a save by any other door is always one.
+- **Written by several at once**, as Google Docs is (`views/topiclive.tsx`,
+  `write/collab.ts`, `topics::live`). The daemon is the one authority over
+  each document open, in memory alone: a room with the text it last saved
+  (`base`, at version `based`) and every step sent since. A page joins
+  (`POST /api/topics/<id>/live`), sends its own steps at the version it has
+  (`/live/steps`: taken, or handed the steps it had not seen, which it puts
+  under its own and sends again), and hears others' as they are taken
+  (`topic.live.steps`, passed on, never kept). The steps are ProseMirror's,
+  as JSON, which the daemon keeps and hands on and reads nothing of; the
+  layer that puts others' under a page's own is ours, on
+  `prosemirror-transform` (no other package). Of the pages that may write a
+  document, one saves it (`leads` in `topiclive.ts`: the first by name of
+  those here), as a page saves itself alone, saying the version it saved
+  (`live` of the save), and the room then holds that text as its base. A
+  whole text saved by any other door (an agent's) is put together with the
+  page's by that page's save, and what it came to is sent to the others as
+  steps. Who is here, and where their cursors and selections are, is said
+  as it changes and every `HERE_EVERY_MS` (`/live/here`,
+  `topic.live.here`, passed on to readers of the topic alone, never kept):
+  their faces at the head, each in a colour of the palette by who they are
+  (`inkFor`), and their carets with a flag naming them and their selections
+  in the editor (`cursors` in `collab.ts`, mapped to the page's version
+  through the steps taken since). Events of `topic.live.*` are no change of
+  the topic (`topicOfEvent`), so nothing reads it again for them. Started
+  again, the daemon has no rooms: a page that sends to one is told to join
+  afresh, saves what it shows first (put together with what was saved), and
+  carries on. `together.mjs` checks it with two people.
 - Whoever may only read has the article read, with link marks beside its
   headings. A block of code the page draws as a diagram (`mermaid`) is
   drawn under its text in the editor too (`write/rendered.ts`). `liveedit.mjs`

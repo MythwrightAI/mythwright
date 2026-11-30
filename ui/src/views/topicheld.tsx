@@ -26,6 +26,7 @@ import { pressOf } from '../topicediting.ts';
 import type { DocName } from '../topicediting.ts';
 import { savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
+import type { Version } from '../topicsread.ts';
 import { Formatting } from './formatting.tsx';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
@@ -49,8 +50,8 @@ export interface Holding {
   stated(name: DocName, state: SaveState): void;
   /** Saves every document now: Ctrl or Cmd and S. */
   saveAll(): void;
-  /** Saves `text` of the document `name`, which began from `base`: what it came to, or nothing where it was not kept. */
-  save(name: DocName, text: string, base: string, leaving: boolean): Promise<Kept | null>;
+  /** Saves `text` of the document `name`, which began from `base` (written with others, as the room has it at `live`): what it came to, or nothing where it was not kept. */
+  save(name: DocName, text: string, base: string, leaving: boolean, live?: Version): Promise<Kept | null>;
 }
 
 export const HeldBy = createContext<Holding | null>(null);
@@ -68,7 +69,7 @@ function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'pag
 }
 
 /** How the page saves one of its documents: the topic's fields as its page sends them, from what each began from, in its sitting. */
-export type Saver = (name: DocName, text: string, base: string, sitting: string, leaving: boolean) => Promise<Kept | null>;
+export type Saver = (name: DocName, text: string, base: string, sitting: string, leaving: boolean, live?: Version) => Promise<Kept | null>;
 
 /**
  * What a topic's page keeps of its documents as they are written: `holding`
@@ -96,8 +97,8 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
       if (state === 'saving') setEver(true);
     },
     saveAll: () => void all(false),
-    save: async (name, text, base, leaving) => {
-      const kept = await saving.current(name, text, base, sitting.current, leaving);
+    save: async (name, text, base, leaving, live) => {
+      const kept = await saving.current(name, text, base, sitting.current, leaving, live);
       if (kept && kept.conflicts > 0) setMerged((was) => was + kept.conflicts);
       return kept;
     },

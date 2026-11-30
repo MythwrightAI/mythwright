@@ -21,11 +21,37 @@ import type { Handed, TopicLine } from './topicpage.ts';
 
 const at = (id: string) => encodeURIComponent(id);
 
-/** What a topic's page sends as it saves itself. */
+/** What a topic's page sends as it saves itself; `live`, the room of the document written with others it saves from, and its version there. */
 export interface Saving {
   fields: Record<string, string>;
   base: Record<string, string>;
   sitting: string;
+  live?: Version;
+}
+
+/** A version of a document written with others: the room's, and how far it came. */
+export interface Version {
+  room: string;
+  version: number;
+}
+
+/** A document of a topic written by several at once, as the daemon holds it: the text its steps go from (at version `based`), the steps since, and the version they come to. */
+export interface Joined {
+  /** The room's name: a page with another's versions (the daemon was started again since) joins afresh. */
+  room: string;
+  base: string;
+  based: number;
+  version: number;
+  steps: { version: number; step: unknown; client: string }[];
+}
+
+/** What steps sent came to: taken, at the version they come to; or the steps the page has not seen; or that it is to join afresh, or save first. */
+export interface Sent {
+  taken: boolean;
+  version?: number;
+  steps?: Joined['steps'];
+  rejoin?: boolean;
+  save?: boolean;
 }
 
 /** What a save came to: the topic as it is now, and where both it and somebody else changed the same lines of a document, how many such places. */
@@ -60,6 +86,12 @@ export const topicsApi = {
   save: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body),
   /** The same as the page goes (the window closed, the tab hidden): sent so that it is not dropped with the page. */
   saveLeaving: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body, { keepalive: true }),
+  /** Joins a document of it written by several at once, as the page `client`: the room's text, version and steps since, and who is here (`topiclive.tsx`). */
+  join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/topics/${at(topic)}/live`, { field, client }),
+  /** Steps of a document of it, at the version the page has. */
+  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/topics/${at(topic)}/live/steps`, body),
+  /** Where the page is in it, or that it went (`keepalive`, as it goes): who is here. */
+  here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/topics/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */
   answer: (topic: string, reply: number | null) => call<Handed>('POST', `/topics/${at(topic)}/answer`, { reply }),
   /** Whoever asks follows it, or follows it no longer. */

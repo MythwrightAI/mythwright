@@ -21,6 +21,9 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/topics", get(list).post(make))
         .route("/topics/{id}", get(read).patch(save))
+        .route("/topics/{id}/live", post(join))
+        .route("/topics/{id}/live/steps", post(steps))
+        .route("/topics/{id}/live/here", post(here))
         .route("/topics/{id}/replies", post(reply))
         .route("/topics/{id}/answer", post(answer))
         .route("/topics/{id}/place", post(place))
@@ -59,12 +62,117 @@ async fn save(
         }
     };
     let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
+    // Saved by a page writing with others, of the document at a version: the room holds what was kept as its text there.
+    let live = live_of(&body)?;
+    let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&id, fields, &base, sitting, &who).await?;
+    if let Some((room, version)) = live {
+        for field in ["body", "summary"] {
+            let kept = record.data.get(field).and_then(Value::as_str);
+            if kept.is_some() && sent.get(field).and_then(Value::as_str) == kept {
+                app.live.saved(&record.id, field, (&room, version), kept.unwrap_or_default());
+            }
+        }
+    }
     let mut answer = json!({ "topic": topics::shown(&record) });
     if !conflicts.is_empty() {
         answer["conflicts"] = Value::Object(conflicts);
     }
     Ok(Json(answer))
+}
+
+/// The page's own name for itself, as a page names its sitting: letters, digits and dashes.
+fn client_of(body: &Value) -> Result<String, Error> {
+    kernel::topics::sitting_said(body.get("client"))
+        .ok()
+        .flatten()
+        .ok_or_else(|| Error::invalid("`client` names the page, in letters, digits and dashes, 64 at most"))
+}
+
+/// The room a page writing with others saves from, and the version of it: `{"room": "…", "version": 3}`.
+fn live_of(body: &Value) -> Result<Option<(String, u64)>, Error> {
+    let Some(said) = body.get("live").filter(|said| !said.is_null()) else { return Ok(None) };
+    match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
+        (Some(room), Some(version)) => Ok(Some((room.to_string(), version))),
+        _ => Err(Error::invalid(
+            "`live` says the room a page writing with others saves from and its version there: \
+             `{\"room\": \"…\", \"version\": 3}`",
+        )),
+    }
+}
+
+fn number(body: &Value, key: &str) -> Result<Option<u64>, Error> {
+    match body.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(said) => said
+            .as_u64()
+            .map(Some)
+            .ok_or_else(|| Error::invalid(format!("`{key}` is a whole number of nought or more"))),
+    }
+}
+
+/// Joins a document of a topic written by several at once (`field`: `body`
+/// or `summary`), as the page `client`: the text its steps go from
+/// (`base`, at version `based`), the steps since, the version they come
+/// to, and who is here.
+async fn join(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    client_of(&body)?;
+    let field = said(&body, "field").unwrap_or("body");
+    Ok(Json(keeper(&app).join(&app.live, &id, field, &who).await?))
+}
+
+/// Steps of a document of a topic, sent at the version the page has:
+/// `taken` and the version they come to, or what the page is to do first.
+async fn steps(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let client = client_of(&body)?;
+    let field = said(&body, "field").unwrap_or("body");
+    let version =
+        number(&body, "version")?.ok_or_else(|| Error::invalid("`version` is the version the page has"))?;
+    let steps = body
+        .get("steps")
+        .and_then(Value::as_array)
+        .filter(|steps| !steps.is_empty() && steps.iter().all(Value::is_object))
+        .cloned()
+        .ok_or_else(|| {
+            Error::invalid("`steps` is the steps the page made, each an object as its editor writes one")
+        })?;
+    let room = said(&body, "room")
+        .ok_or_else(|| Error::invalid("`room` is the room the page joined, as joining it said"))?;
+    Ok(Json(keeper(&app).send(&app.live, &id, (field, room, &client, version), steps, &who).await?))
+}
+
+/// Where the page `client` is in a topic (`field`, `anchor`, `head`, at
+/// `version`), or that it went (`gone`): said to whoever reads it, and who
+/// is here handed back.
+async fn here(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let client = client_of(&body)?;
+    let here = if body.get("gone").and_then(Value::as_bool) == Some(true) {
+        None
+    } else {
+        let field = said(&body, "field").map(str::to_string);
+        Some((
+            field,
+            number(&body, "anchor")?,
+            number(&body, "head")?,
+            number(&body, "version")?.unwrap_or(0),
+        ))
+    };
+    Ok(Json(keeper(&app).here(&app.live, &id, &client, here, &who).await?))
 }
 
 fn keeper(app: &App) -> Topics {

@@ -103,6 +103,7 @@ import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { signs } from './signs.tsx';
 import { EditingTools, HeldBy, MergedNotice, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
+import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -361,10 +362,10 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
   // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
   const head = useRef<HTMLDivElement>(null);
-  const saver: Saver = async (name, text, base, sitting, leaving) => {
+  const saver: Saver = async (name, text, base, sitting, leaving, live) => {
     const id = read.topic?.id;
     if (!id) return null;
-    const asked = { fields: { [name]: text }, base: { [name]: base }, sitting };
+    const asked = { fields: { [name]: text }, base: { [name]: base }, sitting, ...(live === undefined ? {} : { live }) };
     try {
       const saved = await (leaving ? topicsApi.saveLeaving(id, asked) : topicsApi.save(id, asked));
       void readTopics();
@@ -376,6 +377,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     }
   };
   const held = useHolding(head, saver, mayChange);
+  // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
+  const together = useLive(read.topic?.id ?? null, mayChange, me.value?.actor ?? '');
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
@@ -461,6 +464,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
 
   return (
     <HeldBy.Provider value={held.holding}>
+      <LiveOf.Provider value={together.live}>
       <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
         <Path path={read.path} />
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
@@ -475,6 +479,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
+          <LiveFaces faces={together.faces} />
           <FollowButton thing={{ kind: 'page', thing: topic.id }} />
           <Appearance />
           {/* What the head offers: a control of how the page is shown mounts first here, then, while something is being
@@ -518,7 +523,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           >
             {signs.gear()}
           </button>
-          {held.writing && <EditingTools held={held} />}
+          {mayChange && <EditingTools held={held} />}
         </div>
         <MergedNotice held={held} />
         {parts.article ? (
@@ -542,6 +547,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           </>
         )}
         </div>
+      </LiveOf.Provider>
     </HeldBy.Provider>
   );
 }

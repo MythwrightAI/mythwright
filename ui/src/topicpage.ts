@@ -175,6 +175,8 @@ export function whereSaid(line: Pick<TopicLine, 'project'>, projects: readonly {
 /** Whether an event is of the topics' table or of a topic, and of which: so that what follows topics reads them again, and a topic's page itself. */
 export function topicOfEvent(event: { topic: string; data?: unknown }): { topic: string | null } | null {
   const data = (event.data ?? {}) as Record<string, unknown>;
+  // What pages writing it together say to one another (steps, who is here) changes nothing kept of it.
+  if (event.topic.startsWith('topic.live.')) return null;
   if (event.topic.startsWith('topic.')) return { topic: typeof data.record === 'string' ? data.record : null };
   if (!event.topic.startsWith('record.')) return null;
   const id = typeof data.id === 'string' ? data.id : null;

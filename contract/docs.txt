@@ -497,6 +497,8 @@ page events/theme.withdrawn.md
 page events/topic.answered.md
 page events/topic.closed.md
 page events/topic.followed.md
+page events/topic.live.here.md
+page events/topic.live.steps.md
 page events/topic.moved.md
 page events/topic.opened.md
 page events/topic.placed.md

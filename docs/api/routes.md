@@ -383,7 +383,10 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/topics` | `records:read` | Every topic, where it is and how many replies it has. |
 | `POST /api/topics` | `records:write` (`admin` for the first) | Begins a topic: `title`, `body`, `status`, `workspace`, `project` or `under`. |
 | `GET /api/topics/{id}` | `records:read` | A topic, by id or title, with its replies. |
-| `PATCH /api/topics/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`. What was changed elsewhere meanwhile is put together; `conflicts` where both changed the same lines, both kept. |
+| `PATCH /api/topics/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`, and `live` (the `room` of the document written with others it saves from, and its `version` there). What was changed elsewhere meanwhile is put together; `conflicts` where both changed the same lines, both kept. |
+| `POST /api/topics/{id}/live` | `records:read` | Joins a document written by several at once (`field`, `client`): its text, version and the steps since, and who is here. |
+| `POST /api/topics/{id}/live/steps` | `records:write` | Steps of a document at a `version` of the `room` joined: `taken`, or the steps the page has not seen, or `rejoin`. |
+| `POST /api/topics/{id}/live/here` | `records:read` | Where the page `client` is (`field`, `anchor`, `head`, `version`), or that it went (`gone`); who is here. |
 | `POST /api/topics/{id}/replies` | `records:write` | Replies: `body`, `parent`. |
 | `POST /api/topics/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did. |
 | `POST /api/topics/{id}/follow` | `inbox`, `records`, a person or a key | Follows a topic or stops: `follows`, `pages`, `often`. |

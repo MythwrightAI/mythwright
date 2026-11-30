@@ -80,6 +80,8 @@ pub struct Inner {
     pub shaped: shaped::Shaped,
     /// Each table's Analytics, and who looked at what lately (`analytics`).
     pub analytics: analytics::Analytics,
+    /// The topics' pages written by several at once, and who is on each: in memory alone (`topics::live`).
+    pub live: topics::live::Rooms,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -164,6 +166,7 @@ impl App {
             settings,
             shaped,
             analytics,
+            live: Default::default(),
         };
         App { inner: Arc::new(inner) }
     }
