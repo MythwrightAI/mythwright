@@ -126,13 +126,13 @@ async fn an_order_and_a_band_are_kept_with_the_collection_and_refused_where_they
         );
         assert!(said.contains(&wanted), "{said}");
     }
-    // Records are gathered by a field that names something, in a board, an order or a table.
+    // Records are gathered by a field that names something, in a board, an order, a table or a list.
     let wrongly =
         [("order", Some("after"), "due"), ("board", Some("status"), "nowhere"), ("gallery", None, "who")];
     for (kind, by, group) in wrongly {
         let said = refused(view(kind, by, None, Some(group))).await;
         let wanted = format!(
-            "says `group: {group}`, which is for a board, an order or a table and names the field its records are gathered by: a `record`, `records`, `choice`, `actor`, `text` or `list`"
+            "says `group: {group}`, which is for a board, an order, a table or a list and names the field its records are gathered by: a `record`, `records`, `choice`, `actor`, `text` or `list`"
         );
         assert!(said.contains(&wanted), "{said}");
     }

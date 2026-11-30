@@ -300,8 +300,8 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
             <input type="checkbox" role="switch" class="switch" checked={on} onChange={(event) => turn(event.currentTarget.checked)} />
           </label>
         ))}
-      {/* A board, an order and a table can gather their records, by a field that names something. */}
-      {(now.kind === 'board' || now.kind === 'order' || now.kind === 'table') && groups && groups.length > 0 && onGroup && (
+      {/* A board, an order, a table and a list can gather their records, by a field that names something. */}
+      {(now.kind === 'board' || now.kind === 'order' || now.kind === 'table' || now.kind === 'list') && groups && groups.length > 0 && onGroup && (
         <label class="layout-option">
           <span class="grow">Group by</span>
           <select aria-label="Group by" value={group ?? ''} onChange={(event) => onGroup(event.currentTarget.value || null)}>

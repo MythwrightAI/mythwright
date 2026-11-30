@@ -29,6 +29,7 @@ import { dropped, useDropping } from './bringing.tsx';
 import { Gallery } from './gallery.tsx';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
+import { Bands } from './ordered.tsx';
 import { libraryShare } from './shared.tsx';
 import { TableActs } from './tablehead.tsx';
 import { Titled } from './pagehead.tsx';
@@ -91,9 +92,12 @@ export function LibraryView({ project, name }: { project: string; name: string }
     if (made) openTab({ kind: 'file', project, path: fileOf(library, made) });
   };
   const tree = trees.value[project] ?? [];
-  const all = shelves(rows ?? [], tree, library);
   // Looking at one folder: its documents and files, or its pictures as a gallery.
-  const inside = at === null ? all : all.filter((shelf) => at === '' || shelf.folder === at || shelf.folder.startsWith(`${at}/`));
+  const within = (all: Shelf[]) => (at === null ? all : all.filter((shelf) => at === '' || shelf.folder === at || shelf.folder.startsWith(`${at}/`)));
+  // Gathered by a field (tags), each thing it names is a band of the documents that name it, by folder within it;
+  // held to some, only the documents that hold one are listed, and none of the other files.
+  const gathered = library.fields.find((field) => field.name === views.group);
+  const held = views.only !== null;
   const look = (folder: string, how: Look) => {
     setAt(folder);
     setLook(how);
@@ -156,7 +160,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
       </section>
     );
   };
-  const byFolder = (
+  const byFolder = (shown: Row[]) => (
     <div class={classes('rows-page', 'library-folders', dropping.over === (at ?? '') && 'dropping')} {...dropping.on(at ?? '')}>
       {at !== null && (
         <div class="library-at">
@@ -178,12 +182,16 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <Gallery project={project} pictures={galleryIn(tree, placeOf(library, at)).map((one) => one.path)} label={`The pictures of ${at ? `${at}/` : 'the library'}`} />
       ) : (
         <>
-          {rows?.length === 0 && all.length === 0 && (
+          {rows?.length === 0 && shelves([], tree, library).length === 0 && (
             <Empty title="No documents yet">
               Write the first one here, or put a Markdown file in {folder ? <code>{folder}/</code> : 'the project'}: it is in the library as soon as it is there.
             </Empty>
           )}
-          {inside.map(shelfOf)}
+          {gathered ? (
+            <Bands rows={shown} by={gathered} named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }} at={views.at} each={(only) => within(shelves(only ?? shown, held ? [] : tree, library)).map(shelfOf)} />
+          ) : (
+            within(shelves(shown, held ? [] : tree, library)).map(shelfOf)
+          )}
           <p class="faint library-drop-said">Drop pictures or files on a folder to put them in it, or paste them into a document.</p>
         </>
       )}
@@ -212,7 +220,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} />
+        <ViewsHead views={views} rows={rows} what="document" />
       </div>
       {rows === null ? (
         <div class="rows-page">
@@ -221,7 +229,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
       ) : (
         <Laid
           views={views}
-          own={{ list: () => byFolder }}
+          own={{ list: byFolder }}
           fields={columnsOf(library.fields).filter((field) => field.name !== 'body')}
           rows={rows}
           onAdd={(title) => void write(title)}

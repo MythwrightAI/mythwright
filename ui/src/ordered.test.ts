@@ -162,10 +162,11 @@ test('what a view is saved with goes with it where its kind still has a use for 
   // Nothing was said of its columns, so nothing of them goes anywhere.
   const columns = { columns: null, freezes: null, figures: null, widths: null };
   assert.deepEqual(goes('order', card, order), { by: 'after', group: 'part_of', done: 'status', only: null, ...columns });
-  // Laid out as a board it keeps its bands, and goes by a choice; as a table its rows are gathered by the same; a list has neither.
+  // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the same; a list goes by nothing.
   assert.deepEqual(goes('board', card, order), { by: 'status', group: 'part_of', done: null, only: null, ...columns });
   assert.deepEqual(goes('table', card, order), { by: null, group: 'part_of', done: null, only: null, ...columns });
-  assert.deepEqual(goes('list', card, order), { by: null, group: null, done: null, only: null, ...columns });
+  assert.deepEqual(goes('list', card, order), { by: null, group: 'part_of', done: null, only: null, ...columns });
+  assert.deepEqual(goes('gallery', card, order), { by: null, group: null, done: null, only: null, ...columns });
   // A table made an order takes what another order of the table goes by.
   assert.deepEqual(goes('order', card, view('table'), [view('board', { by: 'status' }), order]), { by: 'after', group: null, done: 'status', only: null, ...columns });
   // What names a field that is gone, or of another kind, is not carried.

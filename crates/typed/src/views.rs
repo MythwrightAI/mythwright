@@ -35,7 +35,8 @@ pub struct View {
     #[serde(default)]
     pub by: Option<String>,
     /// The field its records are gathered by, each thing it names a band
-    /// of its own (`group`): for a board, an order and a table, where said.
+    /// of its own (`group`): for a board, an order, a table and a list,
+    /// where said.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// For an order: the choice field whose last value says a record is
@@ -137,11 +138,11 @@ impl View {
             )));
         }
         if let Some(named) = self.group.as_deref()
-            && !((kind == "board" || kind == "order" || kind == "table")
+            && !((kind == "board" || kind == "order" || kind == "table" || kind == "list")
                 && field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())))
         {
             return Err(Error::invalid(format!(
-                "the view `{name}` says `group: {named}`, which is for a board, an order or a table and names the field its records are gathered by: {NAMING}"
+                "the view `{name}` says `group: {named}`, which is for a board, an order, a table or a list and names the field its records are gathered by: {NAMING}"
             )));
         }
         for (named, any) in self.only.iter().flatten() {
