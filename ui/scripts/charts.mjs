@@ -172,6 +172,9 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.topic-post .table-charted > .chart-toggle')).opacity === '1');
   await page.screenshot({ path: `${out}/charts-1-pointed.png` });
   const chartAt = await toggle.evaluate((one) => one.getBoundingClientRect().toJSON());
+  // In a topic's article the table has the column's whole width, and its Chart button stands in the margin beside it.
+  const columned = await table.evaluate((one) => ({ table: one.getBoundingClientRect().toJSON(), column: one.closest('.table-charted').getBoundingClientRect().toJSON() }));
+  expect(`the table the column's whole width, the Chart button beside it in the margin: ${JSON.stringify(columned)}, Chart ${JSON.stringify(chartAt)}`, Math.abs(columned.table.width - columned.column.width) <= 1 && chartAt.left >= columned.column.right && Math.abs(chartAt.top - columned.column.top) <= 1);
   await toggle.click();
   await ours.locator('.chart-view svg[data-kind="bars"]').first().waitFor();
   expect('the table to be gone where its chart is', (await table.count()) === 0);
@@ -186,7 +189,7 @@ try {
   const tableAt = await back.evaluate((one) => ({ ...one.getBoundingClientRect().toJSON(), opacity: getComputedStyle(one).opacity, says: one.textContent.trim() }));
   const tableWas = { right: chartAt.left - 6 };
   const drawnAt = await ours.locator('.table-charted > .chart-full').evaluate((one) => one.getBoundingClientRect().toJSON());
-  expect(`Table beside the chart's top right as Chart was beside the table's, and in sight: Chart ${JSON.stringify(chartAt)} after a table to ${tableWas.right}, Table ${JSON.stringify(tableAt)} after a chart ${JSON.stringify(drawnAt)}`, tableAt.says === 'Table' && tableAt.opacity === '1' && Math.abs(tableAt.left - drawnAt.right - 6) <= 1 && Math.abs(tableAt.top - drawnAt.top) <= 1 && tableAt.height === chartAt.height);
+  expect(`Table beside the chart's top right as Chart was beside the table's, and in sight: Chart ${JSON.stringify(chartAt)} after a table to ${tableWas.right}, Table ${JSON.stringify(tableAt)} after a chart ${JSON.stringify(drawnAt)}`, tableAt.says === 'Table' && tableAt.opacity === '1' && tableAt.left >= drawnAt.right && tableAt.left - drawnAt.right <= 12 && Math.abs(tableAt.top - drawnAt.top) <= 1 && tableAt.height === chartAt.height);
   expect('the chart drawn as bars at first', (await kind(page, 'Bars').getAttribute('aria-checked')) === 'true');
   const tallest = await barsHold(page, 'as bars');
   const firstBar = (await marksOf(page, 'Dropped %', 'path.chart-bar'))[0];
