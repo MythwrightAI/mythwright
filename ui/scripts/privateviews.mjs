@@ -6,6 +6,8 @@
 //
 // A shop's board (no fleet) with three cards, two labelled ui, and two
 // people of the factory, Ada and Grace, each in a browser of their own.
+// A change Grace takes back (a filter on and off, the board laid out as a
+// table and as a board again) is no change, and no bar says otherwise.
 // Grace holds the board to the label ui: the bar says only she sees it, and
 // Ada's board still shows every card. Grace, signed in again in another
 // browser, has her change there too. She saves it for everyone: the bar
@@ -91,14 +93,38 @@ try {
   const grace = await signedIn('grace@example.com');
   await shown(ada, 'shop-1 shop-2 shop-3', 'Ada’s board as it is');
 
-  // ── Grace holds the board to ui: hers alone, said so ───────────────────
   const menu = grace.locator('.row-menu').first();
-  await grace.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
-  await menu.waitFor();
-  await menu.getByRole('menuitem', { name: /^Label/ }).click();
-  await grace.locator('.row-beside').getByRole('menuitemcheckbox', { name: 'ui', exact: true }).click();
-  await grace.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  const holdToUi = async () => {
+    await grace.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
+    await menu.waitFor();
+    await menu.getByRole('menuitem', { name: /^Label/ }).click();
+    await grace.locator('.row-beside').getByRole('menuitemcheckbox', { name: 'ui', exact: true }).click();
+    await grace.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+  };
+
+  // ── A change taken back is no change: the bar goes with it ───────────
+  await holdToUi();
+  await bar(grace).waitFor();
+  await holdToUi();
+  await bar(grace).waitFor({ state: 'detached' });
+  await shown(grace, 'shop-1 shop-2 shop-3', 'Grace’s board with the filter taken back');
+  // And laid out as a table and as a board again, in the Tools panel, it is the board everybody sees.
+  await grace.locator('.view > .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
+  const laying = grace.locator('.table-with > .table-tools');
+  await laying.getByRole('tab', { name: 'Layout', exact: true }).click();
+  await laying.getByRole('radio', { name: 'Table', exact: true }).click();
+  await grace.locator('table.grid tbody tr[data-row]').first().waitFor();
+  await bar(grace).waitFor();
+  await laying.getByRole('radio', { name: 'Board', exact: true }).click();
+  await grace.locator('.board .card[data-card="shop-3"]').waitFor();
+  await bar(grace).waitFor({ state: 'detached' });
+  expect('the board on the columns it went by, after a table', (await grace.locator('.board .column[data-column="backlog"]').count()) === 1);
+  await laying.getByRole('button', { name: 'Close the tools panel' }).click();
+  await laying.waitFor({ state: 'detached' });
+
+  // ── Grace holds the board to ui: hers alone, said so ───────────────────
+  await holdToUi();
   await shown(grace, 'shop-1 shop-3', 'Grace’s board held to ui');
   await bar(grace).waitFor();
   expect(`the bar to say only she sees it, got ${await bar(grace).innerText()}`, (await bar(grace).innerText()).includes('Only you see these changes'));

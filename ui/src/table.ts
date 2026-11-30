@@ -628,7 +628,10 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // And the order it shows its records in, however it is laid out.
   const sort = view.sort && view.sort !== 'placed' ? view.sort : null;
   const shown = { ...(lanes ? { lanes } : {}), ...(sort ? { sort } : {}), stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
-  if (kind !== 'order') return { by: goesBy(kind, fields, view.by), group, done: null, only, ...shown };
+  // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
+  // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
+  const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
+  if (kind !== 'order') return { by: goesBy(kind, fields, view.by) ?? kept, group, done: null, only, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
   return { by, group, done: has(view.done, 'choice') ?? has(other?.done, 'choice'), only, ...shown };

@@ -162,11 +162,16 @@ test('what a view is saved with goes with it where its kind still has a use for 
   // Nothing was said of its columns, so nothing of them goes anywhere.
   const columns = { stamps: null, columns: null, freezes: null, figures: null, widths: null };
   assert.deepEqual(goes('order', card, order), { by: 'after', group: 'part_of', done: 'status', only: null, ...columns });
-  // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the same; a list goes by nothing.
+  // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the
+  // same. A table, a list and a gallery go by nothing, and keep what it went by for when it is laid out so again.
   assert.deepEqual(goes('board', card, order), { by: 'status', group: 'part_of', done: null, only: null, ...columns });
-  assert.deepEqual(goes('table', card, order), { by: null, group: 'part_of', done: null, only: null, ...columns });
-  assert.deepEqual(goes('list', card, order), { by: null, group: 'part_of', done: null, only: null, ...columns });
-  assert.deepEqual(goes('gallery', card, order), { by: null, group: null, done: null, only: null, ...columns });
+  assert.deepEqual(goes('table', card, order), { by: 'after', group: 'part_of', done: null, only: null, ...columns });
+  assert.deepEqual(goes('list', card, order), { by: 'after', group: 'part_of', done: null, only: null, ...columns });
+  assert.deepEqual(goes('gallery', card, order), { by: 'after', group: null, done: null, only: null, ...columns });
+  // So a board laid out as a table and back goes by the choice it went by, and not the first there is.
+  const byPriority = [...card, field('priority', 'choice')].sort((a, b) => (a.name === 'priority' ? -1 : b.name === 'priority' ? 1 : 0));
+  const tabled = goes('table', byPriority, view('board', { by: 'status' }));
+  assert.equal(goes('board', byPriority, view('table', { by: tabled.by })).by, 'status');
   // A table made an order takes what another order of the table goes by.
   assert.deepEqual(goes('order', card, view('table'), [view('board', { by: 'status' }), order]), { by: 'after', group: null, done: 'status', only: null, ...columns });
   // What names a field that is gone, or of another kind, is not carried.

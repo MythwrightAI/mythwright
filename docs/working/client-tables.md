@@ -56,7 +56,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   filter, sort, columns, layout and lanes, from the layout panel, the column menu, the view row's
   Filter and Sort, a column's own lane, anywhere: each change goes through `sendChange` in
   `views/drafted.tsx`, into the draft for a shared view (none where it comes back to the view as
-  saved, `sameAs`) and saved for one's own private view, a new view or a rename. A table is handed
+  saved by what it means, `sameAs`: a table laid out as a board again goes by the choice it went by,
+  since a table, a list and a gallery keep `by`, `goes`) and saved for one's own private view, a new view or a
+  rename. A table is handed
   out with the reader's drafts beside its views (`drafts`), drawn in their place (`asDrafted`), and
   a window of rows is read as the reader has the view (`windowed::Asked::drafted`).
 - **A bar says so** (`DraftBar`): "Only you see these changes", with **Reset** for anybody and **Save

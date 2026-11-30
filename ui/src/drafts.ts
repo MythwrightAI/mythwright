@@ -50,7 +50,9 @@ function said(view: Partial<Saved & Carried>): string {
     .filter(([, any]) => any.length > 0)
     .map(([name, any]) => [name, [...any].sort()] as const)
     .sort(([a], [b]) => a.localeCompare(b));
-  const plain = Object.entries({ ...rest, only: only.length > 0 ? Object.fromEntries(only) : null, sort: rest.sort === 'placed' ? null : rest.sort })
+  // What it leaves out and which stamps it shows are sets, whatever order they were said in; its columns are an order.
+  const set = (list: string[] | null | undefined) => (list && list.length > 0 ? [...list].sort() : null);
+  const plain = Object.entries({ ...rest, only: only.length > 0 ? Object.fromEntries(only) : null, sort: rest.sort === 'placed' ? null : rest.sort, hides: set(rest.hides), stamps: rest.stamps === null || rest.stamps === undefined ? rest.stamps : [...rest.stamps].sort() })
     .filter(([, value]) => value !== null && value !== undefined && !(typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0))
     .sort(([a], [b]) => a.localeCompare(b));
   return JSON.stringify(plain, (_, value: unknown) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value));
