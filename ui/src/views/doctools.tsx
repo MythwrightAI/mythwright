@@ -19,14 +19,13 @@
 // timer: what was said is the document's history, read once and again
 // when a line is written to it.
 
-import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection, HistoryLine } from '../api.ts';
 import type { Thread } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
 import { tableCalled } from '../called.ts';
-import { DEFAULT_WIDTH, LEAST_WIDTH, widthOf } from '../context.ts';
+import { DEFAULT_WIDTH } from '../context.ts';
 import { DOC_TABS, detailsOf } from '../doctools.ts';
 import type { DocTab } from '../doctools.ts';
 import { drawn } from '../drawer.ts';
@@ -38,7 +37,8 @@ import { useEvents } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 import { ThreadCard } from './anchored.tsx';
 import { AddComment, CommentList } from './comments.tsx';
-import { Edge, PANEL_WIDTH } from './edge.tsx';
+import { besideWidth } from './besidewidth.ts';
+import { Edge } from './edge.tsx';
 import { useFileEdited } from './filehead.tsx';
 import { Lines } from './journey.tsx';
 import { OfRecord } from './pathlink.tsx';
@@ -48,47 +48,11 @@ import type { Slides } from './toolsslide.ts';
 /** How the panel slides in and out beside the document's text (`toolsslide.ts`). */
 export const DOC_SLIDES: Slides = { panel: 'doc-tools', coming: 'doc-tools-coming', leaving: 'doc-tools-leaving', of: 'Comments and details' };
 
-/** Where how wide it was left is kept in the browser: the reader's, as the Tools panel's width is. */
-const SAVED_WIDTH = 'client.doctools.width';
+/** How wide it was left: the reader's, kept in the browser as the Tools panel's width is (`besidewidth.ts`). */
+const docWidth = besideWidth('client.doctools.width');
 
-function keptWidth(): string | null {
-  try {
-    return localStorage.getItem(SAVED_WIDTH);
-  } catch {
-    return null;
-  }
-}
-
-const docWidth = signal<number>(widthOf(keptWidth()));
-/** Whether the reader has said how wide it is: until they do it is the usual width, which grows with the size of text. */
-const docWidthSaid = signal<boolean>(keptWidth() !== null);
-
-function setDocWidth(width: number, done: boolean): void {
-  docWidth.value = width;
-  docWidthSaid.value = true;
-  if (!done) return;
-  try {
-    localStorage.setItem(SAVED_WIDTH, String(width));
-  } catch {
-    /* not remembered */
-  }
-}
-
-/**
- * The style of what holds the document and the panel: the text, and the
- * panel beside it where it is open, as wide as it was left or as much of
- * that as leaves the text its share. The width is a property of the grid,
- * so that the panel's edge sets it straight onto the layout while it is
- * held (`edge.tsx`).
- */
-export function besideStyle(beside: boolean): Record<string, string> {
-  const width = docWidthSaid.value ? `${docWidth.value}px` : `calc(${docWidth.value}px * var(--size))`;
-  return {
-    [PANEL_WIDTH]: width,
-    // The text keeps the greater share of a narrow tab: a heading's long word is not cut off for the panel.
-    gridTemplateColumns: beside ? `minmax(min(360px, 60%), 1fr) minmax(min(${LEAST_WIDTH}px, 40%), var(${PANEL_WIDTH}))` : 'minmax(0, 1fr)',
-  };
-}
+/** The style of what holds the document and the panel: the text, and the panel beside it where it is open. */
+export const besideStyle = (beside: boolean): Record<string, string> => docWidth.style(beside);
 
 interface Props {
   project: string;
@@ -120,7 +84,7 @@ export function DocTools(props: Props) {
   return (
     // It says when it is where it will be, as the Tools panel does: at once where nothing slides it in.
     <aside class={props.coming ? `doc-tools ${DOC_SLIDES.coming}` : 'doc-tools'} aria-label="Comments and details" ref={drawn}>
-      <Edge what="panel of comments and details" usual={DEFAULT_WIDTH} onWidth={setDocWidth} />
+      <Edge what="panel of comments and details" usual={DEFAULT_WIDTH} onWidth={docWidth.set} />
       <div class="context-tabs tabs-ruled">
         {/* On a phone the panel has the screen, and the way back is at its own head. */}
         {phone.value && (
