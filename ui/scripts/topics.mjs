@@ -225,9 +225,9 @@ try {
   const said = (await cli('topic', 'reply', 'Payment provider options', 'The one with the lowest fees.')).stdout.trim().replace('said at ', '');
   await cli('topic', 'answer', 'Payment provider options', said);
   await cli('record', 'set', '@-topics-1', 'summary=It is the linker, on Windows alone.');
-  const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered · Shop) | ▸Closed[1]';
+  const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered) | ▸Closed[1]';
   const open = `${listed.replace('▸Closed[1]', '▾Closed[1]')} | ¶An old question`;
-  await until(page, open, "the topics of the workspace, each a wiki in the order they were made, each with how it stands and its project, and Closed unfolded as Ada's browser kept it under the Topics node");
+  await until(page, open, "the topics of the workspace, each a wiki in the order they were made, each with how it stands (its project said where it is pointed at, not in the line), and Closed unfolded as Ada's browser kept it under the Topics node");
   await until(theirs, listed, "on Nell's page, never read again, Closed folded as it starts");
   await laid(page, 'with its topics');
   await page.mouse.move(900, 700);
@@ -250,8 +250,8 @@ try {
   };
   await typed('slow windows', '¶Why the build is slow on Windows', 'a topic found by its title');
   await typed('linker', '¶Why the build is slow on Windows', 'a topic found by the first line of its summary');
-  await typed('answered', '¶Payment provider options(answered · Shop)', 'a topic found by how it stands');
-  await typed('shop', '¶Payment provider options(answered · Shop)', 'a topic found by its project');
+  await typed('answered', '¶Payment provider options(answered)', 'a topic found by how it stands');
+  await typed('shop', '¶Payment provider options(answered)', 'a topic found by its project');
   await typed('old question', '▾Closed[1] | ¶An old question', 'a closed one under Closed, held open');
   expect('the held arrow to fold nothing', (await closedFold(panel).getAttribute('aria-disabled')) === 'true');
   await typed('topics', 'Nothing listed here says “topics”.', 'nothing found by the panel being called Topics');

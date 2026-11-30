@@ -169,7 +169,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - The Topics panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
   `views/wikitree.tsx`) is one tree of wikis in `position` order with their
   pages (`listedWikis` over `readTree` in `ui/src/wikis.ts`), each with its
-  status and, on a wiki, its project. A page holding pages is a fold
+  status; a wiki's project is said where its line is pointed at (its `title`),
+  never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
   wikis are under a folded Closed (`TOPICS.closed`). Each panel's Collapse all
   keeps the other's folds (`ofTopicsPanel`); `topicsUnfolded` is its Expand
@@ -281,6 +282,36 @@ member views. Channels themselves are in `docs/working/channels.md`.
   tracked for none); with none it shows Add status there and nothing by
   the title, and its replies offer no Mark as the answer (`mayAnswer`). The panel says a status beside a line only where it
   is answered, closed or standing (`statusSaid`).
+- **A page's icon** is its `icon` field, a model field of `topic`
+  (`typed::models::TOPIC`, set aside so it is no column of a view to begin
+  with; a table an earlier version made is given it as the model's is
+  read): an emoji, or the name of an icon of the client's set (Lucide's
+  names, `book-open`), which may say a colour of the theme's after a colon
+  (`book-open:blue`, `kernel::topics::ICON_COLOURS`, the board kinds'
+  colours, drawn as `.tag-<n>`), or nothing for the plain page's. An icon
+  of the set with no colour and the plain page's are drawn in the colour of
+  the text, monochrome (the owner, 2026-11-30); an emoji is as it is. The
+  picker offers the colours on its Icons tab. The daemon keeps
+  what it is given and knows no set; `kernel::topics::icon_said` (with
+  cases) is what `mw topic icon <topic> <emoji|name|none>` holds a word to,
+  and `pageIconOf` in `ui/src/pageicon.ts` reads the field the same way,
+  drawing anything else as the plain page's. It is changed as any field is
+  (`PATCH /api/records/<id>`, `record set <topic> icon=…`), a line of the
+  row's history (`changed its icon from nothing to 📘`) and no revision.
+  It is drawn by `PageIconDrawn`/`FieldIcon`/`TopicIcon`
+  (`views/pageicon.tsx`, a square of the size asked whatever it holds) in
+  the tree, on the tab, in the crumbs, before a link and in its card, in
+  Pages in it and Linked from, in `[[`, a search's hits and an inbox line;
+  and large above the title (`TopicHeadIcon`, `views/topicicon.tsx`): for
+  whoever may change it a button that opens `IconPicker` with `emoji`
+  (Emoji and Icons tabs, `ui/src/emoji.ts`, a box, Remove); with none, Add
+  icon in room kept above the title, shown where the head is pointed at
+  (always under a finger). A page that holds pages shows its icon in its
+  fold's square (`.page-fold-mark`), which turns into the chevron while its
+  row is pointed at or its arrow has the keys, as Notion's does, rather
+  than a chevron beside it: the tree's lines run to one square at every
+  depth (`joined.mjs`), and nothing moves. Under a finger the chevron is
+  always what is there. Checked by `ui/scripts/pageicons.mjs`.
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.

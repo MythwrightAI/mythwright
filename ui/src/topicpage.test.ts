@@ -8,8 +8,9 @@ const line = (id: string, title: string, more: Partial<TopicLine> = {}): TopicLi
 
 test('a topic is listed by its title, its status, its place and how many replies it has, never its body', () => {
   const read = lineOf(handed('@-topics-3', { title: 'Why the build is slow', status: 'answered', body: '# Goal\nfast', summary: '## Now\nIt is the linker.', workspace: 'home', project: null }, { replies: 4 }));
-  assert.deepEqual(read, { id: '@-topics-3', number: 3, title: 'Why the build is slow', status: 'answered', summary: 'Now', workspace: 'home', project: null, replies: 4, created: 10, updated: 20, parent: null, position: 3 });
+  assert.deepEqual(read, { id: '@-topics-3', number: 3, title: 'Why the build is slow', status: 'answered', summary: 'Now', workspace: 'home', project: null, replies: 4, created: 10, updated: 20, parent: null, icon: null, position: 3 });
   assert.ok(!('body' in read));
+  assert.equal(lineOf(handed('@-topics-7', { title: 'Handbook', icon: '📘' })).icon, '📘', 'and by its icon, where it has one');
   // A page of a wiki says the page it is under, and stands where its position says.
   const page = lineOf(handed('@-topics-5', { title: 'Rolling back', parent: '@-topics-3' }, { position: 2.5 }));
   assert.equal(page.parent, '@-topics-3');

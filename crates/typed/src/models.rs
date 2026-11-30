@@ -210,11 +210,14 @@ pub const TOPIC: Model = Model {
         Has { name: "answer", kind: "text", required: false, own: false },
         // The page it is under, by its id; nothing for a wiki.
         Has { name: kernel::topics::PARENT, kind: "text", required: false, own: true },
+        // What stands before its title wherever it is named (`kernel::topics::icon_said`).
+        Has { name: kernel::topics::ICON, kind: "text", required: false, own: false },
     ],
     home: None,
     doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
             `topic make --under`, `topic move` and `topic follow`)",
-    aside: &[],
+    // Its icon is drawn before its title, and is no column of the table's views to begin with.
+    aside: &[kernel::topics::ICON],
 };
 
 /// What a request saved to be sent again is: a request of the factory's
@@ -590,6 +593,10 @@ pub struct Topic {
     /// The page it is under, by its id; nothing for a wiki.
     #[serde(default, deserialize_with = "kept")]
     pub parent: Option<String>,
+    /// What stands before its title: an emoji, or the name of an icon of
+    /// the client's set; nothing for the plain page's.
+    #[serde(default, deserialize_with = "kept")]
+    pub icon: String,
 }
 
 impl Topic {

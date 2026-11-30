@@ -68,6 +68,71 @@ pub const MOST_DOCUMENT: usize = 512 * 1024;
 /// The most characters a topic's title holds.
 pub const MOST_TITLE: usize = 200;
 
+/// The field of a topic that holds its icon: what stands before its title
+/// wherever it is named.
+pub const ICON: &str = "icon";
+/// The most characters an icon written as emoji holds: a few joined
+/// together (a family, a flag with its marks) and no more.
+pub const MOST_EMOJI: usize = 16;
+/// The most characters the name of an icon of the client's set holds.
+pub const MOST_ICON_NAME: usize = 64;
+
+/// The colours an icon of the client's set may be drawn in, by name: the
+/// theme's, as a board's kinds are drawn in them. Without one it is drawn
+/// in the colour of the text.
+pub const ICON_COLOURS: &[&str] =
+    &["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
+
+/// What a topic's icon is to be, of what was said (`topic icon`): nothing
+/// for `none` or nothing said, the plain page's; the name of an icon of
+/// the client's set, in small letters and dashes (`book-open`), with one
+/// of [`ICON_COLOURS`] after a colon where it is drawn in that
+/// (`book-open:blue`, the colour said in any capitals); or an emoji, which
+/// has no letter, digit or space of plain text in it, and is drawn in its
+/// own colours. The daemon keeps a name without knowing the set: the
+/// client draws one it has no drawing of as the plain page's, as it does
+/// anything else.
+pub fn icon_said(said: &str) -> Result<Option<String>, String> {
+    let said = said.trim();
+    if said.is_empty() || said.eq_ignore_ascii_case("none") {
+        return Ok(None);
+    }
+    let (name, colour) = match said.split_once(':') {
+        Some((name, colour)) => (name, Some(colour.to_ascii_lowercase())),
+        None => (said, None),
+    };
+    let named = name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-');
+    if let Some(colour) = &colour
+        && named
+        && !ICON_COLOURS.contains(&colour.as_str())
+    {
+        return Err(format!(
+            "an icon is drawn in the colour of the text, or in one of the theme's: {}; not `{colour}`",
+            ICON_COLOURS.join(", ")
+        ));
+    }
+    if named {
+        let name = name.to_ascii_lowercase();
+        let parts_said = name.split('-').all(|part| !part.is_empty());
+        if parts_said && name.len() <= MOST_ICON_NAME {
+            return Ok(Some(match colour {
+                Some(colour) => format!("{name}:{colour}"),
+                None => name,
+            }));
+        }
+    } else if colour.is_none()
+        && !said.chars().any(|letter| letter.is_ascii() || letter.is_whitespace())
+        && said.chars().count() <= MOST_EMOJI
+    {
+        return Ok(Some(said.to_string()));
+    }
+    Err(format!(
+        "an icon is one emoji, or the name of an icon of the client's set in small letters and dashes \
+         (`book-open`, or `book-open:blue` in a colour of the theme's), or `none` for the plain page's; \
+         `{said}` is neither"
+    ))
+}
+
 /// A title as it is told from another: its words with the spaces between
 /// them folded and their capitals taken away, so that two topics are not
 /// called the same by a capital or a space.

@@ -261,7 +261,10 @@ checks in `client-checks.md`.
   shrinking when the panel is dragged narrow (`--mark-in`, `--tree-in`, from `--side-width` on
   `.sidebar`). So what is under a heading is `.nav > .tree > …`; a check finds a project by `:scope
   > .tree > [data-project]`. Something new that folds draws its mark where the others do.
-  `joined.mjs` checks it.
+  `joined.mjs` checks it. A fold's arrow is `Twist` (`ui/src/ui.tsx`): a chevron in a square of 14
+  pixels, pointing at the name while folded and turned down while unfolded, as Notion's; every
+  tree of the panels draws it. A wiki's page that holds pages draws its icon in that square and the
+  chevron over it while its row is pointed at (`inbox.md`, *A page's icon*).
 
 ## A line's toggle and mark
 

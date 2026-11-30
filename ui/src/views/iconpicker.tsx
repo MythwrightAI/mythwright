@@ -8,6 +8,12 @@
 // scroll inside the panel; and, where one was chosen, what takes the
 // choice away.
 //
+// A page's icon is chosen in the same panel with emoji beside the icons
+// (`emoji`): two tabs at its head, Emoji and Icons, as Notion has them,
+// what is typed finding among the tab showing (`topicicon.tsx`); on Icons,
+// a row of the theme's colours to draw the one chosen in, the text's
+// first, which the icons are shown in as one is pressed.
+//
 // The panel lies over the page and is no part of its layout, so nothing
 // moves when it opens, and it stays until an icon is chosen, something
 // outside it is pressed, or Escape. It is put under the head that opened
@@ -17,7 +23,10 @@
 
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { calledEmoji, emojiFound } from '../emoji.ts';
 import { calledIcon, found, mayChoose, moved, placed } from '../icons.ts';
+import { ICON_COLOURS, iconWritten, pageIconOf, tagOf } from '../pageicon.ts';
+import type { IconColour } from '../pageicon.ts';
 import { chooseIcon, iconSet, wantIcons } from '../iconset.ts';
 import { attempt, collections, me, refreshCollections } from '../store.ts';
 import { heading } from '../table.ts';
@@ -57,7 +66,16 @@ export function IconPick({ of, field, opener, onClose }: { of: Choosing; field: 
     void refreshCollections(of.project);
     of.then?.();
   };
-  return <IconPicker opener={opener} called={heading(field)} chosen={field.icon_chosen ?? null} onChoose={(icon) => void choose(icon)} onClose={close} />;
+  return (
+    <IconPicker
+      opener={opener}
+      called={heading(field)}
+      chosen={field.icon_chosen ?? null}
+      removeSays="Remove the choice: the column is drawn as its table says"
+      onChoose={(icon) => void choose(icon)}
+      onClose={close}
+    />
+  );
 }
 
 /** How many icons are drawn to begin with, and how many more each time the end of them is scrolled to. */
@@ -70,20 +88,29 @@ const DRAWN = 240;
  */
 const WIDE = 320;
 const tall = () => (window.matchMedia('(pointer: coarse)').matches ? 394 : 366);
+/** How much taller the panel is for its tabs and its colours, where it has them (`.iconpick-shelves`, `.iconpick-tints` in `icons.css`). */
+const SHELVES = 36 + 30;
 
-interface PickerProps {
+/** What the panel offers: the emoji, or the icons of the set. */
+type Shelf = 'emoji' | 'icons';
+
+export interface PickerProps {
   /** What opened it, which it is put under. */
   opener: { current: HTMLElement | null };
   /** What the column is called. */
   called: string;
   /** The icon somebody chose for the column, if one was. */
   chosen: string | null;
+  /** What Remove says of itself where it is pointed at: what is drawn once the choice is gone. */
+  removeSays: string;
+  /** Whether emoji are offered beside the icons, each on a tab of its own: a page's icon is either. */
+  emoji?: boolean;
   /** An icon by its name; or none, to take the choice away. */
   onChoose: (icon: string | null) => void;
   onClose: () => void;
 }
 
-function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) {
+export function IconPicker({ opener, called, chosen, removeSays, emoji = false, onChoose, onClose }: PickerProps) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -93,8 +120,17 @@ function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) 
   // Whether the mark was moved up or down since something was typed: until then the arrows to either side are the caret's.
   const [aimed, setAimed] = useState(false);
   const [drawn, setDrawn] = useState(DRAWN);
+  // What is chosen is shown on its own shelf; with nothing chosen, the emoji first, as Notion opens. Where emoji are
+  // offered, what is chosen may be an icon in a colour (`book-open:blue`), which is the icon and its colour here.
+  const was = emoji ? pageIconOf(chosen) : null;
+  const [shelf, setShelf] = useState<Shelf>(emoji && was?.kind !== 'icon' ? 'emoji' : 'icons');
+  const [tint, setTint] = useState<IconColour | null>(was?.kind === 'icon' ? was.colour : null);
+  const offering = emoji && shelf === 'emoji';
+  const tinting = emoji && shelf === 'icons';
+  const chosenName = was?.kind === 'icon' ? was.name : chosen;
+  const take = (name: string) => onChoose(tinting ? iconWritten(name, tint) : name);
   const where = () => {
-    const size = { width: Math.min(WIDE, window.innerWidth - 16), height: Math.min(tall(), window.innerHeight - 16) };
+    const size = { width: Math.min(WIDE, window.innerWidth - 16), height: Math.min(tall() + (emoji ? SHELVES : 0), window.innerHeight - 16) };
     const at = opener.current?.getBoundingClientRect() ?? { left: 8, top: 8, bottom: 8 };
     return { ...size, ...placed(at, size, { width: window.innerWidth, height: window.innerHeight }) };
   };
@@ -102,7 +138,16 @@ function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) 
 
   const set = iconSet.value;
   useEffect(() => wantIcons(), []);
-  const names = useMemo(() => (set ? found(set, typed) : []), [set, typed]);
+  const names = useMemo(() => (offering ? emojiFound(typed) : set ? found(set, typed) : []), [set, typed, offering]);
+  const calledOf = (name: string) => (offering ? calledEmoji(name) : calledIcon(name));
+  const show = (next: Shelf) => {
+    setShelf(next);
+    setMarked(0);
+    setAimed(false);
+    setDrawn(DRAWN);
+    if (grid.current) grid.current.scrollTop = 0;
+    input.current?.focus({ preventScroll: true });
+  };
   const at = Math.min(marked, Math.max(0, names.length - 1));
 
   useEffect(() => {
@@ -156,7 +201,7 @@ function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) 
     if (event.key === 'Enter') {
       event.preventDefault();
       const name = names[at];
-      if (name) onChoose(name);
+      if (name) take(name);
       return;
     }
     const upOrDown = event.key === 'ArrowDown' || event.key === 'ArrowUp';
@@ -170,18 +215,33 @@ function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) 
   };
 
   return createPortal(
-    <div ref={panel} class="iconpick" role="dialog" aria-label={`Icon of ${called}`} style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
+    <div ref={panel} class={classes('iconpick', emoji && 'shelved', tinting && 'tinting')} role="dialog" aria-label={`Icon of ${called}`} style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
+      {emoji && (
+        <div class="iconpick-shelves" role="tablist" aria-label="What to choose from">
+          {(['emoji', 'icons'] as const).map((one) => (
+            <button key={one} type="button" role="tab" class="iconpick-shelf" aria-selected={shelf === one} onMouseDown={(event) => event.preventDefault()} onClick={() => show(one)}>
+              {one === 'emoji' ? 'Emoji' : 'Icons'}
+            </button>
+          ))}
+          <span class="grow" />
+          {chosen && (
+            <button type="button" class="ghost iconpick-remove" title={removeSays} onClick={() => onChoose(null)}>
+              Remove
+            </button>
+          )}
+        </div>
+      )}
       <input
         ref={input}
         class="iconpick-filter"
         type="text"
         role="combobox"
-        aria-label={`Find an icon for ${called}`}
+        aria-label={offering ? `Find an emoji for ${called}` : `Find an icon for ${called}`}
         aria-expanded="true"
         aria-autocomplete="list"
         aria-controls={`${id}-icons`}
-        aria-activedescendant={names[at] ? `${id}-${names[at]}` : undefined}
-        placeholder="Find an icon"
+        aria-activedescendant={names[at] ? `${id}-${at}` : undefined}
+        placeholder={offering ? 'Find an emoji' : 'Find an icon'}
         autocomplete="off"
         spellcheck={false}
         value={typed}
@@ -194,47 +254,66 @@ function IconPicker({ opener, called, chosen, onChoose, onClose }: PickerProps) 
         }}
         onKeyDown={onKey}
       />
+      {tinting && (
+        <div class="iconpick-tints" role="radiogroup" aria-label="Colour">
+          {[null, ...ICON_COLOURS].map((one) => (
+            <button
+              key={one ?? 'text'}
+              type="button"
+              role="radio"
+              class={classes('iconpick-tint', one && `tag-${tagOf(one)}`)}
+              aria-checked={tint === one}
+              aria-label={one ? one.charAt(0).toUpperCase() + one.slice(1) : 'Text colour'}
+              title={one ? one.charAt(0).toUpperCase() + one.slice(1) : 'Text colour'}
+              data-colour={one ?? 'text'}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setTint(one)}
+            />
+          ))}
+        </div>
+      )}
       <div
         ref={grid}
         id={`${id}-icons`}
-        class="iconpick-grid"
+        class={classes('iconpick-grid', tinting && tint && `tinted tag-${tagOf(tint)}`)}
         role="listbox"
-        aria-label="Icons"
+        aria-label={offering ? 'Emoji' : 'Icons'}
         onScroll={(event) => {
           // More are drawn as the end of those that are is come to.
           const box = event.currentTarget;
           if (drawn < names.length && box.scrollTop + box.clientHeight > box.scrollHeight - 160) setDrawn(drawn + DRAWN);
         }}
       >
-        {set &&
+        {(set || offering) &&
           names.slice(0, drawn).map((name, index) => (
             <button
               key={name}
-              id={`${id}-${name}`}
+              id={`${id}-${index}`}
               type="button"
               role="option"
-              class={classes('iconpick-one', name === chosen && 'chosen')}
+              class={classes('iconpick-one', offering && 'emoji', name === chosenName && 'chosen')}
               aria-selected={index === at}
-              aria-label={calledIcon(name)}
-              title={calledIcon(name)}
+              aria-label={calledOf(name)}
+              title={calledOf(name)}
+              data-icon={name}
               tabIndex={-1}
               // The caret stays where one types: a press chooses and takes it nowhere.
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => onChoose(name)}
+              onClick={() => take(name)}
             >
-              <IconDrawing name={name} nodes={set[name]![0]} size={18} />
+              {offering ? name : <IconDrawing name={name} nodes={set![name]![0]} size={18} />}
             </button>
           ))}
-        {!set && <div class="iconpick-none faint">Reading the icons</div>}
-        {set && names.length === 0 && <div class="iconpick-none faint">No icon is called that, or found by it.</div>}
+        {!set && !offering && <div class="iconpick-none faint">Reading the icons</div>}
+        {(set || offering) && names.length === 0 && <div class="iconpick-none faint">{offering ? 'No emoji is called that, or found by it.' : 'No icon is called that, or found by it.'}</div>}
       </div>
       <div class="iconpick-foot">
         <span class="grow truncate" aria-live="polite">
-          {names[at] ? calledIcon(names[at]) : ''}
+          {names[at] ? calledOf(names[at]) : ''}
         </span>
-        {set && <span class="faint">{names.length === 1 ? '1 icon' : `${names.length} icons`}</span>}
-        {chosen && (
-          <button type="button" class="ghost" title="Remove the choice: the column is drawn as its table says" onClick={() => onChoose(null)}>
+        {offering ? <span class="faint">{names.length === 1 ? '1 emoji' : `${names.length} emoji`}</span> : set && <span class="faint">{names.length === 1 ? '1 icon' : `${names.length} icons`}</span>}
+        {chosen && !emoji && (
+          <button type="button" class="ghost" title={removeSays} onClick={() => onChoose(null)}>
             Remove
           </button>
         )}

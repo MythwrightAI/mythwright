@@ -61,7 +61,7 @@ test('typing two brackets offers pages, and the one chosen is written as a link'
   assert.equal(completePage('[[chy]] x', 5, 0, { id: '@-topics-49', title: 'Chytrid fungus' }).text, '[Chytrid fungus](topic:@-topics-49) x', 'what closed it goes');
 });
 
-const line = (id: string, title: string, parent: string | null = null): TopicLine => ({ id, number: 0, title, status: null, summary: null, workspace: 'w', project: null, parent, position: 0, replies: 0, created: 0, updated: 0 });
+const line = (id: string, title: string, parent: string | null = null): TopicLine => ({ id, number: 0, title, status: null, summary: null, workspace: 'w', project: null, parent, icon: null, position: 0, replies: 0, created: 0, updated: 0 });
 
 test('the pages offered are those whose title starts with what was typed, then those holding it, each with its wiki', () => {
   const lines = [line('a', 'Amphibians'), line('f', 'Chytrid fungus', 'a'), line('d', 'Frog decline', 'a'), line('x', 'Fungi')];

@@ -2,8 +2,8 @@
 //! comes to, and where a reply goes among the others.
 
 use kernel::topics::{
-    DEPTH, Line, Link, PARENT, Place, Tree, between, chain, change_said, followed_then, landing, link_of,
-    linking_of, links_in, links_to, made_status, placed_under, revised, status_of, status_said,
+    DEPTH, Line, Link, PARENT, Place, Tree, between, chain, change_said, followed_then, icon_said, landing,
+    link_of, linking_of, links_in, links_to, made_status, placed_under, revised, status_of, status_said,
     tells_followers, title_key, titled,
 };
 use serde_json::{Map, Value, json};
@@ -24,6 +24,50 @@ fn a_title_is_some_words_on_one_line_and_not_too_many() {
     assert_eq!(titled("  Why the build\nis slow ").unwrap(), "Why the build is slow");
     assert!(titled("   ").unwrap_err().contains("is words"));
     assert!(titled(&"x".repeat(201)).unwrap_err().contains("200 characters"));
+}
+
+#[test]
+fn an_icon_is_an_emoji_or_a_name_of_the_set_and_none_is_the_plain_pages() {
+    let cases: &[(&str, Option<&str>)] = &[
+        ("🚀", Some("🚀")),
+        (" 📘 ", Some("📘")),
+        // Joined emoji, and one with its mark of being drawn as one.
+        ("👩\u{200d}💻", Some("👩\u{200d}💻")),
+        ("❤\u{fe0f}", Some("❤\u{fe0f}")),
+        ("book-open", Some("book-open")),
+        ("Book-Open", Some("book-open")),
+        ("rocket", Some("rocket")),
+        ("x2", Some("x2")),
+        // In a colour of the theme's, said in any capitals.
+        ("book-open:blue", Some("book-open:blue")),
+        ("Rocket:Accent", Some("rocket:accent")),
+        ("none", None),
+        ("None", None),
+        ("", None),
+        ("   ", None),
+    ];
+    for (said, is) in cases {
+        assert_eq!(icon_said(said).unwrap().as_deref(), *is, "{said:?}");
+    }
+    for colour in ["mauve", ""] {
+        let refused = icon_said(&format!("rocket:{colour}")).unwrap_err();
+        let said = refused.contains("the colour of the text") && refused.contains("blue, red");
+        assert!(said && refused.contains(&format!("`{colour}`")), "{refused}");
+    }
+    for wrong in [
+        "book open",
+        "-book",
+        "book--open",
+        "book-",
+        "🚀 rocket",
+        "a🚀",
+        "🚀:blue",
+        &"🚀".repeat(17),
+        &"a".repeat(65),
+    ] {
+        let refused = icon_said(wrong).unwrap_err();
+        assert!(refused.contains("one emoji") && refused.contains("`none`"), "{wrong:?}: {refused}");
+    }
 }
 
 #[test]

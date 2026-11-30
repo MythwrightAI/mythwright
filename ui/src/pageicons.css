@@ -1,0 +1,50 @@
+/* A page's icon (`views/pageicon.tsx`), wherever the page is named: a square of the size it is drawn at, whatever it
+   holds, so that nothing beside it moves as an icon is chosen, taken away or comes once the set is read. An emoji is a
+   letter of the system's emoji; an icon of the set, and the plain page's sheet, are drawn in the colour of the text
+   whatever the words beside them are drawn in, monochrome, as the owner asked (2026-11-30), and an icon that says a
+   colour of the theme's in that (`.tag-<n>`, the colours a board's kinds are drawn in). */
+.page-icon { display: inline-grid; place-items: center; flex: none; box-sizing: border-box; overflow: hidden; line-height: 1; vertical-align: -0.18em; }
+.page-icon > svg { display: block; }
+.page-icon.emoji { font-size: calc(var(--icon-size) * 0.84); font-style: normal; font-weight: normal; }
+.page-icon.plain, .page-icon.drawn { color: var(--text); }
+.page-icon.drawn[data-colour] { color: var(--tag); }
+
+/* In a line of the Topics panel, where a page that holds none has its glyph: the icon in the glyph's square. */
+.nav-item .glyph:has(> .page-icon) { display: inline-grid; place-items: center; }
+/* A page that holds pages: its icon, which turns into the arrow that folds it while its line is pointed at or its
+   arrow has the keys, as Notion's does. Both stand in the one square the tree's lines run to, so nothing moves; under
+   a finger, which points at nothing, the arrow is always what is there. */
+.page-fold-mark { display: inline-grid; width: 14px; height: 14px; }
+.page-fold-mark > * { grid-area: 1 / 1; }
+.page-fold-mark > .twist { visibility: hidden; }
+@media (hover: hover) {
+  .nav-row:hover > .page-fold .page-fold-mark > .page-icon, .page-fold:focus-visible .page-fold-mark > .page-icon { visibility: hidden; }
+  .nav-row:hover > .page-fold .page-fold-mark > .twist, .page-fold:focus-visible .page-fold-mark > .twist { visibility: visible; }
+}
+@media (hover: none) {
+  .page-fold-mark > .page-icon { visibility: hidden; }
+  .page-fold-mark > .twist { visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twist svg { transition: none; }
+}
+
+/* At the head of its page, above its title (`views/topicicon.tsx`): large, and for whoever may change it a button that
+   opens the picker. Add icon is in room kept for it, and shows where the head is pointed at. */
+.topic-icon-row { display: flex; align-items: flex-end; min-height: calc(30px * var(--tall)); padding: calc(12px * var(--density)) 20px 0; box-sizing: border-box; min-width: 0; }
+.topic-icon-row + .topic-page-head { padding-top: calc(6px * var(--density)); }
+.topic-icon { display: inline-grid; place-items: center; width: 64px; height: 64px; padding: 0; margin-left: -6px; border: 0; border-radius: calc(8px * var(--round)); background: transparent; }
+button.topic-icon:hover, button.topic-icon[aria-expanded="true"] { background: var(--bg2); }
+.topic-add-icon { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--tall)); padding: 0 8px; margin-left: -8px; color: var(--dim); font-size: calc(13px * var(--size)); opacity: 0; }
+.topic-icon-row:hover .topic-add-icon, .topic-page:has(> .topic-page-head:hover) .topic-add-icon,
+.topic-add-icon:focus-visible, .topic-add-icon[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) {
+  .topic-add-icon { opacity: 1; }
+}
+
+/* Before a page's name elsewhere: a link to it in somebody's words, where it is on its page, its card, a search's
+   hit, an inbox line. */
+.page-link > .page-icon { margin-right: 0.22em; }
+.topic-path-page > .page-icon { margin-right: 4px; }
+.page-card-title > .page-icon { margin-right: 6px; }
+.inbox-where > .page-icon { margin-right: 3px; }

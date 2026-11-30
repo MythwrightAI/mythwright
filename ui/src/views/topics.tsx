@@ -30,9 +30,6 @@ effect(() => {
   if (!me.value) forgetTopics();
 });
 
-/** The glyph a topic's line and its tab have: a post, where a channel has its `#`. */
-export const TOPIC_GLYPH = '¶';
-
 /** The wikis the panel lists, of the workspace it is of, with every page under each; and the tree they are read as, every workspace's. */
 export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; closed: Drawn<TopicLine>[] } {
   return listedWikis(

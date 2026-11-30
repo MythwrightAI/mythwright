@@ -80,6 +80,8 @@ const OPEN_OUT = 'M7 3.5H3.5v9h9V9M9.5 3.5h3v3M12.5 3.5L8 8';
 const FOLD_RIGHT = 'M8 4l4 4-4 4M4 4l4 4-4 4';
 // A folder: its tab and its body, as a folder of a project's outline or files is drawn in the side panel.
 const FOLDER = 'M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h2.9l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z';
+// A sheet with its corner turned down and two lines on it: a page of a wiki that has no icon of its own.
+const PAGE = 'M4 1.9h5.2l2.8 2.8v9.4H4zM9 1.9v3h3M6.1 8.2h3.8M6.1 10.8h3.8';
 const TOPIC = 'M2.4 2.6h11.2v4H2.4zM4.4 6.6v6.2M4.4 9.4h2M4.4 12.8h2M8.4 9.4h5.2M8.4 12.8h5.2';
 // The product's mark: two strokes of a quill, filled, on a grid of its own.
 // It stands for the program itself (the rail's way to the page about it), and is drawn in the colour
@@ -143,6 +145,7 @@ export const signs = {
   filter: () => <Sign d={FILTER} />,
   sort: () => <Sign d={SORT} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
+  page: (size = 15) => <Sign d={PAGE} size={size} />,
   folder: (size = 14) => <Sign d={FOLDER} size={size} />,
   openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
   foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,

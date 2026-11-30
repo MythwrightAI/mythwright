@@ -29,6 +29,8 @@ export interface TopicLine {
   project: string | null;
   /** The page it is under, by its id; nothing for a wiki. */
   parent: string | null;
+  /** What stands before its title: an emoji or an icon's name, as its `icon` field holds it (`pageicon.ts`); nothing for the plain page's. */
+  icon: string | null;
   /** Where it stands among the pages beside it. */
   position: number;
   replies: number;
@@ -116,6 +118,7 @@ export function lineOf(handed: Handed): TopicLine {
     created: handed.created ?? 0,
     updated: handed.updated ?? handed.created ?? 0,
     parent: placeOf(data.parent),
+    icon: placeOf(data.icon),
     position: typeof handed.position === 'number' && Number.isFinite(handed.position) ? handed.position : (handed.number ?? 0),
   };
 }

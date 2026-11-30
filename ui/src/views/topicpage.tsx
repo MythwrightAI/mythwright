@@ -89,7 +89,8 @@ import { editAll, opened } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
-import { TOPIC_GLYPH } from './topics.tsx';
+import { FieldIcon, TopicIcon } from './pageicon.tsx';
+import { TopicHeadIcon } from './topicicon.tsx';
 import { Appearance } from './appearance.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
@@ -156,6 +157,7 @@ function Path({ path }: { path: Named[] }) {
             </button>
           ) : (
             <a class="topic-path-page" href={pageHref(page)} title={at === shown.length - 1 ? `Up to ${page.title}` : page.title}>
+              <TopicIcon id={page.id} size={13} />
               {page.title}
             </a>
           )}
@@ -265,7 +267,7 @@ function Several({ name, lines }: { name: string; lines: TopicLine[] }) {
             <li key={line.id}>
               <a class="topic-pages-line" href={hrefOf({ kind: 'topic', id: line.id })} data-topic={line.id}>
                 <span class="topic-pages-glyph" aria-hidden="true">
-                  {TOPIC_GLYPH}
+                  <FieldIcon said={line.icon} size={14} />
                 </span>
                 <span class="topic-pages-title">{pathSaid(pathOf(tree, line.id).slice(0, -1).map(titleOf), line.title)}</span>
               </a>
@@ -449,6 +451,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   return (
     <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
       <Path path={read.path} />
+      <TopicHeadIcon topic={topic} mayChange={mayChange} onSet={(icon) => set({ icon })} />
       <div class="view-head topic-page-head">
         {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
         {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}

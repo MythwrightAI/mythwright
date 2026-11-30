@@ -27,7 +27,7 @@ import { BoxesApart, NoteDrawn, SeriesDrawn } from './boxes.tsx';
 import { openOf } from '../topicediting.ts';
 import type { Editing } from '../topicediting.ts';
 import { DocField } from './topicdoc.tsx';
-import { TOPIC_GLYPH } from './topics.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import type { Heading } from '../contents.ts';
 import { Headed } from '../ui.tsx';
 
@@ -52,7 +52,7 @@ export function PagesIn({ pages, mayAdd, onAdd }: { pages: Under[]; mayAdd: bool
             <li key={page.id}>
               <a class="topic-pages-line" href={pageHref(page)} data-topic={page.id}>
                 <span class="topic-pages-glyph" aria-hidden="true">
-                  {TOPIC_GLYPH}
+                  <TopicIcon id={page.id} size={14} />
                 </span>
                 <span class="topic-pages-title">{page.title}</span>
                 {how && <span class="faint topic-pages-status">{how}</span>}

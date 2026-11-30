@@ -156,3 +156,36 @@ async fn a_topic_made_from_a_terminal_has_no_status_until_one_is_said_and_loses_
     assert!(line.starts_with(&format!("@-topics-2  {} Which store", " ".repeat(9))), "cleared: {listed}");
     assert!(listed.contains("standing  Naming branches"), "{listed}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_icon_is_set_to_an_emoji_or_a_name_and_taken_away_from_a_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["topic", "make", "Handbook"]).await.ok();
+    let icon = || async { rig.run(&["record", "show", "@-topics-1", "--json"]).await.ok() };
+
+    let given = rig.run(&["topic", "icon", "handbook", "📘"]).await.ok();
+    assert!(given.starts_with("its icon is 📘: @-topics-1"), "{given}");
+    assert!(icon().await.contains("\"icon\": \"📘\""), "{}", icon().await);
+    let named = rig.run(&["topic", "icon", "@-topics-1", "Book-Open"]).await.ok();
+    assert!(named.starts_with("its icon is book-open:"), "{named}");
+    // In a colour of the theme's, said after a colon or apart.
+    let blue = rig.run(&["topic", "icon", "Handbook", "rocket:blue"]).await.ok();
+    assert!(blue.starts_with("its icon is rocket:blue:"), "{blue}");
+    let green = rig.run(&["topic", "icon", "Handbook", "book-open", "--colour", "green"]).await.ok();
+    assert!(green.starts_with("its icon is book-open:green:"), "{green}");
+    let mauve = rig.run(&["topic", "icon", "Handbook", "book-open", "--colour", "mauve"]).await;
+    assert!(mauve.err.contains("one of the theme's") && mauve.err.contains("`mauve`"), "{}", mauve.err);
+    rig.run(&["topic", "icon", "Handbook", "book-open"]).await.ok();
+
+    let wrong = rig.run(&["topic", "icon", "Handbook", "a book"]).await;
+    assert_ne!(wrong.code, 0);
+    assert!(wrong.err.contains("one emoji") && wrong.err.contains("`none`"), "{}", wrong.err);
+    assert!(icon().await.contains("\"icon\": \"book-open\""), "refused, it is as it was");
+
+    let none = rig.run(&["topic", "icon", "Handbook", "none"]).await.ok();
+    assert!(none.starts_with("it has the plain page's icon:"), "{none}");
+    assert!(!icon().await.contains("book-open"), "{}", icon().await);
+    // The same field, as any record's is set.
+    rig.run(&["record", "set", "@-topics-1", "icon=🚀"]).await.ok();
+    assert!(icon().await.contains("\"icon\": \"🚀\""), "{}", icon().await);
+}
