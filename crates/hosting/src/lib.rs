@@ -3,7 +3,8 @@
 //! This crate gives behaviours their hands: `shell` to run a command,
 //! `service.*` to keep a process alive and healthy, `router.*` to put a
 //! stable address in front of services and shift traffic between them, and
-//! `system.check` to look before leaping. None of it knows about behaviours
+//! `system.check` to look before leaping, and this device measured as the
+//! daemon runs (`sampled`). None of it knows about behaviours
 //! beyond being registered as actions; all of it reports what it does as
 //! events and measurements.
 
@@ -21,6 +22,7 @@ pub mod repository;
 pub mod rollout;
 mod router;
 mod said;
+pub mod sampled;
 pub mod script;
 pub mod secrets;
 mod service;

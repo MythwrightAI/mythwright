@@ -70,8 +70,6 @@ pub use served::{drain, resuming, sent, store};
 /// How often measurements are written to disk, where any are worth a
 /// write (`Journal::flush_metrics_when_due`).
 const FLUSH_EVERY: Duration = Duration::from_secs(10);
-/// How often this device's own load and memory are sampled.
-const SAMPLE_EVERY: Duration = Duration::from_secs(30);
 /// How long a node that stops waits for its databases' files to be free.
 /// Each thread ends what it was in the middle of, and then the database
 /// brings its log back and holds the file to the disk as it is closed:
@@ -602,7 +600,7 @@ impl Node {
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
         tasks.push(tokio::spawn(housekeeping(journal.clone())).abort_handle());
-        tasks.push(tokio::spawn(sample(journal.clone(), data.clone())).abort_handle());
+        tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(loaded::keep(app.clone())).abort_handle());
@@ -930,35 +928,5 @@ async fn housekeeping(journal: Journal) {
             }
             let _ = journal.prune_metrics(now - KEEP_METRICS_MS).await;
         }
-    }
-}
-
-/// Measures this device: how loaded it is and how much memory is free.
-/// Without this, "is the hub struggling?" is a guess.
-async fn sample(journal: Journal, data: PathBuf) {
-    let clock = journal.clock().clone();
-    loop {
-        let path = data.clone();
-        if let Ok(Ok(found)) = tokio::task::spawn_blocking(move || hosting::resources(&path)).await {
-            let device = journal.device().to_string();
-            let labels = [("device", device.as_str())];
-            // Quietly: the device is sampled whether or not anything is
-            // happening, and a factory at rest is not written to for it.
-            journal.measure_quietly("device.free_mem_mb", &labels, found.free_mem_mb as f64, true);
-            if let Some(load) = found.load1 {
-                journal.measure_quietly(
-                    "device.load_per_cpu",
-                    &labels,
-                    load / found.cpus.max(1) as f64,
-                    true,
-                );
-            }
-            if let Some(disk) = found.free_disk_mb {
-                journal.measure_quietly("device.free_disk_mb", &labels, disk as f64, true);
-            }
-            let data = serde_json::to_value(&found).unwrap_or_default();
-            journal.emit_ephemeral("device.sample", Source::actor("system"), data);
-        }
-        clock.sleep(SAMPLE_EVERY).await;
     }
 }
