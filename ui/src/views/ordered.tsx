@@ -143,9 +143,13 @@ export function useBands(rows: Row[], by: Field | undefined, named: Named, at: s
     setFolded(next);
     keep(key, JSON.stringify(next));
   };
-  const found = by ? bandsOf(rows, by, named, called) : null;
-  // A band is for telling groups apart: where no record says anything in the field there are none to tell.
-  return { all: found && found.some((band) => band.key !== '') ? found : null, folded, fold };
+  // Gathered once for the rows as they are, not at each frame something beside them is drawn again (a table scrolled).
+  const all = useMemo(() => {
+    const found = by ? bandsOf(rows, by, named, called) : null;
+    // A band is for telling groups apart: where no record says anything in the field there are none to tell.
+    return found && found.some((band) => band.key !== '') ? found : null;
+  }, [rows, by, named, called]);
+  return { all, folded, fold };
 }
 
 interface OrderProps {

@@ -235,7 +235,24 @@ document comment panel. General client rules are in `client.md`; the side panel 
   (`rowsread.ts`): other layouts, the column menu's hold options, a row naming another row of
   its own table. Past it nothing reads the whole table, other layouts say so, and CSV export and
   import read every record only when pressed (`every` of `TableActs`).
-- The board's table has all its cards in hand and draws them all.
+- The board's table has all its cards in hand: it sorts and gathers them itself (`useDrawing`,
+  once for each order, not at each frame) and draws them a window at a time as any table is
+  drawn. Drawn whole, three thousand cards were laid out again (some 65 ms) and hit-tested at
+  every step of the wheel and every row the pointer crossed.
+- A row is drawn again only where it or what every row is drawn from changed (`Kept`): scrolled,
+  only the rows coming into the window are drawn.
+- Pointing at a row lays nothing out: its ground is the style sheet's `:hover`, and its Open (and
+  a relation's) is always laid out and only shown then (`visibility`, never `display`, which laid
+  the whole table out again at each row the pointer crossed, and at each row that scrolled under
+  a pointer at rest). Nothing in the table listens to the pointer.
+- **No style rule says one element after another of a bare element** (`tr + tr td`, `td + td`,
+  `span + span`, `* + *`): put `:not(:first-child)` instead. Chrome cannot tell which elements such
+  a rule is about, and every row drawn had its style worked out again each time a row was put in
+  or taken out of the window (some 4,800 elements and 12 ms at each step of the wheel, against 63
+  elements and under a millisecond). One whose element before is known by its class
+  (`.prose-text + *`) costs nothing.
+- `boardrows.mjs` holds the frames of the wheel and the pointer to a budget at three thousand
+  cards.
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
 
