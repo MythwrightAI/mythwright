@@ -1,13 +1,17 @@
 // A card's Process tab: how it is worked, apart from what it is (its Details). At its top its path drawn, where it
 // has been, where it is and where it is expected to go (`cardpath.tsx`); under that what its review is under, the
 // inputs of how it is worked (its own review policy and where what its worker asks goes, the fields of `PROCESS`),
-// how often it was sent back and given more rounds, and what each round of it cost. The inputs are the form's own,
+// how often it was sent back and given more rounds, and what each round of it cost. Each of those inputs left
+// empty says what applies instead and whose that is, its column's or by default. The inputs are the form's own,
 // kept with what else is written in it, and saved with it: changing one redraws what is expected at once, with what
 // was changed tried over the card, before anything is saved. A round of the cost a node of the path stands for is
 // brought into view and marked there.
 
-import { useState } from 'preact/hooks';
-import { POLICY, reviewLine, worthSaying } from '../cardreview.ts';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { call } from '../api.ts';
+import { coalesce } from '../events.ts';
+import { useEvents } from '../ui.tsx';
+import { POLICY } from '../cardreview.ts';
 import type { CardReview as Laid } from '../cardreview.ts';
 import { triedQuery } from '../cardpath.ts';
 import type { Item } from '../api.ts';
@@ -17,12 +21,37 @@ import { CardCost } from './cardcost.tsx';
 import type { About } from './cardform.tsx';
 import { ExtraInputs } from './cardinputs.tsx';
 import { PathGraph, usePath } from './cardpath.tsx';
+import { CardReview } from './cardreview.tsx';
 
 /** Where what a card's worker asks or reports for a person goes, which the card may say for itself. */
 export const ASKS = ['asks_first', 'asks_wait', 'asks_then', 'asks_lead'];
 
 /** The fields of a card that say how it is worked, held in its Process tab and not its Details. */
 export const PROCESS = [...POLICY, ...ASKS];
+
+/** Where what a card's worker asks goes, field by field and whose each is, as the daemon lays it out (`GET /api/board/items/{id}/asks`). */
+interface Asked {
+  cells: { name: string; value: string; from: string }[];
+}
+
+/** Where what the card's worker asks goes, read when the tab opens and again as that may have changed; nothing until it is read. */
+function useAsks(id: string, project: string): Asked | null {
+  const [laid, setLaid] = useState<Asked | null>(null);
+  const asked = useRef(0);
+  const read = useMemo(() => {
+    const now = () => {
+      const mine = (asked.current += 1);
+      void call<Asked>('GET', `/board/items/${encodeURIComponent(id)}/asks`).then(
+        (got) => mine === asked.current && setLaid(got),
+        () => undefined,
+      );
+    };
+    return { now, soon: coalesce(now, 200) };
+  }, [id]);
+  useEffect(() => read.now(), [read]);
+  useEvents(['collection.history', 'record.updated'], (event) => (event.data?.record === id || event.data?.project === project) && read.soon(), [id, project, read]);
+  return laid;
+}
 
 /** The tab of a card's Process, as its tabs keep which shows: a word no table is called. */
 export const PROCESS_TAB = '@process';
@@ -32,6 +61,9 @@ export function CardProcess({ item, about, changes, filled, onFill, kept, review
   const [rounds, setRounds] = useState<number[]>([]);
   const [at, setAt] = useState<{ round: number; asked: number } | null>(null);
   const fields = about.extras.filter((field) => PROCESS.includes(field.name));
+  // What applies in each field it leaves empty, and whose that is: of its review, and of where its worker asks.
+  const asks = useAsks(item.id, item.project);
+  const applies = { cells: [...(review?.cells ?? []), ...(asks?.cells ?? [])] };
   const sent = sentBack(item.more);
   const given = item.given ?? 0;
   return (
@@ -47,13 +79,9 @@ export function CardProcess({ item, about, changes, filled, onFill, kept, review
       ) : (
         <p class="faint card-path-part">Reading where it has been and where it goes</p>
       )}
-      {worthSaying(review) && review && (
-        <p class="faint card-review" aria-label="How it is reviewed">
-          Review: {reviewLine(review)}
-        </p>
-      )}
+      <CardReview laid={review} />
       <fieldset class="card-fields" disabled={!changes}>
-        <ExtraInputs project={item.project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={item.id} review={review} fields={fields} />
+        <ExtraInputs project={item.project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={item.id} review={applies} fields={fields} />
       </fieldset>
       {(sent > 0 || given > 0) && (
         <p class="faint card-rounds">

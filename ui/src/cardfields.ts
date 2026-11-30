@@ -2,7 +2,7 @@
 // the cards it waits on and the cards it fixes (the board's `kind`, `part_of`, `after` and `fixes`, the last three of
 // which name cards of the same board), with a line under each
 // saying what it does; and, in a review field the card leaves empty, what applies instead and where that comes
-// from, as the daemon lays the card's review out (`cardreview.ts`). Nothing here works anything out.
+// from, as the daemon lays the card's review out (`cardreview.ts`), and the same of where its worker's questions go. Nothing here works anything out.
 
 import type { CardReview } from './cardreview.ts';
 import type { Field } from './table.ts';
@@ -34,8 +34,9 @@ export function saysOf(field: Field): string {
  * that comes from (`1, the column's`; `2, by default`); of a field that names cards, how one is found. Nothing where
  * the card's review is not read yet, or says the card has its own (then the form holds it).
  */
-export function placeholderOf(field: Field, review: CardReview | null): string | undefined {
-  const cell = review?.cells.find((one) => one.name === field.name);
+export function placeholderOf(field: Field, review: Pick<CardReview, 'cells'> | { cells: { name: string; value: number | string; from: string }[] } | null): string | undefined {
+  const cells: { name: string; value: number | string; from: string }[] = review?.cells ?? [];
+  const cell = cells.find((one) => one.name === field.name);
   if (cell) return cell.from === 'card' ? undefined : `${cell.value}, ${cell.from === 'column' ? "the column's" : 'by default'}`;
   if ((field.kind === 'records' || field.kind === 'record') && field.of[0] === 'board') return "Type part of a card's title";
   if (field.kind === 'record' && field.of[0] === 'kinds' && !field.added) return 'None';
