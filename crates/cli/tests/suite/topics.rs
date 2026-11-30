@@ -189,3 +189,56 @@ async fn a_pages_icon_is_set_to_an_emoji_or_a_name_and_taken_away_from_a_termina
     rig.run(&["record", "set", "@-topics-1", "icon=🚀"]).await.ok();
     assert!(icon().await.contains("\"icon\": \"🚀\""), "{}", icon().await);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_library_and_taken_away_from_a_terminal()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["topic", "make", "Handbook", "--project", "shop"]).await.ok();
+    let data = || async { rig.run(&["record", "show", "@-topics-1", "--json"]).await.ok() };
+
+    let dusk = rig.run(&["topic", "cover", "handbook", "Dusk"]).await.ok();
+    assert!(dusk.starts_with("its cover is gradient:dusk: @-topics-1"), "{dusk}");
+    let blue = rig.run(&["topic", "cover", "@-topics-1", "colour:blue"]).await.ok();
+    assert!(blue.starts_with("its cover is colour:blue:"), "{blue}");
+
+    // A picture from a file is attached to the page, and made its cover; shown from where it is said.
+    let file = rig.dir.join("harbour.png");
+    std::fs::write(&file, b"\x89PNG a harbour").unwrap();
+    let file = file.to_string_lossy().into_owned();
+    let pictured = rig.run(&["topic", "cover", "Handbook", "--file", &file, "--position", "30"]).await.ok();
+    assert!(
+        pictured.starts_with("its cover is attachment:ratt_") && pictured.contains("30% down"),
+        "{pictured}"
+    );
+    let listed = rig.run(&["record", "attachments", "@-topics-1"]).await.ok();
+    assert!(listed.contains("harbour.png"), "{listed}");
+    let moved = rig.run(&["topic", "cover", "Handbook", "--position", "70"]).await.ok();
+    assert!(moved.contains("attachment:ratt_") && moved.contains("70% down"), "the same picture: {moved}");
+
+    let library = rig.run(&["topic", "cover", "Handbook", "--library", "docs/map.png"]).await.ok();
+    assert!(library.starts_with("its cover is library:docs/map.png:"), "{library}");
+    assert!(data().await.contains("\"cover\": \"library:docs/map.png\""), "{}", data().await);
+
+    for wrong in
+        [&["https://example.com/a.png"][..], &["rainbow"], &["--library", "../a.png"], &["--position", "120"]]
+    {
+        let said = [&["topic", "cover", "Handbook"][..], wrong].concat();
+        let refused = rig.run(&said).await;
+        assert_ne!(refused.code, 0, "{wrong:?}");
+        assert!(
+            refused.err.contains("a cover") || refused.err.contains("0 to 100"),
+            "{wrong:?}: {}",
+            refused.err
+        );
+    }
+    assert!(data().await.contains("library:docs/map.png"), "refused, it is as it was");
+
+    let none = rig.run(&["topic", "cover", "Handbook", "none"]).await.ok();
+    assert!(none.starts_with("it has no cover:"), "{none}");
+    assert!(!data().await.contains("library:"), "{}", data().await);
+    // The same field, as any record's is set.
+    rig.run(&["record", "set", "@-topics-1", "cover=gradient:sea"]).await.ok();
+    assert!(data().await.contains("\"cover\": \"gradient:sea\""), "{}", data().await);
+}

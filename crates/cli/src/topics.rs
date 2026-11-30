@@ -1,7 +1,8 @@
 //! `topic`: a forum's topics beside the channels, each a page of a wiki,
 //! named by its title or its id. What a topic says (its body, its summary, where it stands)
 //! is changed as any record is (`record set <topic> body=...`); `icon`
-//! changes its icon that way too, naming the topic as these commands do.
+//! changes its icon that way too, naming the topic as these commands do,
+//! and `cover` its cover, attaching a picture from a file to it first.
 
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -17,7 +18,8 @@ fn usage() -> String {
          answer <topic> <reply>|--none | \
          move <topic> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
          follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
-         icon <topic> <emoji>|<name>[:<colour>]|none [--colour C]",
+         icon <topic> <emoji>|<name>[:<colour>]|none [--colour C] | \
+         cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100]",
         brand::CLI
     )
 }
@@ -190,7 +192,66 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("it has the plain page's icon: {}", line(&now)),
             });
         }
+        Some("cover") => cover(client, args, named()?).await?,
         Some(_) => return Err(usage()),
     }
+    Ok(())
+}
+
+/// `topic cover`: one of the gallery's by its name, a picture of a file
+/// attached to the page and made its cover, a picture of its project's
+/// library by its path, or none; and where the band stands on a picture
+/// (`--position`, from 0 at its top to 100 at its foot), alone or with it.
+async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> {
+    use kernel::topics::cover::{COVER, COVER_POSITION, Cover};
+    let position = match args.value("position") {
+        Some(said) => {
+            let at = said.trim().trim_end_matches('%').parse::<f64>().map_err(|_| {
+                format!("--position is how far down the picture the band shows, from 0 to 100; not `{said}`")
+            })?;
+            kernel::topics::cover::position_of(&json!(at))?
+        }
+        None => None,
+    };
+    // Every flag is read before anything is sent.
+    let (file, library) = (args.value("file"), args.value("library"));
+    let read = client.get(&format!("/api/topics/{}", encode(named))).await?;
+    let id = text(&read["topic"], "id").to_string();
+    let said = match (file, library, args.word(3)) {
+        (Some(file), None, None) => {
+            // Attached to the page first, so that it is read by whoever reads the page and nobody else.
+            let bytes =
+                std::fs::read(file).map_err(|err| format!("cannot read {file} to make it a cover: {err}"))?;
+            let name = std::path::Path::new(file).file_name().map(|name| name.to_string_lossy().into_owned());
+            let at = format!(
+                "/api/records/{}/attachments?name={}",
+                encode(&id),
+                encode(&name.unwrap_or_default())
+            );
+            let kept = client.upload(&at, bytes).await?;
+            Some(Some(Cover::Attached(text(&kept, "id").to_string())))
+        }
+        (None, Some(path), None) => {
+            let path = path.trim().trim_start_matches("./");
+            Some(kernel::topics::cover_of(&format!("{}{path}", kernel::topics::cover::LIBRARY))?)
+        }
+        (None, None, Some(said)) => Some(kernel::topics::cover_said(said)?),
+        (None, None, None) if position.is_some() => None,
+        _ => return Err(usage()),
+    };
+    let mut fields = serde_json::Map::new();
+    if let Some(cover) = &said {
+        fields.insert(COVER.into(), json!(cover.as_ref().map(Cover::written)));
+    }
+    // A new cover is shown from its middle unless a place is said, and one taken away keeps none.
+    fields.insert(COVER_POSITION.into(), json!(position));
+    let path = format!("/api/records/{}", encode(&id));
+    let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+    let kept = text(&now["data"], COVER).to_string();
+    show(client, &now, || match (kept.is_empty(), now["data"][COVER_POSITION].as_f64()) {
+        (true, _) => format!("it has no cover: {}", line(&now)),
+        (false, Some(at)) => format!("its cover is {kept}, shown from {at}% down: {}", line(&now)),
+        (false, None) => format!("its cover is {kept}: {}", line(&now)),
+    });
     Ok(())
 }

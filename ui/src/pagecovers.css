@@ -1,0 +1,79 @@
+/* A page's cover (`views/topiccover.tsx`), as Notion has one: a band as wide as the page, of a height of its own (less on
+   a phone), its picture filling it from where the page keeps it, and the page's icon overlapping its foot. On it, where it
+   is pointed at (always under a finger), Change cover, Reposition and Remove; while it is repositioned, Save position and
+   Cancel, and a hand to drag it by. It is drawn on the page only, never in the tree, and under the head that stays in
+   sight while the page is written (`.topic-page-head.is-editing`, z-index 4). */
+.topic-cover { position: relative; z-index: 0; flex: none; height: 240px; margin: 0; overflow: hidden; background: var(--bg1); }
+/* At the very top of the page, as Notion's is; under the path of a page that is under another. */
+.topic-path + .topic-cover { margin-top: calc(10px * var(--density)); }
+.topic-cover-picture, .topic-cover-fill { display: block; width: 100%; height: 100%; }
+.topic-cover-picture { object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.topic-cover-fill.is-missing { background: repeating-linear-gradient(135deg, var(--bg1) 0 14px, var(--bg2) 14px 28px); }
+.topic-cover.is-moving { cursor: grab; touch-action: none; }
+.topic-cover.is-moving:active { cursor: grabbing; }
+.topic-cover-acts { position: absolute; right: 16px; bottom: 10px; display: flex; gap: 0; overflow: hidden; border-radius: calc(6px * var(--round)); background: color-mix(in srgb, var(--bg0) 88%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 70%, transparent); opacity: 0; transition: opacity 120ms; }
+.topic-cover:hover .topic-cover-acts, .topic-cover-acts:focus-within, .topic-cover-acts.is-held, .topic-cover-act[aria-expanded="true"] { opacity: 1; }
+.topic-cover:has(.topic-cover-act[aria-expanded="true"]) .topic-cover-acts { opacity: 1; }
+.topic-cover-act { height: calc(26px * var(--tall)); padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--text); font-size: calc(12.5px * var(--size)); white-space: nowrap; }
+.topic-cover-act + .topic-cover-act { border-left: 1px solid var(--line); }
+.topic-cover-act:hover { background: var(--bg3); }
+.topic-cover-save { font-weight: 600; }
+.topic-cover-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: calc(6px * var(--round)); background: color-mix(in srgb, var(--bg0) 80%, transparent); color: var(--text); font-size: calc(12.5px * var(--size)); white-space: nowrap; pointer-events: none; }
+@media (hover: none) {
+  .topic-cover-acts { opacity: 1; }
+}
+
+/* The gallery: gradients and colours made of the theme's own, so that each reads in the light and the dark; each mixed
+   with the page's ground, so that none is louder than what is written under it. */
+.cover-colour { background: color-mix(in srgb, var(--tag) 62%, var(--bg1)); }
+.cover-gradient-dusk { background: linear-gradient(135deg, color-mix(in srgb, var(--agent) 75%, var(--bg1)), color-mix(in srgb, var(--bad) 70%, var(--bg1))); }
+.cover-gradient-dawn { background: linear-gradient(135deg, color-mix(in srgb, var(--card) 75%, var(--bg1)), color-mix(in srgb, var(--bad) 55%, var(--bg1))); }
+.cover-gradient-sea { background: linear-gradient(135deg, color-mix(in srgb, var(--info) 75%, var(--bg1)), color-mix(in srgb, var(--ok) 60%, var(--bg1))); }
+.cover-gradient-forest { background: linear-gradient(160deg, color-mix(in srgb, var(--ok) 70%, var(--bg1)), color-mix(in srgb, var(--ok) 30%, var(--bg1))); }
+.cover-gradient-ember { background: linear-gradient(135deg, color-mix(in srgb, var(--bad) 75%, var(--bg1)), color-mix(in srgb, var(--card) 70%, var(--bg1))); }
+.cover-gradient-orchid { background: linear-gradient(135deg, color-mix(in srgb, var(--agent) 70%, var(--bg1)), color-mix(in srgb, var(--info) 65%, var(--bg1))); }
+.cover-gradient-slate { background: linear-gradient(160deg, color-mix(in srgb, var(--faint) 60%, var(--bg1)), var(--bg3)); }
+.cover-gradient-meadow { background: linear-gradient(135deg, color-mix(in srgb, var(--card) 60%, var(--bg1)), color-mix(in srgb, var(--ok) 65%, var(--bg1)), color-mix(in srgb, var(--info) 55%, var(--bg1))); }
+
+/* The icon overlaps the cover's foot by half of it; Add icon and Add cover, where there is no icon, stand under it. */
+.topic-icon-row.has-icon.is-covered { position: relative; z-index: 1; margin-top: calc(-32px - 12px * var(--density)); }
+.topic-icon-row { gap: 4px; }
+.topic-icon-row.has-icon .topic-add-cover { align-self: flex-end; margin-left: 4px; }
+.topic-add-cover { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(13px * var(--size)); opacity: 0; }
+.topic-add-icon + .topic-add-cover { margin-left: 0; }
+.topic-icon-row:hover .topic-add-cover, .topic-page:has(> .topic-page-head:hover) .topic-add-cover,
+.topic-add-cover:focus-visible, .topic-add-cover[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) {
+  .topic-add-cover { opacity: 1; }
+}
+
+/* The picker (`CoverPicker`): its tabs as the icon picker's, the gallery in swatches, Upload a place to drop a picture,
+   Library its pictures in tiles. It lies over the page, kept wholly in the window, at a phone's width too. */
+.coverpick { position: fixed; z-index: 60; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 10px; background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow); color: var(--text); }
+.coverpick-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.coverpick-label { margin: 4px 0 6px; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
+.coverpick-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.coverpick-swatch { width: 100%; height: 52px; padding: 0; border: 0; border-radius: calc(6px * var(--round)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 60%, transparent); }
+.coverpick-swatch:hover { filter: brightness(1.06); }
+.coverpick-swatch.chosen, .coverpick-tile.chosen { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 4px var(--accent); }
+.coverpick-drop { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 100%; box-sizing: border-box; padding: 16px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); text-align: center; font-size: calc(13px * var(--size)); }
+.coverpick-drop p { margin: 0; max-width: 32em; }
+.coverpick-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.coverpick-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.coverpick-tile { display: grid; grid-template-rows: 72px auto; gap: 4px; width: 100%; height: auto; padding: 4px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); background: var(--bg1); text-align: left; }
+.coverpick-tile img { width: 100%; height: 72px; object-fit: cover; border-radius: calc(4px * var(--round)); background: var(--bg3); }
+.coverpick-tile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); color: var(--dim); }
+.coverpick-none { margin: 18px 6px; font-size: calc(13px * var(--size)); text-align: center; }
+
+@media (max-width: 760px) {
+  .topic-cover { height: 160px; }
+  /* At its top, out of the way of the icon over its foot. */
+  .topic-cover-acts { top: 8px; right: 12px; bottom: auto; }
+  .topic-cover-act { min-height: calc(36px * var(--tall)); padding: 0 8px; }
+  .coverpick-swatches { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .coverpick-swatch { height: 48px; }
+}
+/* The icon's row lies over the cover's foot: only what is in it takes the pointer, so the cover's own buttons beside the
+   icon are pressed through the room between. */
+.topic-icon-row.is-covered { pointer-events: none; }
+.topic-icon-row.is-covered > * { pointer-events: auto; }

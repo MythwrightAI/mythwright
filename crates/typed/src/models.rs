@@ -102,7 +102,17 @@ pub struct Model {
     /// collection leaves them out, they are no column of a view to begin
     /// with, as a collection that declares them says of them too.
     pub aside: &'static [&'static str],
+    /// What a value of one of its fields may be beyond what the field's
+    /// kind takes, asked of the record as a change leaves it and the
+    /// field's name, at every door that writes a record
+    /// ([`values_refused`]); none where the kind says all.
+    pub fits: Option<Fits>,
 }
+
+/// What says whether a field of a record (its name), as the record holds
+/// it once changed, is what its model allows: a sentence of what it may be
+/// where it is not.
+pub type Fits = fn(&Map<String, Value>, &str) -> std::result::Result<(), String>;
 
 /// What a card is: the fields `Card` reads, in the order they are shown.
 pub const CARD: Model = Model {
@@ -146,6 +156,7 @@ pub const CARD: Model = Model {
     home: Some("board"),
     doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
     aside: &ASKS,
+    fits: None,
 };
 
 /// The field of a card that says how it came to be where it is.
@@ -191,6 +202,7 @@ pub const ACTION: Model = Model {
     home: None,
     doors: "nothing",
     aside: &[],
+    fits: None,
 };
 
 /// What a topic is (`kernel::topics`): a forum's topic, a row of the
@@ -212,12 +224,18 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::PARENT, kind: "text", required: false, own: true },
         // What stands before its title wherever it is named (`kernel::topics::icon_said`).
         Has { name: kernel::topics::ICON, kind: "text", required: false, own: false },
+        // The wide picture across the top of its page, and how far down it its band shows (`kernel::topics::cover`).
+        Has { name: kernel::topics::COVER, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::COVER_POSITION, kind: "number", required: false, own: false },
     ],
     home: None,
     doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
             `topic make --under`, `topic move` and `topic follow`)",
-    // Its icon is drawn before its title, and is no column of the table's views to begin with.
-    aside: &[kernel::topics::ICON],
+    // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
+    // to begin with.
+    aside: &[kernel::topics::ICON, kernel::topics::COVER, kernel::topics::COVER_POSITION],
+    // A cover is one of its kinds, and its position a number from 0 to 100.
+    fits: Some(kernel::topics::cover::fits),
 };
 
 /// What a request saved to be sent again is: a request of the factory's
@@ -244,6 +262,7 @@ pub const REQUEST: Model = Model {
     home: None,
     doors: "sending it (Send on a saved request in Try, `api run`)",
     aside: &[],
+    fits: None,
 };
 
 /// What one answer to a saved request is, as it was sent and kept: its
@@ -267,6 +286,7 @@ pub const RESPONSE: Model = Model {
     home: None,
     doors: "nothing",
     aside: &[],
+    fits: None,
 };
 
 /// Every model there is.
@@ -290,6 +310,26 @@ pub fn own_refused<'a>(
             model.name, model.doors
         ))),
     }
+}
+
+/// Says that each field of `named` is what `collection`'s model says it may
+/// be, of the record as the change leaves it (`data`): a sentence of what it
+/// may be where one is not.
+pub fn values_refused<'a>(
+    collection: &crate::Collection,
+    named: impl Iterator<Item = &'a String>,
+    data: &Map<String, Value>,
+) -> Result<()> {
+    let fits = collection
+        .model
+        .as_deref()
+        .and_then(|model| MODELS.iter().find(|one| one.name == model))
+        .and_then(|model| model.fits);
+    let Some(fits) = fits else { return Ok(()) };
+    for name in named {
+        fits(data, name).map_err(Error::invalid)?;
+    }
+    Ok(())
 }
 
 /// The model of the collection called `collection`: the one its behaviour
@@ -597,6 +637,13 @@ pub struct Topic {
     /// the client's set; nothing for the plain page's.
     #[serde(default, deserialize_with = "kept")]
     pub icon: String,
+    /// The wide picture across the top of its page: `attachment:<id>`,
+    /// `library:<path>`, `gradient:<name>` or `colour:<name>`; nothing for none.
+    #[serde(default, deserialize_with = "kept")]
+    pub cover: String,
+    /// How far down its cover's picture the band shows, 0 to 100; nothing for the middle.
+    #[serde(default, deserialize_with = "kept")]
+    pub cover_position: Option<f64>,
 }
 
 impl Topic {

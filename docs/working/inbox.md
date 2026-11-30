@@ -336,6 +336,39 @@ member views. Channels themselves are in `docs/working/channels.md`.
   than a chevron beside it: the tree's lines run to one square at every
   depth (`joined.mjs`), and nothing moves. Under a finger the chevron is
   always what is there. Checked by `ui/scripts/pageicons.mjs`.
+- **A page's cover** is two model fields of `topic` (`typed::models::TOPIC`,
+  both set aside from views): `cover`, what is drawn, and `cover_position`,
+  a number from 0 to 100 for how far down the picture its band shows (the
+  middle where empty). Apart rather than one text because a library's path
+  may hold any letter, so nothing after it could be told from it; because
+  the position is held to its range as a number; and because moving the
+  band is its own line of history (`changed its cover position from 50 to
+  30`). `cover` is `attachment:<id>` (one of the topic's own attachments,
+  `ratt_…`, so read by whoever reads the topic), `library:<path>` (a
+  picture of its project's files from the top of the project, read as the
+  library is; refused on a workspace's page), `gradient:<name>` or
+  `colour:<name>` (`kernel::topics::cover`, with cases; the client's
+  `ui/src/pagecover.ts` reads it the same way and draws anything else as
+  no cover). Every door that writes a record asks the model
+  (`Model::fits`, `typed::models::values_refused` in `Records::add`,
+  `checked` and the rows laid in) and refuses anything else; `checked`
+  also asks that an attachment named is the topic's own
+  (`Records::attached_own`). Nothing in it is ever an address to fetch.
+  `mw topic cover <topic> <gallery>|--file F|--library P|none [--position
+  N]` (a file is attached first). Drawn on the page only, never in the
+  tree: `TopicCover` (`views/topiccover.tsx`, `pagecovers.css`) a band as
+  wide as the page, 240px (160px on a phone), `object-fit: cover` at the
+  kept position, the icon's row over its foot (`.is-covered`, which lets
+  the pointer through to the cover's buttons beside the icon); Change
+  cover, Reposition (drag, arrow keys; Save position, Cancel) and Remove
+  where it is pointed at (always under a finger, at its top on a phone,
+  out of the icon's way); Add cover (`AddCover`) beside Add icon, shown as
+  it is. `CoverPicker` has Gallery, Upload (file, paste or drop,
+  `POST /api/records/<id>/attachments` first) and Library (the pictures
+  under the project's `documents` tables' folders, `libraryPictures`). It
+  sits under the head that is held while the page is written (z-index 4),
+  and the Contents column under it. Checked by `ui/scripts/covers.mjs`,
+  the API suite's `topiccovers.rs` and the CLI's `topics.rs`.
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.

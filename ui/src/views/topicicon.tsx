@@ -11,16 +11,34 @@
 // A choice is a change of the topic's `icon` field, through the door any
 // record is changed by, with its line of history (`set` of the page).
 
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { pageIconOf } from '../pageicon.ts';
 import type { TopicWhole } from '../topicpage.ts';
+import { classes } from '../util.ts';
 import { IconPicker } from './iconpicker.tsx';
 import { iconSaid, PageIconDrawn } from './pageicon.tsx';
 
 /** How large the icon is drawn at the head of its page. */
 const HEAD_SIZE = 52;
 
-export function TopicHeadIcon({ topic, mayChange, onSet }: { topic: TopicWhole; mayChange: boolean; onSet: (icon: string | null) => Promise<unknown> }) {
+/**
+ * `beside` is what else is offered beside Add icon where the head is pointed at (Add cover, `topiccover.tsx`);
+ * `covered`, that the page has a cover, whose foot its icon overlaps.
+ */
+export function TopicHeadIcon({
+  topic,
+  mayChange,
+  onSet,
+  beside,
+  covered = false,
+}: {
+  topic: TopicWhole;
+  mayChange: boolean;
+  onSet: (icon: string | null) => Promise<unknown>;
+  beside?: ComponentChildren;
+  covered?: boolean;
+}) {
   const [picking, setPicking] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const icon = pageIconOf(topic.icon);
@@ -35,7 +53,7 @@ export function TopicHeadIcon({ topic, mayChange, onSet }: { topic: TopicWhole; 
     void onSet(chosen);
   };
   return (
-    <div class={own ? 'topic-icon-row has-icon' : 'topic-icon-row'}>
+    <div class={classes('topic-icon-row', own && 'has-icon', covered && 'is-covered')}>
       {own && !mayChange && (
         <span class="topic-icon" role="img" aria-label={`Icon: ${iconSaid(icon)}`}>
           <PageIconDrawn icon={icon} size={HEAD_SIZE} />
@@ -52,6 +70,7 @@ export function TopicHeadIcon({ topic, mayChange, onSet }: { topic: TopicWhole; 
           Add icon
         </button>
       )}
+      {beside}
       {picking && (
         <IconPicker
           opener={opener}

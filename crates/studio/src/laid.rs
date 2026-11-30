@@ -130,6 +130,8 @@ impl Records {
         self.kept_plainly(&collection, "added")?;
         collection.may_change(by)?;
         crate::models::own_refused(&collection, cells.keys())?;
+        crate::models::values_refused(&collection, cells.keys(), &cells)?;
+        self.attached_own(&collection, None, &cells).await?;
         let mut data = crate::fields::check(&collection, cells)?;
         let said = |value: &Value| !value.is_null() && *value != json!("") && *value != json!([]);
         let named: Vec<String> =

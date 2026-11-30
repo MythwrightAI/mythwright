@@ -111,6 +111,43 @@ In the Topics panel, a page that holds pages shows its icon, which turns
 into the arrow that folds it while the line is pointed at; on a phone the
 arrow is always there.
 
+## A page's cover
+
+A page may have a cover: a wide picture across the top of its page, above
+its icon and title, which the icon overlaps. It is on the page only, never
+in the Topics panel. Point at the page's head and press **Add cover**
+beside Add icon: the picker has three tabs.
+
+- **Gallery**: gradients and plain colours made of the theme's own, so
+  each reads in the light and in the dark.
+- **Upload**: a picture chosen from the computer, pasted or dropped. It is
+  attached to the page, so whoever may read the page reads it, and nobody
+  else.
+- **Library**: the pictures of the page's project's libraries, each read as
+  its library is: whoever may not read the library sees a plain band. A
+  page of a workspace has no library.
+
+Point at the cover for **Change cover**, **Remove** and, on a picture,
+**Reposition**: drag the picture up or down, then **Save position**. From
+a terminal:
+
+```sh
+mw topic cover "Handbook" dusk
+mw topic cover "Handbook" colour:blue
+mw topic cover "Handbook" --file harbour.png --position 30
+mw topic cover "Handbook" --library docs/pictures/harbour.png
+mw topic cover "Handbook" --position 70
+mw topic cover "Handbook" none
+```
+
+The gradients are dusk, dawn, sea, forest, ember, orchid, slate and
+meadow; the colours are those an icon may be drawn in. The cover is the
+topic's `cover` field (`attachment:<id>`, `library:<path>`,
+`gradient:<name>` or `colour:<name>`) and the position its `cover_position`
+field, from 0 (the picture's top) to 100 (its foot), the middle where it
+says nothing. Anything else written there is refused, and nothing in it is
+ever fetched from anywhere. Each change is a line of the page's history.
+
 ## Its page
 
 A topic opens as a page of its own, and its address is its title
