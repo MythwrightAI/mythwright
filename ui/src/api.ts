@@ -628,11 +628,13 @@ export function shown(address: string): string {
 /** Where a project's file is fetched as it is, by the page or its browser: a picture drawn, a video played. */
 export const projectFileUrl = (project: string, path: string) => shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be kept as it goes. */
+export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
+      keepalive: how.keepalive,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',

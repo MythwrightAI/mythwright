@@ -17,6 +17,7 @@ mod following;
 mod go;
 mod inked;
 mod members;
+mod merged;
 mod outline;
 mod parts;
 mod partsread;

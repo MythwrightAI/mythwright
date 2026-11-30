@@ -113,23 +113,22 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
-/* While something is being written (views/topicheld.tsx): the head stays in sight as the page scrolls, says Editing and
-   offers Cancel and Done, with the tools on a line under them; and what is being written stands apart from what is read,
-   so that the page does not look as it does when it is read. Its height is said as `--held-head` to what else stays in
-   sight (the Contents column) and to the headings scrolled to, which keep below it. */
-.topic-page-head.is-editing { position: sticky; top: 0; z-index: 4; padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid var(--line); background: var(--bg0); }
-.topic-editing-mark { display: inline-flex; align-items: center; gap: 6px; align-self: center; padding: 2px 9px; border-radius: calc(10px * var(--round)); background: var(--accent-soft); color: var(--text); font-size: calc(12px * var(--size)); font-weight: 600; white-space: nowrap; }
-.topic-editing-mark::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.topic-editing-cancel, .topic-editing-done { align-self: center; }
+/* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the head stays in sight as the
+   page scrolls, with the tools on a line under it, its height said as `--held-head` to what else stays in sight (the
+   Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
+   head, and nothing moves as it is said. */
+.topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid var(--line); background: var(--bg0); }
+.topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
+.topic-saved[data-said="Not saved"] { color: var(--bad); }
 .topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
-.topic-post .topic-doc.held { margin: 0 0 0 -10px; padding: calc(6px * var(--density)) 10px; border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--accent) 4%, var(--bg0)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, var(--line)); }
-.topic-summary .topic-doc.held { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
-/* The drawer lies over the right of the workbench, its head too: while it is open, what is being written is left from the
-   part of the head it leaves in sight. */
+/* A save put together with a change made elsewhere, both changed the same lines: said over the article until it is seen. */
+.topic-merged { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(var(--column) + 40px); margin: 0 20px calc(10px * var(--density)); padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--card) 50%, var(--line)); border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--card) 10%, var(--bg0)); font-size: calc(13px * var(--size)); }
+.topic-merged > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* The drawer lies over the right of the workbench, its head too: while it is open, the head's tools are left in the part
+   of it the drawer leaves in sight. */
 @media (min-width: 761px) {
-  .main:has(> aside.drawer) .topic-page-head.is-editing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+  .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
 }
 @media (max-width: 760px) {
-  .topic-post .topic-doc.held { margin: 0 0 0 -6px; padding: calc(6px * var(--density)) 6px; }
-  .topic-editing-cancel, .topic-editing-done { min-height: calc(40px * var(--tall)); }
+  .topic-merged { margin: 0 12px calc(10px * var(--density)); }
 }

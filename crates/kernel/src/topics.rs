@@ -46,7 +46,8 @@ pub const REVISED: &[&str] = &["title", "body", "summary"];
 /// list, migrated as `topics`): steps are only ever added at the end. Here,
 /// as plain values, so that what a copy of the factory knows of them
 /// (`studio::copy::KNOWS`) is said below the keeper.
-pub const STEPS: &[&str] = &["
+pub const STEPS: &[&str] = &[
+    "
     -- Each revision of a topic, whole: what it said, who said it and
     -- through what. The first is the topic as it was made.
     CREATE TABLE topic_revisions (
@@ -60,7 +61,60 @@ pub const STEPS: &[&str] = &["
         at INTEGER NOT NULL,
         PRIMARY KEY (topic, nth)
     ) WITHOUT ROWID;
-"];
+",
+    "
+    -- The sitting a revision was written in, where its page said one: what
+    -- is saved again in the same sitting is kept in the same revision.
+    ALTER TABLE topic_revisions ADD COLUMN sitting TEXT;
+",
+];
+
+/// How long a sitting at a topic's page lasts with nothing saved in it:
+/// what is saved after so long is a revision of its own.
+pub const SITTING_MS: i64 = 10 * 60 * 1000;
+/// The most characters the name a page gives its sitting holds.
+pub const MOST_SITTING: usize = 64;
+
+/// The sitting a save of a topic's page says it is part of: nothing where
+/// it says none, or why what it says is none. A page names each sitting
+/// itself, afresh each time it is opened or left (`ui/src/topicsaving.ts`).
+pub fn sitting_said(value: Option<&Value>) -> Result<Option<String>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(name))
+            if !name.is_empty()
+                && name.len() <= MOST_SITTING
+                && name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-') =>
+        {
+            Ok(Some(name.clone()))
+        }
+        Some(other) => Err(format!(
+            "`sitting` names the sitting a save is part of, in letters, digits and dashes, {MOST_SITTING} at most; \
+             it is {other}"
+        )),
+    }
+}
+
+/// A topic's latest revision, as a save asks of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Latest {
+    pub nth: i64,
+    pub by: Option<String>,
+    pub sitting: Option<String>,
+    pub at: i64,
+}
+
+/// Whether what `by` saves at `at` in `sitting` is kept in the topic's
+/// latest revision rather than a new one: that revision was written in the
+/// same sitting by the same somebody, no more than [`SITTING_MS`] before,
+/// and is not the topic as it was made, which stays as it was.
+pub fn folds(latest: Option<&Latest>, sitting: Option<&str>, by: Option<&str>, at: i64) -> bool {
+    let (Some(latest), Some(sitting), Some(by)) = (latest, sitting, by) else { return false };
+    latest.nth > 1
+        && latest.sitting.as_deref() == Some(sitting)
+        && latest.by.as_deref() == Some(by)
+        && (0..=SITTING_MS).contains(&(at - latest.at))
+}
 
 /// How deep replies nest: a reply to one this deep is put beside it.
 pub const DEPTH: usize = 8;

@@ -13,11 +13,10 @@
 // it is called and how it stands, which pressed opens its drawer at
 // Details, saying where it is. A tracked question is talked
 // out, so it is a thread whatever its post says: no tabs, its post drawn
-// over its replies, read until Edit, and neither Add post nor Write an
+// over its replies, written in place, and neither Add post nor Write an
 // article offered. Ada adds a summary from its head, which brings its band
-// at the top, writes it, opens the post by Edit and adds to it, each
-// written as blocks, said not to be saved
-// until it is, and saved through the door any record is changed by: the
+// at the top, writes it, and adds to the post, each written as blocks and
+// saving itself, the head saying Saved, through the topic's own door: the
 // terminal reads both, and Nell's page shows both with nothing read again.
 // Replies two deep, each by its own box: Ada's to the topic, Nell's by
 // Reply under it, one from a terminal under hers; each arriving on the
@@ -31,7 +30,7 @@
 // it, marked and in view, with no tabs and no drawer. Closed from its head, it is listed under Closed, and opened
 // again; its post is as it was written. A question made with no post offers
 // Add post, not Write an article, and the post written so is drawn in the
-// thread, read once saved with Edit offered, and the thread stays one.
+// thread, Add post then offered no more, and the thread stays one.
 //
 // The second has no status and a post, so it is an article: the article
 // alone, no tabs, no status and no Add status at its head, and its gear
@@ -121,6 +120,11 @@ try {
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     return page;
   };
+  /** Waits until the page's head says all it holds is saved. */
+  const savedOn = (on, what) =>
+    on.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+      throw new Error(`expected ${what}: the head saying Saved`);
+    });
   const shown = async (on, locator, what) => {
     await locator.waitFor({ timeout: 10000 }).catch(() => {
       throw new Error(`expected ${what}`);
@@ -236,8 +240,8 @@ try {
   expect(`Details to say where it is, got ${await questionDetails.locator('.topic-details-where').innerText()}`, (await questionDetails.locator('.topic-details-where').innerText()).includes("Ada's workspace"));
   expect('a thread\'s drawer to have Details and History alone', (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details history');
   await closePane(page);
-  await shown(page, ours.locator('.topic-post .topic-doc-read', { hasText: 'two here' }), 'its post as the terminal wrote it, read, on the thread');
-  expect('its post read until Edit, and Edit offered', (await ours.locator('.topic-post .ProseMirror').count()) === 0 && (await offered(ours, 'Edit')));
+  await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'its post as the terminal wrote it, written in place, on the thread');
+  expect('no Edit offered: it is written in place', !(await offered(ours, 'Edit')));
   expect('neither Add post nor Write an article offered on a question with a post', !(await offered(ours, 'Add post')) && !(await offered(ours, 'Write an article')));
   await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}`, TITLE);
   const address = await page.evaluate(() => location.href);
@@ -251,27 +255,20 @@ try {
   await ours.locator('.topic-page-head').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${question}"] .topic-summary .ProseMirror`, "the question's summary");
   await page.keyboard.type('It is the linker, on Windows alone.');
-  await shown(page, ours.locator('.topic-summary', { hasText: 'Not saved yet' }), 'the summary said not to be saved yet');
   await page.screenshot({ path: `${out}/topicpage-01-writing.png` });
-  await ours.locator('.topic-summary').getByRole('button', { name: 'Save', exact: true }).click();
-  await ours.locator('.topic-summary', { hasText: 'Not saved yet' }).waitFor({ state: 'detached' });
+  await savedOn(page, 'the summary saved by itself');
   await threaded(page, question, 'the question still a thread once its summary is saved');
-  // Its post is read until Edit opens it, with its summary.
-  await ours.locator('.topic-page-head').getByRole('button', { name: 'Edit', exact: true }).click();
-  await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'Edit opening its post in the block editor, on the thread');
-  expect('Edit offered no more while its post is open', !(await offered(ours, 'Edit')));
+  await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'its post in the block editor, on the thread');
   // Pressed past the end of its last line, so that the caret is at the end whenever the editor hears where the press
   // landed: it hears that a moment after it, as a browser reports it, and a script is faster than that (crowded, End
   // was pressed before, and the caret was put back where the press landed).
-  // Edit has put the caret in it before it is pressed where the words are to go.
-  await caretIn(page, `.topic-page[data-topic="${question}"] .topic-post .ProseMirror`, "the question's post opened by Edit");
   const last = ours.locator('.topic-post .ProseMirror p').last();
   const box = await last.boundingBox();
   await pressIn(page, `.topic-page[data-topic="${question}"] .topic-post .ProseMirror`, "the end of the question's post", { target: last, position: { x: box.width - 2, y: box.height - 4 }, atEnd: true });
   await page.keyboard.press('Enter');
   await page.keyboard.type('The linker is the one that ships.');
   await page.keyboard.press('Control+s');
-  await ours.locator('.topic-post', { hasText: 'Not saved yet' }).waitFor({ state: 'detached' });
+  await savedOn(page, 'the post saved at once by Ctrl and S');
   const kept = (await cli('record', 'show', question)).stdout;
   expect(`the terminal to read the summary and the post as saved, got ${kept}`, kept.includes('It is the linker, on Windows alone.') && kept.includes('The linker is the one that ships.') && kept.includes('two here'));
   await shown(theirs, hersPage.locator('.topic-summary', { hasText: 'It is the linker, on Windows alone.' }), "the summary on Nell's page, never read again");
@@ -366,10 +363,11 @@ try {
   await asked.locator('.topic-page-head').getByRole('button', { name: 'Add post', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${bare}"] .topic-post .ProseMirror`, 'the post begun by Add post');
   await page.keyboard.type('Measured on the release build.');
-  await asked.locator('.topic-post').getByRole('button', { name: 'Save', exact: true }).click();
-  await asked.locator('.topic-post', { hasText: 'Not saved yet' }).waitFor({ state: 'detached' });
-  await shown(page, asked.locator('.topic-post .topic-doc-read', { hasText: 'Measured on the release build.' }), 'the post read once Save is pressed');
-  expect('Edit offered on the question once its post says something, Add post not', (await offered(asked, 'Edit')) && !(await offered(asked, 'Add post')));
+  await savedOn(page, 'the post saved by itself');
+  await shown(page, asked.locator('.topic-post .ProseMirror', { hasText: 'Measured on the release build.' }), 'the post as it was saved');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.topic-page-head button')].some((one) => one.textContent.trim() === 'Add post'), null, { timeout: 10000 }).catch(() => {
+    throw new Error('expected Add post offered no more once the post says something');
+  });
   await threaded(page, bare, 'the question still a thread once its post is saved');
   expect(`the thread's parts with its post, got ${await partsIn(asked)}`, (await partsIn(asked)) === 'Post | Replies');
   expect('the terminal to read the post', (await cli('record', 'show', bare)).stdout.includes('Measured on the release build.'));
@@ -380,7 +378,7 @@ try {
   await titledAs(art, ARTICLE, 'the article opened from its line');
   await articled(art, 'a topic with no status whose post says something opened as its article');
   expect('no status in its head, and no Add status there', (await art.locator('.topic-status').count()) === 0 && !(await offered(art, 'Add status')));
-  await shown(page, art.locator('.topic-post .topic-doc-read', { hasText: 'sign it' }), 'its article as the terminal wrote it, read');
+  await shown(page, art.locator('.topic-post .ProseMirror', { hasText: 'sign it' }), 'its article as the terminal wrote it, written in place');
   expect('neither Add post nor Write an article offered on an article', !(await offered(art, 'Add post')) && !(await offered(art, 'Write an article')));
   await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}`, ARTICLE);
   const artAddress = await page.evaluate(() => location.href);
@@ -392,8 +390,7 @@ try {
   await art.locator('.topic-page-head').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${article}"] .topic-summary .ProseMirror`, "the article's summary");
   await page.keyboard.type('Signing is the slow part.');
-  await art.locator('.topic-summary').getByRole('button', { name: 'Save', exact: true }).click();
-  await art.locator('.topic-summary', { hasText: 'Not saved yet' }).waitFor({ state: 'detached' });
+  await savedOn(page, "the article's summary saved by itself");
   await shown(theirs, hersArt.locator('.topic-summary', { hasText: 'Signing is the slow part.' }), "the article's summary on Nell's page, never read again");
   expect(`the article's parts, got ${await partsIn(art.locator('.topic-article-main'))}`, (await partsIn(art.locator('.topic-article-main'))) === 'Summary | Article');
 

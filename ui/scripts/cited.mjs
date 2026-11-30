@@ -119,8 +119,7 @@ try {
   const page = await signedIn('Frogs');
   const post = page.locator('.topic-post');
   const editor = post.locator('.ProseMirror');
-  // Read until Edit is pressed.
-  await page.locator('.topic-page-head').getByRole('button', { name: 'Edit', exact: true }).click();
+  // Written in place, from the first.
   await editor.locator('p').first().click();
   await page.keyboard.press('End');
   await page.keyboard.type(' Of [[chy');
@@ -140,8 +139,8 @@ try {
   await editorCard.waitFor();
   expect('the source in the card', (await editorCard.innerText()).includes('Ada Lovelace'));
   await page.screenshot({ path: shot('1-writing') });
-  await post.getByRole('button', { name: 'Save', exact: true }).click();
-  await post.getByText('Not saved yet').waitFor({ state: 'detached' });
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
   const body = await bodyOf(frogs);
   expect(`the post kept as text with its link and its footnote, got ${JSON.stringify(body)}`, body.includes(`Many frogs died. Of [Chytrid fungus](topic:${fungus}).[^1]`) && body.includes(`[^1]: ${SOURCE}`));
   // Its article ends with References, the source numbered and its address a link.
@@ -153,8 +152,8 @@ try {
   await crowded(page, 'written');
 
   // ── Followed: the page it links to is linked from this one ──────────────
-  // Saved, the post is read again, its link a link to follow.
-  await post.locator('.topic-doc-read a.page-link').click();
+  // Its link, pressed in the article written, followed.
+  await editor.locator('a[href^="topic:"]').click();
   await page.locator(`.topic-page[data-topic="${fungus}"]`).waitFor();
   const linkedFrom = page.locator(`.topic-page[data-topic="${fungus}"] .topic-linked`);
   await linkedFrom.getByRole('link', { name: /Frogs/ }).waitFor();

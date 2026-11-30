@@ -1,5 +1,5 @@
-// A long topic's Contents, its headings' addresses, and each section edited
-// by itself.
+// A long topic's Contents, its headings' addresses, and a section written
+// where its Contents take the article.
 //
 //   DAEMON=../target/debug/factory node scripts/contents.mjs [out-dir]
 //
@@ -10,16 +10,16 @@
 // section being read marked; an entry pressed, and one reached by the
 // keyboard, takes the article to its heading, and the address bar says
 // it (`#s/<slug>`). A heading's address opens the article there, read
-// again too. The link mark beside a heading, shown as it is pointed at,
-// copies its address. Edit beside a heading, reached by the keyboard,
-// opens the editor with the cursor at the start of that section; what is
-// typed there and saved is read again at that section. On a phone the
+// again too. Ada has the article written in place: First run pressed in
+// its Contents takes the editor's heading to the top, and what is typed at
+// the start of that section saves itself. On a phone the
 // Contents are a box at the top, folded until it is pressed, and an entry
 // pressed folds it and takes the article there. Hide, reached by the
 // keyboard, hides them, and they stay hidden after the page is read again,
-// a small Contents showing them again. Short looks as before: no Contents,
-// and nothing beside its headings until they are pointed at. Somebody who
-// may only read has the link marks and no Edit. Nothing of the page lies
+// a small Contents showing them again. Short has no Contents. Somebody who
+// may only read has the article read, a link mark beside each heading and no
+// Edit; the mark, shown as the heading is pointed at, copies its address;
+// and what Ada typed is read at its section. Nothing of the page lies
 // over anything else or scrolls sideways. The environment variables are
 // those of walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
@@ -214,46 +214,30 @@ try {
   await atTop(page, 'first-run', 'the article opened by `#s/first-run`');
   await page.reload();
   await atTop(page, 'first-run', 'the same address read again');
-  // The link mark beside a heading, shown as it is pointed at, copies its address.
-  const heading = article.locator('.prose-heading-line[data-section="rolling-back"]');
-  const mark = heading.locator('a.prose-heading-mark');
-  expect('the link mark not shown until the heading is pointed at', Number(await mark.evaluate((one) => getComputedStyle(one.parentElement).opacity)) === 0);
-  await heading.hover();
-  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-section="rolling-back"] .prose-heading-acts')).opacity) === 1, null, { timeout: 5000 });
-  expect('the link mark named for what it does', (await mark.getAttribute('aria-label')) === 'Copy link to Rolling back');
-  await mark.click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(`its address copied, got ${copied}`, copied === at('Handbook', '#s/rolling-back'));
-  await hashIs(page, '#s/rolling-back', 'the link mark pressed');
-  await page.screenshot({ path: `${out}/contents-03-link${looked}.png` });
-
-  // ── Edit a section ──────────────────────────────────────────────────────
-  const editFirstRun = article.getByRole('button', { name: 'Edit section First run' });
-  await tabTo(page, editFirstRun, 'Edit beside First run');
-  await page.keyboard.press('Enter');
-  await shown(article.locator('.topic-post .ProseMirror'), 'the editor once Edit beside a heading is pressed');
-  await page
-    .waitForFunction(
-      () => {
-        const selection = document.getSelection();
-        const block = selection?.anchorNode && (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement)?.closest('.ProseMirror > *');
-        return Boolean(document.activeElement?.closest('.topic-post .ProseMirror')) && selection.anchorOffset === 0 && block?.previousElementSibling?.textContent.trim() === 'First run' && block.textContent.startsWith('First run line 1');
-      },
-      null,
-      { timeout: 10000 },
-    )
-    .catch(() => {
-      throw new Error('expected the cursor at the start of the First run section');
-    });
-  await atTop(page, 'first-run', 'the editor opened at First run');
-  await page.screenshot({ path: `${out}/contents-04-editing${looked}.png` });
+  // ── Written at a section ────────────────────────────────────────────────
+  // Whoever may change it has the article written in place: an entry of the Contents takes it to the heading there.
+  const writer = article.locator('.topic-post .ProseMirror');
+  await shown(writer.locator('h2', { hasText: 'First run' }), 'the article as the editor it always is');
+  expect('no link marks or Edit beside its headings: they are the editor’s', (await article.locator('.prose-heading-acts').count()) === 0);
+  await contents.locator('.contents-entry', { hasText: 'First run' }).click();
+  await atTop(page, 'first-run', 'First run pressed with the article written');
+  // The cursor put at the start of the section's first line, and words typed there.
+  await page.evaluate(() => {
+    const line = [...document.querySelectorAll('.topic-post .ProseMirror p')].find((one) => one.textContent.startsWith('First run line 1'));
+    document.querySelector('.topic-post .ProseMirror').focus();
+    const range = document.createRange();
+    range.setStart(line.firstChild, 0);
+    range.collapse(true);
+    document.getSelection().removeAllRanges();
+    document.getSelection().addRange(range);
+  });
   await page.keyboard.type('Typed in this section. ');
-  await article.locator('.topic-doc-acts').getByRole('button', { name: 'Save', exact: true }).click();
-  await gone(article.locator('.topic-post .ProseMirror'), 'the editor closed once saved');
-  const firstRun = article.locator('.prose-heading-line[data-section="first-run"] + .prose-text');
-  await shown(firstRun.filter({ hasText: /^Typed in this section\. First run line 1/ }), 'what was typed at the start of the section, read');
-  await atTop(page, 'first-run', 'the article read again at First run once saved');
-  await laid(page, 'read again at a section');
+  await page.screenshot({ path: `${out}/contents-04-editing${looked}.png` });
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+    throw new Error('expected what was typed saved by itself');
+  });
+  await atTop(page, 'first-run', 'the article still at First run once saved');
+  await laid(page, 'written at a section');
 
   // ── A phone ─────────────────────────────────────────────────────────────
   const phone = await signedIn(at('Handbook'), { how: PHONE });
@@ -286,7 +270,7 @@ try {
   await laid(page, 'with the Contents hidden');
   await page.screenshot({ path: `${out}/contents-08-hidden${looked}.png` });
   await page.reload();
-  await shown(article.locator('.prose-heading-line').first(), 'the article read again');
+  await shown(article.locator('.topic-post .ProseMirror h1').first(), 'the article again');
   await shown(show, 'the Contents still hidden once the page is read again');
   expect('no entries after reading again', (await article.locator('.contents-entry').count()) === 0);
   await show.click();
@@ -295,9 +279,8 @@ try {
   // ── Fewer than three headings, and somebody who may only read ───────────
   await page.goto(at('Short'));
   const few = page.locator(`.topic-page[data-topic="${short}"]`);
-  await shown(few.locator('.prose-heading-line[data-section="two"]'), 'the short article read');
+  await shown(few.locator('.topic-post .ProseMirror h1', { hasText: 'Two' }), 'the short article');
   expect('no Contents with two headings', (await few.locator('.contents').count()) === 0);
-  expect('nothing shown beside its headings at rest', Number(await few.locator('.prose-heading-acts').first().evaluate((one) => getComputedStyle(one).opacity)) === 0);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/contents-09-short${looked}.png` });
 
@@ -306,6 +289,21 @@ try {
   await shown(read.locator('.contents-entry').first(), 'the Contents for somebody who may only read');
   expect('link marks for them', (await read.locator('a.prose-heading-mark').count()) === 5);
   expect('no Edit beside a heading for them', (await read.locator('.prose-heading-edit').count()) === 0);
+  // The link mark beside a heading, shown as it is pointed at, copies its address.
+  const heading = read.locator('.prose-heading-line[data-section="rolling-back"]');
+  const mark = heading.locator('a.prose-heading-mark');
+  expect('the link mark not shown until the heading is pointed at', Number(await mark.evaluate((one) => getComputedStyle(one.parentElement).opacity)) === 0);
+  await heading.hover();
+  await reader.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-section="rolling-back"] .prose-heading-acts')).opacity) === 1, null, { timeout: 5000 });
+  expect('the link mark named for what it does', (await mark.getAttribute('aria-label')) === 'Copy link to Rolling back');
+  await mark.click();
+  const copied = await reader.evaluate(() => navigator.clipboard.readText());
+  expect(`its address copied, got ${copied}`, copied === at('Handbook', '#s/rolling-back'));
+  await hashIs(reader, '#s/rolling-back', 'the link mark pressed');
+  await reader.screenshot({ path: `${out}/contents-03-link${looked}.png` });
+  // What was typed at a section, read there.
+  const firstRun = read.locator('.prose-heading-line[data-section="first-run"] + .prose-text');
+  await shown(firstRun.filter({ hasText: /^Typed in this section\. First run line 1/ }), 'what was typed at the start of the section, read');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

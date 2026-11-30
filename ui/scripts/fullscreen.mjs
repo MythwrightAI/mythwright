@@ -90,6 +90,15 @@ try {
   };
   const VIEWPORT = { width: 1280, height: 860 };
   const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+  // Looked at as somebody who may not write records: whoever may has a topic's article written in place, where a view is
+  // the picture it is written as.
+  await context.route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    const me = await answer.json();
+    if (!me.principal) return route.fulfill({ response: answer });
+    me.principal.scopes = me.principal.scopes.flatMap((scope) => (scope === '*' ? ['projects', 'channels', 'records:read', 'board', 'inbox', 'themes', 'search', 'blueprints:read'] : scope === 'records' || scope === 'records:write' ? ['records:read'] : [scope]));
+    await route.fulfill({ response: answer, json: me });
+  });
   const page = await context.newPage();
   lastPage = page;
   page.on('pageerror', (err) => problems.push(err.message));

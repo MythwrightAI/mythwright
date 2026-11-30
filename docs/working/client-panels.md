@@ -667,10 +667,11 @@ checks in `client-checks.md`.
   place), its status where it has one (`StatusBadge`, which opens the drawer at Details), a
   `grow`, then its own buttons: Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), then a control of how the
-  page is shown (Appearance) first after the `grow`, then Edit (on an article, and on a thread with
-  a post, to whoever may change it, while the post is read), Add summary, Write an article or Add
-  post where `partsOf` offers them; while anything is being written, Editing, Cancel and Done before
-  Edit, the tools on a line of their own last, and the head sticky (`views/topicheld.tsx`, `inbox.md`), then Close or Open again, and the gear last
+  page is shown (Appearance) first after the `grow`, then, to whoever may change it, how saving
+  stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in place and saves itself, with
+  no Edit, Done or Cancel), Add summary, Write an article or Add post where `partsOf` offers them;
+  while a document has the keyboard, the tools on a line of their own last, and the head sticky
+  (`views/topicheld.tsx`, `inbox.md`), then Close or Open again, and the gear last
   (`.topic-drawer-open`, `aria-expanded` while its drawer is open), which opens the drawer
   (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
   Where it is, who made it and its followers are in Details, not in the head.
@@ -689,14 +690,12 @@ checks in `client-checks.md`.
 - `Prose` draws a heading in a `.prose-heading-line` with `data-section` and whatever `Headed` (a
   context of `ui.tsx`) hands beside it; only the article read provides it, so channels, replies and
   summaries draw headings as before. Beside each: a link mark that copies `sectionLink` (and takes
-  the page there) and, to whoever may change it, Edit (`edit(slug)`), both shown on hover or focus
-  (always on `hover: none`).
+  the page there), shown on hover or focus (always on `hover: none`): to whoever may only read, since
+  whoever may change it has the article written in place, its headings the editor's.
 - Where the article is taken is the page's (`useSections`: `jump`, kept by the tab, and the number
   taken already), scrolled to once the heading is drawn read or in the editor (`sectionsIn`). It is
   said in the address bar as `#s/<slug>` (`Shown.section`) while the drawer is put away, and not
-  while it is open. `DocField` takes the editor's handle (`onReady`), puts the cursor at a section
-  (`toSection`), and on Save or Cancel says the section the cursor is in (`onBack`, from
-  `sectionOf`), which the page takes the article to.
+  while it is open. In the article written, the headings it is taken to are the editor's.
 
 ## Addresses are paths
 

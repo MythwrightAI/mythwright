@@ -1,54 +1,56 @@
-// What a topic's page shows while its documents are being written, and how
-// writing them is left: plainly, from the head, wherever the page is
-// scrolled to.
+// What a topic's page keeps of its documents as they are written in place
+// (`DocField` in `topicdoc.tsx`), for whoever may change it: there is no
+// editing to begin or end. The head says how saving stands (`Saving…`,
+// `Saved`, `Not saved`: `savedSaid` in `topicsaving.ts`); while a document
+// has the keyboard the head stays in sight as the page scrolls, with the
+// composer's tools on a line of their own used on that document
+// (`.topic-page-head.is-writing`, its height said as `--held-head` to what
+// else stays in sight: the Contents column, the editor's headings scrolled
+// to, the bar over words chosen).
 //
-// Each document being written (`DocField` in `topicdoc.tsx`) says to the page
-// how it stands (`Held` in `topicediting.ts`: whether it may be left, whether
-// something typed in it is unsaved) and hands it what saves it and leaves it.
-// While any is being written the head says Editing and offers Done (save
-// what is unsaved, then leave) and Cancel (leave, asking first where
-// something would go), with the composer's tools under them, used on the
-// document that last had the keyboard; and the head stays in sight as the
-// page scrolls (`.topic-page-head.is-editing`, its height said to the page as
-// `--held-head` for what else stays in sight there: the Contents column, and
-// a heading of the editor scrolled to). Escape leaves, and Ctrl or Cmd and S saves and
-// stays, as `pressOf` says: Escape only where nothing else used it or would
-// have (a menu or picker in the editor, a dialog, the drawer). The editor
-// takes every Escape pressed in it from the browser, so one it passed on is
-// said apart (`write/passed.ts`).
-//
-// A document's own Save and Cancel at its foot stay: they act on that one
-// alone, the summary apart from the article.
+// Each document says to the page how it stands and hands it what saves it
+// and uses a tool on it. The page saves them as they ask (a second after
+// typing stops), all at once on Ctrl or Cmd and S, and as it is left: the
+// tab hidden, the window closed, another tab shown. Each save says the
+// page's sitting, named afresh as the page is opened and each time it is
+// left, so that one sitting is one revision (`kernel::topics::folds`).
+// Where a save was put together with a change made elsewhere and both
+// changed the same lines, both are kept, the page's first, and the page
+// says so (`.topic-merged`).
 
 import { createContext } from 'preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
-import { drawer } from '../store.ts';
-import { heldOf, pressOf } from '../topicediting.ts';
-import type { Chosen, DocName, Held } from '../topicediting.ts';
-import { Modal } from '../ui.tsx';
+import { pressOf } from '../topicediting.ts';
+import type { DocName } from '../topicediting.ts';
+import { savedSaid, sittingName } from '../topicsaving.ts';
+import type { SaveState } from '../topicsaving.ts';
 import { Formatting } from './formatting.tsx';
-import { wasPassed } from '../write/passed.ts';
 
-/**
- * What a document being written hands the page, as it was last drawn: how it stands (ahead of what it says to the page,
- * which follows a moment after), what saves it (and leaves it, `closing`), what leaves it, and what uses a tool on it.
- */
+/** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
-  held: Held;
-  save(closing: boolean): Promise<boolean>;
-  leave(): void;
+  state: SaveState;
+  save(leaving: boolean): Promise<void>;
   use(tool: Tool): void;
 }
 
-/** What the page hands each of its documents: where it says how it stands, that it has the keyboard, and what saves them all and stays. */
+/** What a save of one document came to: the text as the daemon keeps it, and how many places both it and a change made elsewhere changed. */
+export interface Kept {
+  text: string;
+  conflicts: number;
+}
+
+/** What the page hands each of its documents. */
 export interface Holding {
-  say(name: DocName, held: Held | null, field: { current: Field } | null): void;
-  focused(name: DocName): void;
+  /** Says the document is there (with what saves it), or gone. */
+  say(name: DocName, field: { current: Field } | null): void;
+  /** Says how it stands now. */
+  stated(name: DocName, state: SaveState): void;
+  /** Saves every document now: Ctrl or Cmd and S. */
   saveAll(): void;
-  /** Something pressed on the bar over words chosen as a document was read: it opens with them chosen and that done. */
-  chose(name: DocName, chosen: Chosen): void;
+  /** Saves `text` of the document `name`, which began from `base`: what it came to, or nothing where it was not kept. */
+  save(name: DocName, text: string, base: string, leaving: boolean): Promise<Kept | null>;
 }
 
 export const HeldBy = createContext<Holding | null>(null);
@@ -56,25 +58,7 @@ export const HeldBy = createContext<Holding | null>(null);
 /** The composer's tools that a document's block editor takes: a link there is to a page, written with `[[`. */
 const TOOLS: Tool[] = ['bold', 'italic', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
 
-/** Asked before what was typed goes: kept, or let go. */
-export function Discarding({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
-  return (
-    <Modal onClose={onKeep}>
-      <h2>Discard your changes?</h2>
-      <p style="margin:0 0 12px">What you typed here is not saved, and goes if you leave it.</p>
-      <div class="row" style="justify-content:flex-end">
-        <button type="button" onClick={onKeep}>
-          Keep editing
-        </button>
-        <button type="button" class="primary" onClick={onDiscard}>
-          Discard
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-/** Where a key was pressed, as `pressOf` reads it: in a document being written on this page, elsewhere on it, in another field of it, or outside it. */
+/** Where a key was pressed, as `pressOf` reads it: in a document on this page, elsewhere on it, in another field of it, or outside it. */
 function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'page' | 'field' | 'away' {
   const at = target instanceof Element ? target : null;
   if (!at || at === document.body || at === document.documentElement) return 'page';
@@ -83,55 +67,87 @@ function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'pag
   return at.closest('input, textarea, select, [contenteditable="true"]') ? 'field' : 'page';
 }
 
+/** How the page saves one of its documents: the topic's fields as its page sends them, from what each began from, in its sitting. */
+export type Saver = (name: DocName, text: string, base: string, sitting: string, leaving: boolean) => Promise<Kept | null>;
+
 /**
- * What a topic's page keeps of its documents being written, as its head
- * draws it: `holding` is handed to them (`HeldBy`); `head` is the page's head.
+ * What a topic's page keeps of its documents as they are written: `holding`
+ * is handed to them (`HeldBy`); `head` is the page's head; `saver` sends a
+ * save; `writes` is whether whoever reads it may change it.
  */
-export function useHolding(head: RefObject<HTMLElement | null>, onChosen: (name: DocName, chosen: Chosen) => void) {
-  const chosenTo = useRef(onChosen);
-  chosenTo.current = onChosen;
+export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, writes: boolean) {
   const fields = useRef(new Map<DocName, { current: Field }>());
-  const now = useRef<Partial<Record<DocName, Held>>>({});
-  const [held, setHeld] = useState(now.current);
-  const [asking, setAsking] = useState(false);
+  const [states, setStates] = useState<Partial<Record<DocName, SaveState>>>({});
+  const [ever, setEver] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [merged, setMerged] = useState(0);
+  const sitting = useRef(sittingName(Date.now(), Math.random()));
+  const saving = useRef(saver);
+  saving.current = saver;
   const last = useRef<DocName>('body');
-  const turn = useRef<Promise<void>>(Promise.resolve());
-  // As each was last drawn: a key pressed straight after typing finds it as typed.
-  const being = () => [...fields.current.values()].filter((field) => field.current.held.leavable);
-  // One after another, each as things stand when its turn comes: Done pressed twice, or Ctrl and S held, saves nothing twice.
-  const saving = (closing: boolean) => {
-    turn.current = turn.current.then(async () => {
-      for (const field of being()) {
-        if (field.current.held.unsaved) await field.current.save(closing);
-        else if (closing) field.current.leave();
-      }
-    });
-    return turn.current;
-  };
-  const leaveAll = () => {
-    setAsking(false);
-    for (const field of being()) field.current.leave();
-  };
-  const cancel = () => (being().some((field) => field.current.held.unsaved) ? setAsking(true) : leaveAll());
+  const all = (leaving: boolean) => Promise.all([...fields.current.values()].map((field) => field.current.save(leaving))).then(() => undefined);
   const holding = useRef<Holding>({
-    say: (name, said, field) => {
-      if (field && said) fields.current.set(name, field);
+    say: (name, field) => {
+      if (field) fields.current.set(name, field);
       else fields.current.delete(name);
-      const was = now.current[name];
-      if (was?.leavable === said?.leavable && was?.unsaved === said?.unsaved) return;
-      now.current = { ...now.current, [name]: said ?? undefined };
-      setHeld(now.current);
     },
-    focused: (name) => (last.current = name),
-    saveAll: () => void saving(false),
-    chose: (name, chosen) => chosenTo.current(name, chosen),
+    stated: (name, state) => {
+      setStates((was) => (was[name] === state ? was : { ...was, [name]: state }));
+      if (state === 'saving') setEver(true);
+    },
+    saveAll: () => void all(false),
+    save: async (name, text, base, leaving) => {
+      const kept = await saving.current(name, text, base, sitting.current, leaving);
+      if (kept && kept.conflicts > 0) setMerged((was) => was + kept.conflicts);
+      return kept;
+    },
   }).current;
-  const { editing, unsaved } = heldOf(held);
+  // Left (hidden, closed, put away), everything typed is saved, and what is typed after is another sitting.
+  useEffect(() => {
+    if (!writes) return;
+    const leave = () => {
+      void all(true);
+      sitting.current = sittingName(Date.now(), Math.random());
+    };
+    const hidden = () => document.visibilityState === 'hidden' && leave();
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', leave);
+      leave();
+    };
+  }, [writes]);
+  // Whether a document has the keyboard: the head then holds the tools, and stays in sight.
+  useEffect(() => {
+    const page = head.current?.closest<HTMLElement>('.topic-page');
+    if (!page || !writes) return;
+    let frame = 0;
+    const look = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const now = document.activeElement;
+        const doc = now?.closest('.topic-doc[data-field]');
+        if (doc && page.contains(doc)) last.current = (doc.getAttribute('data-field') as DocName) ?? 'body';
+        // The tools themselves hold the keyboard only for a moment; a menu of theirs is on the page's body.
+        const held = (doc !== null && doc !== undefined && page.contains(doc)) || Boolean(now?.closest('.topic-editing-tools, .format-menu'));
+        setWriting(held);
+      });
+    };
+    page.addEventListener('focusin', look);
+    page.addEventListener('focusout', look);
+    look();
+    return () => {
+      cancelAnimationFrame(frame);
+      page.removeEventListener('focusin', look);
+      page.removeEventListener('focusout', look);
+    };
+  }, [writes, head.current]);
   // What else stays in sight as the page scrolls keeps below the head while it does.
   useEffect(() => {
     const at = head.current;
     const page = at?.closest<HTMLElement>('.topic-page');
-    if (!at || !page || !editing) return;
+    if (!at || !page || !writing) return;
     const said = () => page.style.setProperty('--held-head', `${at.offsetHeight}px`);
     const watching = new ResizeObserver(said);
     watching.observe(at);
@@ -140,34 +156,20 @@ export function useHolding(head: RefObject<HTMLElement | null>, onChosen: (name:
       watching.disconnect();
       page.style.removeProperty('--held-head');
     };
-  }, [editing]);
+  }, [writing]);
+  // Ctrl or Cmd and S saves at once, wherever on the page it is pressed, and never the browser's way.
   useEffect(() => {
-    if (!editing) return;
-    // What was open as the key went down, before whatever it was for put itself away.
+    if (!writes) return;
     let over = false;
-    let drawn = false;
     const first = () => {
       over = document.querySelector('.scrim, [role="menu"]') !== null;
-      drawn = drawer.peek() !== null;
     };
     const then = (event: KeyboardEvent) => {
       const where = whereOf(event.target, head.current?.closest('.topic-page') ?? null);
-      const press = {
-        key: event.key,
-        ctrl: event.ctrlKey,
-        meta: event.metaKey,
-        alt: event.altKey,
-        shift: event.shiftKey,
-        used: event.defaultPrevented && !wasPassed(event),
-        where,
-        over,
-        drawer: drawn,
-      };
-      const act = pressOf(press, true);
+      const act = pressOf({ key: event.key, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey, shift: event.shiftKey, used: event.defaultPrevented, where, over }, true);
       if (act === null) return;
       event.preventDefault();
-      if (act === 'leave') cancel();
-      else if (act === 'save') void saving(false);
+      if (act === 'save') void all(false);
     };
     window.addEventListener('keydown', first, true);
     window.addEventListener('keydown', then);
@@ -175,36 +177,18 @@ export function useHolding(head: RefObject<HTMLElement | null>, onChosen: (name:
       window.removeEventListener('keydown', first, true);
       window.removeEventListener('keydown', then);
     };
-  }, [editing]);
-  const use = (tool: Tool) => (fields.current.get(last.current) ?? being()[0])?.current.use(tool);
-  return {
-    holding,
-    editing,
-    unsaved,
-    asking,
-    done: () => void saving(true),
-    cancel,
-    keep: () => setAsking(false),
-    leaveAll,
-    use,
-  };
+  }, [writes]);
+  const use = (tool: Tool) => (fields.current.get(last.current) ?? [...fields.current.values()][0])?.current.use(tool);
+  const said = savedSaid(Object.values(states).filter((state): state is SaveState => state !== undefined), ever);
+  return { holding, said, writing, merged, settled: () => setMerged(0), use };
 }
 
-/** What the head says and offers while the page is being written: Editing, Cancel and Done; and the dialog Cancel opens where something is unsaved. */
-export function EditingActs({ held }: { held: ReturnType<typeof useHolding> }) {
+/** How saving stands, at the head: nothing until something is typed. */
+export function SavedMark({ held }: { held: ReturnType<typeof useHolding> }) {
   return (
-    <>
-      <span class="topic-editing-mark" role="status">
-        Editing
-      </span>
-      <button type="button" class="topic-editing-cancel" onClick={held.cancel}>
-        Cancel
-      </button>
-      <button type="button" class="primary topic-editing-done" onClick={held.done}>
-        Done
-      </button>
-      {held.asking && <Discarding onKeep={held.keep} onDiscard={held.leaveAll} />}
-    </>
+    <span class="topic-saved" role="status" data-said={held.said ?? ''}>
+      {held.said}
+    </span>
   );
 }
 
@@ -214,5 +198,20 @@ export function EditingTools({ held }: { held: ReturnType<typeof useHolding> }) 
     <div class="topic-editing-tools">
       <Formatting apply={held.use} offers={TOOLS} />
     </div>
+  );
+}
+
+/** Said where a save was put together with a change made elsewhere and both changed the same lines: both are kept, and nothing is lost. */
+export function MergedNotice({ held }: { held: ReturnType<typeof useHolding> }) {
+  if (held.merged === 0) return null;
+  return (
+    <p class="topic-merged" role="status">
+      <span>
+        Somebody else changed the same lines while you wrote. Both are kept, yours first: take out what is not wanted. The page's History has each as it was.
+      </span>
+      <button type="button" class="ghost" onClick={held.settled}>
+        OK
+      </button>
+    </p>
   );
 }

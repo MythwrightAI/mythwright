@@ -15,7 +15,7 @@
 // stands at the end of its article. A topic whose info box has no title
 // shows it as its code with a line saying what is wrong. Whoever may write
 // the page is shown the boxes from what is saved and their code in the
-// editor once Edit is pressed, and `/info` there puts in an info box to be
+// editor the article always is, and `/info` there puts in an info box to be
 // filled in. "Tadpoles", with four headings, a note, an info box and a
 // series, has its Contents at the text's left and its boxes at its right
 // at 1440 wide, none over another; at 1100 its Contents folded above the
@@ -318,11 +318,9 @@ try {
     expect(`at ${width}, the note, the boxes, the folded Contents, then the text, got ${JSON.stringify(narrow)}`, narrow.folded && above(narrow.note, narrow.boxes) && above(narrow.boxes, narrow.contents) && above(narrow.contents, narrow.text));
   }
 
-  // ── Whoever may write: the boxes from what is saved, the code in the editor once Edit is pressed ──
+  // ── Whoever may write: the boxes from what is saved, the code in the editor the article always is ──
   const writer = await signedIn('Frogs');
   await writer.locator('.topic-article-boxes .info-box').waitFor();
-  expect('no editor while the article is read', (await writer.locator('.topic-post .ProseMirror').count()) === 0);
-  await writer.locator('.topic-page-head button.topic-edit').click();
   const editor = writer.locator('.topic-post .ProseMirror');
   await editor.waitFor();
   expect('the boxes still drawn beside the editor, from what is saved', await writer.locator('.topic-article-boxes .info-box').isVisible());
@@ -340,7 +338,7 @@ try {
   await menu.getByText('Info box', { exact: true }).waitFor();
   await writer.keyboard.press('Enter');
   await writer.waitForFunction(() => [...document.querySelectorAll('.topic-post .ProseMirror pre[data-params="infobox"]')].some((one) => one.innerText.includes('title: What it is about')));
-  await writer.locator('.topic-post').getByText('Not saved yet').waitFor();
+  await writer.waitForFunction(() => ['Saving…', 'Saved'].includes(document.querySelector('.topic-page-head .topic-saved')?.textContent), null, { timeout: 15000 });
   expect(`nothing fetched from anywhere but the daemon, got ${JSON.stringify(elsewhere)}`, elsewhere.length === 0);
 
   await browser.close();

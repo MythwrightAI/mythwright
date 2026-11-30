@@ -2,9 +2,9 @@
 //! comes to, and where a reply goes among the others.
 
 use kernel::topics::{
-    DEPTH, Line, Link, PARENT, Place, Tree, between, chain, change_said, followed_then, icon_said, landing,
-    link_of, linking_of, links_in, links_to, made_status, placed_under, revised, status_of, status_said,
-    tells_followers, title_key, titled,
+    DEPTH, Latest, Line, Link, MOST_SITTING, PARENT, Place, SITTING_MS, Tree, between, chain, change_said,
+    folds, followed_then, icon_said, landing, link_of, linking_of, links_in, links_to, made_status,
+    placed_under, revised, sitting_said, status_of, status_said, tells_followers, title_key, titled,
 };
 use serde_json::{Map, Value, json};
 
@@ -515,4 +515,37 @@ fn a_covers_band_stands_from_its_pictures_top_to_its_foot_and_a_library_is_a_pro
     assert!(fits(&row(json!({ "cover": null })), "cover").is_ok());
     assert!(fits(&row(json!({ "cover": 3 })), "cover").unwrap_err().contains("a cover is"));
     assert!(fits(&row(json!({ "cover_position": 101 })), "cover_position").is_err());
+}
+
+#[test]
+fn a_sitting_is_named_in_letters_digits_and_dashes_and_nothing_is_none() {
+    assert_eq!(sitting_said(None), Ok(None));
+    assert_eq!(sitting_said(Some(&Value::Null)), Ok(None));
+    assert_eq!(sitting_said(Some(&json!("s-1a2b"))), Ok(Some("s-1a2b".to_string())));
+    for refused in [json!(""), json!("a b"), json!("x".repeat(MOST_SITTING + 1)), json!(3), json!("ü")] {
+        assert!(sitting_said(Some(&refused)).is_err(), "{refused}");
+    }
+}
+
+#[test]
+fn a_save_is_kept_in_the_latest_revision_only_in_its_sitting_by_its_writer_within_ten_minutes_and_never_the_making()
+ {
+    let latest = Latest { nth: 2, by: Some("user:ada".into()), sitting: Some("s-1".into()), at: 1_000 };
+    let at = |later: i64| 1_000 + later;
+    assert!(folds(Some(&latest), Some("s-1"), Some("user:ada"), at(5_000)));
+    assert!(
+        folds(Some(&latest), Some("s-1"), Some("user:ada"), at(SITTING_MS)),
+        "ten minutes is still the sitting"
+    );
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:ada"), at(SITTING_MS + 1)), "longer is another");
+    assert!(!folds(Some(&latest), Some("s-2"), Some("user:ada"), at(5)), "another sitting");
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:grace"), at(5)), "somebody else");
+    assert!(!folds(Some(&latest), None, Some("user:ada"), at(5)), "a save by another door");
+    assert!(!folds(Some(&latest), Some("s-1"), None, at(5)), "nobody said");
+    assert!(!folds(None, Some("s-1"), Some("user:ada"), at(5)), "no revision yet");
+    assert!(
+        !folds(Some(&Latest { nth: 1, ..latest.clone() }), Some("s-1"), Some("user:ada"), at(5)),
+        "the making stays"
+    );
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:ada"), 999), "a clock gone back");
 }

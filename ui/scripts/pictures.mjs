@@ -138,8 +138,7 @@ try {
   const page = await signedIn();
   const post = page.locator('.topic-post');
   const editor = post.locator('.ProseMirror');
-  // Read until Edit is pressed.
-  await page.locator('.topic-page-head button.topic-edit').click();
+  // Written in place, from the first.
   await editor.click();
   await page.keyboard.press('Control+Home');
   await paste(page, { name: 'pasted.png', type: 'image/png', text: null });
@@ -154,14 +153,14 @@ try {
   await bar.getByRole('button', { name: 'Side', exact: true }).click();
   expect('Side pressed', (await bar.getByRole('button', { name: 'Side', exact: true }).getAttribute('aria-pressed')) === 'true');
   await page.screenshot({ path: shot('1-editing') });
-  await post.getByRole('button', { name: 'Save', exact: true }).click();
-  await post.getByText('Not saved yet').waitFor({ state: 'detached' });
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
   const shown = JSON.parse((await cli('topic', 'show', TITLE, '--json')).stdout);
   const body = shown.topic?.data?.body ?? '';
   const id = /!\[How a sale goes\]\(attachment:(ratt_\w+) "side"\)/.exec(body)?.[1];
   expect(`the post to keep the picture as text with its caption and place, got ${JSON.stringify(body)}`, !!id && body.includes(WORDS));
-  // Beside the words after it, in the editor too, opened again: Save returns it to reading.
-  await page.locator('.topic-page-head button.topic-edit').click();
+  // Beside the words after it, in the editor too, read again.
+  await page.reload();
   await inEditor.locator('img.picture-drawn').waitFor();
   const [pictureThere, column] = [await inEditor.boundingBox(), await editor.boundingBox()];
   expect(`the picture at the side of the editor's column, got ${JSON.stringify({ pictureThere, column })}`, pictureThere.x > column.x + column.width * 0.4 && pictureThere.width < column.width * 0.6);

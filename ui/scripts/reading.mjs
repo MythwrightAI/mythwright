@@ -22,8 +22,9 @@
 // band and nothing cut off; the Contents stay in view after 3000px of
 // scrolling, the section read marked; Linked from lists the page that links
 // from its words and gathers the three of the series into one folded line,
-// which unfolds to them. Edit then Save, after a letter typed and taken
-// back, keeps the post byte for byte. Aa's Typeface: Serif draws the
+// which unfolds to them, read by somebody who may only read; whoever may write
+// has it written in place, and a letter typed and taken back there, with Ctrl
+// and S, keeps the post byte for byte. Aa's Typeface: Serif draws the
 // article's words and headings in serif, kept after a reload, and Sans puts
 // it back. At a phone's width the table and the diagrams scroll in their
 // own boxes and the page never sideways. Nothing of the page lies over
@@ -159,10 +160,23 @@ try {
   };
   const DESK = { viewport: { width: 1440, height: 900 } };
   const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-  const signedIn = async (to, how = DESK) => {
+  /**
+   * A page signed in at `to`. Unless it `writes`, it is told whoever is signed in holds no `records:write`, so that the
+   * article is read as anybody reads it: whoever may write has it written in place, as the editor.
+   */
+  const signedIn = async (to, how = DESK, writes = false) => {
     const context = await browser.newContext({ ...how, colorScheme: scheme });
     const page = await context.newPage();
     page.on('pageerror', (err) => problems.push(err.message));
+    if (!writes) {
+      await page.route('**/api/me', async (route) => {
+        const answer = await route.fetch();
+        const me = await answer.json();
+        if (!me.principal) return route.fulfill({ response: answer });
+        me.principal.scopes = me.principal.scopes.filter((scope) => !['*', 'records', 'records:write'].includes(scope)).concat(['records:read', 'channels:read', 'inbox:read', 'themes:read', 'themes:write', 'projects:read']);
+        await route.fulfill({ response: answer, json: me });
+      });
+    }
     page.on('request', (asked) => !asked.url().startsWith(url) && !/^(data|blob|about):/.test(asked.url()) && elsewhere.push(asked.url()));
     await page.goto(to);
     await page.getByLabel('Email').fill('ada@example.com');
@@ -331,24 +345,25 @@ try {
   await laid(page, 'with Linked from unfolded');
   await page.screenshot({ path: shot('09-linked-from') });
 
-  // ── The table's link, then Edit and Save keeping the post byte for byte ─
+  // ── The table's link, then the post written and kept byte for byte ──────
   await page.goto(at('Meditation'));
   await shown(table, 'the table again');
   await table.locator('a', { hasText: 'Breath' }).click();
   await shown(page.locator(`.topic-page[data-topic="${studies}"]`), 'the page the table links to opened');
   await page.goto(at('Meditation'));
   await shown(table, 'the table again');
-  await read.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  const editor = read.locator('.topic-post .ProseMirror');
+  const writes = await signedIn(at('Meditation'), DESK, true);
+  const editor = article(writes).locator('.topic-post .ProseMirror');
   await shown(editor.locator('pre.writer-table'), 'the table in the editor as its text');
   expect('the table kept whole in the editor', (await editor.locator('pre.writer-table').innerText()) === TABLE);
-  await page.screenshot({ path: shot('10-editing') });
+  await writes.screenshot({ path: shot('10-editing') });
   await editor.locator('p').last().click();
-  await page.keyboard.press('End');
-  await page.keyboard.type('x');
-  await page.keyboard.press('Backspace');
-  await read.locator('.topic-doc-acts').getByRole('button', { name: 'Save', exact: true }).click();
-  await gone(editor, 'the editor closed once saved');
+  await writes.keyboard.press('End');
+  await writes.keyboard.type('x');
+  await writes.keyboard.press('Backspace');
+  // A letter typed and taken back is nothing to save; Ctrl and S saves what there is, which is the post as it was.
+  await writes.keyboard.press('Control+s');
+  await writes.close();
   const saved = await bodyNow();
   const differs = [...MEDITATION].findIndex((letter, at) => saved[at] !== letter);
   expect(`the post saved byte for byte, got ${saved.length} characters for ${MEDITATION.length}, first apart at ${JSON.stringify(saved.slice(differs - 40, differs + 40))}`, saved === MEDITATION);

@@ -1,6 +1,7 @@
 // A topic's article, its page itself where it is one
 // (`partsOf` in `topicpage.ts`): its summary where it has one, its post
-// (the article itself, read, and written as blocks once Edit is pressed),
+// (the article itself, read by anybody and written in place as blocks by
+// whoever may change it, saving itself: `topicdoc.tsx`),
 // its headings read each with what the page puts beside it (`headed`), its
 // References and the pages that link to it (`articleend.tsx`), and the
 // pages directly under it at its end. The article's column has room at its
@@ -77,11 +78,8 @@ interface Props {
   mayChange: boolean;
   /** Its summary's band, where the page draws one: at the top of the article. */
   summary?: ComponentChildren;
-  /** What of it is open to be written, and its post opened or left. */
+  /** Where the page asked the cursor to go. */
   editing: Editing;
-  onEditing: (open: boolean) => void;
-  /** Saves its post. */
-  onSave: (body: string) => Promise<boolean>;
   onAddPage: () => void;
   /** Saved empty, the post is no article: a topic that is no page of a wiki is a thread again. */
   onEmptied: () => void;
@@ -92,25 +90,16 @@ interface Props {
   boxes?: ComponentChildren;
   /** What stands beside each heading of its post, where it is read (`topiccontents.tsx`). */
   headed?: (heading: Heading) => ComponentChildren;
-  /** Its post saved and closed, or left: the heading of the section the cursor was in, to be read at. */
-  onBack?: (section: string | null) => void;
 }
 
 /** What says nothing is kept as nothing, and not as the empty line an emptied editor gives; saved so, the post is taken away. */
-const postSaver = (onSave: (body: string) => Promise<boolean>, onEmptied: () => void) => async (body: string) => {
-  const said = body.trim() ? body : '';
-  const kept = await onSave(said);
-  if (kept && !said) onEmptied();
-  return kept;
-};
+const keptAs = (body: string) => (body.trim() ? body : '');
 
-/** A thread's post, where the thread is a question that says something or is being written: over the pages in it and its replies. Read until Edit, as an article's is. */
+/** A thread's post, where the thread is a question that says something or is being written: over the pages in it and its replies. Written in place, as an article's is. */
 export function ThreadPost(props: {
   topic: TopicWhole;
   mayChange: boolean;
   editing: Editing;
-  onEditing: (open: boolean) => void;
-  onSave: (body: string) => Promise<boolean>;
   onEmptied: () => void;
   /** Left before anything is saved in it, where Add post began it: the question has no post again. */
   onLeave?: () => void;
@@ -125,9 +114,9 @@ export function ThreadPost(props: {
         saved={topic.body}
         editable={mayChange}
         {...openOf(props.editing, 'body')}
-        onOpen={props.onEditing}
         empty=""
-        onSave={postSaver(props.onSave, props.onEmptied)}
+        kept={keptAs}
+        onEmptied={props.onEmptied}
         onLeave={props.onLeave}
       />
     </section>
@@ -137,7 +126,6 @@ export function ThreadPost(props: {
 /** A topic's article: as a tab's panel, its note over all, its contents at its left, its boxes at its right, the article between. */
 export function Article(props: Props) {
   const { topic, pages, mayChange } = props;
-  const save = postSaver(props.onSave, props.onEmptied);
   // Whoever may not change it is shown no empty post on a page that holds pages: those are what it says.
   const post = mayChange || topic.body.trim() || pages.length === 0;
   // What its post draws apart from its text, as last saved: its note at the top, and a series at its end.
@@ -162,11 +150,10 @@ export function Article(props: Props) {
                   saved={topic.body}
                   editable={mayChange}
                   {...openOf(props.editing, 'body')}
-                  onOpen={props.onEditing}
                   empty={mayChange ? '' : 'Nothing is written here yet.'}
-                  onSave={save}
+                  kept={keptAs}
+                  onEmptied={props.onEmptied}
                   onLeave={props.onLeave}
-                  onBack={props.onBack}
                 />
               </BoxesApart.Provider>
             </Headed.Provider>

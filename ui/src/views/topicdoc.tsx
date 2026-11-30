@@ -1,42 +1,41 @@
 // A topic's documents as its page draws them: its post (the article) and
-// its summary, each read as it is by anybody, and written in the block
-// editor a library's document is written in by whoever may change the topic
-// once they press Edit (`DocField`); and the summary in a band of its own
-// (`Summary`), drawn only where it says something or is being written,
-// which whoever may change it takes away again by emptying it.
-//
-// How a document is read and written is here alone: the article
-// (`topicarticle.tsx`) and the summary both draw a `DocField`. Which of
-// them is open to be written is the page's (`Editing` in `topicediting.ts`,
-// kept by its tab), so that Edit at its head opens them, and anything else
-// may open the article at one of its headings (`TopicPage`'s `edit`).
+// its summary, read as they are by anybody, and written in place, always, in
+// the block editor a library's document is written in by whoever may change
+// the topic (`DocField`): there is no Edit, Done or Cancel. Each saves itself
+// (`topicsaving.ts`, through the page: `topicheld.tsx`). The summary is in a
+// band of its own (`Summary`), drawn only where it says something or Add
+// summary was pressed, which whoever may change it takes away by emptying
+// it or by Remove summary.
 
-import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useRef } from 'preact/hooks';
 import { Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { slugsOf } from '../contents.ts';
 import { Writer } from '../write/writer.tsx';
 import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
 import { WordsOf } from './pathlink.tsx';
 import { openOf } from '../topicediting.ts';
-import type { Chosen, DocName, Editing } from '../topicediting.ts';
-import { useReadBar } from './readbar.ts';
+import type { DocName, Editing } from '../topicediting.ts';
+import { afterSave, SAVE_AFTER_MS } from '../topicsaving.ts';
+import type { SaveState } from '../topicsaving.ts';
 import { useKept, useKeptRef } from './returned.tsx';
-import { Discarding, HeldBy } from './topicheld.tsx';
+import { HeldBy } from './topicheld.tsx';
 import type { Field } from './topicheld.tsx';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
- * anybody, and written as blocks by whoever may change it once it is opened
- * (`open`), and while it says nothing, there being nothing to read, from
- * which typing in it opens it. What is
- * typed is kept by the tab until it is saved or left, and a document with
- * typing kept opens with it; the editor is given what is saved again only
- * where nothing is being typed and the saved text is another than what it
- * shows (somebody else changed it), since an editor handed a text anew
- * throws its cursor away. Save keeps it and returns to reading; Cancel
- * leaves it, asking first where something typed would go.
+ * anybody, and written in place by whoever may change it, saving itself a
+ * moment after typing stops.
+ *
+ * What it began from (`base`, as the daemon keeps it) goes with each save,
+ * so that a change made elsewhere meanwhile is put together with it; what
+ * it is in the editor's own way of writing (`shown`) says whether anything
+ * was typed, so that a text written another way by somebody else is not
+ * saved again for that alone. What the daemon keeps that it did not type
+ * (somebody else's change while nothing was typed, or what a save was put
+ * together as) is put into the editor as a change of only what differs, so
+ * that nothing is drawn anew, and the cursor stays. What is typed and not
+ * yet saved is kept by the tab.
  */
 export function DocField(props: {
   name: DocName;
@@ -44,134 +43,142 @@ export function DocField(props: {
   record: string;
   saved: string;
   editable: boolean;
-  /** Whether it is open to be written, and the press that opened it, where that one puts the cursor in it; the heading it was opened at, by its slug. */
-  open: boolean;
+  /** The press, by number, that asked the cursor into it, where one did. */
   focus?: number;
-  at?: string | null;
-  /** Words chosen while it was read and what was asked of them, done as it opens. */
-  chosen?: Chosen;
-  /** Opens it, or leaves it. */
-  onOpen: (open: boolean) => void;
-  /** What is said where it says nothing: beside Save to whoever may write it, where that is not nothing, and to anybody else in its place. */
+  /** What is said where it says nothing, to whoever may only read it. */
   empty: string;
-  onSave: (markdown: string) => Promise<boolean>;
-  /** What a button that empties it is called, where it may be emptied at once: what was typed goes with it. */
-  remove?: string;
-  /** Left while it says nothing: what was begun to write it is let go of. */
+  /** What it is kept as, of what the editor writes (what says nothing is kept as nothing). */
+  kept?: (markdown: string) => string;
+  /** Saved as saying nothing. */
+  onEmptied?: () => void;
+  /** Left while it says nothing and nothing was typed in it: what was begun to write it is let go of. */
   onLeave?: () => void;
-  /** Where it is read, a small Edit beside it opens it, called so to whoever cannot see what it stands by. */
-  editLabel?: string;
-  /** Saved and closed, or left: the heading of the section the cursor was in, by its slug, to be read at. */
-  onBack?: (section: string | null) => void;
+  /** What a button that empties it at once is called, where there is one. */
+  remove?: string;
 }) {
   // The project its words are of, where they are a project's: a link from the top of it names a page there.
   const own = useContext(WordsOf);
-  // The page, which says what is being written at its head, leaves it from there and saves it with Ctrl and S.
   const holding = useContext(HeldBy);
   const [draft, setDraft] = useKept<string | null>(`draft:${props.name}`, null);
+  const base = useKeptRef(`base:${props.name}`, props.saved);
   const showing = useKeptRef(`showing:${props.name}`, draft ?? props.saved);
-  const [made, setMade] = useKept(`made:${props.name}`, 0);
+  const [made] = useKept(`made:${props.name}`, 0);
   const focused = useKeptRef<number | undefined>(`focused:${props.name}`, undefined);
-  const [busy, setBusy] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const writing = props.editable && (props.open || draft !== null || !props.saved.trim());
-  // Opened by a press not yet taken up: the cursor goes in it, or it is brought into view at the heading it was opened at.
-  const fresh = writing && props.focus !== undefined && props.focus !== focused.current;
-  useEffect(() => {
-    if (draft === null && props.saved !== showing.current) {
-      showing.current = props.saved;
-      setMade((was) => was + 1);
-    }
-  }, [props.saved, draft]);
-  // The editor, once it is made (a moment after it is drawn, and again whenever it is drawn anew); and a press not yet
-  // taken up, which puts the cursor in it, at the start of the section it was opened at where one was said.
+  // What `base` says in the editor's own way of writing, once the editor is made.
+  const shown = useRef<string | null>(null);
   const editor = useRef<Handle | null>(null);
-  if (!writing) editor.current = null;
-  const asked = useRef<{ at: string | null; chosen?: Chosen } | null>(null);
-  const takeUp = () => {
-    const handle = editor.current;
-    const want = asked.current;
-    if (!handle || !want) return;
-    asked.current = null;
-    // Words chosen as it was read are chosen again, and what was asked is done to them; where they are not found, the cursor is put in it.
-    if (want.chosen) {
-      if (handle.choose(want.chosen.anchor)) handle.act(want.chosen.act);
-      else handle.focus();
+  const timer = useRef(0);
+  const flying = useRef(false);
+  const replacing = useRef(false);
+  const alive = useRef(true);
+  const state = useRef<SaveState>(draft !== null ? 'waiting' : 'saved');
+  const writing = props.editable && holding !== null;
+  const stated = (now: SaveState) => {
+    state.current = now;
+    holding?.stated(props.name, now);
+  };
+  const same = () => showing.current === (shown.current ?? base.current);
+
+  const save = async (leaving: boolean) => {
+    window.clearTimeout(timer.current);
+    if (!holding || same()) return;
+    if (flying.current) {
+      // Saved again as the one on its way is answered.
+      timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
       return;
     }
-    const nth = want.at ? slugsOf(handle.headings()).indexOf(want.at) : -1;
-    if (nth >= 0) handle.toSection(nth);
-    else handle.focus();
+    flying.current = true;
+    stated('saving');
+    const sent = showing.current;
+    const text = props.kept ? props.kept(sent) : sent;
+    const kept = await holding.save(props.name, text, base.current, leaving);
+    flying.current = false;
+    if (!kept) return stated('failed');
+    // What the daemon kept took in whatever was changed elsewhere before it; anything after is read again behind it.
+    pending.current = false;
+    const after = afterSave(text, props.kept ? props.kept(showing.current) : showing.current, kept.text);
+    base.current = after.base;
+    const handle = editor.current;
+    if (after.show !== null && handle) {
+      replacing.current = true;
+      handle.replace(after.show);
+      replacing.current = false;
+      showing.current = handle.written();
+    }
+    shown.current = handle ? handle.normal(base.current) : null;
+    if (after.again || !same()) {
+      stated('waiting');
+      timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
+    } else {
+      if (alive.current) setDraft(null);
+      stated('saved');
+    }
+    if (kept.text === '') props.onEmptied?.();
+  };
+  const latest = useRef(save);
+  latest.current = save;
+
+  // What the daemon keeps changed, by somebody else, while nothing is typed here: put into the editor where it differs.
+  // Only a change of what is read counts: what was read before a save of this page was answered is no change.
+  // One that came while something was typed is put in once nothing is (where a save did not take it in first).
+  const read = useKeptRef(`read:${props.name}`, props.saved);
+  const pending = useRef(false);
+  useEffect(() => {
+    const fresh = props.saved !== read.current;
+    read.current = props.saved;
+    if (fresh && props.saved !== base.current) pending.current = true;
+    if (!pending.current || draft !== null || flying.current) return;
+    pending.current = false;
+    if (props.saved === base.current) return;
+    base.current = props.saved;
+    const handle = editor.current;
+    if (!handle) {
+      showing.current = props.saved;
+      return;
+    }
+    replacing.current = true;
+    handle.replace(props.saved);
+    replacing.current = false;
+    showing.current = handle.written();
+    shown.current = handle.normal(props.saved);
+  }, [props.saved, draft]);
+
+  // A press that asked the cursor into it, not yet taken up.
+  const fresh = writing && props.focus !== undefined && props.focus !== focused.current;
+  const takeUp = () => {
+    if (!editor.current || props.focus === undefined || props.focus === focused.current) return;
+    focused.current = props.focus;
+    editor.current.focus();
   };
   useEffect(() => {
-    if (!fresh) return;
-    focused.current = props.focus;
-    asked.current = { at: props.at?.trim() || null, chosen: props.chosen };
-    takeUp();
+    if (fresh) takeUp();
   }, [fresh]);
-  // Closed, it is read at the section the cursor was in: said to the page before it is.
-  const back = () => {
-    const handle = editor.current;
-    const nth = handle ? handle.sectionOf() : -1;
-    props.onBack?.(handle && nth >= 0 ? (slugsOf(handle.headings())[nth] ?? null) : null);
-  };
-  const close = () => {
-    back();
-    props.onOpen(false);
-  };
-  const save = async (closing: boolean) => {
-    if (busy) return false;
-    if (draft === null) {
-      if (closing) close();
-      return true;
-    }
-    setBusy(true);
-    const kept = await props.onSave(draft);
-    setBusy(false);
-    if (!kept) return false;
-    setDraft(null);
-    if (closing) close();
-    return true;
-  };
-  const leave = () => {
-    setLeaving(false);
-    setDraft(null);
-    showing.current = props.saved;
-    setMade((was) => was + 1);
-    close();
-    if (!props.saved.trim()) props.onLeave?.();
-  };
-  const remove = async () => {
-    if (busy) return;
-    setBusy(true);
-    const kept = await props.onSave('');
-    setBusy(false);
-    if (kept) setDraft(null);
-  };
-  const removing = props.remove && (
-    <button type="button" class="ghost topic-doc-remove" disabled={busy} onClick={() => void remove()}>
-      {props.remove}
-    </button>
+
+  // What the page is handed to save it and use a tool on it, as it is at each drawing.
+  const field = useRef<Field>({ state: state.current, save, use: () => {} });
+  field.current = { state: state.current, save: (leaving) => latest.current(leaving), use: (tool) => editor.current?.use(tool) };
+  useEffect(() => {
+    if (!writing) return;
+    holding.say(props.name, field);
+    holding.stated(props.name, state.current);
+    return () => {
+      holding.say(props.name, null);
+      holding.stated(props.name, 'saved');
+    };
+  }, [writing]);
+  // Gone from the page (another tab shown, the page closed), what was typed is saved as it goes.
+  useEffect(
+    () => () => {
+      alive.current = false;
+      if (!same()) void latest.current(true);
+      window.clearTimeout(timer.current);
+    },
+    [],
   );
-  // Left with nothing typed and nothing begun, a document that says nothing has nothing to go back to.
-  const leavable = writing && (props.open || draft !== null || (!props.saved.trim() && props.onLeave !== undefined));
-  // What the page is handed to save it, leave it, and use a tool on it from its head, as it is at each drawing.
-  const held = { leavable, unsaved: draft !== null };
-  const field = useRef<Field>({ held, save, leave, use: () => {} });
-  field.current = { held, save, leave, use: (tool) => editor.current?.use(tool) };
-  useEffect(() => holding?.say(props.name, writing ? held : null, field), [writing, leavable, draft !== null]);
-  useEffect(() => () => holding?.say(props.name, null, null), []);
-  // Words chosen as it is read, by whoever may change it, have the bar over them, whose presses open it with them done.
-  const read = useRef<HTMLDivElement>(null);
-  useReadBar(read, props.editable && holding && !writing ? (anchor, act) => holding.chose(props.name, { anchor, act }) : null, writing);
+
   if (!writing) {
     return props.saved.trim() ? (
-      <div ref={read} class={classes('topic-doc-read', props.editable && props.editLabel && 'editable')} data-field={props.name}>
-        {props.editable && props.editLabel && (
-          <button type="button" class="ghost topic-doc-edit" aria-label={props.editLabel} onClick={() => props.onOpen(true)}>
-            Edit
-          </button>
-        )}
+      <div class="topic-doc-read" data-field={props.name}>
         {/* The post's sources are its article's References, listed at its end. */}
         <Prose text={props.saved} attached={props.record} notes={props.name === 'body' ? 'apart' : 'here'} pages={`topic:${props.record}`} />
       </div>
@@ -180,41 +187,61 @@ export function DocField(props: {
     );
   }
   return (
-    <div class={classes('topic-doc', draft !== null && 'unsaved', leavable && 'held')} data-field={props.name} onFocusIn={() => holding?.focused(props.name)}>
+    <div
+      class={classes('topic-doc', draft !== null && 'unsaved')}
+      data-field={props.name}
+      onFocusOut={(event) => {
+        // Begun and left with nothing in it: it goes, as though it had not been begun.
+        const to = event.relatedTarget as Node | null;
+        if (to && event.currentTarget.contains(to)) return;
+        if (!props.onLeave || props.saved.trim() !== '' || showing.current.trim() !== '' || draft !== null) return;
+        if (to instanceof Element && to.closest('.topic-editing-tools, .format-menu, .select-bar')) return;
+        props.onLeave();
+      }}
+    >
       <Writer
         key={made}
-        markdown={draft ?? props.saved}
+        markdown={draft ?? base.current}
         elsewhere
         picturing={picturingOf(props.record)}
         linking={{ page: props.record }}
         pages={{ project: own, document: null, where: `topic:${props.record}` }}
         onChange={(markdown) => {
           showing.current = markdown;
-          setDraft(markdown === props.saved ? null : markdown);
-          // Written in while it said nothing, it stays open as what is typed is saved, until it is saved or left.
-          if (!props.open && markdown !== props.saved) props.onOpen(true);
+          if (replacing.current) return;
+          const typed = !same();
+          setDraft(typed ? markdown : null);
+          window.clearTimeout(timer.current);
+          if (!typed) return stated(flying.current ? 'saving' : 'saved');
+          stated(flying.current ? 'saving' : 'waiting');
+          timer.current = window.setTimeout(() => void latest.current(false), SAVE_AFTER_MS);
         }}
-        onSave={() => (holding ? holding.saveAll() : void save(false))}
+        onSave={() => holding.saveAll()}
         onReady={(handle) => {
           editor.current = handle;
+          shown.current = handle.normal(base.current);
+          showing.current = handle.written();
           takeUp();
         }}
       />
-      <div class="topic-doc-acts">
-        {draft !== null ? <span class="faint">Not saved yet</span> : !props.saved.trim() && props.empty && <span class="faint">{props.empty}</span>}
-        {removing}
-        {leavable && (
-          <button type="button" disabled={busy} onClick={() => (draft !== null ? setLeaving(true) : leave())}>
-            Cancel
+      {props.remove && (
+        <div class="topic-doc-acts">
+          <button
+            type="button"
+            class="ghost topic-doc-remove"
+            onClick={() => {
+              const handle = editor.current;
+              if (!handle) return;
+              handle.replace('');
+              showing.current = handle.written();
+              setDraft('');
+              void latest.current(false);
+            }}
+          >
+            {props.remove}
           </button>
-        )}
-        {(draft !== null || props.open) && (
-          <button type="button" class="primary" disabled={busy} onClick={() => void save(true)}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
-        )}
-      </div>
-      {leaving && <Discarding onKeep={() => setLeaving(false)} onDiscard={leave} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -222,26 +249,10 @@ export function DocField(props: {
 /**
  * What is known now, in a band of its own: drawn by the page only where it
  * says something or whoever may change it pressed Add summary. Saved empty,
- * removed, or left before anything is saved in it, it goes (`onGone`), and
- * the head offers it again. Where it is read, whoever may change it opens
- * it by the small Edit beside it, or with the article by Edit at the head.
+ * removed, or left before anything is typed in it, it goes (`onGone`), and
+ * the head offers it again.
  */
-export function Summary(props: {
-  record: string;
-  saved: string;
-  editable: boolean;
-  editing: Editing;
-  onEditing: (open: boolean) => void;
-  onSave: (summary: string) => Promise<boolean>;
-  onGone: () => void;
-}) {
-  // What says nothing is kept as nothing, and not as the empty line an emptied editor gives.
-  const save = async (summary: string) => {
-    const said = summary.trim() ? summary : '';
-    const kept = await props.onSave(said);
-    if (kept && !said) props.onGone();
-    return kept;
-  };
+export function Summary(props: { record: string; saved: string; editable: boolean; editing: Editing; onGone: () => void }) {
   return (
     <section class="topic-summary" aria-label="Summary">
       <h2 class="topic-part-label">Summary</h2>
@@ -251,12 +262,12 @@ export function Summary(props: {
         saved={props.saved}
         editable={props.editable}
         {...openOf(props.editing, 'summary')}
-        onOpen={props.onEditing}
         empty="Sum up what is known now, in a few lines."
-        onSave={save}
-        remove="Remove summary"
+        // What says nothing is kept as nothing, and not as the empty line an emptied editor gives.
+        kept={(summary) => (summary.trim() ? summary : '')}
+        onEmptied={props.onGone}
         onLeave={props.onGone}
-        editLabel="Edit summary"
+        remove="Remove summary"
       />
     </section>
   );

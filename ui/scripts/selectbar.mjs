@@ -4,16 +4,15 @@
 //   DAEMON=../target/debug/factory node scripts/selectbar.mjs [out-dir]
 //
 // Ada owns the factory and makes from a terminal an article of three
-// paragraphs (Palette). Written, a word chosen has the bar over it, above
-// it and over nothing of it, inside the window. Bold presses, and is then
-// shown pressed; Blue from the text colours and Amber from the grounds
-// colour two words, the blue one copied and pasted blue; Turn into, Heading 2 makes a paragraph a heading. Done
-// saves them as the article's Markdown says them (`<span data-color>`,
-// `<mark data-bg>`, `**`, `##`), and the page reads them drawn, again after
-// a reload. Read, a word chosen has the same bar, and Italic pressed opens
-// the article to be written with that word italic, and Done keeps it.
-// Escape puts the bar away and leaves writing as it was. At a phone's width
-// the bar is inside the window, written and read. The environment
+// paragraphs (Palette). Written in place, a word chosen has the bar over
+// it, above it and over nothing of it, inside the window. Bold presses, and
+// is then shown pressed; Blue from the text colours and Amber from the
+// grounds colour two words, the blue one copied and pasted blue; Turn into,
+// Heading 2 makes a paragraph a heading. Escape puts the bar away and the
+// cursor stays. They save themselves as the article's Markdown says them
+// (`<span data-color>`, `<mark data-bg>`, `**`, `##`), drawn in the editor
+// after a reload and read so by somebody who may only read, who has no bar.
+// At a phone's width the bar and its colours are inside the window. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -73,11 +72,21 @@ try {
   };
   const DESK = { viewport: { width: 1280, height: 860 } };
   const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
-  const signedIn = async (to, how = DESK) => {
+  /** A page signed in at `to`; one that `reads` is told whoever is signed in holds no `records:write`, and has the article read. */
+  const signedIn = async (to, how = DESK, reads = false) => {
     const context = await browser.newContext({ ...how, colorScheme: scheme });
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url });
     const page = await context.newPage();
     page.on('pageerror', (err) => problems.push(err.message));
+    if (reads) {
+      await page.route('**/api/me', async (route) => {
+        const answer = await route.fetch();
+        const me = await answer.json();
+        if (!me.principal) return route.fulfill({ response: answer });
+        me.principal.scopes = me.principal.scopes.filter((scope) => !['*', 'records', 'records:write'].includes(scope)).concat(['records:read', 'channels:read', 'inbox:read', 'themes:read']);
+        await route.fulfill({ response: answer, json: me });
+      });
+    }
     await page.goto(to);
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
@@ -161,13 +170,11 @@ try {
   const article = page.locator(`.topic-page[data-topic="${palette}"]`);
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
-  const read = article.locator('.topic-post .topic-doc-read');
   const bar = page.locator('.select-bar:not([hidden])');
-  await shown(read.filter({ hasText: 'The first paragraph' }), 'the article read');
+  const savedHere = (on) => on.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
 
-  // ── Written: a word chosen has the bar above it ─────────────────────────
-  await head.locator('button.topic-edit').click();
-  await shown(writer, 'the editor once Edit is pressed');
+  // ── Written in place: a word chosen has the bar above it ────────────────
+  await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article, written in place');
   const bold = await choose(page, '.topic-post .ProseMirror', 'bold word');
   const first = await barOver(page, bold, 'a word chosen in the editor');
   expect(`the bar above the words where there is room, got ${first.bottom} over ${bold.top}`, first.bottom <= bold.top + 0.5);
@@ -232,50 +239,40 @@ try {
   await barOver(page, again, 'words chosen again');
   await page.keyboard.press('Escape');
   await gone(page.locator('.select-bar:not([hidden])'), 'the bar put away by Escape');
-  expect('still written once the bar is put away, with nothing asked', (await writer.count()) === 1 && (await head.locator('.topic-editing-mark').isVisible()) && (await page.locator('.modal').count()) === 0);
+  expect('the article still written and the cursor in it once the bar is put away, with nothing asked', (await writer.count()) === 1 && (await page.evaluate(() => Boolean(document.activeElement?.closest('.topic-post .ProseMirror')))) && (await page.locator('.modal').count()) === 0);
   await page.screenshot({ path: `${out}/selectbar-03-written${looked}.png` });
 
-  // ── Saved, and drawn as it is read ──────────────────────────────────────
-  await head.getByRole('button', { name: 'Done', exact: true }).click();
-  await gone(writer, 'the editor closed by Done');
+  // ── Saved by itself, and drawn when written and read ────────────────────
+  await savedHere(page);
   const body = await bodyNow();
   for (const said of ['**bold word**', '<span data-color="blue">blue word</span>', '<mark data-bg="amber">amber ground</mark>', '## The third paragraph becomes a heading of its own.']) {
     expect(`the article to keep ${said}, got ${JSON.stringify(body)}`, body.includes(said));
   }
-  const drawnRead = async (what) => {
-    await shown(read.locator('strong', { hasText: 'bold word' }), `the bold word read ${what}`);
-    await shown(read.locator('span.ink[data-color="blue"]', { hasText: 'blue word' }), `the blue word read ${what}`);
-    await shown(read.locator('mark.ink-ground[data-bg="amber"]', { hasText: 'amber ground' }), `the amber ground read ${what}`);
-    await shown(read.locator('.prose-heading.level-2', { hasText: 'The third paragraph becomes a heading of its own.' }), `the heading read ${what}`);
+  const drawnIn = async (where, heading, what) => {
+    await shown(where.locator('strong', { hasText: 'bold word' }), `the bold word ${what}`);
+    await shown(where.locator('span.ink[data-color="blue"]', { hasText: 'blue word' }), `the blue word ${what}`);
+    await shown(where.locator('mark.ink-ground[data-bg="amber"]', { hasText: 'amber ground' }), `the amber ground ${what}`);
+    await shown(where.locator(heading, { hasText: 'The third paragraph becomes a heading of its own.' }), `the heading ${what}`);
   };
-  await drawnRead('once saved');
   await page.reload();
-  await drawnRead('after a reload');
-  await laid(page, 'as the coloured article is read');
-  await page.screenshot({ path: `${out}/selectbar-04-read${looked}.png` });
-
-  // ── Read: the same bar, and a press opens it to be written with that done ──
-  const leans = await choose(page, '.topic-post .topic-doc-read', 'leans');
-  await barOver(page, leans, 'a word chosen as the article is read');
-  await page.screenshot({ path: `${out}/selectbar-05-read-bar${looked}.png` });
-  await bar.getByRole('button', { name: 'Italic', exact: true }).click();
-  await shown(writer.locator('em', { hasText: 'leans' }), 'the article opened to be written with the word italic');
-  await shown(head.locator('.topic-editing-mark'), 'Editing at the head');
-  await head.getByRole('button', { name: 'Done', exact: true }).click();
-  await shown(read.locator('em', { hasText: 'leans' }), 'the word read italic once saved');
-  expect('the article to keep it italic', (await bodyNow()).includes('_leans_') || (await bodyNow()).includes('*leans*'));
+  await drawnIn(writer, 'h2', 'written, after a reload');
+  await laid(page, 'as the coloured article is written');
+  const reader = await signedIn(at('Palette'), DESK, true);
+  const read = reader.locator(`.topic-page[data-topic="${palette}"] .topic-post .topic-doc-read`);
+  await drawnIn(read, '.prose-heading.level-2', 'read by somebody who may only read');
+  await laid(reader, 'as the coloured article is read');
+  await reader.screenshot({ path: `${out}/selectbar-04-read${looked}.png` });
+  expect('no bar over words chosen to whoever may only read', await (async () => {
+    await choose(reader, '.topic-post .topic-doc-read', 'leans');
+    // Two frames after the words are chosen, when a bar would be drawn over them.
+    await reader.evaluate(() => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))));
+    return (await reader.locator('.select-bar:not([hidden])').count()) === 0;
+  })());
 
   // ── A phone ─────────────────────────────────────────────────────────────
   const phone = await signedIn(at('Palette'), PHONE);
   const small = phone.locator(`.topic-page[data-topic="${palette}"]`);
-  await shown(small.locator('.topic-post .topic-doc-read'), 'the article read on a phone');
-  const onPhoneRead = await choose(phone, '.topic-post .topic-doc-read', 'chosen while');
-  await barOver(phone, onPhoneRead, 'words chosen on a phone as they are read');
-  await phone.screenshot({ path: `${out}/selectbar-06-phone-read${looked}.png` });
-  await phone.keyboard.press('Escape');
-  await gone(phone.locator('.select-bar:not([hidden])'), 'the bar put away on a phone');
-  await small.locator('.topic-page-head button.topic-edit').tap();
-  await shown(small.locator('.topic-post .ProseMirror'), 'the editor on a phone');
+  await shown(small.locator('.topic-post .ProseMirror'), 'the article written in place on a phone');
   const onPhone = await choose(phone, '.topic-post .ProseMirror', 'second paragraph');
   await barOver(phone, onPhone, 'words chosen on a phone as they are written');
   await laid(phone, "with the bar at a phone's width");

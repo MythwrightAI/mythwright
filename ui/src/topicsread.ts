@@ -21,6 +21,19 @@ import type { Handed, TopicLine } from './topicpage.ts';
 
 const at = (id: string) => encodeURIComponent(id);
 
+/** What a topic's page sends as it saves itself. */
+export interface Saving {
+  fields: Record<string, string>;
+  base: Record<string, string>;
+  sitting: string;
+}
+
+/** What a save came to: the topic as it is now, and where both it and somebody else changed the same lines of a document, how many such places. */
+export interface Saved {
+  topic: Handed;
+  conflicts?: Record<string, number>;
+}
+
 /** What the daemon does with topics, as whoever is signed in (`/api/topics`). */
 export const topicsApi = {
   list: () => call<{ topics: Handed[] }>('GET', '/topics').then((read) => read.topics),
@@ -38,6 +51,15 @@ export const topicsApi = {
   place: (wiki: string, workspace: string) => call<Handed>('POST', `/topics/${at(wiki)}/place`, { workspace }),
   /** Says something in it, under the reply it answers (`parent`, the number that one was said at) or the topic itself. */
   reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/topics/${at(topic)}/replies`, { body, parent }),
+  /**
+   * Saves what its page says as the page saves itself while it is written: `fields` (its body, summary, title), `base`
+   * what the page began from of each document it saves, and the page's `sitting` (`topicsaving.ts`). Where a document
+   * was changed elsewhere meanwhile, what it was put together as is the topic handed back, and `conflicts` says how many
+   * places both changed, both kept, the page's first.
+   */
+  save: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body),
+  /** The same as the page goes (the window closed, the tab hidden): sent so that it is not dropped with the page. */
+  saveLeaving: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body, { keepalive: true }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */
   answer: (topic: string, reply: number | null) => call<Handed>('POST', `/topics/${at(topic)}/answer`, { reply }),
   /** Whoever asks follows it, or follows it no longer. */
