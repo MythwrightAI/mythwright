@@ -38,17 +38,13 @@ use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use behaviour::RESERVED_TOPICS;
-use behaviour::is_topic;
+use behaviour::outside::{self, carried, sized};
 use kernel::{Error, Principal, Source};
 use serde_json::{Value, json};
 
 use crate::callers::{Caller, KEPT_AS};
 use crate::http::{ApiError, ApiResult};
 use crate::state::{App, Auth, token_of};
-
-/// The most an event said from outside may carry.
-const MOST: usize = 256 * 1024;
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -125,44 +121,9 @@ async fn emit_by_address(
     say(&app, &sayer, &topic, &body).await
 }
 
-/// Refuses more than an event said from outside may carry.
-fn sized(body: &[u8]) -> Result<(), Error> {
-    match body.len() > MOST {
-        true => Err(Error::invalid(format!(
-            "that is {} bytes, and an event said from outside carries at most {MOST}",
-            body.len()
-        ))),
-        false => Ok(()),
-    }
-}
-
-/// What an event said from outside carries: the mapping `body` is.
-fn carried(body: &[u8]) -> Result<Value, Error> {
-    sized(body)?;
-    if body.iter().all(u8::is_ascii_whitespace) {
-        return Ok(json!({}));
-    }
-    match serde_json::from_slice::<Value>(body) {
-        Ok(data @ Value::Object(_)) => Ok(data),
-        _ => Err(Error::invalid(
-            "what an event carries is a mapping, written as JSON: `{ \"order\": \"o-17\" }`",
-        )),
-    }
-}
-
 /// Says `topic` for `sayer`, carrying what `body` is.
 async fn say(app: &App, sayer: &Sayer, topic: &str, body: &[u8]) -> ApiResult<Json<Value>> {
-    if !is_topic(topic) {
-        return Err(
-            Error::invalid(format!("`{topic}` is not a topic; use lowercase words joined by dots")).into()
-        );
-    }
-    if RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default()) {
-        return Err(Error::invalid(format!(
-            "`{topic}` is in a namespace only the system may publish under; say a topic of your own"
-        ))
-        .into());
-    }
+    outside::sayable(topic)?;
     sayer.who.require(&format!("emit:{topic}"))?;
     let data = carried(body)?;
     let event = app.journal.emit(topic, Source::actor(&sayer.actor), data).await?;
