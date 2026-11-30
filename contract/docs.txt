@@ -9,6 +9,7 @@
 head public version
 
 page actions/actor.holds.md
+page actions/agent.assign.md
 page actions/agent.consult.md
 page actions/agent.counted.md
 page actions/agent.ensure.md
@@ -551,6 +552,7 @@ page help/project.md
 page help/record.md
 page help/register.md
 page help/repack.md
+page help/rules.md
 page help/search.md
 page help/secret.md
 page help/settings.md

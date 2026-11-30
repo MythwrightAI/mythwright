@@ -38,12 +38,11 @@ impl Agents {
 
     /// A turn on a card was given to `slot`: the card is in its hand now
     /// as that turn, and no longer as promised.
-    pub(crate) fn kept_promise(&self, thread: &str, slot: &str) {
+    /// Whichever agent it is given to: a row of the card's list may name
+    /// another for its work than the one it was given to.
+    pub(crate) fn kept_promise(&self, thread: &str, _slot: &str) {
         let Some(card) = crate::holding::card_in(thread) else { return };
-        let mut promised = self.inner.promised.lock().expect("agents lock");
-        if promised.get(card).is_some_and(|(to, _)| to == slot) {
-            promised.remove(card);
-        }
+        self.inner.promised.lock().expect("agents lock").remove(card);
     }
 
     /// How many cards each agent was given here and has no turn on yet.
@@ -75,6 +74,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         .arg("gives", T::String, "who the rule gives a card to (`gives`): `role`, `labels`, `members`, `least` or `person`")
         .arg("gives_to", T::List, "with `gives: labels`: each line what a card fits and whom (`ui=shop-worker-2`, `kind:bug=role:fixer`)")
         .arg("thread", T::String, "the card's conversation where it is worked: whoever it was held with has every round of it")
+        .arg("to", T::String, "the agent it is given to, by name, whoever the rule would choose: the one that did its work, where something else named that one for it")
         .capability("board:write")
         .capability("agents:write")
         .output("came", "how it was chosen: `had`, it was given to an agent already, and nothing was written; `held`, `named`, `among` or `role`, it is given now; `nobody`, nobody of the role could take it")
@@ -108,7 +108,10 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
         assignee: card.assignee.clone().unwrap_or_default(),
         holder: holder.map(|slot| slot.name).unwrap_or_default(),
     };
-    let came = chosen(&asked).map_err(ActionError::new)?;
+    let came = match text(&args, "to") {
+        Some(to) => Chosen::Named(to),
+        None => chosen(&asked).map_err(ActionError::new)?,
+    };
     // What the rule for who work goes to is told of the card, as a turn tells it.
     let about = json!({ "card": id, "title": card.title, "labels": card.labels });
     let lines = deciding::rules::gives_to(&asked.gives_to).map_err(ActionError::new)?;
