@@ -144,7 +144,7 @@ export function TableTools({ tools, layout, filter, sort, chart, what }: Props) 
   const named = tabs.find((one) => one.id === tab)?.name ?? 'Layout';
   return (
     // It says when it is where it will be, as the other panels do: at once where nothing slides it in.
-    <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Tools" ref={drawn}>
+    <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Table tools" ref={drawn}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={toolsWidth.set} />
       <div class="context-tabs tabs-ruled">
         {/* On a phone it lies over the page, and the way back is at its own head. */}
@@ -155,7 +155,7 @@ export function TableTools({ tools, layout, filter, sort, chart, what }: Props) 
             </svg>
           </button>
         )}
-        <div role="tablist" aria-label="Tools" class="view-tabs-list">
+        <div role="tablist" aria-label="Table tools" class="view-tabs-list">
           {tabs.map((one) => (
             <button key={one.id} role="tab" class="view-tab" aria-selected={one.id === tab} onClick={() => tools.show(one.id)}>
               {one.name}
