@@ -21,7 +21,8 @@
 //!
 //! A factory with no profile is as factories always were, and writes
 //! here only when it has adopted a directory, which is the one thing about
-//! it another factory has to know.
+//! it another factory has to know. A factory is put among the others as it
+//! starts by [`join`], which the daemon (`api`) calls.
 //!
 //! The file is the only thing here that more than one factory writes. Each
 //! change is made holding a lock beside it, to the file as it then is, and
@@ -29,9 +30,13 @@
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use kernel::{Error, Result, whole};
+use journal::Journal;
+use kernel::{Error, Result, Source, whole};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
+use studio::Studio;
 
 /// A named factory that has been started on this device.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -320,4 +325,40 @@ impl studio::Holdings for Held {
             Ok(())
         });
     }
+}
+
+/// Puts a starting factory among the factories on its device: where it is
+/// now, and the directories its projects are in, are written to the list,
+/// and from here on the list is asked before a directory becomes a project.
+///
+/// A list that cannot be written does not stop a factory. It is then not
+/// found by name and not kept out of another's directories, and says so in
+/// its own log. A factory with no profile that has adopted nothing has
+/// nothing to say, and writes nothing. `list` is the file of the list,
+/// where there is one; `data` the factory's data folder.
+pub async fn join(
+    list: Option<&Path>,
+    data: &Path,
+    studio: &Studio,
+    journal: &Journal,
+    (profile, addr): (&str, SocketAddr),
+) -> Option<Registry> {
+    let registry = Registry::at(list?);
+    let held = Held::new(registry.clone(), data, profile);
+    studio.projects.held_through(Arc::new(held));
+    let holds: Vec<PathBuf> = studio
+        .projects
+        .list()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|project| project.path.into())
+        .collect();
+    if let Err(err) = registry.started(data, profile, addr, &holds) {
+        let effect = "this factory is not found by its profile's name, and a directory it holds is not \
+                      refused to a factory of another profile";
+        let data = json!({ "what": "the list of factories on this device", "reason": err.message, "effect": effect });
+        let _ = journal.emit("system.degraded", Source::actor("system"), data).await;
+    }
+    Some(registry)
 }

@@ -509,7 +509,14 @@ impl Node {
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
-            registry: join(&config, &studio, &journal, name.as_deref().unwrap_or_default(), addr).await,
+            registry: registry::join(
+                config.registry.as_deref(),
+                &config.data_dir,
+                &studio,
+                &journal,
+                (name.as_deref().unwrap_or_default(), addr),
+            )
+            .await,
             profile: name,
             data: kernel::whole::whole(data).unwrap_or_else(|_| data.clone()),
             cookie: state::cookie_for(stamp.as_ref()),
@@ -858,41 +865,6 @@ impl Drop for Node {
             db.close();
         }
     }
-}
-
-/// Puts a starting factory among the factories on its device: where it is
-/// now, and the directories its projects are in, are written to the list,
-/// and from here on the list is asked before a directory becomes a project.
-///
-/// A list that cannot be written does not stop a factory. It is then not
-/// found by name and not kept out of another's directories, and says so in
-/// its own log. A factory with no profile that has adopted nothing has
-/// nothing to say, and writes nothing.
-async fn join(
-    config: &Config,
-    studio: &Studio,
-    journal: &Journal,
-    profile: &str,
-    addr: SocketAddr,
-) -> Option<registry::Registry> {
-    let registry = registry::Registry::at(config.registry.as_ref()?);
-    let held = registry::Held::new(registry.clone(), &config.data_dir, profile);
-    studio.projects.held_through(Arc::new(held));
-    let holds: Vec<PathBuf> = studio
-        .projects
-        .list()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|project| project.path.into())
-        .collect();
-    if let Err(err) = registry.started(&config.data_dir, profile, addr, &holds) {
-        let effect = "this factory is not found by its profile's name, and a directory it holds is not \
-                      refused to a factory of another profile";
-        let data = json!({ "what": "the list of factories on this device", "reason": err.message, "effect": effect });
-        let _ = journal.emit("system.degraded", Source::actor("system"), data).await;
-    }
-    Some(registry)
 }
 
 /// Writes measurements out regularly and drops what is too old to matter.
