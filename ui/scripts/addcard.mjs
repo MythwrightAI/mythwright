@@ -256,9 +256,10 @@ try {
   expect('the title of a new card to have the keyboard', await title.evaluate((one) => one === document.activeElement));
   // A card's details have room for a description as it is usually written, and its inputs stand a little apart.
   const room = await form.evaluate((one) => {
-    const details = one.querySelector('textarea.card-details');
+    // The box written in, under the tools along its top (`writebox.tsx`).
+    const details = one.querySelector('.card-details .write-box-host');
     const line = Number.parseFloat(getComputedStyle(details).lineHeight) || 18;
-    const boxes = [...one.querySelectorAll('.card-fields > label, .card-fields > .field-many')].map((el) => el.getBoundingClientRect());
+    const boxes = [...one.querySelectorAll('.card-fields > label, .card-fields > .field-many, .card-fields > .write-field')].map((el) => el.getBoundingClientRect());
     const gaps = boxes.slice(1).map((box, at) => box.top - boxes[at].bottom);
     return { lines: details.getBoundingClientRect().height / line, gap: gaps.length > 3 ? Math.min(...gaps) : -1 };
   });
