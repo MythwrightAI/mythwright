@@ -329,9 +329,15 @@ try {
   expect('it to move the card', (await asWalls('board', 'move', second, 'doing')).ok);
   expect('it to say something on the card', (await asWalls('record', 'comment', second, 'The', 'hinges', 'are', 'on.')).ok);
   await column('doing').locator('.card', { hasText: 'Oil the latch' }).waitFor();
-  // Its face says whom it is given to as a property, with what kind of somebody that is (`assignedTo`), each with nothing read again.
-  const assigned = (title) => page.locator('.column .card', { hasText: title }).locator('.card-assigned');
-  const cardSays = async (title, wanted) => until(`the card ${title} to say "${wanted}"`, async () => (await assigned(title).innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === wanted || (await assigned(title).innerText().catch(() => '')));
+  // Its face says whom it is given to as a property, with what kind of somebody that is (`assignedTo`), each with
+  // nothing read again: the words of the line, after the assignee's own face, which begins it.
+  const hereLine = (title) => page.locator('.column .card', { hasText: title }).locator('.card-here-line');
+  const assigned = (title) => hereLine(title).locator('.card-assigned-said');
+  const cardSays = async (title, wanted) => {
+    await until(`the card ${title} to say "${wanted}"`, async () => (await assigned(title).innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === wanted || (await assigned(title).innerText().catch(() => '')));
+    const first = hereLine(title).locator(':scope > .card-face').first();
+    expect(`the card ${title} to begin the line with its assignee's face`, (await first.getAttribute('data-assignee')) === 'true');
+  };
   await cardSays('Oil the latch', 'Assigned to walls (external)');
   await cli('board', 'give', first, 'helper');
   await cardSays('Hang the gate', 'Assigned to helper (agent)');
