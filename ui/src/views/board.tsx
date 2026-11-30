@@ -490,13 +490,14 @@ export function BoardView({ project }: { project: string }) {
                   <span>{column}</span>
                   <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} shown={cards.length} total={all.length} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laned(column)} />
                 </span>
+                {/* What the bot's rules say of the column, quietly in its head where there is room, so that nothing under it moves as it comes. */}
+                {said?.head && (
+                  <span class="faint column-rule" title={said.head}>
+                    {said.head}
+                  </span>
+                )}
                 <ColumnCount lane={lane} shown={cards.length} total={all.length} onClear={() => laned(column)(cleared(lane))} />
               </div>
-              {said?.head && (
-                <div class="faint column-rule" title={said.head}>
-                  {said.head}
-                </div>
-              )}
               <div class="cards">
                 {cards.map((item) => (
                   <article

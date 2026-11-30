@@ -150,7 +150,7 @@ try {
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached' });
   };
-  const count = (name) => column(name).locator('.column-head > .faint').first();
+  const count = (name) => column(name).locator('.column-head > .column-count');
   await column('draft').locator('.card[data-card="shop-3"]').waitFor();
 
   // ── Every column has the one button ─────────────────────────────────────

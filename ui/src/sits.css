@@ -21,8 +21,10 @@
 /* How many of how many a column held to some shows, and the press that shows them all. */
 .column-held { display: inline-flex; align-items: center; gap: 2px; text-transform: none; font-weight: 500; white-space: nowrap; }
 .column-head button.column-unheld { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); margin: -3px -4px -3px 0; padding: 0; }
-/* What the bot's rules say of a column, quietly under its head, cut where there is no room. */
-.column-rule { padding: 0 12px 6px; font-size: calc(12px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What the bot's rules say of a column, quietly in its head between its name and its count, cut where there is no room. */
+/* The name stands at its own width and gives way only once what the rules say has given way whole. */
+.column-head .column-name:has(+ .column-rule) { flex: 1 1 auto; }
+.column-head .column-rule { flex: 0 1000 auto; min-width: 0; font-size: calc(12px * var(--size)); font-weight: 400; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A rule in the column's menu: the bot's face, and the sentence on as many lines as it takes. */
 .rule-said { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; max-width: 340px; }
 .rule-said .face { flex: none; }
