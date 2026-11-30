@@ -104,6 +104,10 @@ pub struct Way {
 #[derive(Default)]
 pub struct Ways {
     held: Mutex<HashMap<String, Way>>,
+    /// Told each time a way in to a project's pages is opened anew, so
+    /// that what follows the folders of projects whose pages are open
+    /// follows its project's too (`crate::pages::follow`).
+    pub opened: tokio::sync::Notify,
 }
 
 impl Ways {
@@ -151,12 +155,29 @@ impl Ways {
             until: now + LASTS_MS,
         };
         held.insert(name.clone(), way);
+        drop(held);
+        if kind == Kind::Page {
+            self.opened.notify_one();
+        }
         (name, now + LASTS_MS)
     }
 
     /// The project and folder a way in to a mockup leads to, while it lasts.
     pub fn leads(&self, name: &str, now: i64) -> Option<(String, String)> {
         self.way(name, now).filter(|way| way.kind == Kind::Mockup).map(|way| (way.project, way.folder))
+    }
+
+    /// The projects that a way in to their pages is open for now, by id.
+    pub fn paged(&self, now: i64) -> Vec<String> {
+        let held = self.held.lock().expect("ways lock");
+        let mut projects: Vec<String> = held
+            .values()
+            .filter(|way| way.kind == Kind::Page && way.until > now)
+            .map(|way| way.project.clone())
+            .collect();
+        projects.sort();
+        projects.dedup();
+        projects
     }
 
     /// What a way in leads to, while it lasts.

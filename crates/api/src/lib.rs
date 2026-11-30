@@ -615,6 +615,7 @@ impl Node {
         };
         tasks.push(tokio::spawn(watched).abort_handle());
         tasks.push(tokio::spawn(documents::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(mockups::follow(app.clone())).abort_handle());
         let followed = app.settings.clone().follow(settings_heard, app.hosting.watch().clone());
         tasks.push(tokio::spawn(followed).abort_handle());
         tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
