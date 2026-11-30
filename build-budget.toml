@@ -229,7 +229,12 @@ test_run_s = 300
 # Raised from 474 on 2026-11-30, at 475, for one crate of our own and no
 # new package: a project's saved requests of the API and their answers
 # (`requests`), which `api` was too near its ceiling to hold.
-packages = 475
+#
+# Raised to 476 on 2026-11-30 for `shaped`, a crate of our own and no
+# library besides: a factory's own parts as files of its application
+# project, carried across upgrades, put between `modules` and `api` so
+# that `api`, at its ceiling, did not grow.
+packages = 476
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

@@ -1,0 +1,42 @@
+[package]
+name = "shaped"
+description = "A factory's own parts: the blueprints, words, packages' manifests, themes and settings it runs, held as files of its application project, read from there first, and carried across an upgrade by a three-way merge offered as a card, never replacing what the person changed unasked."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its cases are in tests/suite; what it does in a factory is the API
+# suite's (`shaped.rs`), which starts nodes that give and offer it.
+test = false
+doctest = false
+
+[dependencies]
+brand = { workspace = true }
+kernel = { workspace = true }
+journal = { workspace = true }
+behaviour = { workspace = true }
+runs = { workspace = true }
+conductor = { workspace = true }
+projects = { workspace = true }
+talk = { workspace = true }
+hosting = { workspace = true }
+studio = { workspace = true }
+settings = { workspace = true }
+agents = { workspace = true }
+behaviours = { workspace = true }
+setup = { workspace = true }
+modules = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"

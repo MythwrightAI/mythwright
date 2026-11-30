@@ -232,6 +232,7 @@ mod sentback;
 mod settled;
 mod setups;
 mod several;
+mod shaped;
 mod shells;
 mod shifted;
 mod shippedjs;

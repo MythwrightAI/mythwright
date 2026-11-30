@@ -98,3 +98,40 @@ impl Engine {
         Some(kept?["source"].as_str()?.to_string())
     }
 }
+
+/// What a factory says a behaviour is applied with where whoever applies
+/// it says nothing of a setting: its own settings, beside what the
+/// behaviour says of itself, which are not changed.
+pub trait Defaults: Send + Sync {
+    /// The settings the factory gives the behaviour called `name` unless
+    /// told, by name; nothing where it gives none.
+    fn of(&self, name: &str) -> Option<serde_json::Map<String, serde_json::Value>>;
+}
+
+impl Engine {
+    /// Installs what the factory applies behaviours with unless told, once.
+    pub fn set_defaults(&self, defaults: Arc<dyn Defaults>) {
+        let _ = self.inner.defaults.set(defaults);
+    }
+
+    /// `given`, with what the factory gives the behaviour `name` unless told
+    /// for each setting of `takes` it does not say.
+    pub(crate) fn with_defaults(
+        &self,
+        name: &str,
+        takes: &[runs::Param],
+        mut given: kernel::Fields,
+    ) -> kernel::Fields {
+        let Some(own) =
+            self.inner.defaults.get().and_then(|defaults| defaults.of(kernel::text::unversioned(name)))
+        else {
+            return given;
+        };
+        for (setting, value) in own {
+            if takes.iter().any(|param| param.name == setting) && !given.contains_key(&setting) {
+                given.insert(setting, value);
+            }
+        }
+        given
+    }
+}

@@ -57,7 +57,8 @@ impl Engine {
         };
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.
-        let params = shape.resolve_params(&self.handed(&source, &request.params)).map_err(Error::invalid)?;
+        let given = self.with_defaults(name, &shape.params, self.handed(&source, &request.params));
+        let params = shape.resolve_params(&given).map_err(Error::invalid)?;
         Ok(Read { source, shape, params })
     }
 

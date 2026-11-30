@@ -49,6 +49,7 @@ setup = { workspace = true }
 settings = { workspace = true }
 manual = { workspace = true }
 modules = { workspace = true }
+shaped = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

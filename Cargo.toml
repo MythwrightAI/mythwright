@@ -66,6 +66,7 @@ setup = { path = "crates/setup" }
 settings = { path = "crates/settings" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
+shaped = { path = "crates/shaped" }
 api = { path = "crates/api" }
 
 serde = { version = "1.0.229", features = ["derive"] }

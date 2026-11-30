@@ -47,6 +47,7 @@ mod kinds;
 mod membered;
 mod outlined;
 mod outside;
+mod parts;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -117,6 +118,7 @@ pub fn router(app: App) -> Router {
         .merge(asked::routes())
         .merge(begun::routes())
         .merge(themes::routes())
+        .merge(parts::routes())
         .merge(arranged::routes())
         .merge(across::routes())
         .merge(clocked::routes())

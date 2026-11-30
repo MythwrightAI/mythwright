@@ -1,0 +1,147 @@
+//! A factory given its workspace: one named after the product (an existing
+//! one of that name is used), the application project, its folder holding
+//! every part as a file and a board for what waits on the person, and the
+//! internal project, a library and a board with a page saying what the two
+//! are for.
+//!
+//! Each step is kept as it is done, under `giving`: a start that finds the
+//! factory so gives what is left, and nothing twice.
+
+use kernel::{Principal, Result};
+use serde_json::{Value, json};
+
+use crate::{Shaped, Standing};
+
+/// What the application project is set up with, of what a project may start with.
+const APPLICATION: &[&str] = &["board", "docs"];
+/// And the internal project.
+const INTERNAL: &[&str] = &["board", "docs"];
+
+/// Gives the factory its workspace, for the account `account` (`by`),
+/// taking up where an earlier start left off; says what it was given.
+pub async fn give(shaped: &Shaped, by: &Principal, account: &str) -> Result<Value> {
+    let account = account.to_string();
+    shaped.keep(|state| (state.workspace, state.by) = (Standing::Giving, Some(account)), None).await?;
+    let studio = shaped.studio();
+    // The workspace: one called after the product, made where there is none.
+    let space = match shaped.state().space {
+        Some(space) if studio.workspaces.get(&space).await.is_ok() => space,
+        _ => {
+            let space = match studio.workspaces.get(brand::DISPLAY).await {
+                Ok(space) => space.id,
+                Err(_) => studio.workspaces.create(brand::DISPLAY, by).await?.id,
+            };
+            let kept = space.clone();
+            shaped.keep(move |state| state.space = Some(kept), None).await?;
+            space
+        }
+    };
+    // The application project, with every part.
+    let application = match shaped.application() {
+        Some(application) => application,
+        None => {
+            let name = free(shaped, &[brand::DISPLAY.to_string(), format!("{} application", brand::DISPLAY)]);
+            let mut files: Vec<(String, String)> =
+                shaped.shipped().into_iter().map(|part| (part.path, part.text)).collect();
+            files.push(("README.md".to_string(), readme(&name)));
+            files.push(("docs/overview.md".to_string(), readme(&name)));
+            let (project, _) =
+                studio.projects.create_given(&name, None, by, true, Some(&space), files).await?;
+            let id = project.id.clone();
+            shaped.keep(move |state| state.application = Some(id), None).await?;
+            set_up(shaped, &project, by, APPLICATION).await;
+            project.id
+        }
+    };
+    // What each part shipped as, beside it: written whole where any is missing.
+    let parts = shaped.shipped();
+    for part in &parts {
+        if shaped.base(&part.path).is_none() {
+            shaped.write_beside(&part.path, &part.text)?;
+        }
+    }
+    // The internal project, with the page that says what the two are for.
+    let internal = match shaped.state().internal.filter(|id| studio.projects.dir_of(id).is_some()) {
+        Some(internal) => internal,
+        None => {
+            let name = free(shaped, &[format!("{} internal", brand::DISPLAY)]);
+            let app_name = studio.projects.get(&application).await.map(|project| project.name)?;
+            let files = vec![("docs/overview.md".to_string(), overview(&app_name, &name))];
+            let (project, _) =
+                studio.projects.create_given(&name, None, by, true, Some(&space), files).await?;
+            let id = project.id.clone();
+            shaped.keep(move |state| state.internal = Some(id), None).await?;
+            set_up(shaped, &project, by, INTERNAL).await;
+            project.id
+        }
+    };
+    let said = json!({
+        "workspace": space, "application": application, "internal": internal, "parts": parts.len(),
+        "by": by.actor(),
+    });
+    shaped.keep(|state| state.workspace = Standing::Given, Some(("part.given", said.clone()))).await?;
+    Ok(said)
+}
+
+/// The first of `names` that no project is called, or the last with the
+/// first number after it that none is.
+fn free(shaped: &Shaped, names: &[String]) -> String {
+    let taken = |name: &str| shaped.studio().projects.dir_of(&kernel::text::slug(name)).is_some();
+    if let Some(name) = names.iter().find(|name| !taken(name)) {
+        return name.clone();
+    }
+    let last = names.last().cloned().unwrap_or_else(|| brand::DISPLAY.to_string());
+    (2..).map(|nth| format!("{last} {nth}")).find(|name| !taken(name)).unwrap_or(last)
+}
+
+/// Gives `project` what is `named` of what a project may start with, as
+/// `by`: what it is not given is no reason for the workspace not to be.
+async fn set_up(shaped: &Shaped, project: &studio::Project, by: &Principal, named: &[&str]) {
+    let engine = shaped.engine();
+    if let Ok(Some(rows)) = setup::usual::asked(engine, &json!({ "set_up": named })).await {
+        setup::usual::give(engine, project, by, &rows).await;
+    }
+}
+
+/// What the application project's README says, and its library's first page.
+pub fn readme(name: &str) -> String {
+    let (product, cli) = (brand::DISPLAY, brand::CLI);
+    format!(
+        "# {name}\n\n\
+         The parts this {product} factory runs, as files you can change, yourself or with an agent. A file \
+         changed here is what the factory runs from then on, with no restart.\n\n\
+         - `blueprints/`: the blueprints that ship written in JavaScript. A changed one is loaded as this \
+         factory's own, for every project that has none of its own. What is under way goes on as it began, and \
+         what stands goes on with the version it runs until it is taken (`{cli} blueprint take <name> --project \
+         <project>`).\n\
+         - `prompts/`: the words agents are asked in.\n\
+         - `packages/`: the manifests of the packages that came with this installation. A changed one is what \
+         came, and `{cli} package update <name>` installs it.\n\
+         - `themes/`: the client's themes. A changed or new one is offered to everybody.\n\
+         - `settings/`: what the blueprints that ship written in Rust are applied with where nothing else is \
+         said.\n\n\
+         ## Upgrades\n\n\
+         What each file was as {product} shipped it is kept beside this project. When {product} is upgraded, a \
+         file you have not changed takes the new version quietly. A file you changed is never replaced without \
+         your word: where its new version changed too, a card on this project's board shows what the new version \
+         changes against what you changed, and the two put together. You take the merge, keep yours, keep yours \
+         and be offered no more of that file, or have an agent resolve it (`{cli} help part`, or Settings in the \
+         client).\n\n\
+         A file put back as it shipped is as it ships again.\n"
+    )
+}
+
+/// What the internal project's first page says.
+pub fn overview(application: &str, internal: &str) -> String {
+    let product = brand::DISPLAY;
+    format!(
+        "# {internal}\n\n\
+         This project is yours: a library and a board for notes on how you shaped this factory, and ideas for \
+         it.\n\n\
+         The {product} workspace holds two projects:\n\n\
+         - **{application}**: the parts this factory runs (its blueprints, the words its agents are told, its \
+         packages, its themes and its settings) as files you can change, yourself or with an agent. A change is \
+         used from then on, and an upgrade never replaces a file you changed without your word.\n\
+         - **{internal}**: this one, for whatever you want to keep about the factory itself.\n"
+    )
+}

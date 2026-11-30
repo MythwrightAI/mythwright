@@ -25,8 +25,18 @@ use crate::client::{data_dir, data_dir_of};
 
 /// The flags `serve` and `up` share, passed from one to the other.
 const DAEMON_FLAGS: &[&str] = &[
-    "profile", "banner", "data", "listen", "ui", "projects", "packages", "device", "adapter", "walls",
+    "profile",
+    "banner",
+    "data",
+    "listen",
+    "ui",
+    "projects",
+    "packages",
+    "device",
+    "adapter",
+    "walls",
     "workers",
+    "workspace",
 ];
 
 /// What a daemon ends with where it was not started and would not be
@@ -134,6 +144,13 @@ fn config(args: &Args) -> Result<Config, String> {
         None | Some("on") => None,
         Some("off") => Some(api::Walls::Open),
         Some(other) => return Err(format!("`--walls` is `on` or `off`, and not `{other}`")),
+    };
+    // A new factory is given its workspace of its own parts, and one from
+    // before offered it, unless whoever starts it says not (`shaped`).
+    config.gives_workspace = match setting("workspace", "WORKSPACE").as_deref() {
+        None | Some("on") => true,
+        Some("off") => false,
+        Some(other) => return Err(format!("`--workspace` is `on` or `off`, and not `{other}`")),
     };
     config.note = args.value("note").map(str::to_string).filter(|note| !note.trim().is_empty());
     // What every page says across its top in place of what it would (`folders::across`), kept from then on.

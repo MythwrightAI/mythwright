@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workers N] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workspace on|off] [--workers N] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -33,6 +33,9 @@ it listens at http://127.0.0.1:7700, on this machine only.
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
   --walls off                 no wall around agents' programs (`{cli} help wall`)
+  --workspace off             a new factory is not given its workspace of the
+                              parts it runs, nor one from before offered it
+                              (`{cli} help part`)
   --command NAME=PROGRAM      a program that reads a prompt on standard input and
                               prints its reply, which an agent can then run on
                               (`{cli} agent add <name> --adapter NAME`): its

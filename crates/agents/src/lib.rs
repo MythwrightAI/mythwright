@@ -46,6 +46,7 @@ pub mod forgotten;
 mod heard;
 pub mod holding;
 mod installed;
+pub use installed::Over;
 mod kept;
 pub mod keys;
 pub mod lead;
@@ -318,6 +319,9 @@ struct Inner {
     /// daemon has handed it in.
     fleet_up: Arc<OnceLock<builtin::FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
+    /// What the factory keeps of its own of the manifests of the packages
+    /// that came with it, by their folders, once handed in ([`Agents::came_with`]).
+    came_over: OnceLock<installed::Over>,
     /// The names the application's own actions are under (`board` for
     /// `board.add`), once the conductor that has them is known. A package
     /// that brings actions cannot be called one of them.
@@ -470,6 +474,7 @@ impl Agents {
                 adapters: Mutex::default(),
                 fleet_up: Arc::default(),
                 extensions: Mutex::new(extensions.clone()),
+                came_over: OnceLock::new(),
                 taken: OnceLock::new(),
                 models: Mutex::default(),
                 reported: Mutex::default(),

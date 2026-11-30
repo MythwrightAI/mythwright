@@ -375,6 +375,13 @@ page events/package.added.md
 page events/package.broken.md
 page events/package.removed.md
 page events/package.retired.md
+page events/part.declined.md
+page events/part.given.md
+page events/part.offered.md
+page events/part.refused.md
+page events/part.settled.md
+page events/part.updated.md
+page events/part.waiting.md
 page events/poll.failed.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
