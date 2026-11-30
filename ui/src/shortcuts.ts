@@ -29,6 +29,7 @@ export const SHORTCUTS: Section[] = [
       { does: 'The tab before', keys: ['Ctrl', ','], desktop: true },
       { does: 'The next tab, as a browser turns its own', keys: ['Ctrl', 'Tab'], desktop: true },
       { does: 'The tab before, the same way', keys: ['Ctrl', 'Shift', 'Tab'], desktop: true },
+      { does: 'The next tab, or the one before', keys: ['Ctrl', 'Page Down / Page Up'] },
       { does: 'Keyboard shortcuts', keys: ['Mod', 'Shift', '/'] },
       { does: 'Close what is open over the page', keys: ['Esc'] },
     ],
@@ -182,7 +183,12 @@ export function asksForComposer(event: Pressed, typing: boolean): boolean {
  */
 export function turnsTabs(event: Pressed): 1 | -1 | 0 {
   if (!event.ctrlKey || event.metaKey || event.altKey) return 0;
-  if (event.key === 'Tab') return event.shiftKey ? -1 : 1;
+  // Shift and Tab are named for what they are by a browser, and as the system names them by WebKit on Linux
+  // (`ISO_Left_Tab`), or not at all; the key's place says Tab whatever it is called.
+  if (event.key === 'Tab' || event.key === 'ISO_Left_Tab' || event.code === 'Tab') return event.shiftKey || event.key === 'ISO_Left_Tab' ? -1 : 1;
+  // Ctrl and Page Down or Page Up, as GTK's own tabs and every browser turn theirs.
+  if (event.key === 'PageDown' && !event.shiftKey) return 1;
+  if (event.key === 'PageUp' && !event.shiftKey) return -1;
   // With Shift held the keyboard names the keys by what they then type.
   if (event.key === '.' || event.key === '>') return 1;
   if (event.key === ',' || event.key === '<') return -1;

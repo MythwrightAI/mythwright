@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, shown, SHORTCUTS, tabAfter, turnsTabs, searchKeys } from './shortcuts.ts';
 
-const press = (key: string, held: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }> = {}) => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, ...held });
+const press = (key: string, held: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; code: string }> = {}) => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, ...held });
 
 test('Ctrl, Shift and the slash key ask for the shortcuts, however the keyboard names the key', () => {
   assert.ok(asksForShortcuts(press('?', { ctrlKey: true, shiftKey: true })), 'with Shift the key is a question mark');
@@ -69,6 +69,11 @@ test('Ctrl and Tab turn to the next tab, and with Shift to the one before', () =
   assert.equal(turnsTabs(press('Tab', { ctrlKey: true, shiftKey: true })), -1);
   assert.equal(turnsTabs(press('Tab')), 0, 'Tab by itself moves among what is on the page');
   assert.equal(turnsTabs(press('Tab', { ctrlKey: true, metaKey: true })), 0);
+  assert.equal(turnsTabs(press('ISO_Left_Tab', { ctrlKey: true, shiftKey: true })), -1, 'Shift and Tab as WebKit on Linux names it');
+  assert.equal(turnsTabs(press('Unidentified', { ctrlKey: true, shiftKey: true, code: 'Tab' })), -1, 'named not at all, known by its place');
+  assert.equal(turnsTabs(press('PageDown', { ctrlKey: true })), 1);
+  assert.equal(turnsTabs(press('PageUp', { ctrlKey: true })), -1);
+  assert.equal(turnsTabs(press('PageUp')), 0, 'Page Up by itself scrolls');
 });
 
 test('Ctrl and the full stop turn to the next tab, and Ctrl and the comma to the one before, in a browser too', () => {
