@@ -11,13 +11,14 @@ checks in `client-checks.md`.
 
 - What follows a person is kept with their account: their themes and chosen theme (see `client.md`),
   and how they arranged the side panel (`people::arranged`: channel groups, each an id, a name and
-  its channels in order; channels pinned to the top; and what is pinned at the top of Resources,
-  each by the address that opens it). What is per window stays in the browser under the signed-in
+  its channels in order; channels pinned to the top; what is pinned at the top of Resources,
+  each by the address that opens it; and the lines they hid from a project's tree, each
+  `<project>/<key>`). What is per window stays in the browser under the signed-in
   account: folds, open tabs per workspace, recently opened things.
 - An arrangement is the caller's own and never taken from a request (a key's is its maker's). Read
   with `arranged:read`, changed with `arranged:write`, which people hold and agents and older keys
   do not. Checked where written (`people::arranged::checked`: ids one line and short, names
-  non-empty and short, no duplicates, bounded counts, nothing beyond the three parts), case for case
+  non-empty and short, no duplicates, bounded counts, nothing beyond the four parts), case for case
   with the client (`ui/src/arrangedcases.json`).
 - Each change is one write that emits `arranged.kept` (on `journal::HERE`, carrying it whole with a
   count `nth`, for `member:own:<actor>` only); a change that alters nothing is no write. Its table
@@ -105,7 +106,8 @@ checks in `client-checks.md`.
   order. Folders fold like everything else (`outlineFold`, in Expand all; `outlineFoldsGone`), and
   the panel's box finds a thing by its folder's name (`projectItem` built from `laidOut`). Something
   new a project lists is a key of `keysOf` and a case of `Thing`. `outlined.mjs` checks it.
-- **Menus** (`views/outline.tsx`, for `projects:write` only): a project's row offers New… (Folder…,
+- **Menus** (`views/outline.tsx`, for `projects:write` only, but for hiding a line, which is
+  anybody's own: *A line's toggle and mark*): a project's row offers New… (Folder…,
   a dialog that refuses a name a sibling folder has; Table…), Rename…, and, where arranged, Forget
   the arrangement… behind a question. A folder line offers New…, Rename…, Move to… and Remove folder
   (no question; its contents take its place; Undo calls `restore`). Other lines offer Move to…
@@ -214,7 +216,7 @@ checks in `client-checks.md`.
 - Everything the Resources panel lists folds. Parts are under headings in a fixed order: Pinned,
   Recents, Projects, Factory (`SECTIONS`; `Section` in `ui/src/views/navtree.tsx`).
   Pinned and Recents are drawn only when non-empty. What runs in a project is its Blueprints line
-  (*A project's Blueprints page*, below), a page and no fold; the Blueprints part and a project's
+  (*A project's Blueprints page*, below), which unfolds into the blueprints it runs; the Blueprints part and a project's
   Blueprints fold are gone, and what a browser kept of their folds is dropped as it is read
   (`BLUEPRINTS_BEFORE`).
 - In a browser that kept nothing, Projects and Factory start unfolded; everything under
@@ -232,9 +234,11 @@ checks in `client-checks.md`.
 - At the panel's head, Collapse all forgets every fold of that panel (`foldedAll`; the other panels'
   folds are kept) and Expand all unfolds every fold of what was read (`resourcesFolds`; drawn by
   `views/folding.tsx`): the parts, each listed project, a project's files only where its folder
-  was already looked at on this page (`hasLooked`), and a thing's rows only where they were read on
-  this page and are some (`thingsUnfolded`); a page that holds nothing (Environments, Git) stays
-  folded. It asks the daemon for nothing.
+  was already looked at on this page (`hasLooked`), and a thing's rows (or a project's
+  environments, blueprints and branches) only where they were read on this page and are some
+  (`thingsUnfolded`, `heldRead`); a page that holds nothing (Pipelines) stays folded, and so does a
+  line its reader hid. It asks the daemon for nothing. A project's environments are read as it is
+  listed, so Expand all unfolds them wherever there are any.
 - The panel's search box holds open a part where it finds something (`held`); emptied, folds are as
   they were.
 - **The Channels panel folds the same way** (`CHANNELS` in `folds.ts`, `views/grouped.tsx`): its
@@ -273,8 +277,30 @@ checks in `client-checks.md`.
   rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
   again as the table's records change while it is, `More…` opening the page that holds the rest);
   a row opens as it does elsewhere (a card on its board, a document as its file, any other row its
-  form over its table). The Repo unfolds into its files, read as before. Environments, Pipelines,
-  Blueprints and Git are pages and hold nothing.
+  form over its table). The Repo unfolds into its files, read as before. Pipelines is a page and
+  holds nothing.
+- **Environments, Blueprints and Git unfold into what the project holds of each** (`views/inside.tsx`,
+  what each line says in `ui/src/inside.ts` with cases), read the first time the line is unfolded and
+  followed while it is, each by the module its page reads by: the environments (`envsheld.ts`,
+  `followEnvironments`: again as something is applied in the project and as a run or instance they
+  name ends), each saying how it stands from its *Last run* (`deployed`, `deploying`, `failing`, `ran`,
+  `running`, `not run`), the page's whole sentence its title, pressed opening it on the Environments
+  page; the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
+  whether it runs and on how many instances, pressed opening its details in the drawer beside that
+  page (`openBlueprint`); its own branches (`githeld.ts`, `GET /api/projects/{id}/git` as the Git
+  page reads it, followed by `project.git.changed`), the one the folder is on first with `here` and
+  how it stands against what it follows (`↑2 ↓1`), pressed opening the Git page listing that
+  branch's commits (`showGit(project, 'commits', refname)`). A remote's branches are on the Git page.
+  Each shows a window of `FIRST_ROWS`, the last line opening the page. **Nothing inside** is said only
+  where the project has none (a repository with nothing committed has no branch).
+- **A line can be hidden from a project's tree by whoever reads it** (`Hide from this project's
+  tree` on any thing's ⋯, which every reader has, `hideLine`), kept with their arrangement
+  (`hidden`, `hide` in `arrangedkept.ts`, `withHidden` in `arranged.ts`) and so in every window they
+  sign in to; never the outline, which is everybody's. A toast offers Undo; **Show the hidden line**
+  (or **Show N hidden lines**) on the project's menu brings them all back (`shownLine`,
+  `showHidden`). A hidden line is left out of what is laid out (`ProjectTree`) and out of Expand
+  all, so it comes back as its fold was left. Something new drawn as a thing of a project is hidden
+  by its outline key the same way.
 - A line nothing can be in (a file, a row nothing names, Activity) has no toggle and keeps its
   room (`span.nav-twist`), so that every mark and every name stands under those of the lines over
   it; the tree's line across stops where a toggle would be.
@@ -766,7 +792,8 @@ checks in `client-checks.md`.
   settings as the project has them (those of its running instances, or of its newest where none
   runs) and its latest run; what it is written in and where it is from are said in its details. It is read once and follows `/api/events`
   (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
-  current). Its line is under a project in the side panel for whoever may read what runs, where
+  current; `blueprintsheld.ts`, which the side panel's line reads by too). Its line is under a
+  project in the side panel for whoever may read what runs, where
   something runs in the project (`listsRuns`); its outline key is `blueprints` (as 0.1.0's line was), and
   `behaviours`, what it was keyed for a while, is still read and names nothing drawn. A text of
   0.1.0 applied is no blueprint and is not listed: the page says how many run so (`texts`).

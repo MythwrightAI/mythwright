@@ -11,14 +11,16 @@
 // its toggle, every line under it has a toggle and a mark, and by their
 // boxes the toggles of one depth stand one under the other, every mark is
 // as far from its toggle and every name from its mark, at every depth,
-// and the tree's lines join (`joined.mjs`). Environments and Later
+// and the tree's lines join (`joined.mjs`). Environments unfolded holds
+// its environment; Git, a repository with nothing committed, and Later
 // unfolded say "Nothing inside", as an empty table does once it is read;
 // Docs and A/B attempts unfolded are read and show their document and
 // their row, and the row opens its form. The Repo unfolds into its files,
 // an empty folder of them saying the same. Right and Left fold and unfold
 // the line that has the keyboard; folds are as they were after the page is
 // opened again; Collapse all folds every one, and Expand all unfolds those
-// whose rows were read and leaves Environments folded. At a phone's width
+// whose rows (and environments) were read and are some, and leaves Git
+// folded. At a phone's width
 // the same holds and nothing lies over anything or scrolls sideways.
 //
 // The environment variables are those of walkthrough.mjs; SHOTS names a
@@ -200,7 +202,9 @@ try {
 
   // ── Unfolded with nothing inside, and read as unfolded ────────────────
   await unfold(page, 'Environments');
-  await nothingInside(page, 'Environments').waitFor();
+  await line(page, 'dev').waitFor();
+  await unfold(page, 'Git');
+  await nothingInside(page, 'Git').waitFor();
   await unfold(page, 'Later');
   await nothingInside(page, 'Later').waitFor();
   await unfold(page, 'Ideas');
@@ -216,7 +220,7 @@ try {
   await nothingInside(page, 'empty').waitFor();
   const opened = await aligned(page, 'everything unfolded');
   // What nothing can be in keeps its toggle's room, and has no toggle to press.
-  for (const name of ['Blue button', 'Intro', 'README.md']) expect(`no toggle on ${name}`, opened.find((one) => one.name === name)?.folds === false);
+  for (const name of ['Blue button', 'Intro', 'README.md', 'dev']) expect(`no toggle on ${name}`, opened.find((one) => one.name === name)?.folds === false);
   // A note of nothing inside stands where the mark of what would be in it would: Later's where the marks in Insights are.
   const inside = await nothingInside(page, 'Later').evaluate((note) => note.getBoundingClientRect().left + parseFloat(getComputedStyle(note).paddingLeft));
   const markIn = opened.find((one) => one.name === 'A/B attempts').mark.left;
@@ -247,16 +251,18 @@ try {
   // ── Kept as the panel's folds are, and Collapse all and Expand all ────
   await page.reload();
   await resourcesOf(page).waitFor();
-  await nothingInside(page, 'Environments').waitFor();
+  await line(page, 'dev').waitFor();
+  await nothingInside(page, 'Git').waitFor();
   await line(page, 'Blue button').waitFor();
   await nothingInside(page, 'empty').waitFor();
   await resourcesOf(page).getByRole('button', { name: 'Collapse all', exact: true }).click();
   await shop(page).locator(':scope > .tree').waitFor({ state: 'detached' });
   await resourcesOf(page).getByRole('button', { name: 'Expand all', exact: true }).click();
-  // The rows read on this page are unfolded again; what holds nothing is left folded.
+  // The rows and environments read on this page are unfolded again; what holds nothing is left folded.
   await line(page, 'Blue button').waitFor();
   await line(page, 'Intro').waitFor();
-  expect('Environments left folded by Expand all', (await line(page, 'Environments').locator(':scope > button.nav-twist').getAttribute('aria-expanded')) === 'false');
+  await line(page, 'dev').waitFor();
+  expect('Git left folded by Expand all', (await line(page, 'Git').locator(':scope > button.nav-twist').getAttribute('aria-expanded')) === 'false');
 
   // ── A phone's width ───────────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

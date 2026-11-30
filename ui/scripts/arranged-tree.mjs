@@ -25,7 +25,8 @@
 // arrangement forgotten behind a question, the panel as it was before. The
 // menus and dialogs by their boxes at three widths, dragged narrow and on
 // a phone, where the lines are offered by touch; somebody who does not
-// hold `projects:write` (a page told so) offered none of it, and a key that
+// hold `projects:write` (a page told so) offered none of it (a thing's
+// menu offers them only hiding it from their tree), and a key that
 // only reads projects refused by every route. The environment variables
 // are those of walkthrough.mjs; `LOOK` is worn as every check wears it.
 import { execFile, spawn } from 'node:child_process';
@@ -395,7 +396,13 @@ try {
   await menuOf(lacking, 'More for Shop front');
   const theirs = await lines(lacking);
   expect(`nothing that arranges or renames offered to somebody who does not write projects, got ${theirs.join(', ')}`, !['New…', 'Rename…', 'Forget the arrangement…'].some((one) => theirs.includes(one)));
-  expect('no menu on a table line for them', (await resourcesOf(lacking).getByRole('button', { name: 'Notes: more', exact: true }).count()) === 0);
+  await lacking.keyboard.press('Escape');
+  await rowMenu(lacking).waitFor({ state: 'detached' });
+  // Hiding a line from the tree is theirs alone, and is all a table line's menu offers them.
+  await menuOf(lacking, 'Notes: more');
+  const ofNotes = await lines(lacking);
+  expect(`a table line's menu to offer them only hiding it, got ${ofNotes.join(', ')}`, ofNotes.join() === "Hide from this project's tree");
+  await lacking.keyboard.press('Escape');
   const key = JSON.parse((await cli('key', 'reader', '--scope', 'projects:read', '--json')).stdout).token;
   const asked = (method, path, body) =>
     fetch(`${url}/api${path}`, { method, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((one) => one.status);

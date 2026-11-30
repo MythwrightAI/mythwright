@@ -4,3 +4,12 @@
 .nav-item > .truncate { min-width: 0; }
 /* An arrow that does nothing while a list is held open by what was typed. */
 .nav-twist[aria-disabled="true"], .nav-item[aria-disabled="true"] { cursor: default; }
+/* How something under a project stands, said at its line's end (`inside.ts`): a dot coloured by what went well, what
+   failed, what is going on, then its words. Deep in a narrow panel the words give way before the name does, the dot last. */
+.nav-item .nav-hint[class*="tone-"] { flex: 0 1 auto; min-width: calc(14px * var(--size)); overflow: hidden; text-overflow: ellipsis; }
+.nav-item:has(> .nav-hint[class*="tone-"]) > .truncate { flex-shrink: 0; max-width: calc(100% - 44px * var(--size)); }
+.nav-item .nav-hint[class*="tone-"]::before { content: '●'; margin-right: 4px; font-size: 0.85em; }
+.nav-item .nav-hint.tone-quiet::before { content: '○'; }
+.nav-item .nav-hint.tone-ok { color: var(--ok); }
+.nav-item .nav-hint.tone-bad { color: var(--bad); }
+.nav-item .nav-hint.tone-busy { color: var(--info); }
