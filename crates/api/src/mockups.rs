@@ -19,6 +19,11 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 use crate::through::Opened;
 
+/// Follows the folders of the projects whose pages are open, for as long as the daemon runs.
+pub async fn follow(app: App) {
+    served::pages::follow(&app.studio, &app.ways, &app.journal, app.hosting.watch()).await;
+}
+
 /// What is asked of the API about mockups and pages.
 pub fn api() -> Router<App> {
     Router::new().route("/mockups/way", post(way)).route("/pages/way", post(page_way))

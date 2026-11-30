@@ -16,11 +16,23 @@
 //! nothing in a folder nothing lists, such as `node_modules` or
 //! `target`), however it is asked for and wherever a link leads.
 //!
+//! **Drawn again as it changes.** While a way in to a project's pages is
+//! open, the project's folders are followed (`hosting::Watch`), as a
+//! library's are: something written there by another program (an editor,
+//! an agent) has the project's files looked over once, and what that finds
+//! is said the usual way (`project.file.changed`), which the page showing
+//! it goes by. Nothing runs on a timer: a way in that has run out is let go
+//! of the next time anything is heard.
+//!
 //! **An address of its own.** `/pages/<project>/<path>` is where a page
 //! is opened outside the client, in a browser's tab of its own or on a
 //! phone, by whoever is signed in there and may read the project's files:
 //! it makes a way in and sends the browser to the page under it.
 
+use std::path::{Path as FilePath, PathBuf};
+
+use hosting::Watch;
+use journal::Journal;
 use kernel::addressed::written;
 use kernel::{Error, Principal, Result};
 use studio::Studio;
@@ -91,4 +103,66 @@ pub async fn serve(
     path: &str,
 ) -> Result<axum::response::Response> {
     ways::serve(studio, ways, Kind::Page, now, host, name, path).await
+}
+
+/// How many folders of the projects whose pages are open are followed at
+/// most: a project with more is followed in the first so many, by name.
+const MOST_FOLLOWED: usize = 1024;
+
+/// The folders of a project a page may be made of, its own first: none
+/// hidden, none that nothing lists, and no link followed.
+fn folders(root: &FilePath, most: usize) -> Vec<PathBuf> {
+    let mut found = vec![root.to_path_buf()];
+    let mut next = 0;
+    while next < found.len() && found.len() < most {
+        let mut inside: Vec<PathBuf> = std::fs::read_dir(&found[next])
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .filter(|entry| listed(&entry.file_name().to_string_lossy()).is_ok())
+            .filter(|entry| {
+                !kernel::walked::IGNORED_DIRS
+                    .iter()
+                    .any(|never| entry.file_name().eq_ignore_ascii_case(never))
+            })
+            .map(|entry| entry.path())
+            .collect();
+        inside.sort();
+        found.extend(inside.into_iter().take(most - found.len()));
+        next += 1;
+    }
+    found
+}
+
+/// Follows the folders of every project a way in to whose pages is open,
+/// for as long as the daemon runs: told that something there changed, the
+/// project's files are looked over once.
+pub async fn follow(studio: &Studio, ways: &Ways, journal: &Journal, files: &Watch) {
+    loop {
+        let projects = ways.paged(journal.now_ms());
+        let roots: Vec<PathBuf> =
+            projects.iter().filter_map(|project| studio.projects.dir_of(project)).collect();
+        let listed = tokio::task::spawn_blocking(move || {
+            let mut left = MOST_FOLLOWED;
+            let mut all = Vec::new();
+            for root in roots.iter().filter(|root| root.is_dir()) {
+                let some = folders(root, left);
+                left = left.saturating_sub(some.len());
+                all.extend(some);
+            }
+            all
+        });
+        let followed = listed.await.unwrap_or_default();
+        let named: Vec<&FilePath> = followed.iter().map(PathBuf::as_path).collect();
+        let mut changes = files.within(&named);
+        tokio::select! {
+            () = changes.next(), if !named.is_empty() => {
+                for project in &projects {
+                    let _ = studio.projects.scan(project).await;
+                }
+            }
+            () = ways.opened.notified() => {}
+        }
+    }
 }
