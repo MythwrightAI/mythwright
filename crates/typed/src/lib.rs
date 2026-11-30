@@ -24,7 +24,7 @@ pub mod stood;
 pub mod takes;
 pub mod views;
 
-pub use collection::{Collection, LAYOUTS, STAMPS, Store};
+pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 pub use declared::Spec;
 pub use fields::{Field, KINDS, Takes};
 pub use views::View;

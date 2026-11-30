@@ -642,7 +642,7 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
     assert!(
         asked(&rig, &rig.token, &format!("@conductor instance {instance}"))
             .await
-            .contains("runs std/docs@2 as ")
+            .contains("runs std/docs@3 as ")
     );
     assert_eq!(
         asked(&rig, &rig.token, &format!("@conductor stop {instance}")).await,

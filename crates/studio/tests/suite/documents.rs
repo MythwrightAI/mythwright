@@ -330,3 +330,34 @@ async fn a_documents_file_written_through_the_daemon_says_what_its_changed_choic
     assert_eq!(said[2]["flags"], json!({ "public": null }));
     assert!(said[2].get("chose").is_none(), "{}", said[2]);
 }
+
+#[tokio::test]
+async fn a_library_may_keep_its_fields_beside_its_files_and_no_other_table_says_so() {
+    let (rig, dir) = library(None).await;
+    write(&dir, "docs/guide.md", "<!-- public -->\n\n# The guide\n\nWords.\n");
+    let fields =
+        json!({ "title": { "type": "text" }, "body": { "type": "text" }, "tags": { "type": "list" } });
+    let beside =
+        Spec::read(&fields, &json!(null), Some("documents")).unwrap().keeping_fields(Some("beside")).unwrap();
+    let docs = rig.studio.collections.ensure("shop", "docs", beside, None, &ada()).await.unwrap();
+    assert_eq!(docs.fields_kept, studio::FieldsKept::Beside);
+    let changed = rig
+        .studio
+        .records
+        .update("shop-docs:guide", data(json!({ "tags": ["a"] })), &ada(), None)
+        .await
+        .unwrap();
+    assert_eq!(changed.data["tags"], json!(["a"]));
+    assert_eq!(changed.data["title"], "The guide");
+    assert_eq!(
+        std::fs::read_to_string(dir.join("docs/guide.md")).unwrap(),
+        "<!-- public -->\n\n# The guide\n\nWords.\n"
+    );
+    // Another table keeps its fields where it keeps its records, and saying otherwise is refused.
+    let refused =
+        Spec::read(&fields, &json!(null), None).unwrap().keeping_fields(Some("beside")).unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Invalid, "{}", refused.message);
+    let unknown =
+        Spec::read(&fields, &json!(null), Some("documents")).unwrap().keeping_fields(Some("elsewhere"));
+    assert!(unknown.unwrap_err().message.contains("`file`"));
+}

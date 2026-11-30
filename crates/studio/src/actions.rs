@@ -50,6 +50,7 @@ pub fn declared(args: &Fields, behaviour: &str) -> kernel::Result<crate::collect
         .taking(text(args, "takes").as_deref())?
         .read_by(text(args, "reads").as_deref())?
         .steering(text(args, "steers").as_deref())
+        .keeping_fields(text(args, "fields_kept").as_deref())?
         .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
         .grouped(args.get("groups").unwrap_or(&Value::Null))?
         .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
@@ -174,6 +175,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .within("views", kernel::inside::VIEWS)
         .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another blueprint hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")
         .arg("at", T::String, "for `store: service`, the address the store service answers at: what the blueprint that hosts it gives out as `url`; for `store: documents` or `mockups`, the folder of the project they are in (the one called what the collection is, unless said)")
+        .arg("fields_kept", T::String, "for `store: documents`, where what its documents say beyond their title, text and place is kept: `file`, a block of settings at the head of each file (the usual), or `beside`, the factory's own data, a row of each document's by its id, with nothing written into the files for it; a field a file's own block says is still read and written there, and whether a document is public is its file's either way. Declared again so, nothing in a file is written over")
         .arg("model", T::String, "the model its records are, where they are one this program itself reads: `card`, for a board. A field of the model that is declared must be what the model says; one left out that a record can do without is there all the same")
         .arg("history", T::Any, "which events are kept as the history of its records: a list of topics or groups of them (`board.item.*`), or a map from each to the sentence said of it, with what the event says of itself in braces (`{actor} moved it from {from} to {to}`). Of a change of a record's fields a sentence may say `{changes}`, each field it changed from what to what (`changed its priority from low to high`, `added the label ui`, a long text only `changed its body`), and `{was}` and `{now}`, or `{was.<field>}` and `{now.<field>}`; a field's change is said in words of its own under `<topic>.<field>` (`changed its due date from {was} to {now}`), and of a list under `<topic>.<field>.added` and `<topic>.<field>.taken` (`now waits on {added}`)")
         .arg("takes", T::String, "a scope changing its records takes beside what changing any record does, such as `agents:write` for a table a fleet is arranged by; whoever declares it, or declares it again, must hold it")

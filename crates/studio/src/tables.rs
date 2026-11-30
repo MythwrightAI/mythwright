@@ -221,6 +221,14 @@ pub(crate) const COLLECTIONS: &[&str] = &[
     UPDATE records SET data = json_replace(data, '$.moved[1]', 'blueprint')
     WHERE json_extract(data, '$.moved[1]') = 'behaviour';
 ",
+    "
+    -- Where a library keeps what its documents say beyond their title,
+    -- their text and where they are, where its blueprint said so
+    -- (`fields_kept`): `beside`, a row of `records` for each document
+    -- that has any, by its id; nothing, in a block of settings at the
+    -- head of each file. A column added: no row is written again.
+    ALTER TABLE collections ADD COLUMN fields_kept TEXT;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file
