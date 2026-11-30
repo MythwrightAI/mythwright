@@ -17,7 +17,7 @@
       try {
         document.documentElement.dataset.theme = localStorage.getItem('client.theme') || 'grid-iron';
         // How what is read looks for whoever reads here (`savedOf` in `appearance.ts`): light where they chose it, or
-        // where the system asks for it and they chose neither; what is read wide; the size of its text; and its letters.
+        // where the system asks for it and they chose neither; what is read wide; the size of its text; its letters; and folds.
         var seen = JSON.parse(localStorage.getItem('client.appearance') || 'null') || {};
         var light = seen.colour === 'light' || (seen.colour !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
         if (light) document.documentElement.dataset.light = '';
@@ -30,6 +30,8 @@
           document.documentElement.dataset.readFace = 'serif';
           document.documentElement.style.setProperty('--read-face', String(seen.face));
         }
+        // How a tree of the side panel folds: by chevrons where they were chosen, else by boxes (`ui.tsx`, `Twist`).
+        if (seen.folds === 'chevrons') document.documentElement.dataset.folds = 'chevrons';
         // A theme somebody made here is its list of colours, put on the page itself: its light version's where the
         // page is light and it has one.
         var own = JSON.parse(localStorage.getItem('client.theme.colours') || 'null');

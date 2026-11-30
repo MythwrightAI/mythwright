@@ -4,9 +4,15 @@
 // folded as it starts), a closed page faint where it is and a closed wiki
 // under Closed at the panel's end. What is listed, and what the panel's
 // box finds, is `topics.tsx`; the plain values are `wikis.ts`. Each page
-// has its icon where a line has its glyph (`pageicon.tsx`); one that holds
-// pages has it in its fold's square, turned into the fold's chevron while
-// the line is pointed at.
+// has its icon where a line has its glyph (`pageicon.tsx`), after the box
+// that folds it where it holds pages, as every line of a project's tree
+// has its toggle and its mark, each in a column of its own (`marked` in
+// `folding.css`): a page that holds none keeps the box's room. Where its
+// reader chose chevrons (`folds` of their appearance), a page that holds
+// pages has its icon in its fold's square instead, turned into the fold's
+// chevron while the line is pointed at, as Notion's does. For whoever may
+// change a page its icon is a button of its own that opens the icon's
+// picker (`treeicon.tsx`).
 //
 // Each line has, for whoever may write records, a `+` that makes a page
 // under it at once, called Untitled, unfolds the line and opens the page,
@@ -48,6 +54,9 @@ import { classes } from '../util.ts';
 import { landing, UNTITLED } from '../wikis.ts';
 import type { Drawn } from '../wikis.ts';
 import { More } from './grouped.tsx';
+import { RowActs } from './rowacts.tsx';
+import { TreeIcon } from './treeicon.tsx';
+import { appearance } from '../appearancekept.ts';
 import { Fold } from './navtree.tsx';
 import type { Offered } from './grouped.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -164,10 +173,8 @@ function TitleField({ line }: { line: TopicLine }) {
     if (named) await attempt(() => api.setRecord(line.id, { title }));
   };
   return (
+    // Its icon is beside it, for whoever writes it may change the page (`TreeIcon`), or in the fold's square.
     <span class="nav-item wiki-writing">
-      <span class="glyph">
-        <FieldIcon said={line.icon} size={14} />
-      </span>
       <input
         ref={input}
         class="wiki-title-field"
@@ -213,38 +220,41 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
   const where = line.parent ? null : whereSaid(line, projects.value);
   const title = line.summary || where ? `${line.summary ? `${line.title}: ${line.summary}` : line.title}${where ? ` (${where})` : ''}` : undefined;
   const acts = (
-    <>
+    <RowActs>
       {(may || inPlace) && <More label={`${line.title}: more`} items={() => pageLines(line)} />}
       {may && (
         <button class="ghost icon row-more wiki-add" aria-label={`New page in ${line.title}`} title={`New page in ${line.title}`} data-untipped onClick={() => void makePage(line)}>
           +
         </button>
       )}
-    </>
+    </RowActs>
   );
+  // Where its reader chose chevrons, a page that holds pages has its icon in its fold's square, and nowhere else.
+  const chevrons = appearance.value.folds === 'chevrons';
+  const iconInFold = chevrons && any;
+  // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
+  const ownIcon = may && !iconInFold;
   const named =
     writing.value === line.id ? (
       <TitleField line={line} />
-    ) : any ? (
-      <button class="nav-item" aria-current={current} data-names={names(tab)} title={title} onClick={() => openTab(tab)}>
-        <span class="truncate">{line.title}</span>
-        {hint && <span class="nav-hint">{hint}</span>}
-      </button>
     ) : (
       <button class="nav-item" aria-current={current} data-names={names(tab)} title={title} onClick={() => openTab(tab)}>
-        <span class="glyph">
-          <FieldIcon said={line.icon} size={14} />
-        </span>
+        {!ownIcon && !iconInFold && (
+          <span class="glyph">
+            <FieldIcon said={line.icon} size={14} />
+          </span>
+        )}
         <span class="truncate">{line.title}</span>
         {hint && <span class="nav-hint">{hint}</span>}
       </button>
     );
+  const folding = { 'aria-label': open ? `Fold ${line.title}` : `Unfold ${line.title}`, 'aria-expanded': open, 'aria-disabled': hold || undefined, onClick: () => !hold && turn(fold) };
   return (
     <div class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed')} data-topic={line.id} data-place={line.id} data-outline={line.id}>
-      {any ? (
+      {iconInFold ? (
         <div class={classes('nav-row', 'inner', current && 'current')}>
-          {/* Its icon, which turns into the arrow where the line is pointed at, as Notion's does (`wikis.css`). */}
-          <button class="nav-twist page-fold" aria-label={open ? `Fold ${line.title}` : `Unfold ${line.title}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(fold)}>
+          {/* Its icon, which turns into the arrow where the line is pointed at, as Notion's does (`pageicons.css`). */}
+          <button class="nav-twist page-fold" {...folding}>
             <span class="page-fold-mark">
               <FieldIcon said={line.icon} size={14} />
               <Twist open={open} />
@@ -253,8 +263,23 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
           {named}
           {acts}
         </div>
+      ) : chevrons ? (
+        <div class={classes('nav-row', 'nav-line', 'wiki-leaf', current && 'current')}>
+          {ownIcon && <TreeIcon line={line} />}
+          {named}
+          {acts}
+        </div>
       ) : (
-        <div class="nav-line">
+        // The box that folds it, or its room where it holds nothing, then its icon, then its name.
+        <div class={classes('nav-row', 'nav-line', 'marked', 'inner', current && 'current')}>
+          {any ? (
+            <button class="nav-twist" {...folding}>
+              <Twist open={open} />
+            </button>
+          ) : (
+            <span class="nav-twist" aria-hidden="true" />
+          )}
+          {ownIcon && <TreeIcon line={line} />}
           {named}
           {acts}
         </div>

@@ -94,6 +94,7 @@ import './icons.css';
 import './pageicons.css';
 import './pagecovers.css';
 import './heads.css';
+import './rowacts.css';
 import './widths.css';
 import './shaping.css';
 import './takenaway.css';

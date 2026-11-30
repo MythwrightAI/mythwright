@@ -449,7 +449,7 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
 | `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
 | `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
-| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`. |
+| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`. |
 | `GET /api/arranged` | person, `arranged:read` | How one arranged the side panel. |
 | `PUT /api/arranged` | person, `arranged:write` | Sets that: `groups`, `pinned`, `things`. |
 | `POST /api/arranged/first` | person, `arranged:write` | Sets that only where nothing is set yet. |

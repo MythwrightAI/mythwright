@@ -66,6 +66,9 @@ function wear(worn: Appearance): void {
     delete root.dataset.readFace;
     root.style.removeProperty('--read-face');
   }
+  // How every tree of the side panel folds (`Twist` in `ui.tsx`): boxes are the page's own, and chevrons a mark on it.
+  if (worn.folds === 'chevrons') root.dataset.folds = 'chevrons';
+  else delete root.dataset.folds;
   colourChosen.value = worn.colour;
   try {
     localStorage.setItem(SAVED_APPEARANCE, JSON.stringify(savedOf(worn)));

@@ -96,6 +96,7 @@ import { Arriving } from './views/bringing.tsx';
 import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, searchKeys, tabAfter, turnsTabs } from './shortcuts.ts';
 import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
+import { RowActs } from './views/rowacts.tsx';
 
 export function App() {
   useEffect(() => {
@@ -421,7 +422,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           <span class="truncate">{called}</span>
           {count ? <span class="count">{count}</span> : null}
         </button>
-        {more}
+        {more && <RowActs>{more}</RowActs>}
       </div>
       {open && (
         <div class="tree">

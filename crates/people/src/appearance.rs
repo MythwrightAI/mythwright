@@ -2,14 +2,16 @@
 //! account, so that it follows them to every window and browser they
 //! sign in to.
 //!
-//! **A setting** is five words: how big the text of what is read is
+//! **A setting** is six words: how big the text of what is read is
 //! (`text`, the sizes a theme's look has: [`TEXT`]), how wide it is laid
 //! out (`width`: the usual measure, `standard`, or `wide`, the page's
 //! width up to a bound), whether the client is light, dark or as the
 //! system asks (`colour`: `automatic`, `light`, `dark`), whether a long
 //! article shows its contents beside it or keeps them hidden until asked
 //! (`contents`: `shown`, `hidden`), and the letters an article or a
-//! library's document is read in (`typeface`: `sans`, `serif`). Each not said is
+//! library's document is read in (`typeface`: `sans`, `serif`), and how a
+//! tree of the side panel shows that a line folds (`folds`: `boxes`, a box
+//! with a plus or a minus, or `chevrons`, an arrow that turns). Each not said is
 //! as it usually is, the first of [`SETTINGS`]' usual words. It is one row
 //! of `appearance`, the factory's own and never a project's, under the
 //! account it is of; a copy of the factory keeps it, as it keeps the
@@ -55,13 +57,16 @@ pub const COLOUR: &[&str] = &["automatic", "light", "dark"];
 pub const CONTENTS: &[&str] = &["shown", "hidden"];
 /// The letters an article or a library's document is read in.
 pub const TYPEFACE: &[&str] = &["sans", "serif"];
+/// How a tree of the side panel shows that a line folds: a box with a plus or a minus, or a chevron.
+pub const FOLDS: &[&str] = &["boxes", "chevrons"];
 /// Each thing a setting says, its words, and the one it is where nothing is said.
-pub const SETTINGS: [(&str, &[&str], &str); 5] = [
+pub const SETTINGS: [(&str, &[&str], &str); 6] = [
     ("text", TEXT, crate::themes::USUAL),
     ("width", WIDTH, "standard"),
     ("colour", COLOUR, "automatic"),
     ("contents", CONTENTS, "shown"),
     ("typeface", TYPEFACE, "sans"),
+    ("folds", FOLDS, "boxes"),
 ];
 
 pub(crate) const SCHEMA: &[&str] = &["
@@ -85,6 +90,9 @@ pub struct Setting {
     /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
     #[serde(default = "typeface_usually")]
     pub typeface: String,
+    /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
+    #[serde(default = "folds_usually")]
+    pub folds: String,
 }
 
 fn contents_usually() -> String {
@@ -93,6 +101,10 @@ fn contents_usually() -> String {
 
 fn typeface_usually() -> String {
     "sans".to_string()
+}
+
+fn folds_usually() -> String {
+    "boxes".to_string()
 }
 
 /// What somebody is handed of their setting.
@@ -111,14 +123,14 @@ pub struct Kept {
 pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
     let Some(said) = said.as_object() else {
         return Err(
-            "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents` and `typeface`."
+            "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface` and `folds`."
                 .to_string(),
         );
     };
     if let Some(other) = said.keys().find(|key| !SETTINGS.iter().any(|(name, ..)| name == key)) {
         return Err(format!(
-            "`{other}` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents` and \
-             `typeface`."
+            "`{other}` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, \
+             `typeface` and `folds`."
         ));
     }
     let mut chosen = Vec::with_capacity(SETTINGS.len());
@@ -137,8 +149,8 @@ pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
         };
         chosen.push(word.to_string());
     }
-    let [text, width, colour, contents, typeface]: [String; 5] = chosen.try_into().unwrap_or_default();
-    Ok(Setting { text, width, colour, contents, typeface })
+    let [text, width, colour, contents, typeface, folds]: [String; 6] = chosen.try_into().unwrap_or_default();
+    Ok(Setting { text, width, colour, contents, typeface, folds })
 }
 
 /// The account whose setting `by`'s is: a person's, or a key's maker's.

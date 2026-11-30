@@ -4220,7 +4220,8 @@ follows from holding to that:
   is light, dark or as the system asks (`colour`), whether a long
   article's contents are shown or hidden (`contents`), and whether an
   article and a library's document are read in sans or serif letters
-  (`typeface`). It is how the client
+  (`typeface`), and whether a tree of the side panel folds by boxes
+  with a plus or a minus or by chevrons (`folds`). It is how the client
   looks for them, so it takes what their themes take (`themes:read`,
   `themes:write`), is said whole to them alone (`appearance.kept`), and
   is kept in a copy with the accounts. The daemon acts on none of it.

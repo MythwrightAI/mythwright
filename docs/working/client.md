@@ -595,8 +595,10 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `ui/src/appearance.ts` with its cases, `appearancekept.ts`, `appearancecases.json` held by both):
   `text` (a look's sizes), `width` (`standard`, `wide`), `colour` (`automatic`, `light`, `dark`),
   `contents` (`shown`, `hidden`: a long topic's Contents beside it, or hidden until asked; a setting
-  kept before it was a word reads as `shown`) and `typeface` (`sans`, `serif`: the letters of an
-  article and a library's document; a setting kept before it was a word reads as `sans`).
+  kept before it was a word reads as `shown`), `typeface` (`sans`, `serif`: the letters of an
+  article and a library's document; a setting kept before it was a word reads as `sans`) and
+  `folds` (`boxes`, `chevrons`: how every tree of the side panel shows what folds, *Tree folds*; a
+  setting kept before it was a word reads as `boxes`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
@@ -604,7 +606,10 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by
   `index.html` as the size is), what is pressed keeping the page's own. Standard, the usual size
-  and Sans change nothing, so a page nobody touched reads as it did. Settings has the same five.
+  and Sans change nothing, so a page nobody touched reads as it did. Settings has the same five,
+  and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
+  (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
+  before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.
 - Light is one mark on the page, `data-light`, put there by `wearing.ts` from the system and the
   choice (`lightWorn`), and before anything is drawn by `index.html` from what the browser kept
   (`client.appearance`). `themes.css` and anything else with a light colour go by `:root[data-light]`,

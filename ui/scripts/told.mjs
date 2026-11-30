@@ -188,7 +188,9 @@ try {
     expect(`${what}: nothing over anything else or outside its place, got ${found.wrong.join('; ')}`, found.wrong.length === 0);
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
-  const LINE = '.inbox-from, .inbox-when, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-words';
   const laidOut = async (on, what) => {
     const side = on.getByRole('navigation', { name: 'Inbox' });
     for (const one of await side.locator('.inbox-line').all()) await apart(one, LINE, `a line of the box ${what}`);
@@ -550,7 +552,7 @@ try {
   const row = onPhone.locator('a.inbox-link-row');
   expect(`one row of links under the words on a phone, got ${await row.count()}`, (await row.count()) === 1);
   expect(`the row to lead to ${PREVIEW}`, (await row.getAttribute('href')) === PREVIEW && (await row.getAttribute('target')) === '_blank');
-  await apart(onPhone, `${LINE}, .inbox-link-row`, 'a line with a link on a phone');
+  await apart(onPhone, `${LINE}, .inbox-away, .inbox-link-row`, 'a line with a link on a phone');
   const finger = await row.evaluate((one) => {
     const ruler = document.createElement('div');
     ruler.style.cssText = 'position: absolute; height: calc(40px * var(--tall))';

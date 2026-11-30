@@ -146,7 +146,9 @@ try {
   const WIDTHS = [1280, 1000, 800];
   const COMPOSE = 'h2, .conversed-field > label, .conversed-to, .conversed-offered, form > label > input, form > label > textarea, .conversed-note, .row button';
   const CHOSEN = '.conversed-chosen, #conversed-to';
-  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words';
   const HEAD = '.view-head > *:not(.grow)';
   const say = async (on, words) => {
     const box = on.locator('.channel > .split .composer textarea');
