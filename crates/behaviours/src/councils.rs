@@ -31,7 +31,7 @@ use crate::stepped::{Did, Steps, shown};
 /// What a card says of its own review policy, as `board.get` gives it.
 pub fn own_of(card: &Did) -> Map<String, Value> {
     let fields: Map<String, Value> =
-        policy::CELLS.iter().map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone())).collect();
+        policy::FIELDS.iter().map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone())).collect();
     policy::own(&fields)
 }
 
@@ -56,8 +56,12 @@ pub fn entry(steps: &Steps, id: &str) -> Option<Map<String, Value>> {
 fn taken(layered: &Map<String, Value>) -> Value {
     let count =
         |cell: &str| layered.get(cell).and_then(Value::as_f64).map_or(0, |count| count.max(0.0) as i64);
+    // The reviewers the card names sit in the first seats, one a seat.
+    let named = layered.get(policy::REVIEWERS).cloned().unwrap_or(json!([]));
+    let many = named.as_array().map_or(0, Vec::len) as i64;
     json!({
-        "seats": count("seats").max(1),
+        "seats": count("seats").max(1).max(many),
+        "named": named,
         "needed": count("needed"),
         "decides": policy::decides(layered),
         "picks": shown(layered.get("picks").unwrap_or(&json!("first"))),
@@ -69,7 +73,7 @@ fn taken(layered: &Map<String, Value>) -> Value {
 fn says(steps: &Steps, card: &Did) -> String {
     let row = steps.about("row").as_object().cloned().unwrap_or_default();
     let fields: Map<String, Value> =
-        policy::CELLS.iter().map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone())).collect();
+        policy::FIELDS.iter().map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone())).collect();
     let agents = row.get("agents").and_then(Value::as_i64).unwrap_or(0);
     policy::says(&policy::effective(&row, &fields, agents))
 }
@@ -128,6 +132,7 @@ fn start(steps: &mut Steps, id: &str, council: &Value, seat: i64) -> Option<()> 
         "seats": council["seats"],
         "role": council["role"],
         "picks": council["picks"],
+        "agent": council["named"].get((seat - 1) as usize).cloned().unwrap_or(json!("")),
         "after_restart": steps.about("row").get("after_restart").cloned().unwrap_or(json!("again")),
         "restarts": steps.about("row").get("restarts").cloned().unwrap_or(json!(3)),
     });

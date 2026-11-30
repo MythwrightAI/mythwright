@@ -97,6 +97,9 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
     if args.word(1) == Some("holding") {
         return holding(client, args).await;
     }
+    if args.word(1) == Some("members") {
+        return crate::membered::members(client, args).await;
+    }
     let id = args.need(2, "the card")?;
     if args.word(1) == Some("talking") {
         let talk = client.get(&format!("/api/board/items/{}/talking", encode(id))).await?;

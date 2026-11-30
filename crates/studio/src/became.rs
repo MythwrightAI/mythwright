@@ -12,7 +12,7 @@
 //! event carries them because the line is written when it is heard, and the
 //! record may have changed again by then.
 
-use kernel::became::{self, Change, NOW, Said, WAS};
+use kernel::became::{self, Change, NOW, Said, WAS, WORDED};
 use kernel::{Event, Source};
 use serde_json::{Map, Value, json};
 
@@ -143,12 +143,18 @@ impl Collections {
         let mut changes = Vec::new();
         for name in changed.iter().filter_map(Value::as_str) {
             let field = collection.field(name);
-            if name == "position" || field.is_some_and(|field| field.quiet) {
+            // Said by the door that changed it, in its own words, where it said
+            // them; said as nothing, it is said with another field's change.
+            let own = event.data.get(WORDED).and_then(|worded| worded.get(name)).and_then(Value::as_str);
+            // A field kept for itself is said only in the words of the door that changed it.
+            let quiet = field.is_some_and(|field| field.quiet) && own.is_none();
+            if name == "position" || quiet || own == Some("") {
                 continue;
             }
             let values = (was.and_then(|was| was.get(name)), now.and_then(|now| now.get(name)));
-            let said = match (field, values) {
-                (Some(field), (Some(was), Some(now))) => {
+            let said = match (field, values, own) {
+                (_, _, Some(own)) => Said::Own(own.to_string()),
+                (Some(field), (Some(was), Some(now)), None) => {
                     self.change_of(collection, field, (was, now), identity).await
                 }
                 _ => Said::Long,
@@ -157,6 +163,12 @@ impl Collections {
         }
         (!changes.is_empty()).then(|| became::words(&collection.history, &event.topic, &changes))
     }
+}
+
+/// The words the door that changed `field` said its change in, where it
+/// said some ([`WORDED`]): a field kept for itself is news only so.
+pub(crate) fn said_by_door<'a>(data: &'a Value, field: &str) -> Option<&'a str> {
+    data.get(WORDED)?.get(field)?.as_str().filter(|words| !words.is_empty())
 }
 
 /// `event` with `words` put among what it says, for its sentence to say.

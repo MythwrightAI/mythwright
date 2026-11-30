@@ -108,6 +108,10 @@ pub fn fields(columns: Value) -> Value {
         "asks_wait": { "type": "text", "suggests": ["1h", "never"] },
         "asks_then": { "type": "text", "suggests": ["channel", "nowhere"] },
         "asks_lead": { "type": "text", "suggests": ["on", "off"] },
+        // Who is on it and what each does there, set in its Members tab
+        // alone (so no form has a place for it), and said in its history in
+        // the words of what changed.
+        "members": { "type": "list", "quiet": true, "hidden": true },
         "question": { "type": "text", "quiet": true },
         "asker": { "type": "text", "quiet": true, "hidden": true },
         "plan": { "type": "text", "quiet": true },

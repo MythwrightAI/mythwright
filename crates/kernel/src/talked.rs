@@ -37,6 +37,14 @@
 //!   from, and hands them the conversation as an agent's comment does.
 //!   What agents say after it is held to once each until the next
 //!   person's comment, as after a person's.
+//! - **A card's own say.** Where a card's members say of an agent whether
+//!   it follows (`kernel::members`), that is so of it whatever its board
+//!   says: one set to follow follows from the first comment on, answers
+//!   what people say without being named, and is not handed off by another
+//!   being named; one set not to follow answers only where it is named.
+//!   Words of stopping stop it all the same: it is told to stop
+//!   (`stopped`), and whoever reads the card sets it not to follow there
+//!   (`agents::carded`), so a person can always stop an agent by words.
 
 /// Who said something, as far as asking agents goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,11 +109,53 @@ pub fn says_stop(body: &str) -> bool {
     STOPS.contains(&words.join(" ").as_str())
 }
 
+/// Whether agents follow a card's comments: as its board says, and as
+/// the card says of each agent it says it of (`own`, by name).
+#[derive(Clone, Debug, Default)]
+pub struct Follows {
+    pub board: bool,
+    pub own: Vec<(String, bool)>,
+}
+
+impl Follows {
+    /// As the board says, of every agent.
+    pub fn board(board: bool) -> Follows {
+        Follows { board, own: Vec::new() }
+    }
+
+    /// Whether `name` follows where it is handed the conversation.
+    pub fn of(&self, name: &str) -> bool {
+        self.own.iter().find(|(one, _)| one == name).map_or(self.board, |(_, follows)| *follows)
+    }
+
+    /// Those the card says follow, whatever is said on it.
+    fn always(&self) -> Vec<String> {
+        self.own.iter().filter(|(_, follows)| *follows).map(|(name, _)| name.clone()).collect()
+    }
+}
+
 /// What the last of `said` comes to, read from the first: `follows` is
 /// whether an agent named follows the comments after (the board's
 /// setting), and `done` whether the card is in its finished column now.
 pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
-    let mut following: Vec<String> = Vec::new();
+    talk_as(said, &Follows::board(follows), done)
+}
+
+/// The same, with what the card says of each of its agents over what its
+/// board says ([`Follows`]).
+pub fn talk_as(said: &[Said], follows: &Follows, done: bool) -> Talk {
+    let always = follows.always();
+    let held = |name: &String| always.contains(name);
+    // Hands the conversation to `others`, from `name` where somebody hands it on.
+    let handed = |following: &mut Vec<String>, name: Option<&String>, others: &[String]| {
+        following.retain(|one| held(one) || (Some(one) != name && !others.contains(one)));
+        for other in others.iter().filter(|other| follows.of(other)) {
+            if !following.contains(other) {
+                following.push(other.clone());
+            }
+        }
+    };
+    let mut following: Vec<String> = always.clone();
     // Asked or heard from since the last person's comment.
     let mut since: Vec<String> = Vec::new();
     let mut came = Talk::default();
@@ -117,15 +167,17 @@ pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
             Speaker::Person => {
                 since.clear();
                 if one.named.is_empty() {
-                    if follows && !(last && done) {
+                    if !(last && done) {
                         asked = following.clone();
                     }
                 } else if one.stop {
-                    following.retain(|name| !one.named.contains(name));
+                    // One its card sets to follow follows on until its card says otherwise, which the stop has set.
+                    following.retain(|name| held(name) || !one.named.contains(name));
                     stopped = one.named.clone();
                 } else {
                     asked = one.named.clone();
-                    following = if follows { one.named.clone() } else { Vec::new() };
+                    following.retain(held);
+                    handed(&mut following, None, &one.named);
                 }
                 since.extend(asked.iter().cloned());
             }
@@ -137,10 +189,7 @@ pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
                 if !others.is_empty() {
                     asked = others.iter().filter(|other| !since.contains(other)).cloned().collect();
                     since.extend(asked.iter().cloned());
-                    if follows {
-                        following.retain(|one| one != name && !others.contains(one));
-                        following.extend(others);
-                    }
+                    handed(&mut following, Some(name), &others);
                 }
             }
             Speaker::Asking(name) => {
@@ -149,9 +198,8 @@ pub fn talk(said: &[Said], follows: bool, done: bool) -> Talk {
                 let others: Vec<String> = one.named.iter().filter(|other| *other != name).cloned().collect();
                 asked = others.clone();
                 since.extend(others.iter().cloned());
-                if follows && !others.is_empty() {
-                    following.retain(|one| one != name && !others.contains(one));
-                    following.extend(others);
+                if !others.is_empty() {
+                    handed(&mut following, Some(name), &others);
                 }
             }
             Speaker::Factory => {}

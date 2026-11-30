@@ -59,6 +59,9 @@ pub struct Owed {
     /// where nobody of the role is there to: it reviews as one of the
     /// role would (`std/chain`).
     pub by: String,
+    /// The agents the item names to sit in its review, by name
+    /// (`crate::policy::REVIEWERS`): they sit, whoever of the role is there.
+    pub named: Vec<String>,
 }
 
 /// What it comes to.
@@ -177,6 +180,7 @@ pub fn owed(asked: &Owed) -> Result<OwedCame, String> {
         );
         OwedCame::Left { rounds: behind, said }
     } else if !asked.by.is_empty()
+        || !asked.named.is_empty()
         || (asked.agents > 0 && asked.agents >= asked.seats && asked.needed <= asked.seats)
     {
         OwedCame::Review
@@ -523,12 +527,24 @@ pub fn register(registry: &mut Registry) {
                 held: false,
                 role: text("role"),
                 by: text("by"),
+                named: args
+                    .get("own")
+                    .and_then(|own| own.get(crate::policy::REVIEWERS))
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect(),
             };
             // An agent can be named only to the review that ships, which
             // its stage tells what becomes of its agents at a restart: a
             // project's own is given what it always was, and nothing more.
             let ships = args.get("own").is_some_and(|own| own["restarting"] == true);
-            let asked = Owed { by: if ships { asked.by } else { String::new() }, ..asked };
+            let asked = match ships {
+                true => asked,
+                false => Owed { by: String::new(), named: Vec::new(), ..asked },
+            };
             if !ships && !text("by").is_empty() {
                 return Ok(json!({ "came": "nothing", "rounds": 0, "said": "" }));
             }
@@ -558,6 +574,13 @@ pub fn register(registry: &mut Registry) {
                 first.with.insert("role".into(), json!(""));
                 first.with.insert("seats".into(), json!(1));
                 first.with.insert("needed".into(), json!(1));
+            }
+            // Named by the item, those it names sit, the first seats theirs,
+            // and there are as many seats at least; any seat over is the role's.
+            if asked.by.is_empty() && !asked.named.is_empty() {
+                let seats = first.with.get("seats").and_then(Value::as_i64).unwrap_or(asked.seats);
+                first.with.insert("agent".into(), json!(asked.named.join(" ")));
+                first.with.insert("seats".into(), json!(seats.max(asked.named.len() as i64)));
             }
             Ok(json!({
                 "came": came.word(), "rounds": rounds, "said": said, "row": first.row, "order": first.order,

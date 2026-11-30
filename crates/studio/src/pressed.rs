@@ -78,6 +78,7 @@ impl Board {
         self.collections.steered(&board, by).await?;
         let actions = self.actions_of(&board).await?;
         let card = Card::read(record.data.clone());
+        crate::board::may_act(&card, by, through, id)?;
         let actor = said.map(str::to_string).unwrap_or_else(|| by.actor());
         let kind = actor.split(':').next().unwrap_or_default();
         let (at, column) = (coming(&card), card.status.as_str());

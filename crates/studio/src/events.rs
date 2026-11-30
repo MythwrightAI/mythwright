@@ -124,6 +124,9 @@ pub fn events() -> Vec<EventSpec> {
             .field("reworded", Bool, "whether its title or its body is among them: what the card asks")
             .maybe("was", Object, WAS)
             .maybe("now", Object, NOW)
+            .maybe("worded", Object, "the words its Members said a change of who is on it in, by field")
+            .maybe("member", String, "whom a change of its Members was of")
+            .maybe("policy", List, "what of its review policy a change of its Members changed: `reviewers`")
             .field(
                 "by",
                 String,

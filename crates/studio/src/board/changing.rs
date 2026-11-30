@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{ASKS, CARD, Card, POLICY};
+use crate::models::{ASKS, CARD, Card, MEMBERS, POLICY};
 
 /// Fields of a card that can be changed without moving it.
 #[derive(Clone, Debug, Default)]
@@ -21,6 +21,13 @@ pub struct Changes {
     /// What else its board keeps of it, each field by its name: the
     /// sprint a card is in, on a board whose behaviour declared one.
     pub more: Map<String, Value>,
+    /// Who is on it and what each is to do there (`kernel::members`):
+    /// handed only by its Members (`Board::set_members`), which is the
+    /// field's one door.
+    pub members: Option<Vec<String>>,
+    /// What the event says beside, of the change: the words a door said a
+    /// field's change in (`kernel::became::WORDED`), and what else it says.
+    pub said: Map<String, Value>,
 }
 
 /// How a card is changed ([`Board::change`]): who every check is asked
@@ -53,6 +60,7 @@ impl Changes {
             }),
             due: take("due").map(text),
             more: fields,
+            ..Changes::default()
         }
     }
 }
@@ -107,6 +115,7 @@ impl Board {
         // What every cell held before, for the event to say what each it changes was.
         let before = record.data.clone();
         let was = item(record.clone());
+        super::may_act(&was.card, by, through, id)?;
         let mut card = was.card.clone();
         // What the event says changed: each field by the name it is known by.
         let mut changed: Vec<String> = Vec::new();
@@ -139,6 +148,11 @@ impl Board {
             card.due = due;
             changed.push("due".into());
         }
+        if let Some(members) = changes.members.filter(|members| *members != was.members) {
+            card.members = members;
+            changed.push(MEMBERS.into());
+        }
+        let beside = changes.said;
         // What each cell of the board's own held before it was changed.
         let mut held = Map::new();
         let had = card.data();
@@ -192,7 +206,7 @@ impl Board {
             });
             crate::became::carry(&board, &changed, &before, &record.data, &mut data);
             let (source, mut data) = told_as(said_as, through, said, data);
-            for (key, value) in more.as_object().into_iter().flatten() {
+            for (key, value) in more.as_object().into_iter().flatten().chain(beside.iter()) {
                 data[key] = value.clone();
             }
             vec![Say::new("board.item.updated", (source, data))]

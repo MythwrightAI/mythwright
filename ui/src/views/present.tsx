@@ -17,6 +17,7 @@ import { useEvents } from '../ui.tsx';
 import { actorKind } from '../util.ts';
 import { useTalking } from './cardtalk.tsx';
 import { Face, FacesMenu, peopleFirst } from './participants.tsx';
+import { readAbout } from './seen.tsx';
 
 /** An actor's name as the page knows it now: who is signed in, or a person with an account here. Agents are their names. */
 function useNameOf(): (actor: string) => string | null {
@@ -40,7 +41,8 @@ export function CardHere({ card, lines }: { card: string; lines: HistoryLine[] |
   const nameOf = useNameOf();
   const here = presentOn(talkersIn(lines ?? []), talking?.following ?? [], typingOn(working.value, card), nameOf);
   if (here.length === 0) return null;
-  return <FacesMenu people={here.map((one) => ({ actor: one.actor, name: one.name, kind: kindOf(one) }))} after={hereAfter} label="Members here" class="card-here" />;
+  // Each pressed opens them, as a name pressed in the card's Comments does, and the way back returns here.
+  return <FacesMenu people={here.map((one) => ({ actor: one.actor, name: one.name, kind: kindOf(one) }))} after={hereAfter} label="Members here" class="card-here" pick={(one) => readAbout(one.actor, one.name)} />;
 }
 
 /**

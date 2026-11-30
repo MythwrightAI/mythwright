@@ -55,3 +55,41 @@ async fn an_agent_named_on_a_card_moves_it_as_itself_and_one_that_may_not_says_s
     let following = rig.run(&["board", "talking", "shop-1"]).await.ok();
     assert_eq!(following.trim(), "triager follows what is said on shop-1", "{following}");
 }
+
+#[tokio::test]
+async fn an_agent_a_cards_members_set_only_to_read_is_refused_moving_it_and_the_members_say_so() {
+    let rig = rig_running("cardmembers", mover()).await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    rig.run(&["agent", "add", "triager", "--adapter", "poster"]).await.ok();
+    rig.run(&["board", "add", "shop", "Sell", "mugs"]).await.ok();
+    let set = rig
+        .run(&["board", "members", "shop-1", "add", "triager", "--may", "read", "--turns", "5"])
+        .await
+        .ok();
+    assert!(set.contains("triager"), "{set}");
+    assert!(set.contains("reads and comments (this card's)"), "{set}");
+    assert!(set.contains("0 of at most 5 turns"), "{set}");
+
+    let before = now(&rig);
+    rig.run(&["record", "comment", "shop-1", "@triager", "move", "it", "on"]).await.ok();
+    event_after(&rig, before.clone(), "agent.turn.finished", |event| event.data["slot"] == "triager").await;
+    event_after(&rig, before, "collection.history", |event| {
+        event.data["said"]
+            .as_str()
+            .is_some_and(|said| said.contains("triager replied to Ada: I may not move shop-1"))
+    })
+    .await;
+    let history = rig.run(&["board", "history", "shop-1"]).await.ok();
+    assert!(history.contains("may only read and comment on shop-1"), "with why: {history}");
+    assert!(
+        history.contains("brought triager onto it, and let triager only read and comment here"),
+        "{history}"
+    );
+    assert!(!history.contains("triager moved it"), "{history}");
+
+    let listed = rig.run(&["board", "members", "shop-1"]).await.ok();
+    assert!(listed.contains("commented"), "{listed}");
+    assert!(listed.contains("1 of at most 5 turns"), "{listed}");
+    let gone = rig.run(&["board", "members", "shop-1", "remove", "triager"]).await.ok();
+    assert!(!gone.contains("reads and comments"), "{gone}");
+}

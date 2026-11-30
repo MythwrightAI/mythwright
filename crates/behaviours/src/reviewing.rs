@@ -136,8 +136,13 @@ fn cells_of(said: &Value) -> Vec<String> {
 /// policy, that is taken in for it.
 fn retold(steps: &mut Steps) -> Option<()> {
     let changed = cells_of(heard(steps, "/data/changed"));
-    let cells: Vec<String> =
-        changed.into_iter().filter(|cell| deciding::policy::CELLS.contains(&cell.as_str())).collect();
+    // And who sits in its review, which a change of its members says it changed.
+    let named = cells_of(heard(steps, "/data/policy"));
+    let cells: Vec<String> = changed
+        .into_iter()
+        .filter(|cell| deciding::policy::CELLS.contains(&cell.as_str()))
+        .chain(named.into_iter().filter(|cell| cell == deciding::policy::REVIEWERS))
+        .collect();
     if cells.is_empty() {
         return Some(());
     }
@@ -526,7 +531,7 @@ fn due(steps: &mut Steps) -> Option<()> {
     if !card_own.is_empty() {
         let row_cells = steps.about("row").as_object().cloned().unwrap_or_default();
         let agents = row_cells.get("agents").and_then(Value::as_i64).unwrap_or(0);
-        let fields: Map<String, Value> = deciding::policy::CELLS
+        let fields: Map<String, Value> = deciding::policy::FIELDS
             .iter()
             .map(|cell| (cell.to_string(), card.at(&format!("/{cell}")).clone()))
             .collect();

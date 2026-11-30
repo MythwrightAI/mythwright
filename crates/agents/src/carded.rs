@@ -23,7 +23,7 @@
 
 use behaviour::Labels;
 use conductor::InstanceFilter;
-use kernel::talked::{Placed, Said, Speaker, Talk, says_stop, talk};
+use kernel::talked::{Follows, Placed, Said, Speaker, Talk, says_stop, talk_as};
 use kernel::{Event, Principal, PrincipalKind};
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
@@ -173,7 +173,14 @@ impl Agents {
         let under = placed.last().map_or(event.seq, |newest| newest.top);
         let read: Vec<Said> =
             kernel::talked::heard(&placed).into_iter().map(|at| all[at].said(&names)).collect();
-        let came = talk(&read, followed.follows, card.status == followed.done);
+        // What the card's Members say of each of its agents, over what its board says.
+        let on = kernel::members::read(&card.card.members);
+        let follows = Follows { board: followed.follows, own: kernel::members::following(&on) };
+        let came = talk_as(&read, &follows, card.status == followed.done);
+        // Told to stop by words, one its Members set to follow is set not to, there and then.
+        if speaker == Speaker::Person && !came.stopped.is_empty() {
+            self.stopped_on(&id, &newest.by, &came.stopped, &on).await;
+        }
         if came.asked.is_empty() {
             return;
         }
@@ -193,6 +200,11 @@ impl Agents {
                 continue;
             }
             let Some(slot) = up.iter().find(|slot| slot.name == *name) else { continue };
+            // Past what its Members allow it here, it is asked nothing, and that is said once.
+            if let Some((_, why)) = self.stops_on(name, &format!("{THREAD}{id}")).await {
+                self.say_stopped(&id, &why).await;
+                continue;
+            }
             let agent = self.holding_now(slot).await;
             if let Some(why) = self.not_asked(&card.project, &agent, &asker).await {
                 let note = format!("{name} was not asked: {why}");
@@ -207,7 +219,8 @@ impl Agents {
                     shown
                 }
             };
-            let words = match self.words_for(&card.project, &agent, &asker, &came, shown) {
+            let only = !kernel::members::may_change(kernel::members::of(&on, &agent.actor()), true).0;
+            let words = match self.words_for(&card.project, (&agent, only), &asker, &came, shown) {
                 Ok(words) => words,
                 Err(why) => {
                     let note = format!("{name} was not asked: {why}");
@@ -358,7 +371,11 @@ impl Agents {
         // Read as one more said by nobody: who follows after the last.
         let mut read = read;
         read.push(Said { by: Speaker::Factory, named: Vec::new(), stop: false });
-        (talk(&read, followed.follows, false), followed)
+        // Of those the card's Members say follow, only those that can be asked.
+        let mut own = kernel::members::following(&kernel::members::read(&card.card.members));
+        own.retain(|(name, _)| names.contains(name));
+        let follows = Follows { board: followed.follows, own };
+        (talk_as(&read, &follows, false), followed)
     }
 
     /// Says an agent's answer on the card it was asked on, as the agent,
@@ -575,7 +592,7 @@ impl Agents {
     fn words_for(
         &self,
         project: &str,
-        agent: &Principal,
+        (agent, only): (&Principal, bool),
         asker: &Principal,
         came: &Talk,
         mut shown: Map<String, Value>,
@@ -592,9 +609,11 @@ impl Agents {
                     .ok_or(format!("the words `{name}` are not there to be read")),
             }
         };
-        let may = match agent.can("board:write") {
-            true => "std/prompts/card/acts.md",
-            false => "std/prompts/card/reads.md",
+        // Never more than it holds, and no more than its Members let it here.
+        let may = match (agent.can("board:write"), only) {
+            (false, _) => "std/prompts/card/reads.md",
+            (true, true) => "std/prompts/card/only.md",
+            (true, false) => "std/prompts/card/acts.md",
         };
         let follows = match came.following.contains(&agent.name) {
             true => "std/prompts/card/follows.md",

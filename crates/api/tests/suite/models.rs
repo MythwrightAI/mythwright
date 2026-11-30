@@ -109,7 +109,8 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
                 "asks_first",
                 "asks_wait",
                 "asks_then",
-                "asks_lead"
+                "asks_lead",
+                "members"
             ],
             "{store}"
         );
@@ -205,6 +206,7 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
             "fixes",
             "given",
             "labels",
+            "members",
             "moved",
             "needed",
             "part_of",

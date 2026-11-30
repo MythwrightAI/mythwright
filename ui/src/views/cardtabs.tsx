@@ -1,6 +1,7 @@
 // The tabs of a card's form, one row of them: Details, the card itself (its form, what a card that was left
 // says, what it cost); Comments, what was said on it, with the box
-// something is said in; History, what happened to it; and then a tab for
+// something is said in; Members, everyone on it and what each does there
+// (`cardmembers.tsx`); History, what happened to it; and then a tab for
 // each table that sits beside the card's board and whose rows are each
 // about a card (`cardtabs.ts`). A tab of rows lists the rows about this
 // card, each with what it says, a way to open it whole, and under it the
@@ -27,11 +28,15 @@ import { RENAMING, knownBy, naming, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
+import { MembersPanel } from './cardmembers.tsx';
 import { openRow } from './records.tsx';
 import { RecordTabs } from './recordtabs.tsx';
 import type { MoreTab } from './recordtabs.tsx';
 import type { Replying } from './replybox.tsx';
 import { rowsOf } from './within.tsx';
+
+/** What is kept of a card's form showing its Members: a word no table is called, as no name of one begins with `@`. */
+export const MEMBERS_TAB = '@members';
 
 /**
  * A card's form (`children`) under the one row of its tabs: the tabs every
@@ -43,8 +48,9 @@ import { rowsOf } from './within.tsx';
 export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
   const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
+  const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', panel: () => <MembersPanel card={card} /> }];
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} more={more} class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} beside={beside} more={more} class="card-tabs">
       {children}
     </RecordTabs>
   );

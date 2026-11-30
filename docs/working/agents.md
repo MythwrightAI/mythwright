@@ -30,7 +30,9 @@ the stand-in program (`crates/hosting/standin`).
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
 - A turn is started as its slot says (`permission_mode`, the wall, `web`),
   and nothing else is read: not the row, the stage, nor whoever moved the
-  card. A slot is written by whatever ensures it, and a `call` of a child
+  card. The one thing a card says of it is the model its turns there run
+  on and how much it may spend there, where the card's Members say
+  (`agents::oncard`; `board.md`, *A card's members*). A slot is written by whatever ensures it, and a `call` of a child
   with the params it has runs nothing, so a slot something else wrote over
   stayed so while its row and its own `std/agent` instance said otherwise
   (an earlier build's role, left alive under an arrangement that had

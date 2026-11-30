@@ -400,6 +400,66 @@ reviews, segments and its tables) is in `fleet.md`.
   channel's head shows its participants (`FacesMenu`), and on its face the
   faces alone where somebody has said something, from who said something
   on each card of the board (`GET /api/collections/{project}/board/talked`).
+  Each of them pressed opens them (`readAbout`), and the way back returns.
+
+## A card's members
+
+- **Who.** Everyone on a card (`GET /api/board/items/{id}/members`, `mw
+  board members <card>`, the card's Members tab after Comments,
+  `ui/src/views/cardmembers.tsx`): its assignee, whoever has it now
+  (`agents::holding`, marked as in its review for a seat), the reviewers it
+  names, whoever commented, the agents following its conversation, and
+  whoever was brought onto it, each once and marked as which
+  (`api::routes::membered`). Read by whoever may read the board.
+- **Kept.** What a card says of somebody on it is its own field `members`
+  (`models::MEMBERS`, `own`: written only by `Board::set_members`, in
+  `studio/src/board/membered.rs`), a line a member
+  (`kernel::members`: `agent:helper role=reviewer follows=off may=read
+  model=deep turns=3 cost=1.5`, `user:7 notify=all`), with cases in the
+  kernel suite's `members.rs`. A change is a change of the card, by
+  whoever may change it (`board:write`, its table's takes), never by an
+  agent of itself; said in its history as theirs in the words of what
+  changed (`kernel::members::said`, carried as `worded.members`:
+  `kernel::became::WORDED`, which says a field's change in the door's own
+  words). Made its worker, the member is given the card (its assignee) in
+  the same write: the worker is not kept beside the assignee.
+- **Each setting, and where it is held.** Every setting falls back where
+  unsaid, and the listing says beside each what applies and where from
+  (`card`, `role`, `board`, `own`, `assignee`, `fleet`).
+  - Role here: `worker` (the assignee), `reviewer` (a seat of its review:
+    `deciding::policy` reads named reviewers into the card's own policy as
+    `reviewers`, `review.owed` begins a review for them whoever of the
+    role is there, with `agent` the names and at least as many seats, and
+    `agent.task`'s `looker` seats them one a seat from the first; seated
+    each, `std/seat` takes `agent`; a change while a card waits for a
+    person, or before its review is seated, is taken in at once through
+    `retold`, the change saying `policy: ["reviewers"]`), `watcher`
+    (follows, and a person is told of every comment), `asked` (answers
+    only when named).
+  - Follows (agents): `kernel::talked::talk_as` with the card's own say
+    over the board's `follows`, in the card's conversation and in each
+    thread; set to follow, an agent follows from the first comment and is
+    not handed off. Words of stopping (`@helper stop`) still stop it: the
+    card is set there not to follow (`Agents::stopped_on`), said in its
+    history as whoever said them where they may change the card, else as
+    the factory. A person can always stop an agent by words.
+  - May (agents): `read` is refused by the board itself wherever that
+    agent changes, moves, presses or takes away the card
+    (`board::may_act`), and an agent answering on such a card adds no
+    card split off it (`api::routes::membered::may_split`); it is asked in
+    `card/only.md`. Never more than it holds.
+  - Model (agents): its turns on the card, of any of the card's
+    conversations, run on it (`Agents::model_on`, read as each turn
+    begins); the route takes only a model its package offers where its
+    package has said.
+  - Spend (agents): `turns` and `cost` over every turn it had on the card
+    (`Agents::spent_on`, a turn called off before it began not counted);
+    past either, no turn of it on the card is queued (`enqueue_chosen`),
+    and the factory says why on the card once for the same words.
+  - Notify (people): `all` tells them of every comment, as one named is;
+    `none` of none, named or not (`talk::commented::Comment`'s `every` and
+    `muted`, from `studio::named::notified`).
+- Tests: the API suite's `membered.rs`; the client check `cardmembers.mjs`.
 
 ## Features
 

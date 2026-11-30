@@ -675,6 +675,13 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   input of a card goes in `CardInputs` (`views/cardinputs.tsx`), which the form of a card being
   added draws too (`views/newcard.tsx`, see `board.md`).
   `toolscard.mjs` (run by `tools.mjs`) checks the panel's form against the drawer's.
+- A card's Members tab stands right after Comments (`beside` of `RecordTabs`, kept as
+  `@members`): everyone on the card with their face, marks and role here, Add member, and each
+  one's settings for this card, each choice that leaves one unsaid saying what applies instead
+  (`ui/src/cardmembers.ts`, with cases). It reads `GET /api/board/items/{id}/members` once and
+  again on the card's history, moves and turns, and shows what a change answered at once. A
+  name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
+  `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
 - A record form has no place for a field its table marks as kept for whatever looks after the
   record: one both `hidden` and `quiet` (`keptForItself` in `ui/src/table.ts`). It is told by
   what the table says, not by the field's name; the names listed there are for boards declared

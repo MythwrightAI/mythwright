@@ -100,6 +100,8 @@ fn comment(seq: u64, body: &str, by: &str) -> Comment {
         at: 10,
         followers: Vec::new(),
         above: Vec::new(),
+        every: Vec::new(),
+        muted: Vec::new(),
     }
 }
 

@@ -348,6 +348,16 @@ impl Agents {
             }
             return Err(refused);
         }
+        // An agent that has had as much on a card as the card's Members
+        // allow is asked nothing more there, and the card says so, once.
+        if let Some((card, why)) = self.stops_on(&slot.name, &request.thread).await {
+            if !request.thread.starts_with(crate::carded::THREAD) {
+                let agents = self.clone();
+                let said = why.clone();
+                self.spawn(async move { agents.say_stopped(&card, &said).await });
+            }
+            return Err(Error::conflict(why));
+        }
         let id = self.inner.journal.new_id("turn");
         let nth = self.queue(&id, request, &slot, kept).await?;
         self.was_given(&slot.name, nth);
@@ -735,6 +745,8 @@ impl Agents {
         docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name));
         // And what is attached to the card it is about, by name and size, with what reads each.
         docs.push_str(&self.attached_told(&turn.thread, &slot.principal()).await);
+        // On a card whose Members say a model for it, its turns there run on that.
+        let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
         let mut again = 0;
         loop {
             // And under the sign-in it was held under: what a program keeps
@@ -827,7 +839,7 @@ impl Agents {
                 system,
                 prompt: prompt.clone(),
                 session: session.filter(|_| under == held && held_in == Some(own_home)),
-                model: slot.model.clone(),
+                model: model.clone(),
                 workdir: workdir.clone(),
                 env,
                 without,

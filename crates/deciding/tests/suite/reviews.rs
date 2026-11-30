@@ -26,6 +26,7 @@ fn card() -> Owed {
         held: false,
         role: "reviewer".into(),
         by: String::new(),
+        named: Vec::new(),
     }
 }
 
@@ -55,6 +56,11 @@ fn what_an_item_said_to_be_due_a_review_is_owed() {
             "with nobody to look and no role said",
             Owed { agents: 0, role: String::new(), ..card() },
             person("nobody in the fleet has the role that looks there"),
+        ),
+        (
+            "with reviewers of its own named, it is looked at though nobody has the role",
+            Owed { agents: 0, named: vec!["helper".into()], ..card() },
+            OwedCame::Review,
         ),
         (
             "with fewer than are to look, it waits for a person",

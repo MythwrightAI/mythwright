@@ -777,7 +777,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("within", T::String, "how long the turn may take, as `45m`: past it the agent's program is stopped and this ends with `cut`, failing nothing, for whoever asked to ask it what it had done; one agent's, and not a council's")
             .arg("seats", T::Int, SEATS)
             .arg("needed", T::Int, "with `seats`: how many have to choose `yes` for it to pass; more than half of them, if 0 or not said")
-            .arg("looker", T::String, "with `seats` 1: the one agent who looks, by its name, in place of one chosen of the role")
+            .arg("looker", T::String, "with `seats`: the agents who look, by name, apart by spaces, each in a seat from the first in place of one chosen of the role; any seat over is the role's")
             .arg("yes", T::String, "with `seats`: the choice counted for the work (default `approve`)")
             .arg("no", T::String, "with `seats`: the choice counted against it (default `send_back`)")
             .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
