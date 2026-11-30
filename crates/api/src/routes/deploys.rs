@@ -23,15 +23,13 @@
 //! name for reaching a remote (a program to connect with, a helper), so it
 //! takes `shell` beside writing the project, as a command does.
 
-use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::path::PathBuf;
 
 use axum::extract::{Path as Route, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use conductor::Apply;
 use conductor::environs::{Environment, Ran, last};
-use kernel::git::{self, Branch};
 use kernel::{Error, Fields, Source};
 use serde_json::{Value, json};
 
@@ -46,77 +44,15 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}/environments/{environment}/run", post(run))
 }
 
-/// How long git is given to list a repository's branches, and to fetch.
-const LISTING: Duration = Duration::from_secs(20);
-const FETCHING: Duration = Duration::from_secs(300);
-
 /// The key an environment's deploy is applied under in its project.
 pub fn key_of(environment: &str) -> String {
     format!("deploy-{environment}")
 }
 
-/// The project's folder where it is a repository of its own; why not where
-/// it is not. A folder inside another repository is not one: git asked
-/// there would answer for the repository around it.
+/// The project's folder where it is a repository of its own
+/// (`places::fetched::repository`).
 fn repository(app: &App, project: &str) -> Result<PathBuf, Error> {
-    let dir = app
-        .studio
-        .projects
-        .dir_of(project)
-        .ok_or_else(|| Error::not_found(format!("there is no project `{project}`")))?;
-    match dir.join(".git").exists() {
-        true => Ok(dir),
-        false => Err(Error::invalid(format!(
-            "`{project}` is no repository: its folder has no git history of its own, so it has no branch to run. \
-             Make it one (`git init` in {}), or add the project from a repository",
-            dir.display()
-        ))),
-    }
-}
-
-/// What git said, as text, or why it said nothing.
-struct Said {
-    ok: bool,
-    out: String,
-    err: String,
-}
-
-impl Said {
-    /// The last of what it said of why, in its words.
-    fn why(&self) -> String {
-        let said = self.err.lines().rev().find(|line| !line.trim().is_empty());
-        said.or_else(|| self.out.lines().last()).unwrap_or("git ended without saying why").trim().to_string()
-    }
-}
-
-/// Asks git `asked` of the repository in `dir`, for at most `within`.
-async fn ask(dir: &Path, asked: &[&str], within: Duration) -> Result<Said, Error> {
-    let mut command = tokio::process::Command::from(git::git(dir));
-    command.args(asked).kill_on_drop(true);
-    match tokio::time::timeout(within, command.output()).await {
-        Ok(Ok(output)) => Ok(Said {
-            ok: output.status.success(),
-            out: String::from_utf8_lossy(&output.stdout).into_owned(),
-            err: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }),
-        Ok(Err(err)) => {
-            Err(Error::unavailable(format!("git could not be started: {err}. Is git installed?")))
-        }
-        Err(_) => Err(Error::unavailable(format!(
-            "git did not answer `git {}` in {} seconds",
-            asked.first().copied().unwrap_or_default(),
-            within.as_secs()
-        ))),
-    }
-}
-
-/// The branches of the repository in `dir`, local and as each remote holds them.
-async fn listed(dir: &Path) -> Result<Vec<Branch>, Error> {
-    let said = ask(dir, git::BRANCHES, LISTING).await?;
-    match said.ok {
-        true => Ok(git::branches(&said.out)),
-        false => Err(Error::unavailable(format!("git could not list the branches: {}", said.why()))),
-    }
+    places::fetched::repository(project, app.studio.projects.dir_of(project))
 }
 
 /// The project's branches: for whoever may read the project. One that is
@@ -128,68 +64,18 @@ async fn branches(
 ) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
-    match repository(&app, &id) {
-        Ok(dir) => {
-            // Its remotes by name, so that whoever shows Fetch shows it only where there is one to ask.
-            let remotes = ask(&dir, &["remote"], LISTING).await?;
-            let remotes: Vec<&str> =
-                remotes.out.lines().map(str::trim).filter(|name| !name.is_empty()).collect();
-            let branches = listed(&dir).await?;
-            Ok(Json(json!({ "project": id, "repository": true, "remotes": remotes, "branches": branches })))
-        }
-        Err(not) => Ok(Json(
-            json!({ "project": id, "repository": false, "remotes": [], "branches": [], "said": not.message }),
-        )),
-    }
+    Ok(Json(places::fetched::branches(&id, repository(&app, &id)).await?))
 }
 
 /// Asks every remote of the project's repository what it has now, as a
-/// person pressed for it, and says what that brought: by the remotes'
-/// branches before and after, never by what git printed.
+/// person pressed for it, and says what that brought
+/// (`places::fetched::fetch`).
 async fn fetch(State(app): State<App>, Auth(who): Auth, Route(id): Route<String>) -> ApiResult<Json<Value>> {
     who.require("projects:write")?;
     who.require("shell")?;
     app.studio.projects.get(&id).await?;
     let dir = repository(&app, &id)?;
-    let remotes = ask(&dir, &["remote"], LISTING).await?;
-    if remotes.out.trim().is_empty() {
-        return Err(Error::invalid(format!(
-            "`{id}`'s repository has no remote to fetch from: its branches are all here (`git remote add origin <address>` gives it one)"
-        ))
-        .into());
-    }
-    let before = listed(&dir).await?;
-    let started = Instant::now();
-    let mut said =
-        ask(&dir, &["fetch", "--all", "--prune", "--no-recurse-submodules"], LISTING.max(FETCHING)).await?;
-    // Another git holding a lock had done nothing: it is asked again, for a while.
-    // In the world's time, as that git keeps it (`git::Waited`).
-    let mut waited = git::Waited::default();
-    while let Some(lock) = git::lock_met(&said.err) {
-        if waited.spent() {
-            said.err = format!("{}\n{}", said.err, git::lock_kept(&lock));
-            break;
-        }
-        waited.moment().await;
-        said = ask(&dir, &["fetch", "--all", "--prune", "--no-recurse-submodules"], FETCHING).await?;
-    }
-    let took = started.elapsed().as_secs_f64() * 1000.0;
-    app.journal.measure("project.fetched", &[("project", id.as_str())], took, said.ok);
-    if !said.ok {
-        return Err(Error::unavailable(format!(
-            "`{id}`'s remotes could not be asked what they have: {}. Git is asked as whoever runs the daemon and \
-             prompts nobody, so a remote that wants a password or a key is reached only where git can sign in \
-             without asking (a key of its own, or a helper it is told of)",
-            said.why()
-        ))
-        .into());
-    }
-    let after = listed(&dir).await?;
-    let came = git::fetched(&before, &after);
-    let remotes: Vec<&str> = remotes.out.lines().map(str::trim).filter(|name| !name.is_empty()).collect();
-    Ok(Json(
-        json!({ "project": id, "said": came.said(), "fetched": came, "remotes": remotes, "branches": after }),
-    ))
+    Ok(Json(places::fetched::fetch(&app.journal, &id, &dir).await?))
 }
 
 /// Says the behaviour an environment is loaded by, or none
@@ -256,7 +142,7 @@ async fn run(
     };
     let branch = super::required(&body, "branch")?.to_string();
     let dir = repository(&app, &id)?;
-    let branches = listed(&dir).await?;
+    let branches = places::fetched::listed(&dir).await?;
     let chosen = branches.iter().find(|one| one.name == branch).ok_or_else(|| {
         Error::not_found(format!(
             "`{id}` has no branch `{branch}`. `{} project branches {id}` lists those it has, and `--fetch` asks \

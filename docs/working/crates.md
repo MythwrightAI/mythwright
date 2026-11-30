@@ -257,9 +257,11 @@ ceilings, one test binary per crate) are at the end.
   actions `place.make`, `place.keep`, `place.send`, `place.merge`,
   `place.clear`, `place.changed`, `place.take`, `place.follows`,
   `place.gather`, `place.forward`), the per-repository turn and git calls
-  they share, and the repository as the Git page reads and follows it
-  (`places::seen`), and one commit of it as its view shows it, and which words are commits
-  (`places::commit`). `agents` holds one (`Places`) and asks it to let git
+  they share, the repository as the Git page reads and follows it
+  (`places::seen`), one commit of it as its view shows it, and which words
+  are commits (`places::commit`), and its branches as Run reads them and
+  what its remotes have, fetched when a person asks (`places::fetched`).
+  `agents` holds one (`Places`) and asks it to let git
   finish as the daemon stops (`Agents::settle`).
 - **`told`**: what a line something told shows beside its words as the
   reader reads it now (`told::parts`) and presses on it (`told::press`);
