@@ -239,9 +239,10 @@ pub const SHOWN: &str = "by";
 fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
-    // address, a page's address. Not anything that begins or ends as one
-    // of them does (a project that is called `raw`, an attachment shown as
-    // a page, which the page asks for with its key). What is under a way
+    // address, a page's address, a picture or font the factory's own
+    // stylesheet names. Not anything that begins or ends as one of them
+    // does (a project that is called `raw`, an attachment shown as a page,
+    // which the page asks for with its key). What is under a way
     // in asks for no one at all (`served::ways`).
     let parts_of: Vec<&str> = asked_at(parts).split('/').filter(|part| !part.is_empty()).collect();
     let fetched = matches!(
@@ -252,6 +253,7 @@ fn shown(parts: &Parts) -> Option<String> {
             | ["library", _, _, ..]
             | ["mockups", _]
             | ["pages", _, _, ..]
+            | ["parts", "style", "file"]
     );
     if parts.method != axum::http::Method::GET || !fetched {
         return None;

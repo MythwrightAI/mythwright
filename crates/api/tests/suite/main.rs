@@ -169,6 +169,7 @@ mod ownjudge;
 mod ownprompt;
 mod ownround;
 mod ownscript;
+mod ownstyle;
 mod ownviews;
 mod passed;
 mod passedwhole;

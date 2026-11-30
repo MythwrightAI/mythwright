@@ -2,12 +2,22 @@
 //! part with what waits of it, what becomes of a part whose new version
 //! waits, and yes or no to the workspace offered. Reading takes
 //! `projects:read`; the rest, what managing the factory takes.
+//!
+//! And the factory's own stylesheet (`shaped::styled`), which every page
+//! of the client wears: read as a theme is (`themes:read`), its text, what
+//! it names beside it and how it stands; switched on or off by whoever
+//! manages the factory.
 
 use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Error;
 use serde_json::Value;
+
+const READ: &str = people::themes::READ;
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -18,6 +28,9 @@ pub(super) fn routes() -> Router<App> {
         .route("/parts/part", get(shown))
         .route("/parts/settle", post(settle))
         .route("/parts/workspace", post(answer))
+        .route("/parts/style", get(style))
+        .route("/parts/style/file", get(style_file))
+        .route("/parts/css", get(styled).put(switch))
 }
 
 #[derive(serde::Deserialize)]
@@ -58,4 +71,80 @@ async fn answer(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         )
     })?;
     Ok(Json(shaped::offered::answer(&app.shaped, yes, &who).await?))
+}
+
+#[derive(serde::Deserialize)]
+struct Styled {
+    /// What the page shows beside the cookie (`api::state::SHOWN`), said
+    /// again in the address of each file the sheet names, which the browser
+    /// fetches by itself.
+    #[serde(default)]
+    by: Option<String>,
+}
+
+/// The factory's own stylesheet as a page wears it, `204` where there is
+/// none or it is switched off. Never kept by the browser: saved, it is read
+/// again at once.
+async fn style(State(app): State<App>, Auth(who): Auth, Query(asked): Query<Styled>) -> ApiResult<Response> {
+    who.require(READ)?;
+    let by =
+        asked.by.filter(|by| !by.is_empty()).map(|by| format!("&by={}", kernel::addressed::written(&by)));
+    let to = |path: &str| {
+        format!(
+            "/api/parts/style/file?path={}{}",
+            kernel::addressed::written(path),
+            by.as_deref().unwrap_or_default()
+        )
+    };
+    Ok(match app.shaped.sheet(to) {
+        Some(text) => (
+            [
+                (CONTENT_TYPE, "text/css; charset=utf-8"),
+                (X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                (CACHE_CONTROL, "no-store"),
+            ],
+            text,
+        )
+            .into_response(),
+        None => (StatusCode::NO_CONTENT, [(CACHE_CONTROL, "no-store")]).into_response(),
+    })
+}
+
+/// A picture or a font of the application project that the sheet names:
+/// inert opened by itself, as a project's file is.
+async fn style_file(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Query(asked): Query<Asked>,
+) -> ApiResult<Response> {
+    who.require(READ)?;
+    let (bytes, kind) = app.shaped.sheet_file(&asked.path).ok_or_else(|| {
+        Error::not_found(format!(
+            "`{}` is no picture or font of the application project: a sheet names those alone",
+            asked.path
+        ))
+    })?;
+    let said = [
+        (CONTENT_TYPE, kind),
+        (X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'"),
+        (CACHE_CONTROL, "no-cache"),
+    ];
+    Ok((said, bytes).into_response())
+}
+
+/// How the sheet stands: where it is, whether it is there, and whether it is on.
+async fn styled(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require(READ)?;
+    Ok(Json(app.shaped.styled()))
+}
+
+/// `{ "on": true | false }`: the sheet worn by every page, or by none.
+async fn switch(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    let on = body.get("on").and_then(Value::as_bool).ok_or_else(|| {
+        Error::invalid(
+            "`on` is needed: true for the factory's own stylesheet to be worn, false for it not to be",
+        )
+    })?;
+    Ok(Json(app.shaped.switch_style(on, &who).await?))
 }

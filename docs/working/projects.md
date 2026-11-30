@@ -87,6 +87,16 @@ environment holds.
   Played by the API suite's `shaped.rs`, which makes an earlier program's
   shipped text by writing what is kept beside while the node is stopped,
   and by `ui/scripts/shaped.mjs`.
+- **The factory's own stylesheet** (`shaped::styled`): `styles/custom.css`
+  of the application project, which is no part that ships (never written,
+  merged or refused). `styles/` is followed with the other folders; as the
+  file's text changes (its hash kept as `State::style`), and as it is
+  switched (`State::style_off`, `PUT /api/parts/css`, `mw part css
+  on|off`, `admin`), `part.style` is said, heard by `themes:read`, and every
+  page wears it again. Served by `GET /api/parts/style`; what it names beside
+  it by `GET /api/parts/style/file`. The client's side is *The factory's own
+  stylesheet* in `client.md`; played by the API suite's `ownstyle.rs` and
+  `ui/scripts/ownstyle.mjs`.
 
 ## A project's library and records
 

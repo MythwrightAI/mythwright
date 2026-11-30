@@ -272,6 +272,10 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/parts/part` | `projects:read` | One part, by `path`: its `file`, what it was last written as from what ships (`base`), what ships now (`shipped`), and where a new version waits, its `card`, `conflicts` and what the card `says`. |
 | `POST /api/parts/settle` | `admin` | What becomes of a part whose new version waits: `path`, and `how`: `take` (the two put together written as the file), `keep` (the file as it is), `leave` (the same, and no new version of it offered again) or `hand` (the two put together, marks and all, committed and its card put in `ready` for the project's fleet). |
 | `POST /api/parts/workspace` | `admin` | Answers the workspace offered to a factory from before: `set_up` true gives it, false turns it down for good. |
+| `GET /api/parts/style` | `themes:read` | The factory's own stylesheet (`styles/custom.css` of the application project) as `text/css`, never kept by the browser, or `204` where there is none or it is switched off. Each `url()` naming a file by a path from where the sheet is becomes an address of `GET /api/parts/style/file`, carrying the `by` this was asked with. |
+| `GET /api/parts/style/file` | `themes:read` | A picture or a font of the application project that the stylesheet names, by `path`; inert opened by itself (`sandbox`). Any other kind of file is not found. |
+| `GET /api/parts/css` | `themes:read` | How the factory's own stylesheet stands: its `path`, the application `project`, whether it is `there` and `on`, and its `version` (a hash of its text). |
+| `PUT /api/parts/css` | `admin` | Switches the factory's own stylesheet `on` (true) or off (false) for every page; says `part.style`, and answers how it then stands. |
 
 ## Environments, deploys and flags
 

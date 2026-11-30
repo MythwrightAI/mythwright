@@ -55,11 +55,17 @@ impl Shaped {
     fn folders(&self) -> Vec<PathBuf> {
         let Some(top) = self.folder() else { return Vec::new() };
         let mut folders = vec![top.clone()];
-        let mut under: Vec<(PathBuf, usize)> =
-            [catalog::BLUEPRINTS, catalog::PROMPTS, catalog::PACKAGES, catalog::THEMES, catalog::SETTINGS]
-                .iter()
-                .map(|folder| (top.join(folder), 0))
-                .collect();
+        let mut under: Vec<(PathBuf, usize)> = [
+            catalog::BLUEPRINTS,
+            catalog::PROMPTS,
+            catalog::PACKAGES,
+            catalog::THEMES,
+            catalog::SETTINGS,
+            crate::styled::FOLDER,
+        ]
+        .iter()
+        .map(|folder| (top.join(folder), 0))
+        .collect();
         while let Some((folder, depth)) = under.pop() {
             if !folder.is_dir() || depth > DEEPEST {
                 continue;
@@ -76,6 +82,7 @@ impl Shaped {
 
     /// Looks at every part, and does what each as it is now asks.
     pub async fn look(&self) {
+        self.restyled().await;
         let Some(top) = self.folder() else { return };
         let Some((_, owner)) = self.owner().await else { return };
         let by = owner.within(&settings::allowed());
