@@ -77,7 +77,11 @@ stream.on(['project.removed', 'channel.removed'], () => {
 });
 // And what was said while the page could not hear was not heard: by a
 // daemon that came back as another program too, which has by then put
-// in a workspace every project the one before it left in none.
+// in a workspace every project the one before it left in none. Read
+// again whenever it comes back to somebody signed in, also where the
+// reading before could not be done (a daemon going down for an upgrade
+// as the page read them): left unread, the side panel would list every
+// workspace's projects and offer no workspace to choose until a reload.
 stream.onStatus((up) => {
-  if (up && spacesRead.value) changed();
+  if (up && spacesAsked.value) changed();
 });
