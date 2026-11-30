@@ -49,6 +49,7 @@ import { AddHead, useShaping } from './shaping.tsx';
 import { Editing, Shown } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
+import { valueOf } from '../stamps.ts';
 
 /** How the page reads the table a window at a time: what it has read, and the reader's sort, which it reads by. */
 export interface Reads {
@@ -205,7 +206,9 @@ export function TableLayout(props: TableProps) {
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
         <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to')} title={mark ? markSaid(mark) : undefined}>
           {fields.map((field, nth) => {
-            const value = row.data[field.name];
+            // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
+            const value = valueOf(row, field);
+            const writes = hand && !field.stamp;
             const here = editing?.row === row.id && editing.field === field.name && editing.band === band;
             return (
               <td key={field.name} style={put(nth)} class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', here && 'editing', begins.has(field.name) && 'band-first'))}>
@@ -229,7 +232,7 @@ export function TableLayout(props: TableProps) {
                   <ScopesEdit field={field} value={value} called={called} onChange={(next) => props.onChange(row, field, next)} onClose={() => setEditing(null)} />
                 ) : here ? (
                   <Editing field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
-                ) : hand ? (
+                ) : writes ? (
                   <button class="cell" aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`} onClick={() => setEditing({ row: row.id, field: field.name, band })}>
                     <span class="cell-words">
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}

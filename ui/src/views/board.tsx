@@ -54,6 +54,8 @@ import type { Lines as MenuLines } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
+import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
+import { CardStamps, isStamped, stampsOffer } from './stamped.tsx';
 import { useKept } from './returned.tsx';
 import { aboutOf, CardForm, rowOf, useOthers } from './cardform.tsx';
 import type { About } from './cardform.tsx';
@@ -219,6 +221,9 @@ export function BoardView({ project }: { project: string }) {
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
   const hides = leftOut(view, table.fields);
   const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name));
+  // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
+  const stamped = [...columnsOf(table.fields), ...stampsOf(table.fields)];
+  const stamps = stampsShown(view, table.fields);
   // A list and a gallery say a card's fields side by side in the order the view's columns stand in; a table works its own out.
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
   const layout: Layout['kind'] = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
@@ -370,9 +375,12 @@ export function BoardView({ project }: { project: string }) {
                   ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
                   ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
                 ]}
-                columns={listed({ fields: columnsOf(table.fields), groups: table.groups, order: view.columns }, hides)}
+                columns={listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped))}
                 onMove={(name, by) => save(steps(table.groups, name, by, true))}
-                onColumn={(name, shown) => save((view, fields) => ({ name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) }))}
+                onColumn={(name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) }))}
+                offer={stampsOffered(view, table.fields) ? stampsOffer(save, 'cards') : undefined}
+                properties={stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) }))}
+                onProperty={(name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) }))}
                 groups={groupable(table.fields, 'board', 'status', banded?.name, every)}
                 holdings={holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)}
                 only={view.only}
@@ -394,7 +402,7 @@ export function BoardView({ project }: { project: string }) {
             current={view.name}
             ways={ways}
             onSelect={look}
-            onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) }))}
+            onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST }))}
           />
           {/* The board's own actions: adding a card is the first, and whatever else a board comes to offer goes beside it. */}
           {writes && (
@@ -426,7 +434,8 @@ export function BoardView({ project }: { project: string }) {
         <TableLayout
           {...laid}
           of={{ project, name: 'board', then: reload }}
-          heads={{ view, fields: columnsOf(table.fields), groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
+          fields={[...laid.fields, ...stamps]}
+          heads={{ view, fields: stamped, groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
           lines={lines}
           wrap={wrap}
           adding={adding}
@@ -514,6 +523,7 @@ export function BoardView({ project }: { project: string }) {
                     <span class="card-name">{item.title}</span>
                     <CardKind card={item} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
                     <Waiting item={item} actions={about.actions} />
+                    {stamps.length > 0 && <CardStamps row={rowOf(item)} shown={stamps} people={people} />}
                     {hasMarks(item, holdsOf(holding, item.id), talked[item.id]) && (
                       <span class="row">
                         <CardMarks item={item} holds={holdsOf(holding, item.id)} said={talked[item.id]} />

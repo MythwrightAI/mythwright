@@ -42,6 +42,8 @@ import { copy } from './pagehead.tsx';
 import { offer } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
+import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
+import { isStamped, stampsOffer } from './stamped.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -80,6 +82,8 @@ export interface Views {
   of: { project: string; name: string };
   /** The fields the view leaves out, by name. */
   hides: string[];
+  /** What every row has that the view shows, as columns (`stamps.ts`). */
+  stamps: Field[];
   lines: boolean;
   wrap: boolean;
   /** What the heads of its columns go by, when it is laid out as a table: all but the records, which whoever draws it has. */
@@ -128,6 +132,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
   };
   // What the view being looked at leaves out goes with it when it is laid out another way or called something else.
   const hides = leftOut(view, now.fields);
+  // Its columns, with what every row has and nobody writes after the table's own (`stamps.ts`).
+  const stamped = [...columnsOf(now.fields), ...stampsOf(now.fields)];
   // Each change is made in its turn, from the views as the change before
   // it left them and not as they are drawn here: two columns switched in
   // the time one save takes were each sent without the other.
@@ -165,12 +171,14 @@ export function useViews(project: string, given: Collection | undefined, name: s
     fields: now.fields,
     hold: (only) => save((view) => ({ name: view.name, kind: view.kind, only })),
     hides,
+    stamps: stampsShown(view, now.fields),
     lines,
     wrap,
-    heads: { view, fields: columnsOf(now.fields), groups: now.groups, name: now.name, owner: now.owner, at: `${project}.${now.name}.${view.name}`, change: save },
+    heads: { view, fields: stamped, groups: now.groups, name: now.name, owner: now.owner, at: `${project}.${now.name}.${view.name}`, change: save },
     look,
     // A new view leaves out what its table says is left out to begin with, whatever the one being looked at shows.
-    add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) })),
+    // And shows when its rows were made and last edited, which a view made before it could say is only offered (`stamps.ts`).
+    add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST })),
     // What it goes by, leaves out and is held to are carried to the copy as to any change of it (`changed`).
     // A table that has saved no view of its own has the one it is drawn with saved first, so that the copy is beside it and not in its place.
     duplicate: () =>
@@ -189,9 +197,10 @@ export function useViews(project: string, given: Collection | undefined, name: s
         ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
         ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
       ],
-      columns: listed({ fields: columnsOf(now.fields), groups: now.groups, order: view.columns }, hides),
+      columns: listed({ fields: stamped, groups: now.groups, order: view.columns }, leftOut(view, stamped)),
       onMove: (name, by) => save(steps(now.groups, name, by, true)),
-      onColumn: (name, shown) => save((view, fields) => ({ name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
+      onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
+      offer: stampsOffered(view, now.fields) ? stampsOffer(save, 'rows') : undefined,
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
@@ -300,6 +309,8 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   const unchanged = () => undefined;
   // What the view leaves out is not drawn as a column, nor as a line of a list or a card of a gallery. A row is still opened to the whole of it.
   const shown = { ...rows, fields: rows.fields.filter((field) => !views.hides.includes(field.name)) };
+  // A table draws what every row has that the view shows among its columns.
+  if (layout === 'table') shown.fields = [...shown.fields, ...views.stamps];
   if (layout === 'table') {
     return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} />;
   }

@@ -47,6 +47,7 @@ import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
 import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
 import { Tag, worded } from './tag.tsx';
+import { holding as stampHolding, KEPT_SAID, thingSaid, turned, whoSaid } from '../stamps.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
 export interface Heads {
@@ -286,7 +287,8 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   const view = heads?.view;
   const table = heads ? { fields: heads.fields, groups: heads.groups, order: view?.columns } : null;
   const shown = heads && view ? shownIn(view, heads.fields).map((one) => one.name) : [];
-  const holds = heads ? holdableBy(field, heads.rows, view?.only) : null;
+  // What every row has is held to how far back a time reaches, or to somebody, `me` first (`stamps.ts`).
+  const holds = heads ? (field.stamp ? stampHolding(field, heads.rows, view?.only) : holdableBy(field, heads.rows, view?.only)) : null;
   const gathers = heads !== undefined && view?.kind === 'table' && groupable(heads.fields, heads.name, null, view.group ?? null, heads.rows).some((one) => one.name === field.name);
   const all = lines({
     may,
@@ -303,7 +305,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   // What changes the table's columns, for whoever may: `added.ts` says which lines there are. A table whose rows are
   // not written by hand (`byhand.ts`) has none of them, its name included: the rest is how somebody looks at it.
   const columns = useColumnsChanged(of);
-  const shaped = shapes({ may: may && columns, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
+  const shaped = shapes({ may: may && columns && !field.stamp, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
   const declares = owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
   const its = whose(field, declares);
   /** Opens what declares the table: the page of what runs of it. */
@@ -396,7 +398,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   };
 
   /** A thing a view is held to, as it is read: a record by what it is known by, somebody by their name. */
-  const saidOf = (thing: string) => (field.kind === 'record' || field.kind === 'records' ? (namedBy(field, thing, heads?.named ?? {})?.words ?? thing) : field.kind === 'actor' ? thing.slice(thing.indexOf(':') + 1) : thing);
+  const saidOf = (thing: string) => (field.stamp ? thingSaid(field, thing, whoSaid) : field.kind === 'record' || field.kind === 'records' ? (namedBy(field, thing, heads?.named ?? {})?.words ?? thing) : field.kind === 'actor' ? thing.slice(thing.indexOf(':') + 1) : thing);
   const change = (next: Change, stay = false) => {
     heads?.change(next);
     if (!stay) onClose(true);
@@ -444,7 +446,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       group: () => change((now) => ({ ...same(now), group: now.group === field.name ? null : field.name })),
       figure: () => setWithin('figure'),
       freeze: () => change((now) => ({ ...same(now), freezes: now.freezes === field.name ? null : field.name })),
-      hide: () => change((now, fields) => ({ ...same(now), hides: leavingOut(now, fields, field.name, false) })),
+      hide: () => change((now, fields) => (field.stamp ? { ...same(now), stamps: turned(now, field.name, false) } : { ...same(now), hides: leavingOut(now, fields, field.name, false) })),
       left: () => change(steps(heads?.groups, field.name, -1), true),
       right: () => change(steps(heads?.groups, field.name, 1), true),
     }[which];
@@ -498,7 +500,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {back(`Only rows whose ${name.toLowerCase()} is`)}
           <div class="headmenu-list">
             {holds.things.map((thing) => (
-              <button key={thing} type="button" class="headmenu-line" role="menuitemcheckbox" aria-checked={held.includes(thing)} aria-label={`Only ${name} ${thing}`} onClick={() => change((now) => ({ ...same(now), only: holding(now.only, field.name, thing, !(now.only?.[field.name] ?? []).includes(thing)) }), true)}>
+              <button key={thing} type="button" class="headmenu-line" role="menuitemcheckbox" aria-checked={held.includes(thing)} aria-label={`Only ${name} ${field.stamp ? saidOf(thing) : thing}`} onClick={() => change((now) => ({ ...same(now), only: holding(now.only, field.name, thing, !(now.only?.[field.name] ?? []).includes(thing)) }), true)}>
                 <span class="headmenu-tick">{held.includes(thing) && <LineMark of="on" />}</span>
                 <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : saidOf(thing)}</span>
               </button>
@@ -530,7 +532,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       {within === null && (
         <>
           <div class="headmenu-column">
-            {choosing ? (
+            {choosing && !field.stamp ? (
               <button type="button" class="headmenu-icon" aria-label={`Icon of ${name}`} title="Choose the icon this column is drawn with" aria-haspopup="dialog" onClick={onPick}>
                 <FieldMark field={field} title={known} />
               </button>
@@ -539,7 +541,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
                 <FieldMark field={field} title={known} />
               </span>
             )}
-            {choosing && heads && columns ? <NameBox key={name} of={choosing} field={field} fields={heads.fields} onDone={() => onClose(true)} /> : <strong class="grow truncate">{name}</strong>}
+            {choosing && heads && columns && !field.stamp ? <NameBox key={name} of={choosing} field={field} fields={heads.fields} onDone={() => onClose(true)} /> : <strong class="grow truncate">{name}</strong>}
           </div>
           {shaped.includes('type') && shape('type', 'Change type', 'What kind of thing this column holds; a kind is taken where every row fits it', () => setWithin('type'), kindCalled(field.kind), true)}
           {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, and in what order', () => setWithin('options'), String(field.of.length), true)}
@@ -556,7 +558,13 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
               {shape('delete', 'Delete column', 'Remove this column for everybody, with what the rows say in it; asked about first', () => setWithin('delete'))}
             </>
           )}
-          {heads && (
+          {heads && field.stamp && (
+            <>
+              <div class="headmenu-rule" role="separator" />
+              <div class={classes('headmenu-whose', 'faint')}>{KEPT_SAID}</div>
+            </>
+          )}
+          {heads && !field.stamp && (
             <>
               <div class="headmenu-rule" role="separator" />
               {of && shape('takes', 'What filling it takes', 'What it takes to give this column a value, and whether you may', () => setWithin('takes'), '', true)}

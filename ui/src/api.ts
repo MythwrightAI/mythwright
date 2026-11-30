@@ -184,6 +184,9 @@ export interface Item {
   created_by: string;
   created: number;
   updated: number;
+  /** When it was last edited and by whom (`stamps.ts`). */
+  edited?: number | null;
+  edited_by?: string | null;
 }
 /** A line of a record's history: an event that happened to it, as it was put into words then. */
 export interface HistoryLine {

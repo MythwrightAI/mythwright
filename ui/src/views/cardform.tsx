@@ -3,6 +3,7 @@
 // its board (`board.tsx`), and in the Tools panel beside a channel (`context.tsx`), which reads what the form
 // has to know of the board for itself (`useAbout`).
 
+import { StampsDetails } from './stamped.tsx';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Board, Item } from '../api.ts';
@@ -51,6 +52,9 @@ export const rowOf = (item: Item): Row => ({
   position: item.position,
   created: item.created,
   updated: item.updated,
+  created_by: item.created_by,
+  edited: item.edited ?? null,
+  edited_by: item.edited_by ?? null,
 });
 
 /** What a card's form has to know of its board: its columns, and what else the board keeps of a card. */
@@ -289,6 +293,7 @@ export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; a
         In {item.status} · added {ago(item.created)} by {added?.who ?? item.created_by.split(':')[0]}
         {added?.via && ` · via ${added.via}`}
       </p>
+      <StampsDetails row={rowOf(item)} fields={[]} people={about.people} />
       {changes && (
       <div class="row">
         <button
