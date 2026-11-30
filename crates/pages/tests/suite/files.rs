@@ -1,4 +1,4 @@
-use pages::document::{ENDING, head, is_document, parts, setting, stem};
+use pages::document::{ENDING, MARK, head, is_document, marking, parts, setting, stem};
 use pages::made::{escape, title};
 use pages::mockup::{is_name, titled};
 use pages::site::way_up;
@@ -13,6 +13,53 @@ fn a_document_is_its_block_of_settings_its_heading_and_the_rest() {
     assert_eq!(setting(text, "public").as_deref(), Some("true"));
     assert_eq!(setting(text, "order"), None);
     assert_eq!(head("# Only a heading\n"), Vec::<String>::new());
+}
+
+#[test]
+fn a_document_that_begins_with_a_comment_is_called_by_the_heading_after_it() {
+    let guide = "<!-- public -->\n\n# What is the shop\n\nA factory.\n";
+    let read = parts(guide);
+    assert_eq!(read.heading.as_deref(), Some("What is the shop"));
+    assert_eq!(read.lead, vec![MARK.to_string()]);
+    assert!(read.marked());
+    assert_eq!(read.body, "A factory.");
+    // Any comment, of as many lines as it has, and several, before or after the block.
+    let noted = "<!--\n  Written by hand.\n-->\n<!-- and kept -->\n---\ntags: [a]\n---\n<!-- under it -->\n\n# Notes\n\nWords.\n";
+    let read = parts(noted);
+    assert_eq!(read.heading.as_deref(), Some("Notes"));
+    assert_eq!(read.lead, ["<!--", "  Written by hand.", "-->", "<!-- and kept -->"]);
+    assert_eq!(read.head, ["tags: [a]"]);
+    assert_eq!(read.between, ["<!-- under it -->"]);
+    assert!(!read.marked());
+    // What follows a comment on its own line is no comment of its own, and the heading is not first.
+    let inline = "<!-- a --> words\n# Not a title\n";
+    assert_eq!(parts(inline).heading, None);
+    assert!(parts(inline).lead.is_empty());
+}
+
+#[test]
+fn the_mark_on_a_first_line_says_public_where_the_block_says_nothing_of_it() {
+    assert_eq!(setting("<!-- public -->\n\n# A guide\n", "public").as_deref(), Some("true"));
+    assert_eq!(setting("<!-- public -->\n\n# A guide\n", "tags"), None);
+    assert_eq!(setting("# A guide\n", "public"), None);
+    // The block says what it says, mark or none.
+    assert_eq!(
+        setting("<!-- public -->\n---\npublic: false\n---\n# A guide\n", "public").as_deref(),
+        Some("false")
+    );
+}
+
+#[test]
+fn marking_a_file_public_adds_or_takes_away_its_first_line_and_nothing_else() {
+    let plain = "# A guide\n\nWords,  as they were.\n\n\n";
+    let marked = marking(plain, true);
+    assert_eq!(marked, format!("{MARK}\n\n{plain}"));
+    assert_eq!(marking(&marked, true), marked, "marked already, it is as it is");
+    assert_eq!(marking(&marked, false), plain);
+    assert_eq!(marking(plain, false), plain);
+    assert_eq!(marking("", true), format!("{MARK}\n"));
+    assert_eq!(marking("\n# Spaced\n", true), format!("{MARK}\n\n# Spaced\n"));
+    assert_eq!(marking("<!-- public -->\r\n\r\n# Windows\r\n", false), "# Windows\r\n");
 }
 
 #[test]
