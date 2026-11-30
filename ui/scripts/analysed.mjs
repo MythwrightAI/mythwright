@@ -9,9 +9,9 @@
 // agent reading a card through the API looks at it) and says something on
 // the third. Ada opens the board: Analytics stands in its head beside
 // Follow and opens a tab of its own. Who looked lists Ada, Nell and scout
-// (marked an agent), each with their views; the chart has today's views and
-// viewers; Who did what counts Ada's three cards made and one finished, and
-// a column's head sorts it. Everything that happened is every card's
+// (marked an agent), each with their views and face; the chart has today's views and
+// viewers; Who did what counts Ada's three cards made and one finished, the
+// factory's bot drawn by its face and called the bot, and a column's head sorts it. Everything that happened is every card's
 // history newest first; held to Nell, it is her line alone, and held to
 // nobody again it is all of it. A card moved from the terminal while the
 // page is open comes in at the top without the page being read again by
@@ -132,7 +132,7 @@ try {
   // Who looked: Ada (this page), Nell and the agent, each with their views.
   const viewers = analytics.locator('.analytics-viewers tbody tr');
   await shown(viewers.nth(2), 'three who looked');
-  const named = await viewers.locator('td:first-child').allInnerTexts();
+  const named = await viewers.locator('.analytics-name').allInnerTexts();
   expect(`Ada, Nell and scout among who looked, got ${named.join(', ')}`, ['Ada', 'Nell', 'scout'].every((who) => named.some((one) => one.startsWith(who))));
   expect('scout marked an agent', (await analytics.locator('.analytics-viewers tr[data-viewer="agent:scout"] .analytics-agent').count()) === 1);
   const scoutViews = Number(await analytics.locator('.analytics-viewers tr[data-viewer="agent:scout"] td.num').innerText());
@@ -149,9 +149,13 @@ try {
   await shown(ada, 'Ada in Who did what');
   const adaCells = await ada.locator('td').allInnerTexts();
   expect(`Ada made three and finished one, got ${adaCells.join(' | ')}`, adaCells[1] === '3' && adaCells[3] === '1');
+  // The factory's bot, which said the card reached Done, by its own face and called the bot.
+  const bot = analytics.locator('.analytics-who tr[data-actor="system"] .analytics-whom[data-kind="bot"]');
+  await shown(bot, 'the factory s bot in Who did what');
+  expect('the bot drawn by its face and called the bot', (await bot.locator('.avatar.face.bot').count()) === 1 && (await bot.locator('.analytics-agent').innerText()) === 'bot');
   await analytics.locator('button.analytics-sort[data-sort="commented"]').click();
   await shown(analytics.locator('th[aria-sort="descending"] [data-sort="commented"]'), 'Commented sorted most first');
-  const first = await analytics.locator('.analytics-who tbody tr').first().locator('td').first().innerText();
+  const first = await analytics.locator('.analytics-who tbody tr').first().locator('.analytics-name').innerText();
   expect(`one who commented first, got ${first}`, first === 'Nell' || first === 'scout');
 
   // Everything that happened, newest first, and held to Nell.

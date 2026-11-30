@@ -14,12 +14,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { everyDay, isOurs, joined, nextSort, offsetHere, readFeed, readSummary, sinceOf, sortCounts, SPANS, whoOf } from '../analytics.ts';
+import { everyDay, faceOf, isOurs, joined, nextSort, offsetHere, readFeed, readSummary, sinceOf, sortCounts, SPANS, whoOf } from '../analytics.ts';
 import type { Counted, Day, Feed, FeedLine, Held, Sorted, Summary } from '../analytics.ts';
 import { coalesce } from '../events.ts';
 import { collections, projects } from '../store.ts';
 import { Empty, Pills, useEvents } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
+import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
 import { headWord } from './thingwas.tsx';
 import { openToldCard } from './toldcard.tsx';
@@ -148,8 +149,7 @@ function Views({ summary, board }: { summary: Summary | null; board: boolean }) 
                 {views.viewers.map((one) => (
                   <tr key={one.viewer} data-viewer={one.viewer}>
                     <td>
-                      {one.who}
-                      {one.viewer.startsWith('agent:') && <span class="badge plain analytics-agent">agent</span>}
+                      <Who actor={one.viewer} who={one.who} />
                     </td>
                     <td class="num">{one.views}</td>
                     <td class="muted" title={when(one.last)}>
@@ -243,6 +243,18 @@ export function DaysChart({ days }: { days: Day[] }) {
   );
 }
 
+/** Somebody of a row: their face, their name, and what they are where they are no person (an agent, the factory's bot). */
+function Who({ actor, who }: { actor: string; who: string }) {
+  const { actor: drawn, word } = faceOf(actor, who);
+  return (
+    <span class="analytics-whom" data-kind={word ?? 'person'}>
+      <Face actor={drawn} name={who} />
+      <span class="analytics-name">{who}</span>
+      {word && <span class="badge plain analytics-agent">{word}</span>}
+    </span>
+  );
+}
+
 function Counts({ summary, board }: { summary: Summary | null; board: boolean }) {
   const [sorted, setSorted] = useState<Sorted | null>(null);
   const columns: [keyof Counted, string][] = [
@@ -283,7 +295,17 @@ function Counts({ summary, board }: { summary: Summary | null; board: boolean })
           <tbody>
             {rows.map((row) => (
               <tr key={row.actor} data-actor={row.actor}>
-                {columns.map(([by]) => (by === 'who' ? <td key={by}>{row.who}</td> : <td key={by} class="num">{row[by] as number}</td>))}
+                {columns.map(([by]) =>
+                  by === 'who' ? (
+                    <td key={by}>
+                      <Who actor={row.actor} who={row.who} />
+                    </td>
+                  ) : (
+                    <td key={by} class="num">
+                      {row[by] as number}
+                    </td>
+                  ),
+                )}
               </tr>
             ))}
           </tbody>

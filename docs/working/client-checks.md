@@ -240,7 +240,8 @@ part of itself; that one is not run alone.
   edited.
 - `analysed.mjs`: a board's Analytics from Analytics beside Follow in its head, a tab of its own:
   who looked (people and an agent marked so, each with their views), today's views and viewers
-  in the chart, who did what counted and sorted by a column's head, everything that happened
+  in the chart, who did what counted, the factory's bot by its face and called the bot, sorted by a
+  column's head, everything that happened
   newest first, held to a person and to a kind and back, a move made from the terminal coming in
   at the top as it happens, a line opening its card in the drawer; nothing over anything else on a
   desk and at a phone's width; Settings' Views with one's own switch and the factory's.
