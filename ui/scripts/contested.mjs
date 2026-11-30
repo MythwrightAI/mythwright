@@ -234,6 +234,7 @@ try {
   const commit = test.locator(`.about-card-named[data-row="${lost.id}"] .about-card-commit`);
   await commit.waitFor();
   expect(`where its branch is, got ${await commit.innerText()}`, (await commit.innerText()).includes(`shop-1: ${lost.data.way}`));
+  expect('the commit its branch is at a link to its view on the Git page', (await commit.locator('a.commit-link').count()) === 1);
   await page.screenshot({ path: `${out}/contested-2-judged.png` });
 
   // ── Nothing over anything else, at three widths and a phone's ──
