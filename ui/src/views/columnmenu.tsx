@@ -227,9 +227,9 @@ export function ColumnMenu(props: ColumnMenuProps) {
 
 /** How many cards a column shows, and of how many where it is held to some, with a press to show them all. */
 export function ColumnCount({ lane, shown, total, onClear }: { lane: Lane; shown: number; total: number; onClear?: () => void }): ComponentChildren {
-  if (!filtering(lane)) return <span class="faint">{total}</span>;
+  if (!filtering(lane)) return <span class="faint column-count">{total}</span>;
   return (
-    <span class="faint column-held" role="status">
+    <span class="faint column-count column-held" role="status">
       {shown} of {total}
       {onClear && (
         <button type="button" class="ghost icon column-unheld" aria-label="Show every card of this column" title="Show every card of this column" onClick={onClear}>

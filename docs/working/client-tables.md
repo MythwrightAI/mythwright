@@ -81,8 +81,9 @@ document comment panel. General client rules are in `client.md`; the side panel 
   (`lanes` of the view, `ui/src/lanes.ts`, `typed::views::Lane`), saved as any change to the
   view is. The button has the dot while a rule of the column is paused, something beside the
   board holds its cards until pressed, or the column is held to some (`marked` in
-  `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; under
-  the head, cut where there is no room, is what the rules say of it (`head`). It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
+  `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; in the
+  head between the name and the count, cut first where there is no room, is what the rules say
+  of it (`head`), so that nothing under the head moves as it comes. It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
   does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself.
 - The client knows no stage, agent or segment for this and reads no table by name: something new
   that goes with a table declares `beside`. One exception: a fleet declared by an older version
