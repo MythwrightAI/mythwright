@@ -29,6 +29,7 @@ import { treeOfLines } from '../wikipage.ts';
 import { agents, me, working } from '../store.ts';
 import { agentState, classes } from '../util.ts';
 import { besideBox, Floating } from './offered.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import { reads, runsOn } from './who.tsx';
 
 const GLYPH = { agent: '◈', bot: '⚙', user: '●', system: '◆' };
@@ -185,7 +186,9 @@ export function TagBox({
               }}
               onMouseEnter={() => setMarked(offered.length + index)}
             >
-              <span class="glyph page">¶</span>
+              <span class="glyph page">
+                <TopicIcon id={one.page.id} size={14} />
+              </span>
               <span class="asked-words">
                 <strong class="asked-name">{one.page.title}</strong>
                 <span class="asked-under">{one.wiki ? `in ${one.wiki}` : 'a page'}</span>

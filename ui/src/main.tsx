@@ -90,6 +90,7 @@ import './pipelines.css';
 import './blueprints.css';
 import './activity.css';
 import './icons.css';
+import './pageicons.css';
 import './heads.css';
 import './widths.css';
 import './shaping.css';

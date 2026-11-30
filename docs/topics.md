@@ -19,8 +19,8 @@ for what somebody will look for later: *Which database for the shop*,
 **Topics** has a place of its own on the rail at the left, just after the
 channels (Alt and 5 shows it). Its panel lists the topics of the
 workspace the side panel is of, the latest written first, each with how
-it stands where it is answered, closed or standing and its project's name
-where it is a project's. Those that are closed are folded under **Closed**, which says
+it stands where it is answered, closed or standing; pointed at, a line
+says the project a wiki is of. Those that are closed are folded under **Closed**, which says
 how many there are. The box at the panel's head finds a topic by its
 title, by the first line of its summary, by how it stands and by its
 project.
@@ -79,6 +79,37 @@ under itself or a page under it, and a page moves among the wikis of its
 own workspace: a whole wiki is put in another with `mw topic move <wiki>
 --workspace W`. `mw topic show` says where a page is and the pages under
 it. In this version the Topics panel still lists every page flat.
+
+## A page's icon
+
+A page may have an icon of its own: an emoji, or one of the client's own
+drawings. It stands before the page's title wherever the page is named
+(the Topics panel, its tab, a link to it, a search's results and the
+inbox) and large above its title on its page. A page with none shows a
+plain page.
+
+On the page, point at its head and press **Add icon** above the title, or
+press the icon it has: the picker offers emoji and the drawings, each on a
+tab of its own, with a box to find one by name and **Remove**, which
+brings back the plain page. From a terminal:
+
+```sh
+mw topic icon "Handbook" 📘
+mw topic icon "Deploying" rocket
+mw topic icon "Deploying" none
+```
+
+A drawing is named as the picker names it, in small letters and dashes
+(`book-open`), and is drawn in the colour of the text, as the plain page
+is. On the picker's **Icons** tab it may be given one of the theme's
+colours instead, which is written after a colon (`mw topic icon Handbook
+book-open:blue`, or `--colour blue`): grey, accent, amber, green, blue,
+red, purple, rose or olive. An emoji keeps its own colours. The icon is the topic's `icon` field, so `mw record set
+<topic> icon=📘` does the same, and each change is a line of its history.
+
+In the Topics panel, a page that holds pages shows its icon, which turns
+into the arrow that folds it while the line is pointed at; on a phone the
+arrow is always there.
 
 ## Its page
 

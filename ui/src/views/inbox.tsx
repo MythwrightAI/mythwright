@@ -47,6 +47,7 @@ import { openRow } from './records.tsx';
 import { SpaceFoot } from './chosen.tsx';
 import { ComposeMark } from './conversed.tsx';
 import { Linked } from './inboxpage.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import { signs } from './signs.tsx';
 import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
@@ -120,6 +121,12 @@ function FingerLinks({ words }: { words: string }) {
   );
 }
 
+/** The page of the topics a line is of, by its id, where it is one's. */
+const topicOf = (line: Line): string | null => {
+  const on = line.on_record;
+  return on && on.project === '@' && on.table === 'topics' ? on.record : null;
+};
+
 function Row({ line }: { line: Line }) {
   const [where, to] = [whereOf(line), opens(line) ?? opensRecord(line)];
   // What a blueprint told is pressed whatever it is about: it is then read, and its own page opened.
@@ -133,6 +140,8 @@ function Row({ line }: { line: Line }) {
         <span class="inbox-where truncate">
           {/* A private channel has its lock where an open one has its `#`, and a conversation its envelope. */}
           {ofConversation(line) ? signs.envelope(11) : line.said?.channel_kept && signs.lock(11)}
+          {/* A page's line has the page's icon before where it is, as the page has it everywhere. */}
+          {topicOf(line) && <TopicIcon id={topicOf(line)!} size={12} />}
           {where}
         </span>
       )}

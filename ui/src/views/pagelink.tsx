@@ -1,5 +1,5 @@
 // A link to a page of the topics, drawn (`pagelinks.ts` reads it): the
-// words written, as a link that opens the page, or the page at the reply
+// page's icon and the words written, as a link that opens the page, or the page at the reply
 // it names, and that says the page's title as it is now where it is
 // pointed at. The page is found by its id among the topics the client
 // has read (`topicsread.ts`), so a new title or a move changes nothing of
@@ -23,6 +23,7 @@ import { me } from '../store.ts';
 import { topics, topicsRead, wantTopics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
 import { useShownWhilePointed } from './cited.tsx';
+import { FieldIcon } from './pageicon.tsx';
 import { PagePreview } from './pagepreview.tsx';
 
 /** How long a link is pointed at before its card shows: long enough that a pointer passing over it shows none. */
@@ -105,6 +106,8 @@ export function PageLink({ topic, reply, children }: { topic: string; reply: num
         }}
         onClick={open}
       >
+        {/* Its icon, as a page named in Notion's text has it: the page's own, or the plain page's. */}
+        <FieldIcon said={page.icon} size={14} />
         {children}
       </a>
       {card.open && <PagePreview anchor={link} line={page} reply={reply} id={described} onEnter={card.show} onLeave={card.hideSoon} onOpen={open} />}

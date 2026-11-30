@@ -197,6 +197,7 @@ pub fn topics() -> String {
 {cli} topic move <topic> --under <page> | --top [--before <page>]
 {cli} topic move <wiki> --workspace W | --project P
 {cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
+{cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
 
 A topic is made for one purpose and carries what makes it useful: a title,
 a body written as a document, a summary of what is known now, and, where
@@ -229,6 +230,15 @@ A page links another as `[words](topic:<id>)`, or one of its replies as
 the page linked to says it is linked from this one. A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
+
+A page's icon stands before its title wherever it is named: an emoji
+(`topic icon Handbook 📘`), or the name of an icon of the client's set in
+small letters and dashes (`topic icon Handbook book-open`, as the client's
+picker names them), or `none` for the plain page's. An icon of the set is
+drawn in the colour of the text, or in one of the theme's said after a
+colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
+blue, red, purple, rose or olive. It is the topic's `icon` field, which
+`icon` sets as `record set <topic> icon=📘` would.
 
 Its title, body, summary and status are changed as any record's are:
 `{cli} record set <topic> body=...`, from any door alike. Each change of

@@ -18,6 +18,7 @@ import { showReply } from '../topicshown.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { count, found } from '../util.ts';
 import { showRow } from './records.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import { readAbout } from './seen.tsx';
 
 const MARK_START = '';
@@ -206,6 +207,7 @@ export function Palette() {
           <button key={hit.reference} class="hit" role="option" aria-selected={index === chosen} onMouseMove={() => setChosen(index)} onClick={() => open(hit)}>
             <span class="row">
               <span class="badge plain">{kindOf(hit)}</span>
+              {hit.kind === 'topic' && hit.link.id && <TopicIcon id={hit.link.id} size={14} />}
               <strong class="truncate">{hit.title}</strong>
               <span class="grow" />
               {whereOf(hit) && <span class="faint truncate hit-where">{whereOf(hit)}</span>}

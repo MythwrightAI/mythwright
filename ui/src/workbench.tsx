@@ -91,7 +91,7 @@ import { ApiPage } from './views/apipage.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
-import { TOPIC_GLYPH } from './views/topics.tsx';
+import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
 import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
@@ -661,7 +661,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
-      return { glyph: TOPIC_GLYPH, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };
+      return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };
     default:
       return { glyph: '⌂', title: 'Start' };
   }

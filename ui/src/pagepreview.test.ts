@@ -14,6 +14,7 @@ const line = (id: string, title: string, parent: string | null, more: Partial<To
   workspace: null,
   project: null,
   parent,
+  icon: null,
   position: 0,
   replies: 0,
   created: 0,

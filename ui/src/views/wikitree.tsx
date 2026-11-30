@@ -3,7 +3,10 @@
 // depth, every page that holds pages a fold of the panel's (`TOPICS.page`,
 // folded as it starts), a closed page faint where it is and a closed wiki
 // under Closed at the panel's end. What is listed, and what the panel's
-// box finds, is `topics.tsx`; the plain values are `wikis.ts`.
+// box finds, is `topics.tsx`; the plain values are `wikis.ts`. Each page
+// has its icon where a line has its glyph (`pageicon.tsx`); one that holds
+// pages has it in its fold's square, turned into the fold's chevron while
+// the line is pointed at.
 //
 // Each line has, for whoever may write records, a `+` that makes a page
 // under it at once, called Untitled, unfolds the line and opens the page,
@@ -51,7 +54,8 @@ import { newTabLines } from './newtab.tsx';
 import { Named, unfolded } from './outline.tsx';
 import { NothingFound } from './panelseek.tsx';
 import { signs } from './signs.tsx';
-import { mayMakeTopic, TOPIC_GLYPH, topicsListedNow } from './topics.tsx';
+import { FieldIcon } from './pageicon.tsx';
+import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useTreeCarry } from './treedrag.tsx';
 import { WikiMoved } from './wikimoved.tsx';
@@ -161,7 +165,9 @@ function TitleField({ line }: { line: TopicLine }) {
   };
   return (
     <span class="nav-item wiki-writing">
-      <span class="glyph">{TOPIC_GLYPH}</span>
+      <span class="glyph">
+        <FieldIcon said={line.icon} size={14} />
+      </span>
       <input
         ref={input}
         class="wiki-title-field"
@@ -187,8 +193,8 @@ function TitleField({ line }: { line: TopicLine }) {
 
 /**
  * A page's line, and the pages under it where it holds any: its title,
- * which opens it, faintly how it stands where it is not open and, on a
- * wiki, the project it is of; the menu and the `+` at its end. A page with
+ * which opens it, faintly how it stands where it is not open (a wiki's project said
+ * where it is pointed at); the menu and the `+` at its end. A page with
  * pages folds them by its arrow, and is held open while something under it
  * is found by the panel's box.
  */
@@ -201,9 +207,11 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
   const open = any && (hold || turned.value.has(fold));
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
   const current = active.value === tabKey(tab);
-  // A wiki under Closed is not said to be closed again: the branch it is under says it.
-  const hint = [apart ? null : statusSaid(line.status), line.parent ? null : whereSaid(line, projects.value)].filter(Boolean).join(' · ') || undefined;
-  const title = line.summary ? `${line.title}: ${line.summary}` : undefined;
+  // A wiki under Closed is not said to be closed again: the branch it is under says it. The project a wiki is of is
+  // said where its line is pointed at, and not in the line, where it read as the title again (the owner, 2026-11-30).
+  const hint = (apart ? null : statusSaid(line.status)) ?? undefined;
+  const where = line.parent ? null : whereSaid(line, projects.value);
+  const title = line.summary || where ? `${line.summary ? `${line.title}: ${line.summary}` : line.title}${where ? ` (${where})` : ''}` : undefined;
   const acts = (
     <>
       {(may || inPlace) && <More label={`${line.title}: more`} items={() => pageLines(line)} />}
@@ -224,7 +232,9 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
       </button>
     ) : (
       <button class="nav-item" aria-current={current} data-names={names(tab)} title={title} onClick={() => openTab(tab)}>
-        <span class="glyph">{TOPIC_GLYPH}</span>
+        <span class="glyph">
+          <FieldIcon said={line.icon} size={14} />
+        </span>
         <span class="truncate">{line.title}</span>
         {hint && <span class="nav-hint">{hint}</span>}
       </button>
@@ -233,8 +243,12 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
     <div class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed')} data-topic={line.id} data-place={line.id} data-outline={line.id}>
       {any ? (
         <div class={classes('nav-row', 'inner', current && 'current')}>
-          <button class="nav-twist" aria-label={open ? `Fold ${line.title}` : `Unfold ${line.title}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(fold)}>
-            <Twist open={open} />
+          {/* Its icon, which turns into the arrow where the line is pointed at, as Notion's does (`wikis.css`). */}
+          <button class="nav-twist page-fold" aria-label={open ? `Fold ${line.title}` : `Unfold ${line.title}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(fold)}>
+            <span class="page-fold-mark">
+              <FieldIcon said={line.icon} size={14} />
+              <Twist open={open} />
+            </span>
           </button>
           {named}
           {acts}

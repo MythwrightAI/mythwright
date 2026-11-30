@@ -1,7 +1,9 @@
 //! `topic`: a forum's topics beside the channels, each a page of a wiki,
 //! named by its title or its id. What a topic says (its body, its summary, where it stands)
-//! is changed as any record is (`record set <topic> body=...`).
+//! is changed as any record is (`record set <topic> body=...`); `icon`
+//! changes its icon that way too, naming the topic as these commands do.
 
+use reqwest::Method;
 use serde_json::{Value, json};
 
 use crate::args::Args;
@@ -14,7 +16,8 @@ fn usage() -> String {
          [--workspace W | --project P | --under <page>] | show <topic> | reply <topic> <words...> [--to <reply>] | \
          answer <topic> <reply>|--none | \
          move <topic> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
-         follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]",
+         follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
+         icon <topic> <emoji>|<name>[:<colour>]|none [--colour C]",
         brand::CLI
     )
 }
@@ -166,6 +169,25 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                 (true, true) => "you follow it, with every page under it".to_string(),
                 (true, false) => "you follow it".to_string(),
                 (false, _) => "you follow it no longer".to_string(),
+            });
+        }
+        Some("icon") => {
+            let said = args.word(3).ok_or_else(usage)?;
+            // A colour said apart is said as the field keeps it, after the icon's name.
+            let said = match args.value("colour") {
+                Some(colour) => format!("{said}:{colour}"),
+                None => said.to_string(),
+            };
+            let icon = kernel::topics::icon_said(&said)?;
+            // Named as every command here names a topic, by its title or its id, and then
+            // changed as any record is: one change of its row, with its line of history.
+            let read = client.get(&format!("/api/topics/{}", encode(named()?))).await?;
+            let path = format!("/api/records/{}", encode(text(&read["topic"], "id")));
+            let fields = json!({ (kernel::topics::ICON): &icon });
+            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            show(client, &now, || match &icon {
+                Some(icon) => format!("its icon is {icon}: {}", line(&now)),
+                None => format!("it has the plain page's icon: {}", line(&now)),
             });
         }
         Some(_) => return Err(usage()),
