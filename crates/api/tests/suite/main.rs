@@ -66,6 +66,7 @@ mod away;
 mod became;
 mod behaved;
 mod beyond;
+mod boardwindows;
 mod botdone;
 mod bots;
 mod byhand;

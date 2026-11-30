@@ -210,6 +210,25 @@ export interface Board {
   project: string;
   columns: string[];
   items: Item[];
+  /** Where it was read a column's window at a time (`first`): for each column, how many cards it has, the order it was read in and where to read on. */
+  windows?: Record<string, ColumnWindow>;
+  /** Of the cards left out, those part of another: `[id, column, part_of]`. */
+  rest?: [string, string, string][];
+  /** What the cards answered are part of, where it was left out, by its id: what it is called. */
+  called?: Record<string, string>;
+}
+/** One column of a board read a window at a time (`longcolumns.ts`). */
+export interface ColumnWindow {
+  total: number;
+  /** The order it was read in: `placed`, `arrived` (a long column as placed, from where cards arrive), `newest`, `priority`, `due`. */
+  sort: string;
+  after: string | null;
+}
+/** How a board is read a column's window at a time: how many of each, and in which order each column is shown. */
+export interface Firsts {
+  first: number;
+  sort: string;
+  lanes: Record<string, string>;
 }
 /** Records a blueprint declared for a project: what they are made of and where they are kept. */
 export interface Collection extends Sits, Guarded {
@@ -824,7 +843,14 @@ export const api = {
   bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[] }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
-  board: (project: string) => call<Board>('GET', `/board/${id(project)}`),
+  /** The board, every card of it; or, with `firsts`, each column's first window (`longcolumns.ts`). */
+  board: (project: string, firsts?: Firsts) =>
+    call<Board>('GET', `/board/${id(project)}${firsts ? query({ first: firsts.first, sort: firsts.sort, lanes: Object.keys(firsts.lanes).length ? JSON.stringify(firsts.lanes) : undefined }) : ''}`),
+  /** One card as the board lists it: read in place of the board where one card was heard to change. */
+  boardItem: (item: string) => call<Item>('GET', `/board/items/${id(item)}`),
+  /** The next window of a column of a board, in the order its window says, from where the last left off. */
+  columnCards: (project: string, column: string, sort: string, after: string | null) =>
+    call<{ cards: Item[]; after: string | null; total: number; sort: string }>('GET', `/board/${id(project)}/columns/${id(column)}/cards${query({ sort, after })}`),
   /** Who has each card of a board just now: agents' turns on them not over, and work for them that is no agent's (`holding.ts`). */
   holding: (project: string) => call<Holding>('GET', `/board/${id(project)}/holding`),
   /** A board's rules, column by column, in sentences with the bot's name (`rules.ts`). */
@@ -836,9 +862,9 @@ export const api = {
    * blueprint has made it one. What the project has is asked first, so that
    * having no board, which is how every project starts, is not an error.
    */
-  boardIfAny: async (project: string): Promise<{ board: Board; store: Collection['store']; table: Collection } | null> => {
+  boardIfAny: async (project: string, firsts?: Firsts): Promise<{ board: Board; store: Collection['store']; table: Collection } | null> => {
     const declared = (await api.collections(project)).find((one) => one.name === 'board');
-    return declared ? { board: await api.board(project), store: declared.store, table: declared } : null;
+    return declared ? { board: await api.board(project, firsts), store: declared.store, table: declared } : null;
   },
   /** The tables declared for a project. */
   collections: (project: string) =>

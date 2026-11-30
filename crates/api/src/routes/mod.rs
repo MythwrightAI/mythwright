@@ -45,6 +45,7 @@ mod holding;
 mod inbox;
 mod kept;
 mod kinds;
+mod lanes;
 mod membered;
 mod outlined;
 mod outside;
@@ -108,6 +109,7 @@ pub fn router(app: App) -> Router {
         .merge(holding::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
+        .merge(lanes::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())

@@ -136,7 +136,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("decided", String, "the agent whose decision it was (`agent:<name>`), where a blueprint moved it where it was as an agent decided")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it (`record.asked`)")
             .maybe("asked", String, "the ask it was approved by"),
-        card("board.item.removed", "A card was taken off its board."),
+        card("board.item.removed", "A card was taken off its board.").maybe("status", String, "the column it was in"),
         card("board.item.pressed", "Something a card's column offers was pressed on it, or a press was taken back.")
             .field("status", String, "the column it is in, whose row was pressed")
             .field("action", String, "what was pressed, by its name")

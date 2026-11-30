@@ -30,7 +30,7 @@ pub fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/fields/{field}", patch(column_change).delete(column_remove))
         .route("/board/{project}/items", post(item_add))
         .route("/board/{project}/columns", post(columns_set))
-        .route("/board/items/{id}", patch(item_change).delete(item_remove))
+        .route("/board/items/{id}", get(item_get).patch(item_change).delete(item_remove))
         .route("/board/items/{id}/press", post(item_press))
         .route("/board/items/{id}/cost", get(item_cost))
         .route("/agents", get(agents).post(agent_add))
@@ -400,18 +400,32 @@ async fn column_remove(
     Ok(Json(json!(app.studio.collections.remove_column(&project, &name, &field, &who).await?)))
 }
 
+/// The board: its columns and its cards, every one of them, or each
+/// column's first window where `first` says how many (`super::lanes`).
 async fn board(
     State(app): State<App>,
     Auth(who): Auth,
     Path(project): Path<String>,
+    Query(firsts): Query<super::lanes::Firsts>,
 ) -> ApiResult<Json<Value>> {
     who.require("board:read")?;
     app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
-    Ok(Json(json!({
-        "project": project,
-        "columns": app.studio.board.columns(&project).await?,
-        "items": app.studio.board.list(&project).await?,
-    })))
+    let columns = app.studio.board.columns(&project).await?;
+    let items = app.studio.board.list(&project).await?;
+    if firsts.asked() {
+        let mut answer = super::lanes::firsts(&app, &project, &columns, items, &firsts).await?;
+        answer["project"] = json!(project);
+        answer["columns"] = json!(columns);
+        return Ok(Json(answer));
+    }
+    Ok(Json(json!({ "project": project, "columns": columns, "items": items })))
+}
+
+/// One card as the board lists it: what a page that has the board in
+/// hand reads of a card it heard was changed, in place of the board.
+async fn item_get(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    Ok(Json(json!(app.studio.board.get(&id).await?)))
 }
 
 async fn item_add(

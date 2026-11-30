@@ -736,12 +736,35 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   each line of the Tools panel's card list, uses `content-visibility: auto`, standing out of
   sight as tall as it was last laid out, kept by identity (`standsBy`, `useKeptSizes`), so a
   redrawn list has the same height and pixel positions.
-- A card of the board laid out in columns does too (`.board .card` in `style.css`, standing by
-  its last height or a guess, and laid out normally while pointed at, focused or carried): a
-  width change (the side panel's edge let go, the window resized) lays out the few cards in
-  sight, not every card of every column, which halved what laying out a board of three hundred
-  at another width cost. Nothing of the client's own runs at such a width change beside the
-  board (no observer is told, no effect measures).
+- **A column of the board laid out in columns draws only the cards in its sight** and as much
+  again above and below, at least 600 px (`views/boardcolumn.tsx`, `placed` in
+  `ui/src/longcolumns.ts`), the rest stood by spacers as tall as each card was last drawn or a
+  guess, so a column of eight hundred cards draws some thirty and a width change lays out those
+  few. What is drawn follows the scroll a frame behind it, so the margin is what keeps every card
+  in sight drawn while a column is scrolled quickly. No card is left for the browser to draw once
+  in sight: with `content-visibility` on board cards, the desktop window's WebKit, drawn without
+  a GPU, showed a card as an empty dark box for a moment as it scrolled in. A spacer has no
+  ground of its own. Each card is drawn again only where
+  what it shows changed (`BoardCard`, memoised by `same`): its row, its parts and parent, who
+  has it and who said something on it, and what every card is drawn with, which the page keeps
+  the same from one drawing to the next where it is (`steady`, `workedOut` in `board.tsx`). The
+  card being carried is a signal the columns read and the page does not, so taking one up and
+  letting it go draws the columns and not the page, and where it would go is each column's own.
+  A carried card let go below every card drawn goes before the first not drawn (`data-next`).
+  Before this every card of every column was drawn at each word of any card, and had
+  `content-visibility` to leave out its layout; `boardspeed.mjs` holds it to a budget.
+- **A board laid out in columns is read a column's window at a time** (`ui/src/longcolumns.ts`):
+  each column's first fifty in the order it shows them, with every column's whole count, and a
+  word that one card changed reads that card (`GET /api/board/items/{id}`) and puts it in place,
+  counted where it went (`counting`, `read`; a word that it moved is still drawn as it comes,
+  `cardsmoved.ts`, and a reading of one card asked before such a word does not undo it,
+  `Moves.one`). The board is read whole again only where its shape changed (its columns, its
+  table's views or fields), where the stream says it may have missed something, or where it is
+  wanted another way: searched, held to some, gathered in bands, a column filtered, or laid out
+  as anything but a board, all of which need every card and read them whole once. Until that
+  reading comes, a table, a list, a gallery and a calendar draw what is in hand, and the order by
+  what comes first, worked out of every card, says it is reading the board. See
+  `board.md`, *A board read a column's window at a time*.
 - A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
   lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
   items); a scroll the list made itself is never taken for the reader's (`putAt` in

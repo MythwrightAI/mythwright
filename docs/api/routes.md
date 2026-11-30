@@ -119,7 +119,9 @@ How to read the tables:
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/board/{project}` | `board:read` | A project's columns and every card, in column order. |
+| `GET /api/board/{project}` | `board:read` | A project's columns and every card, in column order. With `first`, each column's first so many cards in the order it shows them (`sort`, the whole view's: `placed`, `newest`, `priority` or `due`; `lanes`, each column's own as a JSON object by its name; a column longer than `first` as placed is read from where cards arrive, `arrived`), and for each column its whole count, the order it was read in and a cursor to read on (`windows`); of the cards left out, those part of another (`rest`, `[id, column, part_of]`) and what the cards answered are part of (`called`, a title by id). |
+| `GET /api/board/{project}/columns/{column}/cards` | `board:read` | The next window of one column (`sort` as `windows` said it, `after`, `limit`, fifty by default): its `cards`, where to read on (`after`) and its whole count (`total`). |
+| `GET /api/board/items/{id}` | `board:read` | One card, as the board lists it. |
 | `POST /api/board/{project}/items` | `board:write`, and what its fields take | Adds a card: `title`, `body`, `status`, `labels`, `fields`. |
 | `PATCH /api/board/items/{id}` | `board:write`, and what its fields take | Changes a card, or moves it with `status` (`before`, `note`, `give`); a move that would be refused is refused before anything is changed. |
 | `DELETE /api/board/items/{id}` | `board:write` | Puts a card in the Trash. |

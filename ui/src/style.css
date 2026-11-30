@@ -724,10 +724,11 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .cards { flex: 1; overflow-y: auto; padding: 4px 8px 10px; display: grid; gap: 7px; align-content: start; }
 .card { padding: 9px 10px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); cursor: grab; display: grid; gap: 5px; }
 .card:hover { border-color: var(--line-strong); }
-/* A card of the board in columns is laid out only in sight, as a message is (`inview.ts`): a width change, the side panel's edge
-   dragged, lays out the few in sight and not every card of every column. Pointed at, focused or carried, it is laid out as it
-   always was, since what is laid out only in sight is cut off at its edges. */
-.board .card:not(:hover, :focus-within, .dragging) { content-visibility: auto; contain-intrinsic-size: auto calc(96px * var(--tall)); }
+/* A column of the board draws only the cards in its sight and a margin either way, the rest stood by spacers as tall as
+   they were (`views/boardcolumn.tsx`): a width change, the side panel's edge dragged, lays out those few and not every card
+   of every column. Show more at its foot reads the next of a long column's cards (`longcolumns.ts`). */
+.cards-stand { pointer-events: none; }
+.cards-more { justify-self: center; display: inline-flex; align-items: baseline; gap: 6px; }
 .card.dragging { opacity: 0.4; }
 .card .id { font: calc(11px * var(--size)) var(--mono); color: var(--faint); }
 
