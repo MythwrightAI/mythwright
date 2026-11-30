@@ -280,6 +280,36 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   stand in the view's order where it says one (`ordered` of `TableLayout`), else by number.
 - `boardsearch.mjs` checks it.
 
+## The Tools panel beside a table
+
+- **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
+  channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
+  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row,
+  after the gear (`tool` of `TableActs`, handed to `PageActs`), and by the Layout popover's Open in
+  the panel (`onPanel` of `LayoutPanel`, the board's hung one too). The popover stays for a quick
+  change.
+- It takes room beside what the page draws of its records (`TableWith`: `.table-with` holds
+  `.table-main` and the panel), so the table stays in sight and a change is seen as it is made. It
+  slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest
+  (`.table-tools[data-rest]`), is widened by its edge (its width `besideWidth` in
+  `views/besidewidth.ts`, which the document's panel uses too), and on a phone lies over the page
+  as the drawer does, with the way back at its head.
+- Whether it is open and which tab shows are the page's tab's, kept in the browser by the tab's
+  key (`toolsKept`, `client.tabletools`), so they hold over the page being read again; closing the
+  tab lets them go (`keepTools(key, null)` beside `keepSought`). Not in the drawer: a table there
+  has no room beside it, and no button.
+- **Its tabs reuse the page's own controls**: Layout is `LayoutPanel` drawn without a frame
+  (`inPanel`), whatever the popover holds but Show only; Filter is the same switches as Show only
+  (`OnlySwitches` in `views/layouts.tsx`), for a board the board's Filter (`filters`, the reader's
+  until Save, with Reset and Save in the panel too), for any other table saved with the view at
+  once as the popover's are; Sort is a board's `SORTS`, and for any other table the reader's own
+  sort by any column shown (`useSort`, the column head's). Chart is offered only where the page
+  hands one (`chart` of `TableTools`, `useTableTools(true)`).
+- The reader's sort is one value per view on the page (`sorts` in `views/headmenu.tsx`), so the
+  head and the panel say the same, and it orders every layout of rows in hand (`Laid`), not a table
+  alone; an order goes by what comes before what.
+- `tabletools.mjs` checks it.
+
 ## Reading a table a window at a time
 
 - A table laid out as a table, on its page and in the drawer, is read a window at a time

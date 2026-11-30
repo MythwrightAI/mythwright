@@ -627,6 +627,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   channel drawn with its panel (tab shown again, reload) has it simply there. It reports rest
   with `data-rest`; a check that opens it, a thread, or a person there waits for `toolsAtRest` /
   `TOOLS_AT_REST` in `ui/scripts/drawer.mjs`. `toolsslid.mjs` (run by `tools.mjs`) checks it.
+- The panel beside a document (`doctools.tsx`, `DOC_SLIDES`) and the one beside a table, a library
+  or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools panel beside a table* in
+  client-tables.md) come and go the same way, beside the page's body.
 - **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
   same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
   panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
