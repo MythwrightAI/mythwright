@@ -21,6 +21,7 @@ pub const RESERVED: &[&str] = &[
     "api",
     "library",
     "mockups",
+    "pages",
     "in",
     "assets",
     "lib",

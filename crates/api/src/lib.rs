@@ -10,7 +10,6 @@
 //! `/api/events`. Nothing in the API is meant to be asked repeatedly; a
 //! client reads a thing once and then follows the stream.
 
-mod address;
 pub mod commands;
 mod cursor;
 pub mod documented;
@@ -43,7 +42,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use address::{let_go_of, listen_at};
 use agents::Agents;
 use conductor::{Engine, Registry};
 use folders::{DATABASE_FILE, LOCK_PATIENCE, own_url};
@@ -52,6 +50,7 @@ use hosting::Hosting;
 use journal::{Db, Journal, Logs};
 use kernel::{Clock, Error, Result, Source, SystemClock};
 use serde_json::json;
+use served::listening::{let_go_of, listen_at};
 use studio::Studio;
 use tokio::task::AbortHandle;
 
