@@ -504,6 +504,15 @@ export interface View {
   figures?: Record<string, string> | null;
   /** How wide a column is: for each field named, whole pixels at the usual size of text (`widths.ts`). */
   widths?: Record<string, number> | null;
+  /** For a board: what each of its columns shows of its cards, by the column's name (`lanes.ts`). */
+  lanes?: Record<string, Lane> | null;
+}
+
+/** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
+export interface Lane {
+  only?: Record<string, string[]> | null;
+  text?: string | null;
+  sort?: 'placed' | 'newest' | 'priority' | 'due' | null;
 }
 
 /** The fields a table says are left out of a view to begin with: what a new view of it leaves out. */
@@ -588,7 +597,9 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it is frozen up to, the figures at its columns' feet and how wide each is are a table's alone.
   const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => there(name));
   const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => there(name));
-  const shown = { columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // What each column of a board shows of its cards goes with a board, and nowhere else.
+  const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
+  const shown = { ...(lanes ? { lanes } : {}), columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   if (kind !== 'order') return { by: goesBy(kind, fields, view.by), group, done: null, only, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
@@ -597,6 +608,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
 
 /** What is carried over to a view as it is saved (`goes`). */
 export interface Carried {
+  lanes?: Record<string, Lane> | null;
   by: string | null;
   group: string | null;
   done: string | null;
@@ -620,6 +632,7 @@ export interface Saved {
   freezes?: string | null;
   figures?: Record<string, string> | null;
   widths?: Record<string, number> | null;
+  lanes?: Record<string, Lane> | null;
 }
 
 /**
