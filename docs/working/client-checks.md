@@ -211,7 +211,7 @@ part of itself; that one is not run alone.
   its cell; a tick cell's width.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
   chosen for Waits on by typing part of its title, kept, and opened from there; the empty review
-  fields saying what applies, the column's or by default.
+  fields, in its Process tab, saying what applies, the column's or by default.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: hold, gather, figures, freeze, hide, move,
   sort; runs `widths.mjs`.
@@ -262,7 +262,8 @@ part of itself; that one is not run alone.
   are in the window; nobody without `board:write` can write in it (`carddetails-*.png`).
 - `review.mjs`: a card sent back from review; who said each thing with their picture; the drawer
   edge; one sent back as often as its stage allows given one more round.
-- `cardcost.mjs`: what a card cost by round, in its drawer.
+- `cardcost.mjs`: what a card cost by round, in its drawer's Process tab.
+- `cardpath.mjs`: a card's path at the top of its Process tab, right after Details, on a board with a Staging column no rule moves cards out of: a card that went Backlog, Ready, Doing, Review, sent back, Doing and Review again, held there by its stand-in reviewer, is drawn with each stay solid (the review that sent it back marked so, with its reviewer; its worker on each stay it was worked), where it is now marked with who has it, and dashed ahead its council of one, Staging waiting for a person, Done, and back to Doing on fail, each branch's condition on its edge; Seats is there and not in Details; two seats typed in redraw the expected review as waiting for a person before anything is saved, the card unchanged, and emptied it is as before; the node of the review that sent it back opens round 1 of what it cost, marked and in view; nothing of the drawing over anything else or out of its width at two widths and a phone's, where its branches are under the node they leave; the light theme; let approve, it is in Staging with only Done ahead, and `mw board path` says the same (`cardpath-*.png`).
 - `ruled.mjs`: a board's rules and the one button at the head of every column: Ready's menu says its rule in a sentence beside the bot's face and name, with Rules, Filter and Sort; Doing's says the bot brings cards there from Ready, with how many are at work and free, and so does Doing's head; pausing the rule from the menu marks the button and leaves cards in Ready, whose head says they wait; filtering Ready by a label says "2 of 3" in its head, after a reload too, and the head shows them all again; sorting it newest first; resuming the rule has the bot take the first card, given to the worker, its History saying "conductor assigned it to shop-worker-1 · by the rule for Ready"; and `mw board rules` says the same sentence.
 - `heldby.mjs`: who has a card while the fleet's stand-in agents work it: "Being worked by" on its face (after a reload too), in its form under Assigned to and from `mw board holding`, then "Its command is running" while a command of the review stage holds it, then "In review with", then neither once done; the worker named on it in its Comments, two faces on its face and "2 members are here", which opens to each marked as which; a face's foot (the assignee's line with their face first and whoever else is here after them, who has it, labels) each line 6px apart scaled by the density, at compact and roomy, and on a phone; a card given to the same worker and talked on by nobody has its face in the same place, which opens the worker and not the card.
 - `chained.mjs`: a card waiting on people in turn, each told once by the fleet.
