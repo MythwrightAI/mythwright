@@ -2,8 +2,8 @@
 //! case for each way it can come out; what is wrong with a count that
 //! says so; and what makes an event one thing that happened to its thing.
 
+use comparisons::shaped::{ACCEPTED, Counted, GIVEN, accepted};
 use kernel::Event;
-use kernel::compared::{ACCEPTED, Counted, GIVEN, accepted};
 use serde_json::{Value, json};
 
 fn words(said: &[&str]) -> Vec<String> {

@@ -226,7 +226,12 @@ ceilings, one test binary per crate) are at the end.
   the rows or the other tables is the studio's.
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `conductor` and answers the
-  four questions the runner asks through `conductor::Compared`.
+  four questions the runner asks through `conductor::Compared`. The
+  shapes of a comparison and what is a function of them alone
+  (`comparisons::shaped`, with the rule its shares grow by,
+  `shaped::rolled`), and what a percentage flag started as one asks for
+  (`comparisons::flagged`), came out of `kernel` when that was at its
+  ceiling, with their cases.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
   file watching (`hosting::Watch`), routers and rollouts.

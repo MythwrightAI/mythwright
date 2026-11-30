@@ -2,9 +2,9 @@
 //!
 //! One behaviour started several ways, side by side, is the runner's
 //! doing. What one is (its ways, what each starts and hands, what is
-//! counted of its things) is read by the runner that does it, the node
-//! that is asked for it and whatever shows it, so its shapes are here
-//! with the few things that are a function of them alone: which way has
+//! counted of its things) is read by what does it and whatever shows it,
+//! so its shapes are here, apart from the doing, with the few things
+//! that are a function of them alone: which way has
 //! had least of its share, what a counted event came to, and what is
 //! wrong with a count as it is written. Nothing here says which way is
 //! better, and nothing here does anything.
@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Event, Fields};
+use kernel::{Event, Fields};
 
 pub mod rolled;
 
