@@ -20,7 +20,7 @@ Each kind of setting is a file of the project's folder, under
 
 | File | Its rows |
 |---|---|
-| `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role |
+| `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the project's own |
 | `mythwright/boards/shop.toml` | the board's `columns` and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
 | `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
 | `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
@@ -68,6 +68,15 @@ role = "reviewer"
   right. A file that leaves them out leaves them as they are. Changed,
   they are written after the rows, by the board, which keeps a column
   that still has cards.
+- **`channel`**, in the team's file, is the channel the project's fleet
+  reports in, by its name, where it is not the project's own: one several
+  projects' fleets share, say (`channel = "self-education"`). Left out, it
+  reports in the project's own. Changed, the fleet is applied again with
+  it, as whoever applied the file, after the rows: its agents are made
+  members there and the move is said in both channels. A channel that is
+  not there, private or archived refuses the whole file (`mw help fleet`,
+  *Where the fleet reports*). It is the fleet's own setting, so the file
+  says it whatever changed it (`mw fleet channel`).
 - The file is written by the factory in one order, so the same rows are
   always the same bytes. Comments you add are not kept when it is
   written again.

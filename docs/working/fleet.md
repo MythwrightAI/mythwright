@@ -73,6 +73,73 @@ the simulation, stopped at each point and restarted.
   nothing: it is for people to read. A blueprint that is to read a column
   declares it (`crates/api/tests/suite/steering.rs`).
 
+## Where a fleet reports, and fleets that share a channel
+
+- **Where a fleet reports is its own setting, its instance's `channel`**,
+  as its other settings are (`behaviours.md`, *As built: the board, the
+  fleet and a project's setting up*): the project's own where it says
+  nothing or the project's name, which is what setting a project up tells
+  it; another channel by that channel's id, so that a rename does not
+  lose it. Nothing is kept beside it: the fleet, what it attaches
+  (`std/told`, `${params.channel}`) and what it starts are handed it as
+  they always were, and a fleet from before reports where it did
+  (`upgraded.rs`, `a_fleet_the_program_from_before_left_…`).
+- **The team's file says it and changes it** (`settings::reports`):
+  `channel = "<name>"` in `teams/<project>.toml` where it is not the
+  project's own (`file::Kind.channel`, `Rows.channel`, read from the live
+  `std/fleet` instance's param). Applied with another, it is checked
+  before any row is written (`may_move`: a fleet, `blueprints:run`, and
+  `channel_for`: the channel is there and read by whoever applies, open,
+  not archived), and the fleet applied again with it after the rows, as
+  the board's columns are, as whoever applied the file, and waited for.
+  `PUT /api/projects/{id}/fleet/channel` (`mw fleet channel`) does the
+  same alone. The file follows a change made any other way by
+  `fleet.arranged`, which the settings follower hears. The apply is a write
+  of its own after the rows, as the columns' is: a daemon stopped between
+  the two comes back with the rows applied and the fleet where it was,
+  and the file is written from what is so (the channel left out), to be
+  applied again. A daemon stopped during the fleet's run takes the run up
+  as any apply's, and says the move once.
+- **The fleet moves by being applied again.** Its `up` runs again: it
+  makes sure of the new channel, hands it to `std/arrangement` (roles and
+  so agents, which `agent.ensure` brings into it as members and to report
+  there; stages, which are started again with it), keeps it, and, where
+  the channel it kept is another (`moved`, by id or by the name a version
+  before kept), says so in the new channel (`moved`, `there_now`) and in
+  the old (`moved_from`, a step that may fail: the old one may be
+  archived). `posts_in` then finds nothing of the fleet in the old
+  channel but what is still under way there (a round, a review), so it
+  can be archived or removed once that is done. Agents stay members of
+  the old channel until it goes.
+- **A project made to report in a channel there is** (`channel` of
+  `POST /api/projects`, `project create --channel`) has its fleet row
+  handed the channel's id and told no channel of the project's
+  (`api::routes::work::reporting_in`; `given::fleet` tells the row only
+  what its `with` does not say), so no channel of its own is made. It is
+  refused, with nothing made, where no fleet is asked for.
+- **Several fleets in one channel.** Every message a step of a project's
+  instance or an agent of a project says carries the project
+  (`messages.about`, `channels.md`), so each line says whose it is; the
+  client shows it beside who said it where the channel is not that
+  project's, and an agent asked there is shown it in each line of the
+  channel it is given. An agent asked in a channel that is not its
+  project's own is told first that it answers there for its project alone
+  (`whose` in `agents::heard`).
+- **Who answers what names nobody, where several listen** (each fleet's
+  architects listen where it reports): the one listening agent, as
+  always; of several, the one whose project the message names, by the
+  project's id as a word or by what it is called, and nobody where it
+  names none, two, or a project two of them are of (`kernel::shared`,
+  with cases; `agents::heard`). The factory does not choose whose
+  question an unnamed message is: answered by every architect, one
+  question in a channel of seven would be seven turns and seven answers
+  that each know only their own project. A thread goes on with the agent
+  already talking in it, and `@name` asks that one, as anywhere. The
+  fleet says how where it reports: its greeting and its moved line say
+  to begin with `@` and the name, or to name the project, where others
+  listen (`agent.present`'s `alone` is false where agents of another
+  project listen).
+
 ## Filling the tables
 
 - A field added to one of the fleet's tables (`behaviours::tables`) or to

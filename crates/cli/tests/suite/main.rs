@@ -52,6 +52,7 @@ mod pressed;
 mod profiles;
 mod records;
 mod renamed;
+mod reporting;
 mod researched;
 mod restarted;
 mod ruled;

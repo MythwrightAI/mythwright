@@ -464,6 +464,48 @@ fn a_new_fleet_is_given_its_tables_and_first_rows_brought_up_and_said_to_be_up_o
 }
 
 #[test]
+fn a_fleet_applied_again_with_another_channel_says_so_there_and_where_it_was_and_keeps_the_new_one() {
+    let there = json!({ "came": "both", "first": "physics-architect-1", "heard": ["physics-architect-1"], "count": 1 });
+    let gives = [
+        ("check", json!({ "ok": true })),
+        ("channel", json!({ "id": "ch-2", "name": "self-education", "speaker": "factory" })),
+        ("agents", json!({ "records": 1 })),
+        ("stages", json!({ "records": 1 })),
+        ("there_now", there),
+    ];
+    let moved = asked("std/fleet", "", Value::Null).with(json!({ "project": "physics", "channel": "ch-2" }));
+    let (played, _) = moved.kept(json!({ "seeded": true, "channel": "ch-1" })).played(&gives);
+    let tail: Vec<&str> = keys(&played).into_iter().skip_while(|key| *key != "arranged call").collect();
+    assert_eq!(
+        tail,
+        [
+            "arranged call",
+            "there_now agent.present",
+            "moved channel.post",
+            "moved_from channel.post",
+            "kept set"
+        ]
+    );
+    assert_eq!(played.iter().find(|(key, _)| key == "arranged call").unwrap().1["with"]["channel"], "ch-2");
+    let (here, away) = (&played[played.len() - 3].1, &played[played.len() - 2].1);
+    assert_eq!(here["channel"], "ch-2");
+    let body = here["body"].as_str().unwrap();
+    assert!(body.starts_with("The fleet for physics reports here now"), "{body}");
+    assert!(body.ends_with("Begin what you write here with `@physics-architect-1`, or name physics, and physics-architect-1 answers for physics."), "{body}");
+    assert_eq!(away["channel"], "ch-1");
+    assert!(
+        away["body"].as_str().unwrap().starts_with("The fleet for physics reports in #self-education now")
+    );
+    assert_eq!(played.last().unwrap().1["channel"], "ch-2");
+    // Applied again where it was, by its id or by its name as a version before kept it, nothing is said.
+    for was in ["ch-2", "self-education"] {
+        let again = asked("std/fleet", "", Value::Null).kept(json!({ "seeded": true, "channel": was }));
+        let (played, _) = again.played(&gives);
+        assert!(!keys(&played).iter().any(|key| key.starts_with("moved")), "{played:?}");
+    }
+}
+
+#[test]
 fn a_row_the_fleet_could_not_take_is_said_where_it_reports_with_which_row_it_was() {
     let heard = event(
         "record.updated",

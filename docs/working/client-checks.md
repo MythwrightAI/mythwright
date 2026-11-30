@@ -449,7 +449,9 @@ part of itself; that one is not run alone.
   again after the card moved, the two kept answers compared side by side (the status among what
   differs), opened again from Saved as it was saved; `mw api answers` lists both.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
-- `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups.
+- `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups;
+  a project whose fleet reports in a workspace's channel, made with none of its own, its
+  fleet's line there saying its project.
 
 ### Environments and git
 

@@ -240,6 +240,11 @@ async fn message_post(
         kernel::PrincipalKind::Agent => app.agents.model_in_hand(&reader, &who.id, &id).await,
         _ => None,
     };
+    // And which project it is of, as its own answers say it.
+    let about = match who.kind {
+        kernel::PrincipalKind::Agent => app.agents.slot(&who.id).await.ok().and_then(|slot| slot.project),
+        _ => None,
+    };
     let place = studio::Place {
         reply_to: text(&body, "reply_to"),
         thread: text(&body, "thread").or(asked.as_deref()),
@@ -247,6 +252,7 @@ async fn message_post(
         attachments: &attached,
         // What its author marks it as: a plan, something to discuss.
         mark: text(&body, "mark"),
+        about: about.as_deref(),
         ..studio::Place::default()
     };
     let said = if attached.is_empty() { required(&body, "body")? } else { text(&body, "body").unwrap_or("") };

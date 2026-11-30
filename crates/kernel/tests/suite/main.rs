@@ -24,6 +24,7 @@ mod pressed;
 mod ranked;
 mod repository;
 mod scopes;
+mod shared;
 mod sought;
 mod talked;
 mod text;

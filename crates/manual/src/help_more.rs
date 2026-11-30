@@ -510,7 +510,8 @@ told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
 flags (`flags`). Each kind of them is also a TOML file of the project's
 folder, which says the rows and nothing else:
 
-  {folder}/teams/<project>.toml       agents
+  {folder}/teams/<project>.toml       agents; `channel`, where its fleet
+                                      reports where not its own
   {folder}/boards/<project>.toml      the board's columns; stages, steps (the
                                       table `segments`), actions, tells, chain
   {folder}/pipelines/<project>.toml   triggers

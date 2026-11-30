@@ -1,6 +1,7 @@
 //! A project's settings files (`settings`): each as its rows say it, the
 //! file asked for (written from the rows, and kept with them from then
-//! on), and a file applied to the rows.
+//! on), and a file applied to the rows. And where its fleet reports, which
+//! its team's file says (`settings::reports`), read and changed alone.
 //!
 //! A file applied writes rows of tables that steer what runs (a fleet's
 //! stages and agents), so it is answered as a write of one of those rows
@@ -23,6 +24,7 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}/settings/{kind}", get(shown))
         .route("/projects/{id}/settings/{kind}/export", post(exported))
         .route("/projects/{id}/settings/{kind}/apply", post(applied))
+        .route("/projects/{id}/fleet/channel", get(reports).put(report))
 }
 
 fn kind_of(name: &str) -> kernel::Result<&'static Kind> {
@@ -105,4 +107,31 @@ async fn applied(
         }
     }
     Ok(Json(answer))
+}
+
+/// Where the project's fleet reports: `channel`, by its name, where it is
+/// not the project's own.
+async fn reports(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    who.require("projects:read")?;
+    app.studio.projects.get(&project).await?;
+    let channel = app.settings.channel_said(&project).await;
+    Ok(Json(json!({ "project": project, "channel": channel })))
+}
+
+/// Has the project's fleet report in `channel` (by its name or id), or in
+/// the project's own where it is `null` or not said: the fleet is there,
+/// its agents in the channel, by the answer.
+async fn report(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let channel = body.get("channel").and_then(Value::as_str);
+    let reports = app.settings.report_in(&project, channel, &who).await?;
+    Ok(Json(json!(reports)))
 }

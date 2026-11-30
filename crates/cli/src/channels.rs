@@ -317,6 +317,9 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
         None => format!("limit={limit}"),
     };
     let found = client.get(&format!("/api/channels/{}/messages?{which}", encode(channel))).await?;
+    // Whose the channel is: a line of another project's says whose it is.
+    let of = client.get(&format!("/api/channels/{}", encode(channel))).await?;
+    let its = of["project"].as_str().unwrap_or_default().to_string();
     show(client, &found, || {
         let messages = list(&found["messages"]);
         let lines = messages
@@ -338,7 +341,13 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
                 } else {
                     format!(" [attached: {}]", names.join(", "))
                 };
-                format!("[{}] {}{attached}{under}", text(message, "author_name"), text(message, "body"))
+                // A line of a project's fleet where it shares the channel says whose it is.
+                let of = match text(message, "about") {
+                    "" => String::new(),
+                    about if about == its => String::new(),
+                    about => format!(" · {about}"),
+                };
+                format!("[{}{of}] {}{attached}{under}", text(message, "author_name"), text(message, "body"))
             })
             .collect::<Vec<_>>();
         // Said once, where anything is attached: how a file is read by its id.

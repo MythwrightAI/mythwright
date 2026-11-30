@@ -166,6 +166,9 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 thread: thread.as_deref(),
                 attachments: &attached,
                 said_by: Some(&said_by),
+                // Of the project it runs for: in a channel the fleets of
+                // several projects share, what tells whose line it is.
+                about: cx.project(),
                 ..crate::Place::default()
             };
             let message = match text(&args, "as") {

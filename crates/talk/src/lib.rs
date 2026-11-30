@@ -45,6 +45,7 @@ pub mod managed;
 mod posted;
 mod reading;
 pub mod renamed;
+mod schema;
 pub mod speaker;
 pub mod taken;
 pub mod telling;

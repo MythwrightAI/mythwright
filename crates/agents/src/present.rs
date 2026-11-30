@@ -62,9 +62,13 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 }
                 None => Vec::new(),
             };
-            let all: Vec<One> = agents
-                .slots()
-                .await?
+            let slots = agents.slots().await?;
+            // Agents of another project that listen there too (a channel
+            // the fleets of several projects share).
+            let others = slots.iter().any(|slot| {
+                slot.project.is_some() && slot.project != project && members.contains(&slot.name)
+            });
+            let all: Vec<One> = slots
                 .into_iter()
                 .filter(|slot| slot.project == project)
                 .map(|slot| One {
@@ -76,7 +80,9 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                     role: slot.role,
                 })
                 .collect();
-            let present = present(&all, &roles("here"), &roles("counted"));
+            let mut present = present(&all, &roles("here"), &roles("counted"));
+            // Where they do, what names nobody is not said to the first of these alone.
+            present.alone = present.alone && !others;
             Ok(json!({
                 "came": present.came.word(),
                 "heard": present.heard,

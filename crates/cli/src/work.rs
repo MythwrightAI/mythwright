@@ -321,6 +321,8 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
             // And with what it is not given unless said.
             let with = args.values("with");
             let (path, workspace) = (args.value("path"), args.value("workspace"));
+            // A channel there is for its fleet to report in, in the place of one of its own.
+            let channel = args.value("channel");
             let set_up = match (bare, without.is_empty() && with.is_empty() && setup.is_none()) {
                 (true, true) => json!(false),
                 (true, false) => {
@@ -364,8 +366,13 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                     }
                 }
             };
+            if bare && channel.is_some() {
+                return Err("`--channel` is where the project's fleet reports, and `--bare` gives it none: say one or \
+                            the other"
+                    .into());
+            }
             let body = json!({
-                "name": name, "path": path, "set_up": set_up, "workspace": workspace,
+                "name": name, "path": path, "set_up": set_up, "workspace": workspace, "channel": channel,
             });
             let project = client.post("/api/projects", body).await?;
             let tree = client.get(&format!("/api/projects/{}/tree", text(&project, "id"))).await?;
@@ -525,6 +532,7 @@ pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {
             });
             Ok(())
         }
+        Some("channel") => crate::created::reports(client, args).await,
         None | Some("status") => status(client).await,
         Some(other) => Err(format!("`fleet {other}` is not a command; try `fleet init <project>`")),
     }
