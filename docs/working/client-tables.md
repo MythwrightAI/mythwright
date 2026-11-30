@@ -278,7 +278,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   card's `due`), held to the days a record says one of, as the daemon holds any text.
 - In a table the reader's own sort of a column head stands over the view's; with none, the rows
   stand in the view's order where it says one (`ordered` of `TableLayout`), else by number.
-- `boardsearch.mjs` checks it.
+- **Search and filter find cards that were not read.** A board laid out in columns has only each
+  column's first window in hand (`longcolumns.ts`); words typed in its search, the whole view held
+  to some, a column's own filter or bands read the board whole once from the daemon, and the
+  page narrows what it has then as it always did. The counts say what is shown of every card the
+  view holds; cleared, the board is read a window at a time again.
+- `boardsearch.mjs` checks it; `boardspeed.mjs` finds a card of Done that was never read.
 
 ## The Tools panel beside a table
 

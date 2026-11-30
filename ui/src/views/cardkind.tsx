@@ -18,13 +18,17 @@ export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: s
   return cardKind(card.more, kinds) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0;
 }
 
-/** The line. */
-export function CardKind({ card, kinds, cards, finished }: { card: Card; kinds: Row[]; cards: Card[]; finished: string | undefined }) {
+/**
+ * The line. What it says of its parts and what it is part of is worked out of `cards`, or said where they were
+ * worked out once for every card of a board (`parts`, `parent`: `longcolumns.ts`, which a board drawn a window at a
+ * time says of the cards it did not read).
+ */
+export function CardKind({ card, kinds, cards = [], finished, parts: counted, parent: named }: { card: Card; kinds: Row[]; cards?: Card[]; finished: string | undefined; parts?: { parts: string[]; done: number }; parent?: { id: string; title?: string } | null }) {
   const kind = cardKind(card.more, kinds);
-  const parts = partsOf(card.id, cards, finished);
+  const parts = counted ?? (named === undefined ? partsOf(card.id, cards, finished) : { parts: [], done: 0 });
   const progress = progressSaid(parts);
   // What it is part of, by its title, where that is a card of the board.
-  const parent = cards.find((one) => one.id === parentOf(card.more));
+  const parent = named !== undefined ? named : cards.find((one) => one.id === parentOf(card.more));
   if (!kind && !progress && !parent) return null;
   return (
     <span class="row card-kind">

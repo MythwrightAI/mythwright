@@ -52,3 +52,17 @@ test('a card drawn before any reading has it is put where a word since has moved
   // A reading asked before the word still has it put where the word says.
   assert.deepEqual(where(moves.over([card('b', 'ready', 2)], before)), { doing: ['b'] });
 });
+
+test('one card read by itself before a word that it moved since is put where the word says, and other words are left', () => {
+  const moves = new Moves();
+  const items = [card('a', 'backlog', 1), card('b', 'ready', 4)];
+  const asked = moves.asked();
+  moves.took('a', 'ready');
+  moves.took('b', 'doing');
+  // Read as it was before it moved: it is put at the foot of where it went.
+  assert.deepEqual(moves.one(card('a', 'backlog', 1), asked, items), card('a', 'ready', 5));
+  // Read after the word: as it says.
+  assert.deepEqual(moves.one(card('a', 'ready', 9), moves.asked(), items), card('a', 'ready', 9));
+  // A reading of every card asked before the words still puts both where they went.
+  assert.deepEqual(where(moves.over(items, asked)), { ready: ['a'], doing: ['b'] });
+});

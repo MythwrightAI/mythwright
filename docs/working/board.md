@@ -271,6 +271,37 @@ reviews, segments and its tables) is in `fleet.md`.
 - Whoever does not hold `board:write` is not offered *Add card*, and the
   form, reached from the gear, is closed and says what adding takes.
 
+## A board read a column's window at a time
+
+- **A long column shows its newest cards, with Show more at its foot.** `GET
+  /api/board/{project}?first=50` answers each column's first fifty cards in the order the column
+  shows them (`sort`, the whole view's; `lanes`, each column's own), with for each column how many
+  cards it has, the order it was read in and a cursor to read on (`windows`); and of the cards
+  left out, those part of another (`rest`) and what the cards answered are part of
+  (`called`), so a card's face says its parts of the whole board (`api::routes::lanes`). `GET
+  /api/board/{project}/columns/{column}/cards?sort=&after=` answers the next window of one column,
+  read by the column's index alone (`Board::column`). Which cards come first, their places and the
+  cursors are `windowed::lane`, with cases in the `windowed` suite; the routes' are the API
+  suite's `boardwindows.rs`.
+- A column longer than its first window, shown as placed, is shown from where cards arrive, the
+  last put there first (`arrived`, `Lane::shown`, `shownAs` in `ui/src/longcolumns.ts`): a move
+  puts a card at a column's foot, so in Done what was finished last is at the top, a card moved
+  there appears at the top, and more is read on at the foot. A card let go in such a column is
+  placed by the order it is shown in (`dropBefore`). A column in an order of its own (newest
+  first, priority, due) is read in it.
+- A column's count in its head is always every card it has, counted as words of cards come
+  (`counting`: a card added, moved in or out, or taken away, whose word says the column it was
+  in, `status` of `board.item.removed`). A card read again where it is not in hand is put in
+  where it was added or moved there, and left out where it was changed among those not read.
+- `GET /api/board/items/{id}` reads one card as the board lists it, by whoever may read the
+  board: what the page reads of a card it heard was changed, and of a card it was asked to open
+  that it has not read.
+- Search, a filter of the whole view or of a column, bands and every other layout read the board
+  whole (`client-tables.md`). What a card's form offers to name (Part of, Waits on) and the labels
+  it offers are of the cards in hand, as a large table's relation pickers are; a card's own
+  parts are read by the form from the daemon as before (`Board::parts`). Export reads every card
+  when it is pressed (`every` of `TableActs`).
+
 ## Cards moved by people
 
 - A card somebody puts straight into `doing` is theirs: the working stage

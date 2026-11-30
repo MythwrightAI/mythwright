@@ -40,6 +40,9 @@ are in `client.md`.
   `inplace.mjs` checks the plain browser.
 - `TRACE=<file>` on `tools.mjs` keeps the browser's trace of the edge drag.
 - `ROWS=<n>` on `bigtable.mjs` sets how many rows it makes (ten thousand by default).
+- `CARDS=<n>`, `DONE=<n>` and `RATE=<n>` on `boardspeed.mjs` set how many cards, how many of
+  them in Done and how many changes a second; `THROTTLE=1` has the browser go at its own pace,
+  `MEASURE=1` only says what it measured, and `PROFILE=<file>` keeps a profile of the carry.
 - `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
   `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
   `UI=<folder>` serves another build of the client to measure against, and `TRACE=<file>` keeps
@@ -273,6 +276,19 @@ part of itself; that one is not run alone.
   as the pointer moves, the row under it lit the next frame; at rest anywhere, at the end, after
   End and Home from a cell, sorted, in bands (folded and opened), a cell changed in place and a
   card opened by its row's Open; and the same cards as a list and as a gallery, to the same budget.
+- `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
+  cards a second coming through the API, the browser four times slower: a press on a card to its
+  drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at
+  most two over 50 at rest and while a card is carried onto Done, and the board never read whole
+  for a change of one card; then Done counting every card with its newest fifty shown and Show
+  more at its foot, Show more reading the next fifty with only what is in sight drawn, a card
+  moved into Done from a terminal drawn at its top, a card changed where it was not read left
+  out, and the board's search finding a card of Done that was never read; Done, with some two
+  hundred and fifty cards read, scrolled down and back up a third of its height a frame, at the
+  machine's pace and eight times slower, with every card in sight drawn at every frame (its
+  title laid out, no stretch of the list in sight without its card). What it keeps is bounded
+  (frame times in a buffer that does not grow, at most twenty changes on their way, its process
+  and the page's script under 2 GB), and it says the peak memory of each process under it.
 - `beside.mjs`: tables that sit beside a board, opened from the gear, column marks and their
   menus.
 - `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited.

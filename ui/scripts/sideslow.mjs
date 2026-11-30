@@ -274,7 +274,8 @@ try {
   const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await twist.count()) await twist.click();
   await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
-  await page.waitForFunction((cards) => document.querySelectorAll('.board .card').length >= cards, CARDS);
+  // Every card counted in the page's head, and each column's cards in sight drawn (a column draws only those, `boardcolumn.tsx`).
+  await page.waitForFunction((cards) => document.querySelector('.view-head')?.textContent?.includes(`${cards} cards`) && document.querySelectorAll('.board .card').length > 0, CARDS);
   await sideSettled(page);
   await besideOf(`a board of ${CARDS} cards`, '.board > .column');
 

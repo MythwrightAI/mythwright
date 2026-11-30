@@ -447,8 +447,9 @@ impl Board {
     pub async fn remove(&self, id: &str, by: &Principal) -> Result<Option<String>> {
         by.require("board:write")?;
         let (board, record) = self.card(id).await?;
-        may_act(&Card::read(record.data.clone()), by, None, id)?;
-        let data = json!({ "id": record.id, "project": record.project });
+        let card = Card::read(record.data.clone());
+        may_act(&card, by, None, id)?;
+        let data = json!({ "id": record.id, "project": record.project, "status": card.status });
         let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
         Ok(self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash)
     }

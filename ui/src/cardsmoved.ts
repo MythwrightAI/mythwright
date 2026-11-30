@@ -57,6 +57,16 @@ export class Moves {
     return shown;
   }
 
+  /**
+   * One card as a reading of it alone asked at `asked` says it, among `items`, but put where a word that moved it
+   * since says: the words of other cards stay, which only a reading of every card has heard.
+   */
+  one<T extends Placed>(card: T, asked: number, items: T[]): T {
+    const move = this.since.get(card.id);
+    if (!move || move.at <= asked) return card;
+    return movedTo([...items.filter((item) => item.id !== card.id), card], card.id, move.to).find((item) => item.id === card.id) ?? card;
+  }
+
   /** The cards as a reading asked at `asked` says them, but for each moved by a word since, put where that word says. */
   over<T extends Placed>(items: T[], asked: number): T[] {
     let shown = items;

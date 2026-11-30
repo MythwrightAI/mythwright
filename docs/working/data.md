@@ -433,6 +433,11 @@ record, or anything that deletes.
   reading costs the same steps beside a hundred rows and a hundred thousand
   (`ROWS=1000000` by hand); the studio suite checks every statement against
   its plan and every window against the in-memory rules.
+- One column of a table laid out in columns (a board's) is read a window at a time by
+  `windowed::lane`: the column's rows in the order the column shows them (as placed, from where
+  rows arrive, newest, priority, due), its places handed out as cursors marked with the column
+  and its order, read from the rows of the column alone (`board.md`, *A board read a column's
+  window at a time*).
 - Search (`find`) is a check per row beside the view's filter
   (`windowed::window::found`, one rule both in memory and as SQL, part of a
   reading's mark). Going to a row by id or number (`around`) counts its rank
