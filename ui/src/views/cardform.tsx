@@ -118,7 +118,8 @@ function useQuestion(item: Item): string {
  * card takes (`board:write`), and what a field's table says giving it a value takes beside, is asked of what
  * they hold, and a part they may not change is shown and closed; one they may not read is not drawn.
  */
-export function CardForm({ item, about, at, onChanged, onDone }: { item: Item; about: About; at?: number; onChanged: () => void; onDone: () => void }) {
+export function CardForm({ item, about: given, at, onChanged, onDone }: { item: Item; about: About; at?: number; onChanged: () => void; onDone: () => void }) {
+  const about = useFilled(given, item.project);
   const { columns, dated } = about;
   const held = me.value?.principal.scopes ?? [];
   const changes = covers(held, 'board:write');
@@ -359,6 +360,17 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
   useEffect(readOthers, [readOthers]);
   useEvents(RENAMING, (event) => renames(event, project, naming.split(' ')) && readOthers(), [project, readOthers]);
   return others;
+}
+
+/**
+ * A form's `about` with the records its fields name that the page which opened it had not read yet, read here: a
+ * card opened from its board the moment the board is drawn is handed what the board had then, which may be before
+ * the board read its kinds, and a picker of none would offer nothing for as long as the form is open.
+ */
+function useFilled(about: About, project: string): About {
+  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && !about.others[field.of[0]!]);
+  const read = useOthers(project, missing, `card.filled:${project}`);
+  return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others } };
 }
 
 /**

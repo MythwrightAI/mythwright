@@ -183,7 +183,8 @@ part of itself; that one is not run alone.
 - `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
   on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
   to whoever may not apply; and no Features switch.
-- `kinds.mjs`: a card given a kind in its form and drawn with it; a card two others are part of, saying
+- `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
+  kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
   "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying
   what it is part of; the board held to a kind and gathered by what cards are part of; the board's kinds
   from its gear, a default taken away offered back and restored with the card of it.
