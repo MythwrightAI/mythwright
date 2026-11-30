@@ -18,7 +18,7 @@ import { componentsIn, COMPONENTS, TOKENS, withValue } from '../designlib.ts';
 import type { Tokens } from '../designtokens.ts';
 import { checkedTokens } from '../designtokens.ts';
 import type { Component } from '../designtree.ts';
-import { readComponent } from '../designtree.ts';
+import { leaves, readComponent } from '../designtree.ts';
 import type { Library } from '../designrender.ts';
 import { propLine, variantsPage } from '../designrender.ts';
 import type { Json } from '../designvalues.ts';
@@ -41,6 +41,19 @@ function parsed(text: string | null): Record<string, Json> | null {
   } catch {
     return null;
   }
+}
+
+/** Why tokens being changed would leave a component wrong that is right with those saved: none where they would not. */
+function leavesWrong(tokens: Tokens, saved: Record<string, Json> | null, texts: Record<string, string>): string | null {
+  const was = saved ? checkedTokens(saved) : null;
+  const components: [string, unknown][] = Object.entries(texts).flatMap(([name, text]): [string, unknown][] => {
+    try {
+      return [[name, JSON.parse(text) as unknown]];
+    } catch {
+      return [];
+    }
+  });
+  return leaves(was && !('wrong' in was) ? was : null, tokens, components);
 }
 
 export function DesignView({ project }: { project: string }) {
@@ -79,7 +92,7 @@ export function DesignView({ project }: { project: string }) {
 
   const raw = draft ?? parsed(saved);
   const checked = raw ? checkedTokens(raw) : saved === null ? null : { wrong: 'The tokens are not JSON, or not a mapping of groups and tokens.' };
-  const wrong = checked && 'wrong' in checked ? checked.wrong : null;
+  const wrong = checked && 'wrong' in checked ? checked.wrong : (draft && checked ? leavesWrong(checked, parsed(saved), texts) : null);
   // What last checked is what is drawn while what is typed does not.
   const good = useRef<Tokens | null>(null);
   if (checked && !('wrong' in checked)) good.current = checked;

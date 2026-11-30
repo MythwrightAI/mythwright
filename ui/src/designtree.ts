@@ -429,3 +429,18 @@ export function variantProps(component: Component, variant: Variant | null): Rec
   const props: Record<string, Json> = Object.fromEntries(component.props.map((prop) => [prop.name, prop.default]));
   return { ...props, ...(variant?.props ?? {}) };
 }
+
+/**
+ * Why `tokens`, to be written over `was`, would leave a component wrong
+ * that was right: the first, by name, that checked against `was` and would
+ * not against `tokens`, in the daemon's sentence (`design::leaves`). None
+ * where every component is as right as it was.
+ */
+export function leaves(was: Tokens | null, tokens: Tokens, components: [string, unknown][]): string | null {
+  for (const [name, value] of [...components].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if ('wrong' in checkedComponent(name, value, was)) continue;
+    const after = checkedComponent(name, value, tokens);
+    if ('wrong' in after) return `These tokens would leave the component \`${name}\` wrong: ${after.wrong} Change \`${name}\` first, or keep the token.`;
+  }
+  return null;
+}

@@ -73,3 +73,31 @@ fn a_tree_checked_with_no_tokens_known_takes_any_reference() {
         serde_json::json!({ "id": "r", "kind": "frame", "style": { "background": "{color.whatever}" } });
     assert!(tree::checked(&tree, tree::Against { props: &[], tokens: None }).is_ok());
 }
+
+#[test]
+fn tokens_that_would_leave_a_component_wrong_that_was_right_are_refused_naming_it_case_for_case() {
+    let table = table();
+    let came = table["leaves"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| {
+            let was = (!case[0].is_null()).then(|| tokens::checked(&case[0]).expect("what was there checks"));
+            let now = tokens::checked(&case[1]).expect("what is written checks");
+            let components: Vec<(String, Value)> = case[2]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect();
+            (case[1].to_string(), design::leaves(was.as_ref(), &now, &components).err(), case[3].clone())
+        })
+        .collect::<Vec<_>>();
+    assert!(came.len() >= 5);
+    let wrong: Vec<String> = came
+        .iter()
+        .filter(|(_, sentence, meant)| sentence.as_deref() != meant.as_str())
+        .map(|(case, sentence, meant)| format!("{case}\n  came: {sentence:?}\n  meant: {meant}"))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

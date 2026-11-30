@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkedTokens } from './designtokens.ts';
 import type { Tokens } from './designtokens.ts';
-import { checkedComponent, checkedTree } from './designtree.ts';
+import { checkedComponent, checkedTree, leaves } from './designtree.ts';
 
 // The table the daemon's suite reads too (`crates/design/tests/suite/cases.rs`): each case kept or refused in the same sentence.
 const table = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
@@ -34,4 +34,13 @@ test('a tree is kept or refused in its sentence, case for case with the daemon',
 
 test('a component is kept or refused in its sentence, case for case with the daemon', () => {
   held('components', table.components.map(([name, value, meant]) => [value, wrongOf(checkedComponent(name, value, against)), meant]));
+});
+
+test('tokens that would leave a component wrong that was right are refused naming it, case for case with the daemon', () => {
+  const leaving = (JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as { leaves: [unknown, unknown, Record<string, unknown>, string | null][] }).leaves;
+  assert.ok(leaving.length >= 5);
+  for (const [was, now, components, meant] of leaving) {
+    const before = was === null ? null : (checkedTokens(was) as Tokens);
+    assert.equal(leaves(before, checkedTokens(now) as Tokens, Object.entries(components)), meant, JSON.stringify(now));
+  }
 });

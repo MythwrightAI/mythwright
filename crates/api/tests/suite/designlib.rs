@@ -83,6 +83,23 @@ async fn a_component_is_held_to_its_form_and_to_the_tokens_of_its_project() {
     let (status, body) = put(&rig, "design/components/pill.json", &chip.to_string()).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     assert_eq!(said(&body), "The component is called `chip` and is kept as `pill`: its name is its file's.");
+    // Tokens that would leave it naming what is gone are refused, naming it; changed, they are written.
+    let (status, body) = put(
+        &rig,
+        "design/tokens.json",
+        r##"{ "color": { "$type": "color", "accent": { "$value": "#000000" } } }"##,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        said(&body),
+        "These tokens would leave the component `chip` wrong: `root`'s `padding` refers to `space.2`, which is no token. \
+         Change `chip` first, or keep the token."
+    );
+    assert_eq!(read(&rig, "design/tokens.json").await, TOKENS, "what was refused was not written");
+    let darker = TOKENS.replace("#4f46e5", "#111111");
+    let (status, body) = put(&rig, "design/tokens.json", &darker).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     // What is beside the components and is none of them is anybody's to write.
     let (status, body) = put(&rig, "design/components/readme.md", "Notes, not a component.\n").await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -112,9 +129,14 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
             "design/tokens.json"
         ]
     );
+    // Tokens that would take away what the components name are refused, naming the first of them.
+    let (status, body) = put(&rig, "design/tokens.json", TOKENS).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(said(&body).starts_with("These tokens would leave the component `button` wrong:"), "{body}");
     // Changed here, and one taken away: asked again, only what is missing is written.
-    let mine = TOKENS;
-    put(&rig, "design/tokens.json", mine).await;
+    let mine = read(&rig, "design/tokens.json").await.replace("#4f46e5", "#123456");
+    let (status, body) = put(&rig, "design/tokens.json", &mine).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     let (status, body) = rig
         .call(
             Method::DELETE,
