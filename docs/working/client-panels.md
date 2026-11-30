@@ -626,7 +626,8 @@ checks in `client-checks.md`.
   pages under it; a channel's head has it too, before its participants), then a control of how the
   page is shown (Appearance) first after the `grow`, then Edit (on an article, and on a thread with
   a post, to whoever may change it, while the post is read), Add summary, Write an article or Add
-  post where `partsOf` offers them, then Close or Open again, and the gear last
+  post where `partsOf` offers them; while anything is being written, Editing, Cancel and Done before
+  Edit, the tools on a line of their own last, and the head sticky (`views/topicheld.tsx`, `inbox.md`), then Close or Open again, and the gear last
   (`.topic-drawer-open`, `aria-expanded` while its drawer is open), which opens the drawer
   (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
   Where it is, who made it and its followers are in Details, not in the head.

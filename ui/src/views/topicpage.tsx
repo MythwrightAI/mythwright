@@ -99,6 +99,7 @@ import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { signs } from './signs.tsx';
+import { EditingActs, EditingTools, HeldBy, useHolding } from './topicheld.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -354,6 +355,9 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   const parts = topic ? partsOf(topic, { mayChange, writing, summing }) : null;
   // Where its article is taken, and its headings (`topiccontents.tsx`).
   const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article, editing.body]);
+  // What of it is being written, as its documents say: the head says so, and leaves it (`topicheld.tsx`).
+  const head = useRef<HTMLDivElement>(null);
+  const held = useHolding(head);
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
@@ -449,82 +453,88 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   );
 
   return (
-    <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
-      <Path path={read.path} />
-      <TopicHeadIcon topic={topic} mayChange={mayChange} onSet={(icon) => set({ icon })} />
-      <div class="view-head topic-page-head">
-        {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
-        {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
-        <span class="grow" />
-        <FollowButton thing={{ kind: 'page', thing: topic.id }} />
-        <Appearance />
-        {/* What the head offers: a control of how the page is shown mounts first here, then Edit (an article's, or a
-            question's post), what adds a part, then Close or Open again; the gear that opens its drawer last. */}
-        {mayChange && (parts.article || parts.post) && topic.body.trim() !== '' && !editing.body && (
-          <button type="button" class="topic-edit" onClick={() => edit()}>
-            Edit
-          </button>
-        )}
-        {parts.addSummary && (
-          <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
-            Add summary
-          </button>
-        )}
-        {parts.writeArticle && (
-          <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
-            Write an article
-          </button>
-        )}
-        {parts.writePost && (
-          <button type="button" class="ghost topic-write-post" onClick={() => setWriting(true)}>
-            Add post
-          </button>
-        )}
-        {mayChange &&
-          topic.status !== null &&
-          (topic.status === 'closed' ? (
-            <button type="button" onClick={() => void set({ status: 'open' })}>
-              Open again
+    <HeldBy.Provider value={held.holding}>
+      <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
+        <Path path={read.path} />
+        <TopicHeadIcon topic={topic} mayChange={mayChange} onSet={(icon) => set({ icon })} />
+        <div ref={head} class={classes('view-head topic-page-head', held.editing && 'is-editing')}>
+          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
+          {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
+          <span class="grow" />
+          <FollowButton thing={{ kind: 'page', thing: topic.id }} />
+          <Appearance />
+          {/* What the head offers: a control of how the page is shown mounts first here, then, while something is being
+              written, Editing with Cancel and Done (`topicheld.tsx`), and Edit (an article's, or a question's post) where
+              the article is not, what adds a part, then Close or Open again; the gear that opens its drawer last, and
+              the tools of what is being written on a line under them all. */}
+          {held.editing && <EditingActs held={held} />}
+          {mayChange && (parts.article || parts.post) && topic.body.trim() !== '' && !editing.body && (
+            <button type="button" class="topic-edit" onClick={() => edit()}>
+              Edit
             </button>
-          ) : (
-            <button type="button" onClick={() => void set({ status: 'closed' })}>
-              Close
+          )}
+          {parts.addSummary && (
+            <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
+              Add summary
             </button>
-          ))}
-        <button
-          type="button"
-          class="ghost icon topic-drawer-open"
-          aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
-          title={parts.article ? 'Details, comments and history' : 'Details and history'}
-          aria-expanded={open}
-          onClick={() => (open ? (drawer.value = null) : openAt(pane))}
-        >
-          {signs.gear()}
-        </button>
-      </div>
-      {parts.article ? (
-        <Article
-          topic={topic}
-          pages={read.pages}
-          mayChange={mayChange}
-          summary={summary}
-          editing={editing}
-          onEditing={editingOf('body')}
-          onSave={saveBody}
-          onAddPage={() => void newPage()}
-          onEmptied={() => setWriting(false)}
-          onLeave={writing ? () => setWriting(false) : undefined}
-          contents={sections.headings.length >= CONTENTS_FROM ? <Contents topic={topic.id} headings={sections.headings} onJump={sections.jumpTo} /> : undefined}
-          headed={headingMarks(topic.id, mayChange, sections.jumpTo, edit)}
-          onBack={(section) => section && sections.jumpTo(section)}
-          boxes={sideBoxes(topic.body, topic.id)}
-        />
-      ) : (
-        <>
-          {summary}
-          <Talk topic={topic} replies={read.replies} mayChange={mayChange} asked={askedAt} onChanged={changed} paned={false} between={between} />
-        </>
-      )}
-    </div>
+          )}
+          {parts.writeArticle && (
+            <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
+              Write an article
+            </button>
+          )}
+          {parts.writePost && (
+            <button type="button" class="ghost topic-write-post" onClick={() => setWriting(true)}>
+              Add post
+            </button>
+          )}
+          {mayChange &&
+            topic.status !== null &&
+            (topic.status === 'closed' ? (
+              <button type="button" onClick={() => void set({ status: 'open' })}>
+                Open again
+              </button>
+            ) : (
+              <button type="button" onClick={() => void set({ status: 'closed' })}>
+                Close
+              </button>
+            ))}
+          <button
+            type="button"
+            class="ghost icon topic-drawer-open"
+            aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
+            title={parts.article ? 'Details, comments and history' : 'Details and history'}
+            aria-expanded={open}
+            onClick={() => (open ? (drawer.value = null) : openAt(pane))}
+          >
+            {signs.gear()}
+          </button>
+          {held.editing && <EditingTools held={held} />}
+        </div>
+        {parts.article ? (
+          <Article
+            topic={topic}
+            pages={read.pages}
+            mayChange={mayChange}
+            summary={summary}
+            editing={editing}
+            onEditing={editingOf('body')}
+            onSave={saveBody}
+            onAddPage={() => void newPage()}
+            onEmptied={() => setWriting(false)}
+            onLeave={writing ? () => setWriting(false) : undefined}
+            contents={sections.headings.length >= CONTENTS_FROM ? <Contents topic={topic.id} headings={sections.headings} onJump={sections.jumpTo} /> : undefined}
+            headed={headingMarks(topic.id, mayChange, sections.jumpTo, edit)}
+            onBack={(section) => section && sections.jumpTo(section)}
+            boxes={sideBoxes(topic.body, topic.id)}
+          />
+        ) : (
+          <>
+            {summary}
+            <Talk topic={topic} replies={read.replies} mayChange={mayChange} asked={askedAt} onChanged={changed} paned={false} between={between} />
+          </>
+        )}
+        </div>
+    </HeldBy.Provider>
   );
 }

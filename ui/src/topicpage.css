@@ -113,3 +113,23 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
+/* While something is being written (views/topicheld.tsx): the head stays in sight as the page scrolls, says Editing and
+   offers Cancel and Done, with the tools on a line under them; and what is being written stands apart from what is read,
+   so that the page does not look as it does when it is read. Its height is said as `--held-head` to what else stays in
+   sight (the Contents column) and to the headings scrolled to, which keep below it. */
+.topic-page-head.is-editing { position: sticky; top: 0; z-index: 4; padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid var(--line); background: var(--bg0); }
+.topic-editing-mark { display: inline-flex; align-items: center; gap: 6px; align-self: center; padding: 2px 9px; border-radius: calc(10px * var(--round)); background: var(--accent-soft); color: var(--text); font-size: calc(12px * var(--size)); font-weight: 600; white-space: nowrap; }
+.topic-editing-mark::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.topic-editing-cancel, .topic-editing-done { align-self: center; }
+.topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
+.topic-post .topic-doc.held { margin: 0 0 0 -10px; padding: calc(6px * var(--density)) 10px; border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--accent) 4%, var(--bg0)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.topic-summary .topic-doc.held { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+/* The drawer lies over the right of the workbench, its head too: while it is open, what is being written is left from the
+   part of the head it leaves in sight. */
+@media (min-width: 761px) {
+  .main:has(> aside.drawer) .topic-page-head.is-editing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+}
+@media (max-width: 760px) {
+  .topic-post .topic-doc.held { margin: 0 0 0 -6px; padding: calc(6px * var(--density)) 6px; }
+  .topic-editing-cancel, .topic-editing-done { min-height: calc(40px * var(--tall)); }
+}

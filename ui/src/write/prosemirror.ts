@@ -36,6 +36,9 @@ import { commented, markComments, showOpen } from './selected.ts';
 import { backToText, blockRules, markRules } from './typing.ts';
 import type { Commenting } from './selected.ts';
 import type { OnWords } from '../anchored.ts';
+import type { Tool } from '../format.ts';
+import { commandOf } from './tooled.ts';
+import { passOn } from './passed.ts';
 
 const { nodes, marks } = schema;
 
@@ -206,6 +209,8 @@ export interface Writer {
   toSection(nth: number): void;
   /** Which of those the cursor is under: none (-1) before the first. */
   sectionOf(): number;
+  /** Uses one of the composer's tools on what is chosen, as a box written as a document does (`tooled.ts`), and gives it the keyboard back. */
+  use(tool: Tool): void;
 }
 
 /** The headings a page reads as headings (`prose.ts` reads `#` to `###`), where each is in the document, in order. */
@@ -278,10 +283,28 @@ export function createWriter(options: {
         dropCursor(),
         gapCursor(),
         hint,
+        // Last, so that it is asked only where nothing before it took the key: an Escape nothing used is the page's.
+        new Plugin({
+          props: {
+            handleKeyDown(_view, event) {
+              if (event.key === 'Escape') passOn(event);
+              return false;
+            },
+          },
+        }),
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
+    // The cursor is kept clear of a head that stays in sight over the page as it scrolls (`--held-head`, a topic's page while it is written).
+    scrollMargin: {
+      get top() {
+        return 5 + (parseFloat(getComputedStyle(options.parent).getPropertyValue('--held-head')) || 0);
+      },
+      bottom: 5,
+      left: 5,
+      right: 5,
+    },
     dispatchTransaction(transaction: Transaction) {
       view.updateState(view.state.apply(transaction));
       // Only a change to the document is a change to the file: opening one
@@ -323,6 +346,10 @@ export function createWriter(options: {
     sectionOf: () => {
       const at = view.state.selection.from;
       return headingsIn(view.state.doc).filter((heading) => heading.pos < at).length - 1;
+    },
+    use: (tool) => {
+      commandOf(tool)?.(view.state, view.dispatch);
+      view.focus();
     },
   };
 }

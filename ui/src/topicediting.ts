@@ -42,3 +42,62 @@ export function editAll(editing: Editing, at: string | null, summary: boolean): 
   const body = opened(editing, 'body', true, at);
   return at === null && summary ? { ...body, summary: true } : body;
 }
+
+/**
+ * How a document being written stands, as its field says it to the page:
+ * whether it may be left (opened by a press, typed in, or begun where it
+ * said nothing), and whether something typed in it is not saved yet.
+ */
+export interface Held {
+  leavable: boolean;
+  unsaved: boolean;
+}
+
+/**
+ * What the page's head says of its documents: whether any is being written
+ * (the head shows Editing, Done and Cancel), and whether leaving them would
+ * lose something typed (Cancel and Escape ask first).
+ */
+export function heldOf(fields: Partial<Record<DocName, Held>>): { editing: boolean; unsaved: boolean } {
+  const all = Object.values(fields).filter((one): one is Held => one !== undefined && one.leavable);
+  return { editing: all.length > 0, unsaved: all.some((one) => one.unsaved) };
+}
+
+/**
+ * A key pressed while a page's documents may be being written. `used`:
+ * something took it already (a menu or picker in the editor, the editor's own
+ * keys). `where`: in a document being written, elsewhere on the page, in
+ * another field of the page (its title), or outside the page (its drawer).
+ * `over`: a dialog or a menu was open as it was pressed; `drawer`: the drawer
+ * was, which Escape puts away first.
+ */
+export interface Press {
+  key: string;
+  ctrl: boolean;
+  meta: boolean;
+  alt: boolean;
+  shift: boolean;
+  used: boolean;
+  where: 'doc' | 'page' | 'field' | 'away';
+  over: boolean;
+  drawer: boolean;
+}
+
+/**
+ * What a key comes to while the page is being written: Escape leaves
+ * (`leave`, which asks first where something is unsaved) only where nothing
+ * else used it or would have; Ctrl or Cmd and S saves and stays (`save`),
+ * and only keeps the browser from saving the page (`hold`) under a dialog or
+ * a menu. Anything else, and anything while nothing is written, is not the
+ * page's (`null`).
+ */
+export function pressOf(press: Press, editing: boolean): 'leave' | 'save' | 'hold' | null {
+  if (!editing || press.used) return null;
+  if (press.key === 'Escape') {
+    const plain = !press.ctrl && !press.meta && !press.alt && !press.shift;
+    return plain && !press.over && !press.drawer && (press.where === 'doc' || press.where === 'page') ? 'leave' : null;
+  }
+  const saves = press.key.toLowerCase() === 's' && (press.ctrl || press.meta) && !press.alt && !press.shift;
+  if (!saves || press.where === 'away') return null;
+  return press.over ? 'hold' : 'save';
+}
