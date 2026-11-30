@@ -265,6 +265,14 @@ impl Analytics {
         json!({ "kept": kept, "own": !off.contains(&by.actor()), "may": by.can(MANAGE) })
     }
 
+    /// Says whether views are kept: the factory's (`kept`), or `by`'s own (`keep`).
+    pub async fn said(&self, factory: bool, body: &Value, by: &Principal) -> Result<Value> {
+        match factory {
+            true => self.keep(body, by).await,
+            false => self.keep_own(body, by).await,
+        }
+    }
+
     /// Says whether the factory keeps views from now on (`{ "kept": false }`): its manager's to say.
     pub async fn keep(&self, body: &Value, by: &Principal) -> Result<Value> {
         by.require(MANAGE)?;
