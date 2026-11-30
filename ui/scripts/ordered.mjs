@@ -286,6 +286,8 @@ try {
   await groupBy('Part of');
   await band('A basket').waitFor();
   expect(`the board's bands to be the same, got ${await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'))}`, (await page.locator('.bands-band').count()) === 3);
+  // Waited for, as the page shows it: the band is drawn a moment before its columns are filled from the view just saved.
+  await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card', { hasText: 'Draw the basket' }).waitFor({ timeout: 10_000 }).catch(() => undefined);
   expect('a band of the board to hold its own cards in their columns', (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
   expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 15);
   await still('with the board in bands');
@@ -327,21 +329,26 @@ try {
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'detached' });
   };
-  const held = page.getByRole('status', { name: 'What this view is held to' });
-  const said = async () => (await held.locator('span').first().innerText()).replace(/\s+/g, ' ').trim();
+  // What the view is held to stands in chips under its row of views (`views/viewfind.tsx`); every card again is the chip taken away, saved.
+  const held = page.getByRole('group', { name: 'How this view is filtered and sorted' });
+  const said = async () => (await held.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | ');
+  const showAll = async () => {
+    await held.getByRole('button', { name: /^Remove Label/ }).click();
+    await held.getByRole('button', { name: 'Save', exact: true }).click();
+    await held.waitFor({ state: 'detached' });
+  };
   const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.faint')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
   await only('before-preview', true);
   await held.waitFor();
-  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 15.');
+  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Label: before-preview');
   expect('only the cards that hold the label to be drawn', (await page.locator('.board .card').count()) === 3 && (await page.locator('[data-card="shop-1"]').count()) === 0);
   expect(`the columns to count what is shown, got ${await counted()}`, (await counted()) === 3);
   expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
   await page.screenshot({ path: `${out}/ordered-12-held-to-a-label.png` });
   await only('in-progress', true);
   await page.locator('[data-card="shop-5"]').waitFor();
-  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview or in-progress: 4 of 15.' && (await page.locator('.board .card').count()) === 4);
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Label: before-preview or in-progress' && (await page.locator('.board .card').count()) === 4);
+  await showAll();
   await page.locator('[data-card="shop-1"]').waitFor();
   expect('every card to be back', (await page.locator('.board .card').count()) === 15);
 
@@ -360,7 +367,7 @@ try {
   await page.reload();
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
   await held.waitFor();
-  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 15.' && (await page.locator('.board .card').count()) === 3);
+  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Label: before-preview' && (await page.locator('.board .card').count()) === 3 && (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
   const tabsNow = (await views.getByRole('tab').allInnerTexts()).map((one) => one.trim()).join();
   expect(`the view held to a label to be a tab beside the board and the order, got ${tabsNow}`, tabsNow === 'Board,Order,Before preview');
   await apart('held to a label');
@@ -383,8 +390,7 @@ try {
   expect('a card shown to say what it waits on still', (await page.locator('[data-ordered="shop-3"] .ordered-waits').innerText()).trim() === 'waits on Put the shelves up');
   await apart('in the order held to a label');
   await page.screenshot({ path: `${out}/ordered-15-the-order-held-to-a-label.png` });
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  await showAll();
 
   // A label has a colour, worked out from what it is called and kept nowhere: the same on every card, in the
   // order and on the board, at a band's head, where a view is held to it and where it is offered to be.
@@ -426,10 +432,9 @@ try {
   await page.keyboard.press('Escape');
   await offered.waitFor({ state: 'detached' });
   await held.waitFor();
-  await same('.held', inOrder, ['urgent']);
-  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Showing only cards with labels urgent: 2 of 15.');
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  await same('.view-chips', inOrder, ['urgent']);
+  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Label: urgent');
+  await showAll();
   // A card's labels are picked from those its board's cards already hold, not typed again for each card.
   await page.locator('.board [data-card="shop-13"]').click();
   const opened = drawerAtRest(page);

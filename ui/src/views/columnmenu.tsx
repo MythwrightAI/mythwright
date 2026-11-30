@@ -18,6 +18,7 @@ import { coalesce } from '../events.ts';
 import { a, setUpOf, staged } from '../columnset.ts';
 import type { SetTable } from '../columnset.ts';
 import { cleared, filterable, filtering, SORTS, toggled } from '../lanes.ts';
+import type { Sort } from '../lanes.ts';
 import { NO_RULES, REREAD, buttonSays, changeSays, marked, pauseSays, rereads, ruleUnder, titled } from '../rules.ts';
 import type { BoardRules, ColumnSaid } from '../rules.ts';
 import type { Sat } from '../sits.ts';
@@ -69,8 +70,9 @@ export interface ColumnMenuProps {
   /** What the daemon says of the column's rules, and the bot's name. */
   said: ColumnSaid | undefined;
   bot: string;
-  /** What the column shows of its cards, and how many it shows of how many. */
+  /** What the column shows of its cards, and how many it shows of how many; and the order the whole view shows cards in, which a column that says none of its own follows. */
   lane: Lane;
+  sort?: Sort;
   shown: number;
   total: number;
   /** The board's fields, its cards in this column as rows, and what the fields name. */
@@ -164,7 +166,7 @@ function lines(props: ColumnMenuProps, words: (lane: Lane) => void): (Offered | 
     out.push({ label: lane().text ? `Words: ${lane().text}` : 'Words…', act: () => words(lane()) });
     if (filtering(lane())) out.push({ label: 'Clear the filter', mark: signs.cross(), act: () => set(cleared(lane())) });
     out.push(heading('Sort', true));
-    for (const { sort, label } of SORTS) out.push({ label, chosen: (lane().sort ?? 'placed') === sort, act: () => set({ ...lane(), sort }) });
+    for (const { sort, label } of SORTS) out.push({ label, chosen: (lane().sort ?? props.sort ?? 'placed') === sort, act: () => set({ ...lane(), sort }) });
   }
   return out;
 }
@@ -225,9 +227,12 @@ export function ColumnMenu(props: ColumnMenuProps) {
   );
 }
 
-/** How many cards a column shows, and of how many where it is held to some, with a press to show them all. */
-export function ColumnCount({ lane, shown, total, onClear }: { lane: Lane; shown: number; total: number; onClear?: () => void }): ComponentChildren {
-  if (!filtering(lane)) return <span class="faint column-count">{total}</span>;
+/**
+ * How many cards a column shows, and of how many where it is held to some or words typed in the board's search narrow it
+ * (`sought`), with a press to show them all where it is held to some.
+ */
+export function ColumnCount({ lane, sought = false, shown, total, onClear }: { lane: Lane; sought?: boolean; shown: number; total: number; onClear?: () => void }): ComponentChildren {
+  if (!filtering(lane) && !sought) return <span class="faint column-count">{total}</span>;
   return (
     <span class="faint column-count column-held" role="status">
       {shown} of {total}

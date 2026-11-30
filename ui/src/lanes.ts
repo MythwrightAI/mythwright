@@ -51,16 +51,23 @@ export function counted(shownCount: number, total: number, held: boolean): strin
 /**
  * The cards of a column as its lane shows them: those its `only` holds
  * (each field one of what it names) and whose title or body has its text,
- * in its order. `rows` are the same cards as rows of the board, by id;
- * `priorities` the board's priority words, highest first, where it keeps
- * them (a card that says none is `normal`).
+ * in its order, or in `whole`'s where it says none of its own (the order
+ * the whole view is shown in). `rows` are the same cards as rows of the
+ * board, by id; `priorities` the board's priority words, highest first,
+ * where it keeps them (a card that says none is `normal`).
  */
-export function laneCards(items: Item[], rows: Row[], lane: Lane, fields: Field[], priorities: string[] = []): Item[] {
+export function laneCards(items: Item[], rows: Row[], lane: Lane, fields: Field[], priorities: string[] = [], whole: Sort = 'placed'): Item[] {
   const held = new Set(shown(rows, lane.only, fields).map((row) => row.id));
   const words = (lane.text ?? '').trim().toLowerCase();
   const kept = items.filter((item) => held.has(item.id) && (!words || `${item.title}\n${item.body}`.toLowerCase().includes(words)));
+  return sortedBy(kept, lane.sort ?? whole, priorities);
+}
+
+/** Cards in one of the orders a column or a whole view may show them in (`SORTS`), those alike as they were placed. */
+export function sortedBy(items: Item[], sort: Sort | null | undefined, priorities: string[] = []): Item[] {
+  const kept = [...items];
   const placed = (a: Item, b: Item) => a.position - b.position;
-  switch (lane.sort ?? 'placed') {
+  switch (sort ?? 'placed') {
     case 'newest':
       return kept.sort((a, b) => b.created - a.created || placed(a, b));
     case 'priority': {
@@ -80,14 +87,17 @@ export function laneCards(items: Item[], rows: Row[], lane: Lane, fields: Field[
   }
 }
 
-/** The view's lanes with `column`'s as `lane` says, and none for a column that says nothing; nothing where no column says anything. */
-export function withLane(view: View, column: string, lane: Lane): Record<string, Lane> | null {
+/**
+ * The view's lanes with `column`'s as `lane` says, and none for a column that says nothing; nothing where no column says anything.
+ * A column's order is said where it is not the whole view's (`whole`), which a column that says none follows.
+ */
+export function withLane(view: View, column: string, lane: Lane, whole: Sort = 'placed'): Record<string, Lane> | null {
   const next: Record<string, Lane> = { ...(view.lanes ?? {}) };
   const tidy: Lane = {};
   const only = Object.fromEntries(Object.entries(lane.only ?? {}).filter(([, any]) => any.length > 0));
   if (Object.keys(only).length > 0) tidy.only = only;
   if ((lane.text ?? '').trim() !== '') tidy.text = lane.text!.trim();
-  if (lane.sort && lane.sort !== 'placed') tidy.sort = lane.sort;
+  if (lane.sort && lane.sort !== whole) tidy.sort = lane.sort;
   if (Object.keys(tidy).length > 0) next[column] = tidy;
   else delete next[column];
   return Object.keys(next).length > 0 ? next : null;

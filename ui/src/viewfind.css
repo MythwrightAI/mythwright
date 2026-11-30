@@ -1,0 +1,22 @@
+/* What the row of a board's views has beside Add card (`views/viewfind.tsx`): the magnifier and the box it opens,
+   Filter and Sort for the whole view, and under the row the chips of how it is filtered and sorted. */
+.view-find { flex: none; display: flex; align-items: center; gap: 2px; }
+.view-find-button { width: calc(30px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
+.view-find.open .view-find-button { color: var(--text); }
+.view-find-box { width: 180px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }
+.view-whole { color: var(--dim); }
+.view-whole.on { color: var(--accent); }
+.view-whole .sign { flex: none; }
+.view-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.view-chip { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; height: calc(24px * var(--tall)); border-radius: calc(999px * var(--round)); background: var(--accent-soft); color: var(--accent); font-size: calc(12px * var(--size)); }
+.view-chip-said { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 100%; padding: 0 4px 0 9px; border-radius: inherit; color: inherit; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.view-chip-said .sign { flex: none; }
+.view-chip-out { flex: none; width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; justify-content: center; border-radius: calc(999px * var(--round)); color: inherit; }
+.view-chips-acts { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: calc(12.5px * var(--size)); }
+.view-chips-acts button { height: calc(24px * var(--tall)); padding: 0 10px; }
+/* What was typed, wherever it is on a card's face. */
+.card mark.found { background: var(--accent-soft); color: var(--accent); border-radius: calc(3px * var(--round)); padding: 0 1px; }
+@media (max-width: 760px) {
+  .view-find-box { width: 140px; }
+}
+.view-chip-label { color: var(--text); }

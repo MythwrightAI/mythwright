@@ -76,6 +76,8 @@ interface TableProps extends Rows {
   byHand?: boolean;
   /** Where the rows are read a window at a time; not said, `rows` are every row and are all drawn. */
   reads?: Reads;
+  /** `rows` come in the order their view says (a board's `sort`), which stands where no column is sorted; not said, they stand by number. */
+  ordered?: boolean;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -408,9 +410,10 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
   const order = fields.map((field) => field.name).join(' ');
   const inHand = useMemo(() => {
     if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
-    if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: sorted(band.rows, fields, sort) }]));
-    return new Map([[keyOf(null), { band: null, rows: sorted(props.rows, fields, sort) }]]);
-  }, [!!reads, props.rows, gathered.all, by, sort?.field, sort?.down, order]);
+    const inOrder = (rows: Row[]) => (sort || !props.ordered ? sorted(rows, fields, sort) : rows);
+    if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
+    return new Map([[keyOf(null), { band: null, rows: inOrder(props.rows) }]]);
+  }, [!!reads, props.rows, gathered.all, by, sort?.field, sort?.down, order, props.ordered]);
   if (!reads) {
     return {
       bands: [...inHand.entries()].map(([key, { band, rows }]) => ({ key, count: rows.length, open: !band || !gathered.folded.includes(band.key), headed: band !== null })),
