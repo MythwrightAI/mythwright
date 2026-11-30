@@ -18,9 +18,15 @@ test('a cell is read as a number as people write one, with the unit written besi
     ['~40 s', { value: 40, unit: 's' }],
     ['.5', { value: 0.5, unit: '' }],
     ['12\u202f345', { value: 12345, unit: '' }],
-    ['2026-11-30', null],
     ['v1.2', null],
-    ['10–20', null],
+    ['10–20', { value: 15, unit: '' }],
+    ['~20–100 µs', { value: 60, unit: 'µs' }],
+    ['~80–150 ms', { value: 115, unit: 'ms' }],
+    ['5 to 10 GB', { value: 7.5, unit: 'GB' }],
+    ['20,000–100,000×', { value: 60000, unit: '×' }],
+    ['3 - 5', { value: 4, unit: '' }],
+    ['10 ms–2 s', null],
+    ['2026-11-30', null],
     ['12 / 15', null],
     ['three', null],
     ['1.2.3', null],
@@ -28,6 +34,16 @@ test('a cell is read as a number as people write one, with the unit written besi
     ['4 of the eight were slower than the rest', null],
   ];
   for (const [text, wanted] of cases) assert.deepEqual(numberOf(text), wanted, text);
+});
+
+test('a column of times said with a tilde, as ranges and in mixed units is one column of numbers', () => {
+  const column = columnOf('Time', ['~1 ns', '~4 ns', '~100 ns', '~20–100 µs', '~0.5 ms', '~0.2–1 ms', '~80–150 ms']);
+  assert.equal(column.numeric, true);
+  assert.equal(column.unit, 'ns');
+  assert.deepEqual(column.values.map((one) => Math.round(one!)), [1, 4, 100, 60000, 500000, 600000, 115000000]);
+  const relative = columnOf('Relative to an L1 hit', ['1×', '4×', '100×', '20,000–100,000×', '500,000×', '—', '—']);
+  assert.equal(relative.numeric, true);
+  assert.deepEqual(relative.values, [1, 4, 100, 60000, 500000, null, null]);
 });
 
 test('a heading says the unit of its column where it is in brackets or a percent sign at its end', () => {
