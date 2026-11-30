@@ -7,7 +7,8 @@
 // of its outline or of the disk, each thing a project lists, a folder of
 // its files. What a thing holds is read the first time it is unfolded
 // where reading it asks the daemon (a table's rows, a library's
-// documents, a repo's files), and one that holds nothing says so
+// documents, a repo's files, a project's environments, the blueprints it
+// runs, its branches), and one that holds nothing says so
 // ("Nothing inside"). A line that can never hold anything (a file, a row
 // nothing names) keeps the toggle's room, so that its mark and its name
 // stand where those of the lines beside it do.
@@ -22,6 +23,8 @@ export type Under =
   | 'things'
   /** A table's rows (a board's cards, a library's documents), read when it is unfolded. */
   | 'rows'
+  /** What a project holds of a kind that is no table (its environments, the blueprints it runs, its branches), read when it is unfolded. */
+  | 'held'
   /** A project's files, read when it is unfolded. */
   | 'files'
   /** The projects and folders a folder on the disk holds, listed already. */
@@ -84,9 +87,10 @@ function kindOf(thing: string): string {
 /**
  * What one thing a project lists is, by its outline key: a board, a table,
  * a library and mockups fold their rows, read when unfolded; the Repo its
- * files, read when unfolded; Environments, Pipelines, Blueprints and Git
- * are each a page, and fold nothing, which they say unfolded. A thing of
- * a kind this does not know is drawn as a page with nothing under it.
+ * files; Environments the project's environments, Blueprints what it runs
+ * and Git its branches, each read when unfolded; Pipelines is a page, and
+ * folds nothing, which it says unfolded. A thing of a kind this does not
+ * know is drawn as a page with nothing under it.
  */
 export function thingLine(thing: string): Lined {
   switch (kindOf(thing)) {
@@ -101,13 +105,13 @@ export function thingLine(thing: string): Lined {
     case 'repo':
       return folding('files', MARKS.repo, true);
     case 'environments':
-      return folding('nothing', MARKS.environments);
+      return folding('held', MARKS.environments, true);
     case 'pipelines':
       return folding('nothing', MARKS.pipelines);
     case 'blueprints':
-      return folding('nothing', MARKS.blueprints);
+      return folding('held', MARKS.blueprints, true);
     case 'git':
-      return folding('nothing', MARKS.git);
+      return folding('held', MARKS.git, true);
     case 'entry':
       return FILE;
     default:
@@ -133,13 +137,16 @@ export function thingFold(project: string, thing: string): string {
 
 /**
  * The folds Expand all unfolds of a project's things: each whose rows
- * were read on this page and are not none (`read`, by key), so that it
- * asks the daemon for nothing and draws nothing that says only that
- * nothing is there. A page that holds nothing stays folded; Collapse all
- * folds every one. The Repo is the files' (`resourcesFolds`).
+ * (or environments, blueprints, branches) were read on this page and are
+ * not none (`read`, by key), so that it asks the daemon for nothing and
+ * draws nothing that says only that nothing is there. A page that holds
+ * nothing stays folded, and so does a line hidden from the tree, which
+ * is not among `things`; Collapse all folds every one. The Repo is the
+ * files' (`resourcesFolds`).
  */
 export function thingsUnfolded(project: string, things: string[], read: (thing: string) => number | null): string[] {
-  return things.filter((thing) => thing !== 'repo' && thingLine(thing).under === 'rows' && (read(thing) ?? 0) > 0).map((thing) => thingFold(project, thing));
+  const holds = (thing: string) => ['rows', 'held'].includes(thingLine(thing).under);
+  return things.filter((thing) => thing !== 'repo' && holds(thing) && (read(thing) ?? 0) > 0).map((thing) => thingFold(project, thing));
 }
 
 /** How many rows a thing's line draws at most: the rest are reached on its page, which the last line opens. */

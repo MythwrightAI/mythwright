@@ -9,7 +9,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
-import { stream } from './events.ts';
+import { coalesce, stream } from './events.ts';
 import type { Environment } from './projectenvs.ts';
 import { projects } from './store.ts';
 
@@ -50,3 +50,33 @@ stream.on('project.environment.*', (event) => {
   const project = event.data.project;
   if (typeof project === 'string') void readEnvironments(project);
 });
+
+/** Runs and instances `project`'s environments name, as last read: what is said of one of these may change how one stands. */
+function named(project: string): Set<string> {
+  const ids = new Set<string>();
+  for (const one of environmentsOf.peek()[project] ?? []) {
+    for (const id of [one.last?.run, one.last?.instance, one.ran?.run, one.ran?.instance, ...(one.runs ?? []).map((run) => run.run)]) if (id) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * Follows how `project`'s environments stand, while something shows it
+ * (the side panel's Environments line unfolded): read again as something
+ * is applied in the project, and as an instance or a run the environments
+ * name ends, since what each last ran is said from those; and where the
+ * stream says it fell behind. What is changed of one is followed always.
+ */
+export function followEnvironments(project: string): () => void {
+  void readEnvironments(project);
+  const again = coalesce(() => void readEnvironments(project), 150);
+  return stream.on(
+    ['instance.started', 'instance.active', 'instance.finished', 'run.started', 'run.finished'],
+    (event) => {
+      const ids = named(project);
+      const ours = event.data?.project === project || (event.source?.run && ids.has(event.source.run)) || (event.source?.instance && ids.has(event.source.instance));
+      if (ours) again();
+    },
+    again,
+  );
+}

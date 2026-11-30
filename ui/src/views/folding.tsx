@@ -6,8 +6,9 @@
 // everything folded, since all of it starts folded. Expand all unfolds
 // every fold of what was read: the panel's parts, each project it lists
 // and what each of those has that folds, a board's, a table's or a
-// library's rows where they were read on this page and are some; a line
-// that holds nothing stays folded. A
+// library's rows, a project's environments, blueprints and branches,
+// where they were read on this page and are some; a line that holds
+// nothing stays folded, and so does one its reader hid. A
 // project's files whose folder was not looked at on this page stay
 // folded, so that it asks the daemon for nothing: unfolded, each would
 // have the daemon look at its project's folder (`lookAt`).
@@ -24,6 +25,8 @@ import { foldersOf, keysOf } from '../outline.ts';
 import { tableOfThing, thingsUnfolded } from '../linemarks.ts';
 import { listingOf } from './outline.tsx';
 import { rowsRead } from './thingrows.tsx';
+import { heldRead } from './inside.tsx';
+import { hiddenNow } from '../arrangedkept.ts';
 import { outlineOf } from '../outlined.ts';
 import { workspaces } from '../spaces.ts';
 import { hasLooked, projects, projectsFolder, trees, turned, turnedTo } from '../store.ts';
@@ -46,9 +49,10 @@ function expandAll(): void {
     id: project.id,
     files: project.folder !== 'own' && hasLooked(project.id) ? (trees.value[project.id] ?? null) : null,
     folders: foldersOf(outlineOf(project.id)?.items ?? []),
-    things: thingsUnfolded(project.id, keysOf(listingOf(project)), (thing) => {
+    // What its reader hid from its tree is left as it is.
+    things: thingsUnfolded(project.id, keysOf(listingOf(project)).filter((thing) => !hiddenNow(project.id).has(thing)), (thing) => {
       const table = tableOfThing(thing);
-      return table ? rowsRead(project.id, table) : null;
+      return table ? rowsRead(project.id, table) : heldRead(project.id, thing);
     }),
   }));
   turnedTo(unfoldedAll(turned.value, resourcesFolds(read, foldersIn(placed(listed, projectsFolder.value)))));

@@ -151,6 +151,8 @@ export function Line(props: {
   /** A project's name, written as the names of projects are. */
   strong?: boolean;
   hint?: string;
+  /** How its hint is coloured, where it says how something stands (`inside.ts`). */
+  tone?: string;
   count?: number;
   title?: string;
   /** What stands after its name, inside it (a mark that a project is not trusted). */
@@ -216,7 +218,7 @@ export function Line(props: {
           </span>
           <span class={classes('truncate', props.strong && 'project-name')}>{props.label}</span>
           {props.after}
-          {props.hint ? <span class="nav-hint">{props.hint}</span> : null}
+          {props.hint ? <span class={classes('nav-hint', props.tone && `tone-${props.tone}`)}>{props.hint}</span> : null}
           {!open && props.count ? <span class="count">{props.count}</span> : null}
         </button>
         {props.more}

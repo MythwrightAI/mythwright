@@ -124,6 +124,7 @@ export function GitView({ project: id }: { project: string }) {
     const commit = commitOfKey(asking.at);
     if (commit) setOpened(commit);
     setChosen(asking.at);
+    if (asking.branch) setBranch(asking.branch);
   }, [asking?.asked]);
   useEffect(() => reveal(row.current), [shown?.key, tabs.length]);
   // What the address bar says of it after the `#`: the tab that shows, and nothing for the first.

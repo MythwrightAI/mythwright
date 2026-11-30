@@ -25,10 +25,12 @@ import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
+import { Inside } from './inside.tsx';
+import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, listingOf, mayArrange, thingLines } from './outline.tsx';
+import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
 import { asOpened } from '../tab.ts';
 
@@ -52,7 +54,9 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
   const home: Tab = { kind: 'project', id };
   // What it lists today, in the order it always did, and those laid out as its outline says.
   const listing = listingOf(project);
-  const laid = laidOut(keysOf(listing), outlineOf(id));
+  // Less what its reader hid from it, which is theirs alone (`arranged.ts`).
+  const hidden = hiddenNow(id);
+  const laid = laidOut(keysOf(listing).filter((thing) => !hidden.has(thing)), outlineOf(id));
   // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and says so unfolded.
   const any = laid.length > 0;
   // Its name opens its page and unfolds it, so that what it has is in view under it: the row stays where it is and
@@ -120,11 +124,12 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   if (!shows(found, ofProject.thing(project.id, thing))) return null;
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
-  const more = mayArrange() && <More label={`${thingCalled(project, thing)}: more`} items={() => thingLines(project, thing)} />;
+  // Hiding it from the tree is anybody's own, and so its menu is anybody's.
+  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />;
   if (tree) return <Tree project={project} thing={thing} tree={tree} more={more} />;
   // The Repo's menu is its own, with what can be made in it.
   if (thing === 'repo') return <Repo project={project} />;
-  return <ThingLine project={project} thing={thing} more={more || undefined} />;
+  return <ThingLine project={project} thing={thing} more={more} />;
 }
 
 /** The table at the top of a tree of tables (`related.ts`) that the thing `thing` is the line of, where it is one. */
@@ -186,8 +191,10 @@ function pageOf(id: string, thing: string): Tab | null {
 /**
  * A thing's line: its toggle, its mark, its name, which opens its page,
  * and its menu. A board, a table, a library and mockups unfold into their
- * first rows, read as they are unfolded; anything else is a page and
- * nothing more, and unfolded says that nothing is inside.
+ * first rows, read as they are unfolded; Environments, Blueprints and Git
+ * into the project's environments, what it runs and its branches, read
+ * the same (`inside.tsx`); anything else is a page and nothing more, and
+ * unfolded says that nothing is inside.
  */
 function ThingLine({ project, thing, more }: { project: Project; thing: string; more?: ComponentChildren }) {
   const { id } = project;
@@ -203,6 +210,7 @@ function ThingLine({ project, thing, more }: { project: Project; thing: string; 
     <Line at={thingFold(id, thing)} place={thing} mark={lined.mark} label={label} tab={tab} more={more} onFiles={onFiles} empty={lined.under === 'nothing'}>
       {/* While something is typed the panel draws what its box found, which no row of these is among. */}
       {table && !found && <ThingRows project={id} name={table} page={tab} />}
+      {lined.under === 'held' && !found && <Inside project={id} thing={thing} page={tab} />}
     </Line>
   );
 }
@@ -232,7 +240,15 @@ function Repo({ project }: { project: Project }) {
       called={`${name} repo`}
       held={holds(found, ofProject.files(id))}
       onOpen={() => lookAt(id)}
-      more={(making || mayArrange()) && <More label={`More for ${name} repo`} items={() => [...makeLines(id, '', `${key}:repo`), ...thingLines(project, 'repo').map((line, at) => (at === 0 && making ? { ...line, apart: true } : line))]} />}
+      more={
+        <More
+          label={`More for ${name} repo`}
+          items={() => [
+            ...makeLines(id, '', `${key}:repo`),
+            ...[...thingLines(project, 'repo'), hideLine(project, 'repo', making || mayArrange())].map((line, at) => (at === 0 && making ? { ...line, apart: true } : line)),
+          ]}
+        />
+      }
     >
       <Entries project={id} entries={trees.value[id] ?? []} under="" kept={bounded?.kept ?? null} />
       {/* A search that finds a great many files draws so many of them, and says how many more there are. */}

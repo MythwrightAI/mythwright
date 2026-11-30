@@ -32,6 +32,7 @@ import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { listsRuns } from '../blueprintlist.ts';
+import { hiddenNow, hide, showHidden } from '../arrangedkept.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
@@ -187,6 +188,31 @@ export function thingLines(project: Project, thing: string): Offered[] {
   lines.push(moveLine(drawn, thing));
   const tab = thingTab(project.id, thing);
   return tab ? [...lines, ...newTabLines(tab)] : lines;
+}
+
+/**
+ * The line of a thing's menu that hides it from the project's tree for
+ * whoever reads it, and them alone: kept with how they arranged the panel,
+ * and given back by Show hidden lines on the project's menu. Set apart
+ * where other lines stand above it (`apart`).
+ */
+export function hideLine(project: Project, thing: string, apart: boolean): Offered {
+  return {
+    label: "Hide from this project's tree",
+    mark: signs.out(),
+    apart,
+    act: () => {
+      void hide(project.id, thing);
+      toast(`Hidden from ${project.name}'s tree for you: Show hidden lines on ${project.name}'s menu brings it back.`, false, () => void hide(project.id, thing, false));
+    },
+  };
+}
+
+/** The line of a project's menu that shows again what its reader hid from its tree, where they hid anything. */
+export function shownLine(project: Project): Offered[] {
+  const hidden = hiddenNow(project.id).size;
+  if (hidden === 0) return [];
+  return [{ label: hidden === 1 ? 'Show the hidden line' : `Show ${hidden} hidden lines`, mark: signs.plus(), act: () => void showHidden(project.id) }];
 }
 
 /** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Blueprints). */
