@@ -427,6 +427,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .scrim.plain { background: var(--bg0); place-items: center; padding: var(--bar) 0 8vh; }
 .modal { width: min(420px, 92vw); background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow); padding: 22px; display: grid; gap: 14px; }
 .modal.wide { width: min(620px, 94vw); padding: 0; gap: 0; overflow: hidden; }
+.modal.wide.search-dialog { width: min(780px, 94vw); }
 /* A dialog is never taller than the window it is over: one that asks many
    things (a blueprint with many settings) is gone through by scrolling, and what it is
    left by stays in reach at its foot. */

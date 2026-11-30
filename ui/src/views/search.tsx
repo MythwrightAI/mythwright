@@ -129,7 +129,7 @@ export function Palette() {
   const progress = indexing.value;
   const busy = progress && progress.phase !== 'idle';
   return (
-    <Modal wide onClose={close}>
+    <Modal wide class="search-dialog" onClose={close}>
       <input
         ref={input}
         class="palette-input"
