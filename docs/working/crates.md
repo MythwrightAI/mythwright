@@ -52,7 +52,8 @@ ceilings, one test binary per crate) are at the end.
   words a block answers with (`kernel::came!`, `answered`).
 - **`journal`**: events and the databases: one thread per database,
   writes with the events they emit (`Journal::write`, `together`), the
-  giver of event numbers, places across journals (`every`), migrations
+  giver of event numbers, places across journals (`every`) and a place
+  as the text it is handed out and back as (`cursor`), migrations
   (`steps`), commit gathering, checkpoints, copies and moves of journals.
 - **`behaviour`**: what a behaviour is, as plain values: the interface
   every behaviour meets (`Behaviour`: `meta`, `next`), what it says of

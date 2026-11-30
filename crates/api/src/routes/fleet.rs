@@ -204,7 +204,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
         "hub": app.gateway.uplink(),
         "taking_up": app.resuming.said(&app.engine),
         "last_seq": last_seq,
-        "cursor": crate::cursor::at(&now),
+        "cursor": journal::cursor::at(&now),
     })))
 }
 

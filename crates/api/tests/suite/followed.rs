@@ -1,5 +1,5 @@
 //! Where somebody has read to among the events: text the daemon hands
-//! out and takes back as it was (`api::cursor`). Nobody outside reads it
+//! out and takes back as it was (`journal::cursor`). Nobody outside reads it
 //! or adds to it, so that what it is made of can change: one journal's
 //! number today, a place in each project's journal when there are those.
 

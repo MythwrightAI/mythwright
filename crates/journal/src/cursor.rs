@@ -5,7 +5,7 @@
 //! frame of the stream) and hands it back as it was (`since`, `after`,
 //! `Last-Event-ID`). It is text, and what is in it is this program's to
 //! know: a place in each journal the factory keeps, its own and each
-//! project's (`journal::Places`). Nobody who kept the text unread has
+//! project's ([`Places`]). Nobody who kept the text unread has
 //! anything to change as that comes to be more than one number.
 //!
 //! So it is written so that it is no number, and nobody adds to it. A
@@ -15,21 +15,25 @@
 //! after it; of another it is what was numbered later, which is not the
 //! same as what was said later. Whoever wants neither more nor less
 //! than what was said after a place hands back a `cursor`.
+//!
+//! It came out of the daemon (`api`), which hands it out and takes it
+//! back, when that crate was at its ceiling.
 
-use journal::Places;
 use kernel::{Error, Result};
+
+use crate::Places;
 
 /// What every place written here begins with; what follows is the
 /// journal's own.
 const WRITTEN: &str = "at-";
 
 /// A place among the events, as it is handed out.
-pub(crate) fn at(place: &Places) -> String {
+pub fn at(place: &Places) -> String {
     format!("{WRITTEN}{}", place.text())
 }
 
 /// A place somebody handed back: one written here, or an event's number.
-pub(crate) fn read(place: &str) -> Result<Places> {
+pub fn read(place: &str) -> Result<Places> {
     let place = place.trim();
     Places::parse(place.strip_prefix(WRITTEN).unwrap_or(place)).ok_or_else(|| {
         Error::invalid(format!(
@@ -40,6 +44,6 @@ pub(crate) fn read(place: &str) -> Result<Places> {
 }
 
 /// A place somebody may have handed back, where they handed one.
-pub(crate) fn said(place: Option<&str>) -> Result<Option<Places>> {
+pub fn said(place: Option<&str>) -> Result<Option<Places>> {
     place.filter(|place| !place.trim().is_empty()).map(read).transpose()
 }
