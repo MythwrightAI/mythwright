@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, shown, SHORTCUTS, tabAfter, turnsTabs } from './shortcuts.ts';
+import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, shown, SHORTCUTS, tabAfter, turnsTabs, searchKeys } from './shortcuts.ts';
 
 const press = (key: string, held: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }> = {}) => ({ key, ctrlKey: false, metaKey: false, shiftKey: false, ...held });
 
@@ -87,4 +87,9 @@ test('the tabs go round: after the last is the first, and before the first is th
   assert.equal(tabAfter(tabs, 'start', -1), 'board');
   assert.equal(tabAfter(['start'], 'start', 1), null, 'with one tab there is nowhere to turn to');
   assert.equal(tabAfter(tabs, 'gone', 1), 'start');
+});
+
+test('the rail says the keys that open the search of everything, as the keyboard in front of the reader has them', () => {
+  assert.equal(searchKeys(false), 'Ctrl K · Ctrl Shift F');
+  assert.equal(searchKeys(true), '⌘ K · ⌘ Shift F');
 });

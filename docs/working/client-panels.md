@@ -504,6 +504,12 @@ checks in `client-checks.md`.
   `paletteWith`). Ctrl+K elsewhere opens it empty. That line belongs to the box, not the list.
   Something new that searches more than the panel read starts from the box, never a second box.
   `sought.mjs` checks it.
+- **The rail's first button is Search everything** (`rail-search` in `app.tsx`), as Notion's sidebar
+  begins with Search: it opens the search empty (`searchEverything`), and says its keys where it is
+  pointed at (`searchKeys` in `shortcuts.ts`: Ctrl K · Ctrl Shift F, ⌘ on a Mac). It shows the side
+  panel nothing, so it is no place of the rail (no `aria-pressed`, no Alt number) and a line sets it
+  apart from them. It is a button, not a box: the panel's box stays the one place words are typed.
+  `boardsearch.mjs` checks it.
 
 ## The right of a page's head
 
