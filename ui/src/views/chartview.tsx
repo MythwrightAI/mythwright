@@ -19,8 +19,8 @@ import { classes } from '../util.ts';
 import { Legend, Panels, colourOf } from './charted.tsx';
 import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 
-/** A table's chart and what it is drawn by; `onTable` puts the table back where the chart took its place. */
-export function ChartView({ columns, keyed, onTable, what = 'table' }: { columns: Column[]; keyed: string; onTable?: () => void; what?: string }) {
+/** A table's chart and what it is drawn by. */
+export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[]; keyed: string; what?: string }) {
   const [kept, setKept] = useState<Kept>(() => keptChart(keyed));
   const choice = choiceOf(kept, columns);
   const full = useFullScreen();
@@ -79,11 +79,6 @@ export function ChartView({ columns, keyed, onTable, what = 'table' }: { columns
             Log scale
           </label>
           <span class="grow" />
-          {onTable && (
-            <button type="button" class="ghost chart-table" title="The table as it was written" onClick={onTable}>
-              Table
-            </button>
-          )}
           {!full.on && <FullButton full={full} class="ghost chart-full-enter" />}
         </div>
         {offered.length > 0 && (
@@ -116,7 +111,7 @@ export function ChartView({ columns, keyed, onTable, what = 'table' }: { columns
         )}
         {drawn ? (
           <>
-            <Legend plot={plot} kind={choice.kind} />
+            {offered.length === 0 && <Legend plot={plot} kind={choice.kind} />}
             <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} />
           </>
         ) : (
@@ -143,10 +138,17 @@ export function WrittenTable({ head, rows, children }: { head: string[]; rows: s
   };
   const numbers = rows.length > 0 && columns.some((one) => one.numeric);
   if (!numbers) return <>{children}</>;
+  // The way back to the table stands where the way to the chart stood, at the same top right, and stays in sight.
   if (shown) {
     return (
       <div class="table-charted" data-shown="chart">
-        <ChartView columns={columns} keyed={keyed} onTable={() => show(false)} />
+        <ChartView columns={columns} keyed={keyed} />
+        <button type="button" class="ghost chart-toggle" title="See this table as it was written" onClick={() => show(false)}>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M2 2.5h10v9H2zM2 5.5h10M2 8.5h10M6 5.5v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+          Table
+        </button>
       </div>
     );
   }

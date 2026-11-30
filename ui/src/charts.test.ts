@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartKey, choiceOf, columnOf, columnsOf, countable, counted, extentOf, guessed, headingUnit, keptOf, numberOf, plotted, said, scaleOf, shareOf, tickSaid, unplaced } from './charts.ts';
+import { chartKey, choiceOf, columnOf, columnsOf, countable, counted, extentOf, guessed, headingUnit, keptOf, numberOf, plotted, said, scaleOf, shareOf, tickSaid, toldApart, unplaced } from './charts.ts';
 
 test('a cell is read as a number as people write one, with the unit written beside it', () => {
   const cases: [string, { value: number; unit: string } | null][] = [
@@ -210,4 +210,17 @@ test("what a browser kept of a table's chart is read back, and a written table i
   assert.equal(chartKey(['Strategy', 'Dropped %']), chartKey(['Strategy', 'Dropped %']));
   assert.notEqual(chartKey(['Strategy', 'Dropped %']), chartKey(['Strategy', 'Dropped']));
   assert.match(chartKey(['A']), /^client\.chart\.[0-9a-z]+$/);
+});
+
+test('labels of the x axis that repeat are told apart by the first other column that makes each different', () => {
+  const columns = columnsOf(['Strategy', 'Setup', 'Servers', 'Dropped'], [
+    ['Round robin', 'fixed', '16', '0.5%'],
+    ['Round robin', 'autoscaling', '16', '0.1%'],
+    ['Power of two', 'fixed', '16', '0.1%'],
+  ]);
+  const plot = plotted(columns, { ...choiceOf(null, columns), kind: 'bars', x: 'Strategy', series: ['Dropped'] });
+  assert.deepEqual(plot.labels, ['Round robin · fixed', 'Round robin · autoscaling', 'Power of two · fixed']);
+  // None repeat: as they are. None tells them apart: as they are too.
+  assert.deepEqual(toldApart(['a', 'b'], [0, 1], []), ['a', 'b']);
+  assert.deepEqual(toldApart(['a', 'a'], [0, 1], [columns[2]!]), ['a', 'a']);
 });
