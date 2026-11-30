@@ -22,6 +22,7 @@ impl Agents {
     /// project has no `stages` has no rules, and every column says so by
     /// saying nothing.
     pub async fn rules(&self, project: &str, by: &Principal) -> Result<Value> {
+        by.require("board:read")?;
         let studio = &self.inner.studio;
         studio.collections.get(project, studio::board::BOARD).await?.may_read(by)?;
         let columns = studio.board.columns(project).await?;

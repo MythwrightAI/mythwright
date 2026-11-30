@@ -54,6 +54,7 @@ pub mod reviewing;
 pub mod role;
 pub mod round;
 pub mod routes;
+mod ruling;
 pub mod run;
 pub mod seat;
 pub mod send;
