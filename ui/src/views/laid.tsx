@@ -10,7 +10,7 @@
 // Which one is being looked at is the reader's, and is kept in the browser.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { InTurn } from '../inturn.ts';
@@ -19,7 +19,7 @@ import { groupable, holdable, shown as shownOf } from '../ordered.ts';
 import type { Only } from '../ordered.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
-import { changed, columns as columnsOf, goes, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titleField } from '../table.ts';
+import { changed, columns as columnsOf, goes, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titled, titleField } from '../table.ts';
 import type { Change, Field, Layout, Row, View } from '../table.ts';
 import { classes } from '../util.ts';
 import { arrangementOf } from '../slid.ts';
@@ -36,6 +36,12 @@ import { TableLayout } from './windowed.tsx';
 import type { Reads } from './windowed.tsx';
 import type { Rows } from './table.tsx';
 import { showView, viewShown } from '../viewshown.ts';
+import { copyName, renamedTo, VIEW_SAYS, viewActs } from '../viewmenu.ts';
+import { viewLink } from '../address.ts';
+import { copy } from './pagehead.tsx';
+import { offer } from './rowmenu.tsx';
+import type { Offered } from './rowmenu.tsx';
+import { signs } from './signs.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -80,6 +86,8 @@ export interface Views {
   heads: Omit<Heads, 'rows'>;
   look: (name: string) => void;
   add: (kind: Layout['kind']) => void;
+  /** Saves a copy of the view being looked at, laid out and held as it is, and looks at it. */
+  duplicate: () => void;
   menu: LayoutMenuProps;
 }
 
@@ -163,6 +171,13 @@ export function useViews(project: string, given: Collection | undefined, name: s
     look,
     // A new view leaves out what its table says is left out to begin with, whatever the one being looked at shows.
     add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) })),
+    // What it goes by, leaves out and is held to are carried to the copy as to any change of it (`changed`).
+    // A table that has saved no view of its own has the one it is drawn with saved first, so that the copy is beside it and not in its place.
+    duplicate: () =>
+      void (async () => {
+        if (now.views.length === 0) await save((view) => ({ name: view.name, kind: view.kind }));
+        await save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }));
+      })(),
     menu: {
       layouts: ways,
       layout,
@@ -190,8 +205,32 @@ export function useViews(project: string, given: Collection | undefined, name: s
  */
 export function ViewsHead({ views, rows, counted, what = 'record', aside }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean }) {
   const [open, setOpen] = useState(false);
+  // The view whose name is being written in its tab, from its menu's Rename.
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // A view's menu acts on the view being looked at, as the layout panel does: the view it was opened on is looked at first.
+  const menuOf = (name: string): Offered[] =>
+    viewActs(views.all.length).map((act): Offered => {
+      const line = { label: VIEW_SAYS[act] };
+      if (act === 'rename') return { ...line, mark: signs.pencil(), act: () => setRenaming(name) };
+      if (act === 'duplicate') return { ...line, mark: signs.copy(), act: views.duplicate };
+      if (act === 'link') return { ...line, mark: signs.link(), act: () => void copy(viewLink(views.of.project, views.of.name, name), `Copied. It opens ${titled(name)} for whoever is signed in to this factory here and may read it.`) };
+      if (act === 'settings') return { ...line, mark: signs.gear(), act: () => setOpen(true) };
+      return { ...line, mark: signs.bin(), look: 'grave', apart: true, act: () => views.menu.onRemove?.() };
+    });
+  const onMenu = (name: string, at: { x: number; y: number }, from: HTMLElement) => {
+    if (name !== views.view.name) views.look(name);
+    offer(at, menuOf(name), { from, label: `${titled(name)}: view` });
+  };
+  const onRenamed = (typed: string | null) => {
+    const was = renaming;
+    setRenaming(null);
+    if (was === null || typed === null) return;
+    const next = renamedTo(typed, titled(was), views.all.filter((one) => one.name !== was).map((one) => one.name));
+    if (next) views.menu.onRename(next);
+  };
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Listened for as the panel is drawn, not a moment after as effects are: Escape pressed as soon as it shows puts it away.
+  useLayoutEffect(() => {
     if (!open) return;
     const away = (event: Event) => {
       if (event instanceof KeyboardEvent ? event.key === 'Escape' : !box.current?.contains(event.target as Node)) setOpen(false);
@@ -220,7 +259,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside }: { vi
           />
         )}
       </div>
-      <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} />
+      <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
       <Held
         only={views.only}
         fields={views.fields}

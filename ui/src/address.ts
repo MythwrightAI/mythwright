@@ -119,6 +119,13 @@ export function rowLink(project: string, name: string, row: string): string {
   return `${location.origin}${addressOf({ kind: 'table', project, name }, known, { row }) ?? '/'}`;
 }
 
+/** The whole address that opens a table's page at one of its views: a board's, a library's or mockups' as their pages are. */
+export function viewLink(project: string, name: string, view: string): string {
+  const store = collections.value[project]?.find((one) => one.name === name)?.store;
+  const tab: Tab = name === 'board' ? { kind: 'board', project } : store === 'documents' ? { kind: 'library', project, name } : store === 'mockups' ? { kind: 'mockups', project, name } : { kind: 'table', project, name };
+  return `${location.origin}${addressOf(tab, known, { view }) ?? '/'}`;
+}
+
 /** The address of a thing for a link on the page: opened beside what is open when it is pressed (`opens`). */
 export function hrefOf(tab: Tab): string {
   return addressOf(tab.kind === 'topic' ? topicAsNamed(tab) : tab, known, {}) ?? '/';

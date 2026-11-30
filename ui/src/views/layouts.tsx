@@ -16,9 +16,37 @@ import type { Field, Layout, View } from '../table.ts';
 import { stroke } from './mark.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
+import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
 
 /** The views saved of a table, a tab each, and a way to save another. */
-export function ViewTabs({ views, current, ways, onSelect, onAdd }: { views: View[]; current: string; ways: Layout[]; onSelect: (name: string) => void; onAdd: (kind: Layout['kind']) => void }) {
+export function ViewTabs({
+  views,
+  current,
+  ways,
+  onSelect,
+  onAdd,
+  onMenu,
+  renaming,
+  onRenamed,
+}: {
+  views: View[];
+  current: string;
+  ways: Layout[];
+  onSelect: (name: string) => void;
+  onAdd: (kind: Layout['kind']) => void;
+  /** Opens a view's menu at a place on the page, by its name, from the tab that asked (`viewmenu.ts`). */
+  onMenu?: (name: string, at: { x: number; y: number }, from: HTMLElement) => void;
+  /** The view whose name is being written in its tab, where one is. */
+  renaming?: string | null;
+  /** The name written in a tab, kept (Enter, or the field left), or nothing (Escape). */
+  onRenamed?: (name: string | null) => void;
+}) {
+  // A finger resting on a tab opens its menu, as the right button does; moved, or lifted before, it is a press or a scroll.
+  const resting = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const rested = () => {
+    if (resting.current) clearTimeout(resting.current.timer);
+    resting.current = null;
+  };
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -69,12 +97,86 @@ export function ViewTabs({ views, current, ways, onSelect, onAdd }: { views: Vie
   return (
     <div class="view-tabs">
       <div role="tablist" aria-label="Views" class="view-tabs-list" ref={list} onWheel={sideways}>
-        {views.map((view) => (
-          <button key={view.name} role="tab" class="view-tab" aria-selected={view.name === current} onClick={() => onSelect(view.name)}>
-            <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
-            {titled(view.name)}
-          </button>
-        ))}
+        {views.map((view) =>
+          renaming === view.name ? (
+            <span key={view.name} class="view-tab view-tab-naming" aria-selected={view.name === current}>
+              <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
+              <input
+                class="view-tab-name"
+                aria-label="What this view is called"
+                defaultValue={titled(view.name)}
+                size={Math.max(4, titled(view.name).length)}
+                ref={(input) => {
+                  if (input && document.activeElement !== input) {
+                    input.focus();
+                    input.select();
+                  }
+                }}
+                onKeyDown={(event) => {
+                  // Settled once, whichever way: the field going away blurs it, which is no second word on the name.
+                  const field = event.currentTarget;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    field.dataset.settled = 'yes';
+                    onRenamed?.(field.value);
+                  } else if (event.key === 'Escape') {
+                    // Escape is the field's: the name is left as it was, and nothing else is put away.
+                    event.preventDefault();
+                    event.stopPropagation();
+                    field.dataset.settled = 'yes';
+                    onRenamed?.(null);
+                  }
+                }}
+                onBlur={(event) => event.currentTarget.dataset.settled !== 'yes' && onRenamed?.(event.currentTarget.value)}
+              />
+            </span>
+          ) : (
+            <button
+              key={view.name}
+              role="tab"
+              class="view-tab"
+              aria-selected={view.name === current}
+              aria-haspopup={onMenu ? 'menu' : undefined}
+              onClick={() => onSelect(view.name)}
+              onContextMenu={
+                onMenu &&
+                ((event) => {
+                  event.preventDefault();
+                  rested();
+                  onMenu(view.name, { x: event.clientX, y: event.clientY }, event.currentTarget);
+                })
+              }
+              onKeyDown={
+                onMenu &&
+                ((event) => {
+                  if (!opensMenu(event)) return;
+                  event.preventDefault();
+                  const box = event.currentTarget.getBoundingClientRect();
+                  onMenu(view.name, { x: box.left, y: box.bottom }, event.currentTarget);
+                })
+              }
+              onPointerDown={
+                onMenu &&
+                ((event) => {
+                  if (event.pointerType !== 'touch') return;
+                  rested();
+                  const from = event.currentTarget;
+                  const at = { x: event.clientX, y: event.clientY };
+                  resting.current = { timer: setTimeout(() => (rested(), onMenu(view.name, at, from)), LONG_PRESS), ...at };
+                })
+              }
+              onPointerMove={(event) => {
+                const was = resting.current;
+                if (was && Math.hypot(event.clientX - was.x, event.clientY - was.y) > 8) rested();
+              }}
+              onPointerUp={rested}
+              onPointerCancel={rested}
+            >
+              <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
+              {titled(view.name)}
+            </button>
+          ),
+        )}
       </div>
       <div class="menu-anchor" ref={box}>
         <button class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
