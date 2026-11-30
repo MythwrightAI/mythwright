@@ -40,6 +40,7 @@ How to read the tables:
 | `POST /api/auth/once/proved` | none (a `proof` made with the installation's secret) | The owner's sign-in link, for a `nonce` proved. |
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
 | `GET /api/me` | signed in | Who is asking: principal, actor, account, tier, whether they may invite. |
+| `GET /api/routes` | signed in | Every route the daemon serves, by area, as this page writes it: `method`, `path`, the `scope` it takes (and the `scopes` it names), what it `does`, and an `example` (the path and body sent, and the answer) where the guide writes one out; and `sender`, the program the guide sends its requests with. |
 | `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
 | `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
 

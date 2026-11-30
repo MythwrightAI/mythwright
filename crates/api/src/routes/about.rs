@@ -19,7 +19,21 @@ use crate::state::{App, Auth};
 const ABOUT: &str = "about";
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/about", get(about)).route("/about/guides/{name}", get(guide))
+    Router::new()
+        .route("/about", get(about))
+        .route("/about/guides/{name}", get(guide))
+        .route("/routes", get(routes_served))
+}
+
+/// Every route the daemon serves, by area, as the API guide writes it
+/// down (`manual::routes`), to anybody signed in: what a route takes is
+/// no secret, and what it does for whoever asks is still held to them.
+async fn routes_served(Auth(_): Auth) -> Json<Value> {
+    Json(json!({
+        "areas": manual::routes::areas(),
+        "routes": manual::routes::routes(),
+        "sender": manual::routes::sender(),
+    }))
 }
 
 /// A guide as a page, made as any document's page is, without the block
