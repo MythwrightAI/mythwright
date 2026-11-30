@@ -285,7 +285,8 @@ try {
 
   await open('/board/shop', 'Shop board');
   await edited.waitFor();
-  expect(`the board's head to be a table's; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | More for this page | Tools');
+  // And its Analytics, beside Follow (`analysed.mjs`).
+  expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | More for this page | Tools');
   await frame("on the board's page");
   await page.screenshot({ path: `${out}/head-03-board.png` });
 
@@ -356,8 +357,8 @@ try {
     );
   const offered = await lines();
   expect(
-    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
-    offered.length === 8 && offered.slice(0, 7).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its blueprint tables | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[7]),
+    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, its Analytics, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
+    offered.length === 9 && offered.slice(0, 8).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its blueprint tables | Analytics | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[8]),
   );
   expect('nothing of the head to move as the menu opens', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
   expect('the gear to say its menu is open', (await gear.getAttribute('aria-expanded')) === 'true');
@@ -370,7 +371,7 @@ try {
   const under = await gear.boundingBox();
   expect(`the menu to open under the gear, its right at the gear's: ${JSON.stringify(opened)} under ${JSON.stringify(under)}`, opened.y >= under.y + under.height && Math.abs(opened.x + opened.width - (under.x + under.width)) <= 4);
   // The line that is said is not pressed: it is no button, and the arrows pass it.
-  expect('the line that says when it was changed to be something said, and nothing to press', (await menu.locator('.menu-said').count()) === 1 && (await menu.getByRole('menuitem').count()) === 7);
+  expect('the line that says when it was changed to be something said, and nothing to press', (await menu.locator('.menu-said').count()) === 1 && (await menu.getByRole('menuitem').count()) === 8);
   const focused = () => page.evaluate(() => [...(document.activeElement?.querySelectorAll('.truncate, .hint') ?? [])].map((part) => part.textContent).join(' ').replace(/\s+/g, ' ').trim());
   expect(`the keyboard to be in the menu at its first line, got ${await focused()}`, (await focused()) === 'Copy link');
   await page.keyboard.press('ArrowDown');
