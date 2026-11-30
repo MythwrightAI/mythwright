@@ -14,8 +14,8 @@
 // rung comes to her the line is raised and is still one line, its page
 // (never read again) saying that it was told twice. Grace, told by the
 // first rung, has her own line of it in hers, told once. Each line's page
-// says what it is about, and that opens the card on its board, in
-// review, with its drawer. Each page and line by its boxes at three
+// is headed by the card it is about, which opens the card on its board,
+// in review, with its drawer. Each page and line by its boxes at three
 // widths, and Grace's at a phone's, where a line tapped opens its page
 // and that the card. The environment variables are those of
 // walkthrough.mjs; with `LOOK` the pages wear that look.
@@ -125,7 +125,7 @@ try {
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
   const LINE = '.inbox-from, .inbox-when, .inbox-words, .inbox-away';
-  const PAGE = '.inbox-page-title, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-page-acts button';
+  const PAGE = '.inbox-page-title, .inbox-state, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-card-open, .inbox-card-field, .inbox-page-acts button';
   const laidOut = async (on, what) => {
     for (const one of await boxOf(on).locator('.inbox-line').all()) await apart(one, LINE, `a line of the box ${what}`);
     if ((await on.locator('.inbox-page').count()) > 0) await apart(on.locator('.inbox-page'), PAGE, `the page of a line ${what}`);
@@ -142,11 +142,11 @@ try {
     await shown.locator('.inbox-page-words', { hasText: words }).waitFor();
     return shown;
   };
-  // What a line's page is about opens the card on its board, in review, with its drawer.
+  // The card that heads a line's page opens it on its board, in review, with its drawer.
   const opensTheCard = async (on, shown, press, what) => {
-    const about = shown.locator('.inbox-page-about .inbox-page-opens');
-    const says = await about.innerText();
-    expect(`what ${what} is about to say the card, got "${says}"`, says.includes('Add a lamp') && says.includes('card shop-1 on the Shop board'));
+    const about = shown.locator('.inbox-card-link');
+    const says = `${await about.innerText()} (${await about.getAttribute('title')})`;
+    expect(`the card ${what} is about to head it, got "${says}"`, (await about.locator('.inbox-card-title').innerText()) === 'Add a lamp' && (await about.getAttribute('title')) === 'Open card shop-1 on the Shop board');
     await press(about);
     const drawer = drawerAtRest(on);
     await drawer.getByLabel('Title').waitFor();

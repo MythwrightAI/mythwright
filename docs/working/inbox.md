@@ -362,17 +362,40 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A told line opens a page of its own (`opensItsPage`;
   `{ kind: 'inbox', id }`, `views/inboxpage.tsx`), titled by its first words
   (`titleOf`, `lineTitle`) and headed by its first sentence (`sentenceOf`,
-  `firstSentence`): who told it (the bot), when (`toldWhen`), its words with
-  links, what it is about (`thingOf`, `showThing`, `recordSaid`), and Mark
+  `firstSentence`): who told it (the bot), when (`toldWhen`), its words,
+  what it is about (`thingOf`, `showThing`, `recordSaid`), and Mark
   unread/read and Put away (`offeredOf`). Re-read on events of the line
   (`isOf`). Address `/inbox/<id>` (owner only); not kept in Recents
   (`isThing`).
+- A told line about a card (its record read, `collection` `board`) is
+  headed by the card, its id and title opening it, and its state as a badge
+  from the line's `why` (`stateOf` in `ui/src/toldhead.ts`: `blocked`,
+  `left`, `review`, `failed`… as `deciding::told::Of` says them; a `left`
+  line sent back as often as it may be says how often). Its tab is the
+  card's title and state (`cardCalled`, over `cardTitles` in `inboxed.ts`,
+  which the page fills as it reads the card). Its words leave out the card
+  said first as what the line is of and the agent's echo of the card and
+  its word (`wordsShown`); where the state is `blocked` the bot is said to
+  tell what the card's agent (its assignee) said. Under its words, in place
+  of what it is about, the card's acts (`views/toldacts.tsx`): open it, its
+  column and whom it is given to (as its form offers them, made as chosen),
+  and a box that answers on it as its Comments do.
+- A told line's words are drawn as a channel's messages are (`Prose`, in
+  `views/toldwords.tsx`), at a document's reading width (`READING`, with
+  `<Appearance />` in its head). A part that asks something of a person is a
+  box of its own, heading kept (`asksIn`): a heading whose words say so
+  (`#` or a line all bold) and the list under it, or what is under it to the
+  next heading; or a line saying so that ends in a colon and the list after
+  it. Nothing else is read into the words. The box's lines say every line
+  short with no Markdown marks (`wordsOf` over `plainOf` in `prose.ts`).
+  Checked by `ui/scripts/toldreport.mjs`.
 - A told line's tooltip is beside the box (`placeBeside`, `data-tip-beside`),
   long text cut at a word (`tipOf`, `TIP_LETTERS`) with a note that the whole
   is on its page (`data-tip-more`).
-- Web addresses in a told line (only that kind) are links (`piecesOf` in
-  `ui/src/linked.ts`: `http://` and `https://` that `supportLink` would open,
-  trailing punctuation excluded), opened in a new tab (`noopener noreferrer`)
+- Web addresses in a told line (only that kind) are links in the box
+  (`piecesOf` in `ui/src/linked.ts`: `http://` and `https://` that
+  `supportLink` would open, trailing punctuation excluded) and on its page
+  (`Prose`), opened in a new tab (`noopener noreferrer`)
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
