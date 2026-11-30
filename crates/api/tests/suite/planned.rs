@@ -113,7 +113,23 @@ async fn a_card_where_a_stage_plans_is_put_to_an_agent_that_asks_and_then_says_h
             && (one["status"] == "active" || one["status"] == "starting")
     });
     assert!(!still, "{live}");
-    assert_eq!(given(&rig, ARCHITECT).await.len(), 2, "nothing more was put to it");
+
+    // Given to it by a person, the card is led by it: what its worker
+    // reports is said in the channel naming it, and it is asked there as
+    // anybody named is, once the report is said, which may be before the
+    // card is in review or after. Nothing more of its plan is put to it.
+    rig.event("agent.turn.finished", |event| {
+        event.data["slot"] == ARCHITECT && event.data["kind"] == "message"
+    })
+    .await;
+    let turns = rig.read(&format!("/api/agents/{ARCHITECT}/turns")).await;
+    let turns = turns["turns"].as_array().unwrap();
+    let (planning, rest): (Vec<&Value>, Vec<&Value>) =
+        turns.iter().partition(|turn| turn["thread"] == format!("plan:{id}").as_str());
+    assert_eq!(planning.len(), 2, "nothing more of its plan was put to it: {turns:?}");
+    assert_eq!(rest.len(), 1, "{turns:?}");
+    let asked = rest[0]["asked"].as_str().unwrap_or_default();
+    assert!(asked.starts_with(&format!("@{ARCHITECT} shop-worker-1 reported on [{id}]")), "{turns:?}");
 }
 
 #[tokio::test]
