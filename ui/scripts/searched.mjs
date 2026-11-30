@@ -114,7 +114,7 @@ try {
   };
 
   const desk = await signedIn({ width: 1350, height: 860 });
-  const box = desk.getByLabel('Search', { exact: true });
+  const box = desk.getByRole('textbox', { name: 'Search', exact: true });
   const modal = desk.locator('.modal.wide');
   const hits = desk.locator('.palette-results .hit');
   /** Each hit as it reads: its kind, what it is called and where it is; as said in the page, and read from here. */
@@ -238,7 +238,7 @@ try {
   for (const width of [390, 412]) {
     const phone = await signedIn({ width, height: 800 }, { hasTouch: true, isMobile: true });
     await phone.keyboard.press('Control+Shift+F');
-    const phoneBox = phone.getByLabel('Search', { exact: true });
+    const phoneBox = phone.getByRole('textbox', { name: 'Search', exact: true });
     await phoneBox.waitFor();
     await phoneBox.fill('quarry');
     await phone.locator('.palette-results .hit').first().waitFor();

@@ -163,8 +163,6 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .rail-button:hover { color: var(--text); background: var(--bg2); }
 .rail-button[aria-pressed="true"] { color: var(--text); }
 /* The search of everything, first on the rail and set apart from its places by a line under it. */
-.rail-search { margin-bottom: 7px; }
-.rail-search::before { content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 1px; background: var(--line); }
 /* The mark is a filled shape where the other signs are lines, so in their faint colour it reads dimmer than they do: it is a step clearer against the rail, in the light as in the dark. */
 .rail-about { color: var(--dim); }
 /* Its own tooltip, beside the button. The system's would sit under the

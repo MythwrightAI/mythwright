@@ -73,7 +73,9 @@ export function Pills<T extends string>(props: { value: T; options: readonly (T 
  * on the bare page instead of dimming an empty one.
  */
 export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boolean; class?: string; children: ComponentChildren }) {
-  useEffect(() => {
+  // Listened for as it is drawn, not after it is painted: its box has the caret by then (`useFocus`), and Escape
+  // pressed at once was otherwise heard by nothing.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') props.onClose?.();
     };

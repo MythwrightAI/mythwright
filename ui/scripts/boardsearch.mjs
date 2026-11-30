@@ -1,6 +1,6 @@
 // A board's own search, and its Filter and Sort for the whole view
 // (`views/viewfind.tsx` over `ui/src/viewfind.ts`), and the search of
-// everything opened from the top of the rail.
+// everything opened by its keys, which the rail's Search says.
 //
 //   DAEMON=../target/debug/factory node scripts/boardsearch.mjs [out-dir]
 //
@@ -15,8 +15,8 @@
 // Bug, then holds Ready to one of its two on top of the view's. Sort puts
 // every column newest first and says so in a chip, and Reset puts it back.
 // Grouped by label with a band folded, a search that finds a card in it
-// unfolds it. Laid out as a table, the same search narrows its rows. The rail's first button, Search everything, says its keys
-// and opens the search of everything. The environment variables are those
+// unfolds it. Laid out as a table, the same search narrows its rows. The rail's Search says the keys of
+// the search of everything in a dialog, and Ctrl and K open it. The environment variables are those
 // of walkthrough.mjs; `SHOTS_TO` copies the pictures there.
 import { execFile, spawn } from 'node:child_process';
 import { copyFile, mkdir, readdir, rm } from 'node:fs/promises';
@@ -224,12 +224,12 @@ try {
   await box.press('Escape');
   await page.locator('table.grid tbody tr[data-row]', { hasText: 'Count the stock' }).waitFor();
 
-  // ── The search of everything, from the top of the rail ──
-  const rail = page.locator('.rail .rail-search');
-  expect(`the rail's first button to be its search, saying its keys, got ${await rail.getAttribute('data-tip')}`, (await rail.getAttribute('data-tip')) === 'Search everything (Ctrl K · Ctrl Shift F)' && (await page.locator('.rail > button').first().getAttribute('aria-label')) === 'Search everything');
+  // ── The search of everything: the rail's Search says the keys that open it as a dialog, and they do ──
+  const rail = page.locator('.rail').getByRole('button', { name: 'Search', exact: true });
+  expect(`the rail's Search to say the keys of the dialog, got ${await rail.getAttribute('data-tip')}`, (await rail.getAttribute('data-tip')) === 'Search (in a dialog: Ctrl K · Ctrl Shift F)');
   await rail.hover();
   await shoot('6-rail');
-  await rail.click();
+  await page.keyboard.press('Control+k');
   const everything = page.getByRole('textbox', { name: 'Search', exact: true });
   await everything.waitFor();
   expect('the keyboard in the search of everything', await everything.evaluate((one) => one === document.activeElement));

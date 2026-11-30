@@ -1,6 +1,6 @@
 # The web client: side panel and page heads
 
-This file covers the client's side panel (Resources, Channels, Topics and the inbox panels, their
+This file covers the client's side panel (Resources, Channels, Topics, the inbox and Search panels, their
 folds, search box and foot), workspaces as the client shows them, what a person arranges for
 themselves, a project's outline, the right of a page's head with its gear, addresses as paths, and a
 project's Repo and Git pages. Read it before changing anything in the side panel, a page head, or
@@ -489,7 +489,7 @@ checks in `client-checks.md`.
 
 - A row is as wide as the panel: its name shrinks (`.nav-row .nav-item` in `style.css`), and what
   follows the name (not-trusted mark, row menu) stays whole inside the row.
-- A panel's head shows what the panel is (Channels, Topics, Resources, Inbox, Extensions), whole at
+- A panel's head shows what the panel is (Channels, Topics, Resources, Inbox, Search, Extensions), whole at
   the usual width beside every head button; dragged narrow, the title and the search button's words
   give way before anything pressable leaves the panel. Head buttons are one group at its right
   (`.brand-acts`), which on a phone goes under the title. Something new at a panel's head goes in
@@ -536,12 +536,33 @@ checks in `client-checks.md`.
   `paletteWith`). Ctrl+K elsewhere opens it empty. That line belongs to the box, not the list.
   Something new that searches more than the panel read starts from the box, never a second box.
   `sought.mjs` checks it.
-- **The rail's first button is Search everything** (`rail-search` in `app.tsx`), as Notion's sidebar
-  begins with Search: it opens the search empty (`searchEverything`), and says its keys where it is
-  pointed at (`searchKeys` in `shortcuts.ts`: Ctrl K · Ctrl Shift F, ⌘ on a Mac). It shows the side
-  panel nothing, so it is no place of the rail (no `aria-pressed`, no Alt number) and a line sets it
-  apart from them. It is a button, not a box: the panel's box stays the one place words are typed.
-  `boardsearch.mjs` checks it.
+- **Search is a place of the rail, below the inbox** (`view('search', …)` in `app.tsx`), over
+  Packages: pressed, it shows the Search panel; pressed again, the panel is put away, as the other
+  places do. Its tip says the keys of the dialog (`searchKeys` in `shortcuts.ts`: Ctrl K · Ctrl
+  Shift F, ⌘ on a Mac), which open the search of everything over the page as they always did, empty
+  from anywhere but a panel's box. It has no Alt number. `sidesearch.mjs` and `boardsearch.mjs`
+  check it.
+
+## The Search panel
+
+- The search of everything in the side panel (`ui/src/views/searchside.tsx`): a box under its head,
+  the kinds to look among as the dialog has them (`KindPills`, `NARROWED`), wrapping in the narrow
+  panel, and what is found under them, each with its kind and where it is, laid out for the panel's
+  width (`searchside.css`: where a hit is goes under its title, the snippet three lines at most).
+- **It is the dialog's search, not a second one.** The asking (`useSearched`, a moment after typing
+  stops, older answers dropped), the keys (`hitKeys`: Up, Down, Enter), a hit's line (`HitLine`),
+  what stands where nothing is found (`HitsNone`) and what a hit opens (`openHit`) are in
+  `views/search.tsx` and used by both. Something new either shows goes there.
+- A hit opened stays listed and chosen, and the caret stays in the box, so that several are opened
+  one after another (Notion's search closes on a choice; this panel stays because it is a panel).
+  On a phone a hit pressed opens and the panel is put away, as any panel's line does there
+  (`clearSide`).
+- The icon at its head (Open in a dialog) opens the dialog with what was typed and the kind chosen
+  (`searchEverything(text, kind)`, taken up by `paletteWith`); Ctrl+K in the box does the same, and
+  Escape there empties the box while there is something in it.
+- What was typed, the kind and the last answer are kept per account in memory only (`kept`), as the
+  panel boxes keep theirs: back after another panel was shown, gone on reload. The caret is put in
+  the box each time the panel is shown.
 
 ## The right of a page's head
 

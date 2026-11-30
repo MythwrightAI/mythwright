@@ -402,8 +402,8 @@ try {
   const hit = page.locator('.hit', { has: page.locator('strong', { hasText: 'prices.md' }) }).first();
   const until = Date.now() + 20000;
   while ((await hit.count()) === 0 && Date.now() < until) {
-    await page.getByLabel('Search', { exact: true }).fill('');
-    await page.getByLabel('Search', { exact: true }).fill('florin');
+    await page.getByRole('textbox', { name: 'Search', exact: true }).fill('');
+    await page.getByRole('textbox', { name: 'Search', exact: true }).fill('florin');
     await hit.waitFor({ timeout: 1500 }).catch(() => {});
   }
   await hit.click();
