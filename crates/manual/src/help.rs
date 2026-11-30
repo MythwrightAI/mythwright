@@ -47,7 +47,7 @@ working together
   board kinds <project> | board kinds add <project> <name> [--colour C] [--icon I] | board kinds take|decline <project> <name>... | board parts <card>     the kinds its cards may be, and those that ship offered to it; what a card is part of and its parts, with how many are done (help kinds)
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
   board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts]     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
-  record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, and what a table is called for people (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
+  record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
   record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
@@ -188,6 +188,8 @@ described in docs/extensions.md."
 {cli} attachment <id> [--out <file>]
 {cli} record remove <record>
 {cli} record title <project> <collection> <words...> | --usual
+{cli} record views <project> <collection>
+{cli} record share <project> <collection> <view>
 
 A project keeps the tables its blueprints declare with `collection.ensure`:
 its board, and whatever else, such as its sprints. These are the records of
@@ -248,6 +250,14 @@ until somebody calls it something else, and `--usual` goes back to that,
 or to its name. Its name is what blueprints, scripts and its address
 know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
+
+`views` lists the ways of looking at a table that you see, each shared or
+private, and whether you changed it and kept that to yourself. A view you
+make in the client is private: only you see it, not the factory's other
+people and no agent (it is private from them, not from whoever runs the
+machine). `share` makes one of yours shared, for everybody who may read
+the table; it takes changing the table. A change you make to a shared
+view is yours until you save it for everybody in the client.
 
 Something is said on any record, a card included, with `comment`: it is
 kept in the record's history (`{cli} board history <card>` for a card) and

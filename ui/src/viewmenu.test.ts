@@ -31,3 +31,8 @@ test('a name written in a tab is kept trimmed, and nothing changes for an empty 
   assert.equal(renamedTo('Board', 'Board', ['Table']), null);
   assert.equal(renamedTo('TABLE', 'Board', ['Table']), null);
 });
+
+test('a view of the reader’s own, where they may change the table, offers Share with everyone after Duplicate', () => {
+  assert.deepEqual(viewActs(2, true).map((act) => VIEW_SAYS[act]), ['Rename', 'Duplicate', 'Share with everyone', 'Copy link', 'Settings', 'Remove']);
+  assert.ok(!viewActs(2, false).includes('share'));
+});

@@ -785,8 +785,8 @@ stream.on(
 // A blueprint has declared something for a project, or declared it again:
 // a board that was not there may be now.
 stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
-// Somebody chose the icon of a table's column, or saved a view of a table, here or on another page: both are the table's, for everybody.
-stream.on(['collection.icon', 'collection.views', 'collection.fields'], (event) => void refreshCollections(event.data.project));
+// Somebody chose the icon of a table's column or saved a view of a table, or the reader changed one for themselves, here or on another page.
+stream.on(['collection.icon', 'collection.views', 'collection.fields', 'drafted.kept'], (event) => void refreshCollections(event.data.project));
 
 // A daemon that has come back may be a newer one, with other actions.
 stream.onStatus((up) => {

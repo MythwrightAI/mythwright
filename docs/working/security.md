@@ -390,6 +390,24 @@ with more authority than whoever asked for it.
   handler does with what it heard is its applier's to emit and is not
   checked.
 
+## Views kept to whoever made them, and drafts
+
+- A view of a table is shared or private (`typed::whose`). A private one is its owner's alone:
+  whoever asks is handed only the views they see, by every route that hands a table out
+  (`api::routes::views::seen`, `one`), a window of rows by a view they cannot see is refused as
+  missing, and what says one was saved, renamed or taken away takes being its owner
+  (`member:own:<actor>`), so nobody else hears even its name. Nobody's scope reaches another's
+  private view, `admin` and the factory's owner included, and an agent's actor is never an owner.
+  A name only somebody else's private view has is made free rather than refused. Something new
+  that hands a table out goes through `seen`.
+- What somebody changed of a shared view and keeps to themselves (`people::drafted`) is a row of
+  the factory's own, under their account, as their arrangement of the side panel is: handed to
+  them alone, heard by them alone (`drafted.kept`), kept for a person only (an agent or a device
+  keeps none). Keeping one takes reading the table; saving it for everybody takes what saving the
+  view takes. Private means private from the factory's other people, not from whoever runs the
+  machine: the data folder holds every view and draft.
+- API suite `ownviews.rs`.
+
 ## Secrets
 
 - The installation's secret (`<data>/installation.secret`) is in no

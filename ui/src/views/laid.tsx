@@ -6,20 +6,27 @@
 // views. Whoever looks at it can save others beside it: the same records
 // as a table, a list, a gallery, on the days of a calendar, or in columns
 // by a choice. A view is the table's (`collection.ensure` declares some,
-// people save the rest), so it is there for whoever opens the page next.
-// Which one is being looked at is the reader's, and is kept in the browser.
+// people save the rest): one somebody makes is theirs alone until they
+// share it, and what they change of a shared one is theirs until they save
+// it for everybody (`drafts.ts`). Which one is being looked at is the
+// reader's, and is kept in the browser.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { drafted, shareView } from '../draftsapi.ts';
 import type { Collection } from '../api.ts';
 import { InTurn } from '../inturn.ts';
-import { attempt, tablesChangedHere } from '../store.ts';
+import { attempt, me, tablesChangedHere } from '../store.ts';
+import { asDrafted, draftOf, isPrivate } from '../drafts.ts';
+import { mayChoose } from '../icons.ts';
+import { DraftBar, sendChange } from './drafted.tsx';
+import { tabMenu, useRenaming } from './tabmenu.tsx';
 import { groupable, holdable, holdableBy, shown as shownOf } from '../ordered.ts';
 import type { Holding, Only } from '../ordered.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
-import { changed, columns as columnsOf, goes, sorted, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titled, titleField } from '../table.ts';
+import { columns as columnsOf, goes, sorted, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titleField } from '../table.ts';
 import type { Change, Field, Layout, Row, View } from '../table.ts';
 import { classes } from '../util.ts';
 import { arrangementOf } from '../slid.ts';
@@ -37,12 +44,7 @@ import { TableLayout } from './windowed.tsx';
 import type { Reads } from './windowed.tsx';
 import type { Rows } from './table.tsx';
 import { showView, viewShown } from '../viewshown.ts';
-import { copyName, renamedTo, VIEW_SAYS, viewActs } from '../viewmenu.ts';
-import { viewLink } from '../address.ts';
-import { copy } from './pagehead.tsx';
-import { offer } from './rowmenu.tsx';
-import type { Offered } from './rowmenu.tsx';
-import { signs } from './signs.tsx';
+import { copyName } from '../viewmenu.ts';
 import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
 import { isStamped, stampsOffer } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
@@ -101,6 +103,10 @@ export interface Views {
   /** Saves a copy of the view being looked at, laid out and held as it is, and looks at it. */
   duplicate: () => void;
   menu: LayoutMenuProps;
+  /** The reader changed the view being looked at and keeps that to themselves: Reset, and Save for everyone where they may change the table. */
+  drafted: { onSave?: () => void; onReset: () => void } | null;
+  /** Shares the view being looked at, the reader's own private one, where they may change the table. */
+  share?: () => void;
 }
 
 /**
@@ -127,9 +133,11 @@ export function useViews(project: string, given: Collection | undefined, name: s
   const viewsKept = useViewsKept();
   const now = saved ?? table;
   const ways = layoutsOf(now.fields, now.views);
-  // The views that are offered: an order is not, for now (`offered`).
-  const here = offered(now.views);
-  const all: View[] = here.length > 0 ? here : [{ name: now.name, kind: first, by: null }];
+  // The table's own look stands first where it keeps no view everybody sees: the reader's own are beside it, not in its place.
+  const viewsOf = (of: Collection): View[] => (of.views.some((one) => !isPrivate(one)) ? of.views : [{ name: of.name, kind: first, by: null }, ...of.views]);
+  // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
+  const here = offered(asDrafted(viewsOf(now), now.drafts));
+  const all: View[] = here;
   const view = all.find((one) => one.name === viewing) ?? all[0]!;
   const layout = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
   const looking = useRef(viewing);
@@ -146,11 +154,11 @@ export function useViews(project: string, given: Collection | undefined, name: s
   // Each change is made in its turn, from the views as the change before
   // it left them and not as they are drawn here: two columns switched in
   // the time one save takes were each sent without the other.
-  const viewsOf = (of: Collection): View[] => (of.views.length > 0 ? of.views : [{ name: of.name, kind: first, by: null }]);
-  const save = (change: Change) =>
+  // A change to a view everybody sees is the reader's own until saved for everybody; one that comes back to the view
+  // as it is saved is no draft (`drafts.ts`). Anything else is saved.
+  const save = (change: Change, asSeen = false) =>
     turns.change(async (of) => {
-      const next = changed(of.fields, viewsOf(of), looking.current, change);
-      const done = await attempt(() => api.saveView(project, of.name, next));
+      const { next, done } = await sendChange(project, of, viewsOf(of), looking.current, change, asSeen);
       if (done) {
         tablesChangedHere(project);
         setSaved(done);
@@ -158,6 +166,17 @@ export function useViews(project: string, given: Collection | undefined, name: s
       }
       return done;
     });
+  // The reader's own changes to the view being looked at: forgotten, saved for everybody; and their own view shared.
+  const settle = (act: (of: Collection, name: string) => Promise<Collection>) =>
+    void turns.change(async (of) => {
+      const done = await attempt(() => act(of, (viewsOf(of).find((one) => one.name === looking.current) ?? viewsOf(of)[0]!).name));
+      if (done) {
+        tablesChangedHere(project);
+        setSaved(done);
+      }
+      return done;
+    });
+  const writes = mayChoose(me.value?.principal.scopes ?? [], now);
   const remove = () =>
     void turns.change(async (of) => {
       const gone = viewsOf(of).find((one) => one.name === looking.current) ?? viewsOf(of)[0]!;
@@ -192,12 +211,12 @@ export function useViews(project: string, given: Collection | undefined, name: s
     // And shows when its rows were made and last edited, which a view made before it could say is only offered (`stamps.ts`).
     add: (kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST })),
     // What it goes by, leaves out and is held to are carried to the copy as to any change of it (`changed`).
-    // A table that has saved no view of its own has the one it is drawn with saved first, so that the copy is beside it and not in its place.
-    duplicate: () =>
-      void (async () => {
-        if (now.views.length === 0) await save((view) => ({ name: view.name, kind: view.kind }));
-        await save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }));
-      })(),
+    // The copy is the reader's own (`drafts.ts`), beside the view it is a copy of, which a table that keeps none still draws.
+    duplicate: () => void save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }), true),
+    drafted: draftOf(now.drafts, view.name)
+      ? { onReset: () => settle((of, name) => drafted(project, of.name, name, null)), onSave: writes ? () => settle((of, name) => drafted(project, of.name, name, 'save')) : undefined }
+      : null,
+    share: writes ? () => settle((of, name) => shareView(project, of.name, name)) : undefined,
     menu: {
       layouts: ways,
       layout,
@@ -234,29 +253,19 @@ export function useViews(project: string, given: Collection | undefined, name: s
 export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'filter' | 'sort') => void }) {
   const [sort] = useSort(views.heads.at);
   const [open, setOpen] = useState(false);
-  // The view whose name is being written in its tab, from its menu's Rename.
-  const [renaming, setRenaming] = useState<string | null>(null);
-  // A view's menu acts on the view being looked at, as the layout panel does: the view it was opened on is looked at first.
-  const menuOf = (name: string): Offered[] =>
-    viewActs(views.all.length).map((act): Offered => {
-      const line = { label: VIEW_SAYS[act] };
-      if (act === 'rename') return { ...line, mark: signs.pencil(), act: () => setRenaming(name) };
-      if (act === 'duplicate') return { ...line, mark: signs.copy(), act: views.duplicate };
-      if (act === 'link') return { ...line, mark: signs.link(), act: () => void copy(viewLink(views.of.project, views.of.name, name), `Copied. It opens ${titled(name)} for whoever is signed in to this factory here and may read it.`) };
-      if (act === 'settings') return { ...line, mark: signs.gear(), act: () => setOpen(true) };
-      return { ...line, mark: signs.bin(), look: 'grave', apart: true, act: () => views.menu.onRemove?.() };
-    });
-  const onMenu = (name: string, at: { x: number; y: number }, from: HTMLElement) => {
-    if (name !== views.view.name) views.look(name);
-    offer(at, menuOf(name), { from, label: `${titled(name)}: view` });
-  };
-  const onRenamed = (typed: string | null) => {
-    const was = renaming;
-    setRenaming(null);
-    if (was === null || typed === null) return;
-    const next = renamedTo(typed, titled(was), views.all.filter((one) => one.name !== was).map((one) => one.name));
-    if (next) views.menu.onRename(next);
-  };
+  // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
+  const renamed = useRenaming();
+  const { onMenu, renaming, onRenamed } = tabMenu({
+    all: views.all,
+    of: views.of,
+    current: views.view.name,
+    look: views.look,
+    rename: views.menu.onRename,
+    duplicate: views.duplicate,
+    share: views.share,
+    settings: () => setOpen(true),
+    remove: views.menu.onRemove,
+  }, renamed);
   const box = useRef<HTMLDivElement>(null);
   // Listened for as the panel is drawn, not a moment after as effects are: Escape pressed as soon as it shows puts it away.
   useLayoutEffect(() => {
@@ -296,6 +305,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
         {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
         {onTool && <PanelButtons held={views.only !== null} sorted={sort !== null} what={what} onShow={onTool} />}
       </ViewTools>
+      {views.drafted && <DraftBar {...views.drafted} />}
       <Held
         only={views.only}
         fields={views.fields}

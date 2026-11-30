@@ -5,7 +5,7 @@ import { laneCards, sortedBy, withLane } from './lanes.ts';
 import { STAMPS } from './stamps.ts';
 import { goes } from './table.ts';
 import type { Field, Row, View } from './table.ts';
-import { alike, chipsOf, chosenNow, daySaid, drafted, filterCalled, filters, marks, savedOf, sought, soughtIn, tidied, withoutChip } from './viewfind.ts';
+import { chipsOf, daySaid, filterCalled, filters, marks, savedOf, sought, soughtIn, tidied, withoutChip } from './viewfind.ts';
 
 const field = (name: string, kind: string, of: string[] = []): Field => ({ name, kind, of, required: false });
 const FIELDS = [
@@ -102,14 +102,9 @@ test('the whole view offers to filter by each field the board keeps, then what e
   assert.deepEqual(filters([field('labels', 'list')], rows, [], null).map((one) => one.label), ['Label']);
 });
 
-test('what the reader chose of the whole view is kept apart only while it is not what the view is saved with', () => {
+test('what the whole view is held to and ordered by is read from the view as the reader has it', () => {
   const view: Pick<View, 'only' | 'sort'> = { only: { labels: ['ui'] }, sort: null };
   assert.deepEqual(savedOf(view), { only: { labels: ['ui'] }, sort: 'placed' });
-  assert.deepEqual(chosenNow(view, null), savedOf(view));
-  assert.equal(drafted(view, { only: { labels: ['ui'] }, sort: 'placed' }), null);
-  assert.deepEqual(drafted(view, { only: { labels: ['ui'], kind: [] }, sort: 'newest' }), { only: { labels: ['ui'] }, sort: 'newest' });
-  assert.equal(alike({ only: { labels: ['ui', 'ops'] }, sort: 'due' }, { only: { labels: ['ops', 'ui'] }, sort: 'due' }), true);
-  assert.equal(alike({ only: { labels: ['ui'] }, sort: 'due' }, { only: { labels: ['ui'] }, sort: 'placed' }), false);
   assert.equal(tidied({ labels: [] }), null);
 });
 

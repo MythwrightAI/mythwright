@@ -34,6 +34,7 @@ mod stood;
 mod stores;
 mod takes;
 mod trashed;
+mod whose;
 mod windowed;
 mod workspaces;
 

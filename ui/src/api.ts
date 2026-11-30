@@ -245,6 +245,8 @@ export interface Collection extends Sits, Guarded {
   owner: string | null;
   /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
   fields_kept?: 'beside';
+  /** What the reader changed of its views and keeps to themselves until saved for everybody, each as the view would be (`drafts.ts`). */
+  drafts?: View[];
 }
 export interface Slot {
   name: string;

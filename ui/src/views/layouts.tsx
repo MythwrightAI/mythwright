@@ -140,6 +140,7 @@ export function ViewTabs({
               class="view-tab"
               aria-selected={view.name === current}
               aria-haspopup={onMenu ? 'menu' : undefined}
+              title={view.visibility === 'private' ? 'Private: only you see this view' : undefined}
               onClick={() => onSelect(view.name)}
               onContextMenu={
                 onMenu &&
@@ -177,6 +178,11 @@ export function ViewTabs({
             >
               <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
               {titled(view.name)}
+              {view.visibility === 'private' && (
+                <span class="view-tab-lock" aria-hidden="true">
+                  {signs.lock(11)}
+                </span>
+              )}
             </button>
           ),
         )}

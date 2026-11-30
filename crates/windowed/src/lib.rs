@@ -143,6 +143,10 @@ pub struct Asked {
     pub limit: usize,
     /// Which fields each row is handed with; every one where none is said.
     pub fields: Option<Vec<String>>,
+    /// The view of that name as the reader changed it and has not saved
+    /// it for everybody (their draft, as a view is written): read in its
+    /// place.
+    pub drafted: Option<serde_json::Value>,
 }
 
 /// A window, as it is handed out.

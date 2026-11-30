@@ -74,8 +74,8 @@ pub use ::workspaces;
 // What a table is, what its records are made of and the models this
 // program reads came out of this crate as plain values (`typed`), and are
 // offered under the names they had here.
-use ::typed::views;
-pub use ::typed::{models, shown};
+pub use ::typed::views;
+pub use ::typed::{models, shown, whose};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -98,8 +98,8 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // Who is who came out of this crate (`people`), and where people and
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
-    Appearance, Arranged, Clocked, Themes, appearance, arranged, clocked, enrolled, groups, handle, identity,
-    invited, themes,
+    Appearance, Arranged, Clocked, Drafted, Themes, appearance, arranged, clocked, drafted, enrolled, groups,
+    handle, identity, invited, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
@@ -114,6 +114,7 @@ pub struct Studio {
     pub identity: Identity,
     pub themes: Themes,
     pub arranged: Arranged,
+    pub drafted: Drafted,
     pub clocked: Clocked,
     pub appearance: Appearance,
     pub projects: Projects,
@@ -145,6 +146,7 @@ impl Studio {
         let identity = Identity::open(journal.clone()).await?;
         let themes = Themes::open(journal.clone()).await?;
         let arranged = Arranged::open(journal.clone()).await?;
+        let drafted = Drafted::open(journal.clone()).await?;
         let clocked = Clocked::open(journal.clone()).await?;
         let appearance = Appearance::open(journal.clone()).await?;
         let projects = Projects::open(journal.clone(), projects_root).await?;
@@ -192,6 +194,7 @@ impl Studio {
             identity,
             themes,
             arranged,
+            drafted,
             clocked,
             appearance,
             projects,

@@ -22,8 +22,6 @@ pub fn routes() -> Router<App> {
         .route("/records/{id}", get(record).patch(record_change).delete(record_remove))
         .route("/records/{id}/history", get(record_history))
         .route("/records/{id}/comments", post(record_comment))
-        .route("/collections/{project}/{name}/views", post(view_save))
-        .route("/collections/{project}/{name}/views/{view}", delete(view_remove))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
         .route("/collections/{project}/{name}/fields", post(column_add))
@@ -65,7 +63,10 @@ async fn collections(
     // One that is kept private is not there for whoever may not read it.
     let mut collections = app.studio.collections.list(query.project.as_deref()).await?;
     collections.retain(|collection| collection.open_to(&who).is_ok());
-    Ok(Json(json!({ "collections": collections })))
+    // Each as the asker sees it: the views they see, and what they changed of each (`views`).
+    Ok(Json(
+        json!({ "collections": super::views::seen(&app, collections, &who, query.project.as_deref()).await? }),
+    ))
 }
 
 /// The records of one collection, in the order they were made: what a
@@ -229,56 +230,6 @@ async fn record_history(
     Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
 }
 
-/// Saves a view of a collection: a way of laying it out, under a name.
-async fn view_save(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path((project, name)): Path<(String, String)>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    let view = studio::View {
-        name: text(&body, "name").unwrap_or_default().to_string(),
-        kind: text(&body, "kind").unwrap_or("table").to_string(),
-        by: text(&body, "by").map(str::to_string),
-        saved: true,
-        // The fields it leaves out; said or not, a view somebody saves is kept with which.
-        hides: body
-            .get("hides")
-            .and_then(Value::as_array)
-            .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect()),
-        group: text(&body, "group").filter(|field| !field.is_empty()).map(str::to_string),
-        done: text(&body, "done").filter(|field| !field.is_empty()).map(str::to_string),
-        only: studio::View::held_to(text(&body, "name").unwrap_or_default(), body.get("only"))?,
-        // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
-        shown: match body.as_object() {
-            Some(said) => kernel::columns::Columns::read(text(&body, "name").unwrap_or_default(), said)?,
-            None => Default::default(),
-        },
-        lanes: studio::View::lanes_of(text(&body, "name").unwrap_or_default(), body.get("lanes"))?,
-        // The order its records are shown in where nothing else orders them; as placed is nothing said.
-        sort: text(&body, "sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
-        // What every row has that it shows: not said, it was never offered them; said empty, it said no.
-        stamps: studio::View::stamps_read(text(&body, "name").unwrap_or_default(), body.get("stamps"))?,
-    };
-    // A view that was saved under another name until now is that one, renamed.
-    if let Some(was) = text(&body, "was").filter(|was| *was != view.name) {
-        let kept = app.studio.collections.save_view(&project, &name, view, &who).await?;
-        if kept.views.iter().any(|one| one.name == was) {
-            return Ok(Json(json!(app.studio.collections.remove_view(&project, &name, was, &who).await?)));
-        }
-        return Ok(Json(json!(kept)));
-    }
-    Ok(Json(json!(app.studio.collections.save_view(&project, &name, view, &who).await?)))
-}
-
-async fn view_remove(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path((project, name, view)): Path<(String, String, String)>,
-) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.remove_view(&project, &name, &view, &who).await?)))
-}
-
 /// Chooses the icon a field's column is drawn with, by its name: the
 /// field's, for everybody who opens the table.
 async fn icon_choose(
@@ -294,7 +245,14 @@ async fn icon_choose(
              A choice is taken away by asking the same address with DELETE",
         )
     })?;
-    Ok(Json(json!(app.studio.collections.choose_icon(&project, &name, &field, Some(icon), &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.choose_icon(&project, &name, &field, Some(icon), &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes the choice away: the column is drawn as its table's declaration says.
@@ -303,7 +261,14 @@ async fn icon_remove(
     Auth(who): Auth,
     Path((project, name, field)): Path<(String, String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.choose_icon(&project, &name, &field, None, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.choose_icon(&project, &name, &field, None, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Calls a table something else for people, for everybody: `{ "title": ... }`. Its name is as it was.
@@ -319,7 +284,14 @@ async fn title_choose(
              address with DELETE",
         )
     })?;
-    Ok(Json(json!(app.studio.collections.title(&project, &name, Some(title), &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.title(&project, &name, Some(title), &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes that away: the table is called what it is declared to be, or by its name.
@@ -328,7 +300,10 @@ async fn title_remove(
     Auth(who): Auth,
     Path((project, name)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.title(&project, &name, None, &who).await?)))
+    Ok(Json(
+        super::views::one(&app, app.studio.collections.title(&project, &name, None, &who).await?, &who)
+            .await?,
+    ))
 }
 
 /// Adds a column to a table, for everybody who opens it: what it is
@@ -355,7 +330,7 @@ async fn column_add(
         place,
     };
     let (table, field) = app.studio.collections.add_column(&project, &name, new, &who).await?;
-    Ok(Json(json!({ "table": table, "field": field })))
+    Ok(Json(json!({ "table": super::views::one(&app, table, &who).await?, "field": field })))
 }
 
 /// Changes a column, saying one thing of it: what it is called (`label`,
@@ -388,7 +363,14 @@ async fn column_change(
             .into());
         }
     };
-    Ok(Json(json!(app.studio.collections.change_column(&project, &name, &field, change, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.change_column(&project, &name, &field, change, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes away a column somebody added, with what the rows hold there.
@@ -397,7 +379,14 @@ async fn column_remove(
     Auth(who): Auth,
     Path((project, name, field)): Path<(String, String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.remove_column(&project, &name, &field, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.remove_column(&project, &name, &field, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// The board: its columns and its cards, every one of them, or each

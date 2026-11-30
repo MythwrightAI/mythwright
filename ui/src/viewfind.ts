@@ -2,8 +2,8 @@
 // whole view at once, in every way it is laid out: the words typed in its
 // search, which are the reader's and kept with nothing, and the filter and
 // order chosen from its Filter and Sort, which are the reader's too until
-// they are saved with the view (its `only` and `sort`), as Notion's view
-// bar has them. What one column says of its own cards (`lanes.ts`) is
+// they are saved with the view for everybody (its `only` and `sort`, as any
+// change to a view is: `drafts.ts`), as Notion's view bar has them. What one column says of its own cards (`lanes.ts`) is
 // applied on top. Nothing here holds the page, so that its tests can read it.
 
 import type { Item } from './api.ts';
@@ -94,28 +94,6 @@ export function tidied(only: Only | null | undefined): Only | null {
 /** What the view, as it is saved, is held to and ordered by. */
 export function savedOf(view: Pick<View, 'only' | 'sort'>): Chosen {
   return { only: tidied(view.only), sort: (view.sort as Sort | null | undefined) ?? 'placed' };
-}
-
-/** Whether two choices of the view come to the same: the same things held to in each field, whatever their order, and the same order. */
-export function alike(a: Chosen, b: Chosen): boolean {
-  const said = (only: Only | null) =>
-    JSON.stringify(
-      Object.entries(tidied(only) ?? {})
-        .map(([name, any]) => [name, [...any].sort()] as const)
-        .sort(([x], [y]) => x.localeCompare(y)),
-    );
-  return a.sort === b.sort && said(a.only) === said(b.only);
-}
-
-/** How the view is shown now: as the reader chose, where they chose something the view does not say, else as it is saved. */
-export function chosenNow(view: Pick<View, 'only' | 'sort'>, draft: Chosen | null | undefined): Chosen {
-  return draft ?? savedOf(view);
-}
-
-/** What the reader has chosen after one more change: nothing kept apart where it comes to what the view says. */
-export function drafted(view: Pick<View, 'only' | 'sort'>, next: Chosen): Chosen | null {
-  const tidy = { only: tidied(next.only), sort: next.sort };
-  return alike(tidy, savedOf(view)) ? null : tidy;
 }
 
 /** A field the whole view's Filter offers, what it is called there, and the things there are to hold the view to in it. */

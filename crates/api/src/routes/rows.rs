@@ -17,14 +17,15 @@
 //! table has, the bands of the column it is gathered by and the figures
 //! asked (`figures`, `points:sum,due:filled`), or the view's own; `whole`
 //! is false where that is so far, and each count at least so many, with
-//! how many of the table's rows were `looked` through.
+//! how many of the table's rows were `looked` through. A view whoever
+//! asks changed and has not saved is read as they changed it.
 
 use std::collections::BTreeMap;
 
 use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, Principal};
 use serde::Deserialize;
 use serde_json::Value;
 use studio::window::{Asked, Reading};
@@ -92,7 +93,22 @@ fn asked(query: &Window) -> Result<Asked, Error> {
         reading,
         limit: query.limit.unwrap_or(USUAL),
         fields: listed(said(&query.fields)),
+        drafted: None,
     })
+}
+
+/// What is asked, with the asker's own unsaved changes to the view in its place (`people::drafted`).
+async fn drafted(
+    app: &App,
+    query: &Window,
+    (project, name): (&str, &str),
+    who: &Principal,
+) -> Result<Asked, Error> {
+    let mut asked = asked(query)?;
+    if let Some(view) = asked.view.as_deref() {
+        asked.drafted = app.studio.drafted.one(who, project, name, view).await?;
+    }
+    Ok(asked)
 }
 
 async fn rows(
@@ -101,7 +117,7 @@ async fn rows(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = asked(&query)?;
+    let asked = drafted(&app, &query, (&project, &name), &who).await?;
     // Where the events had got to before the rows were read: what is said
     // after it may not be in them.
     let at = journal::cursor::at(&app.journal.now());
@@ -121,7 +137,7 @@ async fn counted(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = asked(&query)?;
+    let asked = drafted(&app, &query, (&project, &name), &who).await?;
     let figures = match listed(query.figures.as_deref()) {
         None => None,
         Some(said) => {

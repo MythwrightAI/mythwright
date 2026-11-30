@@ -155,7 +155,7 @@ routes.
 | `GET /api/collections` | `projects:read` (a private table one may not read left out) | The tables blueprints declared; `project` for one project's. |
 | `GET /api/collections/{project}/{name}/records` | `records:read` (`board:read` for the board), the table's own | Every record of a table, in the order they were made. |
 | `POST /api/collections/{project}/{name}/records` | `records:write`, the table's own, and what its fields take | Adds a record: `fields`. Not a card. |
-| `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view`, `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
+| `GET /api/collections/{project}/{name}/rows` | `records:read` (`board:read` for the board), the table's own | One window of a table's rows: `view` (as the asker changed it, where they did), `sort`, `after`, `before`, `around`, `find`, `limit`, `ids`. |
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
 | `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
@@ -166,8 +166,13 @@ routes.
 | `DELETE /api/collections/{project}/{name}/fields/{field}/icon` | as choosing one | The column is drawn with the icon declared again. |
 | `PUT /api/collections/{project}/{name}/title` | `projects:write`, `records:write`, the table's own | Gives a table a `title` to be shown by. |
 | `DELETE /api/collections/{project}/{name}/title` | as giving one | The table is shown by its name again. |
-| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`; for a board, what each column shows of its cards (`lanes`: a map from a column to its `only`, its `text` and its `sort`, `placed`, `newest`, `priority` or `due`). |
-| `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view, never the last. |
+| `GET /api/collections/{project}/{name}/views` | as reading its records | The views the asker sees, each with its `visibility` (`shared`, or `private`: its `owner`'s alone), and what the asker changed of each and keeps to themselves (`drafts`, each as the view would be). Nobody is handed another's private view, nor its name, by any route; an agent never sees one. |
+| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`; for a board, what each column shows of its cards (`lanes`: a map from a column to its `only`, its `text` and its `sort`, `placed`, `newest`, `priority` or `due`). A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
+| `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view the asker sees, never the last one everybody sees. |
+| `POST /api/collections/{project}/{name}/views/{view}/share` | as saving one | Shares one's own private view with everybody who may read the table. |
+| `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said as saving one says it, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
+| `DELETE /api/collections/{project}/{name}/views/{view}/draft` | as reading its records | Reset: forgets what the asker changed of the view. |
+| `POST /api/collections/{project}/{name}/views/{view}/draft/save` | as saving one | Save for everyone: writes the view as the asker changed it, as any save of it, and forgets their draft. |
 | `GET /api/records/{id}` | `records:read` (`board:read` for a card), the table's own | One record or card. |
 | `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. |
 | `DELETE /api/records/{id}` | `records:write`, the table's own | Puts a record, and the pages under it, in the Trash. Not a card. |

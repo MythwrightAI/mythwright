@@ -26,7 +26,7 @@ import { agents, attempt, drawer, hints, me, openTab, projectName, takeHint } fr
 import { covers } from '../holds.ts';
 import { GiveBoard } from './giveboard.tsx';
 import { groupable, holdable, holds, shown } from '../ordered.ts';
-import { changed, columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor } from '../table.ts';
+import { columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor } from '../table.ts';
 import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
@@ -47,12 +47,17 @@ import { ColumnCount, ColumnMenu, useRules } from './columnmenu.tsx';
 import { cleared, filtering, laneCards, laneOf, sortedBy, SORTS, withLane } from '../lanes.ts';
 import type { Sort } from '../lanes.ts';
 import { wordsOf } from '../matching.ts';
-import { alike, chosenNow, drafted, filters, savedOf, soughtIn } from '../viewfind.ts';
+import { filters, savedOf, soughtIn, tidied } from '../viewfind.ts';
 import type { Chosen } from '../viewfind.ts';
 import { FindBox, thingCalled, useViewsKept, ViewChips, ViewTools, WholeButtons } from './viewfind.tsx';
 import type { Lane } from '../table.ts';
 import { saidOf } from '../rules.ts';
 import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
+import { asDrafted, draftOf } from '../drafts.ts';
+import { drafted, shareView } from '../draftsapi.ts';
+import { DraftBar, sendChange } from './drafted.tsx';
+import { tabMenu, useRenaming } from './tabmenu.tsx';
+import { copyName } from '../viewmenu.ts';
 import type { LayoutMenuProps } from './layouts.tsx';
 import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
 import { note, pressOutside, Titled } from './pagehead.tsx';
@@ -151,6 +156,7 @@ export function BoardView({ project }: { project: string }) {
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
   // What the reader typed in each view's search and chose of its filter and order (`viewtools.ts`).
   const viewsKept = useViewsKept();
+  const renamed = useRenaming();
 
   // The words that cards moved, each drawn as it comes, which a reading asked before one of them does not undo (`cardsmoved.ts`).
   const moves = useMemo(() => new Moves(), [project]);
@@ -222,7 +228,7 @@ export function BoardView({ project }: { project: string }) {
   // A card changed: that card is counted where it went and read again by itself. The board itself made or changed by
   // a blueprint, or what the stream may have missed, has it read again whole.
   useEvents(
-    ['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields'],
+    ['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields', 'drafted.kept'],
     (event) => {
       if (event.data?.project !== project || PRESSES.includes(event.topic)) return;
       const { id, from, to, status } = event.data ?? {};
@@ -311,8 +317,8 @@ export function BoardView({ project }: { project: string }) {
   if (missing) return <Empty title="This board cannot be shown">{missing}</Empty>;
   if (!board || !table || stages === undefined) return <div class="empty">Reading the board</div>;
 
-  // The views that are offered: an order is not, for now (`offered`).
-  const tabbed = offered(table.views);
+  // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
+  const tabbed = offered(asDrafted(table.views, table.drafts));
   // A board's cards are worked, not studied.
   const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study');
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
@@ -337,11 +343,11 @@ export function BoardView({ project }: { project: string }) {
   // is made in its turn, from the views as the change before it left them and not as they are drawn here:
   // two columns switched in the time one save takes were each sent without the other.
   const viewsOf = (now: Collection): View[] => (now.views.length > 0 ? now.views : [FIRST]);
-  const save = (change: Change) =>
+  // A change to a view everybody sees is the reader's own until saved for everybody (`drafted.tsx`).
+  const save = (change: Change, asSeen = false) =>
     views.change(async (now) => {
       if (!now) return null;
-      const next = changed(now.fields, viewsOf(now), looking.current, change);
-      const saved = await attempt(() => api.saveView(project, 'board', next));
+      const { next, done: saved } = await sendChange(project, now, viewsOf(now), looking.current, change, asSeen);
       if (saved) {
         setTable(saved);
         look(next.name);
@@ -364,13 +370,14 @@ export function BoardView({ project }: { project: string }) {
   // for now; of those, the ones that have the words typed in its search; in the order it is shown in (`viewfind.ts`).
   const every = workedOut(keptRows, [board.items], () => board.items.map(rowOf));
   const at = `${project}.board.${view.name}`;
-  // The words typed in the view's search, and what the reader chose of its filter and order and has not saved: theirs,
-  // and the view's alone, kept by the tab in this browser (`viewtools.ts`).
+  // The words typed in the view's search: the reader's and the view's alone, kept by the tab in this browser
+  // (`viewtools.ts`). What they choose of its filter and order is a change to the view, theirs until saved for
+  // everybody where everybody sees it (`drafts.ts`), and it is shown as they have it.
   const [mine, keepMine] = viewsKept(at);
   const typed = mine.find ?? '';
   const setTyped = (find: string) => keepMine((was) => ({ ...was, find }));
-  const chosen = chosenNow(view, mine.chosen);
-  const choose = (next: Chosen) => keepMine((was) => ({ ...was, chosen: drafted(view, next) ?? undefined }));
+  const chosen = savedOf(view);
+  const choose = (next: Chosen) => void save((view) => ({ name: view.name, kind: view.kind, only: tidied(next.only), sort: next.sort }));
   const people = steady(keptPeople, agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name })), agents.value.map((slot) => slot.name).join('\n'));
   const heldIds = new Set(shown(every, chosen.only, table.fields).map((row) => row.id));
   const inView = heldIds.size === every.length ? board.items : board.items.filter((item) => heldIds.has(item.id));
@@ -403,14 +410,16 @@ export function BoardView({ project }: { project: string }) {
   const [groupsOf, holdingsOf] = workedOut(keptLaid, [every, table.fields, banded?.name, layout, view.only], () => [groupable(table.fields, 'board', 'status', banded?.name, every), holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)]);
   // What a column shows of its cards is kept with the view (`lanes.ts`): saved as any change to it is.
   const laneSaved = (column: string) => (lane: Lane) => save((view) => ({ name: view.name, kind: view.kind, lanes: withLane(view, column, lane, chosen.sort) }));
-  // The whole view's filter and order as the reader chose them, kept with it for everybody; and back to how it is saved.
-  const unsaved = mine.chosen !== undefined && !alike(mine.chosen, savedOf(view));
-  const forget = () => keepMine((was) => ({ ...was, chosen: undefined }));
-  const keepChosen = () => {
-    const now = chosen;
-    forget();
-    void save((view) => ({ name: view.name, kind: view.kind, only: now.only, sort: now.sort }));
-  };
+  // What the reader changed of the view and keeps to themselves: saved for everybody, or back to how it is saved.
+  const unsaved = draftOf(table.drafts, view.name) !== undefined;
+  const settle = (act: (name: string) => Promise<Collection>) =>
+    void views.change(async (now) => {
+      const done = now && (await attempt(() => act(view.name)));
+      if (done) setTable(done);
+      return done;
+    });
+  const forget = () => settle((name) => drafted(project, 'board', name, null));
+  const keepChosen = () => settle((name) => drafted(project, 'board', name, 'save'));
   const whole = { chosen, fields: stamped, rows: every, columns: board.columns, stamps, say, onChosen: choose };
 
   // How the view is laid out: hung under the gear for a quick change, and the Layout tab of the Tools panel beside the board.
@@ -434,7 +443,7 @@ export function BoardView({ project }: { project: string }) {
     groups: groupsOf,
     holdings: holdingsOf,
     only: view.only,
-    onOnly: (only) => (forget(), save((view) => ({ name: view.name, kind: view.kind, only }))),
+    onOnly: (only) => save((view) => ({ name: view.name, kind: view.kind, only })),
     named: laid.named,
     group: banded?.name ?? null,
     onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
@@ -565,6 +574,21 @@ export function BoardView({ project }: { project: string }) {
             views={tabbed}
             current={view.name}
             ways={ways}
+            {...tabMenu(
+              {
+                all: tabbed,
+                of: { project, name: 'board' },
+                current: view.name,
+                look,
+                rename: layoutOf.onRename,
+                duplicate: () => void save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }), true),
+                // A view of the reader's own is shared by whoever may change a card.
+                share: writes ? () => settle((name) => shareView(project, 'board', name)) : undefined,
+                settings: () => tools.show('layout'),
+                remove: layoutOf.onRemove,
+              },
+              renamed,
+            )}
             onSelect={look}
             onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST }))}
           />
@@ -583,7 +607,8 @@ export function BoardView({ project }: { project: string }) {
           <FindBox key={view.name} typed={typed} onTyped={setTyped} />
           <WholeButtons {...whole} />
         </ViewTools>
-        <ViewChips {...whole} drafted={unsaved} onSave={writes ? keepChosen : undefined} onReset={forget} />
+        <ViewChips {...whole} />
+        {unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}
       </div>
       <TableWith
         tools={tools}

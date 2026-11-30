@@ -2,7 +2,8 @@
 //! are kept (`Collection`, `Store`), what its records are made of and
 //! whether what is written fits (`fields`), what giving a field a value
 //! takes (`takes`, `stood`), what a behaviour says a collection is and
-//! what reading or changing one takes (`declared`), its views (`views`),
+//! what reading or changing one takes (`declared`), its views (`views`)
+//! and whose each is (`whose`),
 //! how it is shown (`shown`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`).
@@ -23,6 +24,7 @@ pub mod shown;
 pub mod stood;
 pub mod takes;
 pub mod views;
+pub mod whose;
 
 pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 pub use declared::Spec;

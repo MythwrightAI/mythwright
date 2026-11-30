@@ -251,6 +251,7 @@ impl Spec {
                 lanes: None,
                 sort: None,
                 stamps,
+                ..View::default()
             };
             // Whether it goes by a field there is, is asked when the
             // collection is declared: by then the fields a model gives it

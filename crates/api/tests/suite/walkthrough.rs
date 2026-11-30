@@ -598,8 +598,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert_eq!(
         made["views"],
         json!([
-            { "name": "board", "kind": "board", "by": "status", "saved": false },
-            { "name": "order", "kind": "order", "by": "after", "saved": false, "group": "part_of", "done": "status" },
+            { "name": "board", "kind": "board", "by": "status", "saved": false, "visibility": "shared" },
+            { "name": "order", "kind": "order", "by": "after", "saved": false, "group": "part_of", "done": "status", "visibility": "shared" },
         ]),
         "a board starts as a board, and as its cards by what comes first; the other ways of laying it out are saved by whoever looks at it"
     );

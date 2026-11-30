@@ -325,14 +325,54 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{collection}` of `{project}` is called {called} now; its name is as it was")
             });
         }
+        Some("views") => {
+            // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let path = format!("/api/collections/{}/{}/views", encode(project), encode(collection));
+            let found = client.get(&path).await?;
+            show(client, &found, || views_said(&found));
+        }
+        Some("share") => {
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let view = args.need(4, "the view")?;
+            let path = format!(
+                "/api/collections/{}/{}/views/{}/share",
+                encode(project),
+                encode(collection),
+                encode(view)
+            );
+            let found = client.post(&path, json!({})).await?;
+            show(client, &found, || {
+                format!("`{view}` of `{collection}` is shared: everybody who may read the table sees it now")
+            });
+        }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())
+}
+
+/// A table's views, a line each: its name, its layout, who sees it, and
+/// whether whoever asks has changed it and kept that to themselves.
+fn views_said(found: &Value) -> String {
+    let drafted: Vec<&str> = list(&found["drafts"]).iter().filter_map(|one| one["name"].as_str()).collect();
+    let rows: Vec<Vec<String>> = list(&found["views"])
+        .iter()
+        .map(|view| {
+            let name = text(view, "name");
+            let who = match text(view, "visibility") {
+                "private" => "private: only you".to_string(),
+                _ => "shared: everybody".to_string(),
+            };
+            let unsaved = if drafted.contains(&name) { "changed by you, not saved" } else { "" };
+            vec![name.to_string(), text(view, "kind").to_string(), who, unsaved.to_string()]
+        })
+        .collect();
+    if rows.is_empty() { "no views are kept of it: it is shown as it is".to_string() } else { table(&rows) }
 }

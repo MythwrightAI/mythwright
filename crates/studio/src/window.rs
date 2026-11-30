@@ -44,7 +44,7 @@ pub(crate) use ::windowed::Counts;
 pub use ::windowed::{Answer, Asked, Reading};
 use ::windowed::{off_index, piece, rank_before, read_window};
 
-use crate::collections::{Collection, Collections, RECORD, Record, Store};
+use crate::collections::{Collection, Collections, RECORD, Record, Store, View};
 use crate::indexes::column;
 use crate::records::{COMMENTED, Records};
 
@@ -91,15 +91,18 @@ pub(crate) fn stamped(table: &Collection, record: &Record) -> Map<String, Value>
 
 fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -> Result<Viewed> {
     let columns = columns_of(table);
-    let view =
-        match &asked.view {
-            None => None,
-            Some(name) => {
-                Some(table.views.iter().find(|view| &view.name == name).ok_or_else(|| {
-                    Error::not_found(format!("`{}` has no view called `{name}`", table.name))
-                })?)
-            }
-        };
+    // The reader's own changes to the view, unsaved, stand in its place.
+    let drafted: Option<View> = asked.drafted.clone().and_then(|draft| serde_json::from_value(draft).ok());
+    let view = match &asked.view {
+        None => None,
+        Some(name) => Some(
+            drafted
+                .iter()
+                .chain(&table.views)
+                .find(|view| &view.name == name && view.seen_by(&reader.actor()))
+                .ok_or_else(|| Error::not_found(format!("`{}` has no view called `{name}`", table.name)))?,
+        ),
+    };
     let only = view.and_then(|view| view.only.clone()).unwrap_or_default();
     let by = view.and_then(|view| view.group.clone());
     let band = match (&asked.band, &by) {

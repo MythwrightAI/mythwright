@@ -365,6 +365,16 @@ record, or anything that deletes.
   (`crates/api/tests/suite/upgraded.rs`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
+- A view is shared or private (`View::visibility`, `owner`; `typed::whose`);
+  every view a behaviour declares is shared, and the views kept from before
+  were made shared by the studio's last step of `collections`. A table
+  declared again keeps the views people saved (`whose::kept_over`): a shared
+  one under a declared name stands in its place, the rest come after, and a
+  private one whose name the declaration now takes under a name made free. What
+  somebody changed of a shared view and keeps to themselves is not the
+  table's: it is a row of the factory's `drafted` (`people::drafted`), under
+  their account, the project, the table and the view's name; it follows a
+  view renamed and goes with one taken away.
 
 ## Settings files: rows mirrored as TOML
 

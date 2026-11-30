@@ -492,7 +492,9 @@ impl Collections {
             writing.say("collection.fields", source, said)?;
             if let Some(view) = &done.view {
                 let said = json!({ "project": project, "name": name, "view": view });
-                writing.say("collection.views", Source::actor(actor.clone()), said)?;
+                let mine = table.views.iter().find(|one| &one.name == view).and_then(View::private_to);
+                let source = Source::actor(actor.clone()).taking(mine.map(kernel::principal::own).as_deref());
+                writing.say("collection.views", source, said)?;
             }
             // A board's columns are what its cards' column can be: put in
             // order here, they are the board's columns set.
@@ -582,7 +584,7 @@ impl Collections {
                 )));
             }
         }
-        let place = new.place;
+        let (place, actor) = (new.place, by.actor());
         self.reshape(&table, by, move |table| {
             let names: Vec<&str> = table.fields.iter().map(|field| field.name.as_str()).collect();
             if plain::free(&plain::name(&label), &names) != field.name {
@@ -611,7 +613,8 @@ impl Collections {
                 if table.views.is_empty() && !first.name.is_empty() && first.check(&table.fields).is_ok() {
                     table.views.push(first);
                 }
-                if let Some(view) = table.views.iter_mut().find(|view| view.name == place.view.trim()) {
+                let seen = |view: &&mut View| view.name == place.view.trim() && view.seen_by(&actor);
+                if let Some(view) = table.views.iter_mut().find(seen) {
                     view.shown.order = Some(placed);
                     // It is somebody's from here on, and says what it leaves out as one of theirs does.
                     if !view.saved {

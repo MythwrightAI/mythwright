@@ -90,8 +90,9 @@ ceilings, one test binary per crate) are at the end.
   credentials of keys, agents and devices, groups, given scopes, callers
   that sign what they send (`people::callers`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
-  clock), stored as text and never acted on. Knows no project, table or
-  channel. Its tables migrate under the name `identity` and are still
+  clock, what they changed of a view and keep to themselves until saved:
+  `drafted`), stored as text and never acted on. Knows no project, table or
+  channel but by its name as text. Its tables migrate under the name `identity` and are still
   listed with the studio's (`studio::copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
 - **`manual`**: what the program says of itself: command-line help, the
@@ -227,7 +228,7 @@ ceilings, one test binary per crate) are at the end.
   (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
   a value takes (`takes`, `stood`), what is declared of a collection
   and what reading or changing one takes (`declared`: `Spec`,
-  `may_change`, `may_read`), its views (`views`), how it is shown
+  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), how it is shown
   (`shown`), the icon a field declares (`icons`), how a document or a
   mockup is known (`documents`, `mockups`), and the records this program
   itself reads, field by field (`models`). It came out of `studio` when

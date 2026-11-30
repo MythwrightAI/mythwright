@@ -171,7 +171,7 @@ async fn what_somebody_added_and_chose_stands_through_a_declaration_and_a_declar
         // A view of somebody's that is laid out by their column.
         let by_mood =
             View { name: "Moods".into(), kind: "board".into(), by: Some("mood".into()), ..View::default() };
-        collections.save_view("shop", "tasks", by_mood, &ada()).await.unwrap();
+        collections.save_view("shop", "tasks", by_mood, &Default::default(), &ada()).await.unwrap();
         let basket =
             add(collections, json!({ "title": "Basket", "size": 3, "notes": "fragile", "mood": "fine" }))
                 .await;
@@ -420,11 +420,12 @@ async fn a_column_is_made_another_kind_where_every_row_fits_and_every_row_is_sti
     // A view laid out by it goes with what it was laid out by, as where a
     // declaration takes a choice away; and never the table's last view.
     let by = View { name: "Lanes".into(), kind: "board".into(), by: Some("notes".into()), ..View::default() };
-    collections.save_view("shop", "tasks", by.clone(), &ada()).await.unwrap();
+    collections.save_view("shop", "tasks", by.clone(), &Default::default(), &ada()).await.unwrap();
     let table = kind("text", &[]).await.unwrap();
     assert_eq!(table.views.iter().map(|view| view.name.as_str()).collect::<Vec<_>>(), ["rows"]);
     kind("choice", &["2026-11-30", "2026-12-01"]).await.unwrap();
-    collections.save_view("shop", "tasks", by, &ada()).await.unwrap();
+    let shared = studio::whose::Saving { was: None, share: true };
+    collections.save_view("shop", "tasks", by, &shared, &ada()).await.unwrap();
     collections.remove_view("shop", "tasks", "rows", &ada()).await.unwrap();
     let refused = kind("text", &[]).await.unwrap_err();
     assert!(refused.message.contains("is the only view the table has"), "{}", refused.message);
@@ -491,7 +492,7 @@ async fn what_a_choice_somebody_made_offers_is_added_put_in_order_called_somethi
             only: Some([("mood".to_string(), words(&["rushed", "fine"]))].into()),
             ..View::default()
         };
-        collections.save_view("shop", "tasks", held_to, &ada()).await.unwrap();
+        collections.save_view("shop", "tasks", held_to, &Default::default(), &ada()).await.unwrap();
         for (from, to) in [("nothing", "x"), ("rushed", "fine"), ("rushed", " ")] {
             assert!(rename(from, to).await.is_err(), "{store}: {from} to {to}");
         }
@@ -545,7 +546,7 @@ async fn a_column_taken_away_goes_with_what_the_rows_held_and_one_added_begins_e
             },
             ..View::default()
         };
-        collections.save_view("shop", "tasks", view, &ada()).await.unwrap();
+        collections.save_view("shop", "tasks", view, &Default::default(), &ada()).await.unwrap();
 
         let table = collections.remove_column("shop", "tasks", "notes", &ada()).await.unwrap();
         assert_eq!(names(&table), ["size", "stage", "title"], "{store}");
@@ -773,9 +774,10 @@ async fn columns_added_beside_a_view_saved_an_icon_chosen_and_the_table_declared
         let added = format!("Extra {round}");
         let saved = View { name: view.into(), kind: "list".into(), ..View::default() };
         let label = Change::Label(Some(format!("Stage {round}")));
+        let saving = Default::default();
         let all = tokio::join!(
             collections.add_column("shop", "tasks", column(&added, "text", &[]), &who),
-            collections.save_view("shop", "tasks", saved, &who),
+            collections.save_view("shop", "tasks", saved, &saving, &who),
             collections.choose_icon("shop", "tasks", "size", Some(icon), &who),
             collections.change_column("shop", "tasks", "stage", label, &who),
             tasks(collections, serde_json::from_str(FIELDS).unwrap(), "local"),

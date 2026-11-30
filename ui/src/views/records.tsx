@@ -188,7 +188,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // Laid out as a table it is read a window at a time, sorted, held to what the view is held to and counted by the
   // daemon (`rowsread.ts`), whatever it holds; the reader's sort is sent with each reading and kept in their browser.
   const [sort, setSort] = useSort(views.heads.at);
-  const keptView = (table?.views ?? []).some((one) => one.name === views.view.name);
+  // A view the table keeps, or the reader's own changes to the look it is drawn with where it keeps none, read as they have it.
+  const keptView = [...(table?.views ?? []), ...(table?.drafts ?? [])].some((one) => one.name === views.view.name);
   const says = { only: views.view.only ?? null, group: views.view.group ?? null, figures: views.view.figures ?? null };
   // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
   // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
