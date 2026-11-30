@@ -248,6 +248,35 @@ pub(crate) const COLLECTIONS: &[&str] = &[
             CASE WHEN updated = created THEN created_by END
         );
 ",
+    "
+    -- A table's lines of history, newest first, read a window at a time
+    -- (a table's Analytics, `analytics::feed`): by the table a line's
+    -- record is of, as its id says it (`shop-`, `shop-notes-`,
+    -- `shop-docs:`), then when; and the same with whom the line is
+    -- credited to between (an agent whose decision a blueprint's step
+    -- did, the factory's bot for any other step, else whoever did it).
+    -- Reads every line once.
+    CREATE INDEX record_history_kept ON record_history (
+        (CASE WHEN instr(record, ':') > 0 THEN substr(record, 1, instr(record, ':')) ELSE rtrim(record, '0123456789') END),
+        ts, seq);
+    CREATE INDEX record_history_credited ON record_history (
+        (CASE WHEN instr(record, ':') > 0 THEN substr(record, 1, instr(record, ':')) ELSE rtrim(record, '0123456789') END),
+        (CASE WHEN json_valid(data) AND coalesce(json_extract(data, '$.through'), '') <> '' THEN (CASE WHEN json_extract(data, '$.decided') GLOB 'agent:?*' THEN json_extract(data, '$.decided') ELSE 'system' END) ELSE coalesce(actor, 'system') END),
+        ts, seq);
+
+    -- Who looked at a table, or at one of its records (`record`, empty
+    -- for the table itself): a row a viewer a page a half hour (`half`,
+    -- the time over half an hour), when they first looked in it.
+    CREATE TABLE page_views (
+        project TEXT NOT NULL,
+        collection TEXT NOT NULL,
+        half INTEGER NOT NULL,
+        viewer TEXT NOT NULL,
+        record TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (project, collection, half, viewer, record)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

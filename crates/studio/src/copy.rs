@@ -95,6 +95,7 @@ pub const TABLES: &[&str] = &[
     "trash",
     "asked",
     "record_attachments",
+    "page_views",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the
@@ -132,6 +133,9 @@ pub const KEPT: &[&str] = &[
     // (`settings::NAMESPACE`, which `studio` names by its word): the files
     // are the projects', which the copy has.
     "settings",
+    // Whether who looks at what is kept, and whose is not
+    // (`analytics::NAMESPACE`, which `studio` names by its word).
+    "views",
 ];
 
 /// A table that was kept by a store service where the copy was taken, and
