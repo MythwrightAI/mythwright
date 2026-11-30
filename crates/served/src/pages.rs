@@ -48,12 +48,12 @@ pub fn is_page(path: &str) -> bool {
 
 /// Where a page is opened by itself, for whoever is signed in.
 pub fn address_of(project: &str, path: &str) -> String {
-    format!("/pages/{}/{}", written(project), written(path))
+    format!("/pages/{}/{}", written(project), written(path.trim_matches('/')))
 }
 
 /// The page at `path` under a way in.
 pub fn under(name: &str, path: &str) -> String {
-    format!("{}{}", Kind::Page.into(name), written(path))
+    format!("{}{}", Kind::Page.into(name), written(path.trim_matches('/')))
 }
 
 /// A way in to a project's pages, for `who`, who may read the page at
