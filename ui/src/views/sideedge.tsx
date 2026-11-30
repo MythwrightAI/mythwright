@@ -26,12 +26,16 @@ export function SideEdge() {
     const width = holds[how]();
     edge.classList.remove('held');
     holding(false);
+    // What the drag put on the panel goes: from here it takes the width the shell is given, as before the drag.
+    for (const laid of edge.parentElement?.querySelectorAll<HTMLElement>(':scope > .sidebar, :scope > .side-leaving') ?? []) laid.style.removeProperty('--side-width');
     setSideWidth(width, true);
   };
   const { least, most } = sideRange(window.innerWidth);
   return (
     <div
       class="side-edge"
+      // Its own width to stand at, whatever the shell hands down, so that it is where the panel ends in every browser.
+      style={{ '--side-width': `${sideWidth.value}px` }}
       role="separator"
       aria-orientation="vertical"
       aria-label="Make the side panel wider or narrower"
@@ -49,6 +53,11 @@ export function SideEdge() {
         const wide = window.innerWidth;
         held.current = hold({ width: sideWidth.value, x: event.clientX, towards: 1, fit: (asked) => fitSide(asked, wide), draw: (width) => {
           shell?.style.setProperty('--side-width', `${width}px`);
+          // And on the few laid out by it, each its own: a browser that does not carry a change of the shell's down to
+          // what takes it with `inherit` (WebKit, the desktop window's) would leave the edge where it was, where the
+          // next press misses it, and the panel's tree a width behind.
+          edge.style.setProperty('--side-width', `${width}px`);
+          for (const laid of shell?.querySelectorAll<HTMLElement>(':scope > .sidebar, :scope > .side-leaving') ?? []) laid.style.setProperty('--side-width', `${width}px`);
           edge.setAttribute('aria-valuenow', String(width));
           keepPlace();
         } });

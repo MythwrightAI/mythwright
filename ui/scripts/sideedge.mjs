@@ -276,6 +276,22 @@ try {
   const afterCursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [900, y]);
   expect(`the pointer to have the page's own shape again once the edge is let go, got ${afterCursor}`, afterCursor !== 'col-resize');
   expect(`the edge to say how wide it was left, got ${await said()}`, (await said()) === USUAL + 60);
+  // Let go, the edge stands where the panel now ends, and is caught there again: a second drag from it moves the panel.
+  const atRest = await page.evaluate(() => {
+    const box = document.querySelector('.side-edge').getBoundingClientRect();
+    return { edge: box.left + box.width / 2, right: document.querySelector('.shell > .sidebar').getBoundingClientRect().right };
+  });
+  expect(`the edge where the panel ends once let go, at ${atRest.edge} with the panel ending at ${atRest.right}`, Math.abs(atRest.edge - atRest.right) <= 3);
+  await page.mouse.move(atRest.edge, y);
+  await page.mouse.down();
+  await page.mouse.move(atRest.edge - 30, y, { steps: 3 });
+  await page.mouse.up();
+  expect(`a second drag from where the edge was left to move the panel, ${USUAL + 30}, got ${await across()}`, Math.abs((await across()) - (USUAL + 30)) <= 1);
+  await page.mouse.move(atRest.edge - 30, y);
+  await page.mouse.down();
+  await page.mouse.move(atRest.edge, y, { steps: 3 });
+  await page.mouse.up();
+  expect(`and back, ${USUAL + 60}, got ${await across()}`, Math.abs((await across()) - (USUAL + 60)) <= 1);
   await page.reload();
   await sideAtRest(page).waitFor();
   expect(`the panel as wide as it was left after a reload, got ${await across()}`, Math.abs((await across()) - (USUAL + 60)) <= 1);
