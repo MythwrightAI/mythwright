@@ -11,6 +11,7 @@ mod behaved;
 mod beside;
 mod beyond;
 mod bot;
+mod called;
 mod cardtalk;
 mod compared;
 mod conversed;

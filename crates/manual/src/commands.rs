@@ -77,6 +77,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("search", &[]),
     ("events", &[]),
     ("emit", &[]),
+    ("api", &[]),
     ("metrics", &[]),
     ("compare", &["comparisons"]),
     ("blueprint", &["blueprints"]),
