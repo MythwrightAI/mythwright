@@ -143,12 +143,6 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "what was said lately (row 21): filtered by `App::may_hear` in the line after",
     ),
     (
-        "crates/api/src/routes/git.rs",
-        "app.journal.follow_every(app.journal.now(), \"project.created,project.removed,project.moved\");",
-        1,
-        "which projects' repositories are followed, and where: three topics, none a channel's, and nothing handed on",
-    ),
-    (
         "crates/api/src/loaded.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
         1,
