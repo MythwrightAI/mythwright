@@ -11,6 +11,16 @@ export function sideways(event: WheelEvent): void {
   event.preventDefault();
 }
 
+/**
+ * Where a row that scrolls sideways is cut, as its fade says: at its start where it has been moved along, at its end
+ * where more is past it, both, or neither where all of it is in sight. Within a pixel is no cut.
+ */
+export function cutOf(at: number, shown: number, whole: number): '' | 'start' | 'end' | 'both' {
+  const start = at > 1;
+  const end = at + shown < whole - 1;
+  return start && end ? 'both' : start ? 'start' : end ? 'end' : '';
+}
+
 /** Where a tab and its row are drawn, across. */
 export interface Across {
   left: number;

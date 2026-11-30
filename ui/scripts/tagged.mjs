@@ -157,7 +157,7 @@ try {
   await page.locator('.board .card', { hasText: 'Fix the login' }).click();
   const drawer = drawerAtRest(page);
   await tabOf(drawer, 'Details').waitFor();
-  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim());
+  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
   expect(`Details, Comments, Members, History and then Attachments in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Comments', 'Members', 'History', 'Attachments']));
   expect('one row of tabs, and none under the form', (await drawer.getByRole('tablist').count()) === 1);
   expect('Details showing, with the form', (await tabOf(drawer, 'Details').getAttribute('aria-selected')) === 'true' && (await drawer.locator('form.card-form').getByLabel('Title', { exact: true }).isVisible()));

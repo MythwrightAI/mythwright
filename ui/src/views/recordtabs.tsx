@@ -9,15 +9,34 @@
 // Which tab shows is kept by the tab the form is drawn beside (`useKept`).
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { HistoryLine } from '../api.ts';
 import { COMMENTS as ASKED_COMMENTS, tabAsked } from '../cardasked.ts';
 import { tabCalled } from '../recordfiles.ts';
+import { countSaid, countsOf } from '../tabcounts.ts';
 import { HappenedPanel, SaidPanel } from './journey.tsx';
 import { OfRecord, WordsOf } from './pathlink.tsx';
 import { AttachedPanel, useAttached } from './recordfiles.tsx';
 import type { Replying } from './replybox.tsx';
 import { useKept } from './returned.tsx';
+import { cutOf, reveal, sideways } from './sideways.ts';
+
+/** Where a row of tabs is cut, as it is drawn now. */
+const cutOfRow = (row: HTMLElement) => cutOf(row.scrollLeft, row.clientWidth, row.scrollWidth);
+
+/** How wide the fade is where a row of tabs is cut (`cardtabs.css`). */
+const FADE = 24;
+
+/** The tab showing brought whole into sight, and clear of the fade where more of the row is past it. */
+function inSight(row: HTMLElement | null): void {
+  reveal(row);
+  const chosen = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (!row || !chosen) return;
+  const [tab, frame] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
+  const more = row.scrollWidth - row.clientWidth - row.scrollLeft;
+  if (tab.right > frame.right - FADE && more > 0) row.scrollLeft += Math.min(more, Math.ceil(tab.right - (frame.right - FADE)));
+  else if (tab.left < frame.left + FADE && row.scrollLeft > 0) row.scrollLeft -= Math.min(row.scrollLeft, Math.ceil(frame.left + FADE - tab.left));
+}
 
 /** The tabs every record has, by what is kept of which shows: a tab handed in is kept by its own word, which none of these is. */
 export const DETAILS = '';
@@ -31,6 +50,8 @@ export interface MoreTab {
   label: string;
   /** A table's name, said on the tab for whoever looks for it. */
   table?: string;
+  /** How many it holds, said after its name where the tabs are `counted`: nothing where it is not known. */
+  count?: number | null;
   panel: () => ComponentChildren;
 }
 
@@ -47,9 +68,12 @@ export interface MoreTab {
  * (who is here, on a card). `reply` says where a reply to a comment is
  * written, and that one may be: Reply is offered under each thread.
  * `beside` are tabs that stand right after Comments (a card's Members),
- * `more` those after the rest.
+ * `more` those after the rest. `counted` tabs say how many each holds
+ * after its name (`Comments (5)`), as what it shows comes to
+ * (`tabcounts.ts`); the count is seen and not part of the tab's name, so
+ * a tab is called the same whatever it holds.
  */
-export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, beside = [], more: after = [], class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; beside?: MoreTab[]; more?: MoreTab[]; class?: string; children: ComponentChildren }) {
+export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, beside = [], more: after = [], counted = false, class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; beside?: MoreTab[]; more?: MoreTab[]; counted?: boolean; class?: string; children: ComponentChildren }) {
   const more = [...beside, ...after];
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
@@ -70,7 +94,28 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
     if (asked === COMMENTS) requestAnimationFrame(() => drawnIn.current?.querySelector<HTMLTextAreaElement>('.card-say textarea')?.focus());
   }, [asked]);
   // Called by what they are and nothing more: a count that came with the reading would make the same tab two names.
-  const tab = (which: string, label: string, table?: string) => (
+  // Where the tabs are counted, the count is seen beside the name and is no part of it.
+  const counts = useMemo(() => countsOf(lines), [lines]);
+  // Where the tabs do not fit, the row scrolls sideways, faded where it is cut, and the one showing is kept whole in
+  // sight: as it is chosen, as the row or a tab changes width (a count coming, the drawer dragged), at once.
+  const row = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState('');
+  useLayoutEffect(() => {
+    inSight(row.current);
+    if (row.current) setCut(cutOfRow(row.current));
+  }, [current, counts.comments, counts.history]);
+  useEffect(() => {
+    const at = row.current;
+    if (!at || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      inSight(at);
+      setCut(cutOfRow(at));
+    });
+    observer.observe(at);
+    for (const tab of at.children) observer.observe(tab);
+    return () => observer.disconnect();
+  }, [beside.length, after.length]);
+  const tab = (which: string, label: string, table?: string, count?: number | null) => (
     <button
       key={which || 'details'}
       type="button"
@@ -78,13 +123,26 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       class="view-tab record-tab"
       data-table={table}
       data-tab={which || 'details'}
+      data-name={label}
       aria-selected={current === which}
       onClick={() => {
         setHeld(null);
         show(which);
       }}
     >
-      {label}
+      {counted ? (
+        // One with its count, so the count stays on the name's line, whatever the tab lays its words out as.
+        <span class="tab-named">
+          {label}
+          {countSaid(count) && (
+            <span class="tab-count" aria-hidden="true">
+              {countSaid(count)}
+            </span>
+          )}
+        </span>
+      ) : (
+        label
+      )}
     </button>
   );
   const said = (panel: ComponentChildren) => (project ? <WordsOf.Provider value={project}>{panel}</WordsOf.Provider> : <OfRecord record={record}>{panel}</OfRecord>);
@@ -92,13 +150,13 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
   return (
     <div class={also ? `record-tabs ${also}` : 'record-tabs'} ref={drawnIn}>
       <div class="view-tabs tabs-ruled">
-        <div role="tablist" aria-label={of} class="view-tabs-list">
+        <div role="tablist" aria-label={of} class="view-tabs-list" ref={row} data-cut={cut} onWheel={sideways} onScroll={(event) => setCut(cutOfRow(event.currentTarget))}>
           {tab(DETAILS, 'Details')}
-          {tab(COMMENTS, 'Comments')}
-          {beside.map((one) => tab(one.which, one.label, one.table))}
-          {tab(HISTORY, 'History')}
+          {tab(COMMENTS, 'Comments', undefined, counts.comments)}
+          {beside.map((one) => tab(one.which, one.label, one.table, one.count))}
+          {tab(HISTORY, 'History', undefined, counts.history)}
           {tab(ATTACHMENTS, tabCalled(attached?.length ?? null))}
-          {after.map((one) => tab(one.which, one.label, one.table))}
+          {after.map((one) => tab(one.which, one.label, one.table, one.count))}
         </div>
       </div>
       {/* The form stays on the page while another tab shows, so that nothing typed in it is lost. */}

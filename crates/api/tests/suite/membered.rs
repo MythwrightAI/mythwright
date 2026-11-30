@@ -121,6 +121,12 @@ async fn what_a_card_says_of_somebody_on_it_is_that_cards_alone_falls_back_where
     assert_eq!(helper["applies"]["may"]["from"], "own", "{helper}");
     assert_eq!(helper["applies"]["spend"]["turns"], 4);
     assert!(of(&members(&rig, &other).await, "agent:helper").is_null(), "another card says nothing of it");
+    // How many are on each, which a card's tabs say, is read alone.
+    let count = |card: String| {
+        let rig = &rig;
+        async move { rig.read(&format!("/api/board/items/{card}/members?count=true")).await["count"].clone() }
+    };
+    assert_eq!((count(one.clone()).await, count(other.clone()).await), (json!(1), json!(0)));
 
     // Unsaid again, it is the board's.
     let listing = set(&rig, &one, "helper", json!({ "follows": null })).await;
