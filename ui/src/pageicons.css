@@ -44,7 +44,7 @@ button.topic-icon:hover, button.topic-icon[aria-expanded="true"] { background: v
 
 /* Before a page's name elsewhere: a link to it in somebody's words, where it is on its page, its card, a search's
    hit, an inbox line. */
-.page-link > .page-icon { margin-right: 0.22em; }
+.page-link > .page-icon { margin-right: 0.4em; }
 .topic-path-page > .page-icon { margin-right: 4px; }
 .page-card-title > .page-icon { margin-right: 6px; }
 .inbox-where > .page-icon { margin-right: 3px; }
