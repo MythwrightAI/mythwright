@@ -21,6 +21,7 @@ mod policy;
 mod pressed;
 mod reviews;
 mod rounds;
+mod rules;
 mod segments;
 mod setups;
 mod shadowed;

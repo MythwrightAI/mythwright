@@ -165,6 +165,16 @@ fn what_a_turn_that_came_for_an_item_comes_to_is_said_by_its_row_whatever_was_he
             TurnCame::Round(round(true, false, "It is wanted this week.", "0")),
         ),
         (
+            "given to another agent while it was worked: taken up by that one as new, told what was said",
+            row("doing", "ready", &["given", "Given to shop-worker-2 by Ada."], &the_rounds_own),
+            TurnCame::Round(round(false, false, "Given to shop-worker-2 by Ada.", "2")),
+        ),
+        (
+            "moved into hand by somebody where cards are moved on by hand: taken as new",
+            row("doing", "ready", &["hand", ""], &["ready", "user", "", "1"]),
+            TurnCame::Round(round(false, false, "", "1")),
+        ),
+        (
             "from before: in hand, with nothing kept and no word of a move",
             row("doing", "ready", &[], &[]),
             TurnCame::Over,
@@ -231,6 +241,11 @@ fn what_a_round_that_ended_comes_to_for_whoever_asked_for_it() {
             "a round that failed is not given again, whatever it said",
             Ended { failed: true, again: true, ..Ended::default() },
             EndedCame::Freed,
+        ),
+        (
+            "stopped as somebody gave the item to another agent: its turn is asked again, and nothing is left",
+            Ended { failed: true, regiven: true, reason: "stopped".into(), ..Ended::default() },
+            EndedCame::Given,
         ),
     ];
     let mut reached = BTreeSet::new();
