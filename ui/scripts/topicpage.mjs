@@ -1,5 +1,5 @@
 // A forum's topic as a page of its own: a question, which is a thread, and
-// an article, with its talk on a tab beside it.
+// an article, the page itself, with the rest of it in a drawer beside it.
 //
 //   DAEMON=../target/debug/factory node scripts/topicpage.mjs [out-dir]
 //
@@ -10,7 +10,8 @@
 // The first is a question tracked as open, with a post. Ada opens it from
 // the Topics panel, a place of the rail of its own, and the address bar
 // says it by its title; Nell opens it by that address. Its head says what
-// it is called, how it stands and where it is. A tracked question is talked
+// it is called and how it stands, which pressed opens its drawer at
+// Details, saying where it is. A tracked question is talked
 // out, so it is a thread whatever its post says: no tabs, its post drawn
 // over its replies, read until Edit, and neither Add post nor Write an
 // article offered. Ada adds a summary from its head, which brings its band
@@ -26,21 +27,25 @@
 // grows past five from a terminal starts folded past its third, saying how
 // many are under the fold, and unfolds when that is pressed. What is half
 // written in a box is there again after another tab was shown. An address
-// of a reply (`#talk/r-<seq>`) opens the thread at it, marked and in view,
-// with no tabs. Closed from its head, it is listed under Closed, and opened
+// of a reply (`#talk/r-<seq>`, as it was written before) opens the thread at
+// it, marked and in view, with no tabs and no drawer. Closed from its head, it is listed under Closed, and opened
 // again; its post is as it was written. A question made with no post offers
 // Add post, not Write an article, and the post written so is drawn in the
 // thread, read once saved with Edit offered, and the thread stays one.
 //
-// The second has no status and a post, so it is an article: Article and
-// Talk under its head, Article showing, Add status offered. Its summary,
-// added from its head, is a band at the article's top. On Talk, which the
-// address bar then says (`#talk`), replies two deep and one from a
-// terminal, Talk counting them, none of them to be marked as the answer.
-// What is half written in a box is there again, on Talk, after another
-// tab was shown. The keyboard reaches both tabs. An address of a reply
-// opens Talk at it, marked and in view, and one of the topic alone its
-// article. A page made under it from a terminal is listed in Pages in it,
+// The second has no status and a post, so it is an article: the article
+// alone, no tabs, no status and no Add status at its head, and its gear
+// there opening the drawer at Details, which offers Add status. Its
+// summary, added from its head, is a band at the article's top. In the
+// drawer's Comments, which the address bar then says (`#comments`), replies
+// two deep and one from a terminal, Comments counting them, none of them to
+// be marked as the answer. Its status set in Details (Standing) shows by
+// its title, and pressed opens Details again, where it is taken away. What
+// is half written in a box is there again, in Comments, after another tab
+// was shown. The keyboard reaches the gear and the drawer's tabs. History
+// counts its revisions and two of them compared say what was added. An
+// address of a reply opens the drawer at Comments at it, marked and in
+// view, and one of the topic alone its article with no drawer. A page made under it from a terminal is listed in Pages in it,
 // and opened from there is a page of a wiki: where it is over its
 // title, each page above it a link and the last the way up, the address
 // bar saying its wiki's title and its own; a page made at its foot opens
@@ -60,6 +65,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { closePane, drawerGear, inPane, openPane, paneTab } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -142,12 +148,20 @@ try {
     const sideways = await on.evaluate(() => [document.documentElement, document.querySelector('.topic-page')].map((one) => one.scrollWidth - one.clientWidth));
     expect(`nothing to scroll sideways ${what}, got ${sideways.join(', ')}px`, sideways.every((one) => one <= 0));
   };
-  const tabOf = (where, name) => where.getByRole('tablist', { name: 'Article, talk and history' }).getByRole('tab', { name: new RegExp(`^${name}`) });
-  const showing = async (where, name, what) => {
-    await where.locator(`.view-tab.topic-tab[aria-selected="true"][data-part="${name.toLowerCase()}"]`).waitFor({ timeout: 10000 }).catch(() => {
-      throw new Error(`expected ${name} showing: ${what}`);
+  // An article: the page says so, and draws no tabs; with its drawer put away, or at a tab of it.
+  const articled = async (where, what) => {
+    await where.locator('xpath=self::*[@data-shows="article"]').waitFor({ timeout: 10000 }).catch(() => {
+      throw new Error(`expected an article: ${what}`);
+    });
+    expect(`no tabs on an article's page: ${what}`, (await where.getByRole('tablist').count()) === 0);
+  };
+  const noDrawer = async (on, what) => {
+    await on.locator('.drawer').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {
+      throw new Error(`expected no drawer: ${what}`);
     });
   };
+  // What a tab of the drawer says, its count with it: `Comments (3)`.
+  const tabSaid = async (on, pane) => (await paneTab(on, pane).innerText()).replace(/\s+/g, ' ').trim();
   // A thread: the page says so, and draws no tabs.
   const threaded = async (on, topic, what) => {
     await on.locator(`.topic-page[data-topic="${topic}"][data-shows="thread"]`).waitFor({ timeout: 10000 }).catch(() => {
@@ -215,7 +229,13 @@ try {
   await titledAs(ours, TITLE, 'the topic opened from its line, headed by its title, written in place');
   await threaded(page, question, 'a question tracked as open, whose post says something');
   expect('no summary drawn before it says something', (await ours.locator('.topic-summary').count()) === 0);
-  expect('its head to say how it stands and where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').innerText()).includes("Ada's workspace"));
+  expect('its head to say how it stands, and no more where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').count()) === 0);
+  // How it stands, pressed, opens its drawer at Details, which says where it is; a thread's drawer has no Comments.
+  await ours.locator('.topic-page-head .topic-status').click();
+  const questionDetails = await inPane(page, 'details', 'its status pressed');
+  expect(`Details to say where it is, got ${await questionDetails.locator('.topic-details-where').innerText()}`, (await questionDetails.locator('.topic-details-where').innerText()).includes("Ada's workspace"));
+  expect('a thread\'s drawer to have Details and History alone', (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details history');
+  await closePane(page);
   await shown(page, ours.locator('.topic-post .topic-doc-read', { hasText: 'two here' }), 'its post as the terminal wrote it, read, on the thread');
   expect('its post read until Edit, and Edit offered', (await ours.locator('.topic-post .ProseMirror').count()) === 0 && (await offered(ours, 'Edit')));
   expect('neither Add post nor Write an article offered on a question with a post', !(await offered(ours, 'Add post')) && !(await offered(ours, 'Write an article')));
@@ -316,6 +336,7 @@ try {
   // ── A reply of a question by its address ────────────────────────────────
   const atAnswer = await signedIn('nell@example.com', { viewport: { width: 1280, height: 860 } }, `${address}#talk/r-${answered}`);
   await threaded(atAnswer, question, 'an address of a reply of a question opening its thread');
+  await noDrawer(atAnswer, 'a reply of a thread is on the page, with no drawer');
   const markedThere = atAnswer.locator(`.topic-page .topic-reply.asked[data-seq="${answered}"]`);
   await shown(atAnswer, markedThere, 'the reply its address names, marked, on the thread');
   await atAnswer.waitForFunction((one) => {
@@ -357,8 +378,8 @@ try {
   await panel.locator('.topic-line .nav-item', { hasText: ARTICLE }).click();
   const art = page.locator(`.topic-page[data-topic="${article}"]`);
   await titledAs(art, ARTICLE, 'the article opened from its line');
-  await showing(art, 'Article', 'a topic with no status whose post says something opened on its article');
-  expect('no status in its head, and Add status offered', (await art.locator('.topic-status').count()) === 0 && (await offered(art, 'Add status')));
+  await articled(art, 'a topic with no status whose post says something opened as its article');
+  expect('no status in its head, and no Add status there', (await art.locator('.topic-status').count()) === 0 && !(await offered(art, 'Add status')));
   await shown(page, art.locator('.topic-post .topic-doc-read', { hasText: 'sign it' }), 'its article as the terminal wrote it, read');
   expect('neither Add post nor Write an article offered on an article', !(await offered(art, 'Add post')) && !(await offered(art, 'Write an article')));
   await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}`, ARTICLE);
@@ -366,7 +387,7 @@ try {
   await theirs.goto(artAddress);
   const hersArt = theirs.locator(`.topic-page[data-topic="${article}"]`);
   await titledAs(hersArt, ARTICLE, "the article opened by its address on Nell's page");
-  await showing(hersArt, 'Article', "the article on Nell's page");
+  await articled(hersArt, "the article on Nell's page");
 
   await art.locator('.topic-page-head').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${article}"] .topic-summary .ProseMirror`, "the article's summary");
@@ -376,66 +397,112 @@ try {
   await shown(theirs, hersArt.locator('.topic-summary', { hasText: 'Signing is the slow part.' }), "the article's summary on Nell's page, never read again");
   expect(`the article's parts, got ${await partsIn(art.locator('.topic-article-main'))}`, (await partsIn(art.locator('.topic-article-main'))) === 'Summary | Article');
 
-  // ── Replies two deep, and one from a terminal, on Talk ──────────────────
-  await tabOf(art, 'Talk').click();
-  await showing(art, 'Talk', 'Talk pressed');
-  await page.waitForFunction(() => location.hash === '#talk');
-  await tabOf(hersArt, 'Talk').click();
-  const artTop = art.getByLabel('Reply to the topic', { exact: true });
+  // ── The drawer: Details, from its gear ──────────────────────────────────
+  await drawerGear(art).click();
+  const details = await inPane(page, 'details', 'the gear pressed, the drawer at Details first');
+  await page.screenshot({ path: `${out}/topicpage-11-details.png` });
+  expect(`its tabs Details, Comments and History, got ${(await page.locator('.drawer .topic-drawer [role="tab"]').allInnerTexts()).join(' | ')}`, (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details comments history');
+  expect('the gear said pressed while its drawer is open', (await drawerGear(art).getAttribute('aria-expanded')) === 'true');
+  await page.waitForFunction(() => location.hash === '#details');
+  expect('Details to say who made it', (await details.locator('.topic-details-made').innerText()).startsWith('By Ada'));
+  expect('Details to say it is a wiki of its own', (await details.locator('.topic-details-under').innerText()).includes('A wiki of its own'));
+  // Its status set there shows by its title; pressed, it opens Details again, where it is taken away.
+  await details.getByRole('button', { name: 'Add status', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Standing', exact: true }).click();
+  await shown(page, art.locator('.topic-page-head .topic-status', { hasText: 'standing' }), 'the status chosen in Details shown by its title');
+  await shown(page, details.locator('.topic-status', { hasText: 'standing' }), 'and in Details');
+  await shown(theirs, hersArt.locator('.topic-page-head .topic-status', { hasText: 'standing' }), "and on Nell's page");
+  await articled(art, 'a standing topic still an article');
+  await closePane(page);
+  await page.screenshot({ path: `${out}/topicpage-13-status.png` });
+  await art.locator('.topic-page-head .topic-status').click();
+  await inPane(page, 'details', 'the status by its title pressed');
+  await details.locator('.topic-status').click();
+  await page.getByRole('menuitemradio', { name: 'Not tracked', exact: true }).click();
+  await art.locator('.topic-page-head .topic-status').waitFor({ state: 'detached' });
+  await details.getByRole('button', { name: 'Add status', exact: true }).waitFor();
+
+  // ── Replies two deep, and one from a terminal, in Comments ──────────────
+  await paneTab(page, 'comments').click();
+  const comments = await inPane(page, 'comments', 'Comments pressed');
+  await page.waitForFunction(() => location.hash === '#comments');
+  await openPane(theirs, 'comments');
+  const hersComments = theirs.locator('.drawer .topic-drawer');
+  const artTop = comments.getByLabel('Reply to the topic', { exact: true });
   await artTop.fill('Can it be signed in parallel?');
-  await art.getByRole('button', { name: 'Post', exact: true }).click();
-  const firstThere = hersArt.locator('.topic-replies > .topic-reply', { hasText: 'in parallel' });
+  await comments.getByRole('button', { name: 'Post', exact: true }).click();
+  const firstThere = hersComments.locator('.topic-replies > .topic-reply', { hasText: 'in parallel' });
   await shown(theirs, firstThere, "Ada's reply on Talk on Nell's page");
   await firstThere.locator('.topic-reply-acts').getByRole('button', { name: 'Reply', exact: true }).click();
   await firstThere.getByLabel('Reply to Ada', { exact: true }).fill('Yes: one signer per target.');
   await firstThere.locator('.topic-reply-box').getByRole('button', { name: 'Reply', exact: true }).click();
-  const secondThere = art.locator('.topic-reply[data-depth="2"]', { hasText: 'one signer per target' });
-  await shown(page, secondThere, "Nell's reply on Ada's Talk, under the one it answers");
+  const secondThere = comments.locator('.topic-reply[data-depth="2"]', { hasText: 'one signer per target' });
+  await shown(page, secondThere, "Nell's reply in Ada's Comments, under the one it answers");
   const linkedSeq = await secondThere.getAttribute('data-seq');
   await cli('topic', 'reply', ARTICLE, 'Done: four at once.', '--to', linkedSeq);
-  await shown(page, art.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), 'a reply from a terminal, three deep, on Talk');
-  await shown(theirs, hersArt.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), "the same on Nell's Talk");
+  await shown(page, comments.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), 'a reply from a terminal, three deep, in Comments');
+  await shown(theirs, hersComments.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), "the same in Nell's Comments");
   await page.screenshot({ path: `${out}/topicpage-09-talk.png` });
-  expect(`Talk to say how many replies it has, got ${await tabOf(art, 'Talk').innerText()}`, (await tabOf(art, 'Talk').innerText()).replace(/\s+/g, ' ') === 'Talk 3');
-  expect(`Talk's parts with nothing answered, got ${await partsIn(art.locator('.topic-talk'))}`, (await partsIn(art.locator('.topic-talk'))) === 'Replies');
-  expect('nothing to mark as the answer on a topic that is no question', (await art.getByRole('button', { name: 'Mark as the answer', exact: true }).count()) === 0);
+  expect(`Comments to say how many replies it has, got ${await tabSaid(page, 'comments')}`, (await tabSaid(page, 'comments')) === 'Comments (3)');
+  expect(`Comments' parts with nothing answered, got ${await partsIn(comments.locator('.topic-talk'))}`, (await partsIn(comments.locator('.topic-talk'))) === 'Replies');
+  expect('nothing to mark as the answer on a topic that is no question', (await comments.getByRole('button', { name: 'Mark as the answer', exact: true }).count()) === 0);
+  expect('no replies drawn on the article itself', (await art.locator('.topic-reply').count()) === 0);
 
   // ── Kept by the tab ─────────────────────────────────────────────────────
   await artTop.fill('half written');
   await page.getByRole('tab', { name: /Start/ }).click();
   await art.waitFor({ state: 'detached' });
   await page.getByRole('tab', { name: new RegExp(ARTICLE.slice(0, 12)) }).first().click();
-  await showing(art, 'Talk', 'Talk still showing as the tab is shown again');
-  expect('what was half written there again, on Talk', (await art.getByLabel('Reply to the topic', { exact: true }).inputValue()) === 'half written');
+  await inPane(page, 'comments', 'Comments still showing in the drawer as the tab is shown again');
+  expect('what was half written there again, in Comments', (await comments.getByLabel('Reply to the topic', { exact: true }).inputValue()) === 'half written');
 
-  // ── Both tabs by the keyboard ───────────────────────────────────────────
-  await tabOf(art, 'Article').focus();
-  await page.keyboard.press('Enter');
-  await showing(art, 'Article', 'Article chosen by the keyboard');
+  // ── The gear and the drawer's tabs by the keyboard ──────────────────────
+  await closePane(page);
   await page.waitForFunction(() => location.hash === '');
-  await page.keyboard.press('Tab');
-  expect('Tab to go from Article to Talk', await tabOf(art, 'Talk').evaluate((one) => one === document.activeElement));
+  await drawerGear(art).focus();
   await page.keyboard.press('Enter');
-  await showing(art, 'Talk', 'Talk chosen by the keyboard');
+  await inPane(page, 'comments', 'the gear pressed again opening the drawer at the tab last open');
+  await paneTab(page, 'history').focus();
+  await page.keyboard.press('Enter');
+  const history = await inPane(page, 'history', 'History chosen by the keyboard');
+  await page.waitForFunction(() => location.hash === '#history');
+
+  // ── History: its revisions counted, two compared ────────────────────────
+  await history.locator('.topic-history-line').nth(1).waitFor();
+  const revisions = await history.locator('.topic-history-line').count();
+  expect(`History to say how many revisions it has, got ${await tabSaid(page, 'history')}`, (await tabSaid(page, 'history')) === `History (${revisions})`);
+  await history.locator('.topic-history-choose').nth(0).check();
+  await history.locator('.topic-history-choose').nth(1).check();
+  await history.getByRole('button', { name: 'Compare', exact: true }).click();
+  await shown(page, history.locator('.topic-history-change ins.topic-diff-added').first(), 'two revisions compared, what was added marked');
+  await laid(page, 'with two revisions compared in the drawer');
+  await page.screenshot({ path: `${out}/topicpage-12-history.png` });
+  await history.getByRole('button', { name: '← All revisions', exact: true }).click();
+  await paneTab(page, 'comments').click();
+  await inPane(page, 'comments', 'Comments again');
 
   // ── A reply by its address, and the article by its own ──────────────────
-  const atReply = `${artAddress}#talk/r-${linkedSeq}`;
+  const atReply = `${artAddress}#comments/r-${linkedSeq}`;
   const linked = await signedIn('nell@example.com', { viewport: { width: 1280, height: 860 } }, atReply);
   const linkedPage = linked.locator('.topic-page');
-  await showing(linkedPage, 'Talk', 'an address of a reply opening Talk');
-  const marked = linkedPage.locator(`.topic-reply.asked[data-seq="${linkedSeq}"]`);
+  await articled(linkedPage, 'an address of a reply opening its article');
+  const linkedComments = await inPane(linked, 'comments', 'an address of a reply opening the drawer at Comments');
+  const marked = linkedComments.locator(`.topic-reply.asked[data-seq="${linkedSeq}"]`);
   await shown(linked, marked, 'the reply its address names, marked');
   await linked.waitForFunction((one) => {
     const box = one.getBoundingClientRect();
     return box.top >= 0 && box.bottom <= window.innerHeight;
   }, await marked.elementHandle());
-  await linked.waitForFunction(() => location.hash === '#talk');
+  await linked.waitForFunction(() => location.hash === '#comments');
   await linked.screenshot({ path: `${out}/topicpage-08-reply-linked.png` });
+  // An address written while its replies were its talk opens them the same.
+  await linked.goto(`${artAddress}#talk/r-${linkedSeq}`);
+  await (await inPane(linked, 'comments', 'an address of a reply as it was written before opening Comments')).locator(`.topic-reply.asked[data-seq="${linkedSeq}"]`).waitFor();
   await linked.goto(artAddress);
-  await showing(linked.locator('.topic-page'), 'Article', 'the address of the topic alone opening its article');
+  await articled(linked.locator('.topic-page'), 'the address of the topic alone opening its article');
+  await noDrawer(linked, 'and no drawer');
   await linked.context().close();
-  await tabOf(art, 'Article').click();
-  await showing(art, 'Article', 'Article pressed');
+  await closePane(page);
 
   // ── A page of a wiki: where it is, the pages in it, its title written in place ──
   const make = async (title, under) => JSON.parse((await cli('topic', 'make', title, '--under', under, '--json')).stdout).id;
@@ -452,7 +519,7 @@ try {
   expect(`its path to be its wiki, got ${await pathOf(deep)}`, (await pathOf(deep)).join(' › ') === ARTICLE);
   await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}/Deploying`, ARTICLE);
   await shown(page, deep.locator('.topic-pages-line', { hasText: 'Rolling back' }), 'the page under it');
-  await tabOf(hersArt, 'Article').click();
+  await closePane(theirs);
   await hersArt.locator('.topic-pages-line', { hasText: 'Deploying' }).click();
   const hersDeep = theirs.locator(`.topic-page[data-topic="${deploying}"]`);
   await titledAs(hersDeep, 'Deploying', "the same page on Nell's page");
@@ -522,10 +589,11 @@ try {
   await phone.locator('.topic-reply', { hasText: 'Ship it.' }).waitFor({ state: 'attached' }).catch(() => undefined);
   await laid(phone, "at a phone's width, the question");
   await phone.screenshot({ path: `${out}/topicpage-05-phone.png` });
-  await phone.goto(`${artAddress}#talk`);
-  await showing(phone.locator('.topic-page'), 'Talk', 'the article on a phone, on Talk by its address');
-  await phone.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }).waitFor();
-  await laid(phone, "at a phone's width, the article's talk");
+  await phone.goto(`${artAddress}#comments`);
+  const phoneComments = await inPane(phone, 'comments', 'the article on a phone, its Comments by its address');
+  await phoneComments.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }).waitFor();
+  const sideways = await phone.evaluate(() => [document.documentElement, document.querySelector('.drawer-body')].map((one) => one.scrollWidth - one.clientWidth));
+  expect(`nothing of the drawer to scroll sideways on a phone, got ${sideways.join(', ')}px`, sideways.every((one) => one <= 0));
   await phone.screenshot({ path: `${out}/topicpage-10-phone-talk.png` });
 
   await browser.close();

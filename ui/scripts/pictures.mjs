@@ -11,8 +11,8 @@
 // beside the words after it. Read by somebody who may only read records:
 // the figure stands at the side of the column, the words after it beside
 // it, its caption under it, on a wide window; across the column, the
-// words under it, at a phone's width. In a reply, on Talk (the topic says
-// something, so it is an article, its replies on a tab): an SVG pasted in the
+// words under it, at a phone's width. In a reply, in its drawer's Comments (the topic says
+// something, so it is an article, its replies beside it): an SVG pasted in the
 // box is put in as a picture, posted and drawn; a page chosen with the
 // box's button is drawn in place as a channel draws a view, in its box,
 // its own words in it; a `mermaid` block is drawn as its diagram, an SVG
@@ -36,6 +36,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { litAs } from './lit.mjs';
 import { saysWhere } from './where.ts';
 
@@ -216,9 +217,8 @@ try {
   await phone.locator('.topic-post').screenshot({ path: shot('3-phone') });
 
   // ── Replies: an SVG, a view, diagrams, somewhere else, and one that is not there ───
-  // Its post says something, so it is an article: its replies are on Talk.
-  await page.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await page.locator('.topic-page[data-shows="talk"]').waitFor();
+  // Its post says something, so it is an article: its replies are in its drawer's Comments.
+  await openPane(page, 'comments');
   const replyBox = page.getByLabel('Reply to the topic', { exact: true });
   const reply = async (words, put) => {
     await replyBox.click();
@@ -296,8 +296,7 @@ try {
   await wide.locator('.diagram-box svg').waitFor();
   const spread = await drawnIn(wide);
   expect(`a wide diagram made as small as the column, got ${JSON.stringify(spread)}`, Math.abs(spread.svg.width - spread.column.width) <= 2 && !spread.scrolls && spread.natural > spread.column.width);
-  await phone.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await phone.locator('.topic-page[data-shows="talk"]').waitFor();
+  await openPane(phone, 'comments');
   const wideOnPhone = phone.locator('.topic-reply-words .diagram').nth(1);
   await wideOnPhone.locator('.diagram-box svg').waitFor();
   await wideOnPhone.scrollIntoViewIfNeeded();

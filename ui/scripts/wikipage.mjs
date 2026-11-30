@@ -15,13 +15,13 @@
 // share is said by that wiki's id. Moved within its wiki from a terminal,
 // the page left open says where it is now and keeps its address, which
 // opens it on another page. Deploying says nothing and holds pages: a
-// wiki's page, it is an article, opened on Article; Ada, who may write it,
+// wiki's page, it is an article, opened as its article; Ada, who may write it,
 // has its post to write in; somebody who may not (a page told it holds no
 // `records:write`) is shown its path, its title as words, the pages in it
-// and no post, and its replies on Talk. Named in a reply on
+// and no post, and its replies in its drawer's Comments. Named in a reply on
 // the page three deep, Nell's inbox line says the page by its path (where
 // it is now, which it follows on a page never read again), and
-// pressed opens it on Talk at that reply, marked and in view, the chain it
+// pressed opens it with its drawer at Comments at that reply, marked and in view, the chain it
 // is in unfolded. Nothing of the page lies over anything else or scrolls
 // sideways at 1280, 1000 and 800 wide and a phone's. The environment
 // variables are those of walkthrough.mjs.
@@ -33,6 +33,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { closePane, inPane, openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -224,8 +225,9 @@ try {
   const reads = await opened(reader, deploying, 'Deploying', ['Handbook'], 'the page that says nothing, for whoever may only read it');
   const parts = await reads.locator('.topic-article-main').evaluate((one) => [...one.querySelectorAll(':scope > section')].map((part) => part.getAttribute('aria-label')).join(' | '));
   expect(`its path, its title and the pages in it and no post on Article, got ${parts}`, parts === 'Pages in it');
-  await reads.getByRole('tab', { name: /^Talk/ }).click();
-  await shown(reads.locator('.topic-talk .topic-replies-part'), 'its replies on Talk');
+  const readsComments = await openPane(reader, 'comments', 'its drawer at Comments, for whoever may only read it');
+  await shown(readsComments.locator('.topic-talk .topic-replies-part'), 'its replies in Comments');
+  await closePane(reader);
   expect('its title as words', (await reads.locator('h1.topic-page-title').count()) === 1);
   expect('no way to add a page', (await reads.getByRole('button', { name: '+ New page' }).count()) === 0);
   await reader.screenshot({ path: `${out}/wikipage-03-reader.png` });
@@ -244,9 +246,10 @@ try {
     `the line to say the page by where it is now, got ${await line.locator('.inbox-open').getAttribute('aria-label')}`,
   );
   await line.locator('.inbox-open').click();
-  const named = theirs.locator(`.topic-page[data-topic="${back}"] .topic-reply.asked[data-seq="${under}"]`);
-  await shown(named, 'the page opened at the reply, marked');
-  expect('the page opened on Talk', (await theirs.locator(`.topic-page[data-topic="${back}"] .topic-tab[aria-selected="true"]`).getAttribute('data-part')) === 'talk');
+  await shown(theirs.locator(`.topic-page[data-topic="${back}"]`), 'the page opened');
+  const named = (await inPane(theirs, 'comments', 'the page opened with its drawer at Comments')).locator(`.topic-reply.asked[data-seq="${under}"]`);
+  await shown(named, 'the reply marked in Comments');
+  expect('the drawer of that page', (await theirs.locator(`.drawer .topic-drawer[data-topic="${back}"]`).count()) === 1);
   await theirs.screenshot({ path: `${out}/wikipage-04-asked.png` });
   const where = await named.elementHandle();
   await theirs
