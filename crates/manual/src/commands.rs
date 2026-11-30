@@ -130,6 +130,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["flag", "flags"],
     &["settings"],
     &["search"],
+    &["rules", "rule"],
     &["channel", "channels", "speaker", "post", "read", "thread", "threads"],
     &["inbox", "to", "conversation", "conversations"],
     &["follow", "unfollow", "following"],

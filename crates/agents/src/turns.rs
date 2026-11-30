@@ -359,8 +359,10 @@ impl Agents {
             return Err(Error::conflict(why));
         }
         let id = self.inner.journal.new_id("turn");
+        let thread = request.thread.clone();
         let nth = self.queue(&id, request, &slot, kept).await?;
         self.was_given(&slot.name, nth);
+        self.kept_promise(&thread, &slot.name);
         self.wake(&slot.name);
         Ok(id)
     }

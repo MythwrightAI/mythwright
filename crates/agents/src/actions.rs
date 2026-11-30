@@ -176,7 +176,12 @@ async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Sl
 /// says nobody, or cannot be asked, the first of them, which is who the
 /// asker's `pick` puts first. What is wrong with a rule is said in the
 /// step's log, and the work is not held up for it.
-async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec<Candidate>) -> Option<Slot> {
+pub(crate) async fn dispatched(
+    cx: &ActionCx,
+    args: &Fields,
+    role: Option<&str>,
+    could: Vec<Candidate>,
+) -> Option<Slot> {
     let first = could.first()?.slot.clone();
     let asked = dispatch::Asked {
         project: cx.project().unwrap_or_default().to_string(),

@@ -50,6 +50,7 @@ mod records;
 mod renamed;
 mod researched;
 mod restarted;
+mod ruled;
 mod session_kept;
 mod shifted;
 mod signins;

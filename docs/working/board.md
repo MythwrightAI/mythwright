@@ -354,6 +354,11 @@ reviews, segments and its tables) is in `fleet.md`.
   where it is one of that stage's role in that project
   (`agents::actions::pick`): whoever planned a card is not whoever works
   it. A name that is nobody's who is up leaves the card where it is.
+- **The bot gives a card a rule takes** to the agent the rule says
+  (`agent.assign`, `fleet.md`, *Agents of the fleet*): the assignee is then
+  the bot's choice, said in the card's history as the bot's by the rule,
+  and a person's change of it while the card is in hand is heard by the
+  stage (`regiven`). A card given to a person is never taken by a rule.
 - Who the drawer offers is one function (`givable` in `ui/src/givable.ts`,
   with cases): agents of the card's own project, then of other projects in
   its workspace, then agents of no project, and whoever already has it;

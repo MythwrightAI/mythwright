@@ -65,7 +65,31 @@ pub struct View {
     /// What it says of its columns: their order, which it is frozen up to, the figure at the foot of each.
     #[serde(flatten)]
     pub shown: kernel::columns::Columns,
+    /// For a board: what each of its columns shows of its cards, by the
+    /// column's name (`lanes`): the cards held to some, and their order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lanes: Option<BTreeMap<String, Lane>>,
 }
+
+/// What one column of a board shows of its cards: those holding one of
+/// what `only` says in each field it names and whose title or body has
+/// `text` in it, in the order `sort` says. Nothing said is every card, as
+/// placed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lane {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// One of [`SORTS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
+}
+
+/// The orders a column of a board may show its cards in, the first the
+/// usual: as they were placed, the newest first, the highest priority
+/// first, the soonest wanted first.
+pub const SORTS: &[&str] = &["placed", "newest", "priority", "due"];
 
 impl View {
     /// Says that this is one of the ways a collection is laid out.
@@ -145,6 +169,26 @@ impl View {
                 "the view `{name}` says `group: {named}`, which is for a board, an order, a table or a list and names the field its records are gathered by: {NAMING}"
             )));
         }
+        for (column, lane) in self.lanes.iter().flatten() {
+            if kind != "board" {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` says what its column `{column}` shows (`lanes`), which only a board says"
+                )));
+            }
+            if let Some(sort) = lane.sort.as_deref().filter(|sort| !SORTS.contains(sort)) {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` sorts its column `{column}` by `{sort}`, which is no order a column is shown in; there are: {}",
+                    SORTS.join(", ")
+                )));
+            }
+            for (named, any) in lane.only.iter().flatten() {
+                if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) || any.is_empty() {
+                    return Err(Error::invalid(format!(
+                        "the view `{name}` holds its column `{column}` to what `{named}` says, which is not a field its records can be held to with something to hold: {NAMING}"
+                    )));
+                }
+            }
+        }
         for (named, any) in self.only.iter().flatten() {
             if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) {
                 return Err(Error::invalid(format!(
@@ -187,6 +231,21 @@ impl View {
             only.insert(field.clone(), any);
         }
         Ok((!only.is_empty()).then_some(only))
+    }
+
+    /// What a board's view says each of its columns shows, as a page sends
+    /// it (`lanes`): a map from a column to what it is held to and its
+    /// order. Nothing, where nothing is said or the map is empty.
+    pub fn lanes_of(name: &str, said: Option<&Value>) -> Result<Option<BTreeMap<String, Lane>>> {
+        let lanes: BTreeMap<String, Lane> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `lanes`, which is a map from a column to what it shows, as in `lanes: {{ ready: {{ only: {{ labels: [ui] }}, sort: newest }} }}`"
+                ))
+            })?,
+        };
+        Ok((!lanes.is_empty()).then_some(lanes))
     }
 
     /// This view as somebody's own: its name without the space round it,

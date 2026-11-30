@@ -215,6 +215,7 @@ mod rolledout;
 mod rounds;
 mod routed;
 mod rows;
+mod ruled;
 mod running;
 mod scoped;
 mod scripted;

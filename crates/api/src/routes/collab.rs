@@ -252,6 +252,7 @@ async fn view_save(
             Some(said) => kernel::columns::Columns::read(text(&body, "name").unwrap_or_default(), said)?,
             None => Default::default(),
         },
+        lanes: studio::View::lanes_of(text(&body, "name").unwrap_or_default(), body.get("lanes"))?,
     };
     // A view that was saved under another name until now is that one, renamed.
     if let Some(was) = text(&body, "was").filter(|was| *was != view.name) {

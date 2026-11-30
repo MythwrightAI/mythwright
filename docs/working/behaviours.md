@@ -3198,7 +3198,7 @@ person is now said on the card first, naming the card's lead, and in the
 channel only where nobody answers on the card within a wait (`docs/fleet.md`,
 *Where a worker's questions and reports go*).
 
-- **Versions.** `std/working` 19 (18 kept) works out where it goes and
+- **Versions.** `std/working` 19 (18 kept; 20 since, *a board's rules*) works out where it goes and
   starts `std/asks` 1 (new) once the round has ended; `std/lane-round` 17
   (16 kept), `std/work` 13 (12 kept) and `std/turn` 10 (9 kept) take
   `posts` and then say nothing of it themselves; `std/board` 18 (16 and 17 kept) declares a card's four
@@ -3224,6 +3224,46 @@ channel only where nobody answers on the card within a wait (`docs/fleet.md`,
   answering with and without a lead, a question answered by the lead,
   each setting by the row and by the card, what is shown) and
   `asksplayed.rs` (stopped at each place of the saying and the wait).
+
+## As built: a board's rules, and the bot giving the cards it takes
+
+The case: the bot already made a board's moves (a card's history said
+*conductor moved it from ready to doing · via std/lane-round*), but people
+saw a "stage" on the column a card was taken from, nothing on the column
+it went to, and nobody's name in its Assigned to. A stage is now said as a
+rule of the bot's, the bot gives each card it takes to an agent, and how a
+rule goes is three settings with defaults that are what it always did
+(`docs/fleet.md`, *A stage is a rule of the bot's*).
+
+- **Versions.** `std/working` 20 (18 and 19 kept, the same behaviour under
+  their numbers): `agent.assign` before each round, `rules.takes` in
+  `begun` and `go`, and three handlers more (`assigned`, `regiven`, and
+  `by_hand` in `back`), heard last. A stage carried over from 19 runs 20's
+  code, as a Rust behaviour does: its row says nothing of `driven`,
+  `paused` or `gives`, which `std/arrangement` fills with `bot`, `false` and
+  `role`, so the one thing it does that it did not is to write whom a card
+  is given to. The round, the work and the turn are unchanged: a round is
+  asked of the agent the card was given to by its `agent`, which it always
+  took.
+- **Settings.** Four cells of `stages` (`driven`, `paused`, `gives`,
+  `gives_to`; grown into older tables as the daemon starts), read by
+  `deciding::rules` with cases in the `deciding` suite.
+- **Blocks.** `rules.takes` (whether a card is taken now, and why not),
+  `rules::chosen` (who gets it), `rules::said` (each column's sentences,
+  what a rule says where it brings cards, the head's few words), and two
+  words of `work`: `given` and `hand` of `work.turn`, `given` of
+  `work.ended`.
+- **Shown by** `GET /api/board/{project}/rules` (`agents::rules`), `mw board
+  rules`, `mw help rules`, and each column's one menu in the client
+  (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
+  with the board's view (`lanes` of a view, `typed::views::Lane`).
+- **Not raced.** What a running stage does is unchanged where its row says
+  nothing new, but the assignee it writes; no comparison was run of 19
+  against 20.
+- **Held by** the API suite's `ruled.rs` (given by the bot and said so,
+  paused, moved on by a person, each way of choosing, a card given to a
+  person, one given to an agent, one given to another agent while worked),
+  the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
 
 ## As built: every feature of the runner reached and played
 
