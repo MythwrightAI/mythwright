@@ -26,6 +26,7 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use conductor::environs::Environment;
+use environments::asked::{SECRETS, flags_own, handed_as, marked, may_change, missing, removing, rules_said};
 use kernel::{Error, Fields, Principal, PrincipalKind, Source};
 use serde_json::{Value, json};
 
@@ -48,30 +49,6 @@ pub fn routes() -> Router<App> {
             axum::routing::put(mark_secret),
         )
         .route("/projects/{id}/environments/{environment}/rules", axum::routing::put(say_rules))
-}
-
-/// What setting, taking away or marking an environment's secret takes.
-const SECRETS: &str = "environments:secrets";
-
-/// What changing an environment takes.
-const CHANGING: &[&str] = &["projects:write", "shell", "secrets:use"];
-
-pub(super) fn may_change(who: &Principal) -> kernel::Result<()> {
-    CHANGING.iter().try_for_each(|scope| who.require(scope))
-}
-
-/// Refuses a variable that is a feature flag's (`FLAG_<NAME>`), which is
-/// changed as a flag, where a turning on waits for whom the environment's
-/// rule names (`super::flags`), and never by itself.
-fn flags_own(var: &str) -> kernel::Result<()> {
-    match kernel::flags::is_flags(var) {
-        false => Ok(()),
-        true => Err(Error::conflict(format!(
-            "`{var}` is a feature flag's, and is changed as the flag: `{} flag set <project> <flag> <environment> \
-             <value>`, or on the project's Environments page",
-            brand::CLI
-        ))),
-    }
 }
 
 /// Whether what is shown is for an agent, which sees its marked variables alone.
@@ -154,11 +131,7 @@ async fn set(
     may_change(&who)?;
     project(&app, &id).await?;
     flags_own(&var)?;
-    let agents = match body.get("agents") {
-        None | Some(Value::Null) => None,
-        Some(Value::Bool(agents)) => Some(*agents),
-        Some(_) => return Err(Error::invalid("`agents` is true or false").into()),
-    };
+    let agents = marked(&body)?;
     let value = body.get("value").cloned();
     let change = |environment: &mut Environment| match (value, agents) {
         (Some(value), agents) => {
@@ -332,27 +305,6 @@ async fn alive_under(app: &App, project: &str, name: &str) -> kernel::Result<Vec
         .collect())
 }
 
-/// What taking an environment away does, in a sentence.
-fn removing(name: &str, vars: usize, secrets: usize) -> String {
-    let counted = |many: usize, one: &str, more: &str| match many {
-        0 => None,
-        1 => Some(format!("its one {one}")),
-        many => Some(format!("its {many} {more}")),
-    };
-    let values = match secrets {
-        0 => "",
-        1 => ", with its value",
-        _ => ", with their values",
-    };
-    let what = match (counted(vars, "variable", "variables"), counted(secrets, "secret", "secrets")) {
-        (None, None) => "it has no variables and no secrets".to_string(),
-        (Some(one), None) | (None, Some(one)) if vars + secrets == 1 => format!("{one} goes with it{values}"),
-        (Some(those), None) | (None, Some(those)) => format!("{those} go with it{values}"),
-        (Some(vars), Some(secrets)) => format!("{vars} and {secrets} go with it{values}"),
-    };
-    format!("The environment `{name}` is taken away for good: {what}. Nothing runs under it.")
-}
-
 /// Sets an environment's secret to `value`, in place of whatever it was,
 /// and hands it to agents as `agents` where that is said.
 async fn set_secret(
@@ -417,26 +369,6 @@ async fn mark_secret(
     Ok(Json(json!({ "environment": shown(&app, &id, &listed, &who), "changed": changed })))
 }
 
-/// What `agents` of a body says: not said, said as nothing (not handed),
-/// or a variable.
-fn handed_as(body: &Value) -> kernel::Result<Option<Option<String>>> {
-    match body.get("agents") {
-        None => Ok(None),
-        Some(Value::Null) => Ok(Some(None)),
-        Some(Value::String(variable)) => Ok(Some(Some(variable.clone()))),
-        Some(_) => Err(Error::invalid(
-            "`agents` is the variable an agent is handed the secret as, such as `STRIPE_KEY`, or null for none",
-        )),
-    }
-}
-
-pub(super) fn missing(project: &str, name: &str) -> Error {
-    Error::not_found(format!(
-        "`{project}` has no environment called `{name}`. `{} project environment {project}` lists those it has",
-        brand::CLI
-    ))
-}
-
 /// Says what an environment holds to (`environments::rules`): who
 /// approves what goes under it (`approve`, each a person by their id, name
 /// or email, or `user:<id>`; an empty list for nobody), and which branches
@@ -452,20 +384,7 @@ async fn say_rules(
 ) -> ApiResult<Json<Value>> {
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    let listed = |key: &str| match body.get(key) {
-        None => Ok(None),
-        Some(Value::Array(said)) => Ok(Some(
-            said.iter().map(|one| one.as_str().unwrap_or_default().trim().to_string()).collect::<Vec<_>>(),
-        )),
-        Some(_) => Err(Error::invalid(format!("`{key}` is a list, empty for none"))),
-    };
-    let (said, branches) = (listed("approve")?, listed("branches")?);
-    if said.is_none() && branches.is_none() {
-        return Err(Error::invalid(
-            "say `approve` (a list of people, empty for nobody), `branches` (a list of branches, empty for any), or both",
-        )
-        .into());
-    }
+    let (said, branches) = rules_said(&body)?;
     let accounts = app.studio.identity.accounts().await?;
     let mut approve = Vec::new();
     for word in said.iter().flatten() {

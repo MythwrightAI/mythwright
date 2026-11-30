@@ -24,6 +24,7 @@ journal = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
 conductor = { workspace = true }
+environments = { workspace = true }
 blocks = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }

@@ -88,7 +88,7 @@ async fn say_deploy(
     Route((id, name)): Route<(String, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    super::environments::may_change(&who)?;
+    environments::asked::may_change(&who)?;
     app.studio.projects.get(&id).await?;
     let behaviour = match body.get("blueprint") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
@@ -131,7 +131,11 @@ async fn run(
     who.require("blueprints:run")?;
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
-    let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
+    let environment = app
+        .engine
+        .environment_of(&id, &name)
+        .await?
+        .ok_or_else(|| environments::asked::missing(&id, &name))?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
             "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
@@ -339,11 +343,4 @@ async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Valu
         "instance": instance.id,
         "run": run.id,
     }))
-}
-
-fn missing(project: &str, name: &str) -> Error {
-    Error::not_found(format!(
-        "`{project}` has no environment called `{name}`. `{} project environment {project}` lists those it has",
-        brand::CLI
-    ))
 }
