@@ -394,6 +394,7 @@ pub fn ended_said(args: &Fields) -> ActionResult {
         leaves: said("leaves"),
         reason: said("reason"),
         gone: moved_away(args),
+        regiven: flag("regiven"),
     };
     let came = ended(&asked).map_err(ActionError::new)?;
     let again = match &came {
