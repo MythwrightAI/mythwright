@@ -319,6 +319,34 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   alone; an order goes by what comes before what.
 - `tabletools.mjs` checks it.
 
+## A table studied as flashcards
+
+- A view of any table but the board may be laid out as **Study** (`study`, beside table, list,
+  gallery and calendar; `views/study.tsx`, over `ui/src/study.ts` with its cases). It asks the
+  rows the view holds that are due, one at a time: due where its due day is today or before in
+  the reader's zone, or where it says none (a new card); those with a day first by their day,
+  then the new ones in the table's order, as `mw study` asks them. A row is asked by what it is
+  called, large; Show answer (Space) draws the answer as Markdown (`Prose`); Again, Hard, Good,
+  Easy (1 to 4) write the grade into the row and move on; its head counts `12 due · 3 done`;
+  with none left it says `Nothing due. Next on 5 Dec.` The keys are listened for once and go by
+  the study as it is drawn now (a ref): a listener put back after each drawing answered a key
+  pressed before its effect ran with the study as it was before (no answer shown), which the
+  check met.
+- What answers a row is the view's `by` (a text or document of the table, chosen under Answer in
+  its layout panel; `answerOf`: else `answer`, else `body`). Which fields are its due day and
+  grade, and the four words of a grade, are what the schedule applied to the table says
+  (`std/spaced`'s params, read once from the project's instances and again as what runs there
+  comes and goes, `studiedBy`), else `due`, `grade` and again, hard, good, easy.
+- It knows nothing of when a row is next due: the schedule hears the grade and writes the day.
+  With none applied it says so and offers **Apply the schedule** (for whoever holds
+  `blueprints:run`), which applies `std/spaced` to the table under `spaced-<table>` with the
+  reader's zone; grading still writes the grade. A row graded is asked no more in that study
+  whatever its day says.
+- What the view is held to is what it asks. Having no column heads to hold it by, its layout
+  panel offers beside what every layout offers the texts two of its rows share (`heldIn` in
+  `views/laid.tsx`, over `holdableBy`): a page of cards.
+- `study.mjs` checks it, at 1280 wide and on a phone, where the grades are two and two.
+
 ## Reading a table a window at a time
 
 - A table laid out as a table, on its page and in the drawer, is read a window at a time

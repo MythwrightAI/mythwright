@@ -15,8 +15,8 @@ import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { InTurn } from '../inturn.ts';
 import { attempt, tablesChangedHere } from '../store.ts';
-import { groupable, holdable, shown as shownOf } from '../ordered.ts';
-import type { Only } from '../ordered.ts';
+import { groupable, holdable, holdableBy, shown as shownOf } from '../ordered.ts';
+import type { Holding, Only } from '../ordered.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
 import { changed, columns as columnsOf, goes, sorted, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titled, titleField } from '../table.ts';
@@ -45,6 +45,8 @@ import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
 import { isStamped, stampsOffer } from './stamped.tsx';
+import { answering, answerOf } from '../study.ts';
+import { StudyLayout } from './study.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -205,6 +207,9 @@ export function useViews(project: string, given: Collection | undefined, name: s
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+      answers: answering(now.fields, titleField(now.fields)?.name ?? null),
+      answer: answerOf(now.fields, view.by),
+      onAnswer: (name) => save((view) => ({ name: view.name, kind: view.kind, by: name })),
     },
   };
 }
@@ -264,7 +269,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
             {...views.menu}
             // A list is drawn from every row in hand, so what two of them share is offered to gather it by: tags.
             groups={rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
-            holdings={holdable(views.fields, views.layout === 'board' ? views.by : null, rows ?? [], views.only)}
+            holdings={heldIn(views, rows ?? [])}
             only={views.only}
             onOnly={views.hold}
             onPanel={onPanel}
@@ -284,6 +289,18 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
       />
     </>
   );
+}
+
+/**
+ * What the view can be held to, as its layout panel offers it (`holdable`); a study, which has no column heads to
+ * hold it by, also offers the texts two of its rows share, as a column's menu would (`holdableBy`): a page of cards.
+ */
+function heldIn(views: Views, rows: Row[]): Holding[] {
+  const held = holdable(views.fields, views.layout === 'board' ? views.by : null, rows, views.only);
+  if (views.layout !== 'study') return held;
+  const texts = views.fields.filter((field) => field.kind === 'text' && !field.hidden && !held.some((one) => one.field.name === field.name));
+  const more = texts.map((field) => holdableBy(field, rows, views.only)).filter((one): one is Holding => !!one && one.things.length > 0);
+  return [...held, ...more];
 }
 
 interface LaidProps extends Rows {
@@ -313,6 +330,8 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, sort) : held, inOrder: sorts || undefined };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
+  // A study asks what the view holds, one row at a time: what it is held to is what it asks.
+  if (layout === 'study') return <StudyLayout {...rows} of={views.of} answer={answerOf(rows.fields, by)} onChange={byHand === false ? undefined : onChange} />;
   const unchanged = () => undefined;
   // What the view leaves out is not drawn as a column, nor as a line of a list or a card of a gallery. A row is still opened to the whole of it.
   const shown = { ...rows, fields: rows.fields.filter((field) => !views.hides.includes(field.name)) };

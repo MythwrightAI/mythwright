@@ -114,7 +114,7 @@ export interface Row {
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study';
   name: string;
   says: string;
 }
@@ -146,6 +146,7 @@ export const LAYOUTS: Layout[] = [
   { kind: 'list', name: 'List', says: 'A line a record.' },
   { kind: 'gallery', name: 'Gallery', says: 'A card a record.' },
   { kind: 'calendar', name: 'Calendar', says: 'On the days one of their dates says.' },
+  { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
 
@@ -584,6 +585,8 @@ export function nameFor(kind: Layout['kind'], taken: string[]): string {
 /** What a view of this kind goes by, for a table with these fields: a board by a choice, a calendar by a day. */
 export function goesBy(kind: string, fields: Field[], asked?: string | null): string | null {
   if (kind === 'board') return fields.find((field) => field.kind === 'choice' && field.name === asked)?.name ?? fields.find((field) => field.kind === 'choice')?.name ?? null;
+  // A study is answered by a text: the one asked for, else `answer`, else `body` (`study.ts`).
+  if (kind === 'study') return fields.find((field) => field.name === asked && (field.kind === 'text' || field.kind === 'document'))?.name ?? null;
   if (kind !== 'calendar') return null;
   if (asked === 'created' || asked === 'updated') return asked;
   // A day its records are given, before the day they happened to be made.
@@ -648,6 +651,8 @@ export interface Saved {
   kind: string;
   /** What it was called, where it is called something else now. */
   was?: string;
+  /** What it goes by, where a change says (a study's answer). */
+  by?: string | null;
   hides?: string[];
   group?: string | null;
   only?: Record<string, string[]> | null;
