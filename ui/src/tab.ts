@@ -377,7 +377,8 @@ function shownOf(tab: Tab, shown: Shown): string {
   if (tab.kind === 'board' && shown.card) return `${way(shown.card)}${shown.at !== undefined ? `/c-${shown.at}` : ''}`;
   if (tab.kind === 'table' && shown.row) return way(shown.row);
   if ((tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups') && shown.view) return way(shown.view);
-  if (tab.kind === 'git' && shown.part) return way(shown.part);
+  // A commit's view is said as it is written (`#commit:8f340d97…`), its colon kept.
+  if (tab.kind === 'git' && shown.part) return way(shown.part).replace(/^commit%3A/, 'commit:');
   // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
   if (tab.kind === 'topic' && shown.part === 'comments') return shown.at !== undefined ? `comments/r-${shown.at}` : 'comments';

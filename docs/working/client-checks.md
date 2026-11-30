@@ -415,3 +415,8 @@ part of itself; that one is not run alone.
 - `flags.mjs`: a project's feature flags per environment, including one waiting for approval.
 - `deployed.mjs`: an environment run from a branch in its drawer, and its runs.
 - `gitpage.mjs`: a project's Git page and its tabs, including a package's parts.
+- `commitlinks.mjs`: a commit named by its first letters in a card's comment becoming a link (a
+  word of hex that is no commit staying words, both asked in one request), pressed opening the
+  Git page at the commit's tab and address: its message as Markdown, author, branches, Open on
+  the host, Copy id, the file it added with its line; its parent pressed opening the parent's;
+  opened by its address on a phone. Nothing scrolls sideways.

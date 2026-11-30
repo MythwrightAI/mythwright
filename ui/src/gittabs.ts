@@ -11,6 +11,7 @@
 // by that, and by its package's name and its own (`sample.pulls`) where
 // another is.
 
+import { commitKey, shortId } from './commitlinked.ts';
 import type { Offered, Part, Seen } from './gitpage.ts';
 
 /** What git says of the repository itself, a tab each, in the order they are drawn. */
@@ -31,6 +32,8 @@ export interface GitTab {
   count?: number;
   /** Of git's own, which it is. */
   own?: Own;
+  /** Of a commit opened (by a link to it, or from a list of commits), which: by its id or the first letters of it. */
+  commit?: string;
   /** Of a package's, the package, what it is called, and the part. */
   package?: string;
   packageTitle?: string;
@@ -49,8 +52,12 @@ export function partKey(offered: Offered[], pkg: string, name: string): string {
   return taken ? `${pkg}.${name}` : name;
 }
 
-/** The tabs of the page: git's own, then each part of each package offered, in the order the daemon handed them. */
-export function gitTabs(seen: Seen | null): GitTab[] {
+/**
+ * The tabs of the page: git's own, then the commit opened where one is
+ * (`commit`), then each part of each package offered, in the order the
+ * daemon handed them.
+ */
+export function gitTabs(seen: Seen | null, commit: string | null = null): GitTab[] {
   if (!seen?.repository) return [];
   const counts: Record<Own, number | undefined> = {
     changes: (seen.changes?.length ?? 0) + (seen.more ?? 0),
@@ -74,7 +81,8 @@ export function gitTabs(seen: Seen | null): GitTab[] {
         : {}),
     })),
   );
-  return [...own, ...parts];
+  const opened: GitTab[] = commit ? [{ key: commitKey(commit), title: `Commit ${shortId(commit)}`, commit }] : [];
+  return [...own, ...opened, ...parts];
 }
 
 /** The tab that shows: the one kept, where it is one of the page's, else the first. Nothing while there are none. */
