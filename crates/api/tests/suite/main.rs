@@ -76,6 +76,7 @@ mod columned;
 mod comings;
 mod commanded;
 mod commented;
+mod commits;
 mod compared;
 mod concluded;
 mod conflicted;

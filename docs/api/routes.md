@@ -102,6 +102,8 @@ How to read the tables:
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
 | `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
 | `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |
+| `POST /api/projects/{id}/git/commits/known` | `projects:read` | Which of `words` are commits of the project's repository, each with the commit whole. |
+| `GET /api/projects/{id}/git/commits/{commit}` | `projects:read` | One commit: its message, author and committer, parents, the branches that hold it, where a remote shows it, and its files with their patch. |
 | `GET /api/projects/{id}/git/{package}/{part}` | `projects:read`, `extensions:{package}` | What an installed package shows of the repository's hosting service. |
 | `GET /api/projects/{id}/branches` | `projects:read` | The repository's branches and remotes. |
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |

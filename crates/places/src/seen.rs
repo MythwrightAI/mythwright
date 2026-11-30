@@ -250,3 +250,81 @@ pub async fn followed<F: Future<Output = ()>>(
         owed = Some(if is { Heard::Changed } else { Heard::Made });
     }
 }
+
+/// A project, as [`follow`] follows its repository.
+pub struct Followed {
+    pub id: String,
+    pub dir: PathBuf,
+    /// Whether its folder was a repository as the projects were listed.
+    pub repository: bool,
+}
+
+/// Follows the repository of every project somebody has looked at, of
+/// every project something asked to have its branches said
+/// (`branches.follow`, [`crate::branches`]), and of every other that a
+/// repository is made in, for as long as the daemon runs: one follower for
+/// a project's repository, whatever it is followed for ([`followed`]). It
+/// says `project.git.changed` of one each time the system says any of it
+/// may have changed, where somebody looked at it, and each branch of it
+/// that moved (`project.branch.moved`, with where each was said to be last
+/// kept in the project's journal in the write that says the moves, so that
+/// a branch that moved while the daemon was away is said once it is back),
+/// where its branches are followed. Which projects there are (`listed`) is
+/// looked at again whenever one is added, taken away or has its folder
+/// moved, whenever somebody looks at one nobody had, and whenever one more
+/// has its branches followed.
+pub async fn follow<I: IntoIterator<Item = Followed>, L: Future<Output = I>>(
+    watch: hosting::Watch,
+    looked: std::sync::Arc<Looked>,
+    branched: std::sync::Arc<crate::branches::Followed>,
+    journal: journal::Journal,
+    listed: impl Fn() -> L,
+) {
+    let mut heard = journal.follow_every(journal.now(), "project.created,project.removed,project.moved");
+    // What was followed is let go of first, wholly: each follower begins
+    // by saying what changed since, so nothing is missed between, and two
+    // never say one repository's branches at once.
+    let mut following = tokio::task::JoinSet::new();
+    loop {
+        following.abort_all();
+        while following.join_next().await.is_some() {}
+        let branching: Vec<String> = branched.projects();
+        for project in listed().await {
+            let wants = For { page: looked.has(&project.id), branches: branching.contains(&project.id) };
+            let (dir, was, journal, id) =
+                (project.dir.clone(), project.repository, journal.clone(), project.id);
+            let said = move |heard: Heard| {
+                let (journal, id, dir) = (journal.clone(), id.clone(), dir.clone());
+                async move {
+                    let changed = match heard {
+                        // One that was no repository as the projects were listed, and is one now, was made.
+                        Heard::Began => wants.page || !was,
+                        Heard::Made => true,
+                        Heard::Changed => wants.page,
+                    };
+                    if changed {
+                        let source = kernel::Source::actor("system");
+                        journal.emit_ephemeral(
+                            "project.git.changed",
+                            source,
+                            serde_json::json!({ "project": id }),
+                        );
+                    }
+                    if wants.branches {
+                        crate::branches::said(&journal.of(Some(&id)), &id, &dir, false).await;
+                    }
+                }
+            };
+            following.spawn(followed(watch.clone(), project.dir, wants, said));
+        }
+        tokio::select! {
+            () = looked.more() => {}
+            () = branched.more() => {}
+            event = heard.next() => {
+                if event.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+}
