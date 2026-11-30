@@ -108,7 +108,23 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     let nothing = key(&rig, &grace.token, &["records:read"]).await;
     assert_eq!(done(&rig, &nothing).await, Vec::<(String, String)>::new());
 
-    // Called something else, the bot is said by its new name in every line.
+    // Called something else, the bot is said by its new name in every line,
+    // and what it said under the old one is still its own.
     rig.send("/api/system/speaker", json!({ "name": "foreman" })).await;
-    assert!(done(&rig, &grace.token).await.contains(&record("foreman added it to draft")));
+    let renamed = done(&rig, &grace.token).await;
+    assert!(renamed.contains(&record("foreman added it to draft")), "{renamed:?}");
+    assert!(renamed.contains(&open), "what it said as conductor: {renamed:?}");
+
+    // A bot given its old name since is another: what that one says is not the factory's bot's.
+    let params = json!({ "channel": "general", "name": "conductor", "run": "" });
+    let other = json!({ "blueprint": "std/bot", "key": "bot-conductor", "params": params, "wait": true });
+    rig.send("/api/apply", other).await;
+    let says = "blueprint: as-old\npermissions: [channels]\nsteps:\n  say: { do: channel.post, with: { channel: general, body: Not the factory's., as: conductor } }\n";
+    let said = rig.send("/api/apply", json!({ "source": says, "wait": true })).await;
+    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    let (_, read) = rig.call(Method::GET, "/api/channels/general/messages", Some(&rig.token), None).await;
+    assert!(read.to_string().contains("Not the factory's."), "{read}");
+    let after = done(&rig, &rig.token).await;
+    assert!(!after.iter().any(|(_, words)| words == "Not the factory's."), "{after:?}");
+    assert!(after.contains(&open), "{after:?}");
 }
