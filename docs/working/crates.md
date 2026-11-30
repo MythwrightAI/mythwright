@@ -14,9 +14,9 @@ ceilings, one test binary per crate) are at the end.
   `manual`, `windowed` → `environments` → `conductor`, `projects` →
   `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-  `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules`,
-  `requests` → `shaped` → `api` → `cli`.
+  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+  `agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
+  `modules`, `requests` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -285,6 +285,14 @@ ceilings, one test binary per crate) are at the end.
 - **`outline`**: the keeper of every project's side-panel outline
   (`Outlines`, event `project.arranged`). The plain values are
   `kernel::outline`.
+- **`analytics`**: a table's Analytics (`Analytics`): everything that
+  happened to its records, read from `record_history` a window at a time
+  by two indexes of the studio's tables (`feed`, `kinds`), who did what,
+  counted (`counted`), and who looked, kept once a viewer a page a half
+  hour in `page_views` (`viewed`), with the factory's setting and each
+  person's own (events `collection.viewed`, `system.views`,
+  `identity.views`). Something new read from what history keeps of a
+  whole table goes here.
 - **`topics`**: the keeper of a forum's topics (revisions, replies, the
   context an agent is given).
 - **`extensions`**: what a package says and how one turn of its program

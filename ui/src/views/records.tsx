@@ -51,6 +51,7 @@ import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
 import { RowsChart } from './rowschart.tsx';
+import { sayViewed } from '../analytics.ts';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -65,6 +66,7 @@ export function openAside(project: string, name: string): void {
 export function openRow(project: string, name: string, row: Row, back?: () => void, at?: number): void {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   const called = titleField(table?.fields ?? []);
+  sayViewed(project, name, row.id);
   drawer.value = {
     title: String((called && row.data[called.name]) || row.id),
     body: () => <One key={row.id} project={project} name={name} row={row} back={back} at={at} />,
@@ -177,6 +179,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // What was read is shown at once when its tab shows again, and read again behind.
   const [rows, setRows] = useKept<Row[] | null>(`rows:${project}/${name}`, null);
   const [adding, setAdding] = useState(false);
+  // Shown, it was looked at: once a half hour is all that is kept of it (`analytics.ts`).
+  useEffect(() => sayViewed(project, name), [project, name]);
   // Its own look is a table; whoever looks at it saves other views beside that.
   const views = useViews(project, table, name, 'table');
   // How it is laid out, filtered, sorted and charted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.

@@ -21,6 +21,8 @@ export type Tab =
   | { kind: 'mockups'; project: string; name: string }
   /** Any other table of a project: the collection called `name`, as its rows. */
   | { kind: 'table'; project: string; name: string }
+  /** A table's Analytics (`views/analytics.tsx`): everything that happened to its records, who looked at it, and who did what. A board's is of its table `board`. */
+  | { kind: 'analytics'; project: string; name: string }
   /** A project's own page. */
   | { kind: 'project'; id: string }
   | { kind: 'instance'; id: string }
@@ -100,6 +102,8 @@ export function tabKey(tab: Tab): string {
       return `mockups:${tab.project}:${tab.name}`;
     case 'table':
       return `table:${tab.project}:${tab.name}`;
+    case 'analytics':
+      return `analytics:${tab.project}:${tab.name}`;
     case 'project':
       return `project:${tab.id}`;
     case 'instance':

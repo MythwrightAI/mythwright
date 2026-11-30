@@ -39,6 +39,7 @@ import type { Action } from '../cardactions.ts';
 import { CardActions } from './cardactions.tsx';
 import { useBeside } from './sits.tsx';
 import { useKept } from './returned.tsx';
+import { sayViewed } from '../analytics.ts';
 
 /** What a card holds of how it is worked (its own review policy and asks), which is its own and not among what else its board keeps. */
 const ownCell = (item: Item, name: string): unknown => (PROCESS.includes(name) ? (item as unknown as Record<string, unknown>)[name] : undefined);
@@ -121,6 +122,8 @@ function useQuestion(item: Item): string {
 export function CardForm({ item, about: given, at, onChanged, onDone }: { item: Item; about: About; at?: number; onChanged: () => void; onDone: () => void }) {
   const about = useFilled(given, item.project);
   const { columns, dated } = about;
+  // Opened, it was looked at: once a half hour is all that is kept of it (`analytics.ts`).
+  useEffect(() => sayViewed(item.project, 'board', item.id), [item.id]);
   const held = me.value?.principal.scopes ?? [];
   const changes = covers(held, 'board:write');
   // What is written in the form is kept by the tab it was opened beside, with the drawer: given back, it is as it was left.
