@@ -88,7 +88,7 @@ async fn a_paused_rule_takes_nothing_and_takes_what_waited_once_it_is_resumed() 
     move_card(&rig, &id, "ready", None).await;
     assert_eq!(
         waits(&rig, &id).await,
-        "the rule for Ready is paused: no card is taken from here until it is resumed"
+        "the rule for Ready is paused, and no card is taken from here until it is resumed"
     );
     assert_eq!(card(&rig, &id).await["status"], "ready");
     let ready = column(&rig, "ready").await;
@@ -113,7 +113,7 @@ async fn a_rule_a_person_drives_leaves_cards_to_be_moved_by_hand_and_works_one_t
     move_card(&rig, &id, "ready", None).await;
     assert_eq!(
         waits(&rig, &id).await,
-        "the rule for Ready is a person's: a card is taken from here when somebody moves it on"
+        "the rule for Ready is a person's, and a card is taken from here when somebody moves it on"
     );
     let ready = column(&rig, "ready").await;
     assert_eq!(
@@ -203,7 +203,7 @@ async fn a_rule_that_leaves_who_to_a_person_takes_a_card_once_somebody_gives_it_
     move_card(&rig, &id, "ready", None).await;
     assert_eq!(
         waits(&rig, &id).await,
-        "the rule for Ready leaves who works a card to a person: it is taken once it is given to an agent"
+        "the rule for Ready leaves who works a card to a person, and it is taken once it is given to an agent"
     );
     assert_eq!(column(&rig, "ready").await["head"], "1 to be given to an agent");
     give(&rig, &id, "agent:shop-worker-2").await;
