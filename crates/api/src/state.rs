@@ -76,6 +76,8 @@ pub struct Inner {
     pub brought: Arc<modules::Brought>,
     /// Each project's settings files, kept with its rows (`settings`).
     pub settings: settings::Settings,
+    /// The factory's own parts, as files of its application project (`shaped`).
+    pub shaped: shaped::Shaped,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -133,7 +135,7 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
+        (behaviours, brought, shaped): (Arc<modules::Kept>, Arc<modules::Brought>, shaped::Shaped),
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
@@ -157,6 +159,7 @@ impl App {
             behaviours,
             brought,
             settings,
+            shaped,
         };
         App { inner: Arc::new(inner) }
     }

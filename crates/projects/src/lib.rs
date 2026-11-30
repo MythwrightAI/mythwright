@@ -353,7 +353,26 @@ impl Projects {
         documents: bool,
         workspace: Option<&str>,
     ) -> Result<(Project, Option<FirstCommit>)> {
+        self.create_given(name, path, by, documents, workspace, Vec::new()).await
+    }
+
+    /// The same, with files of the factory's own written beside what a new
+    /// project starts with, where its folder is made (each `(path, text)`,
+    /// in place of a starting file of the same path): in its first commit
+    /// with them.
+    pub async fn create_given(
+        &self,
+        name: &str,
+        path: Option<PathBuf>,
+        by: &Principal,
+        documents: bool,
+        workspace: Option<&str>,
+        given: Vec<(String, String)>,
+    ) -> Result<(Project, Option<FirstCommit>)> {
         by.require("projects:write")?;
+        if let Some((wrong, _)) = given.iter().find(|(path, _)| !own::is_safe_name(path)) {
+            return Err(Error::invalid(format!("`{wrong}` is not a path within a project's folder")));
+        }
         let name = name.trim().to_string();
         let id = kernel::text::slug(&name);
         if id.is_empty() {
@@ -401,7 +420,10 @@ impl Projects {
                 return Ok((true, None));
             }
             let mut written = Vec::new();
-            for (path, content) in templates::project(&scaffold_name, documents) {
+            let mut files = templates::project(&scaffold_name, documents);
+            files.retain(|(path, _)| !given.iter().any(|(own, _)| own == path));
+            files.extend(given);
+            for (path, content) in files {
                 let target = scaffold_dir.join(&path);
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;

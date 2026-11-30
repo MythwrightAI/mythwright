@@ -280,13 +280,13 @@ pub fn body(rows: &Rows) -> String {
 }
 
 /// A key as TOML writes it: bare where it can be.
-fn key(name: &str) -> String {
+pub fn key(name: &str) -> String {
     let bare = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if bare { name.to_string() } else { quoted(name) }
 }
 
 /// A value as TOML writes it.
-fn written(value: &Value) -> String {
+pub fn written(value: &Value) -> String {
     match value {
         Value::String(text) if text.contains('\n') => lines(text),
         Value::String(text) => quoted(text),

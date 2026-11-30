@@ -322,8 +322,7 @@ impl Agents {
                  sign-in, for every agent signed in that way"
                 );
                 // The copy installed here may be from before the package said so.
-                let came = self.inner.config.offered.as_ref().map(|dir| crate::extension::load_all(dir).0);
-                let came = came.and_then(|mut came| came.remove(adapter));
+                let came = self.came_all().remove(adapter);
                 let newer = match came.is_some_and(|came| !came.wall.signin.is_empty()) {
                     true => format!(
                         ". The package `{adapter}` that came with this installation says it, and the one installed \

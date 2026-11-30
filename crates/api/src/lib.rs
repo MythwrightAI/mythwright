@@ -30,7 +30,6 @@ mod state;
 mod taken;
 mod through;
 mod trash;
-mod words;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -199,6 +198,11 @@ pub struct Config {
     /// repository holds themselves, and who git commits as there is
     /// whoever runs them.
     pub commits_first: bool,
+    /// Whether a new factory is given its workspace of its own parts, and
+    /// one from before offered it (`shaped`): said by every program that
+    /// runs one unless told not to. Unsaid, nothing is given or offered,
+    /// which is how a test's own node is.
+    pub gives_workspace: bool,
     /// A start held as it is about to take up what it was doing, already
     /// answering (`resuming::Held`): for a test that asks it things
     /// meanwhile. Never said for a factory that is run.
@@ -234,6 +238,7 @@ impl Config {
             user_home: None,
             makes_owner: false,
             commits_first: false,
+            gives_workspace: false,
             held: None,
         }
     }
@@ -461,7 +466,7 @@ impl Node {
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry);
         requests::register(&mut registry);
-        registry.emits(modules::events::events());
+        registry.emits(modules::events::events()).emits(shaped::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
@@ -535,10 +540,23 @@ impl Node {
         let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
         // And where the words they read are found: what ships, what each
         // was loaded or brought with, and a project's own.
-        engine.set_words(Arc::new(words::Found {
-            projects: studio.projects.clone(),
+        // The factory's own parts first (`shaped`), read from its application project.
+        let handed = shaped::Handed {
+            journal: journal.clone(),
+            studio: studio.clone(),
+            engine: engine.clone(),
+            agents: agents.clone(),
             kept: behaviours.clone(),
-            brought: brought.clone(),
+            packages: config.packages_dir.clone(),
+            gives: config.gives_workspace,
+        };
+        let shaped = shaped::Shaped::open(handed).await?;
+        let (projects, kept, from) = (studio.projects.clone(), behaviours.clone(), brought.clone());
+        engine.set_words(Arc::new(shaped::words::Found {
+            projects,
+            kept,
+            brought: from,
+            shaped: shaped.clone(),
         }));
 
         // An owner before anybody is answered, where there is none and the
@@ -572,7 +590,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought),
+            (behaviours, brought, shaped),
         );
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits
@@ -597,6 +615,8 @@ impl Node {
             }
         };
         commands::listen(&app);
+        // A new factory given its workspace, one from before offered it, and its parts brought to what ships.
+        shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
@@ -621,6 +641,7 @@ impl Node {
         let followed = app.settings.clone().follow(settings_heard, app.hosting.watch().clone());
         tasks.push(tokio::spawn(followed).abort_handle());
         tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());

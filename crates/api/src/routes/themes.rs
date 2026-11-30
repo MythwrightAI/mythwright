@@ -41,7 +41,12 @@ fn said(body: &Value) -> (&str, &Value, Option<&Value>, Option<&Value>) {
 /// The asker's own themes, those offered to everybody that are not
 /// theirs, and the one they chose.
 async fn listed(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.themes.of(&who).await?)))
+    let mut kept = json!(app.studio.themes.of(&who).await?);
+    // And those the factory offers everybody of its own parts (`shaped`).
+    if let Some(offered) = kept["offered"].as_array_mut() {
+        offered.extend(app.shaped.themes());
+    }
+    Ok(Json(kept))
 }
 
 /// Makes one: `{ "name": ..., "colours": { "ground": "#rrggbb", ... } }`,
