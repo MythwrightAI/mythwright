@@ -658,26 +658,6 @@ async fn provider_models_again(
     Ok(Json(json!({ "models": app.agents.models(&name, true).await? })))
 }
 
-fn extension_info(extension: &agents::Extension) -> Value {
-    json!({
-        "name": extension.name,
-        "title": extension.title,
-        "description": extension.description,
-        "program": extension.program,
-        "available": extension.available(),
-        "models": extension.models_kind(),
-        // What the package has to say to someone who does not have its program.
-        "install": extension.install,
-        // What it brings: an agent, actions, behaviours, or several of them.
-        // An action is described as every action is (`/api/actions`).
-        "agent": extension.agent,
-        "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
-        "blueprints": extension.behaviours.keys().collect::<Vec<_>>(),
-        // What its manifest still says of blueprints, passed over.
-        "retired": extension.retired,
-    })
-}
-
 async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("agents:read")?;
     // Which of them are not the ones of their names that came with this
@@ -690,7 +670,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         .extensions()
         .iter()
         .map(|extension| {
-            let mut info = extension_info(extension);
+            let mut info = extension.listed();
             let differs = behind.get(&extension.name);
             info["behind"] = json!(differs.is_some());
             if let Some(differs) = differs {
@@ -700,8 +680,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         })
         .collect();
     // What came with the product and could be installed with one request.
-    let offered: Vec<Value> =
-        app.agents.offered().iter().map(|extension| extension_info(extension)).collect();
+    let offered: Vec<Value> = app.agents.offered().iter().map(|extension| extension.listed()).collect();
     Ok(Json(json!({ "packages": installed, "offered": offered })))
 }
 
@@ -727,7 +706,7 @@ async fn extension_add(
                 .await?
         }
     };
-    Ok(Json(extension_info(&extension)))
+    Ok(Json(extension.listed()))
 }
 
 /// Takes the package that came with this installation in place of the
@@ -741,7 +720,7 @@ async fn extension_update(
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
     crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
-    let mut info = extension_info(&taken.extension);
+    let mut info = taken.extension.listed();
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {
         info["differs"] = differs.to_json();
