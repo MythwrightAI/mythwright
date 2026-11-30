@@ -198,14 +198,15 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
         openTab(to);
       };
       // Each by the mark its line of the side panel has.
+      // A table's or a library's Analytics leads them, as what is known of the thing itself; a board's is a button of its head.
+      const own = analysed && !analysed.button;
+      if (own) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
       all.push(
-        { label: `Activity of ${called}`, mark: glyph('↻'), apart: all.length > 0, act: narrowed({ kind: 'activity' }) },
+        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !own && all.length > 0, act: narrowed({ kind: 'activity' }) },
         { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
       );
     }
     all.push(...(more?.() ?? []));
-    // A table's or a library's Analytics is a line of its gear; a board's is a button of its head.
-    if (analysed && !analysed.button) all.push({ label: 'Analytics', mark: glyph('◔'), act: openAnalytics });
     if (said) all.push(note(said.whole, all.length > 0));
     return all;
   };
@@ -239,8 +240,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
           </span>
         )}
         {analysed?.button && (
-          <button type="button" class="ghost head-analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
-            {glyph('◔')}
+          <button type="button" class="ghost head-analytics" aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
+            <span class="glyph" aria-hidden="true">
+              ◑
+            </span>
             Analytics
           </button>
         )}
