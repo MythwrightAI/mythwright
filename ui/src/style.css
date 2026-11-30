@@ -323,6 +323,10 @@ code .path-link, .code-block-text .path-link { color: inherit; text-decoration: 
 .card-plan p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* What a card's form holds, closed as one to whoever may not change a card (`cardform.tsx`): no box of its own, its parts laid out as the form's. */
 .card-fields { display: contents; }
+/* A card's inputs stand a little further apart than a stack's usually do: a long form read down at a glance. */
+.card-form { gap: calc(20px * var(--density)); }
+/* As tall as its text where that is more than its rows, up to most of the window, where the browser can say so. */
+.card-details { max-height: 70vh; field-sizing: content; min-height: calc(20lh + 12px); }
 .card-say { display: grid; gap: 6px; }
 .card-say textarea { resize: vertical; }
 /* A card's conversation with agents under its box: who is writing an answer, and who follows it (`cardtalk.tsx`). */
