@@ -250,3 +250,25 @@ export function cardsIn(text: string, projects: string[]): (string | { card: str
   if (at < text.length) parts.push(text.slice(at));
   return parts;
 }
+
+/** What spans say, their marks drawn as nothing: a link by its words, a picture and a footnote's marker by none. */
+function saidOf(all: Span[]): string {
+  return all.map((span) => (span.is === 'text' || span.is === 'code' ? span.text : 'inside' in span ? saidOf(span.inside) : '')).join('');
+}
+
+/**
+ * What text says once it is drawn, on one line: its words without the
+ * marks that draw them (a heading's `#`, a list's dots, `**`, backticks,
+ * a link's address where it has words of its own), for where what was
+ * written is said short (a line of the inbox).
+ */
+export function plainOf(text: string): string {
+  const said = read(text).map((block): string => {
+    if (block.is === 'text' || block.is === 'heading' || block.is === 'quote') return saidOf(block.spans);
+    if (block.is === 'list') return block.items.map((item) => saidOf(item.spans)).join(' ');
+    if (block.is === 'code') return block.text;
+    if (block.is === 'table') return [block.head, ...block.rows].map((row) => row.map(saidOf).join(' ')).join(' ');
+    return '';
+  });
+  return said.join(' ').replace(/\s+/g, ' ').trim();
+}

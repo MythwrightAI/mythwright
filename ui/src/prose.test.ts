@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardsIn, read, spans } from './prose.ts';
+import { cardsIn, plainOf, read, spans } from './prose.ts';
 import type { Span } from './prose.ts';
 
 /** Spans written short, to be read: `text`, or [kind, inside]. */
@@ -163,4 +163,12 @@ test('a table needs its line of dashes, as many cells as its headings, and ends 
     ['- item\n  | a | b |\n  |---|---|', ['list']],
   ];
   for (const [text, kinds] of cases) assert.deepEqual(read(text).map((block) => block.is), kinds, text);
+});
+
+test('text said short is its words without the marks that draw them', () => {
+  assert.equal(plainOf('# Done\n\n**Bold** and _lean_ and `code`, [a link](https://example.com) and https://example.com/x.'), 'Done Bold and lean and code, a link and https://example.com/x.');
+  assert.equal(plainOf('Do:\n- one\n- two\n1. three'), 'Do: one two three');
+  assert.equal(plainOf('Ran:\n```sh\ncargo test\n```\nIt passed.'), 'Ran: cargo test It passed.');
+  assert.equal(plainOf('2 * 3 * 4 and snake_case_names'), '2 * 3 * 4 and snake_case_names');
+  assert.equal(plainOf('  '), '');
 });

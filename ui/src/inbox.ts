@@ -27,6 +27,7 @@
 // What reads and follows is `inboxed.ts`.
 
 import { partsOf } from './codeblocks.ts';
+import { plainOf } from './prose.ts';
 import { withOf } from './conversed.ts';
 import { hashed } from './kept.ts';
 import { ago, when } from './util.ts';
@@ -144,9 +145,13 @@ export function fromOf(line: Line): string {
   return line.said?.author_name ?? line.on_record?.who ?? line.from.slice(line.from.indexOf(':') + 1);
 }
 
-/** What a line says: the message's words, or its own; of a change of a page that is no reply, what it did. */
+/**
+ * What a line says, on one line: the message's words, or its own; of a change of a page that is no reply, what it
+ * did. Its marks are drawn as nothing (`plainOf`): a told line is mostly an agent's Markdown, and the box said its
+ * `**` and backticks as they were written.
+ */
 export function wordsOf(line: Line): string {
-  return (line.said?.body ?? line.on_record?.did ?? line.on_record?.body ?? line.says ?? '').replace(/\s+/g, ' ').trim();
+  return plainOf(line.said?.body ?? line.on_record?.did ?? line.on_record?.body ?? line.says ?? '');
 }
 
 /** What a line is called, whole, for whoever hears it read out or points at it. */
