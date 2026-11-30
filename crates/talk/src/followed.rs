@@ -102,6 +102,7 @@ impl Tell {
             says: None,
             said_by: Some(seq.to_string()),
             parts: None,
+            agent: None,
         }
     }
 }

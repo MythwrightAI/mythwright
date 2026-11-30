@@ -171,6 +171,7 @@ impl Tell {
             says: None,
             said_by: None,
             parts: None,
+            agent: None,
         }
     }
 }

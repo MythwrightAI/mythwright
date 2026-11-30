@@ -62,9 +62,11 @@ test('a tab of a line about a card is called by its title and state, never by th
   assert.equal(sentenceOf(line), 'shop-569: its agent could not do what it needed, and it is left for a person: shop-569: blocked.');
   assert.equal(cardTitle({ title: '  Fix it ' }, 'shop-1'), 'Fix it');
   assert.equal(cardTitle({ title: '' }, 'shop-1'), 'shop-1');
-  assert.equal(agentOf({ assignee: 'agent:shop-worker-1' }), 'shop-worker-1');
-  assert.equal(agentOf({ assignee: 'user:acct_ada' }), null);
-  assert.equal(agentOf(undefined), null);
+  // Whose words it hands on is what the line kept; one told before that was kept says nobody's.
+  assert.equal(agentOf({ ...line, agent: 'shop-worker-1' }), 'shop-worker-1');
+  assert.equal(agentOf(line), null);
+  assert.equal(agentOf({ ...line, agent: ' ' }), null);
+  assert.equal(agentOf({ ...line, kind: 'named', agent: 'shop-worker-1' }), null);
 });
 
 test('what an agent asks of a person is set apart by its heading, to the next heading, and by a line ending in a colon with its list', () => {

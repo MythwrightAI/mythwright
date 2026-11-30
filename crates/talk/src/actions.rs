@@ -255,6 +255,12 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                  a board to be passed or failed where the line is read. Told again, the line says the latest",
             )
             .within("parts", kernel::parts::INSIDE)
+            .arg(
+                "agent",
+                T::String,
+                "whose words it hands on, where they are an agent's, by its name (the card's agent that said why \
+                 it could not go on): kept with the line, whoever the card is given to since",
+            )
             .capability(crate::inbox::WRITE)
             .output("told", "each actor the line is in the inbox of")
             .output("passed", "each that was told nothing, having no inbox: an agent the factory starts")
@@ -290,6 +296,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 },
                 parts: kernel::parts::read(args.get("parts").unwrap_or(&Value::Null), cx.project())
                     .map_err(ActionError::new)?,
+                agent: text(&args, "agent").unwrap_or_default(),
             };
             let came = channels.tell(cx.principal(), asked).await?;
             Ok(json!({ "told": came.told, "passed": came.passed }))

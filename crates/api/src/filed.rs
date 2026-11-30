@@ -243,6 +243,7 @@ async fn said(app: &App, project: &str, path: &str, why: &str, by: &kernel::Prin
         place: String::new(),
         said_by: format!("once {project} {path} {why}"),
         parts: Vec::new(),
+        agent: String::new(),
     };
     let _ = channels.tell(by, telling).await;
 }

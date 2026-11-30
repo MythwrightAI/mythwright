@@ -390,8 +390,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   card's title and state (`cardCalled`, over `cardTitles` in `inboxed.ts`,
   which the page fills as it reads the card). Its words leave out the card
   said first as what the line is of and the agent's echo of the card and
-  its word (`wordsShown`); where the state is `blocked` the bot is said to
-  tell what the card's agent (its assignee) said. Under its words, in place
+  its word (`wordsShown`); where the line keeps whose words it hands on
+  (`agent`, below) the bot is said to tell what that agent said, and on a
+  line told before that was kept nothing is said (never the card's
+  assignee, who may be somebody else by then). Under its words, in place
   of what it is about, the card's acts (`views/toldacts.tsx`): open it, its
   column and whom it is given to (as its form offers them, made as chosen),
   and a box that answers on it as its Comments do.
@@ -766,6 +768,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   regardless; only opening the subject is checked, by existing routes
   (`showThing` in `ui/src/views/inboxpage.tsx`). Nothing may read a card,
   record or channel in order to tell of it as somebody else.
+- Whose words it hands on, where they are an agent's (`agent` of
+  `inbox.tell`), is kept with the line (`Line::agent`, the `inbox` table's
+  fourth step) and raised with it: `std/told` 8 hands on `agent` of
+  `tells.whom`, which is `agent` of a `card.left` (described in
+  `behaviours::events`; `std/working` 21 (18 to 20 kept) says it where why is its agent's
+  words, not where there was nobody or it is an external agent's) or who
+  asked. A line told before says nobody's. Checked by `waited.rs` (a card
+  given to another agent after it was left blocked) and `talk`'s
+  `telling.rs`.
 - Whom: whoever applied the instance (`applier`; a key is its maker), an
   actor, or a handle, resolved in the telling write (`Channels::names_with`,
   `Inbox::held` over `holds_with`). A word naming nobody, or a bot, refuses

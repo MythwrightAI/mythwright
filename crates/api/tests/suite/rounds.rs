@@ -36,7 +36,7 @@ async fn sent_back(rig: &Rig, id: &str, note: Option<&str>) {
 async fn runs_of(rig: &Rig, handler: &str) -> usize {
     let all = rig.read("/api/instances?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@20")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@21")
     {
         let id = one["id"].as_str().unwrap().to_string();
         if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["row"]["does"] == "work" {

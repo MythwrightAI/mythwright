@@ -28,7 +28,7 @@ use crate::stage::{
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/working";
-pub const VERSION: &str = "20";
+pub const VERSION: &str = "21";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -84,14 +84,15 @@ pub fn behaviour() -> Stands {
 }
 
 /// The same under the versions before: before what a card's worker asks
-/// or reports for a person went where its row and the card say (18), and
+/// or reports for a person went where its row and the card say (18),
 /// before a stage was a rule of the bot's that gives each card it takes to
-/// an agent and may be paused or moved on by hand (19). A stage begun under
-/// either goes on, with what it keeps, under what it is now: what its row
-/// says nothing of is what it always did, and the one thing it does that
-/// it did not is to say whom a card is given to.
+/// an agent and may be paused or moved on by hand (19), and before a card
+/// left said whose words its why is (20). A stage begun under any of them
+/// goes on, with what it keeps, under what it is now: what its row says
+/// nothing of is what it always did, and what it does that it did not is
+/// to say whom a card is given to and whose words a card left is.
 pub fn was() -> Vec<Stands> {
-    ["18", "19"]
+    ["18", "19", "20"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
@@ -648,10 +649,16 @@ fn go(steps: &mut Steps) -> Option<()> {
         steps.must(&format!("asks-{}", nth + 1), "start", started)?;
     }
     if came.holds("/left") {
-        let said = json!({
-            "topic": "card.left", "card": id, "project": project, "why": came.at("/leaves"),
-            "as": round.or("/left_as", json!("")),
+        let left_as = round.or("/left_as", json!(""));
+        let mut said = json!({
+            "topic": "card.left", "card": id, "project": project, "why": came.at("/leaves"), "as": left_as,
         });
+        // Why is in its agent's words, but where there was nobody to give it to or it is an external
+        // agent's to take up: whose they are is kept with what tells of it, whoever has the card since.
+        let agent = round.text_or("/by", "");
+        if !agent.is_empty() && !matches!(left_as.as_str(), Some("nobody" | "external")) {
+            said["agent"] = json!(agent);
+        }
         steps.must("left", "emit", said)?;
     }
     let ended_as = came.text_or("/came", "");

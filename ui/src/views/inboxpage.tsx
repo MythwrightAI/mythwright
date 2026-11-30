@@ -4,8 +4,8 @@
 // Where it is about a card, it is headed by the card (its id and title,
 // which open it) and the state the line says it is in, as a badge
 // (`toldhead.ts`); otherwise by its first sentence. It says who told it
-// (the factory's bot, by its name, and whose words it tells where they
-// are the card's agent's) and when, on the clock and from now, and how
+// (the factory's bot, by its name, and whose words it tells where the line
+// kept that they are an agent's) and when, on the clock and from now, and how
 // often where it was told again; its words whole, drawn as a channel's
 // messages are, with what it asks of a person in a box of its own
 // (`toldwords.tsx`); of a card, what can be done to it (`toldacts.tsx`),
@@ -221,8 +221,8 @@ export function InboxPage({ id }: { id: string }) {
   const bot = actorKind(line.from) === 'bot';
   const from = line.kind === 'following' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
   const state = stateOf(line);
-  // Whose words the bot tells, where they are the agent's: what it said when it could not do what it needed.
-  const agent = card && state?.word === 'blocked' ? agentOf(card.data) : null;
+  // Whose words the bot tells, where the line kept that they are an agent's: never whoever has the card now.
+  const agent = agentOf(line);
   const says = line.says ?? wordsOf(line);
   const words = card ? wordsShown(says, card.id) : says;
   const project = card?.project ?? null;

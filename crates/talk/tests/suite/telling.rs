@@ -36,6 +36,7 @@ fn telling(to: &[&str], says: &str, about: &str, said_by: &str) -> Telling {
         place: String::new(),
         said_by: said_by.into(),
         parts: Vec::new(),
+        agent: String::new(),
     }
 }
 
@@ -238,4 +239,28 @@ async fn a_line_keeps_the_parts_it_was_told_with_and_told_again_says_the_latest(
     let plain = channels.inbox.list(&ada, false).await.unwrap().remove(0);
     assert_eq!(plain.parts, None);
     assert!(serde_json::to_value(&plain).unwrap().get("parts").is_none());
+}
+
+#[tokio::test]
+async fn a_line_keeps_whose_words_it_hands_on_and_told_again_says_the_latest() {
+    let ada = who("ada", &["*"]);
+    let rig = rig_of(std::slice::from_ref(&ada), &[]).await;
+    let channels = &rig.channels;
+    let by = |agent: &str, says: &str, said_by: &str| Telling {
+        agent: agent.into(),
+        ..telling(&["applier"], says, "shop-4", said_by)
+    };
+    channels.tell(&ada, by(" shop-worker-1 ", "shop-4: blocked.", "run_1 told try 1")).await.unwrap();
+    let line = channels.inbox.list(&ada, false).await.unwrap().remove(0);
+    assert_eq!(line.agent.as_deref(), Some("shop-worker-1"));
+    assert_eq!(serde_json::to_value(&line).unwrap()["agent"], "shop-worker-1");
+    // Raised by another telling of the same, it says whose words that one hands on.
+    channels.tell(&ada, by("shop-worker-2", "shop-4: blocked again.", "run_2 told try 1")).await.unwrap();
+    let line = channels.inbox.one(&ada, &line.id).await.unwrap();
+    assert_eq!((line.count, line.agent.as_deref()), (2, Some("shop-worker-2")));
+    // One that hands on nobody's says nobody's, and none where it is handed out.
+    channels.tell(&ada, telling(&["applier"], "Plain.", "in_2", "run_3 told try 1")).await.unwrap();
+    let plain = channels.inbox.list(&ada, false).await.unwrap().remove(0);
+    assert_eq!(plain.agent, None);
+    assert!(serde_json::to_value(&plain).unwrap().get("agent").is_none());
 }

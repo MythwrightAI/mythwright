@@ -267,6 +267,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
         says: Some("the shop is ready".into()),
         said_by: None,
         parts: None,
+        agent: None,
     };
     rig.node().app.studio.channels.inbox.tell(line).await.unwrap().unwrap();
 
