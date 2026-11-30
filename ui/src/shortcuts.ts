@@ -109,6 +109,11 @@ export function shown(key: string, mac: boolean): string {
   return key;
 }
 
+/** The keys that open the search of everything, as the rail's Search says them: `Ctrl K · Ctrl Shift F`. */
+export function searchKeys(mac: boolean): string {
+  return `${shown('Mod', mac)} K · ${shown('Mod', mac)} Shift F`;
+}
+
 interface Pressed {
   key: string;
   /** Which key it is on the keyboard, whatever it types: `Digit1`. */
