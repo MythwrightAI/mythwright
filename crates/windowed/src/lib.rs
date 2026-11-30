@@ -1,7 +1,7 @@
 //! A table's rows read a window at a time from the database, as plain
 //! values: a row as the record it is ([`Record`]), what a window is asked
 //! and what it comes to as it is handed out, and the reading itself over
-//! a connection, each of the three ways `kernel::window` plans (an index
+//! a connection, each of the three ways `crate::window` plans (an index
 //! walked a stretch at a time, the rows a view is held to gathered by an
 //! index, a small table sorted in the statement), with what was counted
 //! of views kept by the table's write mark. It came out of `studio`,
@@ -10,14 +10,15 @@
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
 pub mod files;
+pub mod window;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kernel::window::figures::Counting;
-use kernel::window::read::From;
-use kernel::window::statements::{self, Shape};
-use kernel::window::{Column, Gather, Key, LOOK, PIECE, Place, Sort, Way, literal, path};
+use crate::window::figures::Counting;
+use crate::window::read::From;
+use crate::window::statements::{self, Shape};
+use crate::window::{Column, Gather, Key, LOOK, PIECE, Place, Sort, Way, literal, path};
 use rusqlite::types::ValueRef;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -302,7 +303,7 @@ pub fn gathered(
 ) -> rusqlite::Result<Option<Gather>> {
     let Some(gather) = gather else { return Ok(None) };
     let many: i64 = connection.query_row(&shape.gathered(&gather), [], |row| row.get(0))?;
-    Ok((many as u64 <= kernel::window::GATHER).then_some(gather))
+    Ok((many as u64 <= crate::window::GATHER).then_some(gather))
 }
 
 /// Walks to a window, from where it is read.
@@ -507,7 +508,7 @@ pub fn off_index(
                     Ok(key_of(row.get_ref(0)?))
                 });
             let Some(next) = journal::optional(next)? else { break };
-            if bands.len() > kernel::window::BANDS {
+            if bands.len() > crate::window::BANDS {
                 return Ok(None);
             }
             let many: i64 =
@@ -515,7 +516,7 @@ pub fn off_index(
                     .query_row(&statements::holding(project, name, group, &next), [], |row| row.get(0))?;
             let band = match &next {
                 Key::Text(text) => text.trim().to_string(),
-                Key::Number(_) | Key::Null => kernel::window::said(Some(&key_json(&next))),
+                Key::Number(_) | Key::Null => crate::window::said(Some(&key_json(&next))),
             };
             *bands.entry(band).or_insert(0) += many as u64;
             last = next;

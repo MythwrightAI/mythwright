@@ -20,9 +20,9 @@
 //! or the service's, and only what the factory kept of the table goes.
 
 use journal::apart::{Told, told};
-use kernel::window::statements::NAMED;
 use kernel::{Result, Source};
 use serde_json::json;
+use windowed::window::statements::NAMED;
 
 use crate::collections::{Collection, Collections};
 

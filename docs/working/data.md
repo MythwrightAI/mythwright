@@ -366,7 +366,7 @@ record, or anything that deletes.
 ## Reading a table a window at a time
 
 - A table is read a window at a time by the daemon (`GET …/rows`,
-  `…/rows/counted`). `kernel::window` decides (order and stretches, what a
+  `…/rows/counted`). `windowed::window` decides (order and stretches, what a
   view shows, where a reading got to, `plan`, the figures checked against
   `ui/src/figurecases.json`, and `window::statements`); `studio::window` runs
   those statements.
@@ -391,7 +391,7 @@ record, or anything that deletes.
   (`ROWS=1000000` by hand); the studio suite checks every statement against
   its plan and every window against the in-memory rules.
 - Search (`find`) is a check per row beside the view's filter
-  (`kernel::window::found`, one rule both in memory and as SQL, part of a
+  (`windowed::window::found`, one rule both in memory and as SQL, part of a
   reading's mark). Going to a row by id or number (`around`) counts its rank
   off the index where no row check applies (`Shape::before`,
   `sorted_before`) and reads backward and forward from it (`From::Of`); a row

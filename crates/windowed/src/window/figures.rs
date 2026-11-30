@@ -1,6 +1,6 @@
 //! What is counted of the rows a view shows: how many, how many in each
 //! band of the column it is gathered by, and the figure at the foot of a
-//! column (`crate::columns::FIGURES`).
+//! column (`kernel::columns::FIGURES`).
 //!
 //! The rules are the client's (`ui/src/figures.ts`, `bands` of
 //! `ui/src/ordered.ts`) said again, and both are held to one table of
@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use super::{BANDS, Column, Held, holds, said, shows};
-use crate::columns::fits;
+use kernel::columns::fits;
 
 /// Whether a value says something.
 pub fn says(value: Option<&Value>) -> bool {

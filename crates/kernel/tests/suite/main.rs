@@ -31,7 +31,6 @@ mod text;
 mod topics;
 mod trash;
 mod whole;
-mod window;
 mod worded;
 
 use std::sync::Arc;

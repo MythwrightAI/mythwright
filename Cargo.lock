@@ -104,6 +104,7 @@ dependencies = [
  "topics",
  "tower",
  "trash",
+ "windowed",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
-use kernel::window::figures::Counting;
 use serde_json::json;
+use windowed::window::figures::Counting;
 use windowed::{Answer, Counts, RECORD, read_record};
 
 #[test]

@@ -4,3 +4,4 @@
 //! studio's and the API suite's (`window.rs`, `bigtable`).
 
 mod read;
+mod window;

@@ -47,7 +47,7 @@ ceilings, one test binary per crate) are at the end.
   nothing in the workspace, each with a table of cases in its suite:
   `Clock`, `principal`, `pool`, `why`, `git`, `gathered`, `sides`, `rows`,
   `tickets`, `first`, `pressed`, `cards`, `addressed`, `given`, `walked`,
-  `window`, `outline`, `go`, `flags`, durations (`duration`), what a value
+  `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
 - **`journal`**: events and the databases: one thread per database,
@@ -100,8 +100,12 @@ ceilings, one test binary per crate) are at the end.
 - **`windowed`**: a table's rows read a window at a time as plain values:
   a row as a record (`Record`, `read_record`, `record_id`), records kept
   as files (`windowed::files`), what a window asks and returns (`Asked`,
-  `Answer`, `Reading`), the reads `kernel::window` plans, counts kept by
-  a table's write mark (`Counts`) and indexed columns (`Indexes`).
+  `Answer`, `Reading`), what decides a window as functions of plain
+  values (`windowed::window`: the order, what a view shows, where a
+  reading got to, how a window is read, `plan`, the figures and the
+  statements; it came out of `kernel` when that was at its ceiling), the
+  reads it plans, counts kept by a table's write mark (`Counts`) and
+  indexed columns (`Indexes`).
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.

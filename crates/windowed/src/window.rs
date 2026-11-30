@@ -35,7 +35,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
-use crate::{Error, Result};
+use kernel::{Error, Result};
 
 pub mod figures;
 pub mod found;
@@ -78,7 +78,7 @@ pub struct Column {
     pub kind: String,
     pub of: Vec<String>,
     /// It is one of what every row has and nobody writes
-    /// (`crate::stamped`), kept as a column of the row under its name, and
+    /// (`kernel::stamped`), kept as a column of the row under its name, and
     /// not among what the row holds.
     pub stamp: bool,
 }
@@ -94,7 +94,7 @@ impl Column {
     }
 
     /// One of what every row has and nobody writes.
-    pub fn stamp(stamp: &crate::stamped::Stamp) -> Column {
+    pub fn stamp(stamp: &kernel::stamped::Stamp) -> Column {
         Column { stamp: true, ..Column::new(stamp.name, stamp.kind, &[]) }
     }
 
@@ -385,9 +385,9 @@ pub struct Held {
     pub column: Column,
     pub any: Vec<String>,
     pub nothing: bool,
-    /// Of a time every row has (`crate::stamped`): what a row is to say
+    /// Of a time every row has (`kernel::stamped`): what a row is to say
     /// at or after, a moment in milliseconds, where `any` says how far
-    /// back (`crate::stamped::SINCE`). What it says is the mark of a
+    /// back (`kernel::stamped::SINCE`). What it says is the mark of a
     /// reading; this is worked out at each.
     pub since: Option<i64>,
 }
@@ -431,16 +431,16 @@ pub fn held(
 
 /// What is held to in what every row has, for whoever reads at `now`:
 /// a time as how far back it reaches from then, and somebody said as
-/// [`crate::stamped::ME`] as the reader (`me`, an actor). Anything else
+/// [`kernel::stamped::ME`] as the reader (`me`, an actor). Anything else
 /// is as it was.
 pub fn stamped(held: Vec<Held>, now: i64, me: &str) -> Vec<Held> {
     held.into_iter()
         .map(|mut one| {
             if one.column.stamp && one.column.kind == "time" {
-                one.since = Some(crate::stamped::reach(&one.any).map_or(i64::MAX, |back| now - back));
+                one.since = Some(kernel::stamped::reach(&one.any).map_or(i64::MAX, |back| now - back));
             } else if one.column.stamp {
                 for any in &mut one.any {
-                    if any == crate::stamped::ME {
+                    if any == kernel::stamped::ME {
                         *any = me.to_string();
                     }
                 }

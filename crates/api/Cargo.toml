@@ -19,6 +19,7 @@ doctest = false
 [dependencies]
 brand = { workspace = true }
 kernel = { workspace = true }
+windowed = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
