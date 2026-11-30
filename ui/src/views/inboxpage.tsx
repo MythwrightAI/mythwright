@@ -1,14 +1,20 @@
 // One line of the inbox as a page of its own: what a blueprint told
 // whoever is signed in, opened by pressing its line in the box.
 //
-// It says who told it (the factory's bot, by its name) and when, on the
-// clock and from now, and how often where it was told again; its words
-// whole, each web address in them a link the browser opens in a tab of
-// its own (`linked.ts`); what it is about, where it says, as something
-// pressed that opens it as the line used to (a card on its board, a row
-// over its table, a channel, something running); under that what it was
-// told with, in tabs where its parts say any (`reviewed.tsx`); and what is
-// done with the line itself: read, made to wait unread again, put away.
+// Where it is about a card, it is headed by the card (its id and title,
+// which open it) and the state the line says it is in, as a badge
+// (`toldhead.ts`); otherwise by its first sentence. It says who told it
+// (the factory's bot, by its name, and whose words it tells where they
+// are the card's agent's) and when, on the clock and from now, and how
+// often where it was told again; its words whole, drawn as a channel's
+// messages are, with what it asks of a person in a box of its own
+// (`toldwords.tsx`); of a card, what can be done to it (`toldacts.tsx`),
+// and of anything else what it is about, as something pressed that opens
+// it as the line used to (a row over its table, a channel, something
+// running); under that what it was told with, in tabs where its parts say
+// any (`reviewed.tsx`); and what is done with the line itself: read, made
+// to wait unread again, put away. It is read at the width and size of
+// what is read (`READING`), as a document is.
 //
 // It reads the line by its id, which only its owner may (`GET
 // /api/inbox/<id>`), and reads it again whenever the daemon says
@@ -21,13 +27,18 @@ import { ApiError } from '../api.ts';
 import { fromOf, isOf, offeredOf, recordSaid, sentenceOf, thingOf, toldWhen, wordsOf } from '../inbox.ts';
 import { FollowedChanges } from './followedchanges.tsx';
 import type { AboutRow, Changed, Line, Thing } from '../inbox.ts';
-import { inbox, opened } from '../inboxed.ts';
+import { cardTitles, inbox, opened } from '../inboxed.ts';
 import { hashed } from '../kept.ts';
 import { piecesOf } from '../linked.ts';
-import { attempt, channels, openTab, projects } from '../store.ts';
+import { attempt, channels, me, openTab, projects } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { actorKind, classes, when } from '../util.ts';
-import { WithCode } from './codeblock.tsx';
+import { READING } from '../appearance.ts';
+import { covers } from '../holds.ts';
+import { agentOf, cardTitle, stateOf, wordsShown } from '../toldhead.ts';
+import { Appearance } from './appearance.tsx';
+import { CardActs, toAnswer } from './toldacts.tsx';
+import { ToldWords } from './toldwords.tsx';
 import { PathsIn, WordsOf } from './pathlink.tsx';
 import { projectOfId } from '../pathlinked.ts';
 import { openRow } from './records.tsx';
@@ -80,14 +91,12 @@ interface Read {
   failed: string | null;
 }
 
-/** What a told line is about, as something pressed that opens it; nothing where it is about nothing. */
-function About({ line }: { line: Line }) {
-  const thing = thingOf(
-    line,
-    channels.value.map((channel) => channel.id),
-  );
-  // The record it is about, read once for what it is called; read again with the line.
-  const [row, setRow] = useKept<AboutRow | null | 'unread'>(`about:${line.place}`, 'unread');
+/** The record a told line is about as it was read: whose it is and what it is called; nothing where it could not be read; `unread` until it is. */
+type RowRead = AboutRow | null | 'unread';
+
+/** Reads the record a told line is about, once for what it is called, and again as the line is told again. */
+function useAboutRow(line: Line | null, thing: Thing | null): RowRead {
+  const [row, setRow] = useKept<RowRead>(`about:${line?.place ?? ''}`, 'unread');
   useEffect(() => {
     if (thing?.kind !== 'record') return;
     let live = true;
@@ -96,7 +105,12 @@ function About({ line }: { line: Line }) {
       .then((found) => live && setRow(found))
       .catch(() => live && setRow(null));
     return () => void (live = false);
-  }, [thing?.kind, thing?.id, line.raised]);
+  }, [thing?.kind, thing?.id, line?.raised]);
+  return row;
+}
+
+/** What a told line is about, as something pressed that opens it; nothing where it is about nothing. */
+function About({ thing, row }: { thing: Thing | null; row: RowRead }) {
   if (!thing) return null;
   const head = <h2 class="inbox-page-label">What it is about</h2>;
   if (thing.kind === 'running' || thing.kind === 'run') {
@@ -173,6 +187,19 @@ export function InboxPage({ id }: { id: string }) {
   }, [id]);
 
   const line = read.line;
+  const thing = line
+    ? thingOf(
+        line,
+        channels.value.map((channel) => channel.id),
+      )
+    : null;
+  const row = useAboutRow(line, thing);
+  // A card it is about heads the page: what its tab is called by too.
+  const card = thing?.kind === 'record' && row !== 'unread' && row?.collection === 'board' ? row : null;
+  const title = card ? cardTitle(card.data, card.id) : null;
+  useEffect(() => {
+    if (card && title !== null && cardTitles.peek()[card.id] !== title) cardTitles.value = { ...cardTitles.peek(), [card.id]: title };
+  }, [card?.id, title]);
   if (read.gone) {
     return (
       <div class="inbox-page">
@@ -193,21 +220,54 @@ export function InboxPage({ id }: { id: string }) {
   const offered = offeredOf(line);
   const bot = actorKind(line.from) === 'bot';
   const from = line.kind === 'following' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
+  const state = stateOf(line);
+  // Whose words the bot tells, where they are the agent's: what it said when it could not do what it needed.
+  const agent = card && state?.word === 'blocked' ? agentOf(card.data) : null;
+  const says = line.says ?? wordsOf(line);
+  const words = card ? wordsShown(says, card.id) : says;
+  const project = card?.project ?? null;
+  const name = projects.value.find((one) => one.id === project)?.name ?? project;
+  const opensCard = () => thing && void showThing(thing);
   const act = async (work: () => Promise<unknown>) => {
     await attempt(work);
     await readIt();
   };
   return (
-    <div class="inbox-page">
-      <div class="view-head">
-        {/* Headed by its first sentence whole, on as many lines as it takes: its tab is called by its first words. */}
-        <h1 class="inbox-page-title">{sentenceOf(line)}</h1>
+    // Read at the width and the size whoever reads chose for what is read, as a document is.
+    <div class={classes('inbox-page', READING)}>
+      <div class="view-head inbox-page-headed">
+        {card ? (
+          // Headed by the card it is about, which opens it, and its state: neither said twice.
+          <h1 class="inbox-page-title inbox-card-head">
+            <button type="button" class="ghost inbox-card-link" title={`Open card ${card.id} on the ${name} board`} onClick={opensCard}>
+              <span class="inbox-card-id">{card.id}</span>
+              <span class="inbox-card-title">{title}</span>
+            </button>
+          </h1>
+        ) : (
+          // Headed by its first sentence whole, on as many lines as it takes: its tab is called by its first words.
+          <h1 class="inbox-page-title">{sentenceOf(line)}</h1>
+        )}
+        {state && (
+          <span class={classes('badge', 'inbox-state', state.tone)} data-state={state.word}>
+            {state.called}
+          </span>
+        )}
+        <span class="grow" />
+        <Appearance />
       </div>
       <article class={classes('inbox-page-message', line.read === null && 'unread')}>
         <header class="inbox-page-head">
-          <span class="inbox-page-from">
-            <strong>{from}</strong>
-            {bot && <span class="faint"> · the factory's bot</span>}
+          <span class="inbox-page-said">
+            <span class="inbox-page-from">
+              <strong>{from}</strong>
+              {bot && <span class="faint"> · the factory's bot</span>}
+            </span>
+            {agent && (
+              <span class="inbox-page-agent faint">
+                , telling what <strong class="agent">{agent}</strong> said
+              </span>
+            )}
           </span>
           <time class="inbox-page-when" dateTime={new Date(line.raised).toISOString()} title={when(line.raised)}>
             {told.at} · {told.ago}
@@ -216,11 +276,11 @@ export function InboxPage({ id }: { id: string }) {
         {told.times && <p class="inbox-page-times faint">{told.times}</p>}
         <div class="inbox-page-words">
           {/* A file it names is of the project of what it is about, where that says one. */}
-          <WordsOf.Provider value={channels.value.find((one) => one.id === line.place)?.project ?? projectOfId(line.place, projects.value.map((project) => project.id))}>
-            <WithCode text={line.says ?? wordsOf(line)} words={(words) => <Linked words={words} />} />
+          <WordsOf.Provider value={project ?? channels.value.find((one) => one.id === line.place)?.project ?? projectOfId(line.place, projects.value.map((one) => one.id))}>
+            <ToldWords text={words} onAnswer={card && covers(me.value?.principal.scopes ?? [], 'board:write') ? toAnswer : undefined} />
           </WordsOf.Provider>
         </div>
-        {line.kind === 'following' ? <FollowedChanges line={line} /> : <About line={line} />}
+        {line.kind === 'following' ? <FollowedChanges line={line} /> : card ? <CardActs card={card.id} project={card.project} onOpen={opensCard} /> : <About thing={thing} row={row} />}
         <ToldParts line={line.id} kept={Array.isArray(line.parts) && line.parts.length > 0} />
         <footer class="inbox-page-acts">
           {line.away !== null && <span class="faint inbox-page-away">Put away. It is back in your inbox if it is told again.</span>}
