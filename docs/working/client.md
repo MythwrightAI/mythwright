@@ -829,6 +829,25 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (`views/tryrows.ts`). The frame runs nothing: the button is put there by the client, which hears
   its press as it hears a link's. `tryroute.mjs` checks all of it.
 
+## Saved requests and collections
+
+- A request tried is **saved** from Try in a project, a folder and with a title, and sent under one
+  of the project's environments (`views/savedtry.tsx`, `SavedBox`): a row of the project's
+  `requests` (`requests` crate, declared by `std/requests` as the first is saved). The API page's
+  **Saved** section lists a project's by folder (`views/savedlist.tsx`, `byFolder` in
+  `ui/src/saved.ts`), each opened into Try (`openSaved`, its route found by `routeOf`). A path's part
+  keeps `{{name}}` as it is written (`filled` in `tryroute.ts`).
+- **A saved request is sent by the daemon** (`POST /api/projects/{id}/requests/{request}/run`),
+  after what is typed is kept: it fills `{{name}}` from the environment, a secret among them, and
+  keeps the answer as a row of `responses`. The page is never handed a secret's value: the answer
+  comes with each secret written as its name. One not yet saved is sent from the page as before,
+  filled with the environment's variables (`fillShown`); one that names a secret is refused there
+  with a sentence that says to save it.
+- **Kept answers** (`KeptAnswers`) are read once and again on `request.answered` for that request,
+  the newest first; one is shown again in the answer, and two chosen are drawn side by side with
+  how the later differs from the earlier (`jsonDiff`, `compared`, with cases in `saved.test.ts`).
+  `savedrequests.mjs` checks all of it.
+
 ## The program's About page
 
 - The program's own page opens from its mark at the foot of the rail, as a tab (`{ kind:

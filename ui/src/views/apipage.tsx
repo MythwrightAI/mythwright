@@ -1,14 +1,16 @@
 // The API, a page of the factory's (Factory, in Resources): every route
 // the daemon serves, by area, as its API guide writes them down (`GET
 // /api/routes`), narrowed by what is typed in its box, each with Try,
-// which opens it in the drawer (`tryroute.tsx`); and what was sent from
-// the page, each opened again from there.
+// which opens it in the drawer (`tryroute.tsx`); a project's saved
+// requests by folder (`savedlist.tsx`); and what was sent from the page,
+// each opened again from there.
 
 import { useEffect, useState } from 'preact/hooks';
 import { areasOf, narrowed } from '../tryroute.ts';
 import type { Route } from '../tryroute.ts';
 import { readRoutes, routesServed } from '../trysent.ts';
 import { Empty } from '../ui.tsx';
+import { SavedList } from './savedlist.tsx';
 import { openTry, Ticked, TriedList } from './tryroute.tsx';
 
 export function ApiPage() {
@@ -32,6 +34,7 @@ export function ApiPage() {
           Every route this factory serves, as its API guide writes it down, with the scope a key needs for it. Try sends one from this page to this factory and nowhere else, as you or as one of your keys.
         </p>
         <input type="search" class="api-find" aria-label="Find a route" placeholder="Find a route: a method, a path, a scope, a word" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />
+        <SavedList />
         <TriedList />
         {shown.length === 0 && <p class="muted">No route has all of “{typed}”.</p>}
         {areasOf(shown).map((area) => (

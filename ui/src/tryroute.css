@@ -58,3 +58,31 @@
   .api-route { padding: 6px 0; border-top: 1px solid var(--line); }
   .api-routes td { border-top: 0; padding: 2px 10px; text-align: left; }
 }
+
+.try-saved .try-param:has(> label) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.try-saved .try-field select { width: 100%; }
+.try-kept h3, .try-compared h4 { margin: 4px 0; font-size: calc(13px * var(--size)); }
+.try-kept ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.try-kept-line { display: flex; align-items: center; gap: 6px; }
+.try-compared { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.try-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.try-side-one { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.try-diff { width: 100%; border-collapse: collapse; table-layout: fixed; font: calc(12px * var(--size)) var(--mono); }
+.try-diff th, .try-diff td { text-align: left; padding: 2px 8px 2px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; font-weight: 400; }
+.try-diff th { width: 34%; text-transform: none; letter-spacing: normal; color: var(--text); }
+.try-side .json-fold { padding-left: calc(4px + 1.2em); font-size: calc(11px * var(--size)); }
+.try-diff td:nth-child(2) { width: 6em; color: var(--dim); }
+.try-diff-added td:last-child { color: var(--ok); }
+.try-diff-removed td:nth-child(3) { color: var(--bad); }
+.try-diff-changed td:last-child { color: var(--info); }
+@media (max-width: 700px) {
+  .try-side { grid-template-columns: minmax(0, 1fr); }
+}
+
+.api-saved .panel-head select { max-width: 50%; }
+.api-folder { padding: 4px 10px 6px; border-top: 1px solid var(--line); }
+.api-folder h3 { margin: 4px 0; font-size: calc(13px * var(--size)); color: var(--dim); font-weight: 500; }
+.api-folder ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.api-saved-one { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; min-width: 0; }
+.api-saved-one code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.api-saved-none { padding: 4px 10px; }

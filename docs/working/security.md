@@ -427,6 +427,16 @@ with more authority than whoever asked for it.
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
   live instances' texts (`names_in` in `crates/api/src/routes/secrets.rs`).
   A new place a secret can be named is added there.
+- A saved request of the API (`requests`) names an environment's secret
+  as `{{name}}`; the daemon fills it into the request it hands its own
+  routes (`requests::sent`) and nowhere else. What came back, what was
+  sent, and the row of `responses` it is kept as write the value as its
+  name (`environments::filled::hidden`), and no event says it. Filling one
+  takes `secrets:use`; an agent is filled only with what is marked for
+  agents. A saved request never says `Authorization` or `Cookie`: it is
+  sent as whoever sends it or a key of theirs by its id, which only the
+  key's maker, signed in, or the key itself sends as (anybody else sends
+  as themselves), so no token is kept to send one.
 - Git at a remote as a key (`key` of `std/fleet`, passed to
   `std/lane-round`) is told, in this order, that it has no credential
   helper (`-c credential.helper=`, which shuts out the daemon user's own)
