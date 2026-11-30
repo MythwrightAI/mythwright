@@ -518,6 +518,16 @@ with more authority than whoever asked for it.
   `sandbox` in its policy and sources limited to that way in. A way in
   (`/mockups/in/<name>/`) is not a credential and must never become one:
   it reads one folder for a while, checked only by `Ways::leads`.
+- A project's page (`.html`) runs scripts the same way, under a way in
+  to its project's pages (`/pages/in/<name>/`, `served::pages`, the
+  machinery in `served::ways`), sent with the same policy. That way in is
+  its reader's: it holds who asked, every file read through it is asked
+  of `Projects::may_read_path` as them, and nothing hidden or in a folder
+  never listed (`kernel::walked::IGNORED_DIRS`) is served, as written or
+  as a link leads (`ways::listed`). One reader is never handed another's.
+  It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
+  and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
+  `fetch('/api/me')` is refused before it is sent).
 ## Devices and links
 
 - A device has no credential but the key it proves. Its link is a Noise

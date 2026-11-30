@@ -315,8 +315,9 @@ ceilings, one test binary per crate) are at the end.
   (`client`), whether a request was addressed to this daemon and from an
   allowed origin (`guard`, `Names`), reading through what was sent past a
   route's limit before a refusal (`sent`), library pages (`library`),
-  mockups under a way in (`mockups`, `Ways`), and the store program
-  (`store`). Registers `system.answer_as` (`served::register`). Offered
+  ways in (`ways`, `Ways`) and mockups and a project's pages served under
+  one (`mockups`, `pages`), where a node listens (`listening`), and the
+  store program (`store`). Registers `system.answer_as` (`served::register`). Offered
   as `api::ui`, `api::client_file`, `api::store`, `api::sent`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt

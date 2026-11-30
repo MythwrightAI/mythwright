@@ -68,6 +68,7 @@ import { RecordsView } from './views/records.tsx';
 import { ChannelView } from './views/channel.tsx';
 import { ExtensionView } from './views/extensions.tsx';
 import { FileView } from './views/file.tsx';
+import { PageView } from './views/livepage.tsx';
 import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
@@ -524,6 +525,8 @@ function View({ tab }: { tab: Tab }) {
       return <ChannelView id={tab.id} />;
     case 'file':
       return <FileView project={tab.project} path={tab.path} />;
+    case 'page':
+      return <PageView project={tab.project} path={tab.path} />;
     case 'board':
       return <BoardView project={tab.project} />;
     case 'library':
@@ -591,6 +594,9 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '#', title: calledOf(channels.value.find((channel) => channel.id === tab.id) ?? { name: 'channel' }) };
     case 'file':
       return { glyph: '≡', title: tab.path.split('/').pop() ?? tab.path };
+    case 'page':
+      // A page that runs, by its file's name: the glyph says it is the page and not its source.
+      return { glyph: '▷', title: tab.path.split('/').pop() ?? tab.path };
     case 'board':
       return { glyph: '▦', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
     case 'library':

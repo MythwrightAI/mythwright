@@ -13,7 +13,8 @@ import { fileFrom, picturesUsed, shownOf } from '../brought.ts';
 import type { Filed } from '../write/pictured.ts';
 import { CodeEditor, languageOf } from '../editor/editor.tsx';
 import { documentAt } from '../library.ts';
-import { attempt, collections, draftOf, fileVersions, hints, keepDraft, openFolder, projectName, takeHint, toast, trees } from '../store.ts';
+import { asOpened } from '../tab.ts';
+import { attempt, collections, draftOf, fileVersions, hints, keepDraft, openFolder, openTab, projectName, takeHint, toast, trees } from '../store.ts';
 import { Empty, Pills } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 import { cannotKeep } from '../write/blocks.ts';
@@ -90,6 +91,24 @@ export function Crumbs({ project, path }: { project: string; path: string }) {
       <h1>{name}</h1>
     </span>
   );
+}
+
+/**
+ * A link in a document to another file of its project, written from where
+ * the document is (`../web/index.html`), pressed: it opens that file, a
+ * page as the page it is, run. Where the page's own address would have
+ * the browser resolve it from somewhere else, it is resolved here from the
+ * document. Pressed with a key held it is the browser's.
+ */
+function followed(event: MouseEvent, project: string, path: string): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = (event.target as Element | null)?.closest?.('a[href]');
+  if (!link || link.closest('.live-among')) return;
+  const file = fileFrom(path, link.getAttribute('href') ?? '');
+  if (!file) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openTab(asOpened({ kind: 'file', project, path: file }));
 }
 
 function sizeOf(project: string, path: string): string {
@@ -332,7 +351,7 @@ function TextFile({ project, path }: { project: string; path: string }) {
         />
       </div>
       <div class="doc-with" ref={slid.box} style={besideStyle(beside)}>
-      <div class="doc-body reading-column">
+      <div class="doc-body reading-column" onClickCapture={document ? (event) => followed(event, project, path) : undefined}>
         {document && mode === 'write' && unkept && (
           <p class="doc-note muted">
             This document has {unkept}, which writing in blocks cannot keep as it is yet, so it is shown as its source.
@@ -355,6 +374,7 @@ function TextFile({ project, path }: { project: string; path: string }) {
             opened={threads.opened}
             onMargined={threads.setMargined}
             picturing={pictures}
+            pages={document ? { project, document: path, where: `file:${project}:${path}` } : undefined}
           />
         ) : shown === 'page' ? (
           <PagePreview source={text} name={path.split('/').pop() ?? path} files={{ project, document: path }} />

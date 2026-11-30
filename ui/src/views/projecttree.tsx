@@ -30,6 +30,7 @@ import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
 import { folderLines, listingOf, mayArrange, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { asOpened } from '../tab.ts';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
@@ -264,7 +265,7 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
             <Entries project={project} entries={entries} under={entry.path} kept={kept} />
           </Line>
         ) : (
-          <Line key={entry.path} mark={FILE.mark} tab={{ kind: 'file', project, path: entry.path }} label={entry.name} />
+          <Line key={entry.path} mark={FILE.mark} tab={asOpened({ kind: 'file', project, path: entry.path })} label={entry.name} />
         ),
       )}
       {here.length === 0 && !found && <span class="nav-note inside">{NOTHING_INSIDE}</span>}

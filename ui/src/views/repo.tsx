@@ -23,6 +23,7 @@ import { PageActs, Titled } from './pagehead.tsx';
 import { askToMake, makeLines, mayMake } from './repomade.tsx';
 import { useKept } from './returned.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { asOpened } from '../tab.ts';
 
 /** The file that says what a folder is for. */
 export const README = /^readme\.(md|markdown)$/i;
@@ -109,7 +110,7 @@ export function RepoView({ project: id }: { project: string }) {
                       if (part === '..') at.pop();
                       else if (part !== '.' && part !== '') at.push(decodeURIComponent(part));
                     }
-                    if (at.length > 0) openTab({ kind: 'file', project: id, path: at.join('/') });
+                    if (at.length > 0) openTab(asOpened({ kind: 'file', project: id, path: at.join('/') }));
                   }}
                 />
               </div>
@@ -170,7 +171,7 @@ function Files({ project, name, folder, here }: { project: string; name: string;
             <tr
               key={entry.path}
               class="clickable"
-              onClick={() => (entry.dir ? openFolder(project, entry.path) : openTab({ kind: 'file', project, path: entry.path }))}
+              onClick={() => (entry.dir ? openFolder(project, entry.path) : openTab(asOpened({ kind: 'file', project, path: entry.path })))}
             >
               <td>
                 <span class="glyph">{entry.dir ? '▸' : '·'}</span> {entry.dir ? <strong>{entry.name}</strong> : entry.name}

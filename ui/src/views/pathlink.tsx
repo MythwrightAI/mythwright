@@ -17,7 +17,7 @@ import type { File } from '../pathlinked.ts';
 import { ask, knownFor } from '../pathsknown.ts';
 import { usePeople } from '../peopleknown.ts';
 import { openTab, projects } from '../store.ts';
-import { addressOf } from '../tab.ts';
+import { addressOf, asOpened } from '../tab.ts';
 import { withMentions } from './mentioned.tsx';
 
 /** The project the words drawn under it are of; none where they are of no project. */
@@ -25,7 +25,8 @@ export const WordsOf = createContext<string | null>(null);
 
 /** A file named in the words, pressed to open it as a tab. */
 export function PathLink({ file, children }: { file: File; children: ComponentChildren }) {
-  const tab = { kind: 'file', project: file.project, path: file.path } as const;
+  // A page opens as the page it is, run; its source is a press away there.
+  const tab = asOpened({ kind: 'file', project: file.project, path: file.path });
   return (
     <a
       class="path-link"

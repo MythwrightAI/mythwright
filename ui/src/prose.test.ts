@@ -30,6 +30,10 @@ test('a link is its words and where they lead, and only to where a link may lead
   assert.deepEqual(short(spans('see [the docs](https://example.com/a) now')), ['see ', ['link', 'https://example.com/a', 'the docs'], ' now']);
   assert.deepEqual(short(spans('[write](mailto:ada@example.com)')), [['link', 'mailto:ada@example.com', 'write']]);
   assert.deepEqual(short(spans('[run](javascript:alert(1))')), ['[run](javascript:alert(1))']);
+  // An address of this factory's own from its top, wherever it is reached; never one that names another machine.
+  assert.deepEqual(short(spans('[the simulator](/shop/run/web/index.html)')), [['link', '/shop/run/web/index.html', 'the simulator']]);
+  assert.deepEqual(short(spans('[away](//example.com/a)')), ['[away](//example.com/a)']);
+  assert.deepEqual(short(spans('[away](/\\example.com/a)')), ['[away](/\\example.com/a)']);
 });
 
 test('an address written out is a link, without the full stop after it', () => {

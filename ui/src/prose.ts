@@ -5,7 +5,7 @@
 // ones the composer's tools write and the ones agents write unasked:
 //
 //   **bold**  _italic_  *italic*  ++underlined++  ~~struck~~  `code`
-//   [words](https://somewhere)  and an address written out
+//   [words](https://somewhere)  [words](/an/address/of/this/factory)  and an address written out
 //   # a heading (to ###)    > a quotation
 //   - an item    1. a numbered item    (further in when written further in)
 //   ``` a block of code, between two of these ```
@@ -93,7 +93,8 @@ const within = (mark: string) => `([^\\s${mark}]|[^\\s${mark}][^\\n]*?[^\\s${mar
 const MARKS = new RegExp(
   [
     '`([^`\\n]+)`', // 1
-    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:)[^)\\s]+)\\)', // 2, 3
+    // An address of this factory's own, from its top (`/shop/run/web/index.html`), is one wherever the factory is reached.
+    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:|/(?![/\\\\]))[^)\\s]+)\\)', // 2, 3
     `\\*\\*${within('*')}\\*\\*`, // 4
     `~~${within('~')}~~`, // 5
     `\\+\\+${within('+')}\\+\\+`, // 6

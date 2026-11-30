@@ -174,6 +174,50 @@ runs out. It is told to nobody the page sends its reader on to, but it is
 in the browser's history: on a machine that is shared, close what was
 opened.
 
+## Any page of a project
+
+A mockup is one folder; any `.html` file of a project is a page as well,
+and runs as one: a simulator, a game, a tool somebody wrote, its scripts
+and modules imported from anywhere in the project (`web/index.html`
+importing `../sim/engine.js`), served by the factory so that a module
+works as it would on a web server, which opening the file from the disk
+does not.
+
+- **Opened** from the project's Repo, from a link to the file in a
+  document, a topic or a message, or at its address in the client,
+  `/<project>/run/<path>` (`/shop/run/web/index.html`). It opens in a tab
+  of its own: where it is in the project, each part opening the project's
+  files there and its name its source; **Phone**, **Tablet** and
+  **Whole**; **Reload**; **Source**; and **Open in a browser tab**, at
+  `/pages/<project>/<path>`, for whoever is signed in there. A file it is
+  made of written by anything (an editor, an agent) has it drawn again by
+  itself. The file itself, to read and write, is at
+  `/<project>/repo/<path>` as any file is.
+- **Among words.** A line of a document or a topic that is nothing but a
+  link to a page has the page run there, in the same place of its own,
+  with where it is, **Reload** and **Open in a tab** over it: 640 pixels
+  tall, or what the link says (`[The simulator](../web/index.html?h=480)`),
+  and as tall as its foot is dragged to, which that browser keeps for it.
+  On a phone it is as wide as the screen. In a document it is written
+  from where the document is; in a topic, as an address of the factory
+  (`[The simulator](/shop/run/web/index.html)`), which is the same
+  wherever the factory is reached. A link in a sentence stays a link, and
+  opens the page in a tab. Written in, the line is the link, to be
+  changed as words are, and the page is drawn under it.
+- **Held apart, as a mockup is.** It is served through a way in
+  (`/pages/in/<name>/`), given to whoever may read the project's files,
+  and it is theirs: what it reads is what they may read of the project.
+  Everything under it is sent with the policy a mockup's files are: no
+  cookies, no storage, nothing asked of the factory's API as whoever
+  looks at it, and nothing fetched from anywhere but its own way in. It
+  reads nothing past the project's folder, nothing hidden (a name that
+  begins with a dot, such as `.env`), nothing in a folder the project's
+  files never list (`node_modules`, `target`, `dist`, `build` and the
+  like), and follows no link out of any of those.
+- **Anywhere the factory is.** On a phone reaching the factory over a
+  network of one's own, the page is at the same addresses: nothing more
+  is set up for it.
+
 ## Environments
 
 Nothing here is particular to one. A factory serves the mockups of its
@@ -185,6 +229,6 @@ itself is not built.
 ## What is not built
 
 Measuring two variants against each other with visitors; publishing a
-mockup to the web; carrying one between environments; a visual editor;
+mockup or a page to the web; carrying one between environments; a visual editor;
 following a renamed folder; taking one away from the client (it is a
 record: `mw record remove`).

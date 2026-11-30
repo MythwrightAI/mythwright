@@ -291,6 +291,13 @@ part of itself; that one is not run alone.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's
   address opened bare is sent through the client to a way in.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
+- `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
+  Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again
+  when its engine changes on the disk, its Source, a browser tab of its own; a document's line that
+  is its link drawn as the page in Write and an inline link opening the tab; drawn in a topic,
+  its foot dragged and kept, on a phone the screen's width, opened in a tab from its bar, and drawn
+  under its line as the topic is written; what its script reached each time (no cookie, no storage,
+  `/api/me` refused, its own files read).
 - `brought.mjs`: pictures pasted into a document (Write and Source) kept beside it and drawn,
   in Page too; two files dropped on a library's folder, a large one's progress and one too large
   refused before it is sent; a picture opened full size and stepped to the next; a folder's
