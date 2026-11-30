@@ -38,12 +38,12 @@ export function CardRows({ project, card }: { project: string; card: string }) {
   return (
     <div class="card-rows">
       {kept.map(({ table, row }) => (
-        <section key={row.id} class="card-row about-card-row" data-table={table.name} data-row={row.id} aria-label={tabOf(table)}>
+        <section key={row.id} class="card-row about-card-row" data-table={table.name} data-row={row.id} aria-label={tabOf(table).label}>
           <div class="about-card-head">
-            <h3 class="truncate">{tabOf(table)}</h3>
+            <h3 class="truncate">{tabOf(table).label}</h3>
             <span class="faint truncate">{knownBy(row, table.fields)}</span>
             <span class="grow" />
-            <button type="button" onClick={() => openWhole(table.name, row)} title={`Open this row of ${tabOf(table)} whole`}>
+            <button type="button" onClick={() => openWhole(table.name, row)} title={`Open this row of ${tabOf(table).label} whole`}>
               Open
             </button>
           </div>

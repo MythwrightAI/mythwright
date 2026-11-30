@@ -1,4 +1,4 @@
-// What a card cost, by round, in its drawer's Process tab.
+// What a card cost, by round, in its drawer's Stages tab.
 //
 //   DAEMON=../target/debug/factory node scripts/cardcost.mjs [out-dir]
 //
@@ -156,7 +156,7 @@ try {
   expect(`the daemon to lay out two rounds, sent back and passed, got ${JSON.stringify(laid.rounds.map((round) => round.decided.came))}`, laid.rounds.map((round) => round.decided.came).join() === 'back,passed');
   await done.click();
   const drawer = drawerAtRest(page);
-  // What it cost is in the card's Process tab, under its path.
+  // What it cost is in the card's Stages tab, under its path.
   await drawer.locator('[role="tab"][data-tab="@process"]').click();
   const cost = drawer.getByRole('region', { name: 'What it cost' });
   // The second round is read once its decision is in the card's history, which may come a moment after the move.

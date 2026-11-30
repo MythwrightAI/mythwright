@@ -131,7 +131,7 @@ test('in the drawer, what took the place of what it was handed is a step, told a
 test('what the last step left, handed back by something of its own, is that step gone back on', () => {
   const card = handed('shop-1');
   const row = handed('A test');
-  const trail = pushedOf([], { from: card, to: row, name: card.title, on: 'A/B testing', scrolls: [] }, DRAWERS);
+  const trail = pushedOf([], { from: card, to: row, name: card.title, on: 'Testing', scrolls: [] }, DRAWERS);
   assert.equal(cameBack(trail, card, DRAWERS), true);
   assert.equal(cameBack(trail, handed('shop-1'), DRAWERS), false);
   assert.equal(cameBack([], card, DRAWERS), false);

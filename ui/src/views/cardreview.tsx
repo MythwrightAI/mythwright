@@ -1,4 +1,4 @@
-// What a card's review is under, in its Process tab: a line saying how many look,
+// What a card's review is under, in its Stages tab: a line saying how many look,
 // how many have to approve, how the seats are taken and when it is
 // decided, each with where it came from (the card's own policy, its
 // column's, or the default), so that nobody has to guess why a card got a

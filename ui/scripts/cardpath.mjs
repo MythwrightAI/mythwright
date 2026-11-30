@@ -1,4 +1,4 @@
-// A card's path, at the top of its Process tab.
+// A card's path, at the top of its Stages tab.
 //
 //   DAEMON=../target/debug/factory node scripts/cardpath.mjs [out-dir]
 //
@@ -7,7 +7,7 @@
 // its worker and its reviewer: the reviewer sends the work back the
 // first time it looks, and the second time holds the card in review until
 // the check lets it approve. So the card goes Backlog, Ready, Doing,
-// Review, sent back, Doing, Review, where it is held. Its Process tab,
+// Review, sent back, Doing, Review, where it is held. Its Stages tab,
 // after Details, draws where it has been (each stay solid, the review
 // that sent it back marked so, with who held it), where it is now
 // (marked, with its reviewer), and where it is expected to go (dashed):
@@ -142,7 +142,7 @@ try {
     await unfoldAll(on);
     await press(on.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }));
   };
-  /** The card's drawer, on its Process tab, once its path says it is in review the second time. */
+  /** The card's drawer, on its Stages tab, once its path says it is in review the second time. */
   const openProcess = async (on, touch = false) => {
     const card = on.locator('.column', { hasText: 'review' }).locator('.card', { hasText: 'Add a cart' });
     await card.waitFor({ timeout: 90000 });
@@ -165,7 +165,7 @@ try {
   await drawer.locator('.path-node[data-node="stay-5"][data-tense="now"]').waitFor({ timeout: 90000 });
   await drawer.locator('.path-node[data-node="stay-3"][data-kind="back"]').waitFor({ timeout: 20000 });
   const tabs = await drawer.locator('[role="tab"]').evaluateAll((all) => all.map((one) => one.getAttribute('data-name')));
-  expect(`Process right after Details, got ${tabs}`, tabs[0] === 'Details' && tabs[1] === 'Process');
+  expect(`Stages right after Details, got ${tabs}`, tabs[0] === 'Details' && tabs[1] === 'Stages');
   const drawn = await nodes(drawer);
   const stays = drawn.filter((one) => one.tense === 'past' || one.tense === 'now');
   expect(`where it has been, got ${JSON.stringify(stays)}`, stays.map((one) => one.title).join() === 'Backlog,Ready,Doing,Review,Doing,Review');
@@ -184,7 +184,7 @@ try {
   // Its review policy is here, and not in Details.
   const processTab = drawer.locator('.card-process');
   const seats = processTab.getByRole('textbox', { name: 'Seats', exact: true });
-  expect('Seats in Process', (await seats.count()) === 1);
+  expect('Seats in Stages', (await seats.count()) === 1);
   await page.screenshot({ path: `${out}/cardpath-1-drawer.png` });
 
   // ── Two seats typed in: the expected review redrawn before saving ──

@@ -362,7 +362,7 @@ reviews, segments and its tables) is in `fleet.md`.
 - Where a card has been and is expected to go is laid out once by the
   daemon (`deciding::path`: `been` and `ahead`, pure functions with cases;
   `agents::path`, `GET /api/board/items/{id}/path`). `mw board path` and a
-  card's Process tab (`views/cardprocess.tsx`, `views/cardpath.tsx`, drawn
+  card's Stages tab (`views/cardprocess.tsx`, `views/cardpath.tsx`, drawn
   from `ui/src/cardpath.ts`) only render it. Nothing is stored for it.
 - Where it has been is its history, a stay per column it came to: how it
   came and went (`board.item.moved`, `card.approved`, `card.left`,
@@ -379,7 +379,7 @@ reviews, segments and its tables) is in `fleet.md`.
   followed further. Nothing is guessed from what happened before.
 - What a card says of how it is worked (its review policy and asks, the
   fields of `deciding::path::TRIED`) may be given in the query and is
-  tried over it, nothing written: the Process tab asks again as one of
+  tried over it, nothing written: the Stages tab asks again as one of
   those inputs changes, so what is expected is redrawn before it is saved.
   A new field a card holds that changes where it goes is read in `ahead`
   and added to `TRIED`.
