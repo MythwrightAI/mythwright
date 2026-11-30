@@ -1,4 +1,4 @@
-//! A file of a project posted as that file (`routes/posted.rs`): an agent
+//! A file of a project posted as that file (`served::attachments`): an agent
 //! that attaches a file of the channel's project, saying where it has it
 //! as the command line does, posts a message that names the file and
 //! keeps no copy of it; whoever reads the message reads the file as it is

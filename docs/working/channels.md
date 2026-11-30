@@ -462,10 +462,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   where it is a file of the channel's project (or of the deepest project
   holding it, for a channel of no project), readable by them
   (`Projects::may_read_path`), and the bytes match, the attachment names it by
-  project and path (`api::routes::posted::recognised`,
+  project and path (`served::attachments::recognised`,
   `Attachments::add_file`). Anything else is a copy.
 - What it is now is read with the message, as the reader may read that file
-  (`posted::seen`, `GET /api/attachments/{id}/seen`): `file.state` is `there`
+  (`served::attachments::seen`, `GET /api/attachments/{id}/seen`): `file.state` is `there`
   with its size, `gone`, or `kept`. Its bytes go through a project file's
   checks (`GET /api/attachments/{id}`, `/view`). `talk` knows no project files.
 - An agent is told such an attachment as the file with the command that reads
@@ -478,8 +478,8 @@ the bot, or the client's channel views. How agents behave in channels is in
 - Client: a chip (`views/attached.tsx` over `ui/src/posted.ts`) opening in the
   Tools panel's Docs tab (`showDoc`); Add to project… for whoever `mayPlace`;
   pages follow `channel.attachment.placed` (`placedFile`).
-- New code handing out messages calls `posted::seen_all`; new code serving
-  bytes calls `posted::bytes_of`. Checked by `posted.rs`, `threads.rs`,
+- New code handing out messages calls `served::attachments::seen_all`; new code serving
+  bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
 
 ### Attachments on records

@@ -1,7 +1,9 @@
 //! What the daemon serves over HTTP beside the routes of its API, and what
 //! every request is held to before a route is looked at.
 //!
-//! The client's files and the notice that they were replaced ([`client`]);
+//! Something attached to a message or a record, as it is handed to
+//! whoever may read it ([`attachments`]); the client's files and the
+//! notice that they were replaced ([`client`]);
 //! whether a request was addressed to this daemon and comes from where it
 //! may ([`guard`], with the names it answers to); what is sent past what a
 //! route takes, read through before a refusal goes back ([`sent`]); a
@@ -23,6 +25,7 @@
 //! what is here, and adds what is registered here where it always was
 //! ([`register`]).
 
+pub mod attachments;
 pub mod client;
 pub mod events;
 pub mod guard;
