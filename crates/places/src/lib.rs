@@ -62,6 +62,7 @@ use serde_json::{Value, json};
 mod asking;
 pub mod branches;
 pub mod commit;
+pub mod fetched;
 mod follows;
 mod forwarded;
 mod gathered;
