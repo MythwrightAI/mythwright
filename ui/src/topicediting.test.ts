@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { editAll, heldOf, openOf, opened, pressOf } from './topicediting.ts';
+import { choseIn, editAll, heldOf, openOf, opened, pressOf } from './topicediting.ts';
 import type { Press } from './topicediting.ts';
 
 test('nothing is open to be written until it is opened', () => {
@@ -66,4 +66,14 @@ test('Ctrl or Cmd and S saves and stays, and keeps the browser from saving the p
   assert.equal(pressOf(press('s', { ctrl: true, shift: true }), true), null);
   assert.equal(pressOf(press('s', { ctrl: true }), false), null, 'nothing is being written: the browser has it');
   assert.equal(pressOf(press('s'), true), null);
+});
+
+test('words chosen as a document was read open it with them, to it alone, and a press after forgets them', () => {
+  const chosen = { anchor: { quote: 'tag' }, act: { tool: 'bold' as const } };
+  const at = choseIn({}, 'summary', chosen);
+  assert.deepEqual(openOf(at, 'summary'), { open: true, focus: 1, at: null, chosen });
+  assert.equal(openOf(at, 'body').open, false, 'the other stays as it was');
+  assert.equal(openOf(at, 'body').chosen, undefined);
+  assert.equal(openOf(editAll(at, null, true), 'body').chosen, undefined, 'Edit at the head forgets them');
+  assert.equal(openOf(opened(at, 'summary', false), 'summary').chosen, undefined, 'and so does leaving');
 });

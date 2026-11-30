@@ -7,6 +7,11 @@
 // (`tables.ts`) is kept as the text it was written as, as a box's block of
 // code is: no editor of tables is built in, and one that read it into cells
 // would write it back laid out its own way. It is edited as its lines.
+// Words struck through (`~~`) and underlined (`++`) are kept as the
+// composer writes them and the page reads them (`prose.ts`), and words in a
+// colour of the palette, or on one, as the one piece of HTML read
+// (`inks.ts`): only that form and only those names, never HTML of any
+// other kind, which stays the text it was.
 //
 // Nothing of the page is in it, so that what goes in and comes out can be
 // tried as plain text (`markdown.test.ts`).
@@ -19,6 +24,8 @@ import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import { Schema } from 'prosemirror-model';
 import type { Node } from 'prosemirror-model';
 import { tableAt } from '../tables.ts';
+import { CLOSES, OPENING, closingAt, inkOf, openOf } from '../inks.ts';
+import type { Ink, Side } from '../inks.ts';
 
 /** The labels a footnote's marker may have: anything but a space or a bracket. */
 const LABEL = String.raw`[^\]\s]+`;
@@ -28,7 +35,13 @@ const SOURCE = new RegExp(String.raw`^\[\^(${LABEL})\]:[ \t]*`);
 type Named<T> = T extends Schema<infer N, infer M> ? [N, M] : never;
 /** The kinds of node and of mark there are: Markdown's, the two of a footnote, and a table kept as its text. */
 type Nodes = Named<typeof plain>[0] | 'footnote_ref' | 'footnote_def' | 'pipe_table';
-type Marks = Named<typeof plain>[1];
+type Marks = Named<typeof plain>[1] | 'strike' | 'underline' | 'color' | 'bg';
+
+/** A colour of the palette, read from what was pasted or copied: anything else is no colour. */
+const inkAt = (dom: HTMLElement | string, name: string) => {
+  const ink = typeof dom === 'string' ? null : inkOf(dom.getAttribute(name));
+  return ink ? { ink } : false;
+};
 
 export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
   nodes: plain.spec.nodes.append({
@@ -58,7 +71,26 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
       parseDOM: [{ tag: 'pre[data-table]', preserveWhitespace: 'full', priority: 60 }],
     },
   }),
-  marks: plain.spec.marks,
+  // Colours outermost, then as the library has them, struck and underlined before a link and code.
+  marks: plain.spec.marks
+    .addToStart('bg', {
+      attrs: { ink: {} },
+      parseDOM: [{ tag: 'mark[data-bg]', getAttrs: (dom) => inkAt(dom, 'data-bg') }],
+      toDOM: (mark) => ['mark', { class: 'ink-ground', 'data-bg': mark.attrs.ink }, 0],
+    })
+    .addToStart('color', {
+      attrs: { ink: {} },
+      parseDOM: [{ tag: 'span[data-color]', getAttrs: (dom) => inkAt(dom, 'data-color') }],
+      toDOM: (mark) => ['span', { class: 'ink', 'data-color': mark.attrs.ink }, 0],
+    })
+    .addBefore('link', 'strike', {
+      parseDOM: [{ tag: 's' }, { tag: 'del' }, { tag: 'strike' }],
+      toDOM: () => ['s', 0],
+    })
+    .addBefore('link', 'underline', {
+      parseDOM: [{ tag: 'u' }],
+      toDOM: () => ['u', 0],
+    }),
 });
 
 /** A footnote's marker, read before a link could take its bracket. */
@@ -106,6 +138,60 @@ function table(state: StateBlock, start: number, end: number, silent: boolean): 
   return true;
 }
 
+/** Words in a colour of the palette, or on one, written as `inks.ts` says, and what is inside them read as anything is. */
+function inked(state: StateInline, silent: boolean): boolean {
+  if (state.src.charCodeAt(state.pos) !== 0x3c) return false;
+  const rest = state.src.slice(state.pos, state.posMax);
+  const open = OPENING.exec(rest);
+  if (!open) return false;
+  const side: Side = open[1] ? 'text' : 'ground';
+  const end = closingAt(rest, side, open[0].length);
+  if (end === null) return false;
+  const start = state.pos;
+  if (!silent) {
+    const max = state.posMax;
+    const name = side === 'text' ? 'color' : 'bg';
+    state.push(`${name}_open`, '', 1).meta = { ink: (open[1] ?? open[2]) as Ink };
+    state.pos = start + open[0].length;
+    state.posMax = start + end;
+    state.md.inline.tokenize(state);
+    state.push(`${name}_close`, '', -1);
+    state.posMax = max;
+  }
+  state.pos = start + end + CLOSES[side].length;
+  return true;
+}
+
+/** Words underlined, as the page reads them (`prose.ts`): between `++` and `++`, on one line, neither end a space or a `+`. */
+function underlined(state: StateInline, silent: boolean): boolean {
+  const { src, pos, posMax } = state;
+  if (src.charCodeAt(pos) !== 0x2b || src.charCodeAt(pos + 1) !== 0x2b) return false;
+  const edge = (char: string | undefined) => char !== undefined && !/[\s+]/.test(char);
+  if (!edge(src[pos + 2])) return false;
+  for (let end = src.indexOf('++', pos + 3); end > 0 && end + 2 <= posMax; end = src.indexOf('++', end + 1)) {
+    if (src.slice(pos + 2, end).includes('\n')) return false;
+    if (!edge(src[end - 1]) || src[end + 2] === '+') continue;
+    if (!silent) {
+      state.push('underline_open', 'u', 1);
+      state.pos = pos + 2;
+      state.posMax = end;
+      state.md.inline.tokenize(state);
+      state.push('underline_close', 'u', -1);
+      state.posMax = posMax;
+    }
+    state.pos = end + 2;
+    return true;
+  }
+  return false;
+}
+
+/** Colours, underlining and striking through, as the page reads them. */
+export function marked(md: MarkdownIt): void {
+  md.enable('strikethrough');
+  md.inline.ruler.before('autolink', 'inked', inked);
+  md.inline.ruler.before('emphasis', 'underlined', underlined);
+}
+
 /**
  * Footnotes, as markdown-it reads them for this editor: no package of them
  * is taken in for two rules. And a link to a page is kept as it was
@@ -123,8 +209,12 @@ export function footnotes(md: MarkdownIt): void {
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
 export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
-export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes), {
+export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked), {
   ...defaultMarkdownParser.tokens,
+  s: { mark: 'strike' },
+  underline: { mark: 'underline' },
+  color: { mark: 'color', getAttrs: (token) => ({ ink: token.meta?.ink }) },
+  bg: { mark: 'bg', getAttrs: (token) => ({ ink: token.meta?.ink }) },
   footnote_ref: { node: 'footnote_ref', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   footnote_def: { block: 'footnote_def', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   pipe_table: { block: 'pipe_table', noCloseToken: true },
@@ -158,7 +248,13 @@ export const serializer = new MarkdownSerializer(
       state.closeBlock(node);
     },
   },
-  defaultMarkdownSerializer.marks,
+  {
+    ...defaultMarkdownSerializer.marks,
+    strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
+    underline: { open: '++', close: '++', mixable: true, expelEnclosingWhitespace: true },
+    color: { open: (_state, mark) => openOf('text', mark.attrs.ink as Ink), close: CLOSES.text, mixable: true, expelEnclosingWhitespace: true },
+    bg: { open: (_state, mark) => openOf('ground', mark.attrs.ink as Ink), close: CLOSES.ground, mixable: true, expelEnclosingWhitespace: true },
+  },
 );
 
 /** A document read from its Markdown. */

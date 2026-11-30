@@ -20,7 +20,8 @@ import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
 import { WordsOf } from './pathlink.tsx';
 import { openOf } from '../topicediting.ts';
-import type { DocName, Editing } from '../topicediting.ts';
+import type { Chosen, DocName, Editing } from '../topicediting.ts';
+import { useReadBar } from './readbar.ts';
 import { useKept, useKeptRef } from './returned.tsx';
 import { Discarding, HeldBy } from './topicheld.tsx';
 import type { Field } from './topicheld.tsx';
@@ -47,6 +48,8 @@ export function DocField(props: {
   open: boolean;
   focus?: number;
   at?: string | null;
+  /** Words chosen while it was read and what was asked of them, done as it opens. */
+  chosen?: Chosen;
   /** Opens it, or leaves it. */
   onOpen: (open: boolean) => void;
   /** What is said where it says nothing: beside Save to whoever may write it, where that is not nothing, and to anybody else in its place. */
@@ -84,12 +87,18 @@ export function DocField(props: {
   // taken up, which puts the cursor in it, at the start of the section it was opened at where one was said.
   const editor = useRef<Handle | null>(null);
   if (!writing) editor.current = null;
-  const asked = useRef<{ at: string | null } | null>(null);
+  const asked = useRef<{ at: string | null; chosen?: Chosen } | null>(null);
   const takeUp = () => {
     const handle = editor.current;
     const want = asked.current;
     if (!handle || !want) return;
     asked.current = null;
+    // Words chosen as it was read are chosen again, and what was asked is done to them; where they are not found, the cursor is put in it.
+    if (want.chosen) {
+      if (handle.choose(want.chosen.anchor)) handle.act(want.chosen.act);
+      else handle.focus();
+      return;
+    }
     const nth = want.at ? slugsOf(handle.headings()).indexOf(want.at) : -1;
     if (nth >= 0) handle.toSection(nth);
     else handle.focus();
@@ -97,7 +106,7 @@ export function DocField(props: {
   useEffect(() => {
     if (!fresh) return;
     focused.current = props.focus;
-    asked.current = { at: props.at?.trim() || null };
+    asked.current = { at: props.at?.trim() || null, chosen: props.chosen };
     takeUp();
   }, [fresh]);
   // Closed, it is read at the section the cursor was in: said to the page before it is.
@@ -152,9 +161,12 @@ export function DocField(props: {
   field.current = { held, save, leave, use: (tool) => editor.current?.use(tool) };
   useEffect(() => holding?.say(props.name, writing ? held : null, field), [writing, leavable, draft !== null]);
   useEffect(() => () => holding?.say(props.name, null, null), []);
+  // Words chosen as it is read, by whoever may change it, have the bar over them, whose presses open it with them done.
+  const read = useRef<HTMLDivElement>(null);
+  useReadBar(read, props.editable && holding && !writing ? (anchor, act) => holding.chose(props.name, { anchor, act }) : null, writing);
   if (!writing) {
     return props.saved.trim() ? (
-      <div class={classes('topic-doc-read', props.editable && props.editLabel && 'editable')} data-field={props.name}>
+      <div ref={read} class={classes('topic-doc-read', props.editable && props.editLabel && 'editable')} data-field={props.name}>
         {props.editable && props.editLabel && (
           <button type="button" class="ghost topic-doc-edit" aria-label={props.editLabel} onClick={() => props.onOpen(true)}>
             Edit

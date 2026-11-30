@@ -4,6 +4,9 @@
 // headings comes to (`TopicPage`'s `edit`, `views/topicdoc.tsx`). It holds
 // nothing of the page, so that its cases can read it.
 
+import type { Anchor } from './anchors.ts';
+import type { Act } from './write/barbuilt.ts';
+
 /** A topic's documents that are written in place. */
 export type DocName = 'body' | 'summary';
 
@@ -15,6 +18,8 @@ export type DocName = 'body' | 'summary';
  * has it at the start of that heading's section.
  */
 export interface Editing {
+  /** Words chosen while it was read, and what was pressed on the bar over them: done as it is opened. */
+  chosen?: Chosen | null;
   body?: boolean;
   summary?: boolean;
   at?: string | null;
@@ -22,15 +27,27 @@ export interface Editing {
   asked?: number;
 }
 
-/** What a document is handed of what is open to be written. */
-export function openOf(editing: Editing, name: DocName): { open: boolean; focus?: number; at?: string | null } {
-  return { open: editing[name] === true, focus: editing.focus === name ? editing.asked : undefined, at: name === 'body' ? (editing.at ?? null) : null };
+/** Words chosen while a document was read, by what they say, and what was asked of them. */
+export interface Chosen {
+  anchor: Anchor;
+  act: Act;
+}
+
+/** What a document is handed of what is open to be written: words chosen as it was read only to the one they were chosen in. */
+export function openOf(editing: Editing, name: DocName): { open: boolean; focus?: number; at?: string | null; chosen?: Chosen } {
+  const chosen = editing.focus === name && editing.chosen ? { chosen: editing.chosen } : {};
+  return { open: editing[name] === true, focus: editing.focus === name ? editing.asked : undefined, at: name === 'body' ? (editing.at ?? null) : null, ...chosen };
+}
+
+/** What is open once something is pressed on the bar over words chosen in a document read: that document, the words chosen in it, and that done to them. */
+export function choseIn(editing: Editing, name: DocName, chosen: Chosen): Editing {
+  return { ...opened(editing, name, true), chosen };
 }
 
 /** What is open to be written once one document is opened by a press, or left. */
 export function opened(editing: Editing, name: DocName, open: boolean, at: string | null = null): Editing {
-  if (!open) return { ...editing, [name]: false, ...(name === 'body' ? { at: null } : {}) };
-  return { ...editing, [name]: true, focus: name, asked: (editing.asked ?? 0) + 1, ...(name === 'body' ? { at } : {}) };
+  if (!open) return { ...editing, [name]: false, chosen: null, ...(name === 'body' ? { at: null } : {}) };
+  return { ...editing, [name]: true, focus: name, asked: (editing.asked ?? 0) + 1, chosen: null, ...(name === 'body' ? { at } : {}) };
 }
 
 /**

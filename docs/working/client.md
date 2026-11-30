@@ -359,6 +359,32 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `MARKS`. Each kind is drawn by its entry in `DRAWN` in `ui/src/ui.tsx`, which the types hold to
   every kind of `Block` there is: a new kind (a footnote, an info box) is added in those two
   places, with cases in `prose.test.ts` or a test file of its own.
+- **Colours.** Words may be written in a colour of the palette, or on one, the tag colours by name
+  (`ui/src/inks.ts`: grey, amber, green, blue, red, purple, rose, olive). Markdown has none, so a
+  colour is kept as the one piece of HTML read, written one way only: `<span
+  data-color="blue">…</span>` and `<mark data-bg="amber">…</mark>`. HTML because any other Markdown
+  reader passes over it, showing the words (a stripped renderer plain, a keeping one `mark` as a
+  highlight) where a syntax of our own would show stray brackets; a data attribute because what is
+  kept is a name, never CSS. `prose.ts` (an alternative of `MARKS`, `INKED`) and the block editor
+  (`write/markdown.ts`: marks `color` and `bg`, an inline rule `inked`, colours written outermost)
+  read only that form and only those names; anything else is the text it was. They are drawn by
+  theme tokens (`inks.css`), so they read in both lights; copied and pasted in the editor they are
+  kept (`parseDOM` takes only the palette). The daemon's search drops them (`kernel::inked`, case
+  for case with `ui/src/inkcases.json`), as `plainOf` does. Struck through (`~~`) and underlined
+  (`++`, the composer's form) are marks of the editor too.
+- **The bar over words chosen** (`write/barbuilt.ts`, plain DOM): Bold, Italic, Underline,
+  Strikethrough, Code, Link, Text colour and Background colour (Default and the palette), Turn into
+  (text, three headings, lists, quote) and Comment where the page takes comments. In the block
+  editor (`write/formatbar.ts`) it shows over a selection that holds words once the pointer lets go
+  and the editor has the keyboard, follows it, shows what all of it is (Bold pressed where all is
+  bold), and goes on Escape (its menu first; the press is the bar's, so a topic being written is
+  not left), a press elsewhere, or nothing chosen. Over a topic's article read
+  (`views/readbar.ts`), for whoever may change it, the same bar: a press opens the document with
+  the words chosen again (by what they say and either side, as a comment's: `choose` on the
+  editor's handle) and that done (`act`), through `chosen` of `Editing`. It is fixed to the window,
+  over the words' first line, under their last where there is no room (the top of what scrolls and
+  a head held there, `--held-head`), inside the window across, wrapping on a phone; a menu is drawn
+  only while open. `selectbar.mjs` checks it.
 - A table is the one kind that takes more than its line: `tableAt` (`ui/src/tables.ts`) reads it
   from its first line for both `prose.ts` and the block editor, so that what the page draws as a
   table the editor keeps as one. It is drawn by `views/prosetable.tsx`, ruled and in a box of its

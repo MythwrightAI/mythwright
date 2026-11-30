@@ -327,6 +327,8 @@ function drawnOf(spans: Span[], own: string | null, record: string | null, noted
     if (span.is === 'italic') return [<em>{drawn(span.inside)}</em>];
     if (span.is === 'underline') return [<u>{drawn(span.inside)}</u>];
     if (span.is === 'strike') return [<s>{drawn(span.inside)}</s>];
+    // Only a name of the palette is ever here (`inks.ts`): drawn by the theme's colours for it (`inks.css`).
+    if (span.is === 'ink') return [span.side === 'text' ? <span class="ink" data-color={span.ink}>{drawn(span.inside)}</span> : <mark class="ink-ground" data-bg={span.ink}>{drawn(span.inside)}</mark>];
     if (span.is === 'image') return [<Pictured picture={span} record={record} figure={false} />];
     if (span.is === 'page') {
       return [
