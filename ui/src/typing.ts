@@ -50,10 +50,18 @@ export interface AtWork {
 
 const HOW = { works: 'working on', plans: 'planning', reviews: 'reviewing', talks: 'answering on' } as const;
 
-/** The agents at work for `channel` and not writing in it, by name, each with what it is doing in the words the Agents tab says it in. */
-export function workingIn(working: Working, channel: string): AtWork[] {
+/**
+ * The agents at work for `channel` and not writing in it, by name, each with what it is doing in the words the Agents
+ * tab says it in: those whose turn names the channel, and, where the channel is a project's (`project`), those at work
+ * on a card of that project whose turn names no channel, its answer being said on the card first.
+ */
+export function workingIn(working: Working, channel: string, project: string | null = null): AtWork[] {
+  const onCardOf = (one: Working[string]) => {
+    const card = one.channel ? null : heldIn(one.thread)?.card;
+    return project !== null && card !== undefined && card !== null && projectOfCard(card, [project]) === project;
+  };
   return Object.keys(working)
-    .filter((name) => working[name]!.channel === channel && !writesThere(working[name]!))
+    .filter((name) => (working[name]!.channel === channel || onCardOf(working[name]!)) && !writesThere(working[name]!))
     .sort()
     .map((name) => {
       const held = heldIn(working[name]!.thread);
