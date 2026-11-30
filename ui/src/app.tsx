@@ -98,6 +98,17 @@ import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 
+/** Through the tabs of the pane that has the keyboard, and round again. */
+function turnTabs(step: 1 | -1) {
+  const pane = groups(layout.value).find((entry) => entry.id === focused.value);
+  const next = pane && tabAfter(pane.tabs, pane.active ?? '', step);
+  if (me.value && next) select(next);
+}
+
+// The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
+// between widgets with them), and turns the tabs by this.
+if (typeof window !== 'undefined') (window as unknown as { __turnTabs: (step: 1 | -1) => void }).__turnTabs = turnTabs;
+
 export function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -111,11 +122,8 @@ export function App() {
         event.preventDefault();
         if (me.value) foldSide();
       } else if (turnsTabs(event)) {
-        // Through the tabs of the pane that has the keyboard, and round again.
         event.preventDefault();
-        const pane = groups(layout.value).find((entry) => entry.id === focused.value);
-        const next = pane && tabAfter(pane.tabs, pane.active ?? '', turnsTabs(event) as 1 | -1);
-        if (me.value && next) select(next);
+        turnTabs(turnsTabs(event) as 1 | -1);
       } else if (railView(event)) {
         event.preventDefault();
         // Shown, and left shown if it already was: a key that sometimes hid it would have to be looked at. The inbox only for whoever has one.

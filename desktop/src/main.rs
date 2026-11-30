@@ -174,14 +174,45 @@ fn main() -> ExitCode {
             None => builder.build(&window),
         }
     };
-    let _webview = match webview {
-        Ok(webview) => webview,
+    let webview = match webview {
+        Ok(webview) => std::rc::Rc::new(webview),
         Err(err) => {
             eprintln!("error: this system's web view could not be started: {err}");
             eprintln!("The client is also at {url} in any browser.");
             return ExitCode::FAILURE;
         }
     };
+    // GTK moves the keyboard between widgets with Ctrl and Tab, Shift or not,
+    // and the web view never hears Ctrl, Shift and Tab: the window takes both
+    // first and turns the client's tabs, as a browser turns its own.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        use tao::platform::unix::WindowExtUnix;
+        let turning = std::rc::Rc::clone(&webview);
+        window.gtk_window().connect_key_press_event(move |_, key| {
+            let held = key.state();
+            let ctrl = held.contains(gtk::gdk::ModifierType::CONTROL_MASK);
+            let other =
+                held.intersects(gtk::gdk::ModifierType::MOD1_MASK | gtk::gdk::ModifierType::SUPER_MASK);
+            let named = key.keyval();
+            let step = if !ctrl || other {
+                0
+            } else if named == gtk::gdk::keys::constants::ISO_Left_Tab {
+                -1
+            } else if named == gtk::gdk::keys::constants::Tab {
+                if held.contains(gtk::gdk::ModifierType::SHIFT_MASK) { -1 } else { 1 }
+            } else {
+                0
+            };
+            if step == 0 {
+                return gtk::glib::Propagation::Proceed;
+            }
+            let _ = turning.evaluate_script(&format!("window.__turnTabs && window.__turnTabs({step})"));
+            gtk::glib::Propagation::Stop
+        });
+    }
+    let _webview = webview;
 
     let mut settling = placed::Settling::default();
     event_loop.run(move |event, _, control_flow| {
