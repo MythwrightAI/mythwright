@@ -12,7 +12,7 @@
 // may open the article at one of its headings (`TopicPage`'s `edit`).
 
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
-import { Modal, Prose } from '../ui.tsx';
+import { Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { slugsOf } from '../contents.ts';
 import { Writer } from '../write/writer.tsx';
@@ -22,6 +22,8 @@ import { WordsOf } from './pathlink.tsx';
 import { openOf } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { useKept, useKeptRef } from './returned.tsx';
+import { Discarding, HeldBy } from './topicheld.tsx';
+import type { Field } from './topicheld.tsx';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
@@ -61,6 +63,8 @@ export function DocField(props: {
 }) {
   // The project its words are of, where they are a project's: a link from the top of it names a page there.
   const own = useContext(WordsOf);
+  // The page, which says what is being written at its head, leaves it from there and saves it with Ctrl and S.
+  const holding = useContext(HeldBy);
   const [draft, setDraft] = useKept<string | null>(`draft:${props.name}`, null);
   const showing = useKeptRef(`showing:${props.name}`, draft ?? props.saved);
   const [made, setMade] = useKept(`made:${props.name}`, 0);
@@ -107,14 +111,18 @@ export function DocField(props: {
     props.onOpen(false);
   };
   const save = async (closing: boolean) => {
-    if (busy) return;
-    if (draft === null) return closing && close();
+    if (busy) return false;
+    if (draft === null) {
+      if (closing) close();
+      return true;
+    }
     setBusy(true);
     const kept = await props.onSave(draft);
     setBusy(false);
-    if (!kept) return;
+    if (!kept) return false;
     setDraft(null);
     if (closing) close();
+    return true;
   };
   const leave = () => {
     setLeaving(false);
@@ -136,6 +144,14 @@ export function DocField(props: {
       {props.remove}
     </button>
   );
+  // Left with nothing typed and nothing begun, a document that says nothing has nothing to go back to.
+  const leavable = writing && (props.open || draft !== null || (!props.saved.trim() && props.onLeave !== undefined));
+  // What the page is handed to save it, leave it, and use a tool on it from its head, as it is at each drawing.
+  const held = { leavable, unsaved: draft !== null };
+  const field = useRef<Field>({ held, save, leave, use: () => {} });
+  field.current = { held, save, leave, use: (tool) => editor.current?.use(tool) };
+  useEffect(() => holding?.say(props.name, writing ? held : null, field), [writing, leavable, draft !== null]);
+  useEffect(() => () => holding?.say(props.name, null, null), []);
   if (!writing) {
     return props.saved.trim() ? (
       <div class={classes('topic-doc-read', props.editable && props.editLabel && 'editable')} data-field={props.name}>
@@ -151,10 +167,8 @@ export function DocField(props: {
       <p class="faint topic-doc-empty">{props.empty}</p>
     );
   }
-  // Left with nothing typed and nothing begun, a document that says nothing has nothing to go back to.
-  const leavable = props.open || draft !== null || (!props.saved.trim() && props.onLeave !== undefined);
   return (
-    <div class={classes('topic-doc', draft !== null && 'unsaved')} data-field={props.name}>
+    <div class={classes('topic-doc', draft !== null && 'unsaved', leavable && 'held')} data-field={props.name} onFocusIn={() => holding?.focused(props.name)}>
       <Writer
         key={made}
         markdown={draft ?? props.saved}
@@ -168,7 +182,7 @@ export function DocField(props: {
           // Written in while it said nothing, it stays open as what is typed is saved, until it is saved or left.
           if (!props.open && markdown !== props.saved) props.onOpen(true);
         }}
-        onSave={() => void save(false)}
+        onSave={() => (holding ? holding.saveAll() : void save(false))}
         onReady={(handle) => {
           editor.current = handle;
           takeUp();
@@ -188,20 +202,7 @@ export function DocField(props: {
           </button>
         )}
       </div>
-      {leaving && (
-        <Modal onClose={() => setLeaving(false)}>
-          <h2>Discard your changes?</h2>
-          <p style="margin:0 0 12px">What you typed here is not saved, and goes if you leave it.</p>
-          <div class="row" style="justify-content:flex-end">
-            <button type="button" onClick={() => setLeaving(false)}>
-              Keep editing
-            </button>
-            <button type="button" class="primary" onClick={leave}>
-              Discard
-            </button>
-          </div>
-        </Modal>
-      )}
+      {leaving && <Discarding onKeep={() => setLeaving(false)} onDiscard={leave} />}
     </div>
   );
 }

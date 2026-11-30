@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { editAll, openOf, opened } from './topicediting.ts';
+import { editAll, heldOf, openOf, opened, pressOf } from './topicediting.ts';
+import type { Press } from './topicediting.ts';
 
 test('nothing is open to be written until it is opened', () => {
   assert.deepEqual(openOf({}, 'body'), { open: false, focus: undefined, at: null });
@@ -32,4 +33,37 @@ test('Edit at the head opens the article and its summary where it has one; at a 
   assert.deepEqual(openOf(at, 'body'), { open: true, focus: 1, at: 'Steps' });
   assert.equal(openOf(at, 'summary').open, false);
   assert.equal(openOf(editAll({ summary: true }, 'Steps', true), 'summary').open, true, 'one open already stays open');
+});
+
+test('the head says Editing while any document may be left, and asks before leaving only where something is unsaved', () => {
+  assert.deepEqual(heldOf({}), { editing: false, unsaved: false });
+  assert.deepEqual(heldOf({ body: { leavable: false, unsaved: false } }), { editing: false, unsaved: false }, 'an empty article open anyway is not being written');
+  assert.deepEqual(heldOf({ body: { leavable: true, unsaved: false } }), { editing: true, unsaved: false });
+  assert.deepEqual(heldOf({ body: { leavable: true, unsaved: false }, summary: { leavable: true, unsaved: true } }), { editing: true, unsaved: true }, 'the summary typed in counts');
+});
+
+const press = (key: string, more: Partial<Press> = {}): Press => ({ key, ctrl: false, meta: false, alt: false, shift: false, used: false, where: 'doc', over: false, drawer: false, ...more });
+
+test('Escape leaves editing only where nothing else used it or would have', () => {
+  assert.equal(pressOf(press('Escape'), true), 'leave');
+  assert.equal(pressOf(press('Escape', { where: 'page' }), true), 'leave', 'with nothing holding the keyboard');
+  assert.equal(pressOf(press('Escape'), false), null, 'nothing is being written');
+  assert.equal(pressOf(press('Escape', { used: true }), true), null, 'a picker in the editor put itself away');
+  assert.equal(pressOf(press('Escape', { over: true }), true), null, 'a dialog or a menu was open');
+  assert.equal(pressOf(press('Escape', { drawer: true }), true), null, 'the drawer goes first');
+  assert.equal(pressOf(press('Escape', { where: 'field' }), true), null, 'in the title');
+  assert.equal(pressOf(press('Escape', { where: 'away' }), true), null, 'outside the page');
+  assert.equal(pressOf(press('Escape', { shift: true }), true), null);
+});
+
+test('Ctrl or Cmd and S saves and stays, and keeps the browser from saving the page', () => {
+  assert.equal(pressOf(press('s', { ctrl: true }), true), 'save');
+  assert.equal(pressOf(press('s', { meta: true, where: 'field' }), true), 'save', 'from the title too');
+  assert.equal(pressOf(press('S', { ctrl: true, where: 'page' }), true), 'save', 'with Caps Lock on');
+  assert.equal(pressOf(press('s', { ctrl: true, used: true }), true), null, 'the editor saved already');
+  assert.equal(pressOf(press('s', { ctrl: true, over: true }), true), 'hold', 'under a dialog nothing is saved, nor the page');
+  assert.equal(pressOf(press('s', { ctrl: true, where: 'away' }), true), null);
+  assert.equal(pressOf(press('s', { ctrl: true, shift: true }), true), null);
+  assert.equal(pressOf(press('s', { ctrl: true }), false), null, 'nothing is being written: the browser has it');
+  assert.equal(pressOf(press('s'), true), null);
 });

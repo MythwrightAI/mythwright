@@ -257,6 +257,30 @@ member views. Channels themselves are in `docs/working/channels.md`.
   asks before typing goes (`draft:<name>`, kept by the tab, reopens it). The
   page re-reads the topic before a save resolves, so the read text that
   follows is what was saved.
+- While any of them is being written, the head says so and is where it is
+  left (`views/topicheld.tsx`, plain values `heldOf` and `pressOf` in
+  `topicediting.ts` with cases): each `DocField` says to the page how it
+  stands (`Held`: may be left, has something unsaved) and hands it what saves
+  it, leaves it and uses a tool on it (`HeldBy`). The head shows Editing,
+  Cancel and Done (save what is unsaved, then leave), with the composer's
+  tools on a line under them, used on the document that last had the
+  keyboard (the block editor's `use`), and stays in sight as the page
+  scrolls (`.topic-page-head.is-editing`, sticky; its height is said as
+  `--held-head` to the Contents column, to the editor's headings scrolled to
+  and to the editor's own scrolling, which keep below it; not to the read
+  article's, which a save scrolls to as the head stops being held). Escape leaves, asking first
+  where something is unsaved, only where nothing else used it or would have:
+  what was open is read as the key goes down (a dialog, a menu, the drawer),
+  a key already taken (`defaultPrevented`: the slash picker, the `[[` box, a
+  block's grip) is not the page's, nor one in the title or outside the page.
+  The block editor keeps the browser from doing anything with every Escape
+  pressed in it, so a last plugin of it says one nothing in it used
+  (`passOn` in `write/passed.ts`), which the page takes as its own.
+  Ctrl or Cmd and S saves everything unsaved and stays, from the editor (its
+  `Mod-s` asks the page) or from anywhere on the page, and the browser's own
+  save is prevented. The foot's Save and Cancel stay: they act on one
+  document alone, the summary apart from the article. `editleave.mjs` checks
+  it.
 - History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain
