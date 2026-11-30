@@ -370,6 +370,57 @@ impl Topics {
         Ok(shown(&record))
     }
 
+    /// Saves what a topic's page says of it, as the page saves itself while
+    /// it is written (`PATCH /api/topics/{id}`): `fields` as any change of
+    /// its row has them, `base` what the page began from of each document
+    /// it saves (its body, its summary), and the `sitting` it is part of
+    /// (`kernel::topics::folds`). Where a document was changed elsewhere
+    /// meanwhile (another person, an agent's whole text), the two are put
+    /// together a line at a time (`kernel::merged`), and where both changed
+    /// the same lines both are kept, the page's first: what each came to is
+    /// handed back, with how many such places each has (`conflicts`), for
+    /// the page to say so and draw what was put together.
+    pub async fn save(
+        &self,
+        named: &str,
+        mut fields: Map<String, Value>,
+        base: &Map<String, Value>,
+        sitting: Option<String>,
+        by: &Principal,
+    ) -> Result<(Record, Map<String, Value>)> {
+        by.require("records:write")?;
+        let found = self.find(named, by).await?;
+        let _turn = self.studio.collections.changing(&found.id).await;
+        let (table, now) = self.studio.collections.record(&found.id).await?;
+        table.may_change(by)?;
+        let mut conflicts = Map::new();
+        for field in ["body", "summary"] {
+            let (Some(Value::String(mine)), Some(Value::String(began))) =
+                (fields.get(field), base.get(field))
+            else {
+                continue;
+            };
+            let there = now.data.get(field).and_then(Value::as_str).unwrap_or_default();
+            if there == began || there == mine {
+                continue;
+            }
+            let merged = kernel::merged::merge_both(began, mine, there);
+            if merged.conflicts > 0 {
+                conflicts.insert(field.to_string(), json!(merged.conflicts));
+            }
+            fields.insert(field.to_string(), json!(merged.text));
+        }
+        let says = fields.clone();
+        let record = match self.studio.records.checked(&found.id, fields, by).await? {
+            Checking::Same(record) => record,
+            Checking::Change(checked) => {
+                let _asked = revised::asking(&found.id, sitting, &says);
+                self.studio.records.write(*checked, by, None).await?
+            }
+        };
+        Ok((record, conflicts))
+    }
+
     /// Each revision of a topic, oldest first, each with who made it by
     /// name (`who`), as a record's history names them.
     pub async fn revisions(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {

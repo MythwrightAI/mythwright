@@ -383,6 +383,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/topics` | `records:read` | Every topic, where it is and how many replies it has. |
 | `POST /api/topics` | `records:write` (`admin` for the first) | Begins a topic: `title`, `body`, `status`, `workspace`, `project` or `under`. |
 | `GET /api/topics/{id}` | `records:read` | A topic, by id or title, with its replies. |
+| `PATCH /api/topics/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`. What was changed elsewhere meanwhile is put together; `conflicts` where both changed the same lines, both kept. |
 | `POST /api/topics/{id}/replies` | `records:write` | Replies: `body`, `parent`. |
 | `POST /api/topics/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did. |
 | `POST /api/topics/{id}/follow` | `inbox`, `records`, a person or a key | Follows a topic or stops: `follows`, `pages`, `often`. |

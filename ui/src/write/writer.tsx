@@ -17,6 +17,9 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { WrittenTable } from '../views/chartview.tsx';
+import { RENDERERS } from '../views/codeblock.tsx';
+import { drawerOf } from '../codeblocks.ts';
+import type { DrawnIn } from './rendered.ts';
 import { plainOf } from '../prose.ts';
 import { tableAt } from '../tables.ts';
 import type { PagesIn } from './livened.ts';
@@ -151,6 +154,7 @@ export function Writer(props: {
         linking: latest.current.linking,
         pages: latest.current.pages && pagesIn(latest.current.pages),
         charts: chartUnder,
+        drawn: drawnOf(latest.current.picturing?.record ?? null),
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
@@ -184,6 +188,21 @@ function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn 
     ...written,
     draw: (host, page) => {
       render(<PageAmong project={page.project} path={page.path} height={page.height} where={where} />, host);
+      return () => render(null, host);
+    },
+  };
+}
+
+/** The languages a block of code is drawn under its text in: a diagram (boxes are drawn by the page round a topic's article, from what is saved). */
+const DRAWN_UNDER = ['mermaid'];
+
+/** A block of code in a language the page draws as something else, drawn under its text as the page read draws it. */
+function drawnOf(record: string | null): DrawnIn {
+  return {
+    draws: (lang) => DRAWN_UNDER.includes(lang) && drawerOf(lang, RENDERERS) !== null,
+    draw: (host, lang, text) => {
+      const draw = drawerOf(lang, RENDERERS);
+      if (draw) render(<>{draw(text, null, record)}</>, host);
       return () => render(null, host);
     },
   };

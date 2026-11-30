@@ -283,7 +283,7 @@ try {
   });
   await opened(phone, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page on a phone');
   await shown(
-    phone.locator('.topic-post .topic-doc-read', {
+    phone.locator('.topic-post', {
       hasText: 'Roll back by the tag',
     }),
     'its post drawn on a phone',

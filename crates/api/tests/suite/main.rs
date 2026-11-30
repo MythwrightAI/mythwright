@@ -246,6 +246,7 @@ mod sidekept;
 mod signins;
 mod simulation;
 mod site;
+mod sittings;
 mod slotted;
 mod slowed;
 mod snapshots;

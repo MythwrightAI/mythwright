@@ -30,12 +30,12 @@
 // to whoever may change it where it does not: Add summary, Add post on a
 // question, and on any other thread Write an article.
 //
-// What it says is read, by whoever may change it as by anybody else, until
-// Edit at its head opens its post (the article) and summary to be written
-// in place (`Editing`, kept by the page's tab; `edit`, which also opens the
-// article at one of its headings, as Edit beside each heading does); one
-// that says nothing is open to be written. A long article has Contents at
-// its left, and each heading a link to it (`#s/<slug>`:
+// What it says is read by anybody, and written in place, always, by whoever
+// may change it: its post (the article) and summary save themselves as they
+// are written, a second after typing stops and as the page is left, the
+// head saying how that stands (`topicdoc.tsx`, `topicheld.tsx`,
+// `topicsaving.ts`); there is no Edit, Done or Cancel. A long article has
+// Contents at its left, and each heading read a link to it (`#s/<slug>`:
 // `topiccontents.tsx`); a question's post has neither.
 //
 // It reads the topic whole by its id or its title (`GET /api/topics/<it>`),
@@ -85,8 +85,8 @@ import { ArticleEnd } from './articleend.tsx';
 import { Article, PagesIn, ThreadPost, pageHref } from './topicarticle.tsx';
 import { sideBoxes } from './boxes.tsx';
 import type { Under } from './topicarticle.tsx';
-import { choseIn, editAll, opened } from '../topicediting.ts';
-import type { DocName, Editing } from '../topicediting.ts';
+import { focusIn } from '../topicediting.ts';
+import type { Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
 import { FieldIcon, TopicIcon } from './pageicon.tsx';
@@ -101,7 +101,8 @@ import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { signs } from './signs.tsx';
-import { EditingActs, EditingTools, HeldBy, useHolding } from './topicheld.tsx';
+import { EditingTools, HeldBy, MergedNotice, SavedMark, useHolding } from './topicheld.tsx';
+import type { Saver } from './topicheld.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -331,7 +332,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     void readIt();
     void readTopics();
   };
-  // Read again before it is said to be kept, so that what was written is what is read as the editor closes.
+  // A status, an answer: read again before it is said to be kept.
   const set = async (fields: Record<string, unknown>) => {
     const id = read.topic?.id;
     if (!id) return false;
@@ -349,17 +350,32 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // Write an article and Add summary, pressed: what draws the part before anything is written in it.
   const [writing, setWriting] = useKept('writing', false);
   const [summing, setSumming] = useKept('summing', false);
-  // What of it is open to be written.
+  // Where the cursor was asked to go: into what was just begun.
   const [editing, setEditing] = useKept<Editing>('editing', {});
   const topic = read.topic;
   const scopes = me.value?.principal.scopes ?? [];
   const mayChange = covers(scopes, 'records:write');
   const parts = topic ? partsOf(topic, { mayChange, writing, summing }) : null;
   // Where its article is taken, and its headings (`topiccontents.tsx`).
-  const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article, editing.body]);
-  // What of it is being written, as its documents say: the head says so, and leaves it (`topicheld.tsx`).
+  const sections = useSections(read.topic?.body ?? '', parts?.article ?? false, [read.topic?.body, parts?.article]);
+  // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
+  // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
   const head = useRef<HTMLDivElement>(null);
-  const held = useHolding(head, (name, chosen) => setEditing((was) => choseIn(was, name, chosen)));
+  const saver: Saver = async (name, text, base, sitting, leaving) => {
+    const id = read.topic?.id;
+    if (!id) return null;
+    const asked = { fields: { [name]: text }, base: { [name]: base }, sitting };
+    try {
+      const saved = await (leaving ? topicsApi.saveLeaving(id, asked) : topicsApi.save(id, asked));
+      void readTopics();
+      void readIt();
+      const now = wholeOf(saved.topic);
+      return { text: name === 'body' ? now.body : now.summaryWhole, conflicts: saved.conflicts?.[name] ?? 0 };
+    } catch {
+      return null;
+    }
+  };
+  const held = useHolding(head, saver, mayChange);
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
@@ -408,11 +424,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     );
   }
   if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the topic'}</div>;
-  /** Opens its article to be written, with its summary, or brought to one of its headings (`at`), the summary as it was. */
-  const edit = (at?: string) => {
-    setEditing((was) => editAll(was, at ?? null, topic.summaryWhole.trim() !== ''));
-  };
-  const editingOf = (name: DocName) => (open: boolean) => setEditing((was) => opened(was, name, open));
   // A page made under it at once, called so until its title is written: opened with its title chosen in its field.
   const newPage = async () => {
     const made = await attempt(() => call<Handed>('POST', '/topics', { title: 'Untitled', under: topic.id }));
@@ -421,20 +432,16 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     changed();
     openTab({ kind: 'topic', id: made.id, title: 'Untitled' });
   };
-  const addSummary = () => setSumming(true);
-  const writeArticle = () => setWriting(true);
-  const saveBody = (body: string) => set({ body });
-  const summary = parts.summary && (
-    <Summary
-      record={topic.id}
-      saved={topic.summaryWhole}
-      editable={mayChange}
-      editing={editing}
-      onEditing={editingOf('summary')}
-      onSave={(summary) => set({ summary })}
-      onGone={() => setSumming(false)}
-    />
-  );
+  // What is begun is begun with the cursor in it.
+  const addSummary = () => {
+    setSumming(true);
+    setEditing((was) => focusIn(was, 'summary'));
+  };
+  const writeArticle = () => {
+    setWriting(true);
+    setEditing((was) => focusIn(was, 'body'));
+  };
+  const summary = parts.summary && <Summary record={topic.id} saved={topic.summaryWhole} editable={mayChange} editing={editing} onGone={() => setSumming(false)} />;
   // What a thread draws between what answered it and its replies: its post, where it is a question that has one, its sources and the pages that link to it, then the pages in it.
   const between = (
     <>
@@ -443,8 +450,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           topic={topic}
           mayChange={mayChange}
           editing={editing}
-          onEditing={editingOf('body')}
-          onSave={saveBody}
           onEmptied={() => setWriting(false)}
           onLeave={writing ? () => setWriting(false) : undefined}
         />
@@ -466,7 +471,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           covered={coverOf(topic.cover) !== null}
           beside={mayChange && <AddCover topic={topic} onSet={set} />}
         />
-        <div ref={head} class={classes('view-head topic-page-head', held.editing && 'is-editing')}>
+        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')}>
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
@@ -476,12 +481,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
               written, Editing with Cancel and Done (`topicheld.tsx`), and Edit (an article's, or a question's post) where
               the article is not, what adds a part, then Close or Open again; the gear that opens its drawer last, and
               the tools of what is being written on a line under them all. */}
-          {held.editing && <EditingActs held={held} />}
-          {mayChange && (parts.article || parts.post) && topic.body.trim() !== '' && !editing.body && (
-            <button type="button" class="topic-edit" onClick={() => edit()}>
-              Edit
-            </button>
-          )}
+          {mayChange && <SavedMark held={held} />}
           {parts.addSummary && (
             <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
               Add summary
@@ -493,7 +493,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             </button>
           )}
           {parts.writePost && (
-            <button type="button" class="ghost topic-write-post" onClick={() => setWriting(true)}>
+            <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
               Add post
             </button>
           )}
@@ -518,8 +518,9 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           >
             {signs.gear()}
           </button>
-          {held.editing && <EditingTools held={held} />}
+          {held.writing && <EditingTools held={held} />}
         </div>
+        <MergedNotice held={held} />
         {parts.article ? (
           <Article
             topic={topic}
@@ -527,14 +528,11 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             mayChange={mayChange}
             summary={summary}
             editing={editing}
-            onEditing={editingOf('body')}
-            onSave={saveBody}
             onAddPage={() => void newPage()}
             onEmptied={() => setWriting(false)}
             onLeave={writing ? () => setWriting(false) : undefined}
             contents={sections.headings.length >= CONTENTS_FROM ? <Contents topic={topic.id} headings={sections.headings} onJump={sections.jumpTo} /> : undefined}
-            headed={headingMarks(topic.id, mayChange, sections.jumpTo, edit)}
-            onBack={(section) => section && sections.jumpTo(section)}
+            headed={headingMarks(topic.id, sections.jumpTo)}
             boxes={sideBoxes(topic.body, topic.id)}
           />
         ) : (

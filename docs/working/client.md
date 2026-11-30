@@ -377,11 +377,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (text, three headings, lists, quote) and Comment where the page takes comments. In the block
   editor (`write/formatbar.ts`) it shows over a selection that holds words once the pointer lets go
   and the editor has the keyboard, follows it, shows what all of it is (Bold pressed where all is
-  bold), and goes on Escape (its menu first; the press is the bar's, so a topic being written is
-  not left), a press elsewhere, or nothing chosen. Over a topic's article read
-  (`views/readbar.ts`), for whoever may change it, the same bar: a press opens the document with
-  the words chosen again (by what they say and either side, as a comment's: `choose` on the
-  editor's handle) and that done (`act`), through `chosen` of `Editing`. It is fixed to the window,
+  bold), and goes on Escape (its menu first; the press is the bar's), a press elsewhere, or nothing
+  chosen. Words across any number of blocks have it (Comment only within one). A topic's page is
+  written in place, so its bar is the editor's; whoever may only read has none. It is fixed to the window,
   over the words' first line, under their last where there is no room (the top of what scrolls and
   a head held there, `--held-head`), inside the window across, wrapping on a phone; a menu is drawn
   only while open. `selectbar.mjs` checks it.

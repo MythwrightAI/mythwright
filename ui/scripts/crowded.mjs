@@ -46,6 +46,8 @@ export const pageCrowded = (page, within = 'body') =>
       // How far the words of `one` reach past its sides, where nothing between them and it cuts them off.
       const wordsPast = (one, box) => {
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(one.tagName)) return 0;
+        // Words being written keep the space a line wraps at (`pre-wrap`), which hangs past the line's end and is no word.
+        if (one.closest('[contenteditable="true"]')) return 0;
         const walk = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
         let most = 0;
         for (let text = walk.nextNode(); text; text = walk.nextNode()) {

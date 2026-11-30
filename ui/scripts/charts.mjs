@@ -109,6 +109,17 @@ try {
   };
   const scheme = process.env.SCHEME ?? 'dark';
 
+  // The topic's table is looked at as somebody who may only read it: whoever may write has the article written in place,
+  // its table the text it is written as, with the Chart button under it, as a document's (the end of this check).
+  let reading = true;
+  const asReader = (context) =>
+    context.route('**/api/me', async (route) => {
+      const answer = await route.fetch();
+      const me = await answer.json();
+      if (!reading || !me.principal) return route.fulfill({ response: answer });
+      me.principal.scopes = me.principal.scopes.filter((scope) => !['*', 'records', 'records:write'].includes(scope)).concat(['records:read', 'channels:read', 'inbox:read', 'themes:read', 'projects:read', 'search']);
+      await route.fulfill({ response: answer, json: me });
+    });
   const signIn = async (page) => {
     page.setDefaultTimeout(20_000);
     page.on('pageerror', (err) => problems.push(err.message));
@@ -161,6 +172,7 @@ try {
 
   // ── A topic's table, seen as a chart ─────────────────────────────────
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  await asReader(context);
   const page = await context.newPage();
   await signIn(page);
   const ours = await openTopic(page);
@@ -252,6 +264,7 @@ try {
 
   // A phone: the chart, kept, fits the screen.
   const phone = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  await asReader(phone);
   const small = await phone.newPage();
   await signIn(small);
   const smallTopic = await openTopic(small, true);
@@ -273,6 +286,7 @@ try {
   await phone.close();
 
   // ── A document being written: the Chart button under its table ────────
+  reading = false;
   await page.goto(`${url}/shop/repo/docs/numbers.md`);
   await page.locator('.writer .ProseMirror pre.writer-table').waitFor();
   const under = page.locator('.writer .table-chart-widget .chart-toggle');

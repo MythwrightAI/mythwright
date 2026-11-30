@@ -203,12 +203,21 @@ try {
   await drew(tabbed, 'the page opened from the document\'s link');
   expect('the document\'s link to open the page run', new URL(page.url()).pathname === '/sim/run/web/index.html');
 
-  // ---- In a topic: drawn in its article, with a bar over it and a foot to make it taller by.
+  // ---- In a topic: drawn in its article, with a bar over it and a foot to make it taller by. Read as somebody who may only
+  // read it: whoever may write has the article written in place (the end of this part).
+  let reading = true;
+  await page.context().route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    const me = await answer.json();
+    if (!reading || !me.principal) return route.fulfill({ response: answer });
+    me.principal.scopes = me.principal.scopes.filter((scope) => !['*', 'records', 'records:write'].includes(scope)).concat(['records:read', 'channels:read', 'inbox:read', 'themes:read', 'projects:read']);
+    await route.fulfill({ response: answer, json: me });
+  });
   await page.goto(`${url}/topic/${encodeURIComponent('Black Friday at midnight')}`);
-  const article = page.locator('.topic-doc-read');
+  const article = page.locator('.topic-post');
   const shown = article.locator('.live-among');
   await shown.waitFor({ timeout: 10000 });
-  const inTopic = page.frameLocator('.topic-doc-read .live-among .live-frame');
+  const inTopic = page.frameLocator('.topic-post .live-among .live-frame');
   await drew(inTopic, 'the page drawn in the topic');
   const frame = shown.locator('.live-frame');
   const first = await frame.boundingBox();
@@ -242,9 +251,9 @@ try {
   await drew(tabbed, 'the page opened from the topic\'s bar');
   expect('the bar to open the page run', new URL(page.url()).pathname === '/sim/run/web/index.html');
 
-  // Written in, the topic has the page drawn under its line as well, the line staying the link it is.
-  await page.locator('.tab', { hasText: 'Black Friday' }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  // Written in place by whoever may, the topic has the page drawn under its line as well, the line staying the link it is.
+  reading = false;
+  await page.goto(`${url}/topic/${encodeURIComponent('Black Friday at midnight')}`);
   const writing = page.locator('.topic-doc .live-among');
   await writing.waitFor({ timeout: 10000 });
   await drew(page.frameLocator('.topic-doc .live-among .live-frame'), 'the page drawn in the topic as it is written');

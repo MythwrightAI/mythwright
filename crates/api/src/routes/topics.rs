@@ -2,7 +2,10 @@
 //! their replies, replied to, answered, moved in its wiki's tree, put
 //! somewhere else and followed, each as whoever asks, and the pages that link to one. What a topic says (its title, body, summary and status)
 //! is changed at the door any record is changed by
-//! (`PATCH /api/records/{id}`), and goes with its revision all the same.
+//! (`PATCH /api/records/{id}`), and goes with its revision all the same;
+//! its page saves itself as it is written through `PATCH /api/topics/{id}`,
+//! which keeps a sitting in one revision and puts together what was
+//! changed elsewhere meanwhile (`Topics::save`).
 
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
@@ -17,7 +20,7 @@ use crate::state::{App, Auth};
 pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/topics", get(list).post(make))
-        .route("/topics/{id}", get(read))
+        .route("/topics/{id}", get(read).patch(save))
         .route("/topics/{id}/replies", post(reply))
         .route("/topics/{id}/answer", post(answer))
         .route("/topics/{id}/place", post(place))
@@ -25,6 +28,43 @@ pub(super) fn routes() -> Router<App> {
         .route("/topics/{id}/follow", post(follow))
         .route("/topics/{id}/revisions", get(revisions))
         .route("/topics/{id}/linked", get(linked))
+}
+
+/// Saves what a topic's page says, as the page saves itself while it is
+/// written: `fields` (its title, body, summary, as a record's change has
+/// them), `base` (what the page began from of the documents it saves: its
+/// body, its summary), and `sitting` (the page's name for this sitting,
+/// letters, digits and dashes). Answers the topic as it is now, and, where
+/// a document was changed elsewhere and both changed the same lines,
+/// `conflicts`: how many such places each has, both kept, the page's first.
+async fn save(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let fields =
+        body.get("fields").and_then(Value::as_object).cloned().ok_or_else(|| {
+            Error::invalid("`fields` is needed: what the topic says, each field by its name")
+        })?;
+    let base = match body.get("base") {
+        None | Some(Value::Null) => serde_json::Map::new(),
+        Some(Value::Object(base)) if base.values().all(Value::is_string) => base.clone(),
+        Some(other) => {
+            return Err(Error::invalid(format!(
+                "`base` says what the page began from of each document it saves, as text by its field \
+                 (`{{\"body\": \"…\"}}`); it is {other}"
+            ))
+            .into());
+        }
+    };
+    let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
+    let (record, conflicts) = keeper(&app).save(&id, fields, &base, sitting, &who).await?;
+    let mut answer = json!({ "topic": topics::shown(&record) });
+    if !conflicts.is_empty() {
+        answer["conflicts"] = Value::Object(conflicts);
+    }
+    Ok(Json(answer))
 }
 
 fn keeper(app: &App) -> Topics {

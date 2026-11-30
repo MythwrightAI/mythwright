@@ -22,6 +22,8 @@ import { isBox, matching, splitHead } from './blocks.ts';
 import { pageLinks } from './linked.ts';
 import { chartsUnder } from './charted.ts';
 import type { ChartsIn } from './charted.ts';
+import { drawnUnder } from './rendered.ts';
+import type { DrawnIn } from './rendered.ts';
 import { pagesAmong } from './livened.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
@@ -42,7 +44,6 @@ import type { Commenting } from './selected.ts';
 import type { OnWords } from '../anchored.ts';
 import type { Tool } from '../format.ts';
 import { commandOf } from './tooled.ts';
-import { passOn } from './passed.ts';
 
 const { nodes, marks } = schema;
 
@@ -219,6 +220,16 @@ export interface Writer {
   choose(anchor: Anchor): boolean;
   /** Does to the words chosen what the bar over them would (`formatbar.ts`). */
   act(act: Act): void;
+  /** What it says now, as it is written back (`markdown.ts`). */
+  written(): string;
+  /** What `markdown` would say once read into it and written back: the same text in the editor's own way of writing it. */
+  normal(markdown: string): string;
+  /**
+   * Shows `markdown` in place of what it says, changing only the blocks that differ, as one step that undoing does not
+   * take back (it is what somebody else wrote, or what a save was put together as): the rest of the document, the
+   * cursor and what is chosen stay where they were, and nothing is drawn anew but what changed.
+   */
+  replace(markdown: string): void;
 }
 
 /** The headings a page reads as headings (`prose.ts` reads `#` to `###`), where each is in the document, in order. */
@@ -249,6 +260,8 @@ export function createWriter(options: {
   pages?: PagesIn;
   /** What draws a table's chart under it, where the reader asks for one. */
   charts?: ChartsIn;
+  /** What draws a block of code in a language the page draws as something else (a diagram) under its text. */
+  drawn?: DrawnIn;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
   const view = new EditorView(options.parent, {
@@ -262,6 +275,7 @@ export function createWriter(options: {
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
         ...(options.charts ? [chartsUnder(options.charts)] : []),
+        ...(options.drawn ? [drawnUnder(options.drawn)] : []),
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
@@ -294,15 +308,6 @@ export function createWriter(options: {
         dropCursor(),
         gapCursor(),
         hint,
-        // Last, so that it is asked only where nothing before it took the key: an Escape nothing used is the page's.
-        new Plugin({
-          props: {
-            handleKeyDown(_view, event) {
-              if (event.key === 'Escape') passOn(event);
-              return false;
-            },
-          },
-        }),
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
@@ -371,5 +376,24 @@ export function createWriter(options: {
       return true;
     },
     act: (act) => actOn(view, act),
+    written: () => head + written(view.state.doc),
+    normal: (markdown) => {
+      const split = splitHead(markdown);
+      return split.head + written(parsed(split.body));
+    },
+    replace: (markdown) => {
+      const next = parsed(splitHead(markdown).body);
+      const { doc } = view.state;
+      const start = doc.content.findDiffStart(next.content);
+      if (start === null) return;
+      let { a: endA, b: endB } = doc.content.findDiffEnd(next.content)!;
+      // Where the two ends cross (a run repeated), the shorter side is taken past the start.
+      const overlap = start - Math.min(endA, endB);
+      if (overlap > 0) {
+        endA += overlap;
+        endB += overlap;
+      }
+      view.dispatch(view.state.tr.replace(start, endA, next.slice(start, endB)).setMeta('addToHistory', false));
+    },
   };
 }

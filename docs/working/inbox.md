@@ -244,43 +244,51 @@ member views. Channels themselves are in `docs/working/channels.md`.
   to (`event.newURL`), since by then the bar may already have been put back
   to the tab showing.
 - Body and summary are read by everybody (`Prose`) and, for whoever may
-  change the topic, written in the block editor once opened, and saved
-  through `PATCH /api/records/<id>` (`DocField` in `views/topicdoc.tsx`).
-  What is open is the page's, kept by its tab (`Editing`, `opened`,
-  `editAll` in `ui/src/topicediting.ts`, with cases): Edit at the head
-  (on Article, or on a thread whose question has a post, `ThreadPost`)
-  opens the body and summary, the summary's small Edit opens it alone, and
-  `edit(at)` in `TopicPage` opens the body at a heading (brought
-  into view as the editor draws it; the cursor is put there only by Edit).
-  A document that says nothing is open anyway, and typing in it opens it.
-  Save keeps it and closes it; Ctrl+S keeps it and leaves it open; Cancel
-  asks before typing goes (`draft:<name>`, kept by the tab, reopens it). The
-  page re-reads the topic before a save resolves, so the read text that
-  follows is what was saved.
-- While any of them is being written, the head says so and is where it is
-  left (`views/topicheld.tsx`, plain values `heldOf` and `pressOf` in
-  `topicediting.ts` with cases): each `DocField` says to the page how it
-  stands (`Held`: may be left, has something unsaved) and hands it what saves
-  it, leaves it and uses a tool on it (`HeldBy`). The head shows Editing,
-  Cancel and Done (save what is unsaved, then leave), with the composer's
-  tools on a line under them, used on the document that last had the
-  keyboard (the block editor's `use`), and stays in sight as the page
-  scrolls (`.topic-page-head.is-editing`, sticky; its height is said as
-  `--held-head` to the Contents column, to the editor's headings scrolled to
-  and to the editor's own scrolling, which keep below it; not to the read
-  article's, which a save scrolls to as the head stops being held). Escape leaves, asking first
-  where something is unsaved, only where nothing else used it or would have:
-  what was open is read as the key goes down (a dialog, a menu, the drawer),
-  a key already taken (`defaultPrevented`: the slash picker, the `[[` box, a
-  block's grip) is not the page's, nor one in the title or outside the page.
-  The block editor keeps the browser from doing anything with every Escape
-  pressed in it, so a last plugin of it says one nothing in it used
-  (`passOn` in `write/passed.ts`), which the page takes as its own.
-  Ctrl or Cmd and S saves everything unsaved and stays, from the editor (its
-  `Mod-s` asks the page) or from anywhere on the page, and the browser's own
-  save is prevented. The foot's Save and Cancel stay: they act on one
-  document alone, the summary apart from the article. `editleave.mjs` checks
-  it.
+  change the topic, written in place, always, in the block editor
+  (`DocField` in `views/topicdoc.tsx`), as Notion's pages are: there is no
+  Edit, Done, Cancel or editing state. Each saves itself
+  (`ui/src/topicsaving.ts`, with cases): `SAVE_AFTER_MS` (a second) after
+  typing stops, at once on Ctrl or Cmd and S (the editor's `Mod-s`, or
+  anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
+  left (hidden, closed, the tab put away), with `keepalive`. What is typed
+  and not yet saved is kept by the tab (`draft:<name>`). The head says how
+  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
+  while a document has the keyboard holds the composer's tools on a line of
+  their own and stays in sight as the page scrolls
+  (`.topic-page-head.is-writing`, its height said as `--held-head` to the
+  Contents column, the editor's headings scrolled to, the editor's own
+  scrolling and the bar over words chosen): `views/topicheld.tsx`.
+- **A save** goes through `PATCH /api/topics/<id>` (`Topics::save`):
+  `fields`, `base` (what each document began from, as the daemon keeps it)
+  and `sitting`. Where the document was changed elsewhere meanwhile (another
+  person, an agent's whole text through `record set`), the daemon puts the
+  two together a line at a time (`kernel::merged::merge_both`, the merge
+  `shaped` uses), and where both changed the same lines keeps both, the
+  page's first, answering `conflicts`; the page then shows what it came to
+  and says so (`.topic-merged`). Nothing is lost: History has each as it
+  was. The page knows whether anything was typed by comparing with the base
+  in the editor's own way of writing (`normal`), so that a text another
+  wrote another way is not saved again for that alone; a save answered
+  while more was typed saves again from what it sent (`afterSave`).
+- **What the daemon keeps that the page did not type** (a change made
+  elsewhere while nothing is typed, or what a save was put together as) is
+  put into the editor as a change of only what differs (`replace` on the
+  editor's handle: `findDiffStart`, `findDiffEnd`, not added to undo), so
+  that nothing is drawn anew and the cursor stays. A format pressed on the
+  bar is a transaction of the editor and nothing more; the editor is made
+  once, as the page is.
+- **One revision per sitting.** A page names its sitting afresh as it is
+  opened and each time it is left (`sittingName`), and each save says it.
+  What is saved again in the same sitting, by the same somebody, within
+  `kernel::topics::SITTING_MS` (ten minutes) of the last, is kept in the
+  same revision (`kernel::topics::folds`, with cases; `topic_revisions`
+  keeps the sitting, a column added by a step at the end), and
+  `topic.revised` is said only as a revision begins. The topic as it was
+  made stays its own revision; a save by any other door is always one.
+- Whoever may only read has the article read, with link marks beside its
+  headings. A block of code the page draws as a diagram (`mermaid`) is
+  drawn under its text in the editor too (`write/rendered.ts`). `liveedit.mjs`
+  checks it all.
 - History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain

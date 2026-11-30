@@ -4,9 +4,21 @@
 //! write, of the row as it was there and as it is written, whatever door
 //! the change came by (the topic's page, a table's row, `record set`, a
 //! CSV read in, a behaviour's step, an agent).
+//!
+//! A save of the topic's page says the sitting it is part of
+//! ([`Topics::save`](crate::Topics::save), through [`asking`]): what is saved
+//! again in the same sitting, by the same somebody, within
+//! `kernel::topics::SITTING_MS` of the last, is kept in the same revision
+//! (`kernel::topics::folds`), so that a page saved as it is typed has a
+//! revision for each sitting, not for each pause.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{LazyLock, Mutex};
 
 use journal::Writing;
 use kernel::Source;
+use kernel::topics::{Latest, REVISED};
 use kernel::topics::{Line, MODEL, PARENT, Place, Tree};
 use rusqlite::params;
 use serde_json::{Map, Value, json};
@@ -15,6 +27,76 @@ use studio::collections::Record;
 
 /// What the keeper writes beside a topic's row.
 pub(crate) struct Revised;
+
+/// The sitting each save of a page in flight said, by its topic: put here
+/// by the keeper while it holds the topic's turn, and found by the write it
+/// asked for by what that write says, so that a write of a topic of the same
+/// id in another factory of the same program (a test's) never takes it.
+static ASKED: LazyLock<Mutex<HashMap<String, Vec<Asked>>>> = LazyLock::new(Mutex::default);
+static TICKETS: AtomicU64 = AtomicU64::new(1);
+
+struct Asked {
+    ticket: u64,
+    sitting: String,
+    /// What the write says of what a revision keeps: its title, body and summary, as far as it says them.
+    says: Map<String, Value>,
+}
+
+fn asked() -> std::sync::MutexGuard<'static, HashMap<String, Vec<Asked>>> {
+    ASKED.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Says that the write of `topic` about to be made, saying `fields`, is part
+/// of `sitting`, until what is handed back is let go: asked while the topic's
+/// turn is held, so that no other write of it here takes the sitting.
+pub(crate) fn asking(topic: &str, sitting: Option<String>, fields: &Map<String, Value>) -> Asking {
+    let ticket = TICKETS.fetch_add(1, Ordering::Relaxed);
+    if let Some(sitting) = sitting {
+        let says = fields
+            .iter()
+            .filter(|(name, _)| REVISED.contains(&name.as_str()))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        asked().entry(topic.to_string()).or_default().push(Asked { ticket, sitting, says });
+    }
+    Asking { topic: topic.to_string(), ticket }
+}
+
+/// A sitting asked for a write, forgotten however the write ends.
+pub(crate) struct Asking {
+    topic: String,
+    ticket: u64,
+}
+
+impl Drop for Asking {
+    fn drop(&mut self) {
+        let mut all = asked();
+        if let Some(some) = all.get_mut(&self.topic) {
+            some.retain(|one| one.ticket != self.ticket);
+            if some.is_empty() {
+                all.remove(&self.topic);
+            }
+        }
+    }
+}
+
+/// The sitting the write of `topic` saying `data` was asked to be part of, where one was.
+fn taken(topic: &str, data: &Map<String, Value>) -> Option<String> {
+    let all = asked();
+    let some = all.get(topic)?;
+    some.iter()
+        .find(|one| one.says.iter().all(|(name, value)| data.get(name) == Some(value)))
+        .map(|one| one.sitting.clone())
+}
+
+/// The topic's latest revision, where it has one.
+fn latest(writing: &mut Writing<'_>, topic: &str) -> rusqlite::Result<Option<Latest>> {
+    journal::optional(writing.transaction().query_row(
+        "SELECT nth, by, sitting, at FROM topic_revisions WHERE topic = ?1 ORDER BY nth DESC LIMIT 1",
+        [topic],
+        |row| Ok(Latest { nth: row.get(0)?, by: row.get(1)?, sitting: row.get(2)?, at: row.get(3)? }),
+    ))
+}
 
 /// What every event of a topic says of it.
 pub(crate) fn about(id: &str, data: &Map<String, Value>) -> Value {
@@ -48,15 +130,33 @@ impl studio::factory::Written for Revised {
         let data = &record.data;
         let by = source.actor.clone();
         let source = source.clone().taking(collection.reads.as_deref());
+        let sitting = taken(&record.id, data);
         if kernel::topics::revised(before, data) {
+            let last = latest(writing, &record.id)?;
+            if kernel::topics::folds(last.as_ref(), sitting.as_deref(), by.as_deref(), record.updated) {
+                // Saved again in the same sitting: what the revision says is now this, and nothing more is said of it
+                // than of the row (`record.updated`), which says it was changed.
+                writing.transaction().execute(
+                    "UPDATE topic_revisions SET title = ?3, body = ?4, summary = ?5, at = ?6 WHERE topic = ?1 AND nth = ?2",
+                    params![
+                        record.id,
+                        last.as_ref().map(|latest| latest.nth),
+                        text(data, "title"),
+                        text(data, "body"),
+                        text(data, "summary"),
+                        record.updated
+                    ],
+                )?;
+                return self.status(writing, before, record, &by, source);
+            }
             let nth: i64 = writing.transaction().query_row(
                 "SELECT coalesce(max(nth), 0) + 1 FROM topic_revisions WHERE topic = ?1",
                 [&record.id],
                 |row| row.get(0),
             )?;
             writing.transaction().execute(
-                "INSERT INTO topic_revisions (topic, nth, title, body, summary, by, through, at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO topic_revisions (topic, nth, title, body, summary, by, through, at, sitting)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
                 params![
                     record.id,
                     nth,
@@ -65,7 +165,8 @@ impl studio::factory::Written for Revised {
                     text(data, "summary"),
                     by,
                     source.instance,
-                    record.updated
+                    record.updated,
+                    sitting
                 ],
             )?;
             let mut said = about(&record.id, data);
@@ -75,17 +176,7 @@ impl studio::factory::Written for Revised {
             }
             writing.say_here("topic.revised", source.clone(), said)?;
         }
-        if let Some(topic) = kernel::topics::status_said(before, data) {
-            let mut said = about(&record.id, data);
-            if let Some(by) = &by {
-                said["by"] = json!(by);
-            }
-            if topic == "topic.answered" && !text(data, "answer").is_empty() {
-                said["answer"] = json!(text(data, "answer"));
-            }
-            writing.say_here(topic, source, said)?;
-        }
-        Ok(())
+        self.status(writing, before, record, &by, source)
     }
 
     fn arranging(&self) -> Option<&'static str> {
@@ -201,5 +292,30 @@ fn space(connection: &rusqlite::Connection, place: &Place) -> Option<String> {
                 row.get(0)
             })
             .ok(),
+    }
+}
+
+impl Revised {
+    /// What its status came to, where that changed.
+    fn status(
+        &self,
+        writing: &mut Writing<'_>,
+        before: Option<&Map<String, Value>>,
+        record: &Record,
+        by: &Option<String>,
+        source: Source,
+    ) -> rusqlite::Result<()> {
+        let data = &record.data;
+        if let Some(topic) = kernel::topics::status_said(before, data) {
+            let mut said = about(&record.id, data);
+            if let Some(by) = &by {
+                said["by"] = json!(by);
+            }
+            if topic == "topic.answered" && !text(data, "answer").is_empty() {
+                said["answer"] = json!(text(data, "answer"));
+            }
+            writing.say_here(topic, source, said)?;
+        }
+        Ok(())
     }
 }
