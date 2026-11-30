@@ -140,6 +140,7 @@ How to read the tables:
 | `GET /api/board/{project}/rules` | `board:read` | What the factory's bot does with the cards of each column, as the rows of the project's `stages` say: the bot's name (`bot`) and every column (`columns`), each with its rules (`rules`: the `row`, its `title`, the rule in a sentence `says`, its `state` where something holds it up, what `waits` in the column because of it, who it is `driven` by, whether it is `paused`, whom it `gives` a card to, and what is `wrong` with that), what a rule that brings cards to it says there (`brings`), the few words its head says of them (`head`), and whether a rule of it is paused (`marked`). The same sentences as `mw board rules`. |
 | `GET /api/board/items/{id}/diff` | `board:read`, `projects:read` | What the card's work changed on its own branch (`lane/<card>`): its commits the project's branch has not, git's summary (`stat`), and with `?whole=true` the change itself (`patch`, at most a megabyte, `cut` where longer); `worked` is null with `said` where it has no branch. |
 | `POST /api/board/{project}/columns` | `board:write` | Sets a board's `columns`; a column that still has cards stays. |
+| `GET /api/board/{project}/activity` | `board:read` | Everything that happened to the board's cards: its table's activity, as below. |
 
 ## Tables and records
 
@@ -194,6 +195,9 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `PUT /api/projects/{id}/settings/following` | a person's own session, `records:write`, `projects:write` | Has the project's files followed as they change (`on`, true unless said): each heard changed is applied as whoever turned it on, never with `shell`, `secrets:use`, `environments:secrets` or `admin`. |
 | `POST /api/projects/{id}/settings/{kind}/export` | `records:read`, `projects:write` | Writes the file from the rows and keeps it with them from then on; `over` writes over a file that says what the rows do not. |
 | `POST /api/projects/{id}/settings/{kind}/apply` | `records:write`, and what each row's table and cells take | Applies `text`, or the file on the disk, as one write; `over` applies a file written from an earlier version. Answered once what hears the rows has taken them (`untaken` where not). |
+| `GET /api/collections/{project}/{name}/activity` | what reading its records takes (`board:read` for a board, `records:read`, and a private table's own) | Every line of its records' histories, newest first, a window at a time (`lines`: `seq`, `ts`, `record`, its `title`, `topic`, `kind`, `actor` it is credited to, `who`, `said`; `next`, given back as `before`), held to `by` (an actor, a person's name, an agent's or `me`), `kind` (one of `kinds`), `record`, `since` and `until` (milliseconds, or how far back, as `7d`), `limit`; `finished` is the board's last column. Followed by `collection.history`. |
+| `GET /api/collections/{project}/{name}/analytics` | as reading its activity | Who looked at it and its records (`views`: whether views are `kept`, the asker's `own`, `viewers` with `views` and `last`, `days` with `views` and `viewers`, each day as `offset` minutes ahead of the factory's clock says it) and who did what (`counts`: for each `actor`, `made`, `moved`, `finished`, `changed`, `commented`, `lines`, `last`), between `since` and `until` (thirty days back to now unless said). Counted, never scored. Followed by `collection.viewed`. |
+| `POST /api/collections/{project}/{name}/viewed` | as reading its records | Keeps that the asker was shown it, or its `record`, once a half hour, where views are kept. Reading a board or a record whole keeps that too. |
 
 ### Saved requests
 
@@ -397,6 +401,8 @@ secret is filled by the daemon and is never in what is kept or answered.
 |---|---|---|
 | `GET /api/fleet` | `fleet:read` (instances `blueprints:read`, agents `agents:read`) | This device: instances, services, agents, devices, its hub, the place in events. |
 | `GET /api/metrics` | `fleet:read` | Measurements: `name`, `since`, `by`, `step`, `labels`. |
+| `GET /api/system/views` | anybody signed in | As `GET /api/me/views`. |
+| `PUT /api/system/views` | `admin` | Whether the factory keeps who looks at what, from now on: `kept`. |
 | `GET /api/metrics/labels` | `fleet:read` | The labels measurements have, and their values. |
 | `GET /api/services/{name}/log` | `fleet:read` | What a service printed: `after`, `tail`. |
 | `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q` (words, `"phrases"`, `-words`, and `kind:`, `project:`, `by:`, `label:`, `before:`, `after:`, `field:value`), `kind`, `project`, `here` (the project looked at, which counts for more), `limit`. Says `instead` where words that found nothing were tried as the index's nearest, and `unread` for filters passed over. |
@@ -448,6 +454,8 @@ Each of these is the person's own, and follows them to any browser.
 | `GET /api/clock` | person, `clock:read` | How a time is written for one: `zone`, `hours`. |
 | `PUT /api/clock` | person, `clock:write` | Sets that. |
 | `POST /api/clock/first` | person, `clock:write` | Sets that only where nothing is set yet. |
+| `GET /api/me/views` | anybody signed in | Whether the factory keeps who looks at what (`kept`), whether one's own are (`own`), and whether one may say the first (`may`). |
+| `PUT /api/me/views` | person | Keeps what one looks at, and shows one among who looked, or not: `keep`. |
 
 ## Served beside the API
 

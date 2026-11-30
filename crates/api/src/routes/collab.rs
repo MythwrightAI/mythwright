@@ -125,7 +125,9 @@ async fn record_add(
 }
 
 async fn record(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.records.get(&id, &who).await?)))
+    let record = app.studio.records.get(&id, &who).await?;
+    app.analytics.viewed(&who, &record.project, &record.collection, Some(&record.id)).await;
+    Ok(Json(json!(record)))
 }
 
 /// Changes the fields named, and leaves the others as they are.
@@ -404,6 +406,7 @@ async fn board(
     Path(project): Path<String>,
 ) -> ApiResult<Json<Value>> {
     who.require("board:read")?;
+    app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
     Ok(Json(json!({
         "project": project,
         "columns": app.studio.board.columns(&project).await?,

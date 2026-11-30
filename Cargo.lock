@@ -80,6 +80,7 @@ name = "api"
 version = "0.2.0"
 dependencies = [
  "agents",
+ "analytics",
  "axum",
  "base64",
  "behaviour",

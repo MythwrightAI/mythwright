@@ -16,6 +16,7 @@
 
 mod about;
 mod across;
+mod analysed;
 mod appearance;
 mod archived;
 mod arranged;
@@ -121,6 +122,7 @@ pub fn router(app: App) -> Router {
         .merge(parts::routes())
         .merge(arranged::routes())
         .merge(across::routes())
+        .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
         .merge(conversed::routes())

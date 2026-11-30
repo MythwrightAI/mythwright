@@ -36,6 +36,7 @@ requests = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }
 outline = { workspace = true }
+analytics = { workspace = true }
 topics = { workspace = true }
 trash = { workspace = true }
 places = { workspace = true }
