@@ -725,7 +725,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   agent follows nothing. Routes: `GET`/`POST /api/following`, and
   `POST /api/topics/<page>/follow`, which goes through the same
   (`api::routes::follows::followed`). `mw follow|unfollow|following`.
-- **What changed** in anything but a page is heard by `api::followers::tell`
+- **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is
   `kernel::following::thing_change`, how a row is called by its table's
@@ -733,7 +733,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   memory as rows are written) costs no reading. One that is followed is
   told in one write that also keeps where the listener has heard to
   (`following` / `heard` in the factory's kv): told once whatever stops.
-  Who may: `followers::may`, the journal's one question with the event's
+  Who may: `api::followers::may`, the journal's one question with the event's
   `takes` and `Engine::may_hear` of its topic, as the follower holds things
   in the write, and `reads_thing`; nobody of their own doing (a key's maker).
 - **At once**, anything but a page: one `following` line a thing (`about`
@@ -743,7 +743,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   was last read (a read or put-away line's rows go as the next change comes).
 - **Digests.** Hourly or daily, a change waits as a `follow_changes` row with
   no `line` (a page's from the history keeper, `followed::tell_in`, guarded
-  by `told`; anything else's from the listener). `api::followers::digests`
+  by `told`; anything else's from the listener). `talk::followers::digests`
   asks what waits (`Channels::waiting`), works out when each is due
   (`kernel::following::due`: the next whole hour after the first change, or
   the next `at` in the follower's zone from `people::Clocked::zone_of`,

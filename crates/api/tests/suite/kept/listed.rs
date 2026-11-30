@@ -123,12 +123,12 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          wait runs out, the id of the row still waited for and who had not taken it",
     ),
     (
-        "crates/api/src/followers.rs",
+        "crates/talk/src/followers.rs",
         "let mut heard = journal.follow_every(from, HEARD);",
         1,
-        "what tells whoever follows something (`followers::tell`): it hands no event on, and tells a follower of \
-         a change only where `followers::may` (`Journal::may_tell_as` and `Engine::may_hear`) says they may \
-         hear it, as they hold things then",
+        "what tells whoever follows something (`talk::followers::tell`): it hands no event on, and tells a \
+         follower of a change only where `followers::may` in `api` (`Journal::may_tell_as` and \
+         `Engine::may_hear`) says they may hear it, as they hold things then",
     ),
     (
         "crates/api/src/routes/mod.rs",

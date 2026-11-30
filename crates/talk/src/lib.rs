@@ -35,6 +35,7 @@ pub mod docs;
 pub mod door;
 pub mod events;
 pub mod followed;
+pub mod followers;
 pub mod following;
 pub mod inbox;
 pub mod inboxed;
