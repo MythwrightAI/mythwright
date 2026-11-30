@@ -173,12 +173,12 @@ try {
   const standing = () => page.locator('.split').first().evaluate((split) => [...split.querySelectorAll('.view-head *, .column')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
   const stoodBefore = await standing();
   const offered = await tablesRead(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   expect('nothing of the board or its head to move as its gear opens', (await standing()) === stoodBefore);
   // The heading is said and not pressed, the tables are under it and over what can be done to the board, and each
   // line is inside the menu, in the window, and under the one before it.
   const all = await gearLines(page);
-  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.slice(all.indexOf('Its tables'), all.indexOf('Its tables') + 8).join(' | ') === 'Its tables | Actions no actions yet | Agents 3 agents | Chain no rows yet | Segments no segments yet | Stages 2 stages | Tells 1 tell | Add a card to backlog');
+  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.slice(all.indexOf('Its tables'), all.indexOf('Its tables') + 9).join(' | ') === 'Its tables | Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell | Add a card to backlog');
   expect('the heading to be nothing to press', (await menu.getByRole('menuitem', { name: /^Its tables/ }).count()) === 0);
   const listedAt = await menu.evaluate((box) => {
     const edge = box.getBoundingClientRect();
@@ -451,7 +451,7 @@ try {
     await column.evaluate((el) => el.removeAttribute('data-checked'));
   }
   const withLimits = await tablesRead(page);
-  expect(`the table of the project's own to be a line of the board's gear with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the table of the project's own to be a line of the board's gear with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its mark, and its row is under its table's heading
   // in the menu, before what else is about ready, saying that it holds them.
@@ -831,7 +831,9 @@ try {
     await page.locator('.board .column', { hasText: 'backlog' }).first().waitFor();
     await openGear(page);
     const theirs = await gearLines(page);
-    expect(`the gear of the board of ${project} to say nothing of tables beside it and still what can be done to a board, got ${theirs.join(' | ')}`, !theirs.includes('Its tables') && (await tablesOf(page)).length === 0 && theirs.includes('Add a card to backlog') && theirs.includes('Layout Board'));
+    // Every board keeps the kinds of its cards beside it, so that is the one table its gear names.
+    const besideIt = (await tablesOf(page)).map((one) => one.split(' ')[0]);
+    expect(`the gear of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog') && theirs.includes('Layout Board'));
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached' });
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
