@@ -167,6 +167,9 @@ pub(crate) fn read_with(
         created_by: "system".to_string(),
         created: at.0,
         updated: at.1,
+        // Nor who last changed it: the file says when.
+        edited: at.1,
+        edited_by: None,
     }
 }
 
@@ -328,6 +331,8 @@ impl Collections {
             created_by: by.actor(),
             created: now,
             updated: now,
+            edited: now,
+            edited_by: Some(by.actor()),
         };
         let text = text_of(collection, &record, &path, None);
         self.projects().write(&collection.project, &file, &text, &Principal::system()).await?;

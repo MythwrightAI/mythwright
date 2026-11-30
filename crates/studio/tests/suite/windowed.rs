@@ -102,7 +102,7 @@ async fn read_through(rig: &Rig, table: &studio::Collection, mut asked: Asked) -
     let mut back = Vec::new();
     if let Some(last) = last_before {
         back.push(last);
-        let found = collections.window_ids(table, &asked, &back).await.unwrap();
+        let found = collections.window_ids(table, &asked, &back, &kernel::Principal::system()).await.unwrap();
         asked.reading = Reading::Before(found[0]["place"].as_str().unwrap().to_string());
         loop {
             let answer = collections.window(table, &asked, &ada()).await.unwrap();
@@ -128,7 +128,12 @@ fn as_in_memory(
     let columns: Vec<Column> = table
         .fields
         .iter()
-        .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+        .map(|field| Column {
+            name: field.name.clone(),
+            kind: field.kind.clone(),
+            of: field.of.clone(),
+            stamp: false,
+        })
         .collect();
     let view = asked.view.as_ref().and_then(|name| table.views.iter().find(|view| &view.name == name));
     let only = view.and_then(|view| view.only.clone()).unwrap_or_default();
@@ -261,15 +266,24 @@ async fn what_is_counted_of_a_view_off_its_indexes_and_by_its_rows_is_what_count
         let asked = Asked { view: Some(view.to_string()), limit: 100, ..Asked::default() };
         let figures: BTreeMap<String, String> =
             figures.iter().map(|(field, which)| (field.to_string(), which.to_string())).collect();
-        let counted =
-            rig.studio.collections.counted_rows(&table, &asked, Some(figures.clone())).await.unwrap();
+        let counted = rig
+            .studio
+            .collections
+            .counted_rows(&table, &asked, Some(figures.clone()), &kernel::Principal::system())
+            .await
+            .unwrap();
         assert_eq!(counted["whole"], true, "{view}");
         assert_eq!(counted["of"], 400);
         // Every row in memory, by the rules.
         let columns: Vec<Column> = table
             .fields
             .iter()
-            .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+            .map(|field| Column {
+                name: field.name.clone(),
+                kind: field.kind.clone(),
+                of: field.of.clone(),
+                stamp: false,
+            })
             .collect();
         let only = table.views.iter().find(|one| one.name == view).unwrap().only.clone().unwrap_or_default();
         let held = held(&columns, &only, None);
@@ -323,7 +337,12 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
     let columns: Vec<Column> = table
         .fields
         .iter()
-        .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+        .map(|field| Column {
+            name: field.name.clone(),
+            kind: field.kind.clone(),
+            of: field.of.clone(),
+            stamp: false,
+        })
         .collect();
     let record = "id, project, collection, number, data, position, created_by, created, updated".to_string();
     let place = kernel::window::Place { stretch: 0, key: kernel::window::Key::Text("b".into()), number: 7 };

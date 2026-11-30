@@ -27,6 +27,7 @@ mod reworded;
 mod rows;
 mod search;
 mod shown;
+mod stamped;
 mod steered;
 mod stepped;
 mod stood;

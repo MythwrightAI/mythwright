@@ -77,7 +77,7 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
 /// declared `quiet`, which is there to show what an event of its own has
 /// already said; but one the door that changed it said in words of its own
 /// (`crate::became::said_by_door`), which is the news.
-fn not_news(collection: &Collection, data: &Value) -> bool {
+pub(crate) fn not_news(collection: &Collection, data: &Value) -> bool {
     let Some(changed) = data.get("changed").and_then(Value::as_array) else {
         return false;
     };

@@ -49,6 +49,7 @@ pub mod ranked;
 pub mod rows;
 pub mod sides;
 pub mod sought;
+pub mod stamped;
 pub mod talked;
 pub mod text;
 pub mod tickets;

@@ -48,7 +48,6 @@
 use journal::Journal;
 use kernel::trash::back_at;
 use kernel::{Error, Principal, Result, Source};
-use rusqlite::params;
 use serde_json::{Value, json};
 
 pub use projects::trashed::{
@@ -288,20 +287,7 @@ impl Collections {
                 None => (all[0].id.clone(), None),
             };
             for (at, one) in all.iter().enumerate() {
-                writing.transaction().execute(
-                    &format!("INSERT INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
-                    params![
-                        one.id,
-                        one.project,
-                        one.collection,
-                        one.number,
-                        Value::Object(one.data.clone()).to_string(),
-                        one.position,
-                        one.created_by,
-                        one.created,
-                        one.updated
-                    ],
-                )?;
+                ::windowed::put_record(writing.transaction(), one, false)?;
                 let said = match at {
                     0 if keeper.is_some() => created(&collection, one, &actor, None),
                     0 => said.clone(),

@@ -20,6 +20,7 @@ fn view(kind: &str, by: Option<&str>, done: Option<&str>, group: Option<&str>) -
         only: None,
         shown: Default::default(),
         lanes: None,
+        stamps: None,
     }
 }
 

@@ -58,8 +58,39 @@ struct Viewed {
     mark: String,
 }
 
-fn viewed(table: &Collection, asked: &Asked) -> Result<Viewed> {
-    let columns: Vec<Column> = table.fields.iter().map(column).collect();
+/// The columns of `table` a view is read by: its fields, then what every
+/// row has and nobody writes (`kernel::stamped`), but where a field is
+/// called the same, which is the table's.
+pub(crate) fn columns_of(table: &Collection) -> Vec<Column> {
+    let mut columns: Vec<Column> = table.fields.iter().map(column).collect();
+    for stamp in kernel::stamped::STAMPED {
+        if table.field(stamp.name).is_none() {
+            columns.push(Column::stamp(stamp));
+        }
+    }
+    columns
+}
+
+/// What a row holds, with what it has that nobody writes beside: what a
+/// view's rules read of a row in hand.
+pub(crate) fn stamped(table: &Collection, record: &Record) -> Map<String, Value> {
+    let mut data = record.data.clone();
+    let has = [
+        ("created", json!(record.created)),
+        ("created_by", json!(record.created_by)),
+        ("edited", json!(record.edited)),
+        ("edited_by", json!(record.edited_by)),
+    ];
+    for (name, value) in has {
+        if table.field(name).is_none() {
+            data.insert(name.to_string(), value);
+        }
+    }
+    data
+}
+
+fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -> Result<Viewed> {
+    let columns = columns_of(table);
     let view =
         match &asked.view {
             None => None,
@@ -80,7 +111,9 @@ fn viewed(table: &Collection, asked: &Asked) -> Result<Viewed> {
             ));
         }
     };
-    let held = held(&columns, &only, band);
+    // Whoever reads with a key is the key, as what they change is said to be the key's (`Records::write_also`).
+    let me = reader.key.as_ref().map_or_else(|| reader.actor(), |key| format!("key:{key}"));
+    let held = kernel::window::stamped(held(&columns, &only, band), now, &me);
     let hides = view.and_then(|view| view.hides.clone()).unwrap_or_default();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &hides, typed));
     let group = by.and_then(|by| columns.iter().find(|column| column.name == by).cloned());
@@ -98,14 +131,15 @@ fn handed(table: &Collection, mut record: Record, fields: Option<&[String]>, com
     });
     json!({
         "id": record.id, "number": record.number, "data": record.data, "position": record.position,
-        "created_by": record.created_by, "created": record.created, "updated": record.updated, "commented": commented,
+        "created_by": record.created_by, "created": record.created, "updated": record.updated,
+        "edited": record.edited, "edited_by": record.edited_by, "commented": commented,
     })
 }
 
 impl Collections {
     /// A window of `table` as `asked`. Whoever asks has said who may read it.
     pub async fn window(&self, table: &Collection, asked: &Asked, by: &Principal) -> Result<Answer> {
-        let viewed = viewed(table, asked)?;
+        let viewed = viewed(table, asked, (self.factory().now_ms(), by))?;
         let limit = asked.limit.clamp(1, kernel::window::MOST);
         let from = match &asked.reading {
             Reading::Start => From::Start,
@@ -217,14 +251,15 @@ impl Collections {
                 table.name
             ))
         })?;
-        let out = found::kept_out(&viewed.held, viewed.find.as_ref(), &record.data);
+        let data = stamped(table, &record);
+        let out = found::kept_out(&viewed.held, viewed.find.as_ref(), &data);
         let row = handed(table, record.clone(), asked.fields.as_deref(), 0);
         if !out.is_empty() {
             let around = json!({ "id": record.id, "in": false, "kept_out": out, "row": row });
             return Ok(Answer { around: Some(around), ..Answer::default() });
         }
         let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
-        let place = order.place(&record.data, record.number);
+        let place = order.place(&data, record.number);
         let rank = self.rank(table, viewed, asked, &order, &place, by).await?;
         let (back, on) = found::about(&place);
         let before = self.read(table, viewed, asked, back, (limit / 2).max(1), by).await?;
@@ -255,10 +290,12 @@ impl Collections {
     ) -> Result<u64> {
         if table.store != Store::Local {
             let records = self.records(table).await?;
+            let data: Vec<Map<String, Value>> = records.iter().map(|record| stamped(table, record)).collect();
             let rows: Vec<(i64, &Map<String, Value>)> = records
                 .iter()
-                .filter(|record| viewed.find.as_ref().is_none_or(|find| find.finds(&record.data)))
-                .map(|record| (record.number, &record.data))
+                .zip(&data)
+                .filter(|(record, _)| viewed.find.as_ref().is_none_or(|find| find.finds(&record.data)))
+                .map(|(record, data)| (record.number, data))
                 .collect();
             return Ok(found::rank_of(order, &viewed.held, &rows, place));
         }
@@ -287,8 +324,9 @@ impl Collections {
             .iter()
             .filter(|record| viewed.find.as_ref().is_none_or(|find| find.finds(&record.data)))
             .collect();
+        let data: Vec<Map<String, Value>> = found.iter().map(|record| stamped(table, record)).collect();
         let rows: Vec<(i64, &Map<String, Value>)> =
-            found.iter().map(|record| (record.number, &record.data)).collect();
+            found.iter().zip(&data).map(|(record, data)| (record.number, data)).collect();
         let window = in_hand(&order, &viewed.held, &rows, from, limit);
         let said = self.commented(table).await?;
         Ok(Answer {
@@ -314,8 +352,14 @@ impl Collections {
     /// Each of `ids` as the view `asked` of shows it: whether it shows it
     /// (`in`), where it stands in its order (`place`, as a cursor of it),
     /// and the row; one that is not a row of the table is said not to be.
-    pub async fn window_ids(&self, table: &Collection, asked: &Asked, ids: &[String]) -> Result<Vec<Value>> {
-        let viewed = viewed(table, asked)?;
+    pub async fn window_ids(
+        &self,
+        table: &Collection,
+        asked: &Asked,
+        ids: &[String],
+        by: &Principal,
+    ) -> Result<Vec<Value>> {
+        let viewed = viewed(table, asked, (self.factory().now_ms(), by))?;
         let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
         let mut found = Vec::new();
         let said_on = self.commented(table).await?;
@@ -329,8 +373,9 @@ impl Collections {
                 found.push(json!({ "id": id, "in": false, "row": null }));
                 continue;
             };
-            let shown = found::shown(&viewed.held, viewed.find.as_ref(), &record.data);
-            let place = cursor(&viewed.mark, &order.place(&record.data, record.number));
+            let data = stamped(table, &record);
+            let shown = found::shown(&viewed.held, viewed.find.as_ref(), &data);
+            let place = cursor(&viewed.mark, &order.place(&data, record.number));
             let said = said_on.get(id).copied().unwrap_or(0);
             let row = handed(table, record, asked.fields.as_deref(), said);
             found.push(json!({ "id": id, "in": shown, "place": place, "row": row }));
@@ -348,8 +393,9 @@ impl Collections {
         table: &Collection,
         asked: &Asked,
         figures: Option<BTreeMap<String, String>>,
+        by: &Principal,
     ) -> Result<Value> {
-        let viewed = viewed(table, asked)?;
+        let viewed = viewed(table, asked, (self.factory().now_ms(), by))?;
         let figures: Vec<(Column, String)> = figures
             .unwrap_or_else(|| viewed.figures.clone())
             .into_iter()
@@ -445,7 +491,7 @@ impl Collections {
             let mut counting = Counting::default();
             for record in self.records(table).await? {
                 if viewed.find.as_ref().is_none_or(|find| find.finds(&record.data)) {
-                    counting.take(&viewed.held, group, figured, &record.data);
+                    counting.take(&viewed.held, group, figured, &stamped(table, &record));
                 }
             }
             return Ok((counting, true));
@@ -464,14 +510,12 @@ impl Collections {
         if whole {
             return Ok((counting, true));
         }
-        let mut wanted: Vec<String> = viewed.held.iter().map(|held| held.column.name.clone()).collect();
-        wanted.extend(group.map(|group| group.name.clone()));
-        wanted.extend(figured.iter().map(|column| column.name.clone()));
-        wanted.extend(
-            viewed.find.iter().flat_map(|find| find.columns.iter().map(|column| column.name.clone())),
-        );
-        wanted.sort();
-        wanted.dedup();
+        let mut wanted: Vec<Column> = viewed.held.iter().map(|held| held.column.clone()).collect();
+        wanted.extend(group.cloned());
+        wanted.extend(figured.iter().cloned());
+        wanted.extend(viewed.find.iter().flat_map(|find| find.columns.iter().cloned()));
+        wanted.sort_by(|one, two| one.name.cmp(&two.name));
+        wanted.dedup_by(|one, two| one.name == two.name);
         let mut through = false;
         for _ in 0..PIECES {
             let piece = self.piece(table, &wanted, from).await?;
@@ -500,7 +544,7 @@ impl Collections {
     async fn piece(
         &self,
         table: &Collection,
-        wanted: &[String],
+        wanted: &[Column],
         from: i64,
     ) -> Result<Vec<(i64, Map<String, Value>)>> {
         let (project, name, wanted) = (table.project.clone(), table.name.clone(), wanted.to_vec());
@@ -528,7 +572,7 @@ impl Records {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let table = self.readable(project, table, by).await?;
-        self.collections.window_ids(&table, asked, ids).await
+        self.collections.window_ids(&table, asked, ids, by).await
     }
 
     /// What is counted of a view of a table.
@@ -541,7 +585,7 @@ impl Records {
         by: &Principal,
     ) -> Result<Value> {
         let table = self.readable(project, table, by).await?;
-        self.collections.counted_rows(&table, asked, figures).await
+        self.collections.counted_rows(&table, asked, figures, by).await
     }
 
     async fn readable(&self, project: &str, table: &str, by: &Principal) -> Result<Collection> {

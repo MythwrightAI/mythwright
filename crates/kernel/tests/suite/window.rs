@@ -301,3 +301,39 @@ fn a_search_is_part_of_the_mark_of_a_reading_and_a_view_searched_for_nothing_is_
     assert_ne!(mark("rows", &[], Some(&sort), &["ab".to_string()]), plain);
     assert_eq!(plain, mark("rows", &[], Some(&sort), &[]));
 }
+
+#[test]
+fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_reader_and_the_hour() {
+    use kernel::stamped;
+    use kernel::window::{Column, held, key_sql, shows, shows_sql, stamped as at};
+    let edited = Column::stamp(stamped::of("edited").unwrap());
+    let by = Column::stamp(stamped::of("edited_by").unwrap());
+    assert_eq!(key_sql(&edited), "nullif(edited, '')");
+    assert_eq!(
+        key_sql(&Column::new("edited", "date", &[])),
+        "nullif(json_extract(data, '$.\"edited\"'), '')",
+        "a field of that name is the field"
+    );
+    let only: std::collections::BTreeMap<String, Vec<String>> =
+        [("edited".to_string(), vec!["day".to_string()]), ("edited_by".to_string(), vec!["me".to_string()])]
+            .into();
+    let now = 10 * 86_400_000;
+    let held = at(held(&[edited, by], &only, None), now, "user:ada");
+    assert_eq!(held[0].since, Some(now - 86_400_000));
+    assert_eq!(held[1].any, ["user:ada"], "`me` is whoever reads");
+    assert_eq!(
+        shows_sql(&held),
+        format!(
+            "(coalesce(edited, 0) >= {}) AND (trim(coalesce(edited_by, '')) IN ('user:ada'))",
+            now - 86_400_000
+        )
+    );
+    let row = |at: i64, who: &str| {
+        serde_json::json!({ "edited": at, "edited_by": who }).as_object().unwrap().clone()
+    };
+    assert!(shows(&held, &row(now - 60_000, "user:ada")));
+    assert!(!shows(&held, &row(now - 2 * 86_400_000, "user:ada")), "edited before the day");
+    assert!(!shows(&held, &row(now, "user:bea")), "edited by somebody else");
+    assert_eq!(stamped::reach(&["day".into(), "week".into()]), Some(7 * 86_400_000), "the furthest it says");
+    assert_eq!(stamped::reach(&["yesterday".into()]), None);
+}

@@ -524,7 +524,28 @@ impl Records {
         };
         // What is said is kept as its saying and no other way: where
         // that fails nothing was kept, and whoever said it is told so.
-        let said = self.journal.emit(COMMENTED, source, data).await.map_err(|err| {
+        // Something said on a record kept here is when it was last edited,
+        // in the write that keeps it.
+        let said = match collection.store {
+            crate::collections::Store::Local => {
+                let (actor, id) = (source.actor.clone(), record.id.clone());
+                let kept = self.collections.rows(&record.project).write(move |writing| {
+                    let at = writing.ts();
+                    writing.transaction().execute(
+                        "UPDATE records SET edited = ?2, edited_by = ?3 WHERE id = ?1",
+                        rusqlite::params![id, at, actor],
+                    )?;
+                    writing.say(COMMENTED, source, data)
+                });
+                kept.await.and_then(|(_, said)| {
+                    said.into_iter()
+                        .find(|one| one.topic == COMMENTED)
+                        .ok_or_else(|| Error::unavailable("the journal kept nothing of it"))
+                })
+            }
+            _ => self.journal.emit(COMMENTED, source, data).await,
+        };
+        let said = said.map_err(|err| {
             Error::unavailable(format!(
                 "What was said on `{id}` was not kept, and nobody has heard it: {}. Say it again.",
                 err.message.trim_end_matches('.')

@@ -135,6 +135,47 @@ record, or anything that deletes.
   wiki's pages), written in the write of the change, with the line
   pointing at its row.
 
+## What every row has that nobody writes
+
+- Every record has four things no table declares and nobody writes, as
+  Notion gives every database Created time, Created by, Last edited time
+  and Last edited by: `created`, `created_by`, `edited` and `edited_by`
+  (`kernel::stamped`, `windowed::Record`). Each is a column of the row in
+  `records`, kept in the write of what made or changed it, so a window is
+  sorted and held to them by an index of the column as by any field's
+  (`Column::stamp`, `cell_sql`), and nothing reads the journal to know.
+  Measured against what the journal already keeps (a hundred thousand
+  rows, four hundred thousand lines of history, in memory): the first
+  hundred by the last line of each one's history took 226 ms, a lookup a
+  row that grows with the table and that no index orders; by the column's
+  index, 0.11 ms. The step that gave the rows from before their columns
+  took 0.43 s over the same.
+- `edited` and `edited_by` are the last write that is news of the row
+  (`whole::edited`, over `history::not_news`): a change of a field its
+  history tells, a move, a press, and something said on it, which writes
+  both in the comment's own write (`Records::say_on`) and nothing else of
+  the row. A change of only what is `quiet`, or of where it sits, leaves
+  them. `edited_by` is the actor the event says (`key:<id>` for a key).
+  `updated` stays when the row was last written whatever was, which an ask
+  to change it is held to (`approvals::stands`): a comment must not make
+  an ask stale, so the two are apart.
+- A row from before was given, by the step that added the columns, the
+  ts and actor of the last line of its history, else `updated` and, where
+  that was as it was made, `created_by`. A table kept as files, by a store
+  service or as documents says when it was last written, by nobody known.
+- Nobody writes them: a field of that name the table does not declare is
+  refused in a sentence that says so (`fields::known`, through every door
+  that writes cells), and no column somebody adds is called so
+  (`added::RESERVED`). A field a table declares under one of the names is
+  the table's, and the row's own is not offered there (`stamps_of`).
+- A view holds to them as to any column (`only`): a time by how far back,
+  `hour`, `day`, `week` or `month` (`stamped::SINCE`, worked out at each
+  reading from the factory's clock as `Held::since`, the word being the
+  mark), and somebody by who, `me` being whoever reads (the key, read with
+  one). Which a view shows is its `stamps` (`View::stamps`): unsaid, it was
+  made before a view could say and is offered them; `[]`, it said no.
+  API suite `stamped.rs`, studio suite `stamped.rs`.
+
 ## Fields that name records
 
 - A field names one record (`record`) or several of one collection

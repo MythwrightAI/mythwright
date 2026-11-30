@@ -253,6 +253,8 @@ async fn view_save(
             None => Default::default(),
         },
         lanes: studio::View::lanes_of(text(&body, "name").unwrap_or_default(), body.get("lanes"))?,
+        // What every row has that it shows: not said, it was never offered them; said empty, it said no.
+        stamps: studio::View::stamps_read(text(&body, "name").unwrap_or_default(), body.get("stamps"))?,
     };
     // A view that was saved under another name until now is that one, renamed.
     if let Some(was) = text(&body, "was").filter(|was| *was != view.name) {
