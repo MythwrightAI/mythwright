@@ -148,7 +148,7 @@ fn says(cell: &Value, value: &str) -> bool {
         Value::String(words) => words == value,
         Value::Array(items) => items.iter().any(|item| says(item, value)),
         Value::Null => value.is_empty(),
-        other => other.to_string() == value,
+        other => serde_json::from_str::<Value>(value).is_ok_and(|said| said == *other),
     }
 }
 
