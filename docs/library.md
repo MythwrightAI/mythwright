@@ -13,6 +13,7 @@ files the factory made. They are the files already in the folder.
 mw apply std/docs --project shop                       # the folder `docs`
 mw apply std/docs --project shop --param folder=notes  # another folder
 mw apply std/docs --project shop --param folder=.      # the whole project
+mw apply std/docs --project shop --param fields_kept=beside  # tags kept beside the files
 ```
 
 The project then has **Docs** beside its board in the side panel.
@@ -51,8 +52,11 @@ a blueprint of your own decides as it is:
   Folders that are never listed (`target`, `node_modules`, `.git` and the
   like) are skipped, and a link that leads out of the folder is not
   followed.
-- **Its title** is the heading it begins with (`# Installing it`). A file
-  with no heading at the top is called by its file name.
+- **Its title** is the heading it begins with (`# Installing it`). HTML
+  comments before it, each on lines of its own (`<!-- public -->`, or a
+  `<!-- … -->` of several lines), are passed over: a guide that begins
+  with one is called by the heading after it. A file with no heading at
+  the top is called by its file name.
 - **Its body** is the rest of the file.
 - **Its `path`** is where it is in the library: `guides/install.md`.
 - **Any other field its table declares** (`tags`, in `std/docs`) is kept
@@ -68,9 +72,27 @@ a blueprint of your own decides as it is:
   ```
 
   A document has the block only when something is in it. Lines in the
-  block that are not fields of the table are left exactly as they are.
-  The block is read leniently: `tags: [how-to, first steps]` is the same
+  block that are not fields of the table are left exactly as they are,
+  and so is a line that already says what the document now says. The
+  block is read leniently: `tags: [how-to, first steps]` is the same
   list.
+- **Or beside the file**, where the library says so: `fields_kept: "beside"`
+  on its `collection.ensure`, `--param fields_kept=beside` of `std/docs`.
+  Its fields are then kept in the factory's own data, a row for each
+  document that has any, by its id, and nothing is written into a file
+  for them: a repository's documents look on its host's pages as they
+  always did. A file that has a block still has it read, and a field its
+  block says is written there (the block stands over what is kept beside
+  it). A library switches by being declared again so (`mw apply std/docs
+  --project shop --param fields_kept=beside`): no file is written by
+  that, and a field a file's block says stays there. Switched back to
+  `file`, what was kept beside the files is no longer read, and is there
+  again if it is switched to `beside` once more.
+- **Whether it is public** (the `public` field of `std/docs`, which says
+  what `std/site` writes out) is the file's either way: `public: true` in
+  its block, or a first line `<!-- public -->`, which a repository's page
+  of the file does not show. Turned on, a file with no block is given that
+  line, and turned off it loses it; nothing else of the file is written.
 
 Nothing is added to a file to make it a document. A file written in an
 editor, by an agent, or arriving with a change to the project is in the
@@ -84,7 +106,9 @@ Shop's `docs` library is `shop-docs:guides:install`. So it is the same
 document on every device with the same files, and after a restart.
 
 **A moved file is a different document.** Moves are not followed: what
-was said on the document, and its history, stay with the old id. To move
+was said on the document, its history, and what its library kept beside
+its file, stay with the old id. A file taken away and given back, or
+written there again, has them again. To move
 a document, move the file; you cannot change a document's `path` field.
 
 ## Writing and changing documents
@@ -279,10 +303,14 @@ The library's page lists documents by folder. Anyone who reads it can
 save other views of the same documents beside that, one tab each, as on a
 board: a table (a row per document, its fields edited in their cells), a
 gallery, or a calendar (by the day each was made, or by a date field the
-library declares). A saved view belongs to the library, so the next
-person to open the page has it too; which view you are looking at is
-kept in your browser. The same holds for any table a blueprint declares,
-and for a project's mockups.
+library declares). A list, the library's own among them, can be
+gathered by its tags from **Layout**: a band for each tag, a document
+with two tags in both, as Notion gathers by a multi-select, and those
+with none under a band of their own. Any view can be held to some tags
+(**Show only**), as any table's view is. A saved view belongs to the
+library, so the next person to open the page has it too; which view you
+are looking at is kept in your browser. The same holds for any table a
+blueprint declares, and for a project's mockups.
 
 ### Opening a row into what names it
 
@@ -332,9 +360,16 @@ what it names by its title and opens it when pressed; wherever it is
 changed, it is chosen from that table by typing some of the title, not
 by writing an id. At the top of a document's page, in **Write**, are its
 properties: the fields its library declares, a day's **Week** among
-them. Choosing another week there writes `week: "life-weeks:2026-w47"`
-into the file's settings, and the day is under that week from then on.
-A property cannot be changed while the document has unsaved changes.
+them, each a row of its name and its value, as Notion has a page's. One
+that says nothing says **Empty**. Pressing a value changes it there:
+**Public** is a switch, **Tags** are chosen from the tags the library's
+documents have, or a new one is typed in, a choice from its options, a
+text or a number is written in place and a day picked. Choosing another
+week writes `week: "life-weeks:2026-w47"` into the file's settings (or
+beside the file, where the library keeps its fields there), and the day
+is under that week from then on. A property cannot be changed while the
+document has unsaved changes, nor by somebody who may not change the
+document, and it says why when pointed at.
 
 A library kept private keeps its records out of the tree too: whoever
 may not read the days sees the tree end at the weeks.

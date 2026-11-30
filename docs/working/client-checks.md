@@ -253,6 +253,11 @@ part of itself; that one is not run alone.
 - `writing.mjs`: writing a document as blocks, and seeing it as a page; a table opened as blocks
   and kept as written, a document with raw HTML shown as its source.
 - `handled.mjs`: the handle beside a document block: `+`, grip, menu, carry, keyboard.
+- `docprops.mjs`: a document's properties in Write: Public and Tags each a row, Tags Empty and
+  set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
+  putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
+  by the heading after its mark; the library grouped by tags (a document with two in both) and
+  held to one.
 - `library.mjs`: a project's library, its layouts, and comments in the panel beside a document;
   its pages opened at a bare address and sent on through the client with `by`, and somebody not
   signed in brought to sign-in and then to the page.

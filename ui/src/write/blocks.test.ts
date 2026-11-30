@@ -29,6 +29,19 @@ test('the settings at the head of a file are set aside and nothing of them is lo
   assert.equal(head + body, file);
 });
 
+test('the comments a file begins with are set aside with its settings, and nothing of them is lost', () => {
+  const guide = '<!-- public -->\n\n# What is it\n\nText.\n';
+  assert.deepEqual(splitHead(guide), { head: '<!-- public -->\n\n', body: '# What is it\n\nText.\n' });
+  const both = '<!--\n  by hand\n-->\n---\ntags: [a]\n---\n# Shop\n';
+  assert.deepEqual(splitHead(both), { head: '<!--\n  by hand\n-->\n---\ntags: [a]\n---\n', body: '# Shop\n' });
+  // A comment that words follow on its line is the text's own.
+  const inline = '<!-- a --> words\n# Shop\n';
+  assert.deepEqual(splitHead(inline), { head: '', body: inline });
+  // And one further down is the text's too.
+  const later = '# Shop\n\n<!-- note -->\n';
+  assert.deepEqual(splitHead(later), { head: '', body: later });
+});
+
 test('a rule further down is not the head of the file', () => {
   const file = '# Shop\n\n---\n\nMore.\n';
   assert.deepEqual(splitHead(file), { head: '', body: file });

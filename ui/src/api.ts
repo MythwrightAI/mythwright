@@ -215,6 +215,8 @@ export interface Collection extends Sits, Guarded {
   at?: string | null;
   /** The instance whose blueprint declared it. */
   owner: string | null;
+  /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
+  fields_kept?: 'beside';
 }
 export interface Slot {
   name: string;

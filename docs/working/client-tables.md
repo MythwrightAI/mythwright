@@ -99,12 +99,25 @@ document comment panel. General client rules are in `client.md`; the side panel 
   its board, any other row in its table's form. In a record's form and among a document's
   properties each is a link (`RelationLinks`); in a table, a relation's cell has **Open** at its
   end while the cell is pointed at (`grid-open-named`), as a title's does for its row.
-- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`): the
-  fields its library declares beyond `title`, `body` and `path`, as Notion shows a page's. A
-  relation is changed there through the record (`PATCH /api/records/<id>`), so the daemon writes
-  it into the file's settings block and the page reads the file again; one is a press, several
-  are written as the picker is left. Nothing is changed while the page has unsaved changes,
-  which the file would be written under. Other fields are said as their cells say them.
+- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`, decided
+  in `ui/src/docprops.ts` with cases): the fields its library declares beyond `title`, `body` and
+  `path`, each a row of its name and its value as Notion shows a page's, an empty one saying
+  **Empty** in the faint tone. Pressing a value changes it in place: a flag is a switch, any other
+  field the cell's own editor (`Editing`), a list offered every value the library's documents hold
+  there (`offeredFor`) with new ones typed in. A relation is chosen as everywhere; one is a press,
+  several are written as the picker is left. Every change goes through the record (`PATCH
+  /api/records/<id>`), and the daemon keeps it where the library keeps the field: beside the file
+  (`fields_kept: beside`, `studio::alongside`), in the file's block where it says it, or, for
+  `public`, as the file's first line `<!-- public -->` (`pages::document::marking`, nothing else
+  of the file written); the page reads the file again where it changed. Nothing is changed while
+  the page has unsaved changes, nor by a reader without `records:write` and what the library
+  takes (`closedWhy`), each saying why on hover. The head's comments and block are set aside from
+  what is written in blocks (`splitHead`), so the mark is never shown as words.
+- A list view, the library's own folder list among them, can be gathered like a table (`group`,
+  `goes`): a band for each thing a field names, a record that names several in each (`Bands`).
+  Its layout panel offers what two rows in hand share (a library's tags, `groupable` with the
+  rows); the library's page lists each band's documents by folder, and held to some tags
+  (`only`) lists only the documents, none of the other files.
 - A row is opened into the rows of the tables that name it (`within.tsx`), and the side panel
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
