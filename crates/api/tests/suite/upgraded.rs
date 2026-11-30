@@ -82,9 +82,9 @@ async fn census(rig: &Rig) -> BTreeMap<String, usize> {
     counted
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_it_had_alive_to_behaviours_and_every_card_is_merged()
- {
+/// A node started on the factory the program from before left, its
+/// agents on stand-ins that finish at once, signed in as its owner.
+async fn upgraded() -> Rig {
     let finishes = |says: &[&str]| crate::standin::argv(says);
     let mut rig = Rig::with("api-upgraded", |config, dir| {
         laid(&config.data_dir, dir);
@@ -105,6 +105,28 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         .await;
     assert_eq!(status, reqwest::StatusCode::OK, "{signed}");
     rig.token = signed["token"].as_str().unwrap().to_string();
+    rig
+}
+
+/// Every card of the project, once each is done.
+async fn all_done(rig: &Rig) -> Value {
+    let mut moves = rig.follow("board.item.moved");
+    crate::soon("every card done", async {
+        loop {
+            let board = crate::observed::cards(rig, "shop").await;
+            if board.as_object().unwrap().values().all(|card| card["in"] == "done") {
+                return board;
+            }
+            moves.next().await.unwrap();
+        }
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_it_had_alive_to_behaviours_and_every_card_is_merged()
+ {
+    let rig = upgraded().await;
     // What this start carried, which the program from before never said,
     // and what it says from then, and not what the program from before said.
     let all_carried = rig.event("instance.updated", |event| event.data["upgraded"] == true).await;
@@ -162,17 +184,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     }
 
     // Every card goes on to be merged.
-    let mut moves = rig.follow("board.item.moved");
-    let board = crate::soon("every card done", async {
-        loop {
-            let board = crate::observed::cards(&rig, "shop").await;
-            if board.as_object().unwrap().values().all(|card| card["in"] == "done") {
-                return board;
-            }
-            moves.next().await.unwrap();
-        }
-    })
-    .await;
+    let board = all_done(&rig).await;
     assert_eq!(board.as_object().unwrap().len(), 5, "{board}");
 
     // Nothing failed, and nothing alive runs a text.
@@ -188,6 +200,35 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         .map(|(key, _)| key)
         .collect();
     assert!(alive.is_empty(), "alive and running a text: {alive:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_fleet_the_program_from_before_left_reports_in_its_own_channel_until_its_team_names_another() {
+    let rig = upgraded().await;
+    all_done(&rig).await;
+    // Where it reported, it reports: its team says no other channel.
+    assert_eq!(rig.read("/api/projects/shop/fleet/channel").await["channel"], Value::Null);
+    let team = rig.read("/api/projects/shop/settings/team").await;
+    assert!(!team["text"].as_str().unwrap().contains("channel ="), "{team}");
+    let remove = || rig.call(reqwest::Method::DELETE, "/api/channels/shop", Some(&rig.token), None);
+    assert_eq!(remove().await.0, reqwest::StatusCode::CONFLICT, "its fleet posts there");
+    // Named another, it moves there, and its own is free.
+    rig.send("/api/channels", json!({ "name": "together" })).await;
+    let (status, moved) = rig
+        .call(
+            reqwest::Method::PUT,
+            "/api/projects/shop/fleet/channel",
+            Some(&rig.token),
+            Some(json!({ "channel": "together" })),
+        )
+        .await;
+    assert_eq!((status, moved["moved"].as_bool()), (reqwest::StatusCode::OK, Some(true)), "{moved}");
+    let members = rig.read("/api/channels/together").await["members"].to_string();
+    for agent in ["shop-worker-1", "shop-reviewer-1"] {
+        assert!(members.contains(&format!("\"{agent}\"")), "{agent} among {members}");
+    }
+    let (status, gone) = remove().await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{gone}");
 }
 
 #[tokio::test]

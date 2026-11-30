@@ -777,6 +777,7 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
             "DROP TABLE discussions;
              DROP TABLE discussing;
              ALTER TABLE messages DROP COLUMN mark;
+             ALTER TABLE messages DROP COLUMN about;
              ALTER TABLE channel_members DROP COLUMN manages;
              ALTER TABLE channel_members DROP COLUMN listens;
              DROP TABLE channel_docs;

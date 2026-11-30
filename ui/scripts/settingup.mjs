@@ -24,8 +24,11 @@
 // again, the setup is chosen at the top and its rows are its own, and
 // whoever manages the factory saves the table as its default. Each by the
 // boxes at three widths and a phone's, plainly and with
-// `LOOK="size=largest density=compact"`. The environment variables are
-// those of walkthrough.mjs.
+// `LOOK="size=largest density=compact"`. Last, with a channel there to
+// share, a project whose fleet reports in it: chosen under its folder,
+// where the fleet is on, it is made with no channel of its own, and its
+// fleet's line in the shared channel says its project beside the bot.
+// The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -275,6 +278,50 @@ try {
   expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,timed off,ab off,pipelines off,environments off,flags off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
+
+  // A channel there is, several projects' fleets may report in: chosen as the project is made, it makes none of its own.
+  await cli('channel', 'create', 'self-education');
+  const channelsPanel = page.getByRole('button', { name: 'Channels', exact: true });
+  await channelsPanel.click();
+  const listed = page.locator('nav[aria-label="Channels"] .nav-item', { hasText: 'self-education' });
+  await listed.waitFor();
+  await panel();
+  await page.getByRole('button', { name: 'New project' }).click();
+  const fourth = page.getByRole('dialog');
+  await fourth.getByLabel('Name', { exact: true }).fill('Optics');
+  await page.screenshot({ path: `${out}/settingup-shared-open.png` });
+  const reports = fourth.getByLabel(/^Its fleet reports in/);
+  expect(`a channel of its own to be what is chosen at first, got ${await reports.inputValue()}`, (await reports.inputValue()) === '');
+  const offered = await reports.locator('option').allInnerTexts();
+  // A workspace's: those of other projects are theirs.
+  expect(`its own and the workspace's channel to be offered, got ${offered.join(', ')}`, offered.join() === 'A channel of its own,#self-education, shared');
+  await reports.selectOption({ label: '#self-education, shared' });
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await looked(`with where its fleet reports chosen, at ${width} wide`);
+    await page.screenshot({ path: `${out}/settingup-shared-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Without its fleet, nothing reports anywhere, and nothing is asked.
+  await fourth.getByRole('switch', { name: 'Fleet', exact: true }).uncheck();
+  expect('no channel to be asked with no fleet', (await fourth.getByLabel(/^Its fleet reports in/).count()) === 0);
+  await fourth.getByRole('switch', { name: 'Fleet', exact: true }).check();
+  await reports.selectOption({ label: '#self-education, shared' });
+  await fourth.getByRole('button', { name: 'Create', exact: true }).click();
+  await fourth.waitFor({ state: 'detached' });
+  const reported = (await asked('/api/projects/optics/fleet/channel')).channel;
+  expect(`its fleet to report in the channel chosen, got ${reported}`, reported === 'self-education');
+  const named = (await asked('/api/channels')).channels.map((one) => one.name);
+  expect(`no channel of its own, got ${named.join(', ')}`, !named.includes('optics') && named.includes('self-education'));
+  // Its fleet's line there says whose it is, beside who said it.
+  await channelsPanel.click();
+  await listed.click();
+  const up = page.locator('.channel .message', { hasText: 'The fleet for optics is up.' });
+  await up.locator('.about-project', { hasText: 'Optics' }).waitFor();
+  await page.screenshot({ path: `${out}/settingup-shared-channel.png` });
 
   expect(`no errors on the page: ${problems.join(' | ')}`, problems.length === 0);
   await browser.close();

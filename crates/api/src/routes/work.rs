@@ -53,7 +53,13 @@ async fn project_create(
     let path = text(&body, "path").map(std::path::PathBuf::from);
     // Read before anything is made: a request that names something no
     // project starts with adds nothing.
-    let asked = crate::usual::asked(&app.engine, &body).await?;
+    let mut asked = crate::usual::asked(&app.engine, &body).await?;
+    // And where its fleet is to report, where that is not a channel of
+    // its own: checked before anything is made, and handed to the fleet.
+    if let Some(channel) = text(&body, "channel") {
+        let name = required(&body, "name")?;
+        reporting_in(&app, asked.as_deref_mut(), name, channel, &who).await?;
+    }
     let documents = crate::usual::documents(asked.as_deref());
     // And the workspace it is to be in, where one was said: a project is
     // not made for one there is not. With none said it is in the usual
@@ -83,7 +89,42 @@ async fn project_create(
     if let Some(asked) = asked {
         answer["set_up"] = crate::usual::give(&app.engine, &project, &who, &asked).await;
     }
+    // Where its fleet reports, where it was made to report elsewhere.
+    if text(&body, "channel").is_some() {
+        answer["reports"] = json!(app.settings.channel_said(&project.id).await);
+    }
     Ok(Json(answer))
+}
+
+/// Has the fleet a project is made with report in `channel`, a channel
+/// there is, in place of one of its own (`channel` of `POST
+/// /api/projects`): its row of what the project is set up with is handed
+/// the channel's id, and told no channel of the project's. Refused where
+/// no fleet is asked for, and for a channel a fleet may not report in
+/// (`settings::Settings::channel_for`).
+async fn reporting_in(
+    app: &App,
+    asked: Option<&mut [deciding::setups::Row]>,
+    name: &str,
+    channel: &str,
+    who: &kernel::Principal,
+) -> kernel::Result<()> {
+    let fleet = |row: &&mut deciding::setups::Row| {
+        row.on && [deciding::setups::FLEET, deciding::setups::FLEET_SHIPS].contains(&row.behaviour.as_str())
+    };
+    let Some(row) = asked.and_then(|rows| rows.iter_mut().find(fleet)) else {
+        return Err(Error::invalid(format!(
+            "a project made to have its fleet report in #{channel} needs its fleet: ask for it with the project \
+             (leave out `--bare` and `--without fleet`), or give it one later and say where it reports then \
+             (`{cli} fleet channel <project> {channel}`)",
+            cli = brand::CLI
+        )));
+    };
+    who.require("blueprints:run")?;
+    let handed = app.settings.channel_for(&kernel::text::slug(name), Some(channel), who).await?;
+    row.told.retain(|told| told != "channel");
+    row.with.insert("channel".into(), json!(handed));
+    Ok(())
 }
 
 async fn project(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {

@@ -137,7 +137,11 @@ the stand-in program (`crates/hosting/standin`).
 - An agent is in a channel to listen, or only to answer what it is asked
   there (`Member::listens`, `channel_members.listens`). Only a listening agent
   is the channel's one agent, to whom messages naming nobody go (`heard.rs`),
-  and only listening ones count in `agent.present`. Everybody brought in by a
+  and only listening ones count in `agent.present`. Where several listen (the
+  fleets of several projects share the channel), what names nobody goes to
+  the one whose project it names alone, else to nobody (`kernel::shared`;
+  `fleet.md`, *Where a fleet reports*), and an agent asked in a channel that
+  is not its project's is told it answers there for its own (`whose`). Everybody brought in by a
   door listens (`join`, `bring`, `std/agent`'s `joins`); never the reverse.
 - An agent comes in to answer (`Channels::bring_asked`) four ways: a fleet
   brings each agent into the channel it reports in (`reports` of

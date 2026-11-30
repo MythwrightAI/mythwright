@@ -806,7 +806,7 @@ repository's settings may name a program git starts to reach a remote."
         ),
         "project" | "projects" => format!(
             "{cli} project list | project tree <project> | project forget <project>
-{cli} project create <name> [--path DIR] [--workspace W] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name>
 {cli} project move <project> <dir>
@@ -855,6 +855,8 @@ under that name, `--with` and `--without` naming rows of it.
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none
 said it is in the usual one, the workspace that was made first.
+`--channel C` has its fleet report in a channel there is, shared with other
+projects' fleets, and makes it none of its own (`{cli} help fleet`).
 
 `project forget <project>` takes a project out of the factory. Its files
 are left exactly where they are. What is running for it is not stopped by

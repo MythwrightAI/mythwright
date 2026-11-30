@@ -234,6 +234,7 @@ mod settled;
 mod setups;
 mod several;
 mod shaped;
+mod shared;
 mod shells;
 mod shifted;
 mod shippedjs;

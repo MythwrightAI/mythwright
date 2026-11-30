@@ -16,7 +16,7 @@ import { typingIn, typingUnder, workingIn } from '../typing.ts';
 import { Typing, WorkingLine } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
 import { mayChange } from '../holds.ts';
-import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, takeHint, threads, working } from '../store.ts';
+import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, projects, takeHint, threads, working } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
 import { WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
@@ -40,6 +40,7 @@ import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
 import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
+import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
 
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
@@ -444,7 +445,11 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   const author = { actor: message.author, name: message.author_name };
   // Consecutive messages from one author within five minutes read as one,
   // unless a different model wrote the second, as each is said.
-  const continued = follows && follows.author === message.author && message.created - follows.created < 300_000 && said(follows) === model;
+  const continued =
+    follows && follows.author === message.author && message.created - follows.created < 300_000 && said(follows) === model && sameAbout(follows, message);
+  // Of which project, where the channel is not that project's own (`fleetchannel.ts`).
+  const channelProject = channels.value.find((one) => one.id === message.channel)?.project ?? null;
+  const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
   // What can be done with the message, shown while it is pointed at. One
   // that has replies already has the way into its thread: their count.
   const threads = onThread && replies === 0;
@@ -511,6 +516,11 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
               </span>
             )}
             {kind === 'bot' && <span class="when">bot</span>}
+            {about && (
+              <span class="when about-project" title={`Of the project ${about}`}>
+                {about}
+              </span>
+            )}
             <span class="when">{when(message.created)}</span>
             {/* After who said it and when, on their line: further along under a long name than a short one. */}
             {actions}
@@ -520,7 +530,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
         {message.body && (
           <div class="body">
             {/* A file named in it is of the channel's project, where it is one's. */}
-            <WordsOf.Provider value={channels.value.find((one) => one.id === message.channel)?.project ?? null}>
+            <WordsOf.Provider value={channelProject}>
               <Prose text={message.body} />
             </WordsOf.Provider>
           </div>

@@ -201,8 +201,10 @@ async fn fleet(
     }
     let mut ships = row.clone();
     ships.behaviour = FLEET_SHIPS.to_string();
+    // A channel it was handed is where it reports in the place of the
+    // project's own (`channel` of a project made to report elsewhere).
     for told in ["project", "channel"] {
-        if !ships.told.iter().any(|one| one == told) {
+        if !ships.told.iter().any(|one| one == told) && !ships.with.contains_key(told) {
             ships.told.push(told.to_string());
         }
     }

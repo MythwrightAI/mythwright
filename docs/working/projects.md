@@ -236,6 +236,12 @@ environment holds.
   (`given::named`). A project's own fleet text from before is no longer
   run (*As built: nothing runs a text by default, and an upgrade
   carries what runs*, `behaviours.md`).
+- A project may be made with its fleet reporting in a channel there is
+  (`channel` of `POST /api/projects`, `project create --channel`, the
+  dialog's *Its fleet reports in*): the fleet row is handed the channel's
+  id in place of being told the project's, so no channel of the project's
+  is made (`fleet.md`, *Where a fleet reports*). Checked before the
+  project is made; refused where no fleet is asked for.
 - `std/project` applies each row as whoever asked and makes nothing itself.
   Somebody who may not apply a blueprint is given the project alone and told
   why. A row left out for lack of what it needs (a fleet with no board) is

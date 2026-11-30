@@ -153,6 +153,11 @@ pub fn events() -> Vec<EventSpec> {
             .field("mentions", List, "who it names with `@`")
             .maybe("mark", String, "what its author marked it as: `plan`, or `discuss` for its agents to talk over")
             .maybe(
+                "about",
+                String,
+                "the project it is about, where whoever said it works for one: a project's blueprint, or one of its agents",
+            )
+            .maybe(
                 "said_by",
                 Object,
                 "for one a blueprint's step said: its `blueprint`, `instance`, `run` and `step`, and any `detail`",

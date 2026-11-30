@@ -336,6 +336,9 @@ impl Agents {
                     model,
                     mark,
                     answers: true,
+                    // Its project's: in a channel several projects' fleets
+                    // share, what says which project the answer is of.
+                    about: slot.project.as_deref(),
                     ..studio::Place::default()
                 };
                 // Said by the factory for it, on the leave of whoever asked

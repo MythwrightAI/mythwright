@@ -236,6 +236,44 @@ can be:
 The starting rows are settings of `std/fleet` (`agents`, `stages`: each a
 list of rows), read once.
 
+### Where the fleet reports
+
+A fleet reports in a channel: what becomes of its cards is said there,
+its agents are in it, and those whose row `listens` answer what is said
+there. Unless its team says otherwise, that is the project's own channel,
+called after the project. Several projects' fleets may report in one
+channel instead, a workspace's say, and then each project needs no channel
+of its own:
+
+```sh
+mw channel create self-education --workspace learning
+mw project create statistics --channel self-education   # makes no #statistics
+mw fleet channel physics self-education                 # moves physics' fleet there
+mw fleet channel physics                                # where it reports now
+mw fleet channel physics --own                          # back to #physics
+```
+
+It is the team's setting: the team's file says it (`channel =
+"self-education"` in `teams/<project>.toml`, `mw help settings`), left out
+for the project's own. The channel must be there, open (not kept to its
+members, since everybody who works on the project is to read what its
+fleet says) and not archived, and whoever names it must read it. Moving
+the fleet applies it again, as whoever moved it: its agents are made
+members of the new channel, its stages report there from then on, and
+the move is said in both channels. A card's round under way when it moved
+says the rest of what it has to say where it began. The channel it left
+is then a channel like any other, to be archived or removed.
+
+In a channel several fleets share, each line a fleet or one of its agents
+says there is marked with its project (beside who said it, in the client
+and in what an agent is shown of the channel), and an agent asked there
+answers for its own project: it is told so. Who answers what names no
+agent is plain only where one agent listens; where several do (an
+architect of each project), what names nobody is for the one whose
+project it names, by its id (`statistics`, `#statistics`) or by what the
+project is called, and for nobody where it names none or several. Begin
+with `@` and the agent's name to be sure.
+
 ### What each kind of stage does
 
 **Planning.** The agents of a row that `listens` hear the project's

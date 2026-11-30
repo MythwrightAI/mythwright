@@ -23,7 +23,44 @@ fn attaching(channel: &str) -> String {
     )
 }
 
+/// What an agent asked in a channel that is not its project's own is
+/// told first: that it answers for its own project there, since the
+/// fleets of others may report there too. Nothing in its project's own.
+fn whose(agent: &str, projects: &[(String, String)], channel: Option<&str>) -> String {
+    match projects.iter().find(|(name, _)| name == agent) {
+        Some((_, project)) if Some(project.as_str()) != channel => format!(
+            "You are {agent}, of the project {project}. This channel is not {project}'s own, and other projects' \
+             agents may be in it: what you are asked here you answer for {project} alone, as its agent, and what \
+             you change is {project}'s. "
+        ),
+        _ => String::new(),
+    }
+}
+
 impl Agents {
+    /// Each of `listening` with the project it is of, by its id and by
+    /// what it is called; one of no project is of none here. Read only
+    /// where there are several to choose among.
+    async fn listening(
+        &self,
+        listening: &[&str],
+        projects: &[(String, String)],
+    ) -> Vec<(String, String, String)> {
+        let mut heard = Vec::new();
+        for agent in listening {
+            let project = projects.iter().find(|(name, _)| name == agent).map(|(_, project)| project.clone());
+            let project = project.unwrap_or_default();
+            let called = match (listening.len() > 1, project.is_empty()) {
+                (true, false) => {
+                    self.inner.studio.projects.get(&project).await.map(|one| one.name).unwrap_or_default()
+                }
+                _ => String::new(),
+            };
+            heard.push((agent.to_string(), project, called));
+        }
+        heard
+    }
+
     /// Whether `slot` has a turn for `message` already, in any file that
     /// holds a turn of its. An agent has one turn for a message however
     /// many times the message is seen, which the database holds for the
@@ -220,6 +257,9 @@ impl Agents {
                 }
             }
         }
+        // Whose each is, for what is said naming nobody where several listen.
+        let projects: Vec<(String, String)> =
+            slots.iter().filter_map(|slot| Some((slot.name.clone(), slot.project.clone()?))).collect();
         // One this factory does not start is asked nothing by what is
         // said: a message that names it is there for it to read, and
         // starts nothing. Nor is it the channel's one agent, to whom
@@ -276,8 +316,24 @@ impl Agents {
             };
             match already {
                 Some(agent) => targets.push(agent),
-                None if listening.len() == 1 => targets.push(listening[0]),
-                None => {}
+                // In the channel itself, its one listening agent; of
+                // several (the fleets of several projects share it), the
+                // one whose project it names (`kernel::shared`).
+                None => {
+                    let body = text("body");
+                    let heard = self.listening(&listening, &projects).await;
+                    let heard: Vec<kernel::shared::Listening> = heard
+                        .iter()
+                        .map(|(agent, project, called)| kernel::shared::Listening {
+                            agent: agent.as_str(),
+                            project: project.as_str(),
+                            called: called.as_str(),
+                        })
+                        .collect();
+                    if let Some(agent) = kernel::shared::heard_by(&body, &heard) {
+                        targets.extend(listening.iter().copied().find(|one| *one == agent));
+                    }
+                }
             }
         }
         targets.retain(|name| author != format!("agent:{name}"));
@@ -361,7 +417,12 @@ impl Agents {
             prompt.push_str(" Earlier messages, oldest first:\n");
             for message in &history {
                 let attached = files(&message.attachments);
-                prompt.push_str(&format!("[{}] {}{attached}\n", message.author_name, message.body));
+                // A line of another project's than the channel's says whose it is.
+                let of = match &message.about {
+                    Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
+                    _ => String::new(),
+                };
+                prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
             }
         }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
@@ -386,7 +447,7 @@ impl Agents {
                 slot: name.to_string(),
                 kind: "message".into(),
                 thread: conversation.clone(),
-                prompt: prompt.clone(),
+                prompt: format!("{}{prompt}", whose(name, &projects, channel.project.as_deref())),
                 channel: Some(channel_id.clone()),
                 reply_to: Some(message_id.clone()),
                 // Where the channel takes plans, the agent says whether its answer is one.

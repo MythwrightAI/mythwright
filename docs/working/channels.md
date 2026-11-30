@@ -268,6 +268,16 @@ the bot, or the client's channel views. How agents behave in channels is in
 - Whether an instance posts in a channel is read from a param or state word
   called `channel` (`posts_in` in `crates/talk/src/bots.rs`). A
   blueprint that names its channel otherwise is not found.
+- A message says the project it is about where whoever said it works for
+  one (`Message.about`, `messages.about`, `about` of `channel.message`):
+  `channel.post` the instance's project, an agent's answer and an agent's
+  own post its slot's. Several projects' fleets may report in one channel
+  (`fleet.md`, *Where a fleet reports*), and it is what tells their lines
+  apart: the client shows it beside who said it where the channel is not
+  that project's (`ui/src/fleetchannel.ts`; two lines of the bot of
+  different projects never read as one), `mw read` too, and an agent is
+  shown it in each line. Something new that posts for a project says
+  `Place.about`.
 - Running here (`RunsIn` in `views/runsin.tsx`, over `ui/src/runsin.ts`) lists
   each live instance that posts there, as the daemon reports
   (`GET /api/channels/{id}/running`, `posts_in` over every live instance), to

@@ -150,6 +150,9 @@ fn seeded(steps: &Steps) -> bool {
 /// is brought to them, and the first time it is said to be up.
 fn up(steps: &mut Steps) -> Option<()> {
     let project = steps.about("project");
+    // Where it reported until now, where it was up before: applied again
+    // with another channel (its team's settings name one), it moves.
+    let was = channel(steps);
     let check =
         steps.must("check", "system.check", json!({ "min_free_mem_mb": 256, "min_free_disk_mb": 512 }))?;
     let asked = json!({ "name": steps.about("channel"), "otherwise": project, "project": project });
@@ -179,6 +182,17 @@ fn up(steps: &mut Steps) -> Option<()> {
         let there = steps.must("there", "agent.present", asked)?;
         let body = greeting(&shown(&project), &there, &made.text_or("/speaker", ""));
         steps.must("up", "channel.post", json!({ "channel": channel, "body": body }))?;
+    } else if moved(&was, &made) {
+        let asked = json!({
+            "project": project, "channel": channel, "here": arranged.at("/planning"),
+            "counted": arranged.at("/working"),
+        });
+        let there = steps.must("there_now", "agent.present", asked)?;
+        let body = moved_here(&shown(&project), &there);
+        steps.must("moved", "channel.post", json!({ "channel": channel, "body": body }))?;
+        // Said where it was, unless that is archived or gone meanwhile.
+        let body = moved_away(&shown(&project), &made.text_or("/name", ""));
+        steps.step("moved_from", "channel.post", json!({ "channel": was, "body": body }))?;
     }
     steps.must("kept", "set", json!({ "seeded": true, "channel": channel }))?;
     Some(())
@@ -211,6 +225,12 @@ pub fn greeting(project: &str, there: &Did, speaker: &str) -> String {
         said.push_str("\n\n");
         if there.holds("/alone") {
             said.push_str(&format!("Say what you want changed in this channel and {first} answers"));
+        } else if one_heard(there) {
+            // Where the fleets of other projects listen here too, naming
+            // the project is enough (`kernel::shared`).
+            said.push_str(&format!(
+                "Begin what you write here with `@` and its name, or name {project}, and {first} answers"
+            ));
         } else {
             said.push_str(&format!("Begin what you write here with `@` and its name, and {first} answers"));
         }
@@ -230,6 +250,51 @@ pub fn greeting(project: &str, there: &Did, speaker: &str) -> String {
     );
     said.push_str(&format!("\n\nWrite `@{speaker} help` here for what I take as a command."));
     said
+}
+
+/// Whether the channel it kept (by its id, or by its name where a
+/// version before kept that) is not the one it is now to report in.
+fn moved(was: &Value, made: &Did) -> bool {
+    let was = shown(was);
+    !was.is_empty() && was != made.text_or("/id", "") && was != made.text_or("/name", "")
+}
+
+/// Whether one agent of the fleet takes part where it reports.
+fn one_heard(there: &Did) -> bool {
+    there.at("/heard").as_array().is_some_and(|heard| heard.len() == 1)
+}
+
+/// What is said where the fleet reports from now, applied again with
+/// another channel: that it reports there, and who answers there.
+pub fn moved_here(project: &str, there: &Did) -> String {
+    let first = there.text_or("/first", "");
+    let mut said = format!(
+        "The fleet for {project} reports here now: what becomes of the cards of its board is said here, each \
+         line saying it is {project}'s."
+    );
+    if first.is_empty() {
+        return said;
+    }
+    if there.holds("/alone") {
+        said.push_str(&format!(" Say what you want changed in this channel and {first} answers."));
+    } else if one_heard(there) {
+        said.push_str(&format!(
+            " Begin what you write here with `@{first}`, or name {project}, and {first} answers for {project}."
+        ));
+    } else {
+        said.push_str(&format!(
+            " Begin what you write here with `@` and the name of one of {project}'s agents."
+        ));
+    }
+    said
+}
+
+/// What is said where the fleet reported until it was moved.
+pub fn moved_away(project: &str, to: &str) -> String {
+    format!(
+        "The fleet for {project} reports in #{to} now, and says nothing more here. This channel can be archived \
+         or removed as any other."
+    )
 }
 
 /// Where it reports, as it kept it.

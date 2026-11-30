@@ -165,6 +165,7 @@ impl Channels {
             attachments: Vec::new(),
             said_by: None,
             mark: None,
+            about: None,
             created: channel.created,
         };
         let _turn = self.memory.changing().await;
