@@ -48,6 +48,15 @@
   animation: drawer-in var(--slide) reverse forwards; pointer-events: none;
 }
 .doc-with:has(> .doc-tools:not([data-rest]), > .doc-tools-leaving) { overflow: clip; }
+/* And the Tools panel beside a table, beside what the page draws of its records (`views/tabletools.tsx`). */
+.table-tools.table-tools-coming { animation: drawer-in var(--slide); }
+.table-with:has(> .table-tools-leaving) { position: relative; }
+.table-tools-leaving {
+  position: absolute; top: 0; right: 0; bottom: 0; width: var(--was, 360px); z-index: 4;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); contain: layout paint;
+  animation: drawer-in var(--slide) reverse forwards; pointer-events: none;
+}
+.table-with:has(> .table-tools:not([data-rest]), > .table-tools-leaving) { overflow: clip; }
 /* The side panel comes and goes the same way, whatever folds it away or brings it back (`views/sideslide.ts`). It takes a
    column of the page, so the column is taken, or given back, at once, the workbench laid out once, and only the panel moves:
    from behind the rail into its column when it is brought back (and not when another place of the rail takes its place), and
@@ -72,7 +81,7 @@
 .side-under-leaving { position: fixed; z-index: 15; inset: 0; background: var(--scrim); pointer-events: none; animation: scrim-in var(--slide) reverse forwards; }
 /* Where less movement is asked for it appears, as it always did, and is gone at once: no copy is left where nothing moves it. */
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .doc-tools.doc-tools-coming, .doc-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
+  .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .doc-tools.doc-tools-coming, .doc-tools-leaving, .table-tools.table-tools-coming, .table-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
 }
 
 /* A card that moves to another column slides there in the same time and easing (`views/cardslide.ts`): from

@@ -1,0 +1,18 @@
+/* The Tools panel beside a table, a library or a board (`views/tabletools.tsx`); how it slides is in `drawer.css`, and
+   how it lies over the page on a phone in `phone.css`. */
+/* A table, a library or a board, and beside it its Tools panel where that is open (`views/tabletools.tsx`). What the page
+   draws of its records fills the first row of the left, as it filled the page's under its head. */
+.table-with { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.table-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.table-tools .context-tabs .view-tabs-list { flex: 1; min-width: 0; }
+.table-tools .context-away { flex: none; }
+/* In the panel the layout is a part of it, not a popover: no frame, and its lists as long as they are. */
+.layout-panel { display: grid; gap: 4px; min-width: 0; }
+.layout-panel .layout-columns-all, .table-tools-part .layout-columns-all { max-height: none; overflow: visible; }
+.table-tools-part { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.table-tools-part > p { margin: 0; }
+.table-tools-clear { justify-self: start; }
+.table-tools-order { width: 100%; justify-content: flex-start; font-weight: 400; }
+.table-tools-order[aria-checked="true"] { color: var(--accent); }
+.table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }

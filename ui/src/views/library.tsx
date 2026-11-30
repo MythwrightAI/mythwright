@@ -29,6 +29,7 @@ import { dropped, useDropping } from './bringing.tsx';
 import { Gallery } from './gallery.tsx';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
+import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Bands } from './ordered.tsx';
 import { libraryShare } from './shared.tsx';
 import { TableActs } from './tablehead.tsx';
@@ -72,6 +73,8 @@ export function LibraryView({ project, name }: { project: string; name: string }
   // Its own look is the list, by folder; whoever reads it saves other views
   // of the same documents beside that: a table, a gallery, a calendar.
   const views = useViews(project, library, name, 'list');
+  // How it is laid out, filtered and sorted, in a panel beside it that its tab keeps.
+  const tools = useTableTools();
   if (!library) {
     return (
       <Empty title="There is no library here">
@@ -216,12 +219,13 @@ export function LibraryView({ project, name }: { project: string; name: string }
         </Titled>
         <span class="grow" />
         {/* The library as pages, and written out as pages, is what it is shared by. */}
-        <TableActs tab={{ kind: 'library', project, name }} table={library} rows={rows} share={() => libraryShare(project, library)} />
+        <TableActs tab={{ kind: 'library', project, name }} table={library} rows={rows} share={() => libraryShare(project, library)} tool={tools.tool} />
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} rows={rows} what="document" />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} />
       </div>
+      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }} what="document" />}>
       {rows === null ? (
         <div class="rows-page">
           <p class="faint">Reading</p>
@@ -244,6 +248,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
           }}
         />
       )}
+      </TableWith>
       {adding && <NewDocument project={project} library={library} canPlace={library.fields.some((field) => field.name === 'path')} onClose={() => setAdding(false)} />}
     </div>
   );

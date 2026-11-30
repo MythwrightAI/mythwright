@@ -37,7 +37,7 @@ import type { Tab } from '../tab.ts';
 import type { Row } from '../table.ts';
 import { CsvImport } from './csvdialog.tsx';
 import { glyph, PageActs, useEdited } from './pagehead.tsx';
-import type { Lines } from './pagehead.tsx';
+import type { Lines, Tool } from './pagehead.tsx';
 import { openAside } from './records.tsx';
 import { whatIs } from './running.tsx';
 import { signs } from './signs.tsx';
@@ -68,6 +68,8 @@ interface Props {
    * file is read in, as it is then, and how many there are to say beside the line.
    */
   every?: { read: () => Promise<Row[]>; count: number; again?: () => void };
+  /** The Tools panel beside the table, by the button at the end of the head (`tabletools.tsx`). */
+  tool?: Tool;
 }
 
 /** A line of a menu that is a heading over those under it. */
@@ -84,7 +86,7 @@ function saveAs(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(address), 10_000);
 }
 
-export function TableActs({ tab, table, rows, what = 'record', share, menu, tools, hung, last, every }: Props) {
+export function TableActs({ tab, table, rows, what = 'record', share, menu, tools, hung, last, every, tool }: Props) {
   const edited = useEdited(table.project, table.name, table.updated, rows);
   // The tables that sit beside this one, each with its rows as they are when the gear is pressed.
   const sat = useBeside(table.project, table.name);
@@ -132,7 +134,7 @@ export function TableActs({ tab, table, rows, what = 'record', share, menu, tool
   const quiet = table.reads ? { words: 'private', more: `Kept private: read only by whoever holds ${table.reads}. What keeps it says so, and nothing here changes it.` } : null;
   return (
     <>
-      <PageActs tab={tab} edited={edited} blind={BLIND} quiet={quiet} share={share} menu={lines} more={more} hung={hung} last={last} />
+      <PageActs tab={tab} edited={edited} blind={BLIND} quiet={quiet} share={share} menu={lines} more={more} hung={hung} last={last} tool={tool} />
       {tabular && <input ref={chosen} type="file" accept=".csv,text/csv" hidden aria-label="A CSV file to import" onChange={(event) => void read(event)} />}
       {file && (
         <CsvImport
