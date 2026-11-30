@@ -48,6 +48,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -381,9 +382,10 @@ try {
   const unread = async () => Number(/(\d+) unread/.exec((await theirs.locator('.rail .rail-inbox').getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   const toldBefore = await unread();
   const forum = await signedIn('ada@example.com');
-  // Its post says something, so it is an article: its replies are on its talk, which its address names.
+  // Its post says something, so it is an article: its replies are in its drawer's Comments, which its address names,
+  // here as it was written while they were its talk.
   await forum.goto(`${url}/topic/${encodeURIComponent('Which linker')}#talk`);
-  const topicAt = forum.locator('.topic-page');
+  const topicAt = await inPane(forum, 'comments', 'the address of its talk opening its drawer at Comments');
   const replyBox = topicAt.getByLabel('Reply to the topic', { exact: true });
   await replyBox.click();
   await forum.keyboard.type('@');

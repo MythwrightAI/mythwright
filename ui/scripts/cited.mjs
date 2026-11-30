@@ -16,7 +16,7 @@
 // never fetched. In a reply, `[[amph` offers "Amphibians" and the link
 // is posted; a link to a page that is not there is drawn as a page you
 // cannot open, without the words written. Each topic says something, so
-// each is an article: its replies are on Talk. A question is a thread, with
+// each is an article: its replies are in its drawer's Comments. A question is a thread, with
 // no tabs, and its post's sources are listed under it, over its replies.
 // A link to a page, pointed at a
 // moment, shows a card of where it leads: the page's title, its wiki and
@@ -36,6 +36,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -185,9 +186,8 @@ try {
   // ── A reply: [[ in its box, and a link to a page that is not there ──────
   await page.goto(`${url}/topic/Frogs`);
   await page.locator(`.topic-page[data-topic="${frogs}"]`).waitFor();
-  // Its post says something, so it is an article: its replies are on Talk.
-  await page.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await page.locator('.topic-page[data-shows="talk"]').waitFor();
+  // Its post says something, so it is an article: its replies are in its drawer's Comments.
+  await openPane(page, 'comments');
   const replyBox = page.getByLabel('Reply to the topic', { exact: true });
   await replyBox.click();
   await replyBox.pressSequentially('See [[amph');
@@ -210,7 +210,7 @@ try {
   await page.goto(`${url}/topic/${encodeURIComponent(asked)}`);
   const thread = page.locator(`.topic-page[data-topic="${asked}"][data-shows="thread"]`);
   await thread.locator('.topic-references li[data-note="1"]').waitFor();
-  expect('a thread with no tabs', (await thread.locator('.topic-tabs').count()) === 0);
+  expect('a thread with no tabs', (await thread.getByRole('tablist').count()) === 0);
   const under = await thread.evaluate((one) => {
     const post = one.querySelector('.topic-post').getBoundingClientRect();
     const refs = one.querySelector('.topic-references').getBoundingClientRect();
@@ -242,9 +242,8 @@ try {
     await preview.waitFor({ state: 'detached' });
   }
   expect(`the page not read again for its card, got ${fungusRead.length - readBefore} more`, fungusRead.length === readBefore);
-  // The replies' links are on Talk, "Frogs" being an article.
-  await reader.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await reader.locator('.topic-page[data-shows="talk"]').waitFor();
+  // The replies' links are in its drawer's Comments, "Frogs" being an article.
+  await openPane(reader, 'comments');
   const linking = reader.locator('.topic-reply-words').last();
   const toToads = linking.getByRole('link', { name: 'Toads', exact: true });
   await toToads.waitFor();
@@ -297,8 +296,7 @@ try {
   await phone.locator('.topic-post .cite-mark').blur();
   await crowded(phone, 'on a phone');
   // A link's card on a phone, from the keyboard, fits the window; a tap opens the page and shows no card.
-  await phone.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await phone.locator('.topic-page[data-shows="talk"]').waitFor();
+  await openPane(phone, 'comments');
   const phoneToads = phone.locator('.topic-reply-words').last().getByRole('link', { name: 'Toads', exact: true });
   await phone.keyboard.press('Shift');
   await phoneToads.focus();

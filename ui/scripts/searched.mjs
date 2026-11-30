@@ -9,7 +9,7 @@
 // the caret in its box, and leaves it open pressed again; Escape closes
 // it. What is typed finds, each with its kind and where it is: a page of
 // the wiki under the wiki, which opens its page; the reply, which opens its
-// page's talk with it marked and in view; a row of a table, which opens in its
+// page with its drawer at Comments, the reply marked there and in view; a row of a table, which opens in its
 // form in the drawer; a document of the library, under its library and
 // folder, which opens its file; the channel, which opens it; and Nell, who
 // opens in the drawer. The arrows go through what was found and Enter
@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -172,15 +173,17 @@ try {
   // A page of the wiki, under the wiki, opens its page.
   await choose('quince', 'topic | Rolling back | Handbook');
   await until(() => decodeURIComponent(location.pathname).includes('Rolling back'), 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)));
-  // The reply opens its page's talk at it.
+  // The reply opens its page with its drawer at Comments, at it.
   await open();
   await finds('medlar', 'reply | Rolling back | Handbook');
   await desk.screenshot({ path: `${out}/searched-1-reply${looked}.png` });
   await box.press('Enter');
-  // Its talk shows, with the reply marked as the one asked for, and in view.
-  await until(() => location.hash.startsWith('#talk'), 'the reply to open its talk', () => desk.evaluate(() => location.hash));
-  const marked = desk.locator('.topic-reply.asked[aria-current="true"]');
-  await until(() => document.querySelector('.topic-reply.asked[aria-current="true"]')?.textContent.includes('medlar') ?? false, `the reply said at ${reply.seq} to be marked`, () => marked.innerText().catch(() => ''));
+  // Its Comments show in its drawer, with the reply marked as the one asked for, and in view.
+  await until(() => location.hash === '#comments', 'the reply to open its drawer at Comments', () => desk.evaluate(() => location.hash));
+  await inPane(desk, 'comments', 'the reply opening its page with the drawer at Comments');
+  const marked = desk.locator('.drawer .topic-drawer .topic-reply.asked[aria-current="true"]');
+  await until(() => document.querySelector('.drawer .topic-drawer .topic-reply.asked[aria-current="true"]')?.textContent.includes('medlar') ?? false, `the reply said at ${reply.seq} to be marked in Comments`, () => marked.innerText().catch(() => ''));
+  await desk.screenshot({ path: `${out}/searched-1b-reply-opened${looked}.png` });
   const seen = await marked.evaluate((one) => {
     const { top, bottom } = one.getBoundingClientRect();
     return top >= 0 && bottom <= window.innerHeight;

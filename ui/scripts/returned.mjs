@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -329,21 +330,22 @@ try {
     },
     { kind: 'inbox message', key: `inbox:${told}`, open: () => at(`#/inbox/${told}`), ready: '.inbox-page-words' },
     {
-      kind: 'topic, a page of a wiki on Talk with its chain unfolded and a reply half written',
+      kind: 'topic, a page of a wiki with its drawer at Comments, its chain unfolded and a reply half written',
       key: `topic:${deploying}`,
       open: () => at(`#/topic/${encodeURIComponent(deploying)}`),
       ready: '.topic-page .topic-path .topic-path-page',
       make: async () => {
-        // Its talk, a tab of its own beside its article: shown again, the tab is on it still, or nothing below is there.
-        await view.getByRole('tab', { name: /^Talk/ }).click();
-        await view.locator('.topic-reply-more').first().click();
-        await view.locator('.topic-reply-more').waitFor({ state: 'detached' });
+        // Its replies, in its drawer's Comments: shown again, the drawer is there at Comments still, or nothing below is.
+        const comments = await openPane(page, 'comments');
+        await comments.locator('.topic-reply-more').first().click();
+        await comments.locator('.topic-reply-more').waitFor({ state: 'detached' });
         // Replies nest eight deep and no deeper: the last of the chain is beside the eighth.
-        await view.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
-        await view.getByLabel('Reply to the topic', { exact: true }).fill('half written');
+        await comments.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
+        await comments.getByLabel('Reply to the topic', { exact: true }).fill('half written');
       },
-      folds: () => view.locator('.topic-reply-more').count(),
-      typed: () => view.getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      folds: () => page.locator('.main > .drawer .topic-reply-more').count(),
+      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      drawer: true,
     },
     {
       kind: 'blueprints, one in the drawer',

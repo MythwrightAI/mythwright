@@ -36,8 +36,8 @@
 // plainly and with `LOOK="size=largest density=compact"`; on a phone the
 // title of a page made by the `+` written in its line before the page is
 // opened, which puts the panel away. A page made by the `+` is an article,
-// opened on Article with its post to write in; a reply to it from a
-// terminal is counted by Talk and drawn there. (Open in a new
+// opened as its article alone with its post to write in; a reply to it from
+// a terminal is counted by Comments in its drawer and drawn there. (Open in a new
 // tab is a browser's line alone, and is held by `inplace.mjs`.)
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -50,6 +50,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { closePane, openPane, paneTab } from './topicdrawer.mjs';
 import { joined, namesCut } from './joined.mjs';
 
 const run = promisify(execFile);
@@ -209,18 +210,17 @@ try {
   await page.getByRole('tab', { name: /Rolling back/ }).first().waitFor();
   const deep = '▾Handbook | -·Getting started | -▾Deploying | --·Rolling back | ·Payment provider options(Shop)';
   await until(page, deep, 'its title saved by Enter');
-  // A wiki's page is an article: it opens on Article, ready to write, and its replies are on Talk, which counts them.
-  const opened = page.locator('.topic-page', { has: page.locator('.topic-path-page', { hasText: 'Deploying' }) });
-  const tabsOf = opened.getByRole('tablist', { name: 'Article, talk and history' });
-  await tabsOf.getByRole('tab', { name: 'Article', exact: true, selected: true }).waitFor();
+  // A wiki's page is an article: it opens as its article, ready to write, and its replies are in its drawer's Comments, which counts them.
+  const opened = page.locator('.topic-page[data-shows="article"]', { has: page.locator('.topic-path-page', { hasText: 'Deploying' }) });
+  await opened.waitFor();
+  expect('no tabs on the page', (await opened.getByRole('tablist').count()) === 0);
   expect('its article to write in, empty', (await opened.locator('.topic-post .ProseMirror').count()) === 1);
+  const comments = await openPane(page, 'comments', "the page's drawer at Comments");
   await cli('topic', 'reply', 'Rolling back', 'Which tag is the last good one?');
-  const talkTab = tabsOf.getByRole('tab', { name: /^Talk/ });
-  await page.waitForFunction((one) => one.innerText.replace(/\s+/g, ' ') === 'Talk 1', await talkTab.elementHandle());
-  await talkTab.click();
-  await opened.locator('.topic-talk .topic-reply', { hasText: 'Which tag is the last good one?' }).waitFor();
+  await page.waitForFunction((one) => one.innerText.replace(/\s+/g, ' ').trim() === 'Comments (1)', await paneTab(page, 'comments').elementHandle());
+  await comments.locator('.topic-talk .topic-reply', { hasText: 'Which tag is the last good one?' }).waitFor();
   await page.screenshot({ path: `${out}/wikis-07-talk.png` });
-  await tabsOf.getByRole('tab', { name: 'Article', exact: true }).click();
+  await closePane(page);
   // Three deep, from the `+` and left Untitled by Escape, and one more from a terminal.
   await plusOf(panel, 'Rolling back');
   await written(null);

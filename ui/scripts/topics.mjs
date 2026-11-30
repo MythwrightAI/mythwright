@@ -33,14 +33,17 @@
 // asking no place, opens it with its title in a field in its line, which a
 // title that is nothing leaves Untitled and Enter saves, and the tab is
 // called what it was called, on Nell's page listed with nothing read
-// again. The wiki made has no status: none at its page's head, where Add
-// status is offered, and no Mark as the answer under its reply; Open
-// chosen there shows it and brings Mark as the answer, and Not tracked
-// takes both away again, its line in the panel saying nothing of it. It
-// is a thread, its reply drawn on the page with no tabs; Add summary at its
-// head brings a band that, written and then emptied, goes; Write an article
-// brings Article and Talk, Talk counting its reply, and what is written is
-// an article still once the page is read again, on the tab it was on.
+// again. The wiki made has no status: none at its page's head, and in the
+// Details of the drawer its head's gear opens Add status is offered, and
+// no Mark as the answer under its reply; Open chosen there shows it by the
+// title and brings Mark as the answer, and Not tracked, chosen in Details
+// opened by the status by the title, takes both away again, its line in
+// the panel saying nothing of it. It is a thread, its reply drawn on the
+// page with no tabs; Add summary at its head brings a band that, written
+// and then emptied, goes; Write an article makes it the article alone,
+// its reply in its drawer's Comments, counted, and what is written is an
+// article still once the page is read again, the drawer at Comments by the
+// address that says so.
 // Nothing of either panel lies over anything else, leaves it or scrolls
 // sideways at 1280, 1000 and 800 wide, with the panel dragged as
 // narrow as it goes, and at a phone's, touched; the lines are one tree.
@@ -55,6 +58,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { closePane, inPane, openPane, paneTab } from './topicdrawer.mjs';
 import { joined } from './joined.mjs';
 
 const run = promisify(execFile);
@@ -297,7 +301,7 @@ try {
   await until(theirs, made, "it listed on Nell's page, never read again");
   await page.screenshot({ path: `${out}/topics-04-made.png` });
 
-  // ── A status, chosen at the page's head: none to begin with, Open, then Not tracked ──────────
+  // ── A status, chosen in the drawer's Details: none to begin with, Open, then Not tracked ──────────
   const wiki = page.locator('.topic-page');
   const head = wiki.locator('.topic-page-head');
   const marks = wiki.getByRole('button', { name: 'Mark as the answer', exact: true });
@@ -311,16 +315,22 @@ try {
     if (picture) await page.screenshot({ path: `${out}/${picture}` });
     await line.click();
   };
-  await pick(head.getByRole('button', { name: 'Add status', exact: true }), 'Open', 'topics-07-choosing.png');
-  await shown(page, head.locator('.topic-status', { hasText: 'open' }), 'Open chosen at its head, and shown there');
+  expect('no Add status at its head', (await head.getByRole('button', { name: 'Add status', exact: true }).count()) === 0);
+  const details = await openPane(page, 'details', 'its drawer opened at Details by the gear');
+  await pick(details.getByRole('button', { name: 'Add status', exact: true }), 'Open', 'topics-07-choosing.png');
+  await shown(page, head.locator('.topic-status', { hasText: 'open' }), 'Open chosen in Details, and shown by its title');
+  await closePane(page);
   await shown(page, marks.first(), 'Mark as the answer under its reply once it is open');
   await page.screenshot({ path: `${out}/topics-08-status.png` });
   await laid(page, 'with a status chosen');
   const crowdedHead = await pageCrowded(page, '.topic-page-head');
   expect(`nothing of the page's head over anything else with a status chosen: ${crowdedHead.join('; ')}`, crowdedHead.length === 0);
   expect(`the terminal to read it open, got ${(await cli('topic', 'list')).stdout}`, /open\s+Card fees on refunds/.test((await cli('topic', 'list')).stdout));
-  await pick(head.locator('.topic-status'), 'Not tracked');
-  await head.getByRole('button', { name: 'Add status', exact: true }).waitFor();
+  await head.locator('.topic-status').click();
+  await inPane(page, 'details', 'the status by its title pressed opening Details');
+  await pick(details.locator('.topic-status'), 'Not tracked');
+  await details.getByRole('button', { name: 'Add status', exact: true }).waitFor();
+  await closePane(page);
   await marks.first().waitFor({ state: 'detached' });
   expect('no status at its head once it is not tracked', (await head.locator('.topic-status').count()) === 0);
   await until(page, made, 'its line in the panel with no status beside it');
@@ -347,21 +357,22 @@ try {
   const summed = JSON.parse((await cli('topic', 'show', 'Card fees on refunds', '--json')).stdout).topic.data?.summary;
   expect(`the terminal to read no summary, got ${JSON.stringify(summed)}`, !summed);
   await head.getByRole('button', { name: 'Write an article', exact: true }).click();
-  const tabs = wiki.getByRole('tablist', { name: 'Article, talk and history' });
-  await shown(page, tabs.getByRole('tab', { name: 'Article', exact: true, selected: true }), 'Write an article bringing the tabs, on Article');
-  expect('Talk to count its reply', (await tabs.getByRole('tab', { name: /^Talk/ }).innerText()).replace(/\s+/g, ' ') === 'Talk 1');
+  await shown(page, page.locator('.topic-page[data-shows="article"]'), 'Write an article making it an article');
+  expect('no tabs on the article', (await wiki.getByRole('tablist').count()) === 0);
+  expect('its reply on the page no more', (await wiki.locator('.topic-reply').count()) === 0);
   await wiki.locator('.topic-post .ProseMirror').click();
   await page.keyboard.type('Card fees are charged on partial refunds only.');
   await page.keyboard.press('Control+s');
   await wiki.locator('.topic-post .topic-doc.unsaved').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/topics-10-article.png` });
-  await tabs.getByRole('tab', { name: /^Talk/ }).click();
-  await shown(page, wiki.locator('.topic-talk .topic-reply', { hasText: 'Only on partial refunds.' }), 'its reply on Talk');
-  await page.waitForFunction(() => location.hash === '#talk');
+  const comments = await openPane(page, 'comments', 'its drawer at Comments');
+  await shown(page, comments.locator('.topic-talk .topic-reply', { hasText: 'Only on partial refunds.' }), 'its reply in Comments');
+  expect('Comments to count its reply', (await paneTab(page, 'comments').innerText()).replace(/\s+/g, ' ').trim() === 'Comments (1)');
+  await page.waitForFunction(() => location.hash === '#comments');
   await page.reload();
-  await shown(page, page.locator('.topic-page .topic-tab[aria-selected="true"][data-part="talk"]'), 'an article on Talk still once the page is read again, its address saying so');
-  await page.locator('.topic-page').getByRole('tab', { name: 'Article', exact: true }).click();
+  await inPane(page, 'comments', 'an article with its drawer at Comments still once the page is read again, its address saying so');
   await shown(page, page.locator('.topic-page .topic-post', { hasText: 'partial refunds only' }), 'the article it was written as, read again');
+  await closePane(page);
   await panel.waitFor();
 
   // ── By the boxes ────────────────────────────────────────────────────────
