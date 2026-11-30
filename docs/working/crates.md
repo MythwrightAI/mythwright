@@ -243,7 +243,8 @@ ceilings, one test binary per crate) are at the end.
   ceiling, with their cases.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
-  file watching (`hosting::Watch`), routers and rollouts.
+  file watching (`hosting::Watch`), routers and rollouts, and this device
+  measured as the daemon runs (`hosting::sampled`, `device.sample`).
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.

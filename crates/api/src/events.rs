@@ -102,19 +102,6 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("project", String, "the project")
         .passing(),
-        EventSpec::new("device.sample", "How loaded this device is.")
-            .field("host", String, "its name")
-            .field("os", String, "its system")
-            .field("arch", String, "its processor")
-            .field("cpus", Int, "how many processors")
-            .field("total_mem_mb", Int, "its memory")
-            .field("free_mem_mb", Int, "how much of that is free")
-            // Not every system can say either: one that keeps no load
-            // average says none (Windows), and a folder on no volume the
-            // system lists has no room to say.
-            .maybe("free_disk_mb", Int, "how much room is left on disk, where that could be determined")
-            .maybe("load1", Number, "its load over the last minute, where the system keeps one")
-            .passing(),
     ];
     // Who may be told of each. That the daemon started or stopped is for
     // anyone who is signed in: every page goes by it.
@@ -126,7 +113,6 @@ pub fn events() -> Vec<EventSpec> {
             ("system.across", ANYONE),
             ("system.stopped", ANYONE),
             ("system.experiment", ANYONE),
-            ("device.sample", "fleet:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             ("project.git", "projects:read"),
