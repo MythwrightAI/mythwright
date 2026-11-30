@@ -1376,6 +1376,21 @@ Routing a card to another review stage by hand (`mw board route`) is no
 way to give it a council: a card in work is moved there at once, out of
 `doing`, which stops its round where it is.
 
+What a card's own policy and the rows come to is seen in its path: where
+it has been, and where it is expected to go from where it is now, step by
+step, each with its condition (on pass, on fail with how many rounds are
+left, while it waits on an answer, and where no rule moves it on, that it
+waits for a person):
+
+```sh
+mw board path shop-12
+mw board path shop-12 seats=3 needed=2   # as it would go, nothing changed
+```
+
+The card's Process tab in the client draws the same, holds its policy's
+fields and where its worker's questions go, and redraws what is expected
+as one of them is changed, before it is saved.
+
 ## Talking a card over with an agent
 
 A card can be where a feature is talked over: write it, then name an

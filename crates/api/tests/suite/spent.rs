@@ -42,7 +42,7 @@ fn package(name: &str, words: &[&str]) -> String {
 /// reviewer are run by stand-ins that say what each turn took: the
 /// reviewer sends the work back while `sends-back` is in `at`, and
 /// approves otherwise.
-async fn factory() -> (Rig, std::path::PathBuf) {
+pub(crate) async fn factory() -> (Rig, std::path::PathBuf) {
     // A clock that stands still: every turn and every line of the card's
     // history is in one millisecond, and its rounds are told apart by what
     // is written of each asking, never by when.
@@ -66,7 +66,7 @@ async fn factory() -> (Rig, std::path::PathBuf) {
     (rig, at)
 }
 
-fn sends_back(at: &Path) {
+pub(crate) fn sends_back(at: &Path) {
     let back = turn("The total is wrong.\nDECISION: send_back", 0.02, 400, 40);
     std::fs::write(at.join("sends-back"), format!("{back}\n")).unwrap();
 }

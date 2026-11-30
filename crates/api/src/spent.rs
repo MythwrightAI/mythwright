@@ -6,7 +6,7 @@
 //! keys: the card, its board's columns, its history, and its turns by
 //! the conversations an agent holds about it. Nothing is kept for it.
 
-use agents::spent::{self, Said, Turn};
+use agents::spent::{self, Said};
 use kernel::{Principal, Result};
 use serde_json::Value;
 
@@ -37,34 +37,6 @@ pub(crate) async fn of(app: &App, id: &str, who: &Principal) -> Result<Value> {
             data: line.data,
         })
         .collect();
-    let turns: Vec<Turn> = app
-        .agents
-        .turns_in(&spent::conversations(id), who)
-        .await?
-        .into_iter()
-        .filter_map(|(thread, turn)| {
-            let (does, way) = (spent::does(&thread, id)?, spent::way(&thread, id));
-            let took = turn.started.zip(turn.finished).map(|(began, ended)| ended - began);
-            let (nth, begun) =
-                (turn.nth(), spent::begun_by(turn.asking.as_deref(), turn.asked_by.as_deref()));
-            Some(Turn {
-                id: turn.id,
-                agent: turn.slot,
-                does,
-                status: turn.status,
-                chose: turn.decision,
-                sent: turn.input_tokens,
-                wrote: turn.output_tokens,
-                cost_usd: turn.cost_usd,
-                cost_said: turn.cost_said,
-                asked: turn.created,
-                nth,
-                begun,
-                took_ms: took,
-                kept_from: turn.kept_from,
-                way,
-            })
-        })
-        .collect();
+    let turns = app.agents.card_turns(id, who).await?;
     Ok(spent::laid(id, &spent::rounds(&columns, &said, turns)))
 }

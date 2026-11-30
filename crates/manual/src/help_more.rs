@@ -35,6 +35,39 @@ out."
     )
 }
 
+/// `help path`.
+pub fn path() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board path <card> [field=value]...
+
+Where a card has been and where it is expected to go. First each stay of
+it in a column, from its history, oldest first: how it came there (added,
+moved on, sent back, given more rounds), who held it there (the agents
+that worked it, looked it over or asked about it), how it left (passed,
+sent back, left for a person, asked) with what that was said with, how
+long it was there, and the round of what it cost (help cost) it was part
+of. The last is where it is now.
+
+Then what is expected from where it is, as the board's rules (help rules)
+and the card's own settings say it, a step a line under the one it
+follows, each with the condition of its edge: once it is worked, on pass
+and on fail (with how many more times it may be sent back), while what its
+worker asks waits on an answer, and, where no rule moves a card on, that
+it waits for a person, who is expected to move it to the next column. A
+review says how many look it over and how many are to pass it, the card's
+own over its column's (`{cli} board review <card>`).
+
+A field of its review policy or of where its worker's questions go,
+given as `seats=3` or `asks_first=channel`, is tried over the card: what
+is expected is said as it would be, and nothing is changed. An empty value
+(`needed=`) is the column's. The client's Process tab of a card draws the
+same, and redraws what is expected as those fields are changed, before
+they are saved. With --json, exactly what the daemon laid out
+(GET /api/board/items/<card>/path)."
+    )
+}
+
 /// `help docs`: the program writing out what it says of itself.
 pub fn docs() -> String {
     let (cli, version) = (brand::CLI, crate::VERSION);

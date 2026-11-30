@@ -15,7 +15,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::spent::{Said, decided};
+use crate::spent::{Does, Round, Said, decided};
 
 /// One stay of a card in a column.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -75,8 +75,13 @@ impl Visit {
 /// `columns` are its board's, left to right, and `status` the column it is
 /// in now, where its history says nothing. Who has it now (`assignee`, an
 /// agent's name) is said of the stay it is in where nobody did anything
-/// there yet.
-pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str) -> Vec<Visit> {
+/// there yet, unless it is finished. The agents that took the turns of
+/// each round of its cost (`rounds`, as `crate::spent::rounds` lays them
+/// out) held it too, where its history does not name them (a council
+/// that sent it back marks nothing): one that worked or planned it in the
+/// round's stay where cards are in hand (else its first), one that looked
+/// it over in the round's last.
+pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str, rounds: &[Round]) -> Vec<Visit> {
     let at = |column: &str| columns.iter().position(|one| one == column);
     let mut stays: Vec<Visit> = Vec::new();
     for line in said {
@@ -175,6 +180,7 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str) -> 
             stay.now = true;
             stay.until = None;
             if stay.who.is_empty()
+                && columns.last() != Some(&stay.column)
                 && let Some(agent) = assignee.strip_prefix("agent:").filter(|name| !name.is_empty())
             {
                 stay.who.push(agent.to_string());
@@ -182,10 +188,27 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str) -> 
         } else if stay.went == "asks" || (stay.went == "moved" && !stay.asked.is_empty()) {
             stay.went = "asked";
         }
-        let did = !stay.who.is_empty() || stay.decided > 0;
-        if did {
-            stay.round = 1 + decisions.iter().take_while(|decision| decision.seq <= stay.seq).count();
+        let round = 1 + decisions.iter().take_while(|decision| decision.seq <= stay.seq).count();
+        // Where it is now, a round under way whose turns somebody took is the stay's too.
+        let under_way = stay.now && rounds.iter().any(|one| one.n == round && !one.turns.is_empty());
+        if !stay.who.is_empty() || stay.decided > 0 || under_way {
+            stay.round = round;
+        }
+    }
+    for round in rounds {
+        let of: Vec<usize> = (0..stays.len()).filter(|at| stays[*at].round == round.n).collect();
+        let (Some(first), Some(end)) = (of.first().copied(), of.last().copied()) else { continue };
+        let worked = of.iter().copied().find(|at| stays[*at].column == DOING).unwrap_or(first);
+        for turn in &round.turns {
+            let at = match turn.does {
+                Does::Works | Does::Plans | Does::Contends => worked,
+                Does::Looks | Does::Judges => end,
+            };
+            stays[at].held(turn.agent.clone());
         }
     }
     stays
 }
+
+/// The column where cards are in hand while they are worked.
+const DOING: &str = "doing";
