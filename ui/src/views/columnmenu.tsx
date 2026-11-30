@@ -15,10 +15,10 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { setUpOf, staged } from '../columnset.ts';
+import { a, setUpOf, staged } from '../columnset.ts';
 import type { SetTable } from '../columnset.ts';
 import { cleared, filterable, filtering, SORTS, toggled } from '../lanes.ts';
-import { NO_RULES, REREAD, buttonSays, marked, pauseSays, rereads, ruleUnder, titled } from '../rules.ts';
+import { NO_RULES, REREAD, buttonSays, changeSays, marked, pauseSays, rereads, ruleUnder, titled } from '../rules.ts';
 import type { BoardRules, ColumnSaid } from '../rules.ts';
 import type { Sat } from '../sits.ts';
 import { attempt, me } from '../store.ts';
@@ -124,7 +124,7 @@ function lines(props: ColumnMenuProps, words: (lane: Lane) => void): (Offered | 
         act: () => void attempt(() => api.setRecord(rule.row, { paused: !rule.paused })),
       });
     }
-    if (row && stages) out.push({ label: 'Change this rule…', mark: signs.pencil(), act: () => openRow(project, stages.table.name, row) });
+    if (row && stages) out.push({ label: changeSays(rule), mark: signs.pencil(), act: () => openRow(project, stages.table.name, row) });
   }
   for (const words of said?.brings ?? []) out.push(botSays(bot, words));
   if ((said?.rules.length ?? 0) === 0 && (said?.brings.length ?? 0) === 0) out.push({ said: <span class="faint">{bot || 'The bot'} does nothing with the cards here by itself.</span> });
@@ -133,10 +133,16 @@ function lines(props: ColumnMenuProps, words: (lane: Lane) => void): (Offered | 
     out.push({ label: `Add a rule for ${titled(column)}…`, mark: signs.plus(), act: () => askRow({ project, table: stages.table.name, one: 'rule', about, column }) });
   }
   // What else sits beside the board about this column (what is pressed on its cards), under its heading.
+  // What else sits beside the board about this column (what is pressed on its cards, a project's own), each table under
+  // its heading with a line to add one of it for the column, for whoever may, as a column's mark offered them.
   const set_up = setUpOf(sat.filter(({ table }) => !staged(table)) as Sat<SetTable>[], column, held);
   set_up.groups.forEach((group) => {
     out.push(heading(group.heading, true));
     for (const one of group.rows) out.push({ label: one.called, under: one.says || undefined, act: () => openRow(project, one.table, one.row) });
+    const name = group.rows[0]?.table;
+    const add = set_up.adds.find((one) => one.table === name);
+    const about = sat.find(({ table }) => table.name === name)?.table.about;
+    if (add && about) out.push({ label: `Add ${a(add.one)} for ${column}…`, mark: signs.plus(), act: () => askRow({ project, table: add.table, one: add.one, about, column }) });
   });
   if (onLane) {
     out.push(heading('Filter', true));
@@ -178,7 +184,9 @@ export function ColumnMenu(props: ColumnMenuProps) {
     if (resting) clearTimeout(resting);
     setResting(null);
   };
-  const says = buttonSays(column, said, lane, shown, total);
+  // Something beside the board holds the column's cards until it is pressed: a dot on the button, as on a column's mark.
+  const holds = setUpOf((props.sat as Sat<SetTable>[]).filter(({ table }) => !staged(table)), column, []).holds;
+  const says = buttonSays(column, said, lane, shown, total, holds);
   return (
     <>
       <button
@@ -210,7 +218,7 @@ export function ColumnMenu(props: ColumnMenuProps) {
         onPointerCancel={rested}
       >
         {signs.setUp()}
-        {marked(said, lane) && <span class="column-set-dot" aria-hidden="true" />}
+        {marked(said, lane, holds) && <span class="column-set-dot" aria-hidden="true" />}
       </button>
       {asking && onLane && <Words lane={asking} column={column} onClose={() => setAsking(null)} onWords={(text) => onLane({ ...asking, text })} />}
     </>
