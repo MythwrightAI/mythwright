@@ -5,7 +5,8 @@
 //! it and no network, and nothing is ever fetched to say what is new. A
 //! release is a heading of the second level there. Whatever lists the
 //! releases reads those headings, so a release is written once, where its
-//! notes are.
+//! notes are. It came out of the daemon (`api`), which offers it as
+//! `api::releases`, when that crate was at its ceiling.
 
 /// The notes as they were when this program was built.
 pub const NOTES: &str = manual::RELEASES;
@@ -55,15 +56,15 @@ pub fn releases(notes: &str) -> Vec<Release> {
 }
 
 /// The notes as a page, made as any document's page is
-/// (`studio::pages`), with each release in a part of its own that is
+/// (`made`), with each release in a part of its own that is
 /// known by where [`releases`] says it is.
 pub fn page(notes: &str) -> String {
     let (before, each) = parts(notes);
-    let mut inside = studio::pages::body(&before);
+    let mut inside = crate::made::body(&before);
     for (place, (title, under)) in each.iter().enumerate() {
-        let body = studio::pages::body(&format!("## {title}\n{under}"));
+        let body = crate::made::body(&format!("## {title}\n{under}"));
         inside.push_str(&format!("<section id=\"{}\">\n{body}</section>\n", at(place)));
     }
-    let title = studio::pages::title(notes).unwrap_or_else(|| "Releases".to_string());
-    studio::pages::shell(&title, &inside)
+    let title = crate::made::title(notes).unwrap_or_else(|| "Releases".to_string());
+    crate::made::shell(&title, &inside)
 }

@@ -85,6 +85,7 @@ dependencies = [
  "manual",
  "modules",
  "outline",
+ "pages",
  "people",
  "places",
  "projects",
@@ -2730,6 +2731,7 @@ name = "pages"
 version = "0.2.0"
 dependencies = [
  "kernel",
+ "manual",
  "projects",
  "pulldown-cmark",
  "serde",

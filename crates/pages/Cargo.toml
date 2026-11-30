@@ -17,6 +17,7 @@ doctest = false
 
 [dependencies]
 kernel = { workspace = true }
+manual = { workspace = true }
 projects = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
