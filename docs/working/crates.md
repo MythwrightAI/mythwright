@@ -324,8 +324,10 @@ ceilings, one test binary per crate) are at the end.
   `api::examples`; its tests are the API suite's `usual.rs`, `byhand.rs`,
   `examples.rs`.
 - **`served`**: what the daemon serves over HTTP beside the API routes,
-  and what every request is checked against first: the client's files
-  (`client`), whether a request was addressed to this daemon and from an
+  and what every request is checked against first: something attached
+  to a message or a record as it is handed to whoever may read it, a file
+  of a project posted as that file among it (`attachments`), the client's
+  files (`client`), whether a request was addressed to this daemon and from an
   allowed origin (`guard`, `Names`), reading through what was sent past a
   route's limit before a refusal (`sent`), library pages (`library`),
   ways in (`ways`, `Ways`) and mockups and a project's pages served under
