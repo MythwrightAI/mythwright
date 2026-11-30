@@ -17,6 +17,7 @@ mod help_who;
 pub mod commands;
 pub mod guides;
 pub mod pages;
+pub mod routes;
 
 pub use commands::EVERYWHERE;
 pub use help::{overview, topic};
