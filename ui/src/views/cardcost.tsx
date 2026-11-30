@@ -12,8 +12,11 @@
 // is written or something is said of a turn of its, the last reading
 // asked for being the one that is kept. Nothing is drawn where no agent
 // has taken a turn on the card: a person's card costs nothing to say so.
+// It stands in the card's Process tab, under its path, whose nodes ask for
+// a round (`at`): that round is brought into view and marked, each time it
+// is asked; which rounds there are is told back (`onRounds`).
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import { short } from '../agenthistory.ts';
 import { cameSaid, orderSaid, roundBars, saidParts, spentSaid, touches, turnSaid } from '../cardcost.ts';
@@ -25,8 +28,17 @@ import { amount, duration } from '../util.ts';
 /** How long the track of a round's bar is, in every line. */
 const TRACK = 96;
 
-export function CardCost({ id }: { id: string }) {
+export function CardCost({ id, at = null, onRounds }: { id: string; at?: { round: number; asked: number } | null; onRounds?: (rounds: number[]) => void }) {
   const [laid, setLaid] = useState<Laid | null>(null);
+  const drawnIn = useRef<HTMLElement>(null);
+  const [marked, setMarked] = useState<number | null>(null);
+  useEffect(() => onRounds?.((laid?.rounds ?? []).map((round) => round.n)), [laid]);
+  // A round asked for: in view, and marked until another is.
+  useLayoutEffect(() => {
+    if (!at) return;
+    setMarked(at.round);
+    drawnIn.current?.querySelector(`.cost-round[data-round="${at.round}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [at?.round, at?.asked, laid !== null]);
   // Of two readings on their way, the one asked for last is kept.
   const asked = useRef(0);
   const read = useMemo(() => {
@@ -56,7 +68,7 @@ export function CardCost({ id }: { id: string }) {
     ['took', 'At work', all.took_ms > 0 ? duration(all.took_ms) : '–'],
   ];
   return (
-    <section class="card-cost" aria-label="What it cost">
+    <section class="card-cost" aria-label="What it cost" ref={drawnIn}>
       <h3>What it cost</h3>
       <dl class="turns-figures">
         {figures.map(([what, called, figure]) => (
@@ -81,7 +93,7 @@ export function CardCost({ id }: { id: string }) {
         const tokens = round.spent.sent + round.spent.wrote;
         const words = round.decided.came === 'open' ? '' : (round.decided.said ?? '');
         return (
-          <div key={round.n} class="cost-round" data-round={round.n} data-came={round.decided.came} data-tokens={tokens}>
+          <div key={round.n} class={round.n === marked ? 'cost-round cost-round-at' : 'cost-round'} data-round={round.n} data-came={round.decided.came} data-tokens={tokens}>
             <div class="cost-round-line">
               <span class="cost-round-n">Round {round.n}</span>
               <span class="cost-round-came">{cameSaid(round.decided.came)}</span>

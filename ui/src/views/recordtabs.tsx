@@ -4,7 +4,8 @@
 // what was said on it with the box something is said in; History, what
 // happened to it; Attachments, with how many; and after those whatever
 // tabs whoever draws it hands (a card's tables about cards,
-// `cardtabs.tsx`), and right after Comments those it hands to stand there
+// `cardtabs.tsx`), right after Details those it hands to stand there (a
+// card's Process), and right after Comments those it hands to stand there
 // (a card's Members). A card's form and a row's form are this one drawing.
 // Which tab shows is kept by the tab the form is drawn beside (`useKept`).
 
@@ -67,14 +68,15 @@ export interface MoreTab {
  * where nothing has been kept of it. `head` stands at the top of Comments
  * (who is here, on a card). `reply` says where a reply to a comment is
  * written, and that one may be: Reply is offered under each thread.
- * `beside` are tabs that stand right after Comments (a card's Members),
+ * `next` are tabs that stand right after Details (a card's Process),
+ * `beside` those that stand right after Comments (a card's Members),
  * `more` those after the rest. `counted` tabs say how many each holds
  * after its name (`Comments (5)`), as what it shows comes to
  * (`tabcounts.ts`); the count is seen and not part of the tab's name, so
  * a tab is called the same whatever it holds.
  */
-export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, beside = [], more: after = [], counted = false, class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; beside?: MoreTab[]; more?: MoreTab[]; counted?: boolean; class?: string; children: ComponentChildren }) {
-  const more = [...beside, ...after];
+export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, next = [], beside = [], more: after = [], counted = false, class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; next?: MoreTab[]; beside?: MoreTab[]; more?: MoreTab[]; counted?: boolean; class?: string; children: ComponentChildren }) {
+  const more = [...next, ...beside, ...after];
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
   const [held, setHeld] = useState<number | null>(at ?? null);
@@ -88,8 +90,10 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
   const asked = tabAsked.value?.card === record ? tabAsked.value.tab : null;
   useEffect(() => {
     if (asked === null) return;
+    const seq = tabAsked.value?.seq;
     tabAsked.value = null;
-    setHeld(null);
+    // A comment asked for by its line is shown as one a line of somebody's inbox opened is.
+    setHeld(asked === COMMENTS && seq != null ? seq : null);
     show(asked);
     if (asked === COMMENTS) requestAnimationFrame(() => drawnIn.current?.querySelector<HTMLTextAreaElement>('.card-say textarea')?.focus());
   }, [asked]);
@@ -114,7 +118,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
     observer.observe(at);
     for (const tab of at.children) observer.observe(tab);
     return () => observer.disconnect();
-  }, [beside.length, after.length]);
+  }, [next.length, beside.length, after.length]);
   const tab = (which: string, label: string, table?: string, count?: number | null) => (
     <button
       key={which || 'details'}
@@ -152,6 +156,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       <div class="view-tabs tabs-ruled">
         <div role="tablist" aria-label={of} class="view-tabs-list" ref={row} data-cut={cut} onWheel={sideways} onScroll={(event) => setCut(cutOfRow(event.currentTarget))}>
           {tab(DETAILS, 'Details')}
+          {next.map((one) => tab(one.which, one.label, one.table, one.count))}
           {tab(COMMENTS, 'Comments', undefined, counts.comments)}
           {beside.map((one) => tab(one.which, one.label, one.table, one.count))}
           {tab(HISTORY, 'History', undefined, counts.history)}
