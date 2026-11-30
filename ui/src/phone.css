@@ -173,6 +173,8 @@
     position: fixed; top: auto; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: auto;
     margin-top: 4px; max-height: 70dvh; overflow-y: auto; z-index: 14;
   }
+  /* What hangs under a head's gear too, wherever the gear ends. */
+  .view-head > .head-break > .layout-menu { right: max(calc(8px + env(safe-area-inset-right, 0px)), var(--gear-end, 0px)); }
   .menu button { padding: 10px 12px; }
   .person { padding: 9px 10px; }
   .menu.people > button.people-add { min-height: calc(44px * var(--tall)); }

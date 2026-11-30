@@ -25,7 +25,7 @@
 // end, where it lies over the page and moves nothing.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { linkTo } from '../address.ts';
 import { api } from '../api.ts';
 import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
@@ -207,6 +207,17 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
     return all;
   };
   const hanging = hung?.(gear.current);
+  // What hangs there ends where the gear does, and a panel's button after the gear is not under it: how far the gear
+  // ends before the right of what it is placed by (the break; on a phone, where it is fixed, the window) is told to it
+  // as it is drawn, before the page is.
+  const breaking = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const [at, by] = [breaking.current, gear.current];
+    const hangs = at?.firstElementChild;
+    if (!at || !by || !hangs) return;
+    const right = getComputedStyle(hangs).position === 'fixed' ? window.innerWidth : at.getBoundingClientRect().right;
+    at.style.setProperty('--gear-end', `${Math.max(0, Math.round(right - by.getBoundingClientRect().right))}px`);
+  });
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
   return (
@@ -258,7 +269,11 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
       </div>
       {/* What hangs under the gear is the break's: it is as wide as the head and ends where the gear does. So a page that
           hangs something there has the break though nothing of its head comes after on that line: a line of no height. */}
-      {(!last || hung) && <span class="head-break">{hanging}</span>}
+      {(!last || hung) && (
+        <span class="head-break" ref={breaking}>
+          {hanging}
+        </span>
+      )}
       {!last && <span class="grow" />}
     </>
   );
