@@ -883,6 +883,9 @@ export const api = {
   /** `parent` makes it a reply to the comment said at that number, in its thread (`threads.ts`). */
   say: (record: string, body: string, open = false, on?: object, parent?: number) =>
     call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}), ...(parent !== undefined ? { parent } : {}) }),
+  /** Marks what was said on the few words `on` resolved, or open again, in reply to the first of it where that is `parent`. */
+  resolve: (record: string, on: object, resolved: boolean, parent?: number) =>
+    call<Row>('POST', `/records/${id(record)}/comments`, { anchor: on, resolved, ...(parent !== undefined ? { parent } : {}) }),
   removeItem: (item: string) => call<unknown>('DELETE', `/board/items/${id(item)}`),
 
   agents: () =>

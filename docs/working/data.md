@@ -509,3 +509,12 @@ record, or anything that deletes.
 - A reply is read and told as every comment of its record is: a private
   table's replies by whoever holds its `reads`, and nobody else is told of
   one (API suite `replied.rs`).
+- What was said on a few words of a document (`anchor`) is resolved, or
+  opened again, by a comment of its own on the same words that says
+  `resolved` (`true` or `false`; `Saying::resolved`, `records::RESOLVED`,
+  `POST /api/records/{id}/comments` with `resolved`, its words then
+  optional, `mw record comment --on ... --resolve | --reopen`). The last
+  that says either is how they stand: the client marks resolved words no
+  more and keeps every comment (`resolvedOf` in `ui/src/anchored.ts`,
+  `resolvedChains` in `ui/src/replies.ts` for a topic's Comments). Nothing
+  said before is changed. Saying `resolved` without `anchor` is refused.

@@ -5,6 +5,8 @@
 // and which chains start folded. It holds nothing of the page, so that its
 // cases can read it.
 
+import type { Anchor } from './anchors.ts';
+
 /** The deepest a reply is drawn, as the daemon nests them (`kernel::topics::DEPTH`): one answering a reply there is drawn beside it. */
 export const DEPTH = 8;
 
@@ -12,7 +14,7 @@ export const DEPTH = 8;
 export const LONG = 5;
 export const FOLDED_PAST = 3;
 
-/** A reply as the daemon hands it (`topics::reply_of`). */
+/** A reply as the daemon hands it (`topics::reply_of`): one said on a few words of the topic says which (`on`), and one may mark what was said on them resolved or open again (`resolved`). */
 export interface Reply {
   seq: number;
   parent: number | null;
@@ -20,6 +22,8 @@ export interface Reply {
   who: string;
   body: string;
   at: number;
+  on?: Anchor;
+  resolved?: boolean;
 }
 
 /** A reply in the tree: how deep it is drawn (the topic's own replies at 1), and what answers it, oldest first. */
@@ -39,7 +43,30 @@ export function replyOf(handed: Record<string, unknown>): Reply {
     who: typeof handed.who === 'string' ? handed.who : '',
     body: typeof handed.body === 'string' ? handed.body : '',
     at: Number(handed.at) || 0,
+    ...(isAnchor(handed.on) ? { on: handed.on } : {}),
+    ...(typeof handed.resolved === 'boolean' ? { resolved: handed.resolved } : {}),
   };
+}
+
+const isAnchor = (value: unknown): value is Anchor => typeof value === 'object' && value !== null && typeof (value as Anchor).quote === 'string';
+
+/**
+ * The replies on a few words that stand resolved, by the number each was said at: each is the first of a chain, and
+ * stands as the last reply in its chain that said either marked it.
+ */
+export function resolvedChains(replies: readonly Reply[]): Set<number> {
+  const by = new Map(replies.map((reply) => [reply.seq, reply]));
+  const first = (reply: Reply) => {
+    let at = reply;
+    for (let seen = 0; at.parent !== null && by.has(at.parent) && seen < replies.length; seen++) at = by.get(at.parent)!;
+    return at;
+  };
+  const stands = new Map<number, boolean>();
+  for (const reply of [...replies].sort((one, other) => one.seq - other.seq)) {
+    const top = first(reply);
+    if (reply.resolved !== undefined && top.on) stands.set(top.seq, reply.resolved);
+  }
+  return new Set([...stands].filter(([, resolved]) => resolved).map(([seq]) => seq));
 }
 
 /**

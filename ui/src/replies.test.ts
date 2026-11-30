@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answerOf, chainTo, counted, DEPTH, replyOf, startsFolded, tree } from './replies.ts';
+import { answerOf, chainTo, counted, DEPTH, replyOf, resolvedChains, startsFolded, tree } from './replies.ts';
 import type { Node, Reply } from './replies.ts';
 
 const reply = (seq: number, parent: number | null = null): Reply => ({ seq, parent, by: 'user:ada', who: 'ada', body: `said at ${seq}`, at: seq });
@@ -74,4 +74,22 @@ test('the reply that answered the topic is found among its replies, and nothing 
   assert.equal(answerOf(replies, 2)?.seq, 2);
   assert.equal(answerOf(replies, 7), null);
   assert.equal(answerOf(replies, null), null);
+});
+
+test('a reply on a few words says which, and one marking them resolved or open again says so', () => {
+  const on = { quote: 'most of the time', before: 'Linking takes ' };
+  assert.deepEqual(replyOf({ seq: 3, on, resolved: true }).on, on);
+  assert.equal(replyOf({ seq: 3, on, resolved: true }).resolved, true);
+  assert.equal(replyOf({ seq: 3, on: null, resolved: null }).on, undefined);
+  assert.equal(replyOf({ seq: 3, on: { words: 'x' } }).on, undefined);
+  assert.equal(replyOf({ seq: 3 }).resolved, undefined);
+});
+
+test('a chain on a few words stands resolved as the last reply in it that said either marked it', () => {
+  const on = { quote: 'most of the time' };
+  const reply = (seq: number, parent: number | null, more: Partial<Reply> = {}): Reply => ({ seq, parent, by: 'user:ada', who: 'Ada', body: '', at: seq, ...more });
+  const chain = [reply(1, null, { on }), reply(2, 1), reply(3, 1, { on, resolved: true }), reply(4, null)];
+  assert.deepEqual([...resolvedChains(chain)], [1]);
+  assert.deepEqual([...resolvedChains([...chain, reply(5, 2, { resolved: false })])], []);
+  assert.deepEqual([...resolvedChains([reply(4, null), reply(6, 4, { resolved: true })])], [], 'a chain on no words is never resolved');
 });

@@ -65,6 +65,9 @@ button.comment-mark.has, .library-line:hover .comment-mark, button.comment-mark:
 .words-thread.aside { box-shadow: none; }
 .words-thread-head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .words-thread-on { flex: 1; min-width: 0; padding-left: 8px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--dim); overflow-wrap: anywhere; quotes: none; }
+button.words-thread-resolve { flex: none; height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12px * var(--size)); }
+.words-thread.resolved .words-thread-on { border-left-color: var(--line-strong); }
+.words-thread-resolved { margin: 0; font-size: calc(12px * var(--size)); }
 button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); justify-content: center; padding: 0; color: var(--faint); font-size: calc(16px * var(--size)); }
 .words-thread .comment-add textarea { margin-left: 0; border-color: var(--line-strong); background: var(--bg0); }
 .words-thread .comment-add button:disabled { visibility: visible; }

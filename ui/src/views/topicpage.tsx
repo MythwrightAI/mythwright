@@ -104,6 +104,7 @@ import { signs } from './signs.tsx';
 import { EditingTools, HeldBy, MergedNotice, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
+import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -385,6 +386,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     setPane(at);
     if (topic && !open) openTopicDrawer(topic);
   };
+  // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
+  const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
   // Taken as it is asked when this is run, not as it was when the page was drawn: an address that changed between the two (an
   // article read, then `#history/1`) asked again, and the ask the page was drawn with would put away the newer one unseen.
@@ -403,7 +406,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
-      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed });
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside });
     }
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
@@ -527,6 +530,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
         </div>
         <MergedNotice held={held} />
         {parts.article ? (
+          <OnWordsOf.Provider value={mayChange ? onWords.words : null}>
           <Article
             topic={topic}
             pages={read.pages}
@@ -540,6 +544,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             headed={headingMarks(topic.id, sections.jumpTo)}
             boxes={sideBoxes(topic.body, topic.id)}
           />
+          </OnWordsOf.Provider>
         ) : (
           <>
             {summary}

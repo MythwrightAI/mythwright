@@ -190,6 +190,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                     parent: None,
                     answered: false,
                     naming: &naming,
+                    resolved: None,
                 };
                 at = Some(studio.records.say_on(&id, saying, cx.principal(), Some(&through)).await?.1);
             }

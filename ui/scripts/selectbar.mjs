@@ -181,7 +181,7 @@ try {
   for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Code', 'Link', 'Text colour', 'Background colour', 'Turn into']) {
     expect(`${name} on the bar`, (await bar.getByRole('button', { name, exact: true }).count()) === 1);
   }
-  expect('no Comment where the page takes none', !(await bar.getByRole('button', { name: 'Comment' }).isVisible()));
+  expect('Comment on the bar over words of an article, which takes comments on its words (wordcomments.mjs)', await bar.getByRole('button', { name: 'Comment', exact: true }).isVisible());
   await laid(page, 'with the bar over a word');
   await page.screenshot({ path: `${out}/selectbar-01-bar${looked}.png` });
 

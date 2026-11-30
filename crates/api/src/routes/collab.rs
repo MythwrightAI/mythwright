@@ -197,8 +197,26 @@ async fn record_comment(
             || Error::invalid("`parent` is the number what the reply answers was said at, its `seq` in the record's history"),
         )?),
     };
-    let marked = (public, anchor.as_ref());
-    let said = app.studio.records.comment_under(&id, required(&body, "body")?, marked, parent, &who, None);
+    // Whether it marks what was said on its words resolved, or open again; it may then say nothing else.
+    let resolved = match body.get("resolved") {
+        None | Some(Value::Null) => None,
+        Some(Value::Bool(resolved)) => Some(*resolved),
+        Some(other) => {
+            return Err(Error::invalid(format!(
+                "`resolved` says whether it marks what was said on its words resolved (`true`) or open again \
+                 (`false`); it is {other}"
+            ))
+            .into());
+        }
+    };
+    let words = match (text(&body, "body").filter(|said| !said.trim().is_empty()), resolved) {
+        (Some(said), _) => said,
+        (None, Some(true)) => "Resolved.",
+        (None, Some(false)) => "Opened again.",
+        (None, None) => required(&body, "body")?,
+    };
+    let marked = (public, anchor.as_ref(), resolved);
+    let said = app.studio.records.comment_under(&id, words, marked, parent, &who, None);
     Ok(Json(json!(said.await?.0)))
 }
 

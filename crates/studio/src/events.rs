@@ -219,6 +219,11 @@ pub fn events() -> Vec<EventSpec> {
                 "parent",
                 Int,
                 "what it answers: the number something said on the same record was said at, a reply being put beside the one it answers where replies would go deeper than eight; left out, it answers nothing",
+            )
+            .maybe(
+                "resolved",
+                Bool,
+                "that it marks what was said on its words resolved (`true`) or open again (`false`), the last that says either being how they stand; left out, it does neither",
             ),
         record("record.attached", "Something was attached to a record: a file kept beside it, read by whoever may read the record.")
             .field("attachment", String, "what is attached, by its id")

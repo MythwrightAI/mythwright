@@ -391,3 +391,48 @@ async fn a_person_named_in_a_reply_is_told_in_their_box_once_an_agent_named_ther
     assert_eq!(owners, [&json!(nell.actor)], "nobody else was told anything: {told:?}");
     assert_eq!(commented(&rig, &nell.token).await.len(), 2);
 }
+
+#[tokio::test]
+async fn what_is_said_on_a_few_words_of_a_topic_is_a_reply_on_them_and_one_there_marks_them_resolved_or_open_again()
+ {
+    let rig = Rig::new().await;
+    let made = rig
+        .send("/api/topics", json!({ "title": "Linking", "body": "Linking takes most of the time." }))
+        .await;
+    let id = made["id"].as_str().unwrap().to_string();
+    let comments = format!("/api/records/{id}/comments");
+    let anchor = json!({ "quote": "most of the time", "before": "Linking takes ", "after": "." });
+    rig.send(&comments, json!({ "body": "How long?", "anchor": anchor })).await;
+    let first = with_replies(&rig, &id, 1).await["replies"][0].clone();
+    assert_eq!((&first["on"], &first["resolved"]), (&anchor, &Value::Null), "{first}");
+    rig.send(&comments, json!({ "body": "Ten minutes.", "anchor": anchor, "parent": first["seq"] })).await;
+    // Resolved with nothing else said, and opened again: each a reply of its own, the last saying how they stand.
+    rig.send(&comments, json!({ "anchor": anchor, "parent": first["seq"], "resolved": true })).await;
+    rig.send(&comments, json!({ "anchor": anchor, "parent": first["seq"], "resolved": false })).await;
+    let read = with_replies(&rig, &id, 4).await;
+    let said: Vec<(Value, Value, Value)> = read["replies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|reply| (reply["body"].clone(), reply["resolved"].clone(), reply["parent"].clone()))
+        .collect();
+    assert_eq!(
+        said,
+        vec![
+            (json!("How long?"), Value::Null, Value::Null),
+            (json!("Ten minutes."), Value::Null, first["seq"].clone()),
+            (json!("Resolved."), json!(true), first["seq"].clone()),
+            (json!("Opened again."), json!(false), first["seq"].clone()),
+        ]
+    );
+
+    // Only what is said on words is resolved, and resolved is said as yes or no.
+    for (body, why) in [
+        (json!({ "body": "Done.", "resolved": true }), "anchor"),
+        (json!({ "body": "Done.", "anchor": anchor, "resolved": "yes" }), "`resolved`"),
+    ] {
+        let (status, answer) = rig.call(Method::POST, &comments, Some(&rig.token), Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+        assert!(answer.to_string().contains(why), "{answer}");
+    }
+}
