@@ -9,19 +9,23 @@
 // past a few million pixels a page of them at a time. What stands at the
 // top of the screen stays there as rows above it are measured and read
 // in. Where the page has its rows in hand (the board's table), they are
-// all drawn, sorted and gathered here, as they always were.
+// sorted and gathered here, once for each order they are drawn in, and
+// drawn a window at a time all the same: drawn whole, a few thousand cards
+// were laid out again at every step of the wheel.
 //
 // Nothing here knows what the records are of. A column is a field, a
 // cell is drawn and changed by the kind its field is (`table.tsx`), and
 // what changing one does is whoever uses this to say.
 
-import { Fragment } from 'preact';
+import { Component, Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { frozen } from '../columns.ts';
+import { countDrawn } from '../drawn.ts';
 import { called as figureCalled, figure, fits, meaning, written } from '../figures.ts';
 import { banded, headed, headings } from '../groups.ts';
 import { bandCalled } from '../ordered.ts';
+import type { Band } from '../ordered.ts';
 import type { Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
 import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
@@ -122,6 +126,8 @@ const FIRST = 34;
  * sort is kept in their browser.
  */
 export function TableLayout(props: TableProps) {
+  // Counted, so that a check holds it to not being drawn again while the pointer moves over it (`boardrows.mjs`).
+  countDrawn('table');
   const { people, what, heads, reads } = props;
   const view = heads?.view;
   // The columns under their headings, where the table says groups: those in none first, and in each the order the view says.
@@ -169,7 +175,7 @@ export function TableLayout(props: TableProps) {
   const resizes = choosing !== null && heads !== undefined;
   // The rows under a line for each thing the field they are gathered by says, where the view says one.
   const by = view?.group ? heads?.fields.find((field) => field.name === view.group) : undefined;
-  const gathered = useBands(reads ? [] : props.rows, reads ? undefined : by, props.named ?? {}, heads?.at ?? '');
+  const drawing = useDrawing(reads, by, props, fields, sort);
   // The figures at the feet of the columns, where the view says any of a column that is drawn.
   const figures = fields.map((field) => ({ field, which: view?.figures?.[field.name] })).filter((one) => one.which && fits(one.field.kind, one.which));
 
@@ -181,12 +187,21 @@ export function TableLayout(props: TableProps) {
     if (field.required && said(next).trim() === '') return;
     props.onChange(row, field, next);
   };
+  // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
+  // table scrolled draws the rows coming into the window and none of those already in it.
+  const shape = [...fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened];
+  const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
+  if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
+  const turn = shaped.current.turn;
+  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => (
+    <Kept key={`${band} ${row.id}`} same={[turn, row, band, rank, kept, mark, marked]} draw={() => drawLine(row, band, rank, kept, mark, marked)} />
+  );
   /** One row. A record that holds several of what the rows are gathered by is drawn under each, and is one record all the same. */
-  const line = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+  const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
     const isOpen = props.within !== undefined && opened.includes(row.id);
     const called = said(title && row.data[title.name]) || row.id;
     return (
-      <Fragment key={`${band} ${row.id}`}>
+      <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
         <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to')} title={mark ? markSaid(mark) : undefined}>
           {fields.map((field, nth) => {
@@ -248,7 +263,7 @@ export function TableLayout(props: TableProps) {
       </Fragment>
     );
   };
-  const windowed = useWindowed(reads, by, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
+  const windowed = useWindowed(drawing, reads?.reading, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
   const counted = reads?.reading.counted ?? null;
   const count = counted ? counted.count : props.rows.length;
   return (
@@ -256,8 +271,8 @@ export function TableLayout(props: TableProps) {
       class={classes('grid-scroll', windowed.paging && 'grid-paged')}
       ref={windowed.scroller}
       onScroll={windowed.onScroll}
-      // Read a window at a time, it takes the keys that scroll (Home, End, a page at a time) where it is pressed, and has the keyboard back where a row that had it is no longer drawn.
-      tabIndex={reads ? -1 : undefined}
+      // Drawn a window at a time, it takes the keys that scroll (Home, End, a page at a time) where it is pressed, and has the keyboard back where a row that had it is no longer drawn.
+      tabIndex={-1}
       onFocusIn={windowed.focused}
       data-scrolls-itself={windowed.paging ? '' : undefined}
     >
@@ -299,23 +314,7 @@ export function TableLayout(props: TableProps) {
           </tr>
         </thead>
         <tbody ref={windowed.body}>
-          {reads
-            ? windowed.drawn
-            : gathered.all && by
-              ? gathered.all.map((band) => {
-                  const shut = gathered.folded.includes(band.key);
-                  return (
-                    <Fragment key={band.key}>
-                      <tr class="grid-gathered">
-                        <td colSpan={wide}>
-                          <BandHead band={band} by={by} shut={shut} onFold={() => gathered.fold(band.key)} />
-                        </td>
-                      </tr>
-                      {!shut && sorted(band.rows, fields, sort).map((row) => line(row, band.key))}
-                    </Fragment>
-                  );
-                })
-              : sorted(props.rows, fields, sort).map((row) => line(row, ''))}
+          {windowed.drawn}
           {adding && (
             <tr>
               <td class="grid-title editing" colSpan={wide}>
@@ -375,6 +374,73 @@ export function TableLayout(props: TableProps) {
   );
 }
 
+/**
+ * What a table drawn a window at a time draws from: its bands in order
+ * (of a view gathered by no column, one with no head), how many rows each
+ * has and whether it is open, a band's head, and the row at a rank of a
+ * band where it is in hand.
+ */
+interface Drawing {
+  bands: { key: string; count: number; open: boolean; headed: boolean }[];
+  head: (key: string) => ComponentChildren;
+  rowAt: (key: string, rank: number) => Row | undefined;
+  /** Opens a band that is folded. */
+  unfold: (key: string) => void;
+}
+
+/**
+ * The bands and rows a table draws: as the daemon counted and is reading
+ * them, or, where the page has them all in hand (the board's table), as
+ * they are gathered and sorted here, once for each order they are drawn
+ * in and never at each frame they are scrolled through.
+ */
+function useDrawing(reads: Reads | undefined, by: Field | undefined, props: TableProps, fields: Field[], sort: Sort | null): Drawing {
+  const heads = props.heads;
+  const named = props.named ?? {};
+  const counted = reads?.reading.counted ?? null;
+  const bandsSaid = counted?.bands && by && counted.bands.some((band) => band.key !== '') ? counted.bands : null;
+  const folds = useFolds(heads?.at ?? '', reads?.large ?? false);
+  const called = useCalled(bandsSaid ? by : undefined, (bandsSaid ?? []).map((band) => ({ id: band.key, number: 0, data: { [by?.name ?? '']: band.key }, position: 0, created: 0, updated: 0 })));
+  const gathered = useBands(reads ? NO_ROWS : props.rows, reads ? undefined : by, named, heads?.at ?? '');
+  const order = fields.map((field) => field.name).join(' ');
+  const inHand = useMemo(() => {
+    if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
+    if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: sorted(band.rows, fields, sort) }]));
+    return new Map([[keyOf(null), { band: null, rows: sorted(props.rows, fields, sort) }]]);
+  }, [!!reads, props.rows, gathered.all, by, sort?.field, sort?.down, order]);
+  if (!reads) {
+    return {
+      bands: [...inHand.entries()].map(([key, { band, rows }]) => ({ key, count: rows.length, open: !band || !gathered.folded.includes(band.key), headed: band !== null })),
+      head: (key) => {
+        const band = inHand.get(key)?.band;
+        if (!band || !by) return null;
+        return <BandHead band={band} by={by} shut={gathered.folded.includes(band.key)} onFold={() => gathered.fold(band.key)} />;
+      },
+      rowAt: (key, rank) => inHand.get(key)?.rows[rank],
+      unfold: (key) => {
+        const band = inHand.get(key)?.band;
+        if (band && gathered.folded.includes(band.key)) gathered.fold(band.key);
+      },
+    };
+  }
+  return {
+    bands: bandsSaid
+      ? bandsSaid.map((band) => ({ key: keyOf(band.key), count: band.count, open: !folds.shut(band.key), headed: true }))
+      : [{ key: keyOf(null), count: counted?.count ?? 0, open: true, headed: false }],
+    head: (key) => {
+      const said = bandsSaid?.find((one) => keyOf(one.key) === key);
+      if (!said || !by) return null;
+      return <BandHead band={{ key: said.key, ...bandCalled(said.key, by, named, called), rows: [] }} count={said.count} by={by} shut={folds.shut(said.key)} onFold={() => folds.fold(said.key)} />;
+    },
+    rowAt: (key, rank) => rowAt(reads.reading.bands[key]?.runs ?? [], rank),
+    unfold: (key) => {
+      const band = bandOf(key) ?? '';
+      if (folds.shut(band)) folds.fold(band);
+    },
+  };
+}
+const NO_ROWS: Row[] = [];
+
 /** Where the reader is: what scrolls, where the room's top stands among the rows, and how much is on the screen below the heads. */
 interface Place {
   top: number;
@@ -386,13 +452,14 @@ interface Place {
 
 /**
  * The rows drawn a window at a time: the room above and below them, the
- * heads of the bands, the rows read and the room of each still to be
- * read, and what scrolling does to them. Nothing where the rows are all
- * in hand.
+ * heads of the bands, the rows in hand and the room of each still to be
+ * read, and what scrolling does to them. Where they are read as they are
+ * wanted (`reading`), what is drawn is asked for, and what changed since
+ * is marked and counted.
  */
 function useWindowed(
-  reads: Reads | undefined,
-  by: Field | undefined,
+  drawing: Drawing,
+  reading: Reading | undefined,
   props: TableProps,
   wide: number,
   line: (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => ComponentChildren,
@@ -403,16 +470,8 @@ function useWindowed(
   const [place, setPlace] = useKept<Place>('rows.place', { top: 0, base: 0, view: 800, head: FIRST });
   // How tall a row is (the first drawn, measured), a band's head, and the rows measured otherwise, by band.
   const [sizes, setSizes] = useKept<{ each: number; head: number; odd: Record<string, Odd> }>('rows.sizes', { each: FIRST, head: FIRST, odd: {} });
-  const heads = props.heads;
-  const counted = reads?.reading.counted ?? null;
-  const bandsSaid = counted?.bands && by && counted.bands.some((band) => band.key !== '') ? counted.bands : null;
-  const folds = useFolds(heads?.at ?? '', reads?.large ?? false);
-  const called = useCalled(bandsSaid ? by : undefined, (bandsSaid ?? []).map((band) => ({ id: band.key, number: 0, data: { [by?.name ?? '']: band.key }, position: 0, created: 0, updated: 0 })));
-  const segments: Segment[] = !reads
-    ? []
-    : bandsSaid
-      ? bandsSaid.map((band) => ({ key: keyOf(band.key), head: sizes.head, count: band.count, open: !folds.shut(band.key), odd: sizes.odd[keyOf(band.key)] ?? [] }))
-      : [{ key: keyOf(null), head: 0, count: counted?.count ?? 0, open: true, odd: sizes.odd[keyOf(null)] ?? [] }];
+  const segments: Segment[] = drawing.bands.map((band) => ({ key: band.key, head: band.headed ? sizes.head : 0, count: band.count, open: band.open, odd: sizes.odd[band.key] ?? [] }));
+  const count = drawing.bands.reduce((all, band) => all + band.count, 0);
   const total = totalOf(segments, sizes.each);
   const room = roomFor(total);
   const y0 = place.top + place.base;
@@ -423,8 +482,8 @@ function useWindowed(
 
   // The rows of what is drawn, asked for as they are wanted.
   useEffect(() => {
-    if (!reads) return;
-    for (const piece of shown.pieces) if (!piece.head) reads.reading.want(bandOf(piece.key), piece.from, piece.to);
+    if (!reading) return;
+    for (const piece of shown.pieces) if (!piece.head) reading.want(bandOf(piece.key), piece.from, piece.to);
   });
 
   const read = () => {
@@ -447,7 +506,6 @@ function useWindowed(
 
   // Measured as it is drawn: what is on the screen, how tall rows are, and how wide each column has been.
   useLayoutEffect(() => {
-    if (!reads) return;
     const box = scroller.current;
     const rows = body.current;
     if (!box || !rows) return;
@@ -470,7 +528,7 @@ function useWindowed(
     if (props.wrap && lines.length > 0 && Object.values(odd).every((list) => list.length === 0)) each = tall(lines[0]!);
     if (each !== sizes.each || head !== sizes.head || JSON.stringify(odd) !== JSON.stringify(sizes.odd)) setSizes({ each, head, odd });
     // Not every row is drawn: a column the view says nothing of is kept as wide as it has been, so that it does not narrow as rows pass.
-    if (counted && lines.length < counted.count) {
+    if (lines.length < count) {
       const most: Record<string, number> = {};
       box.querySelectorAll<HTMLElement>('thead tr:last-child th[data-column]').forEach((th) => {
         const name = th.dataset.column!;
@@ -486,7 +544,7 @@ function useWindowed(
     const now = { segments, each: sizes.each };
     const before = was.current;
     was.current = now;
-    if (!reads || !box || !before || before.segments.length === 0) return;
+    if (!box || !before || before.segments.length === 0) return;
     const y = place.top + place.base;
     if (y <= 0) return;
     const there = shifted(before, now, y);
@@ -499,17 +557,17 @@ function useWindowed(
 
   // A row read about once the view was read again is kept where it was, and one gone to is brought into view.
   useLayoutEffect(() => {
-    const placed = reads?.reading.placed;
+    const placed = reading?.placed;
     const box = scroller.current;
-    if (!reads || !placed || !box) return;
+    if (!reading || !placed || !box) return;
     const segment = segments.find((one) => one.key === placed.key);
     // Gone to in a band that is folded: the band is opened first, and the row placed once it is drawn.
-    if (segment && !segment.open && placed.from === null) return folds.fold(bandOf(placed.key) ?? '');
+    if (segment && !segment.open && placed.from === null) return drawing.unfold(placed.key);
     const to = yOf(segments, sizes.each, placed.key, placed.to);
     const from = placed.from === null ? null : yOf(segments, sizes.each, placed.key, placed.from);
     // Not yet counted as far as it stands: placed once it is.
     if (to === null || (placed.from !== null && from === null)) return;
-    reads.reading.took();
+    reading.took();
     if (from !== null) {
       const top = Math.max(0, place.top + (to - from));
       putting.current = top;
@@ -526,17 +584,17 @@ function useWindowed(
   // The room on the screen changes with the window.
   useEffect(() => {
     const box = scroller.current;
-    if (!reads || !box || typeof ResizeObserver === 'undefined') return;
+    if (!box || typeof ResizeObserver === 'undefined') return;
     read();
     const seen = new ResizeObserver(() => read());
     seen.observe(box);
     return () => seen.disconnect();
-  }, [!!reads]);
+  }, []);
 
   // Past the cap the page puts back where it was itself, since a place in the room is no place among the rows by itself.
   useLayoutEffect(() => {
     const box = scroller.current;
-    if (!reads || !box || total <= room || place.top === 0) return;
+    if (!box || total <= room || place.top === 0) return;
     putting.current = place.top;
     box.scrollTop = place.top;
   }, []);
@@ -549,30 +607,25 @@ function useWindowed(
   });
   const focused = () => (had.current = true);
 
-  if (!reads) return { scroller, body, onScroll: undefined, focused: undefined, drawn: null, paging: false, live: null };
-
   const pieces: ComponentChildren[] = [];
-  const empty = (key: string, height: number) => (
-    <tr key={key} class="grid-room" aria-hidden="true">
-      <td colSpan={wide} style={`height:${height}px`} />
-    </tr>
-  );
+  // Room as tall as nothing is not drawn: a table whose rows are all on the screen is its rows alone.
+  const empty = (key: string, height: number) =>
+    height > 0 && (
+      <tr key={key} class="grid-room" aria-hidden="true">
+        <td colSpan={wide} style={`height:${height}px`} />
+      </tr>
+    );
   pieces.push(empty('room-before', Math.max(0, shown.top - place.base)));
   for (const piece of shown.pieces) {
     const band = bandOf(piece.key);
     if (piece.head) {
-      const said = bandsSaid!.find((one) => keyOf(one.key) === piece.key)!;
-      const shut = folds.shut(said.key);
       pieces.push(
         <tr key={`head ${piece.key}`} class="grid-gathered">
-          <td colSpan={wide}>
-            <BandHead band={{ key: said.key, ...bandCalled(said.key, by!, props.named ?? {}, called), rows: [] }} count={said.count} by={by!} shut={shut} onFold={() => folds.fold(said.key)} />
-          </td>
+          <td colSpan={wide}>{drawing.head(piece.key)}</td>
         </tr>,
       );
       continue;
     }
-    const runs = reads.reading.bands[piece.key]?.runs ?? [];
     const odd = sizes.odd[piece.key] ?? [];
     // Read again in part, a row may be held at two places for a moment: it is drawn at one.
     const seen = new Set<string>();
@@ -584,7 +637,7 @@ function useWindowed(
       waitFrom = rank;
     };
     for (let rank = piece.from; rank < piece.to; rank++) {
-      const row = rowAt(runs, rank);
+      const row = drawing.rowAt(piece.key, rank);
       if (!row || seen.has(row.id)) {
         if (waiting === 0) waitFrom = rank;
         waiting += odd.find(([at]) => at === rank)?.[1] ?? sizes.each;
@@ -592,17 +645,17 @@ function useWindowed(
       }
       flush(rank);
       seen.add(row.id);
-      pieces.push(line(row, band ?? '', rank, piece.key, reads.reading.live.marks[row.id], reads.reading.marked === row.id));
+      pieces.push(line(row, band ?? '', rank, piece.key, reading?.live.marks[row.id], reading?.marked === row.id));
     }
     flush(piece.to);
   }
   pieces.push(empty('room-after', Math.max(0, room - (shown.bottom - place.base))));
   // What changed since the view was read, counted at the top of the table, with the one press that reads it again where the reader is.
-  const changed = liveSaid(reads.reading.live);
+  const changed = reading && liveSaid(reading.live);
   const showAgain = () => {
     const at = anchorAt(segments, sizes.each, place.top + place.base);
-    const id = at && at.rank >= 0 ? rowAt(reads.reading.bands[at.key]?.runs ?? [], at.rank)?.id : undefined;
-    reads.reading.again(at && id ? { key: at.key, id, rank: at.rank } : undefined);
+    const id = at && at.rank >= 0 ? drawing.rowAt(at.key, at.rank)?.id : undefined;
+    reading?.again(at && id ? { key: at.key, id, rank: at.rank } : undefined);
   };
   const live = changed && (
     <div class="grid-live" style={`top:${place.head}px`}>
@@ -615,6 +668,16 @@ function useWindowed(
     </div>
   );
   return { scroller, body, onScroll: read, focused, drawn: pieces, paging: total > room, live };
+}
+
+/** What is drawn by `draw`, drawn again only where something of `same` is not what it was. */
+class Kept extends Component<{ same: unknown[]; draw: () => ComponentChildren }> {
+  override shouldComponentUpdate(next: { same: unknown[] }): boolean {
+    return next.same.length !== this.props.same.length || next.same.some((one, at) => one !== this.props.same[at]);
+  }
+  override render() {
+    return this.props.draw();
+  }
 }
 
 /** The band a key is of: `null` for the one band of a view gathered by no column. */

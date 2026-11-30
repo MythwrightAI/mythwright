@@ -637,6 +637,10 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `innerText`.
 - The Board tab of the Tools panel lists as many of a column's cards as fit and counts the rest
   (`firstOf` in `ui/src/context.ts`); "and N more" opens the board at that column.
+- A table's rows are drawn a window at a time (`views/windowed.tsx`), the board's too: rows of a
+  table are not boxes `content-visibility` can leave out. What a row is pointed at shows by
+  `visibility`, never `display`, and no style rule says a bare element after another
+  (`client-tables.md` says why; `boardrows.mjs` checks it).
 - Messages are block elements spaced by margins (`.messages`), not flex boxes, for layout cost.
   `tools.mjs` drags the Tools edge over two thousand messages and three hundred cards and checks
   frame times; `TRACE=<file>` keeps the browser trace.

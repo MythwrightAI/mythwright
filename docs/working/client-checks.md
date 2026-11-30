@@ -40,6 +40,10 @@ are in `client.md`.
   `inplace.mjs` checks the plain browser.
 - `TRACE=<file>` on `tools.mjs` keeps the browser's trace of the edge drag.
 - `ROWS=<n>` on `bigtable.mjs` sets how many rows it makes (ten thousand by default).
+- `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
+  `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
+  `UI=<folder>` serves another build of the client to measure against, and `TRACE=<file>` keeps
+  the browser's trace.
 - The desktop window itself cannot be photographed here. Its top bar is drawn by the client, so
   `window.mjs` shows it; whether the window moves and resizes when asked needs a person at a
   screen.
@@ -206,6 +210,12 @@ part of itself; that one is not run alone.
   edited.
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, searched, live-updated.
+- `boardrows.mjs`: the board's table with three thousand cards, drawn a window at a time: the
+  wheel down and up, jumps along the scrollbar and the pointer down a hundred rows, each frame to
+  a budget, no frame with a band of the table bare, the table not drawn again and nothing laid out
+  as the pointer moves, the row under it lit the next frame; at rest anywhere, at the end, after
+  End and Home from a cell, sorted, in bands (folded and opened), a cell changed in place and a
+  card opened by its row's Open; and the same cards as a list and as a gallery, to the same budget.
 - `beside.mjs`: tables that sit beside a board, opened from the gear, column marks and their
   menus.
 - `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited.
