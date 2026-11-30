@@ -38,7 +38,7 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open, .grid-open-named { display: inline-flex; height: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
@@ -225,7 +225,7 @@
   /* The measures what a message says begins by (`--said-side` and the rest, in `style.css`), closer here. */
   :root { --said-side: 4px; --said-gap: 9px; }
   .messages { padding: calc(6px * var(--density)) var(--said-side) calc(10px * var(--density)); overscroll-behavior: contain; }
-  .messages > * + * { margin-top: calc(4px * var(--density)); }
+  .messages > :not(:first-child) { margin-top: calc(4px * var(--density)); }
   .message { grid-template-columns: var(--said-face) minmax(0, 1fr); gap: var(--said-gap); padding: calc(6px * var(--density)) var(--said-pad); }
   .message .body { font-size: calc(15px * var(--size)); }
   .message .replies { min-height: calc(32px * var(--tall)); font-size: calc(13px * var(--size)); }

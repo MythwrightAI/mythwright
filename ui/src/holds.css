@@ -5,7 +5,7 @@
 /* Each heads its own line, and stays on it: a table's heads stay at the top of what scrolls, which in a dialog laid them over one another. */
 .holds-table th { position: static; text-align: left; font-weight: 500; font-size: inherit; text-transform: none; letter-spacing: 0; color: var(--dim); background: transparent; padding: 3px 12px 3px 0; white-space: nowrap; vertical-align: baseline; width: 1%; cursor: help; }
 .holds-table td { padding: 3px 0; overflow-wrap: anywhere; }
-.holds-table tr + tr th, .holds-table tr + tr td { border-top: 1px solid var(--line); }
+.holds-table tr:not(:first-child) :is(th, td) { border-top: 1px solid var(--line); }
 .holds-table .holds-may { color: var(--text); }
 .holds-table .holds-none th, .holds-table .holds-none .holds-may { color: var(--faint); }
 /* Every choice is one width, as wide as the longest of them says ("read, change and use"), so that they stand in an even column; and as quiet as the words it stands among.

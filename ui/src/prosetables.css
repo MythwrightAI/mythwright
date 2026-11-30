@@ -20,7 +20,7 @@
 .prose-table th:first-child, .prose-table td:first-child { padding-left: 2px; }
 .prose-table th:last-child, .prose-table td:last-child { padding-right: 2px; }
 .prose-table th { position: static; background: none; color: var(--text); font-size: inherit; font-weight: 650; letter-spacing: normal; text-transform: none; border-bottom: 1px solid var(--dim); vertical-align: bottom; }
-.prose-table tbody tr + tr td { border-top: 1px solid var(--line); }
+.prose-table tbody tr:not(:first-child) td { border-top: 1px solid var(--line); }
 .prose-table .align-center { text-align: center; }
 .prose-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
 .prose-table td code { white-space: nowrap; }

@@ -11,7 +11,11 @@
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .grid th, .grid td { position: relative; height: calc(34px * var(--tall)); padding: 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); min-width: 130px; max-width: 280px; }
 .grid th { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
-.grid.lined th + th, .grid.lined td + td { border-left: 1px solid var(--line); }
+/* Each cell after the first, said as not the first (`:not(:first-child)`) and not as one after another (`td + td`): a
+   rule of one cell after another had every row drawn worked out again each time a row was put in or taken out, which a
+   table drawn a window at a time does at each step of the wheel (`boardrows.mjs`). So has every rule of the kind that a
+   row's cells and what is in them can meet (`.faces`, `.holds-table`, `.info-box-rows`, `.prose-table`, `.messages`). */
+.grid.lined th:not(:first-child), .grid.lined td:not(:first-child) { border-left: 1px solid var(--line); }
 .grid .grid-title { min-width: 260px; max-width: 420px; }
 .grid td.grid-title { font-weight: 600; }
 .grid tbody tr:hover td { background: var(--bg1); }
@@ -55,12 +59,14 @@
 /* The line typed in is the popup's own top, flat and of its colour, with a line under it: a band of its own drew a rounded box inside the popup. */
 .cell-edit .select .select-field { min-height: calc(36px * var(--tall)); padding: 6px 9px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--line); }
 .cell-edit .select-menu { position: static; min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-/* What opens a record, at the end of what it is known by, when its row is pointed at. */
-.grid-open { position: absolute; right: 6px; top: 6px; display: none; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
-.grid tr:hover .grid-open, .grid-open:focus-visible { display: inline-flex; }
+/* What opens a record, at the end of what it is known by, when its row is pointed at. It is always laid out and only
+   shown then (`visibility`): shown by `display` instead, the pointer moving down the rows laid the whole table out again
+   at each row it crossed. */
+.grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
+.grid tr:hover .grid-open, .grid-open:focus-visible { visibility: visible; }
 /* A relation's own way to what it names (`views/relation.tsx`): drawn as a row's, shown only while its cell is pointed at. */
-.grid-open-named { position: absolute; right: 6px; top: 6px; display: none; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
-.grid td:hover > .grid-open-named, .grid-open-named:focus-visible { display: inline-flex; }
+.grid-open-named { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
+.grid td:hover > .grid-open-named, .grid-open-named:focus-visible { visibility: visible; }
 /* What turns a row open into the rows of the tables that name it, before what it is known by. */
 .grid-turn { position: absolute; left: 3px; top: 5px; z-index: 1; width: 22px; height: calc(23px * var(--tall)); padding: 0; border: 0; background: transparent; color: var(--dim); font-size: calc(11px * var(--size)); }
 .grid-turn:hover { background: var(--bg2); color: var(--text); }
@@ -97,7 +103,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .grid tr.grid-struck td .cell-words { opacity: 0.5; text-decoration: line-through; }
 /* What became of it, at the right of its title where Open is drawn when pointed at: it makes the row no taller. */
 .grid-live-said { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0 4px; background: var(--bg1); font-size: calc(11px * var(--size)); font-weight: 400; white-space: nowrap; pointer-events: none; }
-.grid tr:hover .grid-live-said { display: none; }
+.grid tr:hover .grid-live-said { visibility: hidden; }
 /* The row gone to. */
 .grid tr.grid-gone-to td { background: var(--accent-soft); }
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */

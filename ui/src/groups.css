@@ -8,7 +8,8 @@
    to be together. */
 .grid.banded .grid-bands th { height: calc(24px * var(--tall)); min-width: 0; max-width: none; padding: 0 9px; border-bottom: 0; font-size: calc(11.5px * var(--size)); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); }
 .grid.banded .grid-bands th .truncate { display: block; }
-.grid.banded thead tr + tr th { top: 24px; border-top: 0; }
+/* The heads under the band of headings: said as not the first row, never as a row after another (`table.css` says why). */
+.grid.banded thead tr:not(:first-child) th { top: 24px; border-top: 0; }
 .grid .band-first, .grid.lined .band-first { border-left: 1px solid var(--line-strong); }
 /* The same headings in a row's form, each over the fields of its group. */
 .form-band { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }

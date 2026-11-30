@@ -454,7 +454,10 @@ button.link:hover { background: none; text-decoration: underline; }
    through lays out every message there is, out of sight ones by the size they stand by, and a column of thousands of
    flexible boxes took twice as long as the same in blocks. */
 .messages { display: block; padding: calc(14px * var(--density)) var(--said-side) calc(12px * var(--density)); overflow-y: auto; min-height: 0; }
-.messages > * + * { margin-top: calc(6px * var(--density)); }
+/* Each after the first, said as not the first and never as one after another (`* + *`): a rule whose last part is any
+   element after another is asked of every element of the page, and had every row of a table worked out again each time a
+   row was put in or taken out (the board's table, a window at a time, at every step of the wheel). */
+.messages > :not(:first-child) { margin-top: calc(6px * var(--density)); }
 .message { display: grid; grid-template-columns: var(--said-face) 1fr; gap: var(--said-gap); padding: calc(7px * var(--density)) var(--said-pad); border-radius: calc(8px * var(--round)); }
 .message:hover { background: var(--bg1); }
 .message { position: relative; }
@@ -537,7 +540,7 @@ button.link:hover { background: none; text-decoration: underline; }
 .participants:hover { color: var(--text); }
 .faces { display: inline-flex; }
 .avatar.face { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); border-radius: 50%; font-size: calc(9px * var(--size)); flex: none; }
-.faces > span + span { margin-left: -6px; }
+.faces > span:not(:first-child) { margin-left: -6px; }
 /* Over one another they must not show through, and need an edge to be told apart by. */
 .faces .avatar.face { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); box-shadow: 0 0 0 2px var(--bg0); background: var(--bg3); }
 .faces .avatar.face.agent { background: color-mix(in srgb, var(--agent) 30%, var(--bg1)); }
