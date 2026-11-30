@@ -106,7 +106,7 @@ async fn a_setup_saved_under_a_name_is_chosen_by_it_and_the_factorys_default_is_
     let listed = rig.read("/api/setups").await;
     assert_eq!(listed["usual"], listed["ships"], "{listed}");
     let starts = rig.read("/api/meta").await["project_starts"].clone();
-    assert_eq!(starts.as_array().map(Vec::len), Some(8), "{starts}");
+    assert_eq!(starts.as_array().map(Vec::len), Some(9), "{starts}");
 }
 
 #[tokio::test]

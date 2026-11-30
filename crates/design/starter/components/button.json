@@ -1,0 +1,50 @@
+{
+  "name": "button",
+  "title": "Button",
+  "notes": "One primary button for the one main thing a page asks; secondary for the rest; destructive for what cannot be undone.",
+  "props": [
+    { "name": "label", "type": "text", "default": "Save", "says": "What pressing it does, in a word or two." },
+    { "name": "tone", "type": "choice", "of": ["primary", "secondary", "destructive"], "default": "primary" },
+    { "name": "size", "type": "choice", "of": ["sm", "md", "lg"], "default": "md" },
+    { "name": "disabled", "type": "flag", "default": false }
+  ],
+  "variants": [
+    { "name": "Primary", "props": { "tone": "primary" } },
+    { "name": "Secondary", "props": { "tone": "secondary" } },
+    { "name": "Destructive", "props": { "tone": "destructive", "label": "Delete" } },
+    { "name": "Small", "props": { "size": "sm" } },
+    { "name": "Large", "props": { "size": "lg" } },
+    { "name": "Disabled", "props": { "disabled": true } }
+  ],
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Button",
+    "props": { "tag": "button" },
+    "style": {
+      "display": "inline-flex",
+      "align-items": "center",
+      "justify-content": "center",
+      "gap": "{space.2}",
+      "padding": "{space.2} {space.4}",
+      "border-radius": "{radius.md}",
+      "border-width": "1px",
+      "border-style": "solid",
+      "border-color": "transparent",
+      "background": "{color.accent}",
+      "color": "{color.on-accent}",
+      "typography": "{type.label}",
+      "cursor": "pointer"
+    },
+    "when": [
+      { "if": { "tone": "secondary" }, "style": { "background": "{color.surface}", "color": "{color.text}", "border-color": "{color.border}" } },
+      { "if": { "tone": "destructive" }, "style": { "background": "{color.danger}", "color": "{color.on-danger}" } },
+      { "if": { "size": "sm" }, "style": { "padding": "{space.1} {space.3}", "font-size": "{font.size.xs}" } },
+      { "if": { "size": "lg" }, "style": { "padding": "{space.3} {space.5}", "font-size": "{font.size.md}" } },
+      { "if": { "disabled": true }, "style": { "opacity": 0.5, "cursor": "not-allowed" } }
+    ],
+    "children": [
+      { "id": "label", "kind": "text", "name": "Label", "props": { "text": "Save" }, "binds": { "text": "label" } }
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+# Design: libraries, and what the canvas will stand on
+
+This file says how a project's design is kept and drawn: the files of its
+design library, the tree of nodes a component (and later a screen) is,
+how tokens and trees are checked, the one renderer, the Design page, and
+what the pieces after the library (D2 to D8) build on. Read it before you
+change anything under `design/` of a project, the `design` crate, or the
+client's `design*.ts` files.
+
+## Three decisions
+
+- **What is designed is a web page, not a drawing.** A component is drawn
+  by the browser from HTML and CSS, so what is designed is what ships.
+- **One structured file per thing.** A component is a tree of nodes in a
+  JSON file of its own; its style names tokens wherever it can. HTML and
+  CSS are made from the tree and never read back from them. A person on
+  the Design page and an agent at the file change the same file.
+- **Nothing new to fetch.** Everything is drawn by the browser's own
+  layout, in frames of the page; no library is added for it.
+
+## The files
+
+All are files of the project, in its git like the rest, read and written
+through the routes every file is (`/api/projects/<id>/file`, `mw file`).
+
+- `design/tokens.json`: the tokens, in the W3C design-tokens form. Groups
+  hold groups and tokens; a token is a mapping with `$value`, its `$type`
+  (its own, or a group's, the top's included), a `$description`, and its
+  value in other modes than the first under `$extensions.modes`
+  (`{ "dark": "#818cf8" }`). The first mode is light. A value may be a
+  reference to another token, `{color.accent}`, of the same type. The
+  types are `color`, `dimension` (space, radii, sizes, breakpoints),
+  `fontFamily`, `fontWeight`, `number`, `duration`, `shadow` (a mapping of
+  `color`, `offsetX`, `offsetY`, `blur`, `spread`, `inset`, or a list of
+  them) and `typography` (`fontFamily`, `fontSize`, `fontWeight`,
+  `lineHeight`, `letterSpacing`). A name is letters, digits, `-` and `_`,
+  so that it is a name in CSS as it is.
+- `design/components/<name>.json`: a component. `name` (its file's, small
+  letters, digits and `-`), `title`, `notes`, `props` (each a `name`, a
+  `type` of `text`, `flag`, `choice` (with `of`) or `number`, a `default`
+  and what it `says`), `variants` (each a `name` and the `props` it sets:
+  what the library page draws) and `root`, the tree it is drawn from.
+- Later: `design/screens/<name>.json` (D2, D3), `design/canvas.json` (D2),
+  `site/` (D7, written, never edited).
+
+## The tree of nodes
+
+A node is `id` (unique in its tree), `kind`, and what it says beside:
+
+- `kind`: `frame` (a box that lays out what is in it; `tag` says which
+  element: `div` unless said, or `section`, `nav`, `button`, `a`, `ul`,
+  `label`, `input`, `textarea` and the rest of `design::tree::Kind::tags`),
+  `text` (`text`, `tag`), `image` (`src`, `alt`), `instance` (`component`,
+  and the `props` it gives it) or `slot` (`name`: where what an instance
+  is given goes; what it holds is drawn where it is given nothing).
+- `props`: what the kind takes (`design::tree::Kind::props`).
+- `style`: CSS properties from one list (`design::tree::PROPERTIES`,
+  `ui/src/designtree.ts` `PROPERTIES`), each with what it takes: tokens of
+  a type or literals (`background` a colour, `padding` dimensions, and
+  `"{space.2} {space.4}"`, literal parts and references together), one of
+  some words (`display`, `align-items`), literal CSS with no token
+  (`grid-template-columns`), or `typography`, one typography token that
+  sets the font's five properties. A number is pixels where the property
+  is a measure. A literal never holds `;`, `{`, `}`, `<`, `>` or `\`, so
+  that what is drawn stays one value of one declaration.
+- `when`: a list of `{ "if": { <prop>: <value> }, "style": { … } }`,
+  laid over the style in order where the component's props match: how a
+  button's tone, size and disabled state are said.
+- `if`: the props the node is drawn under; `binds`: which of its own props
+  are the component's (`{ "text": "label" }`).
+- `name`: what a list of layers calls it (D2's layers panel).
+
+## Checking
+
+The rules are written twice, in Rust (`crates/design`: `values`, `tokens`,
+`tree`, `component`) and in TypeScript (`ui/src/designvalues.ts`,
+`designtokens.ts`, `designtree.ts`), and held to one table of cases,
+sentence for sentence (`ui/src/designcases.json`, read by both suites).
+Each refusal is one sentence naming the token or node and why: a reference
+that names no token or a group, a cycle (`` `c.a` comes back to itself:
+`c.a` → `c.b` → `c.a`. ``), a value that does not fit its type, two
+tokens that would be one name in CSS, a style property or a value a node
+cannot have, a prop or variant that names nothing. Things are looked at in
+the order of their names' letters, so the first refusal is the same each
+time and on both sides.
+
+The daemon checks a design file as it is written through the file routes
+(`api` `routes/files.rs`, `written`): the tokens alone, a component with
+the project's tokens where they read. What does not check is refused (400)
+and the file is left as it was. A file written straight to the disk (an
+agent in its place, an editor) is not refused; the Design page says what
+is wrong with it instead.
+
+## The renderer
+
+`ui/src/designrender.ts`, small and pure, text in and text out:
+
+- `tokensCss(tokens, place)`: every token a custom property
+  (`--color-accent`), a reference the variable it names (so a token that
+  stands for another follows it in every mode), a typography token a
+  variable for each of its five properties; dark the same variables again
+  under `:root[data-theme="dark"]` and under the system's dark where a
+  page says no theme. `place` puts them under any selector with any prefix
+  (the Tokens panel's samples use `--dt-`).
+- `drawTree`, `drawComponent`: a tree and props to HTML and the rules of
+  each node's own class (`nN`); each element says `data-node` (and an
+  instance's root `data-instance`), which is how a page or a check finds
+  it. Text is escaped; nothing drawn runs.
+- `page(tokens, drawn, theme)`: a whole document, with a reset;
+  `variantsPage`: every variant of a component under its name
+  (`data-variant`).
+
+There is no Rust renderer: nothing in the daemon draws yet. Publishing
+(D7) may want one; it would be held to the TypeScript one by cases, as the
+checks are.
+
+## The library, and the page
+
+`mw design init <project>` (or `--with design` as a project is made, or
+`mw apply std/design-library --project <project>`) writes the library that
+ships (`crates/design/starter/`: tokens with light and dark, a button with
+primary, secondary and destructive tones and three sizes, an input, a card
+with a slot holding a button, a nav bar), each file only where it is not
+there: the action `design.init` (`design::actions`), decided by the
+blueprint `std/design-library`. D6's `std/design` will be the agents'.
+
+The Design page (`ui/src/views/design.tsx`, a project's line `design` in
+the side panel where it has `design/tokens.json`; address `/<project>/design`):
+
+- the Tokens panel (`views/designtokens.tsx`): each token under Colours,
+  Type, Spacing and radii, Shadows or Breakpoints, light and dark side by
+  side, each a field (and a picker for a colour), each drawn as what it is;
+- every component, drawn in every variant in light and in dark by
+  `variantsPage` in frames with `sandbox="allow-same-origin"` and no
+  scripts (the page measures them; nothing in them runs), with its props
+  and notes.
+
+A field changed is checked as it is typed and everything is drawn again at
+once; a sentence says what does not check, and the frames keep what last
+did. Save writes the file. Every page with the library open reads it again
+as it hears it changed (`project.file.changed`, the store's
+`fileVersions`), whoever changed it.
+
+## What D2 to D8 build on
+
+- **D2, the canvas**: a screen is the same tree (`design::tree::checked`,
+  `checkedTree` with no props); a frame on the canvas is `page()` of it at a
+  device's size. Pan and zoom are CSS transforms of the frames. The layers
+  panel is the tree, by `name` and `id`.
+- **D3, the visual editor**: `data-node` finds the node under the pointer;
+  the inspector is `PROPERTIES` (what each property takes, so a field offers
+  tokens of the right type); `styleWrong` says why a value is refused before
+  it is written. An edit is a change to the file, so undo and redo are edits of it
+  that the page keeps.
+- **D4, instances**: `instance` nodes and `slot`s draw now; overrides per
+  instance and which slot an instance's children go in come next.
+- **D5, prototypes**: interactions are a key of a node more; Play is
+  `page()` in a frame at a device's size.
+- **D6, agents**: the files and their sentences are what an agent writes
+  and is told; `std/design` is theirs.
+- **D7, websites**: breakpoints are tokens already; publishing writes
+  `page()` of each screen to `site/`.
+- **D8, together**: the files go through the collaboration of card 648.

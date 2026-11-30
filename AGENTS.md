@@ -235,7 +235,7 @@ list, never those after it (the `layers` gate):
 
 `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `conductor`, `projects` →
-`blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
+`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
 `agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
@@ -258,6 +258,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `blocks`: built-in actions (`pool.turn`, `text.put`, `profile.set`, `environment.ensure`, `flag.set`) and what parts put together come to.
 - `talk`: channels, members, messages, attachments, the factory's bot, the inbox.
 - `pages`: a document or library made into pages; documents and mockups as files.
+- `design`: a project's design library as files: tokens and components, checked; the library that ships and `design.init`.
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
@@ -451,3 +452,4 @@ Read the one for the area you change.
 - [client-panels.md](docs/working/client-panels.md): the side panel and page heads.
 - [client-tables.md](docs/working/client-tables.md): tables, views, columns and comments in the client.
 - [client-checks.md](docs/working/client-checks.md): every headless-browser check, one line each.
+- [design.md](docs/working/design.md): a project's design library: tokens, components, the tree of nodes, the renderer, the Design page.

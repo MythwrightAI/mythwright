@@ -245,7 +245,12 @@ test_run_s = 400
 # Raised to 477 on 2026-11-30 for `analytics`, a crate of our own and no
 # library besides: a table's Analytics (its whole history, who looked at
 # it, who did what), apart from the studio, which had no room.
-packages = 477
+#
+# Raised to 478 on 2026-11-30 for `design`, a crate of our own and no
+# library besides: a project's design library (tokens, components, the
+# tree of nodes every design piece after it stands on), kept out of
+# `kernel` and `studio`, each within a thousand lines of its ceiling.
+packages = 478
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

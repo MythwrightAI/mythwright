@@ -1,0 +1,134 @@
+//! A project's design library (`design/`): its tokens and components are
+//! files of the project, read and written through the routes every file
+//! is, and held to their form as they are written; a project is given the
+//! library that ships by asking (`std/design-library`).
+
+use reqwest::{Method, StatusCode};
+use serde_json::{Value, json};
+
+use crate::Rig;
+
+const TOKENS: &str = r##"{
+  "color": { "$type": "color", "accent": { "$value": "#4f46e5", "$extensions": { "modes": { "dark": "#818cf8" } } } },
+  "space": { "$type": "dimension", "2": { "$value": "8px" } }
+}"##;
+
+async fn put(rig: &Rig, path: &str, content: &str) -> (StatusCode, Value) {
+    let body = json!({ "path": path, "content": content });
+    rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(body)).await
+}
+
+fn said(body: &Value) -> String {
+    body["error"]["message"].as_str().unwrap_or_default().to_string()
+}
+
+async fn read(rig: &Rig, path: &str) -> String {
+    rig.read(&format!("/api/projects/shop/file?path={path}")).await["content"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn tokens_that_check_are_written_and_said_and_tokens_that_do_not_are_refused_naming_the_token() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let mark = rig.mark();
+    let (status, body) = put(&rig, "design/tokens.json", TOKENS).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // Whoever has the library open hears that it changed, as of any file.
+    let heard = rig
+        .event("project.file.changed", |event| event.seq > mark && event.data["path"] == "design/tokens.json")
+        .await;
+    assert_eq!(heard.data["project"], "shop");
+
+    let wrong = TOKENS.replace("\"8px\"", "\"8\"");
+    let (status, body) = put(&rig, "design/tokens.json", &wrong).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        said(&body),
+        "`space.2` is a dimension, and `8` is not one: write a number with `px`, `rem`, `em` or `%`, like `16px`."
+    );
+    let (status, body) = put(
+        &rig,
+        "design/tokens.json",
+        r#"{ "color": { "$type": "color", "link": { "$value": "{color.accent}" } } }"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "`color.link` refers to `color.accent`, which is no token.");
+    let (status, body) = put(&rig, "design/tokens.json", "{ \"color\": ").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(said(&body).starts_with("The tokens are not JSON:"), "{body}");
+    assert_eq!(read(&rig, "design/tokens.json").await, TOKENS, "what was refused was not written");
+}
+
+#[tokio::test]
+async fn a_component_is_held_to_its_form_and_to_the_tokens_of_its_project() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    put(&rig, "design/tokens.json", TOKENS).await;
+    let chip = json!({
+        "name": "chip",
+        "props": [{ "name": "label", "type": "text", "default": "New" }],
+        "variants": [{ "name": "Plain", "props": {} }],
+        "root": { "id": "root", "kind": "frame", "style": { "background": "{color.accent}", "padding": "{space.2}" },
+                  "children": [{ "id": "label", "kind": "text", "binds": { "text": "label" } }] }
+    });
+    let (status, body) = put(&rig, "design/components/chip.json", &chip.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let mut gone = chip.clone();
+    gone["root"]["style"]["padding"] = json!("{space.9}");
+    let (status, body) = put(&rig, "design/components/chip.json", &gone.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "`root`'s `padding` refers to `space.9`, which is no token.");
+    let (status, body) = put(&rig, "design/components/pill.json", &chip.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "The component is called `chip` and is kept as `pill`: its name is its file's.");
+    // What is beside the components and is none of them is anybody's to write.
+    let (status, body) = put(&rig, "design/components/readme.md", "Notes, not a component.\n").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
+async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_what_it_changed() {
+    let rig = Rig::new().await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["design"] })).await;
+    assert!(made["set_up"]["design"].is_string() && made["set_up"]["left"].is_null(), "{made}");
+    let tree = rig.read("/api/projects/shop/tree").await;
+    let mut paths: Vec<&str> = tree["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .filter(|path| path.starts_with("design/") && path.ends_with(".json"))
+        .collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        [
+            "design/components/button.json",
+            "design/components/card.json",
+            "design/components/input.json",
+            "design/components/nav-bar.json",
+            "design/tokens.json"
+        ]
+    );
+    // Changed here, and one taken away: asked again, only what is missing is written.
+    let mine = TOKENS;
+    put(&rig, "design/tokens.json", mine).await;
+    let (status, body) = rig
+        .call(
+            Method::DELETE,
+            "/api/projects/shop/file?path=design/components/card.json",
+            Some(&rig.token),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let applied = rig
+        .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
+        .await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 4 }), "{applied}");
+    assert_eq!(read(&rig, "design/tokens.json").await, mine);
+    assert!(read(&rig, "design/components/card.json").await.contains("\"name\": \"card\""));
+}

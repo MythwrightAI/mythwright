@@ -92,6 +92,7 @@ mod councils;
 mod cut;
 mod deploys;
 mod deputised;
+mod designlib;
 mod devices;
 mod differed;
 mod discussed;

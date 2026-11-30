@@ -80,7 +80,7 @@ checks in `client-checks.md`.
   everybody who reads the project (`kernel::outline` for the plain values, the `outline` crate for
   the keeper, `ui/src/outline.ts` for the client).
 - A thing is one line the panel draws for a project, keyed by its search-id suffix (`board`,
-  `table:<name>`, `library:<name>`, `mockups:<name>`, `environments`, `pipelines`, `blueprints`,
+  `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`,
   `git`, `repo`, and `entry:<path>` reserved for a file). A folder is the outline's own: an id the
   factory gives (`f1`, never reused while kept), a name, and contents. It is on no disk.
 - **It only says where a thing is shown.** Nothing a thing is known by changes, nothing moves on
@@ -276,8 +276,8 @@ checks in `client-checks.md`.
 - **Every line of a project's tree in Resources has a toggle and a mark**, each in a column of its
   own, then its name (`Line` in `views/navtree.tsx`, what each line is in `ui/src/linemarks.ts` with
   cases), as every page of Notion's sidebar has: a project, a folder of its outline, a folder of
-  projects on the disk, each thing a project lists (Board, a table, a library, mockups,
-  Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
+  projects on the disk, each thing a project lists (Board, a table, a library, mockups, Design
+  where it has `design/tokens.json`, Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
   rows, and the Factory's lines.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
@@ -702,7 +702,7 @@ checks in `client-checks.md`.
 - **A thing's address is a path**, with how it is shown after the `#`: `/shop/test-runs#newest`. One
   grammar of plain values with cases (`addressOf` and `tabAt` in `ui/src/tab.ts`, `tab.test.ts`).
 - The path uses names people know: `/<project>` its page, and under it `board`, `repo` and
-  `repo/<path>`, `git`, `environments`, `pipelines`, `blueprints`, `<table>` (a table, library or
+  `repo/<path>`, `git`, `environments`, `pipelines`, `design`, `blueprints`, `<table>` (a table, library or
   mockups by name; `tables/<table>` for one named like a reserved word) and `<library>/<path>` (a
   document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
   `blueprint` stay words no project takes, and `blueprints` a word under a project that is no

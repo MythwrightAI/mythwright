@@ -57,6 +57,7 @@ export const MARKS = {
   mockups: { glyph: '◰' },
   environments: { glyph: '◇' },
   pipelines: { glyph: '▶' },
+  design: { glyph: '◐' },
   blueprints: { glyph: '◈' },
   git: { glyph: GIT_GLYPH },
   repo: { glyph: '▤' },
@@ -108,6 +109,8 @@ export function thingLine(thing: string): Lined {
       return folding('held', MARKS.environments, true);
     case 'pipelines':
       return folding('held', MARKS.pipelines, true);
+    case 'design':
+      return folding('nothing', MARKS.design);
     case 'blueprints':
       return folding('held', MARKS.blueprints, true);
     case 'git':

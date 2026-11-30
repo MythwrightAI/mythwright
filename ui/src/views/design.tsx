@@ -1,0 +1,246 @@
+// A project's Design page: its design library, the files of its `design`
+// folder (`docs/working/design.md`). Its tokens, editable, in the Tokens
+// panel (`designtokens.tsx`); and each component drawn in every variant,
+// in light and in dark, with its props and its notes, by the one renderer
+// (`designrender.ts`) in frames of their own that run nothing.
+//
+// A token changed is checked as it is typed, as the daemon checks it
+// (`designtokens.ts`), and everything is drawn again with it at once;
+// what does not check is said in its sentence and the frames keep what
+// last did. Save writes the file, which the daemon checks again; every
+// page that has the library open reads it again as it hears the file
+// changed (`project.file.changed`, `fileVersions`), as it does when an
+// agent or another program writes it.
+
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api, ApiError } from '../api.ts';
+import { componentsIn, COMPONENTS, TOKENS, withValue } from '../designlib.ts';
+import type { Tokens } from '../designtokens.ts';
+import { checkedTokens } from '../designtokens.ts';
+import type { Component } from '../designtree.ts';
+import { readComponent } from '../designtree.ts';
+import type { Library } from '../designrender.ts';
+import { propLine, variantsPage } from '../designrender.ts';
+import type { Json } from '../designvalues.ts';
+import { isMapping } from '../designvalues.ts';
+import { covers } from '../holds.ts';
+import { fileVersions, me, projects, toast, trees } from '../store.ts';
+import { Empty } from '../ui.tsx';
+import { PageActs } from './pagehead.tsx';
+import { headWord, ThingWas } from './thingwas.tsx';
+import { TokensPanel } from './designtokens.tsx';
+
+const holds = (scope: string): boolean => covers(me.value?.principal.scopes ?? [], scope);
+
+/** What is written, read as JSON: nothing where it is not a mapping. */
+function parsed(text: string | null): Record<string, Json> | null {
+  if (text === null) return null;
+  try {
+    const value = JSON.parse(text) as unknown;
+    return isMapping(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function DesignView({ project }: { project: string }) {
+  const name = projects.value.find((one) => one.id === project)?.name ?? project;
+  const entries = trees.value[project] ?? [];
+  const has = entries.some((entry) => entry.path === TOKENS);
+  const names = componentsIn(entries);
+  const versions = fileVersions.value;
+  const tokensRead = versions[`${project}:${TOKENS}`] ?? 0;
+  const componentsRead = names.map((one) => `${one}:${versions[`${project}:${COMPONENTS}${one}.json`] ?? 0}`).join(',');
+  // The tokens as they are on the disk, and as they are being changed here (none while nothing is).
+  const [saved, setSaved] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Record<string, Json> | null>(null);
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [refused, setRefused] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const writes = holds('projects:write');
+
+  // Read again as the file changes, by whoever changed it; what is being changed here is kept as it is.
+  useEffect(() => {
+    if (!has || draft !== null) return;
+    let gone = false;
+    api.readFile(project, TOKENS).then(
+      (text) => !gone && setSaved(text),
+      () => !gone && setSaved(null),
+    );
+    return () => void (gone = true);
+  }, [project, has, tokensRead, draft === null]);
+  useEffect(() => {
+    let gone = false;
+    void Promise.all(names.map((one) => api.readFile(project, `${COMPONENTS}${one}.json`).then((text) => [one, text] as const, () => [one, ''] as const))).then(
+      (read) => !gone && setTexts(Object.fromEntries(read)),
+    );
+    return () => void (gone = true);
+  }, [project, componentsRead]);
+
+  const raw = draft ?? parsed(saved);
+  const checked = raw ? checkedTokens(raw) : saved === null ? null : { wrong: 'The tokens are not JSON, or not a mapping of groups and tokens.' };
+  const wrong = checked && 'wrong' in checked ? checked.wrong : null;
+  // What last checked is what is drawn while what is typed does not.
+  const good = useRef<Tokens | null>(null);
+  if (checked && !('wrong' in checked)) good.current = checked;
+  const tokens = good.current;
+  const components = new Map<string, Component | { wrong: string }>(names.map((one) => [one, readComponent(one, texts[one] ?? '{}', tokens)]));
+  const library: Library = {
+    tokens,
+    components: new Map([...components].filter((entry): entry is [string, Component] => !('wrong' in entry[1]))),
+  };
+
+  const set = (path: string, mode: string, value: Json | null) => {
+    if (!raw) return;
+    setRefused(null);
+    setDraft(withValue(raw, path, mode, value));
+  };
+  const save = async () => {
+    if (!draft || wrong) return;
+    setBusy(true);
+    const text = `${JSON.stringify(draft, null, 2)}\n`;
+    try {
+      await api.writeFile(project, TOKENS, text);
+      setSaved(text);
+      setDraft(null);
+      toast('Saved the tokens.');
+    } catch (error) {
+      setRefused(error instanceof ApiError ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const make = async () => {
+    setBusy(true);
+    try {
+      const applied = await api.apply({ blueprint: 'std/design-library', project, wait: true });
+      if (applied.finished?.status !== 'ok') toast(applied.finished?.error ?? 'The design library was not made.', true);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : String(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div class="design-page">
+      <div class="view-head">
+        <h1 class="grow truncate">
+          {name} {headWord(project, 'design', 'design')}
+          <ThingWas project={project} thing="design" />
+        </h1>
+        <PageActs tab={{ kind: 'design', project }} last />
+      </div>
+      <div class="view-body stack design-body">
+        {!has ? (
+          <div class="panel">
+            <Empty title="No design library yet">
+              <p class="muted">A design library is the project's tokens (colours, type, spacing, light and dark) and its components drawn with them, as files of its design folder that people and agents change alike.</p>
+              {holds('blueprints:run') && (
+                <button class="primary" type="button" disabled={busy} onClick={() => void make()}>
+                  Make a design library
+                </button>
+              )}
+            </Empty>
+          </div>
+        ) : (
+          <>
+            <section class="panel design-panel" aria-label="Tokens">
+              <div class="panel-head">
+                <h2 class="grow">Tokens</h2>
+                {draft && writes && (
+                  <>
+                    <button type="button" disabled={busy} onClick={() => (setDraft(null), setRefused(null))}>
+                      Discard
+                    </button>
+                    <button class="primary" type="button" disabled={busy || !!wrong} title={wrong ?? undefined} onClick={() => void save()}>
+                      Save
+                    </button>
+                  </>
+                )}
+              </div>
+              {(wrong ?? refused) && (
+                <p class="design-wrong" role="alert">
+                  {wrong ?? refused}
+                </p>
+              )}
+              {raw && tokens ? <TokensPanel raw={raw} tokens={tokens} onSet={set} writes={writes} /> : !wrong && <p class="muted design-reading">Reading the tokens…</p>}
+            </section>
+            <section class="design-components" aria-label="Components">
+              {names.length === 0 && <Empty title="No components yet">{`Each is a file of ${COMPONENTS}, a tree of nodes with its props and variants.`}</Empty>}
+              {names.map((one) => (
+                <ComponentCard key={one} name={one} read={components.get(one)!} library={library} />
+              ))}
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** One component: what it is called and said to be for, its props, and every variant of it in light and in dark. */
+function ComponentCard({ name, read, library }: { name: string; read: Component | { wrong: string }; library: Library }) {
+  if ('wrong' in read)
+    return (
+      <article class="panel design-component" data-component={name}>
+        <div class="panel-head">
+          <h2 class="grow">{name}</h2>
+        </div>
+        <p class="design-wrong" role="alert">
+          {read.wrong}
+        </p>
+      </article>
+    );
+  const title = read.title ?? name;
+  return (
+    <article class="panel design-component" data-component={name}>
+      <div class="panel-head">
+        <h2 class="grow">{title}</h2>
+        <code class="faint">{name}</code>
+      </div>
+      <div class="design-about">
+        {read.notes && <p>{read.notes}</p>}
+        {read.props.length > 0 && (
+          <ul class="design-props">
+            {read.props.map((prop) => (
+              <li key={prop.name}>
+                <code>{propLine(prop)}</code>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div class="design-frames">
+        {(['light', 'dark'] as const).map((theme) => (
+          <figure key={theme} class="design-frame">
+            <figcaption>{theme === 'light' ? 'Light' : 'Dark'}</figcaption>
+            <Drawn title={`${title} in ${theme}`} page={variantsPage(read, library, theme)} />
+          </figure>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * A page drawn in a frame of its own that runs nothing (no `allow-scripts`),
+ * as tall as what is in it: measured as it loads and as its width changes,
+ * which the page beside it may do since nothing in the frame can.
+ */
+function Drawn({ title, page }: { title: string; page: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const fit = () => {
+    const shown = frame.current;
+    const inside = shown?.contentDocument?.documentElement;
+    if (shown && inside) shown.style.height = `${Math.ceil(inside.scrollHeight)}px`;
+  };
+  useEffect(() => {
+    const shown = frame.current;
+    if (!shown || typeof ResizeObserver === 'undefined') return;
+    const watching = new ResizeObserver(fit);
+    watching.observe(shown);
+    return () => watching.disconnect();
+  }, []);
+  return <iframe ref={frame} class="design-drawn" title={title} sandbox="allow-same-origin" srcdoc={page} onLoad={fit} />;
+}

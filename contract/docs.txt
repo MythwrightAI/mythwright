@@ -60,6 +60,7 @@ page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
 page actions/day.after.md
+page actions/design.init.md
 page actions/device.list.md
 page actions/device.pick.md
 page actions/discussion.end.md
@@ -197,6 +198,7 @@ page commands/channel.md
 page commands/compare.md
 page commands/credential.md
 page commands/decline.md
+page commands/design.md
 page commands/device.md
 page commands/docs.md
 page commands/down.md
@@ -548,6 +550,7 @@ page help/caller.md
 page help/channel.md
 page help/compare.md
 page help/cost.md
+page help/design.md
 page help/device.md
 page help/docs.md
 page help/down.md

@@ -42,6 +42,7 @@ windowed = { path = "crates/windowed" }
 conductor = { path = "crates/conductor" }
 projects = { path = "crates/projects" }
 pages = { path = "crates/pages" }
+design = { path = "crates/design" }
 blocks = { path = "crates/blocks" }
 talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }

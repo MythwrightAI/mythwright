@@ -1,0 +1,46 @@
+{
+  "name": "nav-bar",
+  "title": "Nav bar",
+  "notes": "The top of every page: the site's name, and where else there is to go, the page that is open marked.",
+  "props": [
+    { "name": "title", "type": "text", "default": "Shop" },
+    { "name": "active", "type": "choice", "of": ["home", "pricing", "about"], "default": "home" }
+  ],
+  "variants": [
+    { "name": "Home", "props": { "active": "home" } },
+    { "name": "Pricing", "props": { "active": "pricing" } }
+  ],
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Nav bar",
+    "props": { "tag": "nav" },
+    "style": {
+      "display": "flex",
+      "align-items": "center",
+      "justify-content": "space-between",
+      "gap": "{space.5}",
+      "width": "360px",
+      "padding": "{space.3} {space.5}",
+      "background": "{color.surface}",
+      "color": "{color.text}",
+      "box-shadow": "{shadow.sm}",
+      "typography": "{type.label}"
+    },
+    "children": [
+      { "id": "title", "kind": "text", "name": "Name", "props": { "tag": "strong", "text": "" }, "binds": { "text": "title" }, "style": { "font-weight": "{font.weight.bold}" } },
+      {
+        "id": "links",
+        "kind": "frame",
+        "name": "Links",
+        "props": { "tag": "ul" },
+        "style": { "display": "flex", "gap": "{space.4}" },
+        "children": [
+          { "id": "home", "kind": "text", "props": { "tag": "a", "href": "#", "text": "Home" }, "style": { "color": "{color.text-muted}" }, "when": [{ "if": { "active": "home" }, "style": { "color": "{color.accent}" } }] },
+          { "id": "pricing", "kind": "text", "props": { "tag": "a", "href": "#", "text": "Pricing" }, "style": { "color": "{color.text-muted}" }, "when": [{ "if": { "active": "pricing" }, "style": { "color": "{color.accent}" } }] },
+          { "id": "about", "kind": "text", "props": { "tag": "a", "href": "#", "text": "About" }, "style": { "color": "{color.text-muted}" }, "when": [{ "if": { "active": "about" }, "style": { "color": "{color.accent}" } }] }
+        ]
+      }
+    ]
+  }
+}

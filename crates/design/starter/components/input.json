@@ -1,0 +1,44 @@
+{
+  "name": "input",
+  "title": "Input",
+  "notes": "A field with its label above it. Where what was written cannot be taken, say why under it.",
+  "props": [
+    { "name": "label", "type": "text", "default": "Email" },
+    { "name": "placeholder", "type": "text", "default": "you@example.com" },
+    { "name": "invalid", "type": "flag", "default": false },
+    { "name": "hint", "type": "text", "default": "That is not an address." }
+  ],
+  "variants": [
+    { "name": "Empty", "props": {} },
+    { "name": "Invalid", "props": { "invalid": true } }
+  ],
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Field",
+    "props": { "tag": "label" },
+    "style": { "display": "flex", "flex-direction": "column", "gap": "{space.1}", "width": "280px", "color": "{color.text}" },
+    "children": [
+      { "id": "label", "kind": "text", "name": "Label", "props": { "text": "Email" }, "binds": { "text": "label" }, "style": { "typography": "{type.label}" } },
+      {
+        "id": "field",
+        "kind": "frame",
+        "name": "Field box",
+        "props": { "tag": "input", "type": "email" },
+        "binds": { "placeholder": "placeholder" },
+        "style": {
+          "padding": "{space.2} {space.3}",
+          "border-width": "1px",
+          "border-style": "solid",
+          "border-color": "{color.border}",
+          "border-radius": "{radius.md}",
+          "background": "{color.surface}",
+          "color": "{color.text}",
+          "typography": "{type.body}"
+        },
+        "when": [{ "if": { "invalid": true }, "style": { "border-color": "{color.danger}" } }]
+      },
+      { "id": "hint", "kind": "text", "name": "Hint", "if": { "invalid": true }, "props": { "text": "" }, "binds": { "text": "hint" }, "style": { "typography": "{type.caption}", "color": "{color.danger}" } }
+    ]
+  }
+}

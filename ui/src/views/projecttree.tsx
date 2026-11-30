@@ -177,6 +177,8 @@ function pageOf(id: string, thing: string): Tab | null {
   if (kind === 'library') return { kind: 'library', project: id, name: called };
   // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
   if (kind === 'mockups') return { kind: 'mockups', project: id, name: called };
+  // Its design library, where it has one: tokens and components drawn in each variant, light and dark.
+  if (thing === 'design') return { kind: 'design', project: id };
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return { kind: 'environments', project: id };
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.

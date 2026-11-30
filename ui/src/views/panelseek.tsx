@@ -37,6 +37,7 @@ import { treeCalled } from '../related.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
 import { titled } from '../table.ts';
+import { hasDesign } from '../designheld.ts';
 import { tabTitle } from '../workbench.tsx';
 import { listed as listedIn } from '../workspaces.ts';
 
@@ -171,6 +172,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         tables: tablesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? calledOf(project.id, name) })),
         libraries: librariesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? titled(name) })),
         mockups: mockupsOf(project.id).map((name) => ({ name, label: titled(name) })),
+        design: hasDesign(project.id),
         blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[project.id]),
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),

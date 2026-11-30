@@ -890,7 +890,7 @@ the side panel, for everybody who reads it: folders of the arrangement's
 own, on no disk, with its board, tables, libraries and the rest put in
 them. Nothing a thing is known by changes by where it is shown. A thing is
 said by its key (`board`, `table:<name>`, `library:<name>`,
-`mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`,
+`mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`, `git`,
 `repo`), and a folder by its names from the top (`Insights/Runs`).
 `--folder <path>` makes each folder of the path that is not there; `--put`
 puts the things after it in the folder `--in` says, or at the top
