@@ -1,5 +1,5 @@
-// A project's Environments, Blueprints and Git lines in the Resources
-// panel unfold into what they hold (`views/inside.tsx`, `src/inside.ts`),
+// A project's Environments, Pipelines, Blueprints and Git lines in the
+// Resources panel unfold into what they hold (`views/inside.tsx`, `src/inside.ts`),
 // and any line of a project's tree can be hidden from it by whoever reads
 // it, and shown again (`hidden` of the account's arrangement).
 //
@@ -7,12 +7,16 @@
 //
 // Shop is a folder of its own that is a git repository with two branches,
 // main a commit ahead of the remote it follows, with the board running in
-// it and two environments, production and staging, nothing run under
-// either. Unfolded, Environments holds both, each saying it has not run;
+// it, its triggers kept with one row naming its own pipeline (shop-check,
+// never run), and two environments, production and staging, nothing run
+// under either. Unfolded, Environments holds both, each saying it has not
+// run; Pipelines holds shop-check, saying it never ran;
 // Blueprints holds the board's blueprints, each saying it runs; Git holds main
 // first, saying it is here and a commit ahead, then topic. Something
-// applied under staging from a terminal has staging say it ran, without
-// the page being read again. Pressing production opens it on the
+// applied under staging from a terminal has staging say it ran, and
+// shop-check run from a terminal has it say it succeeded, without the
+// page being read again. Pressing shop-check opens the Pipelines page
+// with it marked, pressing production opens it on the
 // Environments page, the board's blueprint opens its details in the
 // drawer beside the Blueprints page, and topic opens the Git page listing
 // topic's commits. Blueprints hidden by its line's menu is gone from the
@@ -46,6 +50,13 @@ const folder = join(out, `${own}-shop`);
 const remote = join(out, `${own}-remote.git`);
 
 // What is applied under staging: one step that ends well, so that staging has a run to say.
+// The project's own pipeline, which its triggers name.
+const CHECKED = blueprint({
+  name: 'shop-check',
+  holds: ['projects'],
+  steps: [{ key: 'checked', do: 'collection.ensure', with: { name: 'checks', fields: { title: { type: 'text', required: true } } } }],
+});
+
 const NOTED = blueprint({
   name: 'staging-note',
   holds: ['projects'],
@@ -82,6 +93,9 @@ try {
   await cli('tier', 'premium');
   await cli('project', 'create', 'Shop', '--bare', '--path', folder);
   await cli('apply', 'std/board', '--project', 'shop');
+  await loaded(cli, home, CHECKED, '--project', 'shop');
+  await cli('apply', 'std/pipeline', '--project', 'shop', '--param', 'project=shop');
+  await cli('record', 'add', 'shop', 'triggers', 'pipeline=shop-check', 'on=hand');
   await cli('project', 'environment', 'shop', 'production', 'add');
   await cli('project', 'environment', 'shop', 'staging', 'add');
   await loaded(cli, home, NOTED);
@@ -143,20 +157,25 @@ try {
 
   // ── Each line unfolded into what it holds, with how each stands ───────
   await unfold(page, 'Shop');
-  for (const name of ['Environments', 'Blueprints', 'Git']) await unfold(page, name);
+  for (const name of ['Environments', 'Pipelines', 'Blueprints', 'Git']) await unfold(page, name);
   await until('Environments holding production and staging, neither run', () => held('Environments'), [
     ['production', 'not run'],
     ['staging', 'not run'],
   ]);
-  await until('Blueprints holding what the board runs, running', () => held('Blueprints'), [
+  await until('Pipelines holding shop-check, never run', () => held('Pipelines'), [['shop-check', 'never run']]);
+  // The pipeline is among what the project has run, and runs no longer; what the board and the triggers run, runs.
+  await until('Blueprints holding what the project runs, each saying whether it runs', () => held('Blueprints'), [
+    ['shop-check', 'not running'],
     ['std/board', 'running'],
     ['std/cards', 'running'],
+    ['std/pipeline', 'running'],
+    ['std/pool', 'running'],
   ]);
   await until('Git holding main first, here and a commit ahead of origin/main, then topic', () => held('Git'), [
     ['main', 'here ↑1'],
     ['topic', ''],
   ]);
-  for (const name of ['Environments', 'Blueprints', 'Git']) expect(`no Nothing inside under ${name}`, (await under(name).locator(':scope > .nav-note').count()) === 0);
+  for (const name of ['Environments', 'Pipelines', 'Blueprints', 'Git']) expect(`no Nothing inside under ${name}`, (await under(name).locator(':scope > .nav-note').count()) === 0);
   await shoot('inside-1-unfolded');
 
   // ── A state that changes shows without the page being read again ──────
@@ -166,8 +185,12 @@ try {
     ['staging', 'ran'],
   ]);
   expect('what staging ran in its title', /staging-note/.test((await under('Environments').locator('[data-held="staging"]').getAttribute('title')) ?? ''));
+  await cli('apply', 'shop-check', '--project', 'shop', '--environment', 'staging');
+  await until('shop-check saying its last run succeeded, once it ran', () => held('Pipelines'), [['shop-check', 'succeeded']]);
 
   // ── Pressing each opens the right place ───────────────────────────────
+  await under('Pipelines').locator('[data-held="shop-check"]').click();
+  await page.locator('.pipelines-page .pipeline-row[data-pipeline="shop-check"][aria-current="true"]').waitFor();
   await under('Environments').locator('[data-held="production"]').click();
   await page.locator('.envs-page tr[data-environment="production"][aria-selected="true"]').waitFor();
   await drawerAtRest(page).locator('.drawer-head h2', { hasText: 'production' }).waitFor();

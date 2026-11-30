@@ -23,20 +23,17 @@
 import { hrefOf } from '../address.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
-import type { Fields, Instance } from '../api.ts';
+import type { Fields } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
-import type { Listed } from '../blueprintlist.ts';
 import { metaOf } from '../blueprintread.ts';
 import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
 import { asked as environmentsAsked } from '../projectenvs.ts';
 import { coalesce } from '../events.ts';
-import { askedOf, asksFirst, asksTriggers, latestOf, othersOf, pipelinesOf, refusedOf, shortName, triggered } from '../pipelines.ts';
-
-/** The table whose rows say what runs a project's pipelines. */
-const TRIGGERS_TABLE = 'triggers';
+import { askedOf, asksFirst, asksTriggers, othersOf, pipelinesOf, refusedOf, shortName } from '../pipelines.ts';
 import type { Mark } from '../pipelines.ts';
-import { ranAs, runsOf } from '../runread.ts';
+import { TRIGGERS_TABLE, marksOf, pipelineAsked, pipelineNames } from '../pipelinesheld.ts';
+import type { Marks } from '../pipelinesheld.ts';
 import { attempt, drawer, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
@@ -49,19 +46,6 @@ import { headWord, ThingWas } from './thingwas.tsx';
 
 /** How many of what else runs for a project are read, when that is unfolded. */
 const OTHERS = 40;
-
-/** A pipeline's latest runs, by its name. */
-type Marks = Record<string, Mark[]>;
-
-async function marksOf(project: string, names: string[]): Promise<Marks> {
-  const all = await Promise.all(
-    names.map(async (name) => {
-      const ran = await ranAs(project, name, 6).catch(() => [] as Instance[]);
-      return [name, latestOf(await Promise.all(ran.map((one) => runsOf(one.id, 5).catch(() => []))))] as const;
-    }),
-  );
-  return Object.fromEntries(all);
-}
 
 const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
 
@@ -89,12 +73,10 @@ export function PipelinesView({ project }: { project: string }) {
     () =>
       coalesce(() => {
         // What has run there, and what its triggers name, which is listed before it has run.
-        const named = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
-        const listed = call<{ blueprints: Pick<Listed, 'name' | 'from'>[] }>('GET', `/projects/${encodeURIComponent(project)}/blueprints`);
-        void Promise.all([listed, named])
-          .then(([{ blueprints }, rows]) => {
-            setRan([...rows, ...blueprints.map((one) => one.name)]);
-            setOwn([...rows, ...blueprints.filter((one) => one.from === 'project').map((one) => one.name)]);
+        void pipelineNames(project)
+          .then(({ ran, own }) => {
+            setRan(ran);
+            setOwn(own);
           })
           .catch(() => {});
       }, 120),
@@ -119,6 +101,13 @@ export function PipelinesView({ project }: { project: string }) {
   // A row of its triggers added or changed may name a pipeline not listed yet.
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
   const applies = holds('blueprints:run');
+  // The pipeline somebody asked to see (its line in the side panel pressed): marked, and brought into view once listed.
+  const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : null;
+  const list = useRef<HTMLUListElement>(null);
+  const listed = asked !== null && pipelines.some((one) => one.name === asked.name);
+  useEffect(() => {
+    if (listed) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [asked?.asked, listed]);
 
   return (
     <div class="pipelines-page">
@@ -138,9 +127,9 @@ export function PipelinesView({ project }: { project: string }) {
               </p>
             </Empty>
           ) : (
-            <ul class="pipelines-list">
+            <ul class="pipelines-list" ref={list}>
               {pipelines.map((one) => (
-                <li key={one.name} class="pipeline-row" data-pipeline={one.name}>
+                <li key={one.name} class={classes('pipeline-row', asked?.name === one.name && 'current')} data-pipeline={one.name} aria-current={asked?.name === one.name || undefined}>
                   <div class="pipeline-what">
                     <span class="pipeline-name">{shortName(one.name)}</span>
                   </div>

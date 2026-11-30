@@ -23,12 +23,8 @@ test('the Repo folds its files, read as it is unfolded', () => {
   assert.deepEqual(thingLine('repo'), { folds: true, under: 'files', read: true, mark: MARKS.repo });
 });
 
-test('a page that holds nothing folds nothing, and says so unfolded, with nothing to read', () => {
-  assert.deepEqual(thingLine('pipelines'), { folds: true, under: 'nothing', read: false, mark: MARKS.pipelines });
-});
-
-test('Environments, Blueprints and Git fold what the project holds of each, read as they are unfolded', () => {
-  for (const thing of ['environments', 'blueprints', 'git']) {
+test('Environments, Pipelines, Blueprints and Git fold what the project holds of each, read as they are unfolded', () => {
+  for (const thing of ['environments', 'pipelines', 'blueprints', 'git']) {
     assert.deepEqual(thingLine(thing), { folds: true, under: 'held', read: true, mark: MARKS[thing as 'git'] }, thing);
     assert.equal(tableOfThing(thing), null, `${thing} holds no table's rows`);
   }
@@ -102,7 +98,7 @@ test('Expand all unfolds a thing whose rows were read and are some, and asks for
     const table = tableOfThing(thing) ?? thing;
     return table in read ? read[table]! : null;
   });
-  // Docs and the blueprints were never read, Ideas and the branches are none, Pipelines holds nothing, and the Repo is its files' (`resourcesFolds`).
+  // Docs, the pipelines and the blueprints were never read, Ideas and the branches are none, and the Repo is its files' (`resourcesFolds`).
   assert.deepEqual(unfolded, [thingFold('shop', 'board'), thingFold('shop', 'table:ab-attempts'), thingFold('shop', 'environments')]);
   // A line hidden from the tree is not among those handed, and is left as it is.
   assert.deepEqual(thingsUnfolded('shop', ['board'], () => 3), [thingFold('shop', 'board')]);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Listed } from './blueprintlist.ts';
 import type { Branch } from './gitpage.ts';
-import { blueprintHeld, branchesHeld, environmentHeld, standsSaid } from './inside.ts';
+import { blueprintHeld, branchesHeld, environmentHeld, pipelineHeld, standsSaid } from './inside.ts';
 import type { Environment } from './projectenvs.ts';
 
 const ago = (at: number) => `${at} ago`;
@@ -58,4 +58,17 @@ test('the branch the folder is on comes first, with how it stands against what i
   assert.equal(branchesHeld(all, { branch: 'main', commit: 'c' })[0]!.says, 'here', 'following nothing, nothing is said of how it stands');
   assert.equal(standsSaid({ branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0 }), '', 'level with it');
   assert.deepEqual(branchesHeld([], { branch: 'main', commit: null }), [], 'nothing committed is no branch');
+});
+
+test('a pipeline says how its newest run went, by its row’s first mark, or that it never ran', () => {
+  const mark = (status: string, started: number) => ({ run: `r${started}`, status, started });
+  assert.deepEqual(pipelineHeld('check', [mark('ok', 9), mark('failed', 3)], ago), { key: 'check', label: 'check', says: 'succeeded', tone: 'ok', title: 'check: its last run succeeded, 9 ago' });
+  assert.deepEqual([pipelineHeld('check', [mark('failed', 9)], ago).says, pipelineHeld('check', [mark('failed', 9)], ago).tone], ['failed', 'bad']);
+  assert.deepEqual([pipelineHeld('check', [mark('running', 9)], ago).says, pipelineHeld('check', [mark('running', 9)], ago).title], ['running', 'check: its last run is running, 9 ago']);
+  assert.deepEqual([pipelineHeld('check', [], ago).says, pipelineHeld('check', [], ago).tone], ['never run', 'quiet']);
+  // Its runs not read yet, nothing is said of them.
+  assert.equal(pipelineHeld('check', undefined, ago).says, '');
+  // One from before blueprints is called what its row calls it, and known by its whole name.
+  const before = pipelineHeld('pipelines/deploy', [], ago);
+  assert.deepEqual([before.key, before.label], ['pipelines/deploy', 'deploy']);
 });

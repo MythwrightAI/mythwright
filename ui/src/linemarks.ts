@@ -7,8 +7,8 @@
 // of its outline or of the disk, each thing a project lists, a folder of
 // its files. What a thing holds is read the first time it is unfolded
 // where reading it asks the daemon (a table's rows, a library's
-// documents, a repo's files, a project's environments, the blueprints it
-// runs, its branches), and one that holds nothing says so
+// documents, a repo's files, a project's environments, its pipelines,
+// the blueprints it runs, its branches), and one that holds nothing says so
 // ("Nothing inside"). A line that can never hold anything (a file, a row
 // nothing names) keeps the toggle's room, so that its mark and its name
 // stand where those of the lines beside it do.
@@ -23,7 +23,7 @@ export type Under =
   | 'things'
   /** A table's rows (a board's cards, a library's documents), read when it is unfolded. */
   | 'rows'
-  /** What a project holds of a kind that is no table (its environments, the blueprints it runs, its branches), read when it is unfolded. */
+  /** What a project holds of a kind that is no table (its environments, its pipelines, the blueprints it runs, its branches), read when it is unfolded. */
   | 'held'
   /** A project's files, read when it is unfolded. */
   | 'files'
@@ -87,10 +87,10 @@ function kindOf(thing: string): string {
 /**
  * What one thing a project lists is, by its outline key: a board, a table,
  * a library and mockups fold their rows, read when unfolded; the Repo its
- * files; Environments the project's environments, Blueprints what it runs
- * and Git its branches, each read when unfolded; Pipelines is a page, and
- * folds nothing, which it says unfolded. A thing of a kind this does not
- * know is drawn as a page with nothing under it.
+ * files; Environments the project's environments, Pipelines its
+ * pipelines, Blueprints what it runs and Git its branches, each read when
+ * unfolded. A thing of a kind this does not know is drawn as a page with
+ * nothing under it, which it says unfolded.
  */
 export function thingLine(thing: string): Lined {
   switch (kindOf(thing)) {
@@ -107,7 +107,7 @@ export function thingLine(thing: string): Lined {
     case 'environments':
       return folding('held', MARKS.environments, true);
     case 'pipelines':
-      return folding('nothing', MARKS.pipelines);
+      return folding('held', MARKS.pipelines, true);
     case 'blueprints':
       return folding('held', MARKS.blueprints, true);
     case 'git':
@@ -137,7 +137,7 @@ export function thingFold(project: string, thing: string): string {
 
 /**
  * The folds Expand all unfolds of a project's things: each whose rows
- * (or environments, blueprints, branches) were read on this page and are
+ * (or environments, pipelines, blueprints, branches) were read on this page and are
  * not none (`read`, by key), so that it asks the daemon for nothing and
  * draws nothing that says only that nothing is there. A page that holds
  * nothing stays folded, and so does a line hidden from the tree, which
