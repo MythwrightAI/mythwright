@@ -55,6 +55,8 @@ export interface Rows {
   within?: (row: Row) => ComponentChildren;
   /** The table's columns in groups, where it says any: a table is drawn with their headings over its heads (`groups.ts`). */
   groups?: Group[] | null;
+  /** The rows are in the order they are to be drawn in, as the reader sorted them: a list or a gallery orders them no other way. */
+  inOrder?: boolean;
 }
 
 /** What is in a cell, as it is read. */
@@ -432,12 +434,12 @@ function Aside({ fields, row, people, others }: { fields: Field[]; row: Row; peo
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
   return (
     <div class="rows-list">
-      {sorted(rows, fields, null).map((row) => {
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
         const called = said(title && row.data[title.name]) || row.id;
         const line = (
           <button key={row.id} class="rows-line" onClick={() => onOpen(row)}>
@@ -465,13 +467,13 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
 }
 
 /** A card a record. */
-export function GalleryLayout({ fields, rows, people, named: others, onOpen }: Rows) {
+export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder }: Rows) {
   const title = titleField(fields);
   // What a record says at length, if it says anything: its other text.
   const words = fields.find((field) => field.kind === 'text' && field !== title);
   return (
     <div class="rows-gallery">
-      {sorted(rows, fields, null).map((row) => (
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => (
         <button key={row.id} class="rows-card" onClick={() => onOpen(row)}>
           <strong>{said(title && row.data[title.name]) || row.id}</strong>
           {words && said(row.data[words.name]) && <span class="rows-card-words">{said(row.data[words.name])}</span>}

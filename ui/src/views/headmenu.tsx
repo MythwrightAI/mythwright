@@ -28,6 +28,7 @@
 // every change of a view is: from the view as it is when the change is
 // made, in its turn (`Change`, `inturn.ts`).
 
+import { signal } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
@@ -67,25 +68,27 @@ export interface Heads {
   change: (change: Change) => unknown;
 }
 
+/** What the reader sorted each view by on this page, by where it is kept: every part that sorts or says the sort (a head, the Tools panel) reads the same. */
+const sorts = signal<Record<string, Sort | null>>({});
+
 /** What the reader sorted a view by, kept in their browser: theirs, and no part of the view. */
 export function useSort(at: string | undefined): [Sort | null, (next: Sort | null) => void] {
-  const read = (where: string | undefined): Sort | null => {
+  const read = (where: string): Sort | null => {
     try {
-      return where ? sortKept(localStorage.getItem(`client.sort.${where}`)) : null;
+      return sortKept(localStorage.getItem(`client.sort.${where}`));
     } catch {
       return null;
     }
   };
-  const [kept, setKept] = useState(() => ({ at, sort: read(at) }));
-  // Another view is being looked at: it has a sort of its own.
-  const now = kept.at === at ? kept.sort : read(at);
+  const now = at === undefined ? null : at in sorts.value ? (sorts.value[at] ?? null) : read(at);
   return [
     now,
     (next) => {
-      setKept({ at, sort: next });
+      if (at === undefined) return;
+      sorts.value = { ...sorts.value, [at]: next };
       try {
-        if (at && next) localStorage.setItem(`client.sort.${at}`, JSON.stringify(next));
-        else if (at) localStorage.removeItem(`client.sort.${at}`);
+        if (next) localStorage.setItem(`client.sort.${at}`, JSON.stringify(next));
+        else localStorage.removeItem(`client.sort.${at}`);
       } catch {
         /* not remembered */
       }
