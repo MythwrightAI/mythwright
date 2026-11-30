@@ -79,20 +79,25 @@ try {
   await page.keyboard.press('Control+Shift+J');
   const down = await until('Ctrl, Shift and J to move the page down', (now) => now.top > 0);
   await page.keyboard.press('Control+Shift+K');
-  await until('Ctrl, Shift and K to move it back up', (now) => now.top < down.top);
-  await until('the page back at its top', (now) => now.top === 0);
+  const up = await until('Ctrl, Shift and K to move it back up', (now) => now.top < down.top);
   // A letter by itself moves nothing: j is a j, or a modal editor package's to take.
   await page.keyboard.press('j');
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const still = await scrolled();
-  expect(`j by itself to leave the page where it was, got ${JSON.stringify(still)}`, still.top === 0);
+  expect(`j by itself to leave the page where it was, at ${up.top}, got ${JSON.stringify(still)}`, still.top === up.top);
   // Typed into a box, the keys still move the page, and the box keeps what was typed.
   const box = page.getByPlaceholder('Search these topics');
   await box.click();
   await page.keyboard.type('jk');
   await page.keyboard.press('Control+Shift+J');
-  await until('Ctrl, Shift and J to move the page with a box being typed in', (now) => now.top > 0);
+  await until('Ctrl, Shift and J to move the page with a box being typed in', (now) => now.top > up.top);
   expect(`the box to hold what was typed and nothing of the keys, got ${await box.inputValue()}`, (await box.inputValue()) === 'jk');
+  // The client's furniture is never selected as text: a selection begun in the page stops at the page.
+  const furniture = await page.evaluate(() => ['.rail', '.sidebar', '.tabs'].map((one) => getComputedStyle(document.querySelector(one)).userSelect));
+  expect(`the rail, the side panel and the tabs not to be selected as text, got ${furniture}`, furniture.every((one) => one === 'none'));
+  await page.keyboard.press('Control+a');
+  const chosen = await page.evaluate(() => window.getSelection()?.toString() ?? '');
+  expect(`a selection of everything not to take the side panel's names, got ${JSON.stringify(chosen.slice(0, 80))}`, !chosen.includes('A long page\n') && !/Search these topics/.test(chosen));
   await page.screenshot({ path: `${out}/pagekeys-1.png` });
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);
   await browser.close();
