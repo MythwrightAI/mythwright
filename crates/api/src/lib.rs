@@ -13,7 +13,6 @@
 pub mod commands;
 pub mod documented;
 mod documents;
-pub mod drain;
 pub mod events;
 mod filed;
 mod followers;
@@ -66,7 +65,7 @@ pub use state::App;
 pub use pages::releases;
 pub use served::client as ui;
 pub use served::client::within as client_file;
-pub use served::{resuming, sent, store};
+pub use served::{drain, resuming, sent, store};
 
 /// How often measurements are written to disk, where any are worth a
 /// write (`Journal::flush_metrics_when_due`).

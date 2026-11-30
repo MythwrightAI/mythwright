@@ -12,7 +12,8 @@
 //! project's pages served under one ([`mockups`], [`pages`]); where a
 //! node listens, and waiting for its address to be let go of
 //! ([`listening`]); what may change anything held while the daemon takes
-//! up what it was doing ([`resuming`]); and the
+//! up what it was doing ([`resuming`]), and a daemon asked to stop once
+//! what it has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
 //! and is run as a program of its own ([`store`]).
 //!
@@ -27,6 +28,7 @@
 
 pub mod attachments;
 pub mod client;
+pub mod drain;
 pub mod events;
 pub mod guard;
 pub mod library;

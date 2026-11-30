@@ -150,8 +150,8 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          at the environment it was loaded as, and nothing handed on",
     ),
     (
-        "crates/api/src/drain.rs",
-        "let mut ended = app.journal.follow_every(app.journal.now(), ENDINGS);",
+        "crates/served/src/drain.rs",
+        "let mut ended = app.journal().follow_every(app.journal().now(), ENDINGS);",
         1,
         "a daemon draining to stop: that a run or a turn ended, as a sign to look again at what is in hand, and \
          nothing handed on",

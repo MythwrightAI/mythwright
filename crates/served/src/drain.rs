@@ -14,6 +14,10 @@
 //! What it waits for is looked at again each time a turn or a run is said
 //! to have ended, and never on a timer: the bound is the one time there
 //! is (*Being told, not looking* in `docs/architecture.md`).
+//!
+//! It came out of the daemon (`api`) when that crate was at its ceiling:
+//! what drains is handed what of the daemon it waits on and stops
+//! ([`Daemon`]), and `api` offers it as `api::drain`.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -21,7 +25,9 @@ use std::time::Duration;
 use kernel::{Error, Result, Source};
 use serde_json::{Value, json};
 
-use crate::state::App;
+use agents::Agents;
+use conductor::Engine;
+use journal::Journal;
 
 /// How long a drain waits where nobody says.
 pub const USUAL: Duration = Duration::from_secs(600);
@@ -31,6 +37,17 @@ pub const LONGEST: Duration = Duration::from_secs(24 * 3600);
 
 /// What is heard that may end a drain.
 const ENDINGS: &str = "run.finished,agent.turn.finished";
+
+/// What a drain is handed of the daemon it waits on and stops.
+pub trait Daemon: Clone + Send + Sync + 'static {
+    fn journal(&self) -> &Journal;
+    fn engine(&self) -> &Engine;
+    fn agents(&self) -> &Agents;
+    /// Its drain, once it was asked for.
+    fn drain(&self) -> &Drain;
+    /// Stops the daemon, as `down` does.
+    fn stop(&self);
+}
 
 /// The drain of this daemon, once it was asked for.
 #[derive(Default)]
@@ -74,24 +91,24 @@ pub fn within(said: Option<&str>) -> Result<Duration> {
 
 /// Begins draining, or joins the drain begun already, which then stops
 /// by the sooner of the two bounds. What it waits for, as it begins.
-pub async fn begin(app: &App, within: Duration, by: Source) -> Result<Value> {
-    let now = app.journal.now_ms();
+pub async fn begin(app: &impl Daemon, within: Duration, by: Source) -> Result<Value> {
+    let now = app.journal().now_ms();
     let latest = now + within.as_millis() as i64;
     let first = {
-        let mut asked = app.drain.asked.lock().expect("drain lock");
+        let mut asked = app.drain().asked.lock().expect("drain lock");
         let first = asked.is_none();
         let (since, until) = asked.unwrap_or((now, latest));
         *asked = Some((since, until.min(latest)));
         first
     };
-    app.drain.told.notify_waiters();
+    app.drain().told.notify_waiters();
     let waits = waits(app).await?;
-    let (since, until) = app.drain.asked().unwrap_or((now, latest));
+    let (since, until) = app.drain().asked().unwrap_or((now, latest));
     let said = json!({ "since": since, "until": until, "turns": waits.0.len(), "runs": waits.1.len() });
-    let _ = app.journal.emit("system.draining", by, said).await;
+    let _ = app.journal().emit("system.draining", by, said).await;
     if first {
-        app.engine.hold_new_work();
-        app.agents.drain();
+        app.engine().hold_new_work();
+        app.agents().drain();
         let app = app.clone();
         tokio::spawn(async move { drained(app).await });
     }
@@ -100,22 +117,22 @@ pub async fn begin(app: &App, within: Duration, by: Source) -> Result<Value> {
 
 /// How a drain stands: when it began, the latest it stops, and what it
 /// waits for. Nothing where no drain was asked for.
-pub async fn standing(app: &App) -> Result<Value> {
-    let Some((since, until)) = app.drain.asked() else { return Ok(json!({ "draining": null })) };
+pub async fn standing(app: &impl Daemon) -> Result<Value> {
+    let Some((since, until)) = app.drain().asked() else { return Ok(json!({ "draining": null })) };
     let (turns, runs) = waits(app).await?;
     Ok(json!({
         "draining": { "since": since, "until": until },
         "turns": turns,
         "runs": runs,
-        "over": app.drain.over.get(),
+        "over": app.drain().over.get(),
     }))
 }
 
 /// How the drain came out, once it has: waited for.
-pub async fn over(app: &App) -> Value {
+pub async fn over(app: &impl Daemon) -> Value {
     loop {
-        let told = app.drain.told.notified();
-        if let Some(over) = app.drain.over.get() {
+        let told = app.drain().told.notified();
+        if let Some(over) = app.drain().over.get() {
             return over.clone();
         }
         told.await;
@@ -124,12 +141,12 @@ pub async fn over(app: &App) -> Value {
 
 /// The turns in hand, with what becomes of each where the daemon stops
 /// now, and the runs under way, each in words.
-async fn waits(app: &App) -> Result<(Vec<Value>, Vec<Value>)> {
-    let turns = app.agents.in_hand_now().await?;
+async fn waits(app: &impl Daemon) -> Result<(Vec<Value>, Vec<Value>)> {
+    let turns = app.agents().in_hand_now().await?;
     let turns = turns.into_iter().map(|turn| json!(turn)).collect();
     let mut runs = Vec::new();
-    for run in app.engine.under_way().await? {
-        let of = app.engine.instance(&run.instance).await.map(|instance| instance.behaviour);
+    for run in app.engine().under_way().await? {
+        let of = app.engine().instance(&run.instance).await.map(|instance| instance.behaviour);
         runs.push(json!({
             "run": run.id,
             "of": of.unwrap_or_else(|_| run.instance.clone()),
@@ -141,34 +158,34 @@ async fn waits(app: &App) -> Result<(Vec<Value>, Vec<Value>)> {
 }
 
 /// Waits for what is in hand to end, or for the bound, and stops.
-async fn drained(app: App) {
-    let mut ended = app.journal.follow_every(app.journal.now(), ENDINGS);
+async fn drained(app: impl Daemon) {
+    let mut ended = app.journal().follow_every(app.journal().now(), ENDINGS);
     let outcome = loop {
         let Ok((turns, runs)) = waits(&app).await else { break json!({ "drained": false, "cut": [] }) };
         if turns.is_empty() && runs.is_empty() {
             break json!({ "drained": true, "cut": [] });
         }
-        let until = app.drain.asked().map_or(0, |(_, until)| until);
-        if app.journal.now_ms() >= until {
+        let until = app.drain().asked().map_or(0, |(_, until)| until);
+        if app.journal().now_ms() >= until {
             break json!({ "drained": false, "cut": cut(&turns, &runs) });
         }
-        let bound = app.journal.clock().sleep_until(until);
+        let bound = app.journal().clock().sleep_until(until);
         tokio::select! {
             _ = ended.next_or_behind() => {}
             () = bound => {}
             // A second drain may have brought the bound nearer.
-            () = app.drain.told.notified() => {}
+            () = app.drain().told.notified() => {}
         }
     };
-    let waited = app.journal.now_ms() - app.drain.asked().map_or(0, |(since, _)| since);
+    let waited = app.journal().now_ms() - app.drain().asked().map_or(0, |(since, _)| since);
     let outcome = json!({ "drained": outcome["drained"], "cut": outcome["cut"], "waited_ms": waited });
     let said = json!({ "drained": outcome["drained"], "cut": outcome["cut"] });
-    let _ = app.journal.emit("system.stopping", Source::actor("system"), said).await;
-    let _ = app.drain.over.set(outcome);
-    app.drain.told.notify_waiters();
+    let _ = app.journal().emit("system.stopping", Source::actor("system"), said).await;
+    let _ = app.drain().over.set(outcome);
+    app.drain().told.notify_waiters();
     // After whoever waits has been answered, as a plain stop does.
-    app.journal.clock().sleep(Duration::from_millis(100)).await;
-    app.stop.notify_one();
+    app.journal().clock().sleep(Duration::from_millis(100)).await;
+    app.stop();
 }
 
 /// What was still in hand at the bound, a sentence each.

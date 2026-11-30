@@ -339,9 +339,11 @@ ceilings, one test binary per crate) are at the end.
   ways in (`ways`, `Ways`) and mockups and a project's pages served under
   one (`mockups`, `pages`), where a node listens (`listening`), what may
   change anything held while the daemon takes up what it was doing
-  (`resuming`), and the store program (`store`). Registers
-  `system.answer_as` (`served::register`). Offered as `api::ui`,
-  `api::client_file`, `api::store`, `api::sent`, `api::resuming`. Something
+  (`resuming`), a daemon asked to stop once what it has in hand is done
+  (`drain`, handed what of the daemon it waits on as a `drain::Daemon`),
+  and the store program (`store`). Registers `system.answer_as`
+  (`served::register`). Offered as `api::ui`, `api::client_file`,
+  `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
   JavaScript engine in `engine/`): a script (`script`) or a module of its

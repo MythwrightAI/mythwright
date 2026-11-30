@@ -25,6 +25,7 @@ journal = { workspace = true }
 windowed = { workspace = true }
 studio = { workspace = true }
 conductor = { workspace = true }
+agents = { workspace = true }
 hosting = { workspace = true }
 folders = { workspace = true }
 serde = { workspace = true }
