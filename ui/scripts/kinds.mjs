@@ -68,6 +68,17 @@ try {
   const resources = page.getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(page);
+  // Every reading of the kinds is held until the till's form is open: a card opened the moment the board is drawn,
+  // before the board has read what its cards name, still offers the kinds (the form reads what it was not handed).
+  let heldKinds = null;
+  const kindsLet = new Promise((go) => (heldKinds = go));
+  let kindsAsked = 0;
+  await page.route('**/api/collections/shop/kinds/records**', async (route) => {
+    kindsAsked += 1;
+    await kindsLet;
+    // The page may be gone by then, where the check failed while the reading was held.
+    await route.continue().catch(() => undefined);
+  });
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await page.locator('.board .card').first().waitFor();
   await page.evaluate(() => (window.asItWas = true));
@@ -77,12 +88,15 @@ try {
   await face('Fix the till').click();
   let drawer = drawerAtRest(page);
   await drawer.getByLabel('Title', { exact: true }).waitFor();
+  expect(`the kinds to have been asked for and held as the form opened, asked ${kindsAsked} times`, kindsAsked >= 1);
+  heldKinds();
   const kindField = drawer.locator('.field-relation', { has: page.getByRole('combobox', { name: 'Kind', exact: true }) });
   await kindField.waitFor();
   const picker = kindField.getByRole('combobox', { name: 'Kind', exact: true });
   await picker.click();
   const options = kindField.getByRole('listbox').getByRole('option');
-  await options.first().waitFor();
+  await options.first().waitFor({ timeout: 10_000 });
+  await page.unroute('**/api/collections/shop/kinds/records**');
   const offered = (await options.allInnerTexts()).map((one) => one.replace('✓', '').trim());
   expect(`the board's four kinds to be offered by name, got ${offered.join()}`, offered.join() === 'Feature,Task,Bug,Issue');
   await options.filter({ hasText: 'Bug' }).first().click();
