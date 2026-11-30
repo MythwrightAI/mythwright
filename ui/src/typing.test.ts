@@ -76,3 +76,15 @@ test('the line names everyone up to three, and counts the rest', () => {
   assert.equal(typingLine(['a', 'b', 'c']), 'a, b and c are typing…');
   assert.equal(typingLine(['a', 'b', 'c', 'd']), 'a, b and 2 others are typing…');
 });
+
+test('a turn on a card of a channel\'s project that names no channel is at work for that channel, its answer said on the card first', () => {
+  const working = {
+    worker: { channel: null, thread: 'lane:shop-2', kind: 'task' },
+    other: { channel: null, thread: 'lane:shopfront-3', kind: 'task' },
+    talking: { channel: null, thread: 'card:shop-5', kind: 'message' },
+  };
+  // One answering on the card writes there, and is said there, not in the channel.
+  assert.deepEqual(workingIn(working, 'c1', 'shop'), [{ name: 'worker', card: 'shop-2', words: 'worker is working on shop-2' }]);
+  assert.deepEqual(workingIn(working, 'c1'), [], 'a channel of no project has nobody at work on a card');
+  assert.deepEqual(workingIn(working, 'c1', 'shopfront').map((one) => one.name), ['other']);
+});

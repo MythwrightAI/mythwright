@@ -153,6 +153,12 @@ the stand-in program (`crates/hosting/standin`).
   Something new that has an agent report in a channel calls `bring_asked`
   first. Tests: `members.rs` (talk), `posting.rs` (API),
   `ui/scripts/reported.mjs`.
+- Who is at work for a channel and not writing in it is said in a quiet
+  line over where one writes there (`workingIn` in `ui/src/typing.ts`):
+  an agent whose turn names the channel, and, in a project's channel, one
+  at work on a card of that project whose turn names no channel, its
+  answer being said on the card first (`posts: card` of `std/turn`).
+  Checked by `ui/scripts/carried.mjs`.
 
 ## Walls, homes and what an agent is told
 

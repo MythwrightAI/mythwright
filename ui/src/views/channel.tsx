@@ -814,7 +814,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             before its words. Whoever is writing in a thread is said in the thread's line and not here (`typingIn`),
             which is over the thread's box (in the thread's view, above). Who is at work for the channel and not writing
             in it lies over the right of that line's room, taking none. */}
-        {!thread && !wide && <WorkingLine at={workingIn(working.value, channel)} />}
+        {!thread && !wide && <WorkingLine at={workingIn(working.value, channel, channels.value.find((one) => one.id === channel)?.project ?? null)} />}
         {!thread && <Typing names={typingIn(working.value, channel)} />}
         <textarea
           ref={box}
