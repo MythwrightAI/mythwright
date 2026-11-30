@@ -297,8 +297,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   layer that puts others' under a page's own is ours, on
   `prosemirror-transform` (no other package). Of the pages that may write a
   document, one saves it (`leads` in `topiclive.ts`: the first by name of
-  those here), as a page saves itself alone, saying the version it saved
-  (`live` of the save), and the room then holds that text as its base. A
+  those here), as a page saves itself alone, saying the room and the
+  version it saved (`live` of the save: `room`, `version`), and the room
+  then holds that text as its base; a save naming a room let go of (the
+  daemon started again since) changes nothing of the one there is now. A
   whole text saved by any other door (an agent's) is put together with the
   page's by that page's save, and what it came to is sent to the others as
   steps. Who is here, and where their cursors and selections are, is said
@@ -311,7 +313,25 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the topic (`topicOfEvent`), so nothing reads it again for them. Started
   again, the daemon has no rooms: a page that sends to one is told to join
   afresh, saves what it shows first (put together with what was saved), and
-  carries on. `together.mjs` checks it with two people.
+  carries on; so does a page whose steps from the room no longer go onto
+  what it has. `together.mjs` checks it with two people.
+- **Comments on chosen words of an article**, as Google Docs has them
+  (`views/topicwords.tsx`, on what a library document's comments are made
+  of: `anchored.ts`, `views/anchored.tsx`, `write/selected.ts`). Comment
+  on the bar over words chosen, or Ctrl or Cmd, Alt and M, opens a card
+  beside them (in the drawer's Comments where the page has no room); what
+  is said there is said on the topic's record (`POST
+  /api/records/<id>/comments` with `anchor`), so it is a reply in Comments
+  too, quoting its words (pressed, the page is brought to them, chosen) or
+  saying they are no longer there; an answer in its card is said in reply
+  to the first of it, and drawn under it there. The words are marked by the
+  editor while what was said on them stands open, and never written into
+  the text. Resolve (on the card, or in Comments) is said as a comment of
+  its own on the words with `resolved: true`, Reopen with `false`, the last
+  that says either being how they stand (`resolvedOf`, `resolvedChains`,
+  with cases): nothing said before is changed, and a resolved comment stays
+  in Comments. Only an article's words take comments, and only from whoever
+  may change the topic. `wordcomments.mjs` checks it.
 - Whoever may only read has the article read, with link marks beside its
   headings. A block of code the page draws as a diagram (`mermaid`) is
   drawn under its text in the editor too (`write/rendered.ts`). `liveedit.mjs`

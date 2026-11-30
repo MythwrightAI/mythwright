@@ -22,6 +22,7 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { HeldBy } from './topicheld.tsx';
 import type { Field } from './topicheld.tsx';
 import { LiveOf } from './topiclive.tsx';
+import { OnWordsOf, useToWords } from './topicwords.tsx';
 import type { Live } from './topiclive.tsx';
 import type { Joined } from '../topicsread.ts';
 
@@ -79,6 +80,11 @@ export function DocField(props: {
   // Written with others (`topiclive.tsx`): the room it joined, once it has; nothing while it joins, `alone` where it
   // could not (it is written alone then, as a page saves itself).
   const live = useContext(LiveOf);
+  // The article's comments on its words (`topicwords.tsx`): marked in it, begun on words chosen, and the page brought to
+  // a comment's words from the drawer's Comments.
+  const wordsOfPage = useContext(OnWordsOf);
+  const onWords = props.name === 'body' ? wordsOfPage : null;
+  useToWords(props.record, onWords ? (anchor) => void editor.current?.choose(anchor) : null);
   const [joined, setJoined] = useState<Joined | 'alone' | null>(live && writing ? null : 'alone');
   const together = live !== null && joined !== null && joined !== 'alone';
   // The room it writes through, as it last joined it.
@@ -344,6 +350,12 @@ export function DocField(props: {
           markdown={together ? joined.base : (draft ?? base.current)}
           live={together ? joined.based : undefined}
           onSelect={(anchor, head) => live?.here(props.name, anchor, head, editor.current?.shownAt() ?? 0)}
+          onBegin={onWords?.begin}
+          onOpen={onWords?.open}
+          marked={onWords?.marked}
+          beside={onWords?.beside}
+          opened={onWords?.opened}
+          onMargined={onWords?.setMargined}
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}

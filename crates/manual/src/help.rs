@@ -181,7 +181,7 @@ described in docs/extensions.md."
 {cli} record add <project> <collection> <field=value>...
 {cli} record show <record>
 {cli} record set <record> <field=value>...
-{cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]...] <words...>
+{cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>
 {cli} record attach <record> <file>...
 {cli} record attachments <record>
 {cli} record detach <record> <id>
@@ -275,7 +275,10 @@ finds them, and where they are no longer there, says what it was about.
 `--reply-to <seq>` replies to the comment said at that number (`{cli}
 board history` says it after the time each thing was said, `...Z#41`): it
 is kept under that comment, in its thread, and the history says whom it
-replied to.
+replied to. `--resolve` with `--on` marks what was said on those words
+resolved, and `--reopen` open again, the words then needing saying no
+more: the last that says either is how they stand, the page marks resolved
+words no more, and nothing said before is changed.
 
 Naming an agent the factory starts in a comment on a card (`@assistant
 what is left here?`) asks it there: it is given the card, what happened

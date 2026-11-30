@@ -124,20 +124,22 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
   let view: EditorView | null = null;
   const keyOf = (state: EditorState) => `${state.selection.from}:${state.selection.to}`;
 
+  // What the bar does as one of its buttons is pressed, and Comment as its keys are.
+  const acted = (act: Act) => {
+    if (!view) return;
+    if ('comment' in act) {
+      const now = chosen(view);
+      if (!now) return;
+      const { from, to } = now;
+      commenting.begin(now.anchor, () => between(view!, from, to));
+      away = keyOf(view.state);
+      bar.hide();
+      return;
+    }
+    actOn(view, act);
+  };
   const bar = makeBar(
-    (act) => {
-      if (!view) return;
-      if ('comment' in act) {
-        const now = chosen(view);
-        if (!now) return;
-        const { from, to } = now;
-        commenting.begin(now.anchor, () => between(view!, from, to));
-        away = keyOf(view.state);
-        bar.hide();
-        return;
-      }
-      actOn(view, act);
-    },
+    acted,
     (href) => {
       if (!view) return;
       linkTo(href)(view.state, view.dispatch);
@@ -202,6 +204,12 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
     },
     props: {
       handleKeyDown(editor, event) {
+        // Ctrl or Cmd, Alt and M begins a comment on the words chosen, as Comment on the bar does (Google Docs' keys).
+        if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.code === 'KeyM') {
+          if (!commenting.takes() || !chosen(editor)) return false;
+          acted({ comment: true });
+          return true;
+        }
         // Escape is the bar's while it shows: its menu first, then the bar itself. Nothing else is left by it.
         if (event.key !== 'Escape' || !bar.isShown()) return false;
         if (!bar.putAway()) {

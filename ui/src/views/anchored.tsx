@@ -7,13 +7,20 @@
 // What is opened is put away by its own button, by Escape, and by a press
 // anywhere but on it or on another mark, as a menu is; what was being
 // written in it is kept for those words while it is away.
+//
+// What was said on a few words is resolved by Resolve on its card, as in
+// Google Docs: said as a comment of its own on those words, so that nothing
+// said is changed or lost. Its words are marked no more, and its card is
+// put away; it stays in the Comments tab, which opens it again (Reopen).
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { onWords, threadOf } from '../anchored.ts';
+import { api } from '../api.ts';
+import { onWords, standsResolved, threadOf } from '../anchored.ts';
 import type { OnWords, Shown, Thread } from '../anchored.ts';
 import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
 import { comments } from '../journey.ts';
+import { attempt } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Placed } from '../write/writer.tsx';
 import { AddComment, CommentList } from './comments.tsx';
@@ -23,18 +30,31 @@ import { useJourney } from './journey.tsx';
 export function ThreadCard({ record, thread, asked, onClose, aside }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean }) {
   const lines = useJourney(record);
   const list = threadOf(comments(lines ?? []), thread);
+  const resolved = standsResolved(list);
+  // Said in reply to the first of it, so that a topic's Comments draws it in that chain.
+  const first = list[0]?.line.seq;
+  const stand = async (now: boolean) => {
+    const done = await attempt(() => api.resolve(record, thread.anchor, now, first));
+    if (done !== undefined && now) onClose?.();
+  };
   return (
-    <section class={classes('words-thread', aside && 'aside')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
+    <section class={classes('words-thread', aside && 'aside', resolved && 'resolved')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
       <div class="words-thread-head">
         <q class="words-thread-on">{aboutOf(thread.anchor, 120)}</q>
+        {list.length > 0 && (
+          <button type="button" class="ghost words-thread-resolve" title={resolved ? 'Open these comments again, and mark their words' : 'Resolve: their words are marked no more'} onClick={() => void stand(!resolved)}>
+            {resolved ? 'Reopen' : 'Resolve'}
+          </button>
+        )}
         {onClose && (
           <button type="button" class="ghost words-thread-close" aria-label="Close the comments" title="Close (Escape)" onClick={onClose}>
             ×
           </button>
         )}
       </div>
+      {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
       {list.length > 0 && <CommentList list={list} />}
-      <AddComment record={record} on={thread.anchor} asked={asked} />
+      <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />
     </section>
   );
 }

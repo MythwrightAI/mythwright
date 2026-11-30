@@ -269,7 +269,14 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         Some("comment") => {
             let id = args.need(2, "the record")?;
             let said = args.rest(3);
-            if said.is_empty() {
+            // Marks what was said on the words `--on` names resolved, or open again: it may then say nothing else.
+            let resolved = match (args.has("resolve"), args.has("reopen")) {
+                (true, true) => return Err("`--resolve` or `--reopen`, not both".into()),
+                (true, false) => Some(true),
+                (false, true) => Some(false),
+                (false, false) => None,
+            };
+            if said.is_empty() && resolved.is_none() {
                 return Err("missing what to say: `record comment <record> <words...>`".into());
             }
             // Private unless said: `--public` marks it, wherever among
@@ -278,6 +285,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             // About a few words of a document (`--on`), with what is either side of them and the headings over
             // them, which the daemon checks; without, it is about the whole record.
             let mut asked = json!({ "body": said, "public": public });
+            if let Some(resolved) = resolved {
+                asked["resolved"] = json!(resolved);
+            }
             // A reply to a comment of the record, by its number (`seq`, which `board history` says):
             // put in that comment's thread.
             let reply_to = match args.value("reply-to") {

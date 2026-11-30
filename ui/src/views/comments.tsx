@@ -82,7 +82,7 @@ export function CommentMark({ count, title, onOpen }: { count: number; title: st
  * What is being written on a record and is not sent yet. It is kept in the store: the page it is written on is put
  * away when another tab is shown. On a few words of a document (`on`), it is kept for those words and sent with them.
  */
-function useSaying(record: string, asked = 0, on?: Anchor): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
+function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
   const unsaid = on ? `say:${record}@${keyOf(on)}` : `say:${record}`;
   const [saying, setSaying] = useState(draftOf(unsaid)?.text ?? '');
   // Another record shown where this one was has its own; and asked for, what was being written may have been begun
@@ -94,7 +94,7 @@ function useSaying(record: string, asked = 0, on?: Anchor): { saying: string; wr
   };
   const say = async () => {
     const words = saying.trim();
-    if (words && (await attempt(() => api.say(record, words, false, on)))) write('');
+    if (words && (await attempt(() => api.say(record, words, false, on, parent)))) write('');
   };
   return { saying, write, say };
 }
@@ -117,8 +117,8 @@ export function commentBegun(record: string, begun: (draft: string) => string, a
  * counts the times the comments were asked for by name, and puts the
  * cursor here each time.
  */
-export function AddComment({ record, asked, on }: { record: string; asked?: number; on?: Anchor }) {
-  const { saying, write, say } = useSaying(record, asked, on);
+export function AddComment({ record, asked, on, parent }: { record: string; asked?: number; on?: Anchor; parent?: number }) {
+  const { saying, write, say } = useSaying(record, asked, on, parent);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const area = box.current;

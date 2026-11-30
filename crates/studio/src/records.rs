@@ -48,6 +48,11 @@ pub const ANCHOR: &str = "anchor";
 /// What a behaviour's step that says which saying it is keeps with it.
 pub const ONCE: &str = "once";
 
+/// What something said on a few words says where it marks what was said on
+/// them resolved (`true`), or open again (`false`): the last that says
+/// either is how they stand. Nothing said before is changed.
+pub const RESOLVED: &str = "resolved";
+
 /// How many of what was said lately in a project a step done again looks
 /// through for its own.
 const LATELY: usize = 500;
@@ -72,6 +77,9 @@ pub(crate) struct Saying<'a> {
     /// for an agent (`record.ask` with `naming`): kept with it, so that
     /// what is said on a card asks them (`kernel::talked::Speaker::Asking`).
     pub naming: &'a [String],
+    /// Whether it marks what was said on its words resolved, or open again
+    /// ([`RESOLVED`]); nothing, where it does neither.
+    pub resolved: Option<bool>,
 }
 
 /// What something said on a record keeps of the agents it asks by naming
@@ -448,6 +456,7 @@ impl Records {
                 parent,
                 answered: false,
                 naming: &[],
+                resolved: None,
             },
             by,
             through,
@@ -482,6 +491,7 @@ impl Records {
                     parent: None,
                     answered: false,
                     naming: &[],
+                    resolved: None,
                 },
                 by,
                 through,
@@ -493,19 +503,34 @@ impl Records {
     /// Says something on a record as [`Records::comment_on`] does, in reply
     /// to what was said there at `parent` where that is one
     /// (`crate::replied`): what is said, and the number it was said at.
-    /// `marked` is whether it is public and what words of a document it is
-    /// about, as there.
+    /// `marked` is whether it is public, what words of a document it is
+    /// about, as there, and whether it marks what was said on them resolved
+    /// or open again ([`RESOLVED`]), which only something said on words does.
     pub async fn comment_under(
         &self,
         id: &str,
         body: &str,
-        (public, anchor): (bool, Option<&kernel::anchor::Anchor>),
+        (public, anchor, resolved): (bool, Option<&kernel::anchor::Anchor>, Option<bool>),
         parent: Option<u64>,
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        let saying =
-            Saying { body, public, anchor, once: None, asker: None, parent, answered: false, naming: &[] };
+        if resolved.is_some() && anchor.is_none() {
+            return Err(Error::invalid(
+                "only what is said on a few words is resolved: say which (`anchor`), as the comments it resolves do",
+            ));
+        }
+        let saying = Saying {
+            body,
+            public,
+            anchor,
+            once: None,
+            asker: None,
+            parent,
+            answered: false,
+            naming: &[],
+            resolved,
+        };
         self.say_on(id, saying, by, through).await
     }
 
@@ -520,7 +545,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        let Saying { body, public, anchor, once, asker, parent, answered, naming } = saying;
+        let Saying { body, public, anchor, once, asker, parent, answered, naming, resolved } = saying;
         let (collection, record) = match self.collections.record(id).await {
             Ok(found) => found,
             // Whoever may change neither kind of record is not told
@@ -565,6 +590,9 @@ impl Records {
         }
         if let Some(once) = once {
             data[ONCE] = json!(once);
+        }
+        if let Some(resolved) = resolved {
+            data[RESOLVED] = json!(resolved);
         }
         crate::left::mark(through, &mut data);
         if let Some(asker) = asker.filter(|asker| !asker.is_empty()) {

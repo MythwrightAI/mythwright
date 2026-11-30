@@ -22,6 +22,10 @@ export interface Spoken {
   public: boolean;
   /** For what was said on a few words of a document: those words, as they were kept with it (`anchors.ts`). */
   on?: Anchor;
+  /** For what was said on a few words: that it marked what was said on them resolved (`true`), or open again (`false`). */
+  resolved?: boolean;
+  /** For what was said in reply: the number what it answers was said at. */
+  parent?: number;
 }
 
 /** A line as it is drawn: something that happened, or something that was said. */
@@ -52,6 +56,8 @@ export function spoken(line: HistoryLine): Spoken | null {
     const said: Spoken = { who: (asks && text(data.asker)) || line.who, words: text(data.body), asks, answers: data.answers === true, public: data.public === true };
     const on = data.anchor as Anchor | undefined;
     if (on && typeof on === 'object' && typeof on.quote === 'string') said.on = on;
+    if (typeof data.resolved === 'boolean') said.resolved = data.resolved;
+    if (typeof data.parent === 'number') said.parent = data.parent;
     return said;
   }
   return null;

@@ -159,7 +159,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         "{kept}"
     );
     assert!(rig.run(&["help", "record"]).await.ok().contains(
-        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]...] <words...>"
+        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>"
     ));
     // Said with a key somebody made, it is the key that said it: the
     // history names whose key and which, in words.
@@ -209,6 +209,26 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         serde_json::json!({ "quote": "too short", "before": "is ", "under": ["Plan", "Weeks"] }),
         "{line}"
     );
+    // Resolved, with nothing else said: a line of its own on the same words, saying so.
+    let resolve =
+        ["record", "comment", "shop-sprints-1", "--on", "too short", "--before", "is ", "--resolve"];
+    assert_eq!(rig.run(&resolve).await.ok().trim(), "said on shop-sprints-1");
+    let told = crate::soon("the words resolved in the sprint's history", async {
+        loop {
+            let told = rig.run(&["board", "history", "shop-sprints-1", "--json"]).await.ok();
+            if told.contains("Resolved.") {
+                return told;
+            }
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let lines: serde_json::Value = serde_json::from_str(&told).unwrap();
+    let line = lines["history"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(line["data"]["resolved"], serde_json::json!(true), "{line}");
+    let both =
+        rig.run(&["record", "comment", "shop-sprints-1", "--on", "too short", "--resolve", "--reopen"]).await;
+    assert!(both.code != 0 && both.err.contains("not both"), "{}", both.err);
     let long = "x".repeat(401);
     let refused = rig.run(&["record", "comment", "shop-sprints-1", "--on", &long, "Hm."]).await;
     assert!(refused.code != 0 && refused.err.contains("400 characters at most"), "{}", refused.err);

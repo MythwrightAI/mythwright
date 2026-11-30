@@ -42,6 +42,8 @@ import { useKept } from './returned.tsx';
 import { offer } from './rowmenu.tsx';
 import { History } from './topichistory.tsx';
 import { Talk } from './topictalk.tsx';
+import { ThreadCard } from './anchored.tsx';
+import type { WordsAside } from './topicwords.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { pageHref } from './topicarticle.tsx';
 
@@ -64,6 +66,8 @@ export interface TopicLive {
   /** Sets the topic's fields, as its page sets them. */
   set: (fields: Record<string, unknown>) => Promise<boolean>;
   changed: () => void;
+  /** The comments on a few words of its article shown in Comments, where the margin had no room for them (`topicwords.tsx`). */
+  words?: WordsAside | null;
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
@@ -160,6 +164,11 @@ function TopicDrawer({ id }: { id: string }) {
         </div>
       </div>
       {shown === 'details' && <Details now={now} />}
+      {shown === 'comments' && now.words && (
+        <div class="topic-words-aside">
+          <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />
+        </div>
+      )}
       {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned />}
       {shown === 'history' && (
         <History topic={topic} mayChange={now.mayChange} of={article ? 'article' : 'thread'} revisions={revisions} failed={failed} shown={now.revision} onShow={now.onRevision} onRestore={now.set} />

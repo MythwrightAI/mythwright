@@ -39,6 +39,14 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-who { overflow-wrap: anywhere; }
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
 .topic-answered-mark { color: var(--accent); font-size: calc(12px * var(--size)); }
+/* A chain begun on a few words of the article quotes them; pressed, the page is brought to them (`topicwords.tsx`). */
+.topic-reply .topic-reply-on { display: block; max-width: 100%; margin: 4px 0 2px; padding: 0 0 0 8px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 0; color: var(--dim); font-size: calc(13px * var(--size)); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.topic-reply-on q { quotes: '“' '”'; }
+.topic-reply button.topic-reply-on:hover { color: var(--text); background: transparent; }
+.topic-reply .topic-reply-on.gone { border-left-color: var(--line-strong); }
+.topic-reply.resolved .topic-reply-on { border-left-color: var(--line-strong); }
+.topic-resolved-mark { color: var(--faint); font-size: calc(12px * var(--size)); }
+.topic-words-aside { margin-bottom: calc(12px * var(--density)); }
 .topic-reply-words { margin-top: 2px; font-size: calc(14px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-reply-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .topic-reply-acts button, .topic-reply-more { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12px * var(--size)); color: var(--dim); }

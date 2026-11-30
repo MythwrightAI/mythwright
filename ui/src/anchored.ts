@@ -41,9 +41,20 @@ export interface OnWords {
   anchor: Anchor;
 }
 
-/** The comments that are on a few words, each once. */
+/**
+ * The words whose comments stand resolved, by `keyOf`: those the last comment on them that said either marked
+ * resolved, and not open again.
+ */
+export function resolvedOf(comments: Comment[]): Set<string> {
+  const stands = new Map<string, boolean>();
+  for (const { said } of comments) if (said.on && said.resolved !== undefined) stands.set(keyOf(said.on), said.resolved);
+  return new Set([...stands].filter(([, resolved]) => resolved).map(([key]) => key));
+}
+
+/** The comments that are on a few words, each once: those of words whose comments stand resolved are left out, and their words are marked no more. */
 export function onWords(comments: Comment[]): OnWords[] {
-  return comments.flatMap(({ line, said }) => (said.on ? [{ seq: line.seq, anchor: said.on }] : []));
+  const resolved = resolvedOf(comments);
+  return comments.flatMap(({ line, said }) => (said.on && !resolved.has(keyOf(said.on)) ? [{ seq: line.seq, anchor: said.on }] : []));
 }
 
 /** What is said of what a comment was about, over its words: where it is shown away from its mark, and whether its words are still there. */
@@ -58,9 +69,20 @@ export interface Thread {
   seqs: number[];
 }
 
+/** A thread's comments: those on its words, and any said in reply to one of them wherever that was said (a topic's Comments). */
 export function threadOf(comments: Comment[], thread: Thread): Comment[] {
   const key = keyOf(thread.anchor);
-  return comments.filter(({ line, said }) => said.on && (thread.seqs.includes(line.seq) || keyOf(said.on) === key));
+  const within = new Set<number>();
+  return comments.filter(({ line, said }) => {
+    const on = said.on ? thread.seqs.includes(line.seq) || keyOf(said.on) === key : said.parent !== undefined && within.has(said.parent);
+    if (on) within.add(line.seq);
+    return on;
+  });
+}
+
+/** Whether a thread's comments stand resolved: the last of them that said either marked them so. */
+export function standsResolved(thread: Comment[]): boolean {
+  return thread.findLast(({ said }) => said.resolved !== undefined)?.said.resolved === true;
 }
 
 /** The comments that marks drawn over one stretch of text stand for, by the stretch. */

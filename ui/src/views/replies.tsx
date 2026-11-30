@@ -7,12 +7,17 @@
 // who may be named there is offered as an `@` is typed (`TagBox`). A
 // picture pasted, dropped or chosen there is attached to the topic and
 // written in (`picturein.tsx`), and drawn in the reply (`pictured.tsx`).
+// A chain begun on a few words of an article (`topicwords.tsx`) quotes
+// them, pressed to be brought to them, or says they are no longer there;
+// whoever may reply resolves it, or opens it again.
 
 import type { Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
+import { api } from '../api.ts';
+import type { Anchor } from '../anchors.ts';
 import { attempt } from '../store.ts';
 import { topicsApi } from '../topicsread.ts';
 import { Prose } from '../ui.tsx';
@@ -85,6 +90,20 @@ interface Props {
   onChanged: () => void;
   /** The reply the page was opened at (an inbox line of somebody named in it): marked, its chain unfolded, brought into view once. */
   asked?: number | null;
+  /** Of chains begun on a few words of an article: what they say of them. */
+  words?: OnWordsSaid;
+}
+
+/** What a topic's Comments says of chains begun on a few words of its article. */
+export interface OnWordsSaid {
+  /** Whether the words are in the article as it is. */
+  found(anchor: Anchor): boolean;
+  /** The chains that stand resolved, by the number their first reply was said at. */
+  resolved: Set<number>;
+  /** Brings the page to them. */
+  to(anchor: Anchor): void;
+  /** The words, as they are quoted. */
+  about(anchor: Anchor): string;
 }
 
 /** One reply, what it answers being drawn around it, and what answers it under it. */
@@ -122,10 +141,18 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
     await attempt(() => topicsApi.answer(props.topic, isAnswer ? null : reply.seq));
     props.onChanged();
   };
+  // Begun on a few words: what they are, and whether what was said on them stands resolved.
+  const on = reply.parent === null && props.words ? (reply.on ?? null) : null;
+  const resolved = on !== null && props.words!.resolved.has(reply.seq);
+  const stand = async () => {
+    if (on === null) return;
+    await attempt(() => api.resolve(props.topic, on, !resolved, reply.seq));
+    props.onChanged();
+  };
   return (
     <li
       ref={drawn}
-      class={classes('topic-reply', isAnswer && 'answer', asked && 'asked')}
+      class={classes('topic-reply', isAnswer && 'answer', asked && 'asked', on !== null && 'on-words', resolved && 'resolved')}
       data-seq={reply.seq}
       data-depth={node.depth}
       aria-current={asked ? 'true' : undefined}
@@ -137,7 +164,18 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
             {when(reply.at)}
           </time>
           {isAnswer && <span class="topic-answered-mark">answered it</span>}
+          {resolved && <span class="topic-resolved-mark">resolved</span>}
         </header>
+        {on !== null &&
+          (props.words!.found(on) ? (
+            <button type="button" class="ghost topic-reply-on" title="Show these words in the article" onClick={() => props.words!.to(on)}>
+              <q>{props.words!.about(on)}</q>
+            </button>
+          ) : (
+            <p class="topic-reply-on gone">
+              <q>{props.words!.about(on)}</q> <span class="faint">about words no longer there</span>
+            </p>
+          ))}
         <div class="topic-reply-words">
           <Prose text={reply.body} attached={props.topic} />
         </div>
@@ -150,6 +188,11 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           {props.mayMark && (
             <button type="button" class="ghost" onClick={() => void mark()}>
               {isAnswer ? 'Not the answer' : 'Mark as the answer'}
+            </button>
+          )}
+          {on !== null && props.mayReply && (
+            <button type="button" class="ghost" onClick={() => void stand()}>
+              {resolved ? 'Reopen' : 'Resolve'}
             </button>
           )}
         </footer>

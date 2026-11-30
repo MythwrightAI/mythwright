@@ -71,7 +71,9 @@ pub fn shown(record: &Record) -> Value {
     })
 }
 
-/// A reply, as the topic's page and `topic show` read it.
+/// A reply, as the topic's page and `topic show` read it: on a few words of the
+/// topic where `on` says which, marking what was said on them resolved or
+/// open again where `resolved` says so.
 fn reply_of(line: &studio::history::Line) -> Value {
     json!({
         "seq": line.seq,
@@ -80,6 +82,8 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "who": line.who,
         "body": line.data.get("body"),
         "at": line.ts,
+        "on": line.data.get(studio::records::ANCHOR),
+        "resolved": line.data.get(studio::records::RESOLVED),
     })
 }
 
@@ -246,6 +250,8 @@ impl Topics {
                 replies.push(json!({
                     "seq": event.seq, "parent": event.data.get("parent"), "by": event.source.actor,
                     "who": who, "body": event.data.get("body"), "at": event.ts,
+                    "on": event.data.get(studio::records::ANCHOR),
+                    "resolved": event.data.get(studio::records::RESOLVED),
                 }));
             }
         }

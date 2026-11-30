@@ -6,13 +6,17 @@
 // under it (`between`) after what answered it.
 
 import type { ComponentChildren } from 'preact';
-import { answerOf } from '../replies.ts';
+import { useMemo } from 'preact/hooks';
+import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
+import { answerOf, resolvedChains } from '../replies.ts';
 import type { Reply } from '../replies.ts';
 import { mayAnswer } from '../topicpage.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { Prose } from '../ui.tsx';
 import { when } from '../util.ts';
 import { Replies, ReplyBox } from './replies.tsx';
+import type { OnWordsSaid } from './replies.tsx';
+import { toWords } from './topicwords.tsx';
 
 interface Props {
   topic: TopicWhole;
@@ -36,6 +40,14 @@ export function Talk(props: Props) {
   // What answered it is drawn while it stands answered: one opened again or closed since keeps the reply named, and says nothing of it.
   const answered = topic.status === 'answered' ? topic.answer : null;
   const answer = answerOf(replies, answered);
+  // What was said on a few words of its article quotes them: pressed, the page is brought to them (`topicwords.tsx`).
+  const blocks = useMemo(() => blocksOfMarkdown(topic.body), [topic.body]);
+  const words: OnWordsSaid = {
+    found: (anchor) => found(anchor, blocks) !== null,
+    resolved: resolvedChains(replies),
+    to: (anchor) => toWords(topic.id, anchor),
+    about: (anchor) => aboutOf(anchor, 120),
+  };
   const parts = (
     <>
       {answer && (
@@ -53,7 +65,7 @@ export function Talk(props: Props) {
       <section class="topic-replies-part" aria-label="Replies">
         <h2 class="topic-part-label">{repliesSaid(replies.length)}</h2>
         {mayChange && <ReplyBox topic={topic.id} parent={null} label="Reply to the topic" onDone={props.onChanged} />}
-        <Replies topic={topic.id} replies={replies} answer={answered} asked={props.asked} mayReply={mayChange} mayMark={mayChange && mayAnswer(topic.status)} onChanged={props.onChanged} />
+        <Replies topic={topic.id} replies={replies} answer={answered} asked={props.asked} mayReply={mayChange} mayMark={mayChange && mayAnswer(topic.status)} onChanged={props.onChanged} words={words} />
       </section>
     </>
   );
