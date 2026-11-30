@@ -70,3 +70,9 @@ body.outline-carrying, body.outline-carrying * { cursor: grabbing; user-select: 
 @media not ((max-width: 760px) or ((pointer: coarse) and (max-height: 520px))) {
   .nav :is(.nav-line, .nav-row):not(:hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto calc(27px * var(--tall)); }
 }
+
+/* The client's own furniture (the rail, the side panel's lines, the tabs) is never selected as text: a selection begun
+   in a page stops at the page instead of running on over the side panel's names, as an application's would. What may
+   be typed into or copied there still can be. */
+.rail, .sidebar, .tabs { -webkit-user-select: none; user-select: none; }
+.sidebar :is(input, textarea, [contenteditable='true']) { -webkit-user-select: text; user-select: text; }
