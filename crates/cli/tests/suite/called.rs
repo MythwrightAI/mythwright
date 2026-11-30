@@ -69,3 +69,36 @@ async fn a_request_refused_or_not_sendable_says_why_and_fails() {
     let unpath = rig.run(&["api", "GET", "api/meta"]).await;
     assert!(unpath.code != 0 && unpath.err.contains("is no path"), "{}", unpath.err);
 }
+
+#[tokio::test]
+async fn a_saved_request_is_listed_by_folder_sent_filled_from_its_environment_and_its_answers_listed() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "Pack an order"]).await.ok();
+    rig.run(&["project", "environment", "shop", "dev", "add"]).await.ok();
+    rig.run(&["project", "environment", "shop", "dev", "set", "card=shop-1"]).await.ok();
+    let saved =
+        r#"{"method": "GET", "path": "/api/records/{{card}}", "title": "The card", "folder": "Cards"}"#;
+    rig.run(&["api", "POST", "/api/projects/shop/requests", "--body", saved]).await.ok();
+    let missing = r#"{"method": "GET", "path": "/api/records/shop-nowhere-1", "title": "Nowhere"}"#;
+    rig.run(&["api", "POST", "/api/projects/shop/requests", "--body", missing]).await.ok();
+
+    let listed = rig.run(&["api", "requests", "shop"]).await.ok();
+    assert!(listed.contains("Cards\n  shop-requests-1  GET /api/records/{{card}}  The card"), "{listed}");
+    assert!(listed.contains("(in no folder)"), "{listed}");
+    let sent = rig.run(&["api", "run", "shop", "the card", "--environment", "dev"]).await.ok();
+    let first = sent.lines().next().unwrap();
+    assert!(first.starts_with("200 OK") && first.contains("(GET /api/records/shop-1)"), "{sent}");
+    assert!(sent.contains("\"title\": \"Pack an order\""), "{sent}");
+    let answers = rig.run(&["api", "answers", "shop", "shop-requests-1"]).await.ok();
+    assert!(answers.starts_with("shop-responses-1  200 OK"), "{answers}");
+
+    // Answered with a refusal, it says so and fails, and the answer is kept all the same.
+    let refused = rig.run(&["api", "run", "shop", "Nowhere"]).await;
+    assert!(refused.code != 0 && refused.err.contains("it was answered 404"), "{}", refused.err);
+    let kept = rig.run(&["api", "answers", "shop", "nowhere"]).await.ok();
+    assert!(kept.contains("404 Not Found"), "{kept}");
+    // What is not there says how to find what is.
+    let none = rig.run(&["api", "run", "shop", "elsewhere"]).await;
+    assert!(none.code != 0 && none.err.contains("api requests shop"), "{}", none.err);
+}

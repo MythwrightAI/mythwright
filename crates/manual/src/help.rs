@@ -93,6 +93,9 @@ pub fn topic(name: &str) -> Option<String> {
         // The command that sends one request, then the guide to all of them.
         "api" | "http" => format!(
             "{cli} api <METHOD> <path> [--body JSON|-]
+{cli} api requests <project>
+{cli} api run <project> <request> [--environment E] [--as me|KEY]
+{cli} api answers <project> <request>
 
 Sends one request of the daemon's HTTP API as this terminal is signed in,
 and prints what it answered: `{cli} api GET /api/meta`, `{cli} api PATCH
@@ -100,6 +103,14 @@ and prints what it answered: `{cli} api GET /api/meta`, `{cli} api PATCH
 the body from standard input. A refusal is said as the daemon says it. The
 client's API page (Factory, in Resources) lists every route and tries one,
 and copies what it tried as this command.
+
+A request saved there, from Try, is kept in its project, in a folder:
+`requests` lists them, `run` sends one (by its id or its title) and prints
+what came back, which the factory keeps, and `answers` lists what each
+sending of it was answered. `{{{{name}}}}` in one is filled as it is sent
+from the environment it is sent under (`--environment`); a secret is
+filled by the daemon and never printed. An agent sends one as itself,
+handed what its environment marks for agents.
 
 {}",
             body(guide("api"))
