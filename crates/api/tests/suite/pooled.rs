@@ -176,6 +176,7 @@ async fn a_fleet_works_one_card_at_a_time_and_the_next_waits_in_ready_and_says_w
         [
             "it waits its turn: one card is worked at a time here",
             "its turn came",
+            "conductor assigned it to shop-worker-1 · by the rule for Ready",
             "conductor moved it from ready to doing",
             "shop-worker-1 worked on it",
             "conductor moved it from doing to review",

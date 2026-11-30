@@ -552,6 +552,17 @@ fn go(steps: &mut Steps) -> Option<()> {
         "regiven": round.failed && now.at("/more/again/0") == "given",
     });
     let came = steps.decided("ended", "work.ended", asked)?;
+    // Given by the rule to one agent and worked by another, which a row of
+    // the card's list named for its work: it is given to the one that did it.
+    let worked_by = round.text_or("/by", "");
+    if given.holds("/given")
+        && !round.failed
+        && !worked_by.is_empty()
+        && worked_by != given.text_or("/agent", "")
+    {
+        let to = json!({ "id": id, "column": column, "role": row_text(steps, "role"), "to": worked_by });
+        steps.step("worked_by", "agent.assign", to)?;
+    }
     // What its worker asks or reports for a person, where the round left
     // that to this: who leads the card, to be named, first.
     let on_card = round.text_or("/posts", "turn") == "card";
@@ -585,7 +596,12 @@ fn go(steps: &mut Steps) -> Option<()> {
         let by = saying.as_ref().map(|(_, _, by)| by.clone()).unwrap_or_default();
         lead = steps.must("lead", "record.lead", json!({ "id": id, "not": by }))?;
     }
-    let lead = lead.text_or("/lead", "");
+    // The agent the rule gave the card to is its worker, and never its lead,
+    // whoever did the work this round (an A/B test's contender).
+    let lead = match lead.text_or("/lead", "") {
+        lead if lead == given.text_or("/agent", "") => String::new(),
+        lead => lead,
+    };
     // Said in the channel by its agent and the round, there is only the
     // lead to name there, where there is one.
     if in_channel && lead.is_empty() {
