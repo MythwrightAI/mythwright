@@ -44,7 +44,10 @@ import { PRESSES, Waiting, taken } from './cardactions.tsx';
 import { startLines } from './starts.tsx';
 import { TableActs } from './tablehead.tsx';
 import { useBeside } from './sits.tsx';
-import { ColumnSetUp } from './columnset.tsx';
+import { ColumnCount, ColumnMenu, useRules } from './columnmenu.tsx';
+import { cleared, laneCards, laneOf, withLane } from '../lanes.ts';
+import type { Lane } from '../table.ts';
+import { saidOf } from '../rules.ts';
 import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
 import { note, pressOutside, Titled } from './pagehead.tsx';
 import type { Lines as MenuLines } from './pagehead.tsx';
@@ -177,6 +180,8 @@ export function BoardView({ project }: { project: string }) {
   const stages = useStages(project);
   // What sits beside the board: a column's head says the rows that are about the column.
   const sat = useBeside(project, 'board');
+  // What the factory's bot does with the cards of each column, as the daemon says it (`rules.ts`).
+  const rules = useRules(project, boarded);
 
   // Arriving from search, or from a line of the inbox: open the card that was named, on a board that is showing already too.
   // A line of somebody's inbox opens it at the comment that named them (`at`, its place in the card's history).
@@ -266,6 +271,9 @@ export function BoardView({ project }: { project: string }) {
   // Where a board or an order gathers its cards in bands: by which field, and where what is folded is kept.
   const banded = layout === 'board' || layout === 'order' ? table.fields.find((field) => field.name === view.group) : undefined;
   const at = `${project}.board.${view.name}`;
+  // What a column shows of its cards is kept with the view (`lanes.ts`): saved as any change to it is.
+  const priorities = table.fields.find((field) => field.name === 'priority')?.of ?? [];
+  const laned = (column: string) => (lane: Lane) => save((view) => ({ name: view.name, kind: view.kind, lanes: withLane(view, column, lane) }));
 
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
@@ -445,7 +453,10 @@ export function BoardView({ project }: { project: string }) {
       )}
       {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only) => <div class="board">
         {board.columns.map((column) => {
-          const cards = items.filter((item) => item.status === column && (!only || only.some((row) => row.id === item.id))).sort((a, b) => a.position - b.position);
+          const all = items.filter((item) => item.status === column && (!only || only.some((row) => row.id === item.id))).sort((a, b) => a.position - b.position);
+          const lane = laneOf(view, column);
+          const cards = laneCards(all, all.map(rowOf), lane, table.fields, priorities);
+          const said = saidOf(rules, column);
           return (
             <section
               key={column}
@@ -468,10 +479,15 @@ export function BoardView({ project }: { project: string }) {
               <div class="column-head">
                 <span class="grow column-name">
                   <span>{column}</span>
-                  <ColumnSetUp project={project} sat={sat} column={column} columns={board.columns} />
+                  <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} shown={cards.length} total={all.length} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laned(column)} />
                 </span>
-                <span class="faint">{cards.length}</span>
+                <ColumnCount lane={lane} shown={cards.length} total={all.length} onClear={() => laned(column)(cleared(lane))} />
               </div>
+              {said?.head && (
+                <div class="faint column-rule" title={said.head}>
+                  {said.head}
+                </div>
+              )}
               <div class="cards">
                 {cards.map((item) => (
                   <article

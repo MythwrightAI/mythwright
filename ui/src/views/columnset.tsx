@@ -28,6 +28,11 @@ import { signs } from './signs.tsx';
 /** A row being added for a column, until it is added or left. */
 const adding = signal<{ project: string; table: string; one: string; about: string; column: string } | null>(null);
 
+/** Asks what a new row of `table` about `column` is called, then opens it to be filled in (`ColumnAsked`). */
+export function askRow(asked: { project: string; table: string; one: string; about: string; column: string }): void {
+  adding.value = asked;
+}
+
 /** The mark, and the menu it opens: nothing where nothing is about the column. */
 export function ColumnSetUp({ project, sat, column, columns }: { project: string; sat: Sat[]; column: string; columns?: string[] }) {
   const set = setUpOf(sat as Sat<SetTable>[], column, me.value?.principal.scopes ?? [], columns ?? null);

@@ -54,6 +54,9 @@ const LOCK = 'M4.2 7.4h7.6v5.8H4.2zM5.9 7.4V5.3a2.1 2.1 0 0 1 4.2 0v2.1';
 const ARCHIVE = 'M2.4 3h11.2v2.8H2.4zM3.4 5.8v7.2h9.2V5.8M6.4 8.4h3.2';
 // A shield: what a project made of a folder that was already there is, once it is trusted.
 // Of an agent's line: one stopped (a square in a ring), and one moved to somewhere else (an arrow into a place).
+// Two bars, for pausing something; a wedge, for letting it go on.
+const PAUSE = 'M5.8 3.6v8.8M10.2 3.6v8.8';
+const PLAY = 'M5.2 3.4v9.2L12.6 8z';
 const STOP = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM6.2 6.2h3.6v3.6H6.2z';
 const MOVE = 'M2.6 8h7.2M7.4 5.4L10 8l-2.6 2.6M8.8 3.2h4.6v9.6H8.8';
 const SHIELD = 'M8 1.9l5.2 1.9v3.9c0 3.1-2.2 5.4-5.2 6.4-3-1-5.2-3.3-5.2-6.4V3.8z';
@@ -123,6 +126,8 @@ export const signs = {
   archive: (size = 15) => <Sign d={ARCHIVE} size={size} />,
   shield: () => <Sign d={SHIELD} />,
   stop: () => <Sign d={STOP} />,
+  pause: () => <Sign d={PAUSE} />,
+  play: () => <Sign d={PLAY} />,
   move: () => <Sign d={MOVE} />,
   chat: () => <Sign d={CHAT} />,
   person: () => <Sign d={PERSON} />,

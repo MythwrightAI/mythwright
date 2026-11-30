@@ -12,6 +12,22 @@
   width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); margin: -3px 0; padding: 0; color: var(--faint);
 }
 .column-head button.column-set:hover, .column-head button.column-set[aria-expanded="true"] { color: var(--text); }
+/* A board's column has one button, always there, for its rules, filter and sort (`views/columnmenu.tsx`). */
+.column-head button.column-menu {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); margin: -3px 0; padding: 0; color: var(--faint);
+}
+.column-head button.column-menu:hover { color: var(--text); }
+/* How many of how many a column held to some shows, and the press that shows them all. */
+.column-held { display: inline-flex; align-items: center; gap: 2px; text-transform: none; font-weight: 500; white-space: nowrap; }
+.column-head button.column-unheld { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); margin: -3px -4px -3px 0; padding: 0; }
+/* What the bot's rules say of a column, quietly under its head, cut where there is no room. */
+.column-rule { padding: 0 12px 6px; font-size: calc(12px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A rule in the column's menu: the bot's face, and the sentence on as many lines as it takes. */
+.rule-said { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; max-width: 340px; }
+.rule-said .face { flex: none; }
+.rule-words { display: flex; flex-direction: column; gap: 2px; white-space: normal; line-height: 1.35; }
+.rule-under { font-size: calc(12px * var(--size)); }
 /* Something there holds the column's cards until it is pressed. */
 .column-set-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--bg1); }
 
@@ -36,3 +52,4 @@
 /* Over a row's form: the way back to its table where there is one, and its address to copy at the right. */
 .row-acts { display: flex; align-items: center; gap: calc(8px * var(--density)); min-height: 0; }
 .row-acts .row-link { margin-left: auto; }
+.rule-said .avatar.face { display: inline-grid; place-items: center; width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); }

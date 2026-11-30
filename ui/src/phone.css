@@ -305,7 +305,7 @@
   .card { padding: 11px 12px; }
   .column-head { padding: 8px 8px 4px 12px; }
   .column-head button.icon { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(18px * var(--size)); }
-  .column-head button.column-set { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); margin: -8px 0; }
+  .column-head button.column-set, .column-head button.column-menu { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); margin: -8px 0; }
   .view-tab { height: calc(40px * var(--tall)); padding: 0 12px; }
   .view-tabs .menu-anchor > button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(18px * var(--size)); }
 

@@ -2,6 +2,7 @@
 // shapes of what comes back. Nothing here keeps state.
 
 import type { Holding } from './holding.ts';
+import type { BoardRules } from './rules.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
 import type { Area } from './holds.ts';
@@ -817,6 +818,8 @@ export const api = {
   board: (project: string) => call<Board>('GET', `/board/${id(project)}`),
   /** Who has each card of a board just now: agents' turns on them not over, and work for them that is no agent's (`holding.ts`). */
   holding: (project: string) => call<Holding>('GET', `/board/${id(project)}/holding`),
+  /** A board's rules, column by column, in sentences with the bot's name (`rules.ts`). */
+  boardRules: (project: string) => call<BoardRules>('GET', `/board/${id(project)}/rules`),
   /** A board's columns arranged, left to right: kept as the board's own through its blueprint applied again. */
   boardColumns: (project: string, columns: string[]) => call<{ columns: string[] }>('POST', `/board/${id(project)}/columns`, { columns }),
   /**
