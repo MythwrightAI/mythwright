@@ -1,0 +1,235 @@
+// A project's Environments, Blueprints and Git lines in the Resources
+// panel unfold into what they hold (`views/inside.tsx`, `src/inside.ts`),
+// and any line of a project's tree can be hidden from it by whoever reads
+// it, and shown again (`hidden` of the account's arrangement).
+//
+//   DAEMON=../target/debug/factory node scripts/inside.mjs [out-dir]
+//
+// Shop is a folder of its own that is a git repository with two branches,
+// main a commit ahead of the remote it follows, with the board running in
+// it and two environments, production and staging, nothing run under
+// either. Unfolded, Environments holds both, each saying it has not run;
+// Blueprints holds the board's blueprints, each saying it runs; Git holds main
+// first, saying it is here and a commit ahead, then topic. Something
+// applied under staging from a terminal has staging say it ran, without
+// the page being read again. Pressing production opens it on the
+// Environments page, the board's blueprint opens its details in the
+// drawer beside the Blueprints page, and topic opens the Git page listing
+// topic's commits. Blueprints hidden by its line's menu is gone from the
+// tree, stays gone when the page is opened again, is left alone by Expand
+// all, and Show the hidden line on Shop's menu brings it back as it was
+// left. A project with an environment and nothing else in it says so of
+// nothing: Nothing inside is only said under a line that holds nothing.
+//
+// The environment variables are those of walkthrough.mjs; SHOTS names a
+// folder the pictures are put in too.
+import { execFile, spawn } from 'node:child_process';
+import { copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { drawerAtRest } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { resourcesOf, unfold } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const own = `inside-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+const folder = join(out, `${own}-shop`);
+const remote = join(out, `${own}-remote.git`);
+
+// What is applied under staging: one step that ends well, so that staging has a run to say.
+const NOTED = blueprint({
+  name: 'staging-note',
+  holds: ['projects'],
+  steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'staging-notes', fields: { title: { type: 'text', required: true } } } }],
+});
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home, folder, remote]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+await mkdir(folder, { recursive: true });
+const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
+const git = (...args) => run('git', ['-c', 'user.name=Ada', '-c', 'user.email=ada@example.com', '-C', folder, ...args], { env: as(home) });
+await run('git', ['init', '-q', '-b', 'main', folder], { env: as(home) });
+await writeFile(join(folder, 'README.md'), '# Shop\n');
+await git('add', '.');
+await git('commit', '-q', '-m', 'The shop begins');
+await git('branch', 'topic');
+await run('git', ['init', '-q', '--bare', remote], { env: as(home) });
+await git('remote', 'add', 'origin', remote);
+await git('push', '-q', '-u', 'origin', 'main');
+await writeFile(join(folder, 'NOTES.md'), '# Notes\n');
+await git('add', '.');
+await git('commit', '-q', '-m', 'Notes, not pushed yet');
+
+const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
+
+let failed = null;
+let browser = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('tier', 'premium');
+  await cli('project', 'create', 'Shop', '--bare', '--path', folder);
+  await cli('apply', 'std/board', '--project', 'shop');
+  await cli('project', 'environment', 'shop', 'production', 'add');
+  await cli('project', 'environment', 'shop', 'staging', 'add');
+  await loaded(cli, home, NOTED);
+  // A project with one environment and nothing else: its Environments line holds that one.
+  await cli('project', 'create', 'Cafe', '--bare');
+  await cli('project', 'environment', 'cafe', 'dev', 'add');
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const scheme = process.env.SCHEME ?? 'dark';
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+  const page = await context.newPage();
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+  await resources.waitFor();
+  if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
+  await resourcesOf(page).waitFor();
+
+  const projectOf = (id) => resourcesOf(page).locator(`[data-project="${id}"]`);
+  /** The line under a project called `name`, by its name's words. */
+  const line = (name, of = 'shop') => projectOf(of).locator('.nav-row', { has: page.locator(`:scope > .nav-item > .truncate:text-is("${name}")`) }).first();
+  /** What is drawn in the tree under the line called `name`. */
+  const under = (name, of = 'shop') => line(name, of).locator('xpath=following-sibling::div[contains(concat(" ", normalize-space(@class), " "), " tree ")]');
+  /** The lines under `name`: each one's name and the words at its end. */
+  const held = async (name, of = 'shop') =>
+    under(name, of)
+      .locator(':scope > div > .nav-row > .nav-item')
+      .evaluateAll((items) => items.map((item) => [item.querySelector('.truncate')?.textContent.trim(), item.querySelector('.nav-hint')?.textContent.trim() ?? '']));
+  const until = async (what, read, want) => {
+    const by = Date.now() + 30_000;
+    for (;;) {
+      const got = JSON.stringify(await read());
+      if (got === JSON.stringify(want)) return;
+      // Waited on what the page shows, each look after the page has drawn once more.
+      if (Date.now() > by) throw new Error(`expected ${what}: ${JSON.stringify(want)}, got ${got}`);
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => drawn())));
+    }
+  };
+  const shoot = async (name) => {
+    await page.screenshot({ path: `${out}/${name}.png` });
+    if (process.env.SHOTS) {
+      await mkdir(process.env.SHOTS, { recursive: true });
+      await copyFile(`${out}/${name}.png`, join(process.env.SHOTS, `${name}.png`));
+    }
+  };
+
+  // ── Each line unfolded into what it holds, with how each stands ───────
+  await unfold(page, 'Shop');
+  for (const name of ['Environments', 'Blueprints', 'Git']) await unfold(page, name);
+  await until('Environments holding production and staging, neither run', () => held('Environments'), [
+    ['production', 'not run'],
+    ['staging', 'not run'],
+  ]);
+  await until('Blueprints holding what the board runs, running', () => held('Blueprints'), [
+    ['std/board', 'running'],
+    ['std/cards', 'running'],
+  ]);
+  await until('Git holding main first, here and a commit ahead of origin/main, then topic', () => held('Git'), [
+    ['main', 'here ↑1'],
+    ['topic', ''],
+  ]);
+  for (const name of ['Environments', 'Blueprints', 'Git']) expect(`no Nothing inside under ${name}`, (await under(name).locator(':scope > .nav-note').count()) === 0);
+  await shoot('inside-1-unfolded');
+
+  // ── A state that changes shows without the page being read again ──────
+  await cli('apply', 'staging-note', '--project', 'shop', '--environment', 'staging');
+  await until('staging saying it ran, once what was applied under it ran', () => held('Environments'), [
+    ['production', 'not run'],
+    ['staging', 'ran'],
+  ]);
+  expect('what staging ran in its title', /staging-note/.test((await under('Environments').locator('[data-held="staging"]').getAttribute('title')) ?? ''));
+
+  // ── Pressing each opens the right place ───────────────────────────────
+  await under('Environments').locator('[data-held="production"]').click();
+  await page.locator('.envs-page tr[data-environment="production"][aria-selected="true"]').waitFor();
+  await drawerAtRest(page).locator('.drawer-head h2', { hasText: 'production' }).waitFor();
+  await under('Blueprints').locator('[data-held="std/board"]').click();
+  await page.locator('.blueprints-page[data-project="shop"]').waitFor();
+  await drawerAtRest(page).locator('.blueprint-details[data-blueprint="std/board"]').waitFor();
+  await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
+  await shoot('inside-2-blueprint');
+  await under('Git').locator('[data-held="refs/heads/topic"]').click();
+  await page.locator('.git-tab[data-git-tab="commits"][aria-selected="true"]').waitFor();
+  await until('the Git page listing topic’s commits', () => page.locator('.git-page select[aria-label="Whose commits"]').inputValue(), 'refs/heads/topic');
+  await page.locator('.git-commit .git-subject', { hasText: 'The shop begins' }).waitFor();
+  // The blueprint's drawer is its Blueprints page's, and stays with it.
+  await page.locator('.drawer, .drawer-leaving').first().waitFor({ state: 'detached' });
+  expect('no commit of main’s after topic was made among topic’s', (await page.locator('.git-commit .git-subject', { hasText: 'Notes, not pushed yet' }).count()) === 0);
+  await shoot('inside-3-branch');
+
+  // ── A project with an environment and nothing else ────────────────────
+  await unfold(page, 'Cafe');
+  await unfold(page, line('Environments', 'cafe').locator(':scope > button.nav-twist'));
+  await until('Cafe’s Environments holding dev', () => held('Environments', 'cafe'), [['dev', 'not run']]);
+
+  // ── Blueprints hidden by its menu, and shown again ────────────────────
+  const rowMenu = page.locator('.row-menu:not(.row-beside)');
+  const menuOf = async (label) => {
+    await resourcesOf(page).getByRole('button', { name: label, exact: true }).click();
+    await rowMenu.waitFor();
+  };
+  await menuOf('Blueprints: more');
+  await rowMenu.getByRole('menuitem', { name: "Hide from this project's tree", exact: true }).click();
+  await line('Blueprints').waitFor({ state: 'detached' });
+  for (const name of ['Environments', 'Git']) await line(name).waitFor();
+  await page.reload();
+  await resourcesOf(page).waitFor();
+  await line('Git').waitFor();
+  expect('Blueprints still hidden once the page is opened again', (await line('Blueprints').count()) === 0);
+  await resourcesOf(page).getByRole('button', { name: 'Collapse all', exact: true }).click();
+  await projectOf('shop').locator(':scope > .tree').waitFor({ state: 'detached' });
+  await resourcesOf(page).getByRole('button', { name: 'Expand all', exact: true }).click();
+  await line('Git').waitFor();
+  expect('Blueprints left hidden by Expand all', (await line('Blueprints').count()) === 0);
+  await shoot('inside-4-hidden');
+  await menuOf('More for Shop');
+  await rowMenu.getByRole('menuitem', { name: 'Show the hidden line', exact: true }).click();
+  await line('Blueprints').waitFor();
+  // Expand all left it alone while it was hidden: it is folded, as Collapse all left it.
+  expect('Blueprints folded, as it was left', (await line('Blueprints').locator(':scope > button.nav-twist').getAttribute('aria-expanded')) === 'false');
+  await menuOf('More for Shop');
+  expect('nothing to show again once nothing is hidden', (await rowMenu.getByRole('menuitem', { name: /hidden line/ }).count()) === 0);
+  await page.keyboard.press('Escape');
+
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+} finally {
+  await browser?.close();
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home, folder, remote]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);

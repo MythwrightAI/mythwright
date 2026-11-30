@@ -119,8 +119,14 @@ part of itself; that one is not run alone.
   `joined.mjs`.
 - `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
   their own, aligned by their boxes at every depth; empty lines unfolded saying Nothing inside; a
-  table and Docs read as unfolded and their rows opened; Left and Right; folds kept; Collapse all
-  and Expand all; a phone's width. `SHOTS=<dir>` puts the picture of the panel there too.
+  table, Docs and Environments read as unfolded and their rows opened; Left and Right; folds kept;
+  Collapse all and Expand all; a phone's width. `SHOTS=<dir>` puts the picture of the panel there too.
+- `inside.mjs`: Environments, Blueprints and Git unfolded into a project's two environments, its
+  running blueprint and its two branches, each saying how it stands (a branch ahead of what it
+  follows); an environment's state changed from a terminal shown without reading the page again;
+  each pressed opening its place (the Environments page, the blueprint's drawer, the Git page at the
+  branch's commits); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
+  and shown again from the project's menu. `SHOTS=<dir>` puts its pictures there too.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
 - `sought.mjs`: the search box of each side panel, narrowing without asking the daemon, and
   opening search everywhere.
