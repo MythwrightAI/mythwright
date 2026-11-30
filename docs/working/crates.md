@@ -304,7 +304,8 @@ ceilings, one test binary per crate) are at the end.
   `place`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:
   who holds the folder (`folder`), its name (`profile`), the factories on
-  the device (`registry`), a copy and a factory started from one
+  the device (`registry`) and where a page in one can open another
+  (`reached`), a copy and a factory started from one
   (`snapshot`, `arrival`, `tree`), a project moved to a journal of its
   own (`moved`), the database written out again (`repack`), where the
   running program is (`place`), and a factory restarted by a step
