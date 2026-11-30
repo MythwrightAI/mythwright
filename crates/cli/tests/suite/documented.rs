@@ -374,6 +374,7 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
 const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("agent", "invite"),
     ("agent", "stop"),
+    ("api", "run"),
     ("apply", "fleet"),
     ("board", "give"),
     ("channel", "docs"),
