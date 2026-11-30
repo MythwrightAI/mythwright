@@ -681,6 +681,7 @@ Say only names that are yours. `{cli} names remove <name>` takes one back."
         ),
         "git" => format!(
             "{cli} project git <project> [--branch <branch>] [--parts]
+{cli} git show <project> <commit>
 
 A project whose folder is a git repository of its own, as its Git page shows
 it: the branch the folder is on and how it stands against the one it follows,
@@ -696,7 +697,16 @@ one), each read by its own program as whoever runs the daemon, signed in
 there. `--parts` reads each of those now, which reaches the service; reading
 one takes what using the package's actions takes (`extensions:<package>`).
 What a package shows is the package's (`docs/extensions.md`, *What a package
-shows of a repository*)."
+shows of a repository*).
+
+`{cli} git show` is one commit, named by its id or the first seven letters
+of it or more: who wrote and committed it and when, its parents, the
+branches that hold it, its message, and each file it changed against its
+first parent with the change itself. Where a remote's branch holds it and
+the remote's address is one a browser can open (`https://`, or SSH written
+`git@host:path`), the page the host shows it on is said with it, and
+nothing is asked of the host. A commit id written in somebody's words is a
+link to the same on the project's Git page."
         ),
         "environment" | "environments" => format!(
             "{cli} project environment <project>                    its environments

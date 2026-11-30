@@ -14,6 +14,7 @@ mod callers;
 mod channels;
 mod client;
 mod collab;
+mod committed;
 mod compare;
 mod created;
 mod credential;
@@ -206,6 +207,7 @@ async fn act(args: &Args) -> ExitCode {
         "logout" => work::logout(&client, args).await,
         "whoami" => work::whoami(&client).await,
         "project" | "projects" => work::project(&client, args).await,
+        "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
