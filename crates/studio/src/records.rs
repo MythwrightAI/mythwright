@@ -162,6 +162,8 @@ impl Records {
         not_a_board(&collection, "added")?;
         collection.may_change(by)?;
         crate::models::own_refused(&collection, fields.keys())?;
+        crate::models::values_refused(&collection, fields.keys(), &fields)?;
+        self.attached_own(&collection, None, &fields).await?;
         let last = self.collections.last_position(&collection).await?;
         let created = |record: &Record| {
             let mut about = Self::about(record);
@@ -316,6 +318,10 @@ impl Records {
             record.data.insert(cell.name.clone(), cell.after.clone());
         }
         let changed: Vec<String> = cells.into_iter().map(|cell| cell.name).collect();
+        crate::models::values_refused(&collection, changed.iter(), &record.data)?;
+        if changed.iter().any(|name| name == kernel::topics::COVER) {
+            self.attached_own(&collection, Some(id), &record.data).await?;
+        }
         crate::fields::stamp(&collection, &mut record.data, &changed, by, false)?;
         let given = changed
             .iter()
@@ -324,6 +330,33 @@ impl Records {
         self.collections.steered(&collection, by).await?;
         self.collections.may_name(&collection, &record.data, Some(&was), by).await?;
         Ok(Checking::Change(Box::new(Checked { collection, record, changed, was })))
+    }
+
+    /// Says that the picture a topic's cover names is attached to that
+    /// topic (`id`; none for one being made, which has nothing attached
+    /// yet): a cover is read as the page is, so it is never another
+    /// record's.
+    pub(crate) async fn attached_own(
+        &self,
+        collection: &Collection,
+        id: Option<&str>,
+        data: &Map<String, Value>,
+    ) -> Result<()> {
+        if collection.model.as_deref() != Some(kernel::topics::MODEL) {
+            return Ok(());
+        }
+        let Some(named) = kernel::topics::cover::attached_named(data) else { return Ok(()) };
+        let attached = match id {
+            Some(id) => self.collections.attached_to(collection, id).await?,
+            None => Vec::new(),
+        };
+        if attached.iter().any(|one| one.id == named) {
+            return Ok(());
+        }
+        Err(Error::invalid(format!(
+            "`{named}` is not attached to this page: attach the picture to it first (`record attach`), then make it \
+             its cover"
+        )))
     }
 
     /// Writes a change every check has passed ([`Records::checked`]), with

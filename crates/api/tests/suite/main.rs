@@ -274,6 +274,7 @@ mod timed;
 mod timedplayed;
 mod told;
 mod toldtabs;
+mod topiccovers;
 mod topicicons;
 mod topiclinks;
 mod topicpictures;

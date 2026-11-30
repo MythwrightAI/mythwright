@@ -198,6 +198,7 @@ pub fn topics() -> String {
 {cli} topic move <wiki> --workspace W | --project P
 {cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
+{cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
 
 A topic is made for one purpose and carries what makes it useful: a title,
 a body written as a document, a summary of what is known now, and, where
@@ -239,6 +240,19 @@ drawn in the colour of the text, or in one of the theme's said after a
 colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
 blue, red, purple, rose or olive. It is the topic's `icon` field, which
 `icon` sets as `record set <topic> icon=📘` would.
+
+A page's cover is a wide picture across the top of its page, above its
+icon and title: a picture from a file (`topic cover Handbook --file
+map.png`), attached to the page and so read by whoever may read it; a
+picture of its project's library, by its path from the top of the project
+(`--library guides/map.png`), read by whoever may read the library; or one
+of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
+forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
+colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
+how far down a picture the band shows, from 0 at its top to 100 at its
+foot, the middle where nothing is said. They are the topic's `cover` and
+`cover_position` fields (`record set <topic> cover=gradient:dusk`);
+nothing written there is ever fetched from anywhere.
 
 Its title, body, summary and status are changed as any record's are:
 `{cli} record set <topic> body=...`, from any door alike. Each change of

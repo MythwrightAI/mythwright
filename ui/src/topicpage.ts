@@ -47,6 +47,10 @@ export interface TopicWhole extends TopicLine {
   answer: number | null;
   followers: string[];
   createdBy: string | null;
+  /** The wide picture across the top of its page, as its `cover` field holds it (`pagecover.ts`); nothing for none. */
+  cover: string | null;
+  /** How far down its cover's picture the band shows, 0 to 100; nothing for the middle. */
+  coverPosition: number | null;
 }
 
 /** What the daemon hands of a topic, as it is handed (`topics::shown`). */
@@ -134,6 +138,8 @@ export function wholeOf(handed: Handed): TopicWhole {
     answer: data.answer === null || data.answer === undefined || data.answer === '' || !Number.isFinite(answer) ? null : answer,
     followers: Array.isArray(data.followers) ? data.followers.filter((one): one is string => typeof one === 'string') : [],
     createdBy: handed.created_by ?? null,
+    cover: placeOf(data.cover),
+    coverPosition: typeof data.cover_position === 'number' && Number.isFinite(data.cover_position) ? data.cover_position : null,
   };
 }
 

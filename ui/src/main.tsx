@@ -92,6 +92,7 @@ import './blueprints.css';
 import './activity.css';
 import './icons.css';
 import './pageicons.css';
+import './pagecovers.css';
 import './heads.css';
 import './widths.css';
 import './shaping.css';

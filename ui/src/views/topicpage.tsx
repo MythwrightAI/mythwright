@@ -91,6 +91,8 @@ import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
 import { FieldIcon, TopicIcon } from './pageicon.tsx';
 import { TopicHeadIcon } from './topicicon.tsx';
+import { AddCover, TopicCover } from './topiccover.tsx';
+import { coverOf } from '../pagecover.ts';
 import { Appearance } from './appearance.tsx';
 import { CONTENTS_FROM } from '../contents.ts';
 import { Contents, headingMarks, useSections } from './topiccontents.tsx';
@@ -456,7 +458,14 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     <HeldBy.Provider value={held.holding}>
       <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
         <Path path={read.path} />
-        <TopicHeadIcon topic={topic} mayChange={mayChange} onSet={(icon) => set({ icon })} />
+        <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
+        <TopicHeadIcon
+          topic={topic}
+          mayChange={mayChange}
+          onSet={(icon) => set({ icon })}
+          covered={coverOf(topic.cover) !== null}
+          beside={mayChange && <AddCover topic={topic} onSet={set} />}
+        />
         <div ref={head} class={classes('view-head topic-page-head', held.editing && 'is-editing')}>
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}

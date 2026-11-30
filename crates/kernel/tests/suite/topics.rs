@@ -423,3 +423,96 @@ fn a_text_that_links_to_a_page_says_whether_only_a_series_box_does_and_which() {
     let both = linking_of(&series("Meditation"), page).and(linking_of("[b](topic:@-topics-4)", page));
     assert_eq!(both.series_only(), None, "a page's summary that links counts with its post");
 }
+
+#[test]
+fn a_cover_is_a_picture_of_the_page_or_of_its_library_or_one_of_the_gallerys_and_nothing_else() {
+    use kernel::topics::cover::{Cover, cover_of, cover_said};
+    let kept: &[(&str, Option<Cover>)] = &[
+        ("", None),
+        ("attachment:ratt_1a2b3c", Some(Cover::Attached("ratt_1a2b3c".into()))),
+        (
+            "library:docs/Pictures/Harbour Map.PNG",
+            Some(Cover::Library("docs/Pictures/Harbour Map.PNG".into())),
+        ),
+        ("library:map.svg", Some(Cover::Library("map.svg".into()))),
+        ("gradient:dusk", Some(Cover::Gradient("dusk".into()))),
+        ("colour:blue", Some(Cover::Colour("blue".into()))),
+    ];
+    for (said, is) in kept {
+        let read = cover_of(said).unwrap();
+        assert_eq!(&read, is, "{said:?}");
+        assert_eq!(read.map(|cover| cover.written()).unwrap_or_default(), *said, "written back as it was");
+    }
+    for wrong in [
+        "https://example.com/a.png",
+        "//example.com/a.png",
+        "data:image/png;base64,AAAA",
+        "a.png",
+        "attachment:",
+        "attachment:msg_1",
+        "attachment:ratt_../x",
+        "library:",
+        "library:/etc/a.png",
+        "library:../a.png",
+        "library:docs/../../a.png",
+        "library:docs//a.png",
+        "library:docs\\a.png",
+        "library:notes.md",
+        "library:picture",
+        "gradient:rainbow",
+        "gradient:Dusk",
+        "colour:mauve",
+        "colour:",
+        " gradient:dusk",
+        "none",
+    ] {
+        let refused = cover_of(wrong).unwrap_err();
+        assert!(
+            refused.contains("a cover is") && refused.contains(&format!("`{wrong}`")),
+            "{wrong:?}: {refused}"
+        );
+    }
+    assert!(cover_of(&format!("library:{}.png", "a".repeat(600))).is_err(), "a path is not too long");
+
+    // Said on the command line: the gallery by its name, its kind said or not, in any capitals.
+    let said: &[(&str, Option<Cover>)] = &[
+        ("none", None),
+        (" NONE ", None),
+        ("", None),
+        ("Dusk", Some(Cover::Gradient("dusk".into()))),
+        ("GRADIENT:sea", Some(Cover::Gradient("sea".into()))),
+        ("blue", Some(Cover::Colour("blue".into()))),
+        ("color:Green", Some(Cover::Colour("green".into()))),
+        ("colour:accent", Some(Cover::Colour("accent".into()))),
+        ("library:Guides/Map.png", Some(Cover::Library("Guides/Map.png".into()))),
+    ];
+    for (words, is) in said {
+        assert_eq!(&cover_said(words).unwrap(), is, "{words:?}");
+    }
+    for wrong in ["gradient:blue", "colour:dusk", "rainbow", "https://example.com/a.png"] {
+        assert!(cover_said(wrong).unwrap_err().contains("a cover is"), "{wrong:?}");
+    }
+}
+
+#[test]
+fn a_covers_band_stands_from_its_pictures_top_to_its_foot_and_a_library_is_a_projects() {
+    use kernel::topics::cover::{fits, position_of};
+    assert_eq!(position_of(&Value::Null).unwrap(), None);
+    assert_eq!(position_of(&json!(0)).unwrap(), Some(0.0));
+    assert_eq!(position_of(&json!(37.5)).unwrap(), Some(37.5));
+    assert_eq!(position_of(&json!(100)).unwrap(), Some(100.0));
+    for wrong in [json!(-1), json!(100.5), json!("50"), json!(true)] {
+        assert!(position_of(&wrong).unwrap_err().contains("0"), "{wrong}");
+    }
+
+    let shop = row(json!({ "project": "shop", "cover": "library:docs/a.png", "cover_position": 20 }));
+    assert!(fits(&shop, "cover").is_ok() && fits(&shop, "cover_position").is_ok());
+    let loose = row(json!({ "workspace": "home", "cover": "library:docs/a.png" }));
+    assert!(fits(&loose, "cover").unwrap_err().contains("has no library"));
+    let gallery = row(json!({ "workspace": "home", "cover": "gradient:dusk", "title": 3 }));
+    assert!(fits(&gallery, "cover").is_ok());
+    assert!(fits(&gallery, "title").is_ok(), "a field of no cover is the table's to say");
+    assert!(fits(&row(json!({ "cover": null })), "cover").is_ok());
+    assert!(fits(&row(json!({ "cover": 3 })), "cover").unwrap_err().contains("a cover is"));
+    assert!(fits(&row(json!({ "cover_position": 101 })), "cover_position").is_err());
+}
