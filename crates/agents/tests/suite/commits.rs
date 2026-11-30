@@ -45,7 +45,7 @@ fn a_word_is_a_commit_only_where_git_says_what_it_names_is_one_that_begins_with_
 #[test]
 fn a_commit_is_read_with_its_message_whole_and_who_wrote_and_committed_it() {
     let said = format!(
-        "{WHOLE}\0Ada\0ada@example.com\01700000000\0Bo\0bo@example.com\01700000060\0aaaaaaa bbbbbbb\0\
+        "{WHOLE}\0Ada\0ada@example.com\x001700000000\0Bo\0bo@example.com\x001700000060\0aaaaaaa bbbbbbb\0\
          Add the cart\n\nIt holds what is bought.\n\n"
     );
     assert_eq!(
@@ -58,9 +58,9 @@ fn a_commit_is_read_with_its_message_whole_and_who_wrote_and_committed_it() {
             message: "Add the cart\n\nIt holds what is bought.".into(),
         })
     );
-    let first = format!("{WHOLE}\0Ada\0a@x\01\0Ada\0a@x\01\0\0First\n");
+    let first = format!("{WHOLE}\0Ada\0a@x\x001\0Ada\0a@x\x001\0\0First\n");
     assert_eq!(one(&first).map(|one| one.parents), Some(vec![]), "a first commit has no parent");
-    for broken in ["", "nothing", "8f340d9\0Ada\0a@x\0soon\0Ada\0a@x\01\0\0x"] {
+    for broken in ["", "nothing", "8f340d9\0Ada\0a@x\0soon\0Ada\0a@x\x001\0\0x"] {
         assert_eq!(one(broken), None, "{broken:?}");
     }
 }
