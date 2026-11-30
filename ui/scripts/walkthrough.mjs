@@ -381,9 +381,12 @@ await shot('fleet-agents');
 // Beyond the story: every other view, in the state the story left.
 await nav.getByText('Board', { exact: true }).click();
 // What can be done to a board, how it is laid out among it, is lines of the gear of its head, which has no
-// button of its own for them or for its tables.
+// button of its own for them or for its tables. Its one Tools button, the last, opens the panel beside it of its
+// layout, filter and sort (`tabletools.mjs`), and is pressed only while that is open.
 const tool = (name) => gearLine(page, name);
-if ((await headButtons(page)).some((one) => /^(Its tables|Tools)/.test(one))) problems.push(`the board's head still has a button for its tables or its tools: ${(await headButtons(page)).join(' | ')}`);
+if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
+const panelButton = page.locator('.view-head .head-acts .head-tool');
+if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
 // A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
 // are on (the gear's line opens the same form): the form stands in the board's first column, and Add puts the card
 // there and the drawer away.
