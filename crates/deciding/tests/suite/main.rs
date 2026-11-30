@@ -17,6 +17,7 @@ mod decided;
 mod finished;
 mod gathered;
 mod passed;
+mod path;
 mod policy;
 mod pressed;
 mod reviews;
