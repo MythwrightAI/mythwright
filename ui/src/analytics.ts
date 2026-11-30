@@ -202,6 +202,15 @@ export function analysedOf(tab: Tab): { project: string; name: string; button: b
   }
 }
 
+/**
+ * Who a row of the counts or of who looked is, as a face draws them and in a word: the factory's bot, which history
+ * credits as `system`, by its own face (`bot:<name>`, as the Members page's Bots tab and a column's rules draw it).
+ */
+export function faceOf(actor: string, who: string): { actor: string; word: 'bot' | 'agent' | null } {
+  if (actor === 'system') return { actor: `bot:${who}`, word: 'bot' };
+  return { actor, word: actor.startsWith('agent:') ? 'agent' : null };
+}
+
 /** A number of things, said. */
 export function counted(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;

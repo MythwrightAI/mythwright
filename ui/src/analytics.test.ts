@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analysedOf, dayOf, everyDay, isOurs, joined, nextSort, query, sinceOf, sortCounts, whoOf } from './analytics.ts';
+import { analysedOf, dayOf, faceOf, everyDay, isOurs, joined, nextSort, query, sinceOf, sortCounts, whoOf } from './analytics.ts';
 import type { Counted, FeedLine } from './analytics.ts';
 
 const DAY = 86_400_000;
@@ -73,4 +73,10 @@ test('a board offers its Analytics in its head, and a table or a library on its 
   assert.deepEqual(analysedOf({ kind: 'board', project: 'shop' }), { project: 'shop', name: 'board', button: true });
   assert.deepEqual(analysedOf({ kind: 'table', project: 'shop', name: 'stock' }), { project: 'shop', name: 'stock', button: false });
   assert.equal(analysedOf({ kind: 'channel', id: 'ch_1' }), null);
+});
+
+test('the factory s bot is drawn by its own face and called the bot, an agent called an agent, and a person by their face alone', () => {
+  assert.deepEqual(faceOf('system', 'conductor'), { actor: 'bot:conductor', word: 'bot' });
+  assert.deepEqual(faceOf('agent:builder', 'builder'), { actor: 'agent:builder', word: 'agent' });
+  assert.deepEqual(faceOf('user:acct_1', 'Ada'), { actor: 'user:acct_1', word: null });
 });
