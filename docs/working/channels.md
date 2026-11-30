@@ -367,6 +367,30 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`kernel::worded::from_what`, `fromWhat`); it grants nothing, and shipped
   blueprints pass only what is known. Checked by `wrote.rs`, `featured.rs`.
 
+### Every bot
+
+- Bots are members too. `GET /api/bots` (`routes/bot.rs` over
+  `talk::bots`) hands the factory's own (`speaker`: name, actor, how many
+  channels the caller reads it is in) and each other bot of a channel the
+  caller reads (`Channels::readable`): its channel and project, what it
+  answers to (`@name`), whether it is in the channel yet, and, for whoever
+  holds `blueprints:read`, the instance that runs it (shown as instances
+  are), its blueprint and whether that runs. A bot is found as a `bot:`
+  member; what runs it is the instance that posts there (`posts_in`) under
+  that `name`, a live one before one that ended; a live `std/bot` not in
+  its channel yet is listed as coming in. Nothing is stored for it.
+  Project settings have no bots kind yet (`settings::file::KINDS`): the
+  bots a project runs are those applied for it.
+- Shown as the Members page's Bots tab (`views/bots.tsx` over
+  `ui/src/bots.ts`, `/#/members/bots`): the factory's bot first (face,
+  name, Rename… for whoever holds `admin` through `POST
+  /api/system/speaker`, `BotHolds`, `BotDone`), then each bot of a channel;
+  a channel's bot pressed opens its settings (`openSettings` of
+  `views/runsin.tsx`) for whoever may apply, else its instance, else its
+  page. Read once and again on `HEARD`; `mw bots` prints the same.
+  Checked by `bots.rs` (API and command line suites) and
+  `ui/scripts/bots.mjs`.
+
 ### What the bot did lately
 
 - Its page under the Tools panel's members (`views/botdone.tsx` over

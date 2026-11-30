@@ -174,7 +174,10 @@ test('the Members page is at its People tab by the old way of saying a thing, an
   // A bookmark, a link in a guide or `mw open` from when the agents were a page of their own opens them where they are now.
   assert.deepEqual(tabAt('/agents', known), { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } });
   assert.deepEqual(thingOfLink('http://127.0.0.1:7700/agents', { origin: 'http://127.0.0.1:7700' }, known), { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } });
-  for (const address of ['/agents/more', '/#/members/more']) assert.equal(tabAt(address, known), null, address);
+  // The bots have an address of their own under the page's.
+  assert.equal(addressOf({ kind: 'members' }, known, { part: 'bots' }), '/#/members/bots');
+  assert.deepEqual(tabAt('/#/members/bots', known), { tab: { kind: 'members', at: 'bots' }, shown: {} });
+  for (const address of ['/agents/more', '/#/members/more', '/#/members/bots/more']) assert.equal(tabAt(address, known), null, address);
   // A project may be called `members`: its page is its own, since the Members page took no word from projects.
   assert.equal(addressOf({ kind: 'project', id: 'members' }, known), '/members');
   assert.deepEqual(tabAt('/members', known), { tab: { kind: 'project', id: 'members' }, shown: {} });

@@ -168,7 +168,7 @@ part of itself; that one is not run alone.
 - `outlinedrag.mjs`: outline lines carried to another place by pointer and by Alt plus arrows.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
 - `members.mjs`: the Members line under Factory: people and agents, each line's menu, direct
-  messages; the Members page its name opens, People and Agents tabs, the line still folding,
+  messages, and the factory's bot last; the Members page its name opens, People, Agents and Bots tabs, the line still folding,
   `/agents` landing on Agents.
 - `about.mjs`: the About page from the rail's mark: its three tabs and what a member is shown.
 
@@ -360,6 +360,11 @@ part of itself; that one is not run alone.
 - `details.mjs`: a channel's Details, Members and Settings, and its managers.
 - `reported.mjs`: whoever says something in a channel is a member; an agent outside is refused.
 - `botdone.mjs`: what the factory's bot did lately, and what it may ask.
+- `bots.mjs`: the Members page's Bots tab: the factory's bot first (face, name, what it may ask,
+  what it did), renamed there; a channel's `std/bot` with its channel, what it answers to,
+  Running and its blueprint, pressed for its settings; the side panel's Members unfolded to the
+  bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; at a
+  desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.

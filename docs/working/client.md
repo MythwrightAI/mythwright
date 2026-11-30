@@ -159,7 +159,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   and is shown as it was left.
 - Every thing has an address: the factory's pages by word (`/settings`, `/activity`,
   `/measurements`, `/trash`, `/secrets`, `/releases`, `/profile`), the Members page at its
-  Agents tab by the Agents page's old word (`/agents`) and at People as `/#/members` (no
+  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (no
   project is refused that word: adding one to `kernel::paths::RESERVED` is a daemon change), a channel
   (`/channels/<id>`), a package's page (`/extensions/<name>`), and the start page `/`
   (`addressOf`, `tabAt`). Project things are covered in `client-panels.md`.
