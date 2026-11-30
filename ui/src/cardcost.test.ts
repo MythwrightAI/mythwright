@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cameSaid, costSaid, orderSaid, roundBars, spentSaid, touches, turnSaid } from './cardcost.ts';
+import { cameSaid, saidParts, costSaid, orderSaid, roundBars, spentSaid, touches, turnSaid } from './cardcost.ts';
 import type { CostTurn, Spent } from './cardcost.ts';
 
 const spent = (more: Partial<Spent> = {}): Spent => ({ turns: 2, sent: 1400, wrote: 240, cost_usd: 0.27, took_ms: 1400, unsaid: 0, ...more });
@@ -86,4 +86,15 @@ test('turns from before put in rounds by the order they were written are said to
   assert.equal(orderSaid(undefined), null);
   assert.equal(orderSaid(1), '1 turn from before says nothing of what began it, and is put in a round by the order it was written.');
   assert.equal(orderSaid(3), '3 turns from before say nothing of what began them, and are put in rounds by the order they were written.');
+});
+
+test("what a round was decided with is its head and the words said, which are drawn as Markdown", () => {
+  assert.deepEqual(saidParts('conductor moved it from review to doing, saying: shop-reviewer-1: The page does not load.\n\n- **Blocking:** it imports node:url'), {
+    head: 'conductor moved it from review to doing, saying',
+    body: 'shop-reviewer-1: The page does not load.\n\n- **Blocking:** it imports node:url',
+  });
+  assert.deepEqual(saidParts('shop-reviewer-1 approved it: The rework fixes everything.'), { head: 'shop-reviewer-1 approved it', body: 'The rework fixes everything.' });
+  assert.deepEqual(saidParts('Nothing but words'), { head: null, body: 'Nothing but words' });
+  assert.deepEqual(saidParts(`${'a'.repeat(200)}: then`), { head: null, body: `${'a'.repeat(200)}: then` });
+  assert.deepEqual(saidParts('two\nlines: here'), { head: null, body: 'two\nlines: here' });
 });
