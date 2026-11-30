@@ -47,7 +47,7 @@ export function CardRows({ project, card }: { project: string; card: string }) {
               Open
             </button>
           </div>
-          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} />
+          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} project={project} />
         </section>
       ))}
     </div>

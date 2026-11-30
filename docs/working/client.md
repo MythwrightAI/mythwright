@@ -324,7 +324,9 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   commit there: every word of hex drawn in a moment is asked of it in one request for each
   project (`POST /api/projects/{id}/git/commits/known`, `ui/src/commitsknown.ts`), kept for the
   page's life. A word of hex that names nothing, names a branch or names something that is no
-  commit stays words; so does one of no project's words. `ui/scripts/commitlinks.mjs` checks it.
+  commit stays words; so does one of no project's words. A commit the page already has from the
+  daemon (where a branch named in a card's Details is, `cardtabs.tsx`) is drawn as `CommitLink`
+  without asking. `ui/scripts/commitlinks.mjs` checks it, and `contested.mjs` the branch's.
 - Something new that draws somebody's words says whose project they are of with `WordsOf`.
   `ui/scripts/pathlinks.mjs` checks it.
 - A project's `.html` file pressed anywhere (the Repo tree and page, a path link, a link in a

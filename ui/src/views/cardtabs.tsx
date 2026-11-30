@@ -30,6 +30,7 @@ import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { MembersPanel, useMembersCount } from './cardmembers.tsx';
+import { CommitLink } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { RecordTabs } from './recordtabs.tsx';
 import type { MoreTab } from './recordtabs.tsx';
@@ -99,7 +100,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
               Open
             </button>
           </div>
-          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} />
+          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} project={project} />
           {under.map(({ table: other, field }, index) => {
             const named = naming(heldUnder[index]!.rows.value ?? [], field, row.id);
             if (named.length === 0) return null;
@@ -115,7 +116,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
                       {knownBy(each, other.fields)}
                     </button>
                     {asked && <span class="about-card-asking">named in what is asked</span>}
-                    <Cells cells={cellsOf(each, other.fields, [field])} branches={branches} />
+                    <Cells cells={cellsOf(each, other.fields, [field])} branches={branches} project={project} />
                   </div>
                   );
                 })}
@@ -156,7 +157,7 @@ export function useBranches(project: string): Branch[] {
 }
 
 /** What a row says, a line a thing: a flag by its name, a list a line each, long words folded, a branch as itself, an address a link. */
-export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }) {
+export function Cells({ cells, branches, project }: { cells: Cell[]; branches: Branch[]; project: string }) {
   if (cells.length === 0) return null;
   return (
     <dl class="about-card-cells">
@@ -168,7 +169,7 @@ export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }
             <>
               <dt class="faint">{cell.name}</dt>
               <dd>
-                <Said cell={cell} branch={branches.find((branch) => branch.name === cell.says)} />
+                <Said cell={cell} branch={branches.find((branch) => branch.name === cell.says)} project={project} />
               </dd>
             </>
           )}
@@ -178,7 +179,7 @@ export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }
   );
 }
 
-function Said({ cell, branch }: { cell: Cell; branch: Branch | undefined }) {
+function Said({ cell, branch, project }: { cell: Cell; branch: Branch | undefined; project: string }) {
   const [open, setOpen] = useState(false);
   if (branch) {
     return (
@@ -188,7 +189,11 @@ function Said({ cell, branch }: { cell: Cell; branch: Branch | undefined }) {
         </button>
         {open && (
           <span class="faint about-card-commit">
-            at <code>{branch.commit.slice(0, 10)}</code> {ago(branch.at)}: {branch.subject}
+            at{' '}
+            <CommitLink project={project} commit={branch.commit}>
+              <code>{branch.commit.slice(0, 10)}</code>
+            </CommitLink>{' '}
+            {ago(branch.at)}: {branch.subject}
           </span>
         )}
       </span>
