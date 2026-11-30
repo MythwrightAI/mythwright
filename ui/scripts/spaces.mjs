@@ -832,6 +832,8 @@ try {
   await side('Channels');
   const grouped = mine.locator('.grouped-channel', { has: page.getByRole('button', { name: /^# depot-talk/ }) });
   await grouped.waitFor();
+  // Read as it is seen: a row out of the panel's sight is not laid out (`folding.css`), and says nothing to innerText.
+  await grouped.scrollIntoViewIfNeeded();
   const counted = await grouped.locator('.count').innerText();
   expect(`the channel to be in its group still, saying what waits there: ${counted}, where the foot said ${unread}`, counted === unread);
   // Put back as they were for what follows.
