@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use deciding::path::{Ahead, Kind, On, Step, TRIED, Visit, ahead, been, tried};
-use deciding::spent::Said;
+use deciding::spent::{Does, Said, Turn, rounds};
 use serde_json::{Map, Value, json};
 
 fn cells(value: Value) -> Map<String, Value> {
@@ -450,7 +450,7 @@ fn shape(stays: &[Visit]) -> Vec<(String, &'static str, &'static str, Vec<String
 
 #[test]
 fn where_a_card_has_been_is_each_stay_how_it_came_and_went_who_held_it_and_its_round() {
-    let stays = been(&columns(), &history(), "review", "");
+    let stays = been(&columns(), &history(), "review", "", &[]);
     let who = |names: &[&str]| names.iter().map(|one| one.to_string()).collect::<Vec<_>>();
     assert_eq!(
         shape(&stays),
@@ -474,7 +474,7 @@ fn where_a_card_has_been_is_each_stay_how_it_came_and_went_who_held_it_and_its_r
     assert_eq!((now.by.as_str(), now.seq), ("conductor", 11));
     // Who has it now is said where nobody did anything there yet.
     assert_eq!(
-        been(&columns(), &history(), "review", "agent:shop-reviewer-2").last().unwrap().who,
+        been(&columns(), &history(), "review", "agent:shop-reviewer-2", &[]).last().unwrap().who,
         ["shop-reviewer-2"]
     );
 }
@@ -489,7 +489,7 @@ fn a_stay_ends_passed_left_or_waiting_on_an_answer_as_its_history_says() {
         json!({ "by": "shop-reviewer-1", "words": "It does." }),
     ));
     passed.push(line(13, "board.item.moved", "conductor", json!({ "from": "review", "to": "staging" })));
-    let stays = been(&columns(), &passed, "staging", "");
+    let stays = been(&columns(), &passed, "staging", "", &[]);
     let review = &stays[5];
     assert_eq!(
         (review.went, review.words.as_str(), review.decided, review.round),
@@ -499,7 +499,7 @@ fn a_stay_ends_passed_left_or_waiting_on_an_answer_as_its_history_says() {
 
     let mut left = history();
     left.push(line(12, "card.left", "conductor", json!({ "why": "sent back twice", "rounds": 2 })));
-    assert_eq!(been(&columns(), &left, "review", "").last().unwrap().went, "left");
+    assert_eq!(been(&columns(), &left, "review", "", &[]).last().unwrap().went, "left");
 
     let mut asks = history();
     asks.push(line(
@@ -508,25 +508,77 @@ fn a_stay_ends_passed_left_or_waiting_on_an_answer_as_its_history_says() {
         "shop-reviewer-1",
         json!({ "asker": "shop-reviewer-1", "question": "Tests?" }),
     ));
-    let now = been(&columns(), &asks, "review", "").pop().unwrap();
+    let now = been(&columns(), &asks, "review", "", &[]).pop().unwrap();
     assert_eq!((now.went, now.words.as_str(), now.decided), ("asks", "Tests?", 12));
     asks.push(line(13, "card.answered", "Ada", json!({})));
-    assert_eq!(been(&columns(), &asks, "review", "").pop().unwrap().went, "");
+    assert_eq!(been(&columns(), &asks, "review", "", &[]).pop().unwrap().went, "");
 
     let mut given = history();
     given.push(line(12, "board.item.moved", "Ada", json!({ "from": "review", "to": "doing", "given": 1 })));
-    assert_eq!(been(&columns(), &given, "doing", "").pop().unwrap().came, "given");
+    assert_eq!(been(&columns(), &given, "doing", "", &[]).pop().unwrap().came, "given");
 }
 
 #[test]
 fn a_history_that_says_little_still_says_where_the_card_is() {
-    let stays = been(&columns(), &[], "ready", "");
+    let stays = been(&columns(), &[], "ready", "", &[]);
     assert_eq!(
         (stays.len(), stays[0].column.as_str(), stays[0].came, stays[0].now),
         (1, "ready", "unread", true)
     );
     let moved = [line(4, "board.item.moved", "Ada", json!({ "from": "ready", "to": "doing" }))];
-    let stays = been(&columns(), &moved, "doing", "");
+    let stays = been(&columns(), &moved, "doing", "", &[]);
     assert_eq!(shape(&stays)[0], ("ready".to_string(), "unread", "moved", vec![], 0));
     assert_eq!(stays[1].column, "doing");
+}
+
+fn turn(nth: i64, agent: &str, does: Does, begun: u64) -> Turn {
+    Turn {
+        id: format!("turn-{nth}"),
+        agent: agent.into(),
+        does,
+        status: "done".into(),
+        chose: None,
+        sent: 0,
+        wrote: 0,
+        cost_usd: 0.0,
+        cost_said: false,
+        asked: 0,
+        nth,
+        begun: Some(begun),
+        took_ms: None,
+        kept_from: false,
+        way: None,
+    }
+}
+
+#[test]
+fn the_agents_that_took_a_rounds_turns_held_the_card_where_its_history_does_not_name_them() {
+    let turns = vec![
+        turn(1, "shop-worker-1", Does::Works, 3),
+        turn(2, "shop-reviewer-1", Does::Looks, 7),
+        turn(3, "shop-reviewer-2", Does::Looks, 7),
+        turn(4, "shop-worker-1", Does::Works, 9),
+        turn(5, "shop-reviewer-1", Does::Looks, 11),
+    ];
+    let rounds = rounds(&columns(), &history(), turns);
+    let stays = been(&columns(), &history(), "review", "", &rounds);
+    let who: Vec<Vec<String>> = stays.iter().map(|one| one.who.clone()).collect();
+    let names = |names: &[&str]| names.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        who,
+        [
+            names(&[]),
+            names(&[]),
+            names(&["shop-worker-1"]),
+            names(&["shop-reviewer-1", "shop-reviewer-2"]),
+            names(&["shop-worker-1"]),
+            names(&["shop-reviewer-1"]),
+        ],
+        "{stays:#?}"
+    );
+    assert_eq!(stays[5].round, 2, "a round under way is the stay's where somebody is at it");
+    // A finished card is nobody's, whoever it is still given to.
+    let mut done = history();
+    done.push(line(12, "board.item.moved", "conductor", json!({ "from": "review", "to": "done" })));
+    assert!(been(&columns(), &done, "done", "agent:shop-worker-1", &[]).pop().unwrap().who.is_empty());
 }

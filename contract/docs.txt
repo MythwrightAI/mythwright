@@ -547,6 +547,7 @@ page help/names.md
 page help/open.md
 page help/outlives.md
 page help/packages.md
+page help/path.md
 page help/play.md
 page help/profile.md
 page help/project.md

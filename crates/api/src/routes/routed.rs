@@ -13,7 +13,7 @@
 //! its gates, a child of the train's own, hear it and are cut off, and the
 //! train sends its cards back to gathering, telling each (`train.back`).
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use conductor::InstanceFilter;
@@ -29,6 +29,7 @@ pub fn routes() -> Router<App> {
         .route("/board/items/{id}/route", post(route))
         .route("/board/items/{id}/review", get(review))
         .route("/board/items/{id}/asks", get(asks))
+        .route("/board/items/{id}/path", get(path))
         .route("/board/{project}/trains/{stage}/cancel", post(cancel))
 }
 
@@ -342,4 +343,16 @@ async fn asks(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
         "lead_is": why,
         "says": said,
     })))
+}
+
+/// Where a card has been and is expected to go (`agents::path`), with
+/// what the query gives of its review policy and its asks tried over it.
+async fn path(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(over): Query<std::collections::BTreeMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let over = over.into_iter().map(|(name, value)| (name, Value::String(value))).collect();
+    Ok(Json(app.agents.path(&id, &over, &who).await?))
 }

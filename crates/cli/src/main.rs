@@ -38,6 +38,7 @@ mod moved;
 mod opened;
 mod outlined;
 mod owned;
+mod pathed;
 mod profiled;
 mod profiles;
 mod ran;

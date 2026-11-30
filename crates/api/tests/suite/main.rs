@@ -167,6 +167,7 @@ mod ownround;
 mod ownscript;
 mod passed;
 mod passedwhole;
+mod pathed;
 mod permitted;
 mod pieces;
 mod pipelined;

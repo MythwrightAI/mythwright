@@ -42,6 +42,7 @@ mod outlined;
 mod outliving;
 mod packaged;
 mod packages;
+mod pathed;
 mod places;
 mod played;
 mod pressed;

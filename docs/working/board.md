@@ -357,6 +357,33 @@ reviews, segments and its tables) is in `fleet.md`.
   order. A turn of a members-only channel is returned by `turns_for`'s
   rule: figures, not what it chose. It counts and never scores.
 
+## A card's path
+
+- Where a card has been and is expected to go is laid out once by the
+  daemon (`deciding::path`: `been` and `ahead`, pure functions with cases;
+  `agents::path`, `GET /api/board/items/{id}/path`). `mw board path` and a
+  card's Process tab (`views/cardprocess.tsx`, `views/cardpath.tsx`, drawn
+  from `ui/src/cardpath.ts`) only render it. Nothing is stored for it.
+- Where it has been is its history, a stay per column it came to: how it
+  came and went (`board.item.moved`, `card.approved`, `card.left`,
+  `card.asked`), who held it (the agents its history names, and those
+  whose turns are of the stay's round, placed as the cost places them, by
+  what began their asking and never by time), and which round of its cost
+  the stay is part of, so a node opens that round.
+- Where it is expected to go is the board's rules as they are now, walked
+  from where it is: its column's rule says what is to happen there, then
+  each rule's `pass` is followed, with `fail`, a question waiting on an
+  answer and a card left for a person as branches beside it. A column no
+  rule moves cards out of waits for a person, who is expected to move it
+  to the next column. A loop back is a step of its own and is not
+  followed further. Nothing is guessed from what happened before.
+- What a card says of how it is worked (its review policy and asks, the
+  fields of `deciding::path::TRIED`) may be given in the query and is
+  tried over it, nothing written: the Process tab asks again as one of
+  those inputs changes, so what is expected is redrawn before it is saved.
+  A new field a card holds that changes where it goes is read in `ahead`
+  and added to `TRIED`.
+
 ## Assignees
 
 - A card names one agent (its assignee). Each stage honours the name only
