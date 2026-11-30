@@ -107,9 +107,9 @@ try {
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
   expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database,kinds');
   expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,review,proposal,push,fetch,base,remote,key,agents,stages');
-  expect(`the library's setting, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder');
+  expect(`the library's settings: its folder, and where its documents' own fields are kept, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder,fields_kept');
   expect(`the environments' setting, got ${(await labels('Environments')).join(', ')}`, (await labels('Environments')).join() === 'names');
-  expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').inputValue()) === 'docs');
+  expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').first().inputValue()) === 'docs');
 
   // By the boxes: nothing over anything else of it or outside it, every switch in one column, the dialog in the
   // window, and nothing scrolling sideways.
@@ -170,7 +170,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Docs given another folder: its row says one setting is changed.
-  await settings('Docs').getByRole('textbox').fill('notes');
+  await settings('Docs').getByRole('textbox').first().fill('notes');
   await fold('Docs').locator('.setup-changed', { hasText: '1 set' }).waitFor();
   // Pipelines turned on and given a number that is not one: said with whose setting it is, and nothing is made.
   await dialog.getByRole('switch', { name: 'Pipelines', exact: true }).check();
