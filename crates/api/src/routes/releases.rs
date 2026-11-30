@@ -1,12 +1,12 @@
 //! The notes of each release that came with the program
-//! ([`crate::releases`]).
+//! (`pages::releases`).
 
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
-use crate::releases::{NOTES, page, releases};
 use crate::state::{App, Auth};
+use pages::releases::{NOTES, page, releases};
 
 pub fn routes() -> Router<App> {
     Router::new().route("/releases", get(told))

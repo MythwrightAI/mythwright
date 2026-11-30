@@ -146,8 +146,10 @@ ceilings, one test binary per crate) are at the end.
   `events.rs`). Something new of a conversation, a bot block, or what
   somebody is told goes here.
 - **`pages`**: a page made from a document (`pages::made`), a library
-  written out as pages (`pages::site`), and a document and a mockup as
-  files (`pages::document`, `pages::mockup`). Offered as `studio::pages`,
+  written out as pages (`pages::site`), a document and a mockup as
+  files (`pages::document`, `pages::mockup`), and the notes of each
+  release that came with the program as a page (`pages::releases`,
+  offered as `api::releases`). Offered as `studio::pages`,
   `studio::site`, `studio::documents`, `studio::mockups`. Something new
   of how a page is made, or of a document or mockup as a file, goes
   here; making a record of one is the studio's.

@@ -24,7 +24,6 @@ mod loaded;
 mod mockups;
 pub mod opened;
 mod packaged;
-pub mod releases;
 mod routes;
 mod searched;
 mod spent;
@@ -64,6 +63,7 @@ pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
 // to first, is `served`'s, offered here under the names it always had.
+pub use pages::releases;
 pub use served::client as ui;
 pub use served::client::within as client_file;
 pub use served::{resuming, sent, store};
