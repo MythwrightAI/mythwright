@@ -162,3 +162,19 @@ export function touches(card: string, topic: string, data: Record<string, unknow
   if (typeof data.turn === 'string' && known.has(data.turn)) return true;
   return heldIn(typeof data.thread === 'string' ? data.thread : null)?.card === card;
 }
+
+/** How long the head of what a round was decided with may be: past this, it is not a head but what was said. */
+const HEAD_LONGEST = 140;
+
+/**
+ * What a round was decided with, as its head and what was said: "conductor
+ * moved it from review to doing, saying" or "shop-reviewer-1 approved it"
+ * over the reviewer's own words, which are Markdown. A text with no short
+ * line before its first colon is all what was said.
+ */
+export function saidParts(words: string): { head: string | null; body: string } {
+  const text = words.trim();
+  const at = text.indexOf(': ');
+  if (at <= 0 || at > HEAD_LONGEST || text.slice(0, at).includes('\n')) return { head: null, body: text };
+  return { head: text.slice(0, at), body: text.slice(at + 2).trim() };
+}

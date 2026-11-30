@@ -169,7 +169,8 @@ try {
       came: round.getAttribute('data-came'),
       tokens: Number(round.getAttribute('data-tokens')),
       decided: round.querySelector('.cost-round-came')?.textContent,
-      words: round.querySelector('.cost-round-said')?.textContent ?? '',
+      head: round.querySelector('.cost-round-head')?.textContent ?? '',
+      words: round.querySelector('.cost-round-words')?.textContent.trim() ?? '',
       turns: [...round.querySelectorAll('.cost-turns > li')].map((one) => one.textContent),
       bar: round.querySelector('.turn-bar')?.getBoundingClientRect().width ?? 0,
       track: round.querySelector('.turn-track')?.getBoundingClientRect().width ?? 0,
@@ -180,7 +181,7 @@ try {
   expect(`the rounds' tokens to be what the daemon laid out`, rounds.every((one, at) => one.tokens === laid.rounds[at].spent.sent + laid.rounds[at].spent.wrote));
   expect(`what was decided in a word or two, got ${rounds.map((one) => one.decided)}`, rounds[0].decided === 'Sent back' && rounds[1].decided === 'Passed');
   expect(`the words it was sent back with, got "${rounds[0].words}"`, rounds[0].words.includes('The total is wrong when the cart is empty.'));
-  expect(`the words it was approved with, got "${rounds[1].words}"`, rounds[1].words === 'shop-reviewer-1 approved it: It does what the card asks.');
+  expect(`the words it was approved with under who approved it, got "${rounds[1].head}" over "${rounds[1].words}"`, rounds[1].head === 'shop-reviewer-1 approved it' && rounds[1].words === 'It does what the card asks.');
   expect(`each round's two turns, the worker's and then the reviewer's, got ${JSON.stringify(rounds.map((one) => one.turns))}`, rounds.every((one) => one.turns.length === 2 && one.turns[0].startsWith('shop-worker-1 worked') && one.turns[1].startsWith('shop-reviewer-1 looked')));
   expect(`what each reviewer chose, got ${rounds.map((one) => one.turns[1])}`, rounds[0].turns[1].includes('chose send_back') && rounds[1].turns[1].includes('chose approve'));
   // The larger round has the whole track, and the other is in proportion to it.
