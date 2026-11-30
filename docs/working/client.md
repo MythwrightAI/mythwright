@@ -682,6 +682,16 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   again on the card's history, moves and turns, and shows what a change answered at once. A
   name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
   `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
+- A card's tabs say how many each holds after its name (`Comments (5)`, `History (23)`,
+  `Members (3)`, as `Attachments (2)` always did), none where there are none: `counted` of
+  `RecordTabs`, the count of what each tab shows (`ui/src/tabcounts.ts`: every comment and reply,
+  the rest of the history) from the lines the form reads already, and Members from `GET
+  /api/board/items/{id}/members?count=true`, read again as the card changes. The count is
+  `aria-hidden` and no part of a tab's name, which stays what it is called (`data-name`, read by
+  the back line). A row's form says none. A record's tabs sit close; where they still do not fit,
+  the row scrolls sideways (the wheel turns it), faded where it is cut (`data-cut`, `cutOf` in
+  `views/sideways.ts`), and the tab showing is kept whole in sight and clear of the fade as it is
+  chosen and as the row or a tab changes width.
 - A record form has no place for a field its table marks as kept for whatever looks after the
   record: one both `hidden` and `quiet` (`keptForItself` in `ui/src/table.ts`). It is told by
   what the table says, not by the field's name; the names listed there are for boards declared

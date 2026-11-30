@@ -15,7 +15,7 @@
 //! seats of its review (`deciding::policy`), and who is told what is said
 //! on it (`talk::commented`).
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::members::{self, Member};
@@ -58,8 +58,14 @@ fn doing(thread: &str) -> &'static str {
     }
 }
 
-/// What `who` may read of who is on `id`, and what each does there.
+/// What `who` may read of who is on `id`, and what each does there; with
+/// `counted`, only how many they are, which the card's tabs say, read
+/// without laying out what each does.
 async fn listing(app: &App, id: &str, who: &Principal) -> kernel::Result<Value> {
+    listed_as(app, id, who, false).await
+}
+
+async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kernel::Result<Value> {
     who.require("board:read")?;
     let card = app.studio.board.get(id).await?;
     app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(who)?;
@@ -96,6 +102,9 @@ async fn listing(app: &App, id: &str, who: &Principal) -> kernel::Result<Value> 
     }
     for member in &named {
         mark(&mut all, &member.actor, "member");
+    }
+    if counted {
+        return Ok(json!({ "card": id, "count": all.len() }));
     }
     let mut shown = Vec::new();
     for on in &all {
@@ -205,8 +214,19 @@ pub(crate) async fn may_split(app: &App, who: &Principal) -> kernel::Result<()> 
     }
 }
 
-async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(listing(&app, &id, &who).await?))
+#[derive(serde::Deserialize)]
+struct Counted {
+    #[serde(default)]
+    count: bool,
+}
+
+async fn listed(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<Counted>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(listed_as(&app, &id, &who, asked.count).await?))
 }
 
 /// Brings somebody onto the card (`who`, by name, handle, email or actor),

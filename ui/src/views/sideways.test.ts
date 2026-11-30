@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { shownBy } from './sideways.ts';
+import { cutOf, shownBy } from './sideways.ts';
 
 const row = { left: 100, right: 500 };
 
@@ -23,4 +23,12 @@ test('a tab before the start of its row moves the row back until it begins where
 test('a tab between two pixels is brought whole into sight, never short of the edge by part of one', () => {
   assert.equal(shownBy({ left: 480.4, right: 500.4 }, row), 1);
   assert.equal(shownBy({ left: 99.6, right: 150 }, row), -1);
+});
+
+test('a row that scrolls is said to be cut where more of it is out of sight, and not where all of it shows', () => {
+  assert.equal(cutOf(0, 300, 300), '');
+  assert.equal(cutOf(0, 300, 420), 'end');
+  assert.equal(cutOf(120, 300, 420), 'start');
+  assert.equal(cutOf(60, 300, 420), 'both');
+  assert.equal(cutOf(0.5, 300, 300.8), '', 'within a pixel is no cut');
 });

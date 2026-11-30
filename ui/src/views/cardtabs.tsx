@@ -28,7 +28,7 @@ import { RENAMING, knownBy, naming, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
-import { MembersPanel } from './cardmembers.tsx';
+import { MembersPanel, useMembersCount } from './cardmembers.tsx';
 import { openRow } from './records.tsx';
 import { RecordTabs } from './recordtabs.tsx';
 import type { MoreTab } from './recordtabs.tsx';
@@ -48,9 +48,10 @@ export const MEMBERS_TAB = '@members';
 export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
   const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
-  const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', panel: () => <MembersPanel card={card} /> }];
+  const members = useMembersCount(card);
+  const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', count: members, panel: () => <MembersPanel card={card} /> }];
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} beside={beside} more={more} class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} beside={beside} more={more} counted class="card-tabs">
       {children}
     </RecordTabs>
   );

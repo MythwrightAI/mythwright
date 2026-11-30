@@ -13,7 +13,8 @@ import { taggedWhole } from './offered.mjs';
 /** What a card's tabs draw to be read and filled as they stand, each by what it is called, in order: the same list wherever it is drawn. */
 const shown = (tabs) =>
   tabs.evaluate((one) => {
-    const named = (el) => el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim().split('\n')[0].trim() || el.textContent.trim();
+    // A tab by its name, without how many it holds, which follows what each has read so far.
+    const named = (el) => el.getAttribute('aria-label') || el.dataset.name || el.labels?.[0]?.textContent.trim().split('\n')[0].trim() || el.textContent.trim();
     const controls = [...one.querySelectorAll('input, select, textarea, button')].filter((el) => el.getClientRects().length > 0 && !el.closest('.card-cost')).map((el) => `${el.tagName.toLowerCase()}:${named(el)}`);
     const said = [...one.querySelectorAll('.field-many > span, .journey')].filter((el) => el.getClientRects().length > 0).map((el) => (el.classList.contains('journey') ? 'history' : el.textContent.trim()));
     return { controls, said, where: [...one.querySelectorAll('p.faint')].some((p) => p.getClientRects().length > 0 && /^In \w+ · added .+ by /.test(p.textContent.trim())) };
@@ -23,7 +24,7 @@ const shown = (tabs) =>
 const parts = async (on) => {
   const tabs = on.locator('.card-tabs');
   const tab = (name) => tabs.getByRole('tab', { name, exact: true });
-  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim());
+  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
   const details = await shown(tabs);
   await tab('Comments').click();
   await tabs.getByLabel('Say something on this card').waitFor();

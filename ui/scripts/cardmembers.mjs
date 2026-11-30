@@ -10,7 +10,12 @@
 // have the card; no agent's real program is started. Ada opens the card,
 // then its Members, after Comments: nobody is on it yet. Add member offers
 // the agent by part of its name, and it is brought on, said to be added.
-// In its settings she makes it a reviewer here and has it answer only when
+// The tabs say how many each holds, Members (1), History, and Comments
+// once something is said, each count within its tab's box; at the
+// drawer's usual width and at a phone's, every tab's name is whole, in
+// sight or reached by scrolling the row, and the one showing whole in
+// sight, the last too once chosen. In its
+// settings she makes it a reviewer here and has it answer only when
 // named: the card's review begins at once with the agent seated, and its
 // line says it is in its review and has the card now. Its name pressed
 // opens the agent in the drawer, with the line back to the card's Members,
@@ -143,6 +148,69 @@ try {
   await offer.click();
   const line = members.locator('.card-member[data-actor="agent:depot-looker"]');
   await line.locator('.card-member-kind', { hasText: 'agent · Added' }).waitFor();
+
+  // ── Each tab says how many it holds, beside its name and within its box ──
+  const counted = async (name) => (await tabOf(name).locator('.tab-count').count()) > 0 ? (await tabOf(name).locator('.tab-count').innerText()).trim() : '';
+  await tabOf('Members').locator('.tab-count', { hasText: '(1)' }).waitFor();
+  expect(`no count on Comments, nothing being said on it, got "${await counted('Comments')}"`, (await counted('Comments')) === '');
+  const history = await counted('History');
+  expect(`History counted, got "${history}"`, /^\(\d+\)$/.test(history));
+  for (const name of ['Members', 'History']) {
+    const [tabBox, countBox] = [await tabOf(name).boundingBox(), await tabOf(name).locator('.tab-count').boundingBox()];
+    expect(`${name}'s count inside its tab, got ${JSON.stringify({ tabBox, countBox })}`, countBox.x >= tabBox.x - 0.5 && countBox.x + countBox.width <= tabBox.x + tabBox.width + 0.5 && countBox.y >= tabBox.y - 0.5 && countBox.y + countBox.height <= tabBox.y + tabBox.height + 0.5);
+  }
+  // Said on the card, Comments counts it, live.
+  await cli('record', 'comment', 'depot-1', 'Weighed twice.');
+  await tabOf('Comments').locator('.tab-count', { hasText: '(1)' }).waitFor();
+
+  // ── The row of tabs: each name whole, in sight or reached by scrolling the row, the one showing whole in sight ──
+  /** What each tab of the row is, by its box: its name whole, in sight, or past the row's edge where the row scrolls. */
+  const row = async (what, list = tabs) => {
+    const laid = await list.evaluate((list) => {
+      const frame = list.getBoundingClientRect();
+      const scrolls = list.scrollWidth > list.clientWidth + 1 && getComputedStyle(list).overflowX !== 'hidden';
+      return [...list.querySelectorAll('[role="tab"]')].map((tab) => {
+        const at = tab.getBoundingClientRect();
+        return {
+          name: tab.dataset.name,
+          chosen: tab.getAttribute('aria-selected') === 'true',
+          whole: tab.scrollWidth <= tab.clientWidth + 1,
+          inSight: at.left >= frame.left - 0.5 && at.right <= frame.right + 0.5,
+          reached: scrolls && at.right - frame.left + list.scrollLeft <= list.scrollWidth + 0.5,
+          row: { width: Math.round(frame.width), scrolls: list.scrollWidth, shows: list.clientWidth, right: Math.round(at.right - frame.left) },
+        };
+      });
+    });
+    for (const one of laid) {
+      expect(`${one.name}'s name whole ${what}, got ${JSON.stringify(laid)}`, one.whole);
+      expect(`${one.name} in sight or reached by scrolling the row ${what}, got ${JSON.stringify(laid)}`, one.inSight || one.reached);
+    }
+    const chosen = laid.find((one) => one.chosen);
+    expect(`the tab showing whole in sight ${what}, got ${JSON.stringify(laid)}`, chosen && chosen.inSight);
+    return laid;
+  };
+  await row("at the drawer's usual width");
+  // On a phone, signed in there as well.
+  const small = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'dark' });
+  const phone = await small.newPage();
+  phone.on('pageerror', (err) => problems.push(err.message));
+  await phone.goto(url);
+  await phone.getByLabel('Email').fill('ada@example.com');
+  await phone.getByLabel('Password').fill('correct horse');
+  await phone.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await phone.locator('.rail, .phone-bar').first().waitFor({ state: 'attached' });
+  await phone.evaluate(() => (location.hash = '#/board/depot'));
+  await phone.locator('.board .card', { hasText: 'Weigh the parcels' }).click();
+  const onPhone = drawerAtRest(phone).locator('.card-tabs [role="tablist"]').first();
+  await onPhone.getByRole('tab', { name: 'Members', exact: true }).waitFor();
+  await row("at a phone's width", onPhone);
+  await onPhone.getByRole('tab', { name: /^Attachments/ }).click();
+  const last = await row("at a phone's width, the last tab chosen", onPhone);
+  expect(`the last tab whole in sight once chosen, got ${JSON.stringify(last.at(-1))}`, last.at(-1).inSight);
+  await phone.screenshot({ path: `${out}/cardmembers-0-phone-tabs.png` });
+  await onPhone.getByRole('tab', { name: 'Comments', exact: true }).click();
+  await row("at a phone's width, Comments chosen", onPhone);
+  await small.close();
 
   // ── A reviewer here, answering only when named: seated at once ───────────
   await line.getByRole('button', { name: 'Settings of depot-looker on this card' }).click();

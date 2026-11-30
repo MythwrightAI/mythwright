@@ -28,7 +28,8 @@ export function pressedIn(selector: string): Element | null {
  */
 export function tabShowing(root: Element | null, within: string): { which: string | null; on: string | null } {
   const tab = root?.querySelector(`${within} [role="tablist"] [role="tab"][aria-selected="true"]`);
-  return { which: tab?.getAttribute('data-tab') ?? null, on: tab?.textContent?.trim() || null };
+  // Called by its name, without how many it holds beside it.
+  return { which: tab?.getAttribute('data-tab') ?? null, on: (tab?.getAttribute('data-name') ?? tab?.textContent)?.trim() || null };
 }
 
 /** The way back, at the top of what it goes back in: what it goes back to and the tab it was on, and "Back to …" to whoever hears it read. */

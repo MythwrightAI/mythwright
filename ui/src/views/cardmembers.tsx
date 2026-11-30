@@ -21,6 +21,34 @@ import { useEvents, useFocus } from '../ui.tsx';
 import { Face } from './participants.tsx';
 import { readAbout } from './seen.tsx';
 
+/** What says who is on a card has changed: its history, a change or move of it, or a turn of an agent on it. */
+const CHANGES = ['collection.history', 'board.item.updated', 'board.item.moved', 'agent.turn.queued', 'agent.turn.started', 'agent.turn.finished'];
+
+/** Whether an event is of `card`: a line of its history, a change of it, or a turn of a conversation about it. */
+function ofCard(event: { data?: Record<string, unknown> }, card: string): boolean {
+  const thread = event.data?.thread;
+  return event.data?.record === card || event.data?.id === card || (typeof thread === 'string' && thread.split(':')[1] === card);
+}
+
+/** How many are on the card, which its Members tab says: read alone, without what each does there, and again as it changes. */
+export function useMembersCount(card: string): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  const asked = useRef(0);
+  const read = useMemo(() => {
+    const now = () => {
+      const mine = (asked.current += 1);
+      void call<{ count: number }>('GET', `/board/items/${encodeURIComponent(card)}/members?count=true`).then(
+        (got) => mine === asked.current && setCount(got.count),
+        () => {},
+      );
+    };
+    return { now, soon: coalesce(now, 250) };
+  }, [card]);
+  useEffect(() => read.now(), [read]);
+  useEvents(CHANGES, (event) => ofCard(event, card) && read.soon(), [card, read], read.soon);
+  return count;
+}
+
 /** Who is on the card, read once and again as anything that changes it is said. */
 function useMembers(card: string): [Members | null, (got: Members) => void] {
   const [members, setMembers] = useState<Members | null>(null);
@@ -36,13 +64,7 @@ function useMembers(card: string): [Members | null, (got: Members) => void] {
     return { now, soon: coalesce(now, 150) };
   }, [card]);
   useEffect(() => read.now(), [read]);
-  const ofCard = (thread: unknown) => typeof thread === 'string' && thread.split(':')[1] === card;
-  useEvents(
-    ['collection.history', 'board.item.updated', 'board.item.moved', 'agent.turn.queued', 'agent.turn.started', 'agent.turn.finished'],
-    (event) => (event.data?.record === card || event.data?.id === card || ofCard(event.data?.thread)) && read.soon(),
-    [card, read],
-    read.soon,
-  );
+  useEvents(CHANGES, (event) => ofCard(event, card) && read.soon(), [card, read], read.soon);
   // What a change answered is what is so now: shown at once, and any reading asked before it is let go.
   const took = (got: Members) => {
     asked.current += 1;
