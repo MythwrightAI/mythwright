@@ -719,7 +719,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `views/jsonfold.tsx` over `treeOf`.
 - **It goes to the page's own origin only** (`ownPath` in `ui/src/trysent.ts`): there is no address
   field. As you, it carries what every request of the client carries; as a key, that key's token
-  and no cookie (`credentials: 'omit'`), so the answer is the key's.
+  and no cookie (`credentials: 'omit'`), so the answer is the key's. A stream that stays open
+  (`GET /api/events`) is read to its first frame and closed, and the answer says so.
 - **A key's token is held in memory only** (`trysent.ts`): one made in Settings → Credentials this
   time the page was opened, or pasted into Try (asked of `GET /api/me` with that token alone, and
   held only where it is a key's). It is never drawn, written to storage or put in what is copied:
