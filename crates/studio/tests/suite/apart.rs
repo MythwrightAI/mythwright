@@ -46,6 +46,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "workspace_channels" => "kept.channel",
         // What is in the Trash by what it was: a record of the project.
         "trash" => "kept.thing",
+        // Who looked at what, by the table looked at.
+        "page_views" => "kept.collection",
         _ => "kept.id",
     };
     let mut found = Vec::new();

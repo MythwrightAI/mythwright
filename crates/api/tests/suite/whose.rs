@@ -82,6 +82,8 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
     let path = format!("/api/board/items/{gone}");
     let (status, _) = rig.call(reqwest::Method::DELETE, &path, Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK);
+    // And the board looked at, which is kept for its Analytics.
+    rig.read("/api/board/shop").await;
     // What is kept: every row of every file is where its table's line
     // says, and where the shop has a journal of its own that holds its
     // tables, its cards, what was said of them and its agents' turns.
