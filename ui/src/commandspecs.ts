@@ -34,6 +34,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'page.foot', name: 'Foot of the page', context: 'anywhere' },
   { id: 'shortcuts.show', name: 'Keyboard shortcuts', context: 'anywhere' },
   { id: 'drawer.close', name: 'Close what is open over the page', context: 'anywhere' },
+  { id: 'tools.fold', name: 'Collapse or expand the Tools panel', context: 'anywhere' },
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
   { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
   { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
@@ -135,6 +136,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'mod+k', 'search.everything'),
   bind('anywhere', 'mod+shift+f', 'search.open'),
   bind('anywhere', 'mod+\\', 'side.fold'),
+  // The panel at the right as the side panel at the left, Shift held.
+  bind('anywhere', 'mod+shift+\\', 'tools.fold'),
   bind('anywhere', 'alt+1', 'side.channels'),
   bind('anywhere', 'alt+2', 'side.resources'),
   bind('anywhere', 'alt+3', 'side.inbox'),
