@@ -13,6 +13,7 @@
 import { CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { Binding, CommandSpec, Context } from './commands.ts';
 import { SIM_COMMANDS } from './simcommands.ts';
+import { GRAPH_COMMANDS } from './graphcommands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 
 export const COMMANDS: CommandSpec[] = [
@@ -26,6 +27,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Packages in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Topics in the side panel', context: 'anywhere' },
+  // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Topics panel's head.
+  { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
@@ -125,6 +128,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'visual.next', name: 'The next visual or simulation on the page', context: 'page' },
   { id: 'visual.prev', name: 'The visual or simulation on the page before', context: 'page' },
   ...SIM_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'visual' })),
+  // A workspace's graph, where the keyboard is on it (`graphcommands.ts`).
+  ...GRAPH_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'graph' })),
 ];
 
 const bind = (context: Context, keys: string, command: string, more: Partial<Binding> = {}): Binding => ({ keys, command, context, layer: 'client', ...more });
@@ -265,6 +270,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('vim_normal', '[ v', 'visual.prev'),
   // A visual's or a simulation's, heard where the keyboard is on it (not on a button of it, which answers its own keys).
   ...SIM_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('visual', keys, command.id))),
+  // A graph's, heard where the keyboard is on its stage (not in its filter or on its buttons).
+  ...GRAPH_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('graph', keys, command.id))),
 ];
 
 /** Keys a box answers as it is typed in, which are no commands: listed by the shortcuts, and not rebound. */

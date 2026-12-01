@@ -26,6 +26,7 @@ import { drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpe
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
+import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
@@ -168,6 +169,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
+  'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
   'page.down': { run: () => movePage(1) },
@@ -301,6 +303,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'visual.prev': { run: (on) => goStop(on.el, -1) },
   // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.
   ...Object.fromEntries(SIM_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnSim(on.el, command.id) || (command.id === 'visual.leave' && Boolean(on.el?.closest('.visual-stage')) && paneFocus('page')) }])),
+  // Each done by the graph the keyboard is on.
+  ...Object.fromEntries(GRAPH_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnGraph(on.el, command.id) }])),
 };
 
 /** Presses Run under the block of code the cursor is in, in the editor that has the keyboard: whether there was one. */

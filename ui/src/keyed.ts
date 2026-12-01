@@ -73,6 +73,8 @@ export function contextsAt(element: Element | null): Set<Context> {
     // A visual or a simulation being played, on the drawer's stage or drawn among a page's words: its keys are the
     // `visual` context's where the keyboard is on it, and not on a button or a box of it, which answer their own.
     if (at?.closest('.visual-stage, .live-among') && !at.closest('button, a, input, select, textarea, summary, [role="separator"]')) here.add('visual');
+    // A workspace's graph, where the keyboard is on its stage (`views/graph.tsx`): its box and buttons answer their own keys.
+    if (at?.closest('.graph-stage') && !at.closest('button, a, input, select, textarea, summary')) here.add('graph');
     if (at?.closest('[data-card]')) here.add('card');
     if (at?.closest('.main > .drawer')) here.add('drawer');
   }

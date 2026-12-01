@@ -77,6 +77,7 @@ import { FACTORY, NothingFound, PanelSeek, resourcesFound, Sought, typedIn } fro
 import { narrowed, ofMembers, ofProject, shows } from './panelsought.ts';
 import { topicsFound } from './views/topics.tsx';
 import { NewWikiButton, WikiAsked, WikiTree } from './views/wikitree.tsx';
+import { GraphButton } from './views/graphbutton.tsx';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 import { workspaces } from './spaces.ts';
 import { listed as listedIn } from './workspaces.ts';
@@ -478,6 +479,7 @@ function TopicsSide() {
         <span class="brand-acts">
           <StreamLost />
           <FoldAll of="topics" />
+          <GraphButton />
           <NewWikiButton />
           <SideFold class="ghost icon side-fold" />
         </span>

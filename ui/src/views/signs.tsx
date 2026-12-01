@@ -97,6 +97,8 @@ const SEEK = 'M7 2.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8zM10.2 10.2l3.4 3.4'
 const FILTER = 'M2.4 4h11.2M4.4 8h7.2M6.4 12h3.2';
 // An arrow up beside one down: the order a view shows its records in.
 const SORT = 'M5 13V3M2.8 5.2L5 3l2.2 2.2M11 3v10M8.8 10.8L11 13l2.2-2.2';
+// Three things and what links them: a workspace's graph.
+const GRAPH = 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -113,6 +115,7 @@ export const signs = {
   copy: () => <Sign d={COPY} />,
   sheets: () => <Sign d={SHEETS} />,
   chevron: () => <Sign d={CHEVRON} size={12} />,
+  graph: (size = 15) => <Sign d={GRAPH} size={size} />,
   foldAll: () => <Sign d={FOLD_ALL} size={14} />,
   unfoldAll: () => <Sign d={UNFOLD_ALL} size={14} />,
   link: () => <Sign d={LINK} />,
