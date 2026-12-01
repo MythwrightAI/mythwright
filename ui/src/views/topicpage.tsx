@@ -366,6 +366,20 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
   // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
   const head = useRef<HTMLDivElement>(null);
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  // The top row stays in sight as the page scrolls: its height is said to what else stays in sight under it (`--top-row`).
+  useEffect(() => {
+    const page = row?.closest<HTMLElement>('.topic-page');
+    if (!row || !page) return;
+    const said = () => page.style.setProperty('--top-row', `${row.offsetHeight}px`);
+    const watching = new ResizeObserver(said);
+    watching.observe(row);
+    said();
+    return () => {
+      watching.disconnect();
+      page.style.removeProperty('--top-row');
+    };
+  }, [row]);
   const saver: Saver = async (name, text, base, sitting, leaving, live) => {
     const id = read.topic?.id;
     if (!id) return null;
@@ -482,7 +496,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
-        <div class="topic-top">
+        <div ref={setRow} class="topic-top">
           <Path path={read.path} />
           <div class="topic-head-acts">
             <FollowButton thing={{ kind: 'page', thing: topic.id }} />
