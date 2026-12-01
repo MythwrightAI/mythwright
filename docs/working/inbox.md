@@ -341,6 +341,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with cases): nothing said before is changed, and a resolved comment stays
   in Comments. Only an article's words take comments, and only from whoever
   may change the topic. `wordcomments.mjs` checks it.
+- **Naming somebody in a comment.** Every box a comment or a reply is
+  written in (a new comment on words, a card's answer, a library
+  document's, a record's in its drawer) is the composer's `TagBox`
+  (`AddComment` in `views/comments.tsx`): `@` offers who can be named,
+  arrows and Tab or Enter choose, Escape puts the list away before
+  anything else hears it, and the name is written as the composer writes
+  one, so the daemon tells them in their inbox as it does a mention
+  anywhere; in a topic's, every agent and `[[` for its pages. A comment's
+  words are drawn as a channel's message is (`Prose`): links, links to
+  pages, code, emphasis and names as mentions. Groups are not offered, as
+  the composer offers none. `commentnames.mjs` checks it.
 - Whoever may only read has the article read, with link marks beside its
   headings. `liveedit.mjs` checks it all.
 - **Drawn as read while it is written**, as Notion and Obsidian's live

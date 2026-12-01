@@ -24,7 +24,9 @@ button.doc-history { justify-self: start; height: auto; padding: 0; }
 .comment { display: grid; gap: 1px; min-width: 0; }
 .comment-by { font-size: calc(11.5px * var(--size)); }
 .comment-who { color: var(--text); font-weight: 600; }
-.comment-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-words { overflow-wrap: anywhere; }
+.comment-words > :first-child { margin-top: 0; }
+.comment-words > :last-child { margin-bottom: 0; }
 .comment-add { display: flex; align-items: flex-start; gap: 8px; }
 /* Its words begin where the comments' do: the box it is written in stands out to their left by its own edge. */
 .comment-add textarea { flex: 1; min-width: 0; height: calc(28px * var(--tall)); min-height: calc(28px * var(--tall)); max-height: 120px; margin-left: -9px; padding: 3px 8px; resize: none; border-color: transparent; background: transparent; }
@@ -32,6 +34,9 @@ button.doc-history { justify-self: start; height: auto; padding: 0; }
 .comment-add textarea:hover:not(:focus) { border-color: var(--dim); }
 .comment-add textarea:focus { border-color: var(--dim); background: var(--bg0); }
 .comment-add button { flex: none; }
+/* The line is the composer's box that offers who can be named (`TagBox`), as wide as the line leaves it. */
+.comment-add > .tagbox { display: flex; flex: 1; min-width: 0; }
+.comment-add > .tagbox > textarea { width: 100%; }
 /* Nothing to send and nobody writing: the button keeps its room and is not drawn. */
 .comment-add:not(:focus-within) button:disabled { visibility: hidden; }
 

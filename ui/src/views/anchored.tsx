@@ -54,7 +54,7 @@ export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { r
         )}
       </div>
       {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
-      {list.length > 0 && <CommentList list={list} />}
+      {list.length > 0 && <CommentList list={list} record={record} />}
       {!quiet && <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />}
     </section>
   );
@@ -110,7 +110,8 @@ export function useThreads(record: string | null, text: string, shown: Shown, as
       setOpened(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // A list of names offered in its box is put away first, by the box (`TagBox`).
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
       // It is the card's alone: the frame would put a drawer away on the same key.
       event.stopPropagation();
       setOpened(null);

@@ -16,7 +16,7 @@
 // the drawer's Comments instead (`topicwords.tsx`).
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CARD, keyOf, stacked } from '../anchored.ts';
+import { CARD, keyOf, STACK_GAP, stacked } from '../anchored.ts';
 import type { OnWords, Thread } from '../anchored.ts';
 import { classes } from '../util.ts';
 import { ThreadCard } from './anchored.tsx';
@@ -73,7 +73,10 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
     const fits = width >= CARD.least && !coveredNow.current ? { left, width } : null;
     setRoomHere((was) => (was?.left === fits?.left && was?.width === fits?.width ? was : fits));
     latest.current.setRoom(fits !== null);
-    if (!fits) return;
+    if (!fits) {
+      article.style.minHeight = '';
+      return;
+    }
     const editor = main.querySelector('.topic-post .ProseMirror');
     const tops = new Map<string, number>();
     for (const mark of editor?.querySelectorAll<HTMLElement>('.commented[data-comments]') ?? []) {
@@ -103,6 +106,10 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
       card.style.top = `${Math.round(placed[nth]!)}px`;
       card.style.visibility = 'visible';
     });
+    // The article as tall as its lowest card at least, so that a card beside a short one is not cut off at its foot.
+    const lowest = Math.max(0, ...order.map((at, nth) => placed[nth]! + cards[at]!.offsetHeight));
+    const tall = lowest > 0 ? `${Math.ceil(lowest + STACK_GAP)}px` : '';
+    if (article.style.minHeight !== tall) article.style.minHeight = tall;
   };
   const frame = useRef(0);
   const sizes = useRef<ResizeObserver | null>(null);
@@ -147,7 +154,8 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
       latest.current.setActive(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // A list of names offered in its box is put away first, by the box (`TagBox`).
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
       event.stopPropagation();
       latest.current.setActive(null);
     };
