@@ -4,6 +4,9 @@
 // screen later are each one such tree: what the library page, the canvas
 // and Play draw (`designrender.ts`), and what a person and an agent edit.
 
+import { dataOf } from './designbound.ts';
+import { breakpointsOf } from './designbreakpoints.ts';
+import { formPropsWrong, formPropWrong } from './designforms.ts';
 import { interactionsWrong } from './designprototype.ts';
 import type { Tokens } from './designtokens.ts';
 import { missing } from './designtokens.ts';
@@ -13,7 +16,7 @@ import { FORBIDDEN, isMapping, isName, kindOf, listed, LONGEST_NAME, reference, 
 export const DEEPEST = 32;
 export const MOST_NODES = 2000;
 
-export const KINDS = ['frame', 'text', 'image', 'instance', 'slot'] as const;
+export const KINDS = ['frame', 'text', 'image', 'instance', 'slot', 'form', 'input', 'select', 'checkbox', 'submit'] as const;
 export type NodeKind = (typeof KINDS)[number];
 
 /** The props a node of each kind takes. */
@@ -23,7 +26,16 @@ export const PROPS: Record<NodeKind, string[]> = {
   image: ['src', 'alt'],
   instance: ['component', 'props', 'variant', 'overrides'],
   slot: ['name'],
+  form: ['name', 'url', 'table', 'sent'],
+  input: ['name', 'label', 'type', 'placeholder', 'required', 'minLength', 'maxLength', 'pattern'],
+  select: ['name', 'label', 'options', 'placeholder', 'required'],
+  checkbox: ['name', 'label', 'required'],
+  submit: ['text'],
 };
+
+/** The kinds of node that hold others. */
+export const HOLDS: NodeKind[] = ['frame', 'instance', 'slot', 'form'];
+const FORMED: string[] = ['form', 'input', 'select', 'checkbox'];
 
 /** The elements a node of each kind may be drawn as, the first where it says none. */
 export const TAGS: Record<NodeKind, string[]> = {
@@ -32,10 +44,17 @@ export const TAGS: Record<NodeKind, string[]> = {
   image: [],
   instance: [],
   slot: [],
+  form: [],
+  input: [],
+  select: [],
+  checkbox: [],
+  submit: [],
 };
 
 export const INPUT_TYPES = ['text', 'email', 'password', 'search', 'number', 'tel', 'url'];
-export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'when', 'if', 'slot', 'interactions', 'children'];
+/** What a form's input may be: an input's, or a box of several lines. */
+export const FIELD_TYPES = [...INPUT_TYPES, 'textarea'];
+export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'at', 'when', 'if', 'slot', 'repeat', 'interactions', 'children'];
 
 /** What a style property takes: tokens of these types (or literals), one of these words, literal CSS, or one typography token. */
 export type Takes = { tokens: TokenType[] } | { words: string[] } | { free: true } | { typography: true };
@@ -106,12 +125,16 @@ export interface Node {
   props: Record<string, Json>;
   binds: Record<string, string>;
   style: Style;
+  /** What is laid over its style at each breakpoint, by the breakpoint's name (`designbreakpoints.ts`), where it says any. */
+  at?: Record<string, Style>;
   when: { if: Record<string, Json>; style: Style }[];
   if: Record<string, Json>;
   /** Which slot of the component it is given to, where it is a child of an instance and says. */
   slot?: string;
   /** What it does as a prototype is played, as it is written (`designprototype.ts`). */
   interactions?: Json[];
+  /** The table it is drawn once for each record of, as it is written (`designbound.ts`). */
+  repeat?: Record<string, Json>;
   children: Node[];
 }
 
@@ -206,6 +229,7 @@ function node(value: unknown, called: string, depth: number, parent: NodeKind | 
   const props = propsOf(me, kind, map.props, against);
   const binds = bindsOf(me, kind, map.binds, against);
   const style = styleOf(me, map.style, against);
+  const at = atOf(me, map.at, against);
   const when: Node['when'] = [];
   if (map.when !== undefined) {
     if (!Array.isArray(map.when)) refuse(`\`${me}\`'s \`when\` is a list, each with \`if\` and \`style\`.`);
@@ -219,23 +243,41 @@ function node(value: unknown, called: string, depth: number, parent: NodeKind | 
   const shownIf = ifOf(me, map.if, against);
   if (map.slot !== undefined && (typeof map.slot !== 'string' || !isName(map.slot))) refuse(`\`${me}\`'s \`slot\` is the name of a slot of the component it is given to.`);
   if (map.slot !== undefined && parent !== 'instance') refuse(`\`${me}\` says which slot it goes in, and is no child of an instance.`);
+  if (map.repeat !== undefined) {
+    const repeat = dataOf(`\`${me}\``, 'repeat', map.repeat, false);
+    if ('wrong' in repeat) refuse(repeat.wrong);
+  }
   const acts = interactionsWrong(me, map.interactions, against);
   if (acts !== null) refuse(acts);
   if (map.children !== undefined && !Array.isArray(map.children)) refuse(`\`${me}\`'s \`children\` is a list of nodes.`);
   const list = (map.children ?? []) as Json[];
   if (list.length > 0) {
-    if (kind === 'text' || kind === 'image') refuse(`\`${me}\` is a ${kind}, which holds no other nodes.`);
+    if (!HOLDS.includes(kind)) refuse(`\`${me}\` is a ${kind}, which holds no other nodes.`);
     const tag = props.tag;
     if (tag === 'input' || tag === 'textarea') refuse(`\`${me}\` is drawn as \`${tag}\`, which holds no other nodes.`);
   }
   const children = list.map((child, at) => node(child, `Node ${at + 1} of \`${me}\``, depth + 1, kind, against, seen));
-  return { id: me, kind, ...(typeof map.name === 'string' ? { name: map.name } : {}), props, binds, style, when, if: shownIf, ...(typeof map.slot === 'string' ? { slot: map.slot } : {}), ...(Array.isArray(map.interactions) ? { interactions: map.interactions } : {}), children };
+  return {
+    id: me,
+    kind,
+    ...(typeof map.name === 'string' ? { name: map.name } : {}),
+    props,
+    binds,
+    style,
+    ...(Object.keys(at).length ? { at } : {}),
+    when,
+    if: shownIf,
+    ...(typeof map.slot === 'string' ? { slot: map.slot } : {}),
+    ...(isMapping(map.repeat) ? { repeat: map.repeat } : {}),
+    ...(Array.isArray(map.interactions) ? { interactions: map.interactions } : {}),
+    children,
+  };
 }
 
 const takesNo = (id: string, kind: NodeKind, key: string): string => `\`${id}\` is a ${kind}, which takes no \`${key}\`: a ${kind} takes ${listed(PROPS[kind], 'and')}.`;
 
 function propsOf(id: string, kind: NodeKind, said: Json | undefined, against: Against): Record<string, Json> {
-  if (said === undefined) return kind === 'instance' || kind === 'slot' ? needed(id, kind, {}) : {};
+  if (said === undefined) return needed(id, kind, {});
   if (!isMapping(said)) refuse(`\`${id}\`'s \`props\` is a mapping.`);
   const props = said as Record<string, Json>;
   for (const key of sortedKeys(props)) {
@@ -249,10 +291,16 @@ function propsOf(id: string, kind: NodeKind, said: Json | undefined, against: Ag
       overridesChecked(id, value as Json, against);
       continue;
     }
+    if (FORMED.includes(kind)) {
+      const wrong = formPropWrong(id, kind, key, value as Json);
+      if (wrong) refuse(wrong);
+      if (wrong === null) continue;
+    }
     if (typeof value !== 'string') refuse(`\`${id}\`'s \`${key}\` is text.`);
     const text = value as string;
     if (key === 'tag' && !TAGS[kind].includes(text)) refuse(`\`${id}\` is drawn as \`${text}\`, which a ${kind} is not: it is one of ${listed(TAGS[kind], 'or')}.`);
-    if (key === 'type' && !INPUT_TYPES.includes(text)) refuse(`\`${id}\`'s \`type\` is \`${text}\`, which an input is not: it is one of ${listed(INPUT_TYPES, 'or')}.`);
+    if (key === 'type' && kind === 'input' && !FIELD_TYPES.includes(text)) refuse(`\`${id}\`'s \`type\` is \`${text}\`, which an input is not: it is one of ${listed(FIELD_TYPES, 'or')}.`);
+    if (key === 'type' && kind !== 'input' && !INPUT_TYPES.includes(text)) refuse(`\`${id}\`'s \`type\` is \`${text}\`, which an input is not: it is one of ${listed(INPUT_TYPES, 'or')}.`);
     if (key === 'component' && !isComponentName(text))
       refuse(`\`${id}\` is an instance of \`${text}\`, which is no component's name: a name is small letters, digits and \`-\`.`);
   }
@@ -262,7 +310,29 @@ function propsOf(id: string, kind: NodeKind, said: Json | undefined, against: Ag
 function needed(id: string, kind: NodeKind, props: Record<string, Json>): Record<string, Json> {
   if (kind === 'instance' && !('component' in props)) refuse(`\`${id}\` is an instance of nothing: say which component in \`component\`.`);
   if (kind === 'slot' && !('name' in props)) refuse(`\`${id}\` is a slot with no \`name\`: say what is put in it.`);
+  if (FORMED.includes(kind)) {
+    const wrong = formPropsWrong(id, kind, props);
+    if (wrong !== null) refuse(wrong);
+  }
   return props;
+}
+
+/** What a node says at each breakpoint: the project's (where its tokens are known), each a style checked as its own is. */
+function atOf(id: string, said: Json | undefined, against: Against): Record<string, Style> {
+  if (said === undefined) return {};
+  if (!isMapping(said)) refuse(`\`${id}\`'s \`at\` is a mapping of breakpoints to the style laid over its own there.`);
+  const map = said as Record<string, Json>;
+  const known = against.tokens ? breakpointsOf(against.tokens) : null;
+  const kept: Record<string, Style> = {};
+  for (const key of sortedKeys(map)) {
+    if (known && known.length === 0)
+      refuse(`\`${id}\` has a style at \`${key}\`, and the project has no breakpoints: name them as \`breakpoint\` tokens, like \`breakpoint.tablet\`.`);
+    if (known && !known.some((one) => one.name === key))
+      refuse(`\`${id}\` has a style at \`${key}\`, which is no breakpoint of the project: they are ${listed(known.map((one) => one.name), 'and')}.`);
+    if (!known && !isName(key)) refuse(`\`${id}\` has a style at \`${key}\`, which is no breakpoint's name.`);
+    kept[key] = styleOf(id, map[key], against);
+  }
+  return kept;
 }
 
 function bindsOf(id: string, kind: NodeKind, said: Json | undefined, against: Against): Record<string, string> {

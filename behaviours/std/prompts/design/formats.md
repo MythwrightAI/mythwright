@@ -39,3 +39,26 @@
   `dissolve`, `move-in`, `move-out`, `push`, `slide-in`, `slide-out`,
   `smart`; `direction`, `duration`, `easing`). A screen gone to must be
   one there is, or one you answer with.
+
+## A website
+
+Where the project is a site, its screens are its pages:
+
+- `design/site.json`: `{ "title", "lang", "url", "pages": [{ "route",
+  "screen", "title", "description", "image", "data" }], "nav": [{ "label",
+  "to" }], "notFound" }`. A route is `/`, `/pricing`, or one param,
+  `/blog/:slug`, whose page says `data`: `{ "table", "by": "slug" }`.
+- A node's `at`: its style at a breakpoint, laid over its own there and
+  narrower (`"at": { "tablet": { "padding": 8 }, "phone": { "display":
+  "none" } }`); the breakpoints are the tokens under `breakpoint`, and
+  the style itself is the widest's.
+- A node's `repeat`: `{ "table", "filter", "sort", "limit" }`, drawn once
+  for each record; text, `src`, `alt` and `href` say a field as
+  `{{title}}`.
+- Forms: `form` (`props.name`, `props.table`, `props.url`) holding
+  `input` (`name`, `label`, `type`, `required`, `minLength`, `maxLength`,
+  `pattern`), `select` (`name`, `label`, `options`), `checkbox` (`name`,
+  `label`) and `submit` (`text`).
+- A link's `href` and `navigate`'s `route` name a page by its route.
+- Headings go down one level at a time from one `h1`, and a picture says
+  what it shows in `alt`.

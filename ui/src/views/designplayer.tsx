@@ -37,6 +37,8 @@ export interface PlayerProps {
   texts: Record<string, string>;
   flows: Flow[];
   flow: string;
+  /** The screen each route of the site draws, where the project has a site: where a tap that names a route goes. */
+  routes?: ReadonlyMap<string, string>;
   /** Where it is drawn alone, as a tab of its own. */
   alone?: boolean;
   theme: 'light' | 'dark';
@@ -98,7 +100,9 @@ interface Layer {
   box: { x: number; y: number; width: number; height: number };
 }
 
-export function Player({ library, texts, flows, flow, alone, theme: themeAt, onFlow, onClose }: PlayerProps) {
+export function Player({ library, texts, flows, flow, routes, alone, theme: themeAt, onFlow, onClose }: PlayerProps) {
+  const routesNow = useRef(routes);
+  routesNow.current = routes;
   const now = flows.find((one) => one.name === flow) ?? flows[0] ?? null;
   const start = now?.start ?? '';
   const startScreen = parsed(texts[start]);
@@ -361,7 +365,10 @@ export function Player({ library, texts, flows, flow, alone, theme: themeAt, onF
   const run = (layer: Layer, bound: Bound, one: Interaction): { key: string; was: string | null } | null => {
     switch (one.do) {
       case 'navigate':
-        if (one.to) go(navigated(playedNow.current, one.to, one.transition ?? null), one.transition ?? null, 'screen');
+        {
+          const to = one.to ?? (one.route ? routesNow.current?.get(one.route) : undefined);
+          if (to) go(navigated(playedNow.current, to, one.transition ?? null), one.transition ?? null, 'screen');
+        }
         return null;
       case 'overlay': {
         if (!one.to) return null;

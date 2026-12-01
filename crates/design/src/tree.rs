@@ -37,9 +37,20 @@ pub enum Kind {
     Instance,
     /// Where an instance's children are put in a component; what it holds is drawn where it is given none.
     Slot,
+    /// A form: what its fields hold is sent together, by its `name` ([`crate::forms`]).
+    Form,
+    /// A field of a form that is written in.
+    Input,
+    /// A field of a form that is one of its `options`.
+    Select,
+    /// A field of a form that is ticked or not.
+    Checkbox,
+    /// What sends a form.
+    Submit,
 }
 
-pub const KINDS: &[&str] = &["frame", "text", "image", "instance", "slot"];
+pub const KINDS: &[&str] =
+    &["frame", "text", "image", "instance", "slot", "form", "input", "select", "checkbox", "submit"];
 
 impl Kind {
     pub fn read(word: &str) -> Option<Kind> {
@@ -49,6 +60,11 @@ impl Kind {
             "image" => Kind::Image,
             "instance" => Kind::Instance,
             "slot" => Kind::Slot,
+            "form" => Kind::Form,
+            "input" => Kind::Input,
+            "select" => Kind::Select,
+            "checkbox" => Kind::Checkbox,
+            "submit" => Kind::Submit,
             _ => return None,
         })
     }
@@ -65,7 +81,24 @@ impl Kind {
             Kind::Image => &["src", "alt"],
             Kind::Instance => &["component", "props", "variant", "overrides"],
             Kind::Slot => &["name"],
+            Kind::Form => &["name", "url", "table", "sent"],
+            Kind::Input => {
+                &["name", "label", "type", "placeholder", "required", "minLength", "maxLength", "pattern"]
+            }
+            Kind::Select => &["name", "label", "options", "placeholder", "required"],
+            Kind::Checkbox => &["name", "label", "required"],
+            Kind::Submit => &["text"],
         }
+    }
+
+    /// Whether a node of this kind is a field of a form: what is sent is its value, by its `name`.
+    pub fn is_field(self) -> bool {
+        matches!(self, Kind::Input | Kind::Select | Kind::Checkbox)
+    }
+
+    /// Whether a node of this kind holds other nodes.
+    pub fn holds(self) -> bool {
+        matches!(self, Kind::Frame | Kind::Instance | Kind::Slot | Kind::Form)
     }
 
     /// The elements a node of this kind may be drawn as, the first where it says none.
@@ -86,10 +119,25 @@ impl Kind {
 
 /// What an input may be.
 pub const INPUT_TYPES: &[&str] = &["text", "email", "password", "search", "number", "tel", "url"];
+/// What a form's input may be: an input's, or a box of several lines.
+pub const FIELD_TYPES: &[&str] = &["text", "email", "password", "search", "number", "tel", "url", "textarea"];
 
 /// What a node may say.
-pub const SAID: &[&str] =
-    &["id", "kind", "name", "props", "binds", "style", "when", "if", "slot", "interactions", "children"];
+pub const SAID: &[&str] = &[
+    "id",
+    "kind",
+    "name",
+    "props",
+    "binds",
+    "style",
+    "at",
+    "when",
+    "if",
+    "slot",
+    "repeat",
+    "interactions",
+    "children",
+];
 
 /// What a style property takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,6 +282,8 @@ pub struct Node {
     /// Each of its props that is the component's, by the component's prop.
     pub binds: BTreeMap<String, String>,
     pub style: Map<String, Value>,
+    /// What is laid over its style at each breakpoint, by the breakpoint's name ([`crate::breakpoints`]).
+    pub at: BTreeMap<String, Map<String, Value>>,
     pub when: Vec<When>,
     /// What the component's props must be for it to be drawn.
     pub shown_if: Map<String, Value>,
@@ -241,6 +291,8 @@ pub struct Node {
     pub slot: Option<String>,
     /// What it does as a prototype is played, as it is written ([`crate::prototype`]).
     pub interactions: Vec<Value>,
+    /// The table it is drawn once for each record of, as it is written ([`crate::bound`]).
+    pub repeat: Option<Value>,
     pub children: Vec<Node>,
 }
 
@@ -317,6 +369,7 @@ fn node(
     let props = props_of(&id, kind, map.get("props"), against)?;
     let binds = binds_of(&id, kind, map.get("binds"), against)?;
     let style = style_of(&id, map.get("style"), against)?;
+    let at = at_of(&id, map.get("at"), against)?;
     let mut when = Vec::new();
     match map.get("when") {
         None => {}
@@ -347,6 +400,9 @@ fn node(
     if slot.is_some() && parent != Some(Kind::Instance) {
         return Err(format!("`{id}` says which slot it goes in, and is no child of an instance."));
     }
+    if let Some(repeat) = map.get("repeat") {
+        crate::bound::data_checked(&format!("`{id}`"), "repeat", repeat, false)?;
+    }
     crate::prototype::interactions_checked(&id, map.get("interactions"), against)?;
     let interactions = map.get("interactions").and_then(Value::as_array).cloned().unwrap_or_default();
     let list = match map.get("children") {
@@ -355,7 +411,7 @@ fn node(
         Some(_) => return Err(format!("`{id}`'s `children` is a list of nodes.")),
     };
     if !list.is_empty() {
-        if matches!(kind, Kind::Text | Kind::Image) {
+        if !kind.holds() {
             return Err(format!("`{id}` is a {}, which holds no other nodes.", kind.word()));
         }
         if let Some(tag) =
@@ -375,7 +431,8 @@ fn node(
             seen,
         )?);
     }
-    Ok(Node { id, kind, name, props, binds, style, when, shown_if, slot, interactions, children })
+    let repeat = map.get("repeat").cloned();
+    Ok(Node { id, kind, name, props, binds, style, at, when, shown_if, slot, interactions, repeat, children })
 }
 
 fn props_of(
@@ -408,6 +465,9 @@ fn props_of(
             crate::instance::overrides_checked(id, value, against)?;
             continue;
         }
+        if (kind.is_field() || kind == Kind::Form) && crate::forms::prop_checked(id, kind, key, value)? {
+            continue;
+        }
         let Some(text) = value.as_str() else { return Err(format!("`{id}`'s `{key}` is text.")) };
         match key.as_str() {
             "tag" if !kind.tags().contains(&text) => {
@@ -417,7 +477,13 @@ fn props_of(
                     listed(kind.tags(), "or")
                 ));
             }
-            "type" if !INPUT_TYPES.contains(&text) => {
+            "type" if kind == Kind::Input && !FIELD_TYPES.contains(&text) => {
+                return Err(format!(
+                    "`{id}`'s `type` is `{text}`, which an input is not: it is one of {}.",
+                    listed(FIELD_TYPES, "or")
+                ));
+            }
+            "type" if kind != Kind::Input && !INPUT_TYPES.contains(&text) => {
                 return Err(format!(
                     "`{id}`'s `type` is `{text}`, which an input is not: it is one of {}.",
                     listed(INPUT_TYPES, "or")
@@ -436,6 +502,9 @@ fn props_of(
     }
     if kind == Kind::Slot && !props.contains_key("name") {
         return Err(format!("`{id}` is a slot with no `name`: say what is put in it."));
+    }
+    if kind.is_field() || kind == Kind::Form {
+        crate::forms::props_checked(id, kind, &props)?;
     }
     Ok(props)
 }
@@ -513,6 +582,52 @@ fn if_of(id: &str, said: Option<&Value>, against: Against) -> Result<Map<String,
         }
     }
     Ok(asked.clone())
+}
+
+/// What a node says at each breakpoint: a mapping of the project's
+/// breakpoints (where its tokens are known) to style, each checked as its
+/// style is.
+fn at_of(
+    id: &str,
+    said: Option<&Value>,
+    against: Against,
+) -> Result<BTreeMap<String, Map<String, Value>>, String> {
+    let at = match said {
+        None => return Ok(BTreeMap::new()),
+        Some(Value::Object(at)) => at,
+        Some(_) => {
+            return Err(format!(
+                "`{id}`'s `at` is a mapping of breakpoints to the style laid over its own there."
+            ));
+        }
+    };
+    let known = against.tokens.map(crate::breakpoints::of);
+    let mut kept = BTreeMap::new();
+    let mut keys: Vec<&String> = at.keys().collect();
+    keys.sort();
+    for key in keys {
+        match &known {
+            Some(list) if list.is_empty() => {
+                return Err(format!(
+                    "`{id}` has a style at `{key}`, and the project has no breakpoints: name them as `breakpoint` \
+                     tokens, like `breakpoint.tablet`."
+                ));
+            }
+            Some(list) if !list.iter().any(|one| one.name == *key) => {
+                let names: Vec<&str> = list.iter().map(|one| one.name.as_str()).collect();
+                return Err(format!(
+                    "`{id}` has a style at `{key}`, which is no breakpoint of the project: they are {}.",
+                    listed(&names, "and")
+                ));
+            }
+            None if !values::is_name(key) => {
+                return Err(format!("`{id}` has a style at `{key}`, which is no breakpoint's name."));
+            }
+            _ => {}
+        }
+        kept.insert(key.clone(), style_of(id, at.get(key.as_str()), against)?);
+    }
+    Ok(kept)
 }
 
 fn style_of(id: &str, said: Option<&Value>, against: Against) -> Result<Map<String, Value>, String> {

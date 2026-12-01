@@ -974,6 +974,7 @@ dependencies = [
  "conductor",
  "kernel",
  "projects",
+ "regex-lite",
  "serde_json",
 ]
 
@@ -3460,9 +3461,11 @@ version = "0.2.0"
 dependencies = [
  "agents",
  "axum",
+ "base64",
  "behaviour",
  "brand",
  "conductor",
+ "design",
  "folders",
  "futures-util",
  "hosting",

@@ -41,6 +41,7 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   c('canvas.add-tablet', 'Add a tablet screen', 'alt+2'),
   c('canvas.add-desktop', 'Add a desktop screen', 'alt+3'),
   c('canvas.add-page', 'Add a page to the canvas', 'alt+n'),
+  c('canvas.add-breakpoints', 'Frame the selected screen at each breakpoint, side by side', 'alt+b'),
   c('canvas.toggle-minimap', 'Show or hide the minimap', 'alt+m'),
   c('canvas.toggle-theme', 'Draw the frames in light or dark', 'alt+d'),
   c('canvas.focus-layers', 'Go to the layers', 'alt+l'),
@@ -74,6 +75,9 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   // The project's designer (D6, `std/design`): asked for screens, or for a change to what is selected.
   c('design.ask', 'Ask the designer…', 'alt+shift+a'),
   c('design.change-selection', 'Change selection with the designer…', 'alt+shift+c'),
+  // The site made of the screens (D7): drawn live by the factory, and published as plain files.
+  c('design.preview-site', 'Open the live preview of the site', 'mod+alt+o'),
+  c('design.publish', "Publish the site into the project's site folder", 'mod+alt+p'),
 ];
 
 /**

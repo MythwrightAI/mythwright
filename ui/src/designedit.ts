@@ -77,6 +77,24 @@ export function withStyle(screen: Written, id: string, property: string, value: 
   });
 }
 
+/**
+ * A node's style at the breakpoint `at` with `property` set to `value`, or
+ * taken away where it is null: what is laid over its own style there and
+ * narrower (`designbreakpoints.ts`). Nothing left at a breakpoint, it says nothing there.
+ */
+export function withStyleThere(screen: Written, id: string, at: string, property: string, value: Json | null): Written {
+  return withNode(screen, id, (node) => {
+    const all = isMapping(node.at) ? { ...node.at } : {};
+    const there = isMapping(all[at]) ? { ...(all[at] as Record<string, Json>) } : {};
+    if (value === null || value === '') delete there[property];
+    else there[property] = value;
+    if (Object.keys(there).length) all[at] = there;
+    else delete all[at];
+    const { at: _was, ...rest } = node;
+    return Object.keys(all).length ? { ...rest, at: all } : rest;
+  });
+}
+
 /** A node's props with `prop` set to `value`, or taken away where it is null. */
 export function withProp(screen: Written, id: string, prop: string, value: Json | null): Written {
   return withNode(screen, id, (node) => {

@@ -10,13 +10,15 @@
 // says no theme. Each node drawn is given a class of its own and its
 // `data-node`, which is how a page (and a check) finds it again.
 
+import type { Breakpoint } from './designbreakpoints.ts';
+import { breakpointsOf, queryOf, widestFirst } from './designbreakpoints.ts';
 import { resolve } from './designinstance.ts';
 import type { Component, Node, Prop, Style } from './designtree.ts';
 import { DEEPEST_INSTANCE, PROPERTIES, variantProps } from './designtree.ts';
 import type { Tokens } from './designtokens.ts';
 import { cssName, tokensCss, TYPOGRAPHY_CSS } from './designtokens.ts';
 import type { Json } from './designvalues.ts';
-import { reference } from './designvalues.ts';
+import { reference, sortedKeys } from './designvalues.ts';
 
 /** What a draw comes to: the markup, and the rules its nodes' classes are given. */
 export interface Drawn {
@@ -45,10 +47,16 @@ export function cssValue(property: string, value: string | number): string {
   return value.replace(/\{([A-Za-z0-9_.-]+)\}/g, (_, path: string) => `var(${cssName(path)})`);
 }
 
-/** A node's style, with what of `when` its props match laid over it, as declarations. */
+/**
+ * A node's style, with what of `when` its props match laid over it, as
+ * declarations: in the order of the properties' names, as the daemon's
+ * renderer has them (`design::render`), so that a shorthand comes before
+ * what it is short for, and a published page is drawn as the canvas is.
+ */
 export function declarations(style: Style): string[] {
   const said: string[] = [];
-  for (const [property, value] of Object.entries(style)) {
+  for (const property of sortedKeys(style)) {
+    const value = style[property]!;
     if (property === 'typography') {
       const to = typeof value === 'string' ? reference(value) : null;
       if (to !== null) for (const [css] of TYPOGRAPHY_CSS) said.push(`${css}: var(${cssName(to)}-${css})`);
@@ -68,6 +76,7 @@ export function styleFor(node: Node, props: Record<string, Json>): Style {
 
 interface Drawing {
   library: Library;
+  breakpoints: Breakpoint[];
   rules: string[];
   next: number;
   /** The components being drawn, outermost first: one that draws itself again is drawn as a mark. */
@@ -101,6 +110,7 @@ function asNode(raw: Record<string, Json>): Given {
     style: (raw.style ?? {}) as Style,
     when: (raw.when ?? []) as Node['when'],
     if: (raw.if ?? {}) as Record<string, Json>,
+    ...(raw.at ? { at: raw.at as Record<string, Style> } : {}),
     children: ((raw.children ?? []) as Record<string, Json>[]).map((child) => ((child as unknown as Given)[GIVEN] ? (child as unknown as Given) : asNode(child))),
   };
   return node;
@@ -121,6 +131,15 @@ function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, pla
   // The top node of an instance is drawn with the instance's style laid over its own: its rule is the stronger.
   const selector = root !== null ? `.${own}.${own}` : `.${own}`;
   if (said.length) drawing.rules.push(`${selector} { ${said.join('; ')}; }`);
+  // What it says at each breakpoint, widest first, so that the narrowest that applies wins.
+  const at = node.at ?? {};
+  for (const one of widestFirst(drawing.breakpoints, at)) {
+    const there = declarations(at[one.name] ?? {});
+    if (!there.length) continue;
+    const rule = `${selector} { ${there.join('; ')}; }`;
+    const query = queryOf(drawing.breakpoints, one.name);
+    drawing.rules.push(query === null ? rule : `@media ${query} { ${rule} }`);
+  }
   const marks = `class="${own}" ${root ?? markOf(node.id, place)}`;
   const attr = (name: string, as: string = name): string => {
     const value = propOf(node, name, props);
@@ -144,8 +163,47 @@ function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, pla
       if (tag === 'input') return `<input ${marks}${attrs}>`;
       return `<${tag} ${marks}${attrs}>${tag === 'textarea' ? '' : inside(node.children)}</${tag}>`;
     }
+    case 'form':
+      return `<form ${marks} data-form="${escapeAttr(plain(node.props.name))}">${inside(node.children)}</form>`;
+    case 'input':
+    case 'select':
+    case 'checkbox':
+      return drawField(node, props, marks);
+    case 'submit':
+      return `<button ${marks} type="submit">${escapeText(propOf(node, 'text', props) ?? 'Send')}</button>`;
   }
   return '';
+}
+
+/** A value as JavaScript's `String` writes it, nothing where it is not said. */
+const plain = (value: Json | undefined): string => (value === undefined ? '' : String(value));
+
+/** A field of a form: its label, its control with what it is held to, and where what is wrong with it is said. */
+function drawField(node: Node, props: Record<string, Json>, marks: string): string {
+  const said = node.props;
+  const name = plain(said.name);
+  const labelled = propOf(node, 'label', props);
+  const label = `<span data-label>${escapeText(labelled !== null && labelled.trim() !== '' ? labelled : name)}</span>`;
+  const flag = (key: string, as: string): string => (said[key] === true ? ` ${as}` : '');
+  const length = (key: string, as: string): string => (typeof said[key] === 'number' && Number.isInteger(said[key]) && (said[key] as number) >= 0 ? ` ${as}="${said[key]}"` : '');
+  const named = ` name="${escapeAttr(name)}"`;
+  const placeholderOf = propOf(node, 'placeholder', props);
+  const placeholder = placeholderOf === null ? '' : ` placeholder="${escapeAttr(placeholderOf)}"`;
+  const says = '<small data-says aria-live="polite"></small>';
+  let control: string;
+  if (node.kind === 'select') {
+    const first = placeholderOf === null ? '' : `<option value="">${escapeText(placeholderOf)}</option>`;
+    const options = (Array.isArray(said.options) ? said.options : []).map((one) => `<option>${escapeText(plain(one))}</option>`).join('');
+    control = `${label}<select${named}${flag('required', 'required')}>${first}${options}</select>`;
+  } else if (node.kind === 'checkbox') {
+    control = `<input type="checkbox"${named} value="on"${flag('required', 'required')}>${label}`;
+  } else {
+    const kind = said.type === undefined ? 'text' : plain(said.type);
+    const rules = `${flag('required', 'required')}${length('minLength', 'minlength')}${length('maxLength', 'maxlength')}`;
+    const pattern = said.pattern === undefined ? '' : ` pattern="${escapeAttr(plain(said.pattern))}"`;
+    control = kind === 'textarea' ? `${label}<textarea${named}${placeholder}${rules}></textarea>` : `${label}<input${named} type="${escapeAttr(kind)}"${placeholder}${rules}${pattern}>`;
+  }
+  return `<label ${marks} data-field="${escapeAttr(name)}">${control}${says}</label>`;
 }
 
 /** What marks a node drawn at `place`. */
@@ -193,14 +251,14 @@ function drawResolvedTop(top: Node, drawing: Drawing, inner: Place, marks: strin
 
 /** `root` drawn where its component's props are `props`. */
 export function drawTree(root: Node, props: Record<string, Json>, library: Library): Drawn {
-  const drawing: Drawing = { library, rules: [], next: 0, within: [] };
+  const drawing: Drawing = { library, breakpoints: breakpointsOf(library.tokens), rules: [], next: 0, within: [] };
   const html = drawNode(root, props, drawing);
   return { html, css: drawing.rules.join('\n') };
 }
 
 /** `component` drawn with `props` (each of its props' defaults where they say nothing). */
 export function drawComponent(component: Component, props: Record<string, Json>, library: Library): Drawn {
-  const drawing: Drawing = { library, rules: [], next: 0, within: [component.name] };
+  const drawing: Drawing = { library, breakpoints: breakpointsOf(library.tokens), rules: [], next: 0, within: [component.name] };
   const html = drawNode(component.root, { ...variantProps(component, null), ...props }, drawing);
   return { html, css: drawing.rules.join('\n') };
 }
@@ -210,7 +268,13 @@ export const RESET = `*, *::before, *::after { box-sizing: border-box; margin: 0
 ul, ol { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; background: none; border: 0; }
 a { color: inherit; text-decoration: none; }
-img { display: block; max-width: 100%; }`;
+img { display: block; max-width: 100%; }
+:where([data-field]) { display: flex; flex-direction: column; gap: 4px; }
+:where([data-field]:has(> input[type="checkbox"])) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+:where([data-field] > input:not([type="checkbox"]), [data-field] > select, [data-field] > textarea) { padding: 6px 8px; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-sm, 4px); background: var(--color-surface, Canvas); }
+:where(button[type="submit"]) { align-self: flex-start; padding: 8px 14px; border-radius: var(--radius-md, 6px); background: var(--color-accent, CanvasText); color: var(--color-on-accent, Canvas); cursor: pointer; }
+:where([data-says]) { flex-basis: 100%; color: var(--color-danger, #b91c1c); }
+:where([data-says]:empty) { display: none; }`;
 
 /** A whole page: the tokens, the reset, what is drawn, and the theme it is shown in (`null`: the system's). */
 export function page(tokens: Tokens | null, drawn: Drawn, theme: 'light' | 'dark' | null, more = ''): string {
@@ -231,7 +295,7 @@ const SHEET = `body { padding: 16px; background: var(--color-surface, Canvas); c
 
 /** Every variant of `component`, each under its name, as one page in `theme`. */
 export function variantsPage(component: Component, library: Library, theme: 'light' | 'dark'): string {
-  const drawing: Drawing = { library, rules: [], next: 0, within: [component.name] };
+  const drawing: Drawing = { library, breakpoints: breakpointsOf(library.tokens), rules: [], next: 0, within: [component.name] };
   const figures = variantsOf(component).map((variant) => {
     const drawn = drawNode(component.root, { ...variantProps(component, null), ...variant.props }, drawing);
     return `<figure class="variant" data-variant="${escapeAttr(variant.name)}"><figcaption>${escapeText(variant.name)}</figcaption><div>${drawn}</div></figure>`;

@@ -285,13 +285,19 @@ impl<'a> Trees<'a> {
 
 /// What a member of a list is known by, where it is a mapping that says one.
 fn key_of(item: &Value) -> Option<String> {
-    ["id", "screen", "component", "name"]
+    let key = ["id", "route", "screen", "component", "name"]
         .iter()
-        .find_map(|key| item.get(*key).and_then(Value::as_str).map(|said| format!("{key}:{said}")))
+        .find_map(|key| item.get(*key).and_then(Value::as_str).map(|said| format!("{key}:{said}")))?;
+    // A screen framed at a breakpoint is another frame of it.
+    Some(match item.get("breakpoint").and_then(Value::as_str) {
+        Some(at) => format!("{key}@{at}"),
+        None => key,
+    })
 }
 
 fn shown_key(key: &str) -> &str {
-    key.split_once(':').map_or(key, |(_, said)| said)
+    let said = key.split_once(':').map_or(key, |(_, said)| said);
+    said.split_once('@').map_or(said, |(name, _)| name)
 }
 
 /// Any value three ways: mappings key by key, lists of mappings that each

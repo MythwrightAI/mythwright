@@ -24,6 +24,8 @@ kernel = { workspace = true }
 journal = { workspace = true }
 windowed = { workspace = true }
 studio = { workspace = true }
+design = { workspace = true }
+base64 = { workspace = true }
 conductor = { workspace = true }
 agents = { workspace = true }
 hosting = { workspace = true }

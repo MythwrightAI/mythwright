@@ -211,3 +211,20 @@
 @media (max-width: 640px) {
   .canvas-asks { top: auto; bottom: 8px; left: 8px; right: 8px; max-width: none; }
 }
+
+/* Breakpoints (D7): which a frame is drawn at, and which the inspector edits. */
+.canvas-frame-breakpoint { margin-left: 6px; padding: 0 5px; border-radius: calc(4px * var(--round)); background: var(--accent-soft); font-size: calc(11px * var(--size)); }
+.inspect-breakpoint { margin: 4px 0 8px; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--accent-soft); font-size: calc(12px * var(--size)); line-height: 1.4; }
+.inspect-breakpoint:not([data-base]) { border-left: 3px solid var(--accent); }
+
+/* The Site tab: pages, navigation, live preview and publishing. */
+.design-site { display: flex; flex-direction: column; gap: 10px; }
+.design-site h3 { margin: 8px 0 0; font-size: calc(13px * var(--size)); }
+.site-about, .site-page, .site-add, .site-nav-links li { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.site-pages, .site-nav-links { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.site-page { padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.site-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 140px; }
+.site-field-wide { flex-basis: 260px; }
+.site-field input { width: 100%; min-width: 0; }
+.site-preview, .site-published { font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
+.site-notes { margin: 4px 0 0; padding-left: 18px; }

@@ -172,6 +172,13 @@ fn turned_away(names: &Names, request: &Request) -> Option<String> {
     if matches!(*request.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
         return None;
     }
+    // A form of a project's site, drawn live under a way in, is sent from
+    // a page in a place of its own, which says it comes from nowhere. The
+    // way in's name is what lets it through, and keeping what it sends is
+    // all it can do (`crate::sites`).
+    if request.method() == Method::POST && request.uri().path().starts_with(crate::ways::Kind::Site.at()) {
+        return None;
+    }
     let elsewhere = match (header(ORIGIN.as_str()), header("sec-fetch-site")) {
         (_, Some(site)) if !matches!(site, "same-origin" | "none") => Some(site.to_string()),
         (Some(origin), _) => {

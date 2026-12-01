@@ -53,7 +53,8 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   it is edited and every instance of it follows. What a frame looks like
   is its screen's or its component's; the canvas says only where it is.
   A page may also say its `flows` (*Prototypes*, below).
-- Later: `site/` (D7, written, never edited).
+- `design/site.json`: the site made of the screens (*Websites*, below).
+- `site/`: the site published (written, never edited).
 
 ## The tree of nodes
 
@@ -66,7 +67,8 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   the `props` it gives it, the `variant` it picks and its `overrides`:
   *Components and instances* below) or `slot` (`name`: where what an
   instance is given goes; what it holds is drawn where it is given
-  nothing).
+  nothing); or a form's: `form`, `input`, `select`, `checkbox`, `submit`
+  (*Websites*, below).
 - `props`: what the kind takes (`design::tree::Kind::props`).
 - `style`: CSS properties from one list (`design::tree::PROPERTIES`,
   `ui/src/designtree.ts` `PROPERTIES`), each with what it takes: tokens of
@@ -87,6 +89,9 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   instance's component it goes in; one that says none goes in the first.
 - `interactions`: what it does as the design is played (*Prototypes*,
   below).
+- `at`: what is laid over its style at each breakpoint, by the
+  breakpoint's name (`{ "tablet": { "padding": 8 } }`, *Websites*).
+- `repeat`: the table it is drawn once for each record of (*Websites*).
 
 ## Checking
 
@@ -150,9 +155,11 @@ a sentence saying so.
   `variantsPage`: every variant of a component under its name
   (`data-variant`).
 
-There is no Rust renderer: nothing in the daemon draws yet. Publishing
-(D7) may want one; it would be held to the TypeScript one by cases, as the
-checks are.
+The daemon draws too, for a site published or served live
+(`design::render`): the same marks and rules, held to this renderer by the
+cases of `designsitecases.json` (`drawn`, and the tokens' CSS). A node's
+declarations are written in the order of the properties' names on both
+sides, a shorthand before what it is short for.
 
 ## The library, and the page
 
@@ -619,6 +626,111 @@ and offers Accept, Ask for changes and Reject while it is in review. An
 accepted change is drawn on the canvas as any outside edit is, and what is
 selected, by id, stays selected.
 
+## Websites
+
+A project's screens are its website (D7, as Webflow and Framer have it):
+breakpoints, pages at routes, forms, pages drawn from its tables, a live
+preview and a site published as plain files. The rules are
+`design::breakpoints`, `site`, `bound`, `forms`, `render` and `publish`,
+and `ui/src/designbreakpoints.ts`, `designsite.ts`, `designbound.ts`,
+`designforms.ts`, held to `ui/src/designsitecases.json` case for case
+(the tree's new keys and kinds are in `designcases.json` with the rest).
+
+**Breakpoints** are the tokens under `breakpoint`, in pixels, each where it
+begins (the library that ships: `phone` 390, `tablet` 768, `desktop`
+1280). Overrides cascade **from the widest down**, as Webflow and Framer
+have it: a node's own `style` is the widest's and every width's; what it
+says `at` a narrower breakpoint is laid over that below the next wider
+one's width (`@media (max-width: 1279.98px)` for `tablet`), and a
+narrower one's over that again. Chosen because a site is drawn first on
+the desktop frame, which then edits the style itself, and a phone is where
+things are stacked and taken away, said as little as it is; and because a
+breakpoint added wider or narrower than the rest changes nothing drawn.
+`at` names only breakpoints the tokens have (refused in its sentence
+otherwise), each its style checked as the node's is. An instance's own
+`at` is laid over its component's top node's; an override has none (it
+is for every width).
+
+**On the canvas** a screen is framed again at a breakpoint (`{ "screen":
+"home", "breakpoint": "tablet", "x", "y" }`, once a page at each),
+as wide as the breakpoint and as tall as its device, known by
+`home@tablet` (`breakpointKey`, `fileKeyOf`); `canvas.add-breakpoints`
+(Alt+B) frames the selected screen at each breakpoint after it. Every
+frame draws the same page; the media queries pick what applies at its
+width. Selected in a breakpoint's frame, the inspector says which
+(`.inspect-breakpoint`), shows the style as it is there (`styleAt`), writes
+what is changed into `at.<breakpoint>` (`withStyleThere`) and marks each
+field said there with its Reset; the screen's own frame edits the style.
+
+**The site** is `design/site.json`:
+
+```json
+{ "title": "Shop", "lang": "en", "url": "https://shop.example",
+  "pages": [
+    { "route": "/", "screen": "home", "title": "Shop", "description": "What we sell.", "image": "design/images/cover.png" },
+    { "route": "/blog", "screen": "blog", "title": "Blog" },
+    { "route": "/blog/:slug", "screen": "post", "title": "{{title}}",
+      "data": { "table": "posts", "by": "slug", "filter": { "published": true }, "sort": "-date" } }
+  ],
+  "nav": [{ "label": "Home", "to": "/" }, { "label": "Blog", "to": "/blog" }],
+  "notFound": "missing" }
+```
+
+Checked as it is written (`File::Site`, against the screens there are):
+routes are `/` or parts of letters, digits, `-`, `_`, `.`, `~` and one
+`:param`, each a page's once (`/blog/:a` and `/blog/:b` are one route),
+each screen there, a param's page picking its record `by` a field and only
+such a page saying `by`, the navigation going to a route with no param or
+an `https://` address. An address finds its page with fixed routes first
+(`matched`). A link (`href`) to a route is written from where its page is
+(`../blog/`); a prototype's `navigate` may name a `route` instead of a
+screen `to`, which Play follows through the site, and on the site a tap that
+navigates or opens a link is kept (`data-go`).
+
+**Forms**: `form` (`name`, `url` where a published page sends it, `table`
+where the factory keeps it, `sent`), holding `input` (`name`, `label`,
+`type` of an input's or `textarea`, `placeholder`, `required`, `minLength`,
+`maxLength`, `pattern`), `select` (`name`, `label`, `options`,
+`placeholder`, `required`), `checkbox` (`name`, `label`, `required`) and
+`submit` (`text`). Each field is drawn in its label, with a `[data-says]`
+under it. What is wrong with what is sent is one sentence naming the field
+by its label (`Fill in Email.`, `Email is no email address: write it like
+name@example.com.`, `Code is 3 letters at least.`, `Tick the terms.`), the
+same from `design::forms::validate`, `designforms.ts` and the published
+page's script (`design::publish::SCRIPT`).
+
+**Tables**: a node's `repeat` (`table`, `filter`, `sort`, `limit`) draws it
+once for each record, the rules of the first shared; a page's `data` draws
+one record, the one its param names by `by`, else the first. Text, a
+picture's `src` and `alt`, a link's `href`, a label and a placeholder say
+`{{field}}`. The records are read as whoever reads the page, through
+`studio::Records::list`, the API's own check: a table they may not read
+draws nothing, and a page picked from it is not there.
+
+**Live preview** (`served::sites`): `POST /api/sites/way` (the Site tab's
+Live preview, `design.preview-site`) gives a way in of its own
+(`/sites/in/<name>/`, `ways::Kind::Site`), each page drawn as it is asked
+for, in a place of its own whose forms may post to it alone
+(`policy_sending`); a form posted there (`_forms/<screen>/<form>`) is held to
+its fields and kept as a new record of its `table` as the reader, then
+back to its page, which says so; refused, a page of its sentences. That
+post is the one change the guard lets a page that says it comes from
+nowhere make, by its path.
+
+**Publish** (`design::publish`, `served::sites::publish`): the Site tab's
+Publish, `design.publish` on the canvas (Ctrl+Alt+P), `mw design publish
+<project> [--to <folder>]` and the action `design.publish` a pipeline
+calls (`to`: a folder of the project) write each page as
+`<route>/index.html` (a param's page once for each record), `404.html`,
+`site.css` (the reset, the tokens as variables with dark, the site's
+sheet), each picture shown under `assets/`, `sitemap.xml` and `robots.txt`
+into `site/`; what was there from before and is gone goes to the Trash.
+Links and pictures are written from where each page is, so the folder is
+the site wherever it is put. No framework and no script but the one a
+page needs (a form, a tap kept). What is not right is said, not refused:
+a heading that skips a level, a picture with no `alt` (written `alt=""`),
+a form with no `url`, a record whose field is no part of an address.
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
@@ -626,6 +738,5 @@ selected, by id, stays selected.
 - **D4, instances**: built (*Components and instances*, above).
 - **D5, prototypes**: built (*Prototypes*, above).
 - **D6, agents**: built (*Agents*, above).
-- **D7, websites**: breakpoints are tokens already; publishing writes
-  `page()` of each screen to `site/`.
+- **D7, websites**: built (*Websites*, above).
 - **D8, together**: the files go through the collaboration of card 648.

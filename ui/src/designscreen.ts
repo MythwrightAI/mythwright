@@ -118,6 +118,13 @@ export interface Frame {
   y: number;
 }
 
+/** The key a screen's frame at the breakpoint `at` is known by: another frame of the same screen (`home@tablet`). */
+export const breakpointKey = (screen: string, at: string): string => `${screen}@${at}`;
+/** The file a frame's key shows: a screen's name or `component:<name>`, without the breakpoint it is drawn at. */
+export const fileKeyOf = (key: string): string => key.split('@')[0]!;
+/** The breakpoint a frame's key is drawn at, where it says one. */
+export const breakpointOfKey = (key: string): string | null => (key.includes('@') ? key.slice(key.indexOf('@') + 1) : null);
+
 /** The key a frame showing the component `name` is known by. */
 export const componentKey = (name: string): string => `component:${name}`;
 /** The component a frame's key shows, where it shows one. */
@@ -189,8 +196,8 @@ function framesOf(id: string, list: Json[], screens: string[] | null, components
   const frames: Frame[] = [];
   list.forEach((one, at) => {
     const n = at + 1;
-    if (!isMapping(one) || !Object.keys(one).every((key) => ['screen', 'component', 'x', 'y'].includes(key)) || 'screen' in one === 'component' in one)
-      refuse(`Frame ${n} of the page \`${id}\` is a mapping of its \`screen\` or its \`component\`, \`x\` and \`y\`, and nothing else.`);
+    if (!isMapping(one) || !Object.keys(one).every((key) => ['screen', 'component', 'x', 'y', 'breakpoint'].includes(key)) || 'screen' in one === 'component' in one || ('component' in one && 'breakpoint' in one))
+      refuse(`Frame ${n} of the page \`${id}\` is a mapping of its \`screen\` or its \`component\`, \`x\` and \`y\`, and a screen's \`breakpoint\`, and nothing else.`);
     const frame = one as Record<string, Json>;
     let screen: string;
     if ('component' in frame) {
@@ -200,10 +207,14 @@ function framesOf(id: string, list: Json[], screens: string[] | null, components
       if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places the component \`${component}\` twice: a component is one frame of a page.`);
       if (components && !components.includes(component)) refuse(`The page \`${id}\` places the component \`${component}\`, which is no component of the project.`);
     } else {
-      screen = frame.screen === undefined ? '' : shown(frame.screen);
-      if (!isComponentName(screen)) refuse(`Frame ${n} of the page \`${id}\` places \`${screen}\`, which is no screen's name.`);
-      if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places \`${screen}\` twice: a screen is one frame of a page.`);
-      if (screens && !screens.includes(screen)) refuse(`The page \`${id}\` places \`${screen}\`, which is no screen of the project.`);
+      const name = frame.screen === undefined ? '' : shown(frame.screen);
+      if (!isComponentName(name)) refuse(`Frame ${n} of the page \`${id}\` places \`${name}\`, which is no screen's name.`);
+      const at = frame.breakpoint === undefined ? null : shown(frame.breakpoint);
+      if (at !== null && !isName(at)) refuse(`Frame ${n} of the page \`${id}\` draws \`${name}\` at \`${at}\`, which is no breakpoint's name.`);
+      screen = at === null ? name : breakpointKey(name, at);
+      if (frames.some((was) => was.screen === screen))
+        refuse(at === null ? `The page \`${id}\` places \`${name}\` twice: a screen is one frame of a page.` : `The page \`${id}\` places \`${name}\` at \`${at}\` twice: a screen is one frame of a page at each breakpoint.`);
+      if (screens && !screens.includes(name)) refuse(`The page \`${id}\` places \`${name}\`, which is no screen of the project.`);
     }
     const place = (['x', 'y'] as const).map((key) => {
       const said = frame[key] ?? null;
@@ -244,4 +255,4 @@ function flowsOf(id: string, said: Json | undefined, frames: Frame[]): Flow[] {
 
 /** The canvas as it is written: what a page changed here saves. */
 export const canvasText = (pages: Page[]): string =>
-  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ ...(componentOfKey(screen) === null ? { screen } : { component: componentOfKey(screen) }), x: Math.round(x), y: Math.round(y) })), ...(page.flows?.length ? { flows: page.flows } : {}) })) }, null, 2)}\n`;
+  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ ...(componentOfKey(screen) === null ? { screen: fileKeyOf(screen), ...(breakpointOfKey(screen) !== null ? { breakpoint: breakpointOfKey(screen) } : {}) } : { component: componentOfKey(screen) }), x: Math.round(x), y: Math.round(y) })), ...(page.flows?.length ? { flows: page.flows } : {}) })) }, null, 2)}\n`;

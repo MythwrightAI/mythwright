@@ -414,6 +414,10 @@ environment holds.
   emitted once it is back.
 - The simulation plays a run asked by hand, stopped at every point and
   restarted (`crates/api/tests/suite/triggering.rs`).
+- A pipeline publishes the project's site with the action `design.publish`
+  (`to`: a folder of the project, `site` unless said; `served::sites`,
+  `docs/working/design.md`, *Websites*), as whoever the run is: a step like
+  any other, before a step that copies the folder where it is served.
 
 ### Triggers and environments
 

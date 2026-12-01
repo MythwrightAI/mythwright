@@ -27,7 +27,7 @@ import { componentAct, isInner, nodeAt } from '../designcomponents.ts';
 import { COMPONENTS, SCREENS } from '../designlib.ts';
 import { nodeElement } from '../designrender.ts';
 import type { Frame } from '../designscreen.ts';
-import { checkedScreen, componentOfKey } from '../designscreen.ts';
+import { checkedScreen, componentOfKey, fileKeyOf } from '../designscreen.ts';
 import { loops, withPropAt } from '../designinstance.ts';
 import type { Component } from '../designtree.ts';
 import { checkedComponent } from '../designtree.ts';
@@ -96,7 +96,7 @@ const written_ = (text: string | undefined): Written | null => {
 };
 
 /** Where the file a frame shows is kept: a screen's, or a main component's. */
-export const pathOfKey = (key: string): string => (componentOfKey(key) !== null ? `${COMPONENTS}${componentOfKey(key)}.json` : `${SCREENS}${key}.json`);
+export const pathOfKey = (key: string): string => (componentOfKey(key) !== null ? `${COMPONENTS}${componentOfKey(key)}.json` : `${SCREENS}${fileKeyOf(key)}.json`);
 
 /** What was copied, to be pasted into any screen. */
 let copied: Record<string, Json>[] = [];
@@ -138,7 +138,7 @@ export function useEditor(host: EditHost): Editor {
     const h = () => self.current;
     const frameAt = (screen: string) => h().frames().find((one) => one.screen === screen) ?? null;
     const docOf = (screen: string) => h().frameOf(screen)?.contentDocument ?? null;
-    const screenOf = (screen: string) => written_(h().texts()[screen]);
+    const screenOf = (screen: string) => written_(h().texts()[fileKeyOf(screen)]);
     /** A node's name as the layers say it: one inside an instance by its component's. */
     const nameOf = (screen: Written | null, id: string): string => {
       const node = screen ? nodeAt(screen, id, h().components()) : null;
@@ -378,8 +378,10 @@ export function useEditor(host: EditHost): Editor {
         .finally(() => h().saving(screen, false));
       saving.current.set(screen, next);
     };
-    const apply = (screen: string, change: (was: Written) => Written, select_?: string[]): string | null => {
+    const apply = (frame: string, change: (was: Written) => Written, select_?: string[]): string | null => {
       if (!h().writes) return 'Whoever reads this may not change it.';
+      // A frame at a breakpoint changes its screen's file, and stays what is selected.
+      const screen = fileKeyOf(frame);
       const text = h().texts()[screen];
       const was = written_(text);
       if (!was || text === undefined) return 'The screen does not read: put it right as a file first.';
@@ -402,12 +404,13 @@ export function useEditor(host: EditHost): Editor {
       histories.current.set(screen, edited(histories.current.get(screen) ?? { past: [], future: [] }, text));
       h().setText(screen, out);
       save(screen, out, text);
-      if (select_) selection.value = { screen, nodes: select_ };
+      if (select_) selection.value = { screen: frame, nodes: select_ };
       return null;
     };
     const travel = (back: boolean) => {
-      const screen = selection.value?.screen ?? [...histories.current.keys()].at(-1);
-      if (!screen) return;
+      const chosen = selection.value?.screen ?? [...histories.current.keys()].at(-1);
+      if (!chosen) return;
+      const screen = fileKeyOf(chosen);
       const text = h().texts()[screen];
       const history = histories.current.get(screen);
       if (!history || text === undefined) return;
@@ -418,7 +421,7 @@ export function useEditor(host: EditHost): Editor {
       save(screen, went.text, text);
       const still = written_(went.text);
       const nodes = (selection.value?.nodes ?? []).filter((id) => still && pathTo(still.root, id));
-      selection.value = nodes.length ? { screen, nodes } : null;
+      selection.value = nodes.length ? { screen: chosen, nodes } : null;
     };
     const insert = (node: Record<string, Json>) => {
       const screen = selection.value?.screen ?? h().frames()[0]?.screen;

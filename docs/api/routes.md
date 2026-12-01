@@ -498,3 +498,10 @@ These are pages a browser opens by their address, not for a service.
 | `GET /pages/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |
 | `GET /pages/in/{name}/{*path}` | none: the way in | A file of the project, held to what its reader may read and what the project lists, in a sandbox. |
+| `POST /api/projects/{id}/design/publish` | `projects:write`, and what a table keeps private | Publishes the project's site (`design/site.json`) as plain files into a folder of it: `to` (`site` unless said); the `folder`, the `files` written, those `removed` to the Trash, and the `notes` of what is not right. With `send`, writes nothing and answers with the `files` (each its `path` and its `text` or `base64`) for the command line to write where it runs. |
+| `POST /api/sites/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's site drawn live for a while: `project`; its `path`, and its `address`. Its forms are kept as records of their tables, as whoever opened it. |
+| `GET /sites/{project}` | `projects:read`, and what a table keeps private | A site's own address: opens a way in to it and sends the browser there. |
+| `GET /sites/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
+| `GET /sites/in/{name}/` | none: the way in, for as long as it lasts | The site's page at `/`, drawn from the design as it is now and the records its reader may read, in a sandbox whose forms may post to the way in alone. |
+| `GET /sites/in/{name}/{*path}` | none: the way in | The site's page at that route (a route asked without its `/` sent on to it), `site.css`, or a picture under `assets/`, drawn as `/` is. |
+| `POST /sites/in/{name}/{*path}` | none: the way in, as its reader | A form sent (`_forms/<screen>/<form>?back=<route>`): held to its fields and kept as a new record of its table, then back to its page; refused, a page saying why in its sentences. |

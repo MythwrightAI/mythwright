@@ -9,6 +9,7 @@
 //! design accept <card>                        land the files of a designer's card
 //! design changes <card> <words...>            ask the designer for changes to them
 //! design reject <card>                        write nothing of them
+//! design publish <project> [--to <folder>]     write its site out: into its `site/`, or a folder here
 //! ```
 //!
 //! Each of the designer's is the blueprint `std/design` applied and waited
@@ -26,8 +27,9 @@ const LIBRARY: &str = "std/design-library";
 const DESIGNER: &str = "std/design";
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    match args.need(1, "what to do: init, ask, accept, changes or reject")? {
+    match args.need(1, "what to do: init, ask, accept, changes, reject or publish")? {
         "init" => init(client, args).await,
+        "publish" => publish(client, args).await,
         "ask" => {
             let project = args.need(2, "the project")?.to_string();
             let selection: Vec<String> = args.values("select").into_iter().map(str::to_string).collect();
@@ -111,6 +113,71 @@ async fn said(client: &Client, finished: &Value, project: &str, card: Option<Str
             Ok(())
         }
     }
+}
+
+/// Publishes a project's site: the daemon writes it into the project's
+/// `site/`, or, with `--to`, hands its files over and they are written
+/// into that folder where this runs, made where it is not there.
+async fn publish(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let route = format!("/api/projects/{}/design/publish", crate::client::encode(project));
+    let notes = |said: &Value| {
+        for note in said["notes"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            println!("  {note}");
+        }
+    };
+    let Some(to) = args.value("to") else {
+        let published = client.post(&route, json!({})).await?;
+        let files = published["files"].as_array().map_or(0, Vec::len);
+        let removed = published["removed"].as_array().map_or(0, Vec::len);
+        let gone = if removed == 0 {
+            String::new()
+        } else {
+            format!(", and {removed} from before put in the Trash")
+        };
+        println!(
+            "`{project}`'s site is published: {files} files in `{}`{gone}.",
+            published["folder"].as_str().unwrap_or("site")
+        );
+        notes(&published);
+        return Ok(());
+    };
+    let sent = client.post(&route, json!({ "send": true })).await?;
+    let folder = std::path::Path::new(to);
+    let mut count = 0;
+    for file in sent["files"].as_array().into_iter().flatten() {
+        let path = file["path"].as_str().unwrap_or_default();
+        let fine = !path.is_empty()
+            && std::path::Path::new(path)
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)));
+        if !fine {
+            return Err(format!(
+                "the daemon sent `{path}`, which is no file of a site: nothing more was written"
+            ));
+        }
+        let bytes = match (file["text"].as_str(), file["base64"].as_str()) {
+            (Some(text), _) => text.as_bytes().to_vec(),
+            (None, Some(coded)) => {
+                use base64::Engine;
+                base64::engine::general_purpose::STANDARD
+                    .decode(coded)
+                    .map_err(|err| format!("`{path}` came in no form it can be written in: {err}"))?
+            }
+            _ => continue,
+        };
+        let target = folder.join(path);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|err| format!("`{}` could not be made: {err}", parent.display()))?;
+        }
+        std::fs::write(&target, bytes)
+            .map_err(|err| format!("`{}` could not be written: {err}", target.display()))?;
+        count += 1;
+    }
+    println!("`{project}`'s site is published: {count} files in `{}`.", folder.display());
+    notes(&sent);
+    Ok(())
 }
 
 async fn init(client: &Client, args: &Args) -> Result<(), String> {

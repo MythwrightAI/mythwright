@@ -31,7 +31,9 @@ import { CANVAS, newScreen, SCREENS, unused } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
 import { componentPage, screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
-import { canvasText, componentKey, componentOfKey, DEVICES, readCanvas, readScreen } from '../designscreen.ts';
+import { breakpointKey, breakpointOfKey, canvasText, componentKey, componentOfKey, DEVICES, fileKeyOf, readCanvas, readScreen } from '../designscreen.ts';
+import { breakpointAt, breakpointsOf } from '../designbreakpoints.ts';
+import { readSite } from '../designsite.ts';
 import type { Component } from '../designtree.ts';
 import { readComponent } from '../designtree.ts';
 import { toast } from '../store.ts';
@@ -65,6 +67,14 @@ export interface CanvasProps {
   /** Every component's file as the daemon last said it is, by name. */
   componentTexts: Record<string, string>;
   writes: boolean;
+  /** The site's file, where the project has one: the routes a prototype's taps may name. */
+  site?: string | null;
+}
+
+/** The screen each route of a site draws, where its file reads. */
+function routesOf(text: string | null): ReadonlyMap<string, string> | undefined {
+  const read = text === null ? null : readSite(text, null);
+  return read && !('wrong' in read) ? new Map(read.pages.map((page) => [page.route, page.screen])) : undefined;
 }
 
 /** What a frame shows, read: a screen, or a main component. */
@@ -74,13 +84,19 @@ const UNMEASURED = { width: 320, height: 160 };
 /** How wide a component may be drawn on its own. */
 const WIDEST = 1440;
 
-export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes }: CanvasProps) {
+export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes, site }: CanvasProps) {
   // Screens by their names and components by `component:<name>`: what a frame is known by (`componentKey`).
   const saved: Record<string, string> = { ...screenTexts, ...Object.fromEntries(Object.entries(componentTexts).map(([name, one]) => [componentKey(name), one])) };
   // How large each component's frame is: what it draws, measured as it is drawn.
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
-  const sizeOf = (key: string, shown: Shown | undefined) =>
-    componentOfKey(key) !== null ? (measured[key] ?? UNMEASURED) : shown && 'device' in shown ? shown.device : DEVICES.phone!;
+  const breakpoints = useMemo(() => breakpointsOf(library.tokens), [library.tokens]);
+  // A screen framed at a breakpoint is drawn as wide as the breakpoint, as tall as its device.
+  const sizeOf = (key: string, shown: Shown | undefined) => {
+    if (componentOfKey(key) !== null) return measured[key] ?? UNMEASURED;
+    const device = shown && 'device' in shown ? shown.device : DEVICES.phone!;
+    const at = breakpoints.find((one) => one.name === breakpointOfKey(key));
+    return at ? { width: Math.max(120, at.width), height: device.height } : device;
+  };
   // A screen changed here is drawn as it was changed until the daemon has every save of it; then as the daemon says.
   const [changed, setChanged] = useState<Record<string, string>>({});
   const pending = useRef(new Map<string, number>());
@@ -112,6 +128,14 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
   }, [read]);
   const [pageId, setPageId] = useState<string | null>(null);
   const page = pages.find((one) => one.id === pageId) ?? pages[0] ?? null;
+  // A screen framed again at a breakpoint is the same file: its text and what it reads are its screen's.
+  for (const key of new Set(pages.flatMap((one) => one.frames.map((frame) => frame.screen)))) {
+    const file = fileKeyOf(key);
+    if (file === key) continue;
+    if (texts[file] !== undefined) texts[key] = texts[file]!;
+    const shown = screens.get(file);
+    if (shown) screens.set(key, shown);
+  }
   const [selected, setSelected] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -351,6 +375,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
         return void addScreen('tablet');
       case 'canvas.add-desktop':
         return void addScreen('desktop');
+      case 'canvas.add-breakpoints':
+        return addBreakpoints();
       case 'canvas.add-page': {
         if (!writes) return;
         const id = unused('page', pages.map((one) => one.id));
@@ -379,7 +405,41 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
         return writes && setAsking('new');
       case 'design.change-selection':
         return writes && (editor.selection.value?.nodes.length ?? 0) > 0 && setAsking('selection');
+      case 'design.preview-site':
+        return void api.siteWay(project).then(
+          (way) => window.open(way.path, '_blank', 'noopener'),
+          (error: unknown) => toast(error instanceof ApiError ? error.message : String(error), true),
+        );
+      case 'design.publish':
+        return writes && void api.publishSite(project).then(
+          (done) => toast(`Published ${done.files.length} files to ${done.folder}/.${done.notes.length ? ` ${done.notes.join(' ')}` : ''}`),
+          (error: unknown) => toast(error instanceof ApiError ? error.message : String(error), true),
+        );
     }
+  };
+  /**
+   * The selected screen framed again at each breakpoint it is not drawn at
+   * yet, side by side after it: each frame as wide as its breakpoint, its
+   * edits that breakpoint's (`designbreakpoints.ts`).
+   */
+  const addBreakpoints = () => {
+    const key = selected ?? editor.selection.value?.screen ?? null;
+    if (!writes || !page || !key || componentOfKey(key) !== null || breakpoints.length === 0) return;
+    const file = fileKeyOf(key);
+    const shown = screens.get(file);
+    const own = shown && 'device' in shown ? breakpointAt(breakpoints, shown.device.width)?.name : null;
+    const there = new Set(page.frames.map((frame) => frame.screen));
+    const first = page.frames.find((frame) => frame.screen === file) ?? page.frames.find((frame) => frame.screen === key);
+    if (!first) return;
+    let x = Math.max(...page.frames.filter((frame) => fileKeyOf(frame.screen) === file).map((frame) => frame.x + sizeOf(frame.screen, shown).width)) + 80;
+    const added = [...breakpoints].reverse().flatMap((one) => {
+      const at = breakpointKey(file, one.name);
+      if (one.name === own || there.has(at)) return [];
+      const frame = { screen: at, x, y: first.y };
+      x += Math.max(120, one.width) + 80;
+      return [frame];
+    });
+    if (added.length) void save(pages.map((one) => (one.id === page.id ? { ...one, frames: [...one.frames, ...added] } : one)));
   };
   /** The flows of the page shown, as the Prototype tab changes them. */
   const setFlows = (flows: Flow[]) => withPage((one) => ({ ...one, flows }));
@@ -548,7 +608,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
   if (pictures.current.library !== library || pictures.current.theme !== theme) pictures.current = { library, theme, cache: new Map() };
   const drawn = new Map<string, string>();
   for (const [name, screen] of screens) {
-    if ('wrong' in screen) continue;
+    if ('wrong' in screen || fileKeyOf(name) !== name) continue;
     // A component's frame is drawn again as any component changes: one it holds an instance of may have.
     const key = `${name}\u0000${texts[name]}${'device' in screen ? '' : `\u0000${library.components.size}`}`;
     if (!pictures.current.cache.has(key)) pictures.current.cache.set(key, 'device' in screen ? screenPage(screen.root, library, theme) : componentPage(screen, library, theme));
@@ -631,12 +691,14 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
               const size = sizeOf(frame.screen, screen);
               const component = componentOfKey(frame.screen);
               const title = screen && !('wrong' in screen) ? (screen.title ?? component ?? frame.screen) : (component ?? frame.screen);
-              const html = drawn.get(frame.screen);
+              const html = drawn.get(fileKeyOf(frame.screen));
+              const at = breakpointOfKey(frame.screen) ?? (screen && 'device' in screen ? breakpointAt(breakpoints, size.width)?.name : null) ?? null;
               return (
                 <div key={frame.screen} class={`canvas-frame${component !== null ? ' canvas-frame-component' : ''}`} data-frame={frame.screen} aria-selected={selected === frame.screen} style={{ left: `${frame.x}px`, top: `${frame.y}px`, width: `${size.width}px`, height: `${size.height}px` }}>
                   <div class="canvas-frame-label" data-frame-label>
                     {component !== null ? <span aria-label="Main component">◆ </span> : null}
                     {title} {component === null && <span class="faint">{`${size.width}×${size.height}`}</span>}
+                    {component === null && at !== null && <span class="canvas-frame-breakpoint" data-breakpoint={at}>{at}</span>}
                   </div>
                   {html ? (
                     <iframe
@@ -675,6 +737,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {writes && button('canvas.add-phone', '+ Phone')}
             {writes && button('canvas.add-tablet', '+ Tablet')}
             {writes && button('canvas.add-desktop', '+ Desktop')}
+            {writes && breakpoints.length > 0 && button('canvas.add-breakpoints', '+ Breakpoints')}
             {button('canvas.toggle-theme', theme === 'light' ? 'Dark' : 'Light')}
             {button('canvas.toggle-prototype', mode === 'prototype' ? 'Design' : 'Prototype')}
             {button('canvas.play', '▶ Play')}
@@ -737,6 +800,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
           texts={texts}
           flows={playing.flow.startsWith('\u0000') ? [{ name: playing.flow.slice(1), start: playing.flow.slice(1) }] : (pages.find((one) => one.flows?.some((flow) => flow.name === playing.flow)) ?? page)?.flows ?? []}
           flow={playing.flow.startsWith('\u0000') ? playing.flow.slice(1) : playing.flow}
+          routes={routesOf(site ?? null)}
           alone={playing.alone}
           theme={theme}
           onFlow={(flow) => setPlaying({ ...playing, flow })}
