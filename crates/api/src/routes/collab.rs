@@ -648,6 +648,14 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         if slot.external() {
             described["external"] = json!(app.agents.standing(&slot).await?);
         }
+        // What it is at and what waits for it, for a page that opened after it began.
+        let hand = app.agents.at_hand(&slot.name, &who).await?;
+        if let Some(at) = hand.working {
+            described["working"] = json!(at);
+        }
+        if !hand.waiting.is_empty() {
+            described["waiting"] = json!(hand.waiting);
+        }
         slots.push(described);
     }
     Ok(Json(json!({

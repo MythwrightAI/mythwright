@@ -134,6 +134,7 @@ import './folding.css';
 import './phone.css';
 import './navhint.css';
 import './tabstrip.css';
+import './receipt.css';
 import './bell.css';
 
 // In the desktop app the client draws the top of the window, and everything

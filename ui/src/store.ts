@@ -36,6 +36,7 @@ import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
+import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Handed, type Working } from './athand.ts';
 import { sayToast, type Toast } from './toasted.ts';
 import { heardOf } from './resaved.ts';
 import type { Heard } from './resaved.ts';
@@ -82,7 +83,7 @@ export const trees = signal<Record<string, Entry[]>>({});
 export { loadMessages, loadThread, messages, threads };
 export const unread = signal<Record<string, number>>({});
 /** Agents in the middle of a turn: slot name to what it has said so far. */
-export const working = signal<Record<string, { channel: string | null; text: string; thread?: string | null; kind?: string | null }>>({});
+export const working = signal<Working>({});
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
@@ -688,6 +689,9 @@ export async function refreshChannels(): Promise<void> {
 export async function refreshAgents(): Promise<void> {
   const answer = await api.agents();
   agents.value = answer.agents;
+  // Who is at work and what waits, as the list says: what the events said before this page heard them.
+  working.value = workingFrom(answer.agents as Handed[], working.value);
+  waiting.value = waitingFrom(answer.agents as Handed[]);
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
@@ -839,16 +843,9 @@ stream.on(['agent.slot.*', 'package.*'], (event) => {
   agentsChanged();
 });
 
-stream.on(['agent.turn.started', 'agent.output', 'agent.turn.finished'], (event) => {
-  const slot: string = event.data.slot;
-  if (event.topic === 'agent.turn.finished') {
-    const { [slot]: _done, ...rest } = working.value;
-    working.value = rest;
-  } else if (event.topic === 'agent.turn.started') {
-    working.value = { ...working.value, [slot]: { channel: event.data.channel ?? null, text: '', thread: event.data.thread ?? null, kind: event.data.kind ?? null } };
-  } else if (working.value[slot]) {
-    working.value = { ...working.value, [slot]: { ...working.value[slot]!, text: String(event.data.text ?? '') } };
-  }
+stream.on(['agent.turn.queued', 'agent.turn.started', 'agent.output', 'agent.turn.finished'], (event) => {
+  working.value = workingAfter(working.value, event, Date.now());
+  waiting.value = waitingAfter(waiting.value, event, Date.now());
 });
 
 stream.on(['search.progress', 'search.indexed'], (event) => {
@@ -934,6 +931,8 @@ function leave(): void {
   entered.value = false;
   channels.value = [];
   agents.value = [];
+  working.value = {};
+  waiting.value = {};
   trees.value = {};
   forgetTables();
   messages.value = {};

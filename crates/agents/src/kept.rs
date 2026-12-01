@@ -206,7 +206,7 @@ impl TurnInfo {
     /// The same turn with its words left out: what somebody who does
     /// not read the kept channel it is of is shown of it. When it was,
     /// how long it took, how it ended and what it cost stay.
-    fn without_its_words(self) -> TurnInfo {
+    pub(crate) fn without_its_words(self) -> TurnInfo {
         TurnInfo {
             thread: String::new(),
             prompt: String::new(),

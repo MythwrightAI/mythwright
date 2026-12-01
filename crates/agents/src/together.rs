@@ -157,6 +157,13 @@ impl Agents {
             if !request.thread.is_empty() {
                 data["thread"] = json!(request.thread);
             }
+            // Where it was asked and what it answers, so that the message waits seen to.
+            if let Some(channel) = &request.channel {
+                data["channel"] = json!(channel);
+            }
+            if let Some(message) = &request.reply_to {
+                data["reply_to"] = json!(message);
+            }
             say(writing, (&id, &request.slot, kept.as_deref()), "agent.turn.queued", data)?;
             Ok(nth)
         });

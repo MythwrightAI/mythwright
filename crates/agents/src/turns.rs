@@ -550,7 +550,7 @@ impl Agents {
         // With the conversation it is part of: for a card, that says which
         // card the agent now has, to whatever draws the fleet at work.
         let mut about = json!({
-            "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread,
+            "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread, "reply_to": turn.reply_to,
         });
         // How freely its program is started: what its slot says now.
         if let Ok(Some(slot)) = self.find(&turn.slot).await {
