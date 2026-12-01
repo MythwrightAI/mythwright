@@ -8,6 +8,7 @@
 // each is used on its blocks and marks instead (`write/tooled.ts`).
 
 import type { ComponentChildren, RefObject } from 'preact';
+import { useMenuKeys } from './menukeys.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { answers } from '../answering.ts';
 import { runCommand } from '../commandlist.ts';
@@ -169,6 +170,9 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
   const menu = useRef<HTMLSpanElement>(null);
   // The menu is on the page's body (`offered.tsx`): a press in it is not one outside.
   const kinds = useRef<HTMLDivElement>(null);
+  const kindFrom = useRef<HTMLButtonElement>(null);
+  // Kind of line's menu, by keys as any menu is (`menukeys.ts`).
+  useMenuKeys(kinds, open, () => setOpen(false), kindFrom);
   useEffect(() => {
     if (!open) return;
     const away = (event: Event) => {
@@ -191,7 +195,7 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
     <div class="format" role="toolbar" aria-label="Formatting">
       {offered(TOOLS.slice(0, 4)).map(button)}
       <span class="format-lines" ref={menu}>
-        <button type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
+        <button ref={kindFrom} type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
           ¶<span class="faint">▾</span>
         </button>
         {open && (

@@ -22,6 +22,7 @@
 // and every page that shows the table follows what it then says.
 
 import { createPortal } from 'preact/compat';
+import { tabRound } from '../ui.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { calledEmoji, emojiFound } from '../emoji.ts';
 import { calledIcon, found, mayChoose, moved, placed } from '../icons.ts';
@@ -215,7 +216,7 @@ export function IconPicker({ opener, called, chosen, removeSays, emoji = false, 
   };
 
   return createPortal(
-    <div ref={panel} class={classes('iconpick', emoji && 'shelved', tinting && 'tinting')} role="dialog" aria-label={`Icon of ${called}`} style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
+    <div ref={panel} onKeyDown={(event) => panel.current && tabRound(event, panel.current)} class={classes('iconpick', emoji && 'shelved', tinting && 'tinting')} role="dialog" aria-label={`Icon of ${called}`} style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
       {emoji && (
         <div class="iconpick-shelves" role="tablist" aria-label="What to choose from">
           {(['emoji', 'icons'] as const).map((one) => (

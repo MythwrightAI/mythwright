@@ -191,3 +191,34 @@ test('Vim mode\'s keys are heard only in its contexts, and keys that write are h
   assert.equal(heard.exact[0]?.command, 'my-pack.visualise', 'a key bound in Visual mode is heard on the words it chose');
   assert.deepEqual(clashes(bindings), [], 'the client\'s keys clash nowhere');
 });
+
+test('a tree, a board and a table answer the arrows and Vim\'s letters as theirs, with Vim on or off, and never in a box', () => {
+  assert.equal(heard(press('j'), contexts('side', 'tree')), 'tree.down');
+  assert.equal(heard(press('j'), contexts('side', 'tree', 'vim')), 'tree.down', 'with Vim on, j in a tree is the tree\'s, not the page\'s');
+  assert.equal(heard(press('j'), contexts('side')), null, 'off a line of a tree, a letter is nothing');
+  assert.equal(heard(press('ArrowLeft'), contexts('side', 'tree')), 'tree.fold');
+  assert.equal(heard(press('o'), contexts('side', 'tree')), 'tree.beside');
+  assert.equal(heard(press('G', { shiftKey: true }), contexts('side', 'tree')), 'tree.end');
+  assert.equal(heard(press('j'), contexts('board', 'card', 'vim')), 'board.down');
+  assert.equal(heard(press('m'), contexts('board', 'card')), 'board.move');
+  assert.equal(heard(press('/'), contexts('board')), 'board.search', 'a board\'s slash searches it');
+  assert.equal(heard(press('/'), contexts()), 'composer.focus', 'elsewhere it is the composer\'s');
+  assert.equal(heard(press('Escape'), contexts('board')), 'board.unpick');
+  assert.equal(heard(press('l'), contexts('table')), 'table.right');
+  assert.equal(heard(press('Tab'), contexts('table')), 'table.next');
+  assert.equal(heard(press('Enter', { ctrlKey: true }), contexts('table')), 'table.open');
+  assert.equal(heard(press('j'), contexts('vim')), 'page.down', 'Vim\'s j outside a box and a place moves the page still');
+  assert.equal(heard(press('j'), contexts('table', 'editor'), { mac: false, typing: true }), null, 'a letter typed in a cell is typed');
+  assert.equal(heard(press('j'), contexts('board'), { mac: false, typing: true }), null, 'and in the board\'s search');
+});
+
+test('the keyboard goes between the panes by F6 and in the drawer turns its tabs', () => {
+  assert.equal(heard(press('F6')), 'pane.next');
+  assert.equal(heard(press('F6', { shiftKey: true })), 'pane.prev');
+  assert.equal(heard(press('PageDown', { ctrlKey: true }), contexts('drawer')), 'drawer.tab-next', 'in the drawer, its own tabs');
+  assert.equal(heard(press('PageDown', { ctrlKey: true })), 'tab.next', 'elsewhere, the tabs of the window');
+  const sequence = resolve(layered([CLIENT_KEYS]).bindings, ['ctrl+w'], contexts(), { mac: false, typing: false });
+  assert.ok(sequence.longer, 'Ctrl and W waits for the way to go, as Vim\'s windows');
+  assert.equal(resolve(layered([CLIENT_KEYS]).bindings, ['ctrl+w', 'l'], contexts(), { mac: false, typing: true }).exact[0]?.command, 'pane.right', 'even from a box being typed in');
+  for (const id of ['pane.left', 'pane.next', 'drawer.focus', 'tree.down', 'board.move', 'table.edit']) assert.ok(COMMANDS.some((one) => one.id === id), `${id} is a command`);
+});

@@ -142,7 +142,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `page`, `side`, `board`, `table`, `canvas` (a design canvas, where the keyboard is on it and not in
   a box or on a button of it), `player` (a prototype being played: the canvas's keys are not heard
   there), `card`, `editor` (a box being written in) or `selection` (words chosen
-  in one), from the widest to the narrowest, and Vim mode's four (below). A design canvas's commands are its own list
+  in one), `tree` (a line of a side panel's tree) and `drawer` (the keyboard in the drawer), from the widest to the
+  narrowest, and Vim mode's four (below). A design canvas's commands are its own list
   (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
   in `canvas`: the canvas does each by its name (`actsOn`, `actOn`), and a key pressed on it is heard
   by the keymap like any other, so that each is in the palette and rebound in Settings › Keys. The
@@ -206,6 +207,48 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `vim_visual`. Outside a box j and k are `page.down` and `page.up`, `g g` and G `page.top` and `page.foot`, and
   `:` the palette. The status line (`views/vimline.tsx`) stands over a short box and at the window's foot beside a
   long one.
+
+## Keys everywhere
+
+The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in
+Settings › Keys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
+(`keymoves.ts`: a tree's lines, a table's cells, a board's cards, the frame's panes); what reads the page and moves the
+keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts`.
+
+- **One ring.** What has the keyboard wears the theme's accent, two pixels, wherever it is, and only where keys moved it
+  (`:focus-visible`); nothing marked on focus alone wears the accent (`focus.test.ts`). A box written in keeps its own
+  edge. A pane given the keyboard whole (the page, the drawer) wears the ring inside its edge (`keys.css`).
+- **Panes** (`panekeys.ts`): F6 and Shift and F6 go round the rail, the side panel, each group's tabs and page, and the
+  drawer; Ctrl and W then h, j, k or l to the pane that way, by where each stands (the window's alone: a browser keeps
+  Ctrl and W); `drawer.focus` (Alt, Shift and D) and `pane.page` (Alt, Shift and P). A pane gone to gives the keyboard
+  to where it was in it last, or to its own place. Escape that closes the drawer from inside it gives the keyboard back
+  to the page. Ctrl and Page Down or Up turn the drawer's tabs while it has the keyboard (the `drawer` context).
+- **Trees** of the side panel (`treekeys.ts`, the `tree` context): the WAI-ARIA tree's roving tabindex, `aria-level`
+  and `aria-expanded`, said on the lines as they change (they stay buttons: everything finds them as buttons). j, k and
+  the arrows; l or Right unfolds, goes in, or opens a line nothing folds under; h or Left folds or goes up; Enter
+  presses; `o` opens beside (a split in the window, a tab of the browser's own in one); Home, End, `g g`, G; Shift and
+  F10 the line's menu. Letters no key of the tree is bound to begin a name and go to the line it begins; while one is
+  typed every letter goes on with it as long as a name does (`treeTyped`, heard in `keyed.ts` before the keymap).
+- **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
+  its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
+  place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer
+  offers (`givable`); `x` chooses several for `m` and `a`, Escape none; `/` searches. A column says what it holds whole
+  (`laneOn`), so a card not drawn yet is scrolled to and taken as it is drawn.
+- **Tables** (`gridkeys.ts`, `table`): the WAI-ARIA grid; Tab stops once at the table's scroller, the arrows and h, j,
+  k, l go cell by cell, Tab and Shift and Tab cell by cell round the rows, Enter (the cell's own) or F2 changes one,
+  Escape or Enter leaves it with the keyboard back on it, Tab from one being changed keeps it and goes on, Ctrl and
+  Enter opens the row. Home, End and the page keys stay the scroller's. Past the rows drawn, the next is scrolled in and
+  gone to as it is drawn.
+- **Menus, pickers and dialogs**: a dialog (`Modal`) takes the keyboard as it opens, keeps Tab inside it (`tabRound`,
+  which the pickers over the page use too) and gives the keyboard back as it closes. The one menu (`rowmenu.tsx`)
+  opened by keys takes the keyboard; it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter
+  to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
+  Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
+  none of the page's contexts apply in it (`contextsAt`).
+- **Vim mode** keeps the same words: its `vim` context is the page's (j and k move it), and a tree, a board and a table,
+  narrower, answer j, k, h, l, `g g` and G as theirs. With it off the letters are bound only where nothing is typed.
+- **Checks**: `keyspanes`, `keystree`, `keysboard`, `keysgrid` and `keysmenus` walk each place with a guard that fails
+  on any press, movement or wheel of the pointer (`keysrig.mjs`).
 
 ## Time
 

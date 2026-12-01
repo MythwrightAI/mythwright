@@ -319,9 +319,10 @@ checks in `client-checks.md`.
   with: a project the product's mark (a project has no picture of its own; its tab is drawn with
   the same), a folder a drawn folder (`signs.folder`), a table `▥`, a file `≡`, a row `▭`.
 - A thing's fold is kept as `project:<id>:thing:<key>` (`thingFold`; the Repo's keeps
-  `project:<id>:repo`), Resources' as the other folds are. Left and Right on a line that has the
-  keyboard unfold and fold it, and Left on one folded goes up to the line it is under
-  (`foldKeyed`, handed to the panel's list); with Alt they are a carry's.
+  `project:<id>:repo`), Resources' as the other folds are. Right (or l) on a line that has the
+  keyboard unfolds it, and Left (or h) folds it, or on one folded goes up to the line it is under:
+  every panel's tree is gone through by keys (`treekeys.ts`, *Keys everywhere* in `client.md`);
+  with Alt they are a carry's.
 - The toggle's column is `--mark-in` plus a toggle and a gap wide (`.nav-row.marked` in
   `folding.css`), giving way as the panel is dragged narrow; on a phone it is finger-wide, drawn back
   as the arrows above it are (`phone.css`). Something new drawn under a project is a `Line`.

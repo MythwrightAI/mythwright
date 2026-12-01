@@ -21,6 +21,10 @@ import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { drawer, focused, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
 import { vimNormal } from './vimkeys.ts';
+import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
+import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
+import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
+import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -103,6 +107,34 @@ const tooled = (tool: Tool) => (on: On) => {
   return box.tool(tool);
 };
 
+/** Where the keyboard goes back to from a row of tools gone to by keys: the box it was in. */
+const toolsFrom = new WeakMap<Element, HTMLElement>();
+
+/** The row of tools nearest the box `el` is in, with the keyboard on its first; Escape there gives it back to the box. */
+function toolsOf(el: Element | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  const tried = new Set<HTMLElement>();
+  // The nearest that takes the keyboard: a bar over words chosen is there, hidden, while none are.
+  for (let at = el.parentElement; at; at = at.parentElement) {
+    for (const bar of at.querySelectorAll<HTMLElement>('[role="toolbar"]')) {
+      if (tried.has(bar)) continue;
+      tried.add(bar);
+      bar.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+      if (!bar.contains(document.activeElement)) continue;
+      if (!toolsFrom.has(bar))
+        bar.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape' || !toolsFrom.get(bar)?.isConnected) return;
+          event.preventDefault();
+          event.stopPropagation();
+          toolsFrom.get(bar)!.focus();
+        });
+      toolsFrom.set(bar, el);
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The button of the place the keyboard is in, found by `selector`, pressed: where the place is the page, the pane that has the keyboard. */
 function pressIn(on: On, selector: string): boolean {
   const place = on.el?.closest('.drawer, .view, .sidebar') ?? document.querySelector('.view[data-focused="true"]') ?? document;
@@ -136,13 +168,54 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'page.foot': { run: () => pageEnd(true) },
   'shortcuts.show': { run: () => ((shortcutsOpen.value = !shortcutsOpen.value), true) },
   'drawer.close': {
-    run: () => {
+    run: (on) => {
       if (!drawer.value || paletteOpen.value || shortcutsOpen.value || commandsOpen.value) return false;
       drawer.value = null;
+      // Closed from inside it, the keyboard goes back to the page it lay over, and not to nowhere.
+      if (on.el?.closest('.main > .drawer')) requestAnimationFrame(() => paneFocus('page'));
       return true;
     },
     lets: true,
   },
+  'format.tools': { run: (on) => toolsOf(on.el) },
+  'pane.left': { run: (on) => paneTo('h', on.el) },
+  'pane.down': { run: (on) => paneTo('j', on.el) },
+  'pane.up': { run: (on) => paneTo('k', on.el) },
+  'pane.right': { run: (on) => paneTo('l', on.el) },
+  'pane.next': { run: (on) => paneRound(1, on.el) },
+  'pane.prev': { run: (on) => paneRound(-1, on.el) },
+  'pane.page': { run: () => paneFocus('page') },
+  'drawer.focus': { run: () => paneFocus('drawer') },
+  'drawer.tab-next': { run: (on) => drawerTabs(1, on.el) },
+  'drawer.tab-prev': { run: (on) => drawerTabs(-1, on.el) },
+  'tree.down': { run: (on) => treeMoved(on.el, 'down') },
+  'tree.up': { run: (on) => treeMoved(on.el, 'up') },
+  'tree.open': { run: (on) => treeMoved(on.el, 'open') },
+  'tree.fold': { run: (on) => treeMoved(on.el, 'fold') },
+  'tree.press': { run: (on) => (on.el instanceof HTMLElement ? (on.el.click(), true) : false) },
+  'tree.beside': { run: (on) => treeBeside(on.el) },
+  'tree.top': { run: (on) => treeMoved(on.el, 'top') },
+  'tree.end': { run: (on) => treeMoved(on.el, 'end') },
+  'tree.menu': { run: (on) => treeMenu(on.el) },
+  'board.down': { run: (on) => boardMoved(on.el, 'down') },
+  'board.up': { run: (on) => boardMoved(on.el, 'up') },
+  'board.left': { run: (on) => boardMoved(on.el, 'left') },
+  'board.right': { run: (on) => boardMoved(on.el, 'right') },
+  'board.top': { run: (on) => boardMoved(on.el, 'top') },
+  'board.end': { run: (on) => boardMoved(on.el, 'end') },
+  'board.move': { run: (on) => boardMove(on.el) },
+  'board.give': { run: (on) => boardGive(on.el) },
+  'board.pick': { run: (on) => boardPick(on.el) },
+  'board.unpick': { run: (on) => boardUnpick(on.el) },
+  'board.search': { run: (on) => boardSearch(on.el) },
+  'table.down': { run: (on) => gridMoved(on.el, 'down') },
+  'table.up': { run: (on) => gridMoved(on.el, 'up') },
+  'table.left': { run: (on) => gridMoved(on.el, 'left') },
+  'table.right': { run: (on) => gridMoved(on.el, 'right') },
+  'table.next': { run: (on) => gridTab(on.el, 1) },
+  'table.prev': { run: (on) => gridTab(on.el, -1) },
+  'table.edit': { run: (on) => gridEdit(on.el) },
+  'table.open': { run: (on) => gridOpen(on.el) },
   'tools.back': { run: (on) => pressIn(on, '.tools-back') },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {

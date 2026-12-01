@@ -15,6 +15,7 @@
 // and Escape gives the keyboard back to its button.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { typedLine, typesName } from './menukeys.ts';
 import { APPEARANCE, changed } from '../appearance.ts';
 import type { AppearanceSetting } from '../appearance.ts';
 import { appearance, keepAppearance, writesAppearance } from '../appearancekept.ts';
@@ -57,6 +58,13 @@ export function Appearance() {
   }, [open]);
   const step = (event: KeyboardEvent) => {
     const lines = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+    // A letter goes to the next of them it begins, as a menu of the system's does.
+    if (typesName(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      typedLine(lines, event)?.focus();
+      return;
+    }
     const at = lines.indexOf(document.activeElement as HTMLElement);
     const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: lines.length - 1 }[event.key];
     if (to === undefined || lines.length === 0) return;

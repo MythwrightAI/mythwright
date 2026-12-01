@@ -38,6 +38,7 @@ import type { Mark } from '../rowslive.ts';
 import type { Odd, Segment } from '../window.ts';
 import { sizedStyle, widthOf } from '../widths.ts';
 import { useStaying } from './frozen.ts';
+import { keepGrid } from '../gridkeys.ts';
 import { ColumnHead, useSort } from './headmenu.tsx';
 import type { Heads } from './headmenu.tsx';
 import { useChoosing } from './iconpicker.tsx';
@@ -227,7 +228,7 @@ export function TableLayout(props: TableProps) {
                 )}
                 {field.kind === 'flag' ? (
                   <label class="cell">
-                    <input type="checkbox" aria-label={heading(field)} checked={value === true} disabled={!hand} onChange={(event) => props.onChange(row, field, event.currentTarget.checked)} />
+                    <input type="checkbox" tabIndex={-1} aria-label={heading(field)} checked={value === true} disabled={!hand} onChange={(event) => props.onChange(row, field, event.currentTarget.checked)} />
                   </label>
                 ) : here && isScopes(field) ? (
                   // A list of scopes is filled a line at a time, each written as it is changed, in a panel that stays.
@@ -235,13 +236,13 @@ export function TableLayout(props: TableProps) {
                 ) : here ? (
                   <Editing field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
-                  <button class="cell" aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`} onClick={() => setEditing({ row: row.id, field: field.name, band })}>
+                  <button class="cell" tabIndex={-1} aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`} onClick={() => setEditing({ row: row.id, field: field.name, band })}>
                     <span class="cell-words">
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </button>
                 ) : (
-                  <div class="cell read">
+                  <div class="cell read" tabIndex={-1}>
                     <span class="cell-words">
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
@@ -269,6 +270,8 @@ export function TableLayout(props: TableProps) {
     );
   };
   const windowed = useWindowed(drawing, reads?.reading, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
+  // A cell left by Enter or Escape has the keyboard back once it is drawn again (`gridkeys.ts`).
+  useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
   const counted = reads?.reading.counted ?? null;
   const count = counted ? counted.count : props.rows.length;
   return (
@@ -277,12 +280,13 @@ export function TableLayout(props: TableProps) {
       ref={windowed.scroller}
       onScroll={windowed.onScroll}
       // Drawn a window at a time, it takes the keys that scroll (Home, End, a page at a time) where it is pressed, and has the keyboard back where a row that had it is no longer drawn.
-      tabIndex={-1}
+      // It is the one stop of Tab in the table: the arrows go into its cells from it, each cell tabbed past (`gridkeys.ts`).
+      tabIndex={0}
       onFocusIn={windowed.focused}
       data-scrolls-itself={windowed.paging ? '' : undefined}
     >
       {windowed.live}
-      <table ref={table} class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded')} data-windowed={reads ? '' : undefined}>
+      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded')} data-windowed={reads ? '' : undefined}>
         <thead>
           {headed(bands) && (
             <tr class="grid-bands">

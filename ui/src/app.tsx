@@ -67,7 +67,9 @@ import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
 import { InboxRail, InboxSide } from './views/inbox.tsx';
 import { Lately, overPanel } from './views/lately.tsx';
-import { Fold, foldKeyed, Line, Section } from './views/navtree.tsx';
+import { Fold, Line, Section } from './views/navtree.tsx';
+import { followPanes } from './panekeys.ts';
+import { keepTree } from './treekeys.ts';
 import { FoldAll } from './views/folding.tsx';
 import { SECTIONS } from './folds.ts';
 import { FACTORY, NothingFound, PanelSeek, resourcesFound, Sought, typedIn } from './views/panelseek.tsx';
@@ -105,6 +107,13 @@ if (typeof window !== 'undefined') (window as unknown as { __turnTabs: (step: 1 
 export function App() {
   // Every key pressed is heard by the keymap: the client's keys, a package's and the person's own (`keyed.ts`).
   useEffect(() => hearKeys(), []);
+  // Where the keyboard was in each pane, to give it back there when the pane is gone to by keys (`panekeys.ts`).
+  useEffect(() => followPanes(), []);
+  // The side panel's tree, kept as a tree is for keys alone (`treekeys.ts`): drawn again with each panel the rail shows.
+  useLayoutEffect(() => {
+    const tree = document.querySelector<HTMLElement>('.shell > .sidebar .nav');
+    return tree ? keepTree(tree) : undefined;
+  }, [side.value, ready.value, me.value]);
   // The drawer's way back to what it held before: where it was scrolled, and Alt and the left arrow.
   useDrawerSteps();
   // Folded away, a copy of the side panel slides out over the room it gave back; brought back, it slides in (`sideslide.ts`).
@@ -506,8 +515,8 @@ function ResourcesSide() {
         </span>
       </div>
       <PanelSeek panel="resources" />
-      {/* Left and Right fold and unfold the line that has the keyboard (`foldKeyed`). */}
-      <div class="nav" {...overPanel} onKeyDown={foldKeyed}>
+      {/* Its lines are gone through by keys as a tree's are (`treekeys.ts`). */}
+      <div class="nav" {...overPanel}>
         <Sought.Provider value={found}>
           {/* What whoever is signed in keeps to hand: what they pinned, and what they lately opened. Neither is drawn while it is empty. */}
           <Lately />

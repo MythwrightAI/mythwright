@@ -313,6 +313,10 @@ reviews, segments and its tables) is in `fleet.md`.
 - A card somebody moves out of `doing` while its agent works on it has its
   round stopped where the stage's row says `moved_away: stop` (the
   default). See `fleet.md`, *Rounds*.
+- A card is moved by keys as by a drag: `m` then a column's letter or
+  place, to the column's foot, several at once where `x` chose them
+  (`views/boardkeys.tsx`); `a` gives it from a menu of whom its drawer
+  offers. *Keys everywhere* in `client.md` has the rest.
 
 ## Sending a card back
 

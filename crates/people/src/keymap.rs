@@ -5,7 +5,8 @@
 //! **A keymap** is a list of sections, as an editor's `keymap.json` is:
 //! each a `context` the keys are bound in (one of [`CONTEXTS`]: anywhere,
 //! a page, the side panel, a board, a table, a card, a box being written
-//! in, words chosen in one, a design canvas, a prototype being played) and its `bindings`, each keys to press bound
+//! in, words chosen in one, a design canvas, a prototype being played, a line of a
+//! tree in the side panel, the drawer) and its `bindings`, each keys to press bound
 //! to a command by its id (`format.bold`), or to nothing (`null`), which
 //! unbinds whatever the client or a package bound to those keys there.
 //! Keys are a press, or presses one after another apart (`g g`); a press
@@ -66,6 +67,8 @@ pub const CONTEXTS: &[&str] = &[
     "selection",
     "canvas",
     "player",
+    "tree",
+    "drawer",
     "vim",
     "vim_normal",
     "vim_visual",

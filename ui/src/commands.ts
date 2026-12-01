@@ -12,10 +12,11 @@
  * Where a command applies and keys are bound, from the widest to the narrowest: anywhere; a page (the workbench,
  * whatever is in it) or the side panel; a board, a table or a design canvas showing in the pane that has the keyboard (a
  * canvas: where the keyboard is on it and nothing is being typed); a prototype being played, in its player; a card that has
- * it; a box being written in; words chosen in one. Then Vim mode's, where it is on (`vimkeys.ts`): outside a box
+ * it; a box being written in; words chosen in one; a line of a tree in the side panel that has the keyboard; the
+ * drawer, where the keyboard is in it. Then Vim mode's, where it is on (`vimkeys.ts`): outside a box
  * written in (`vim`), and in one, in each of its modes. The same words, in the same order, as the daemon keeps.
  */
-export const CONTEXTS = ['anywhere', 'page', 'side', 'board', 'table', 'card', 'editor', 'selection', 'canvas', 'player', 'vim', 'vim_normal', 'vim_visual', 'vim_insert'] as const;
+export const CONTEXTS = ['anywhere', 'page', 'side', 'board', 'table', 'card', 'editor', 'selection', 'canvas', 'player', 'tree', 'drawer', 'vim', 'vim_normal', 'vim_visual', 'vim_insert'] as const;
 export type Context = (typeof CONTEXTS)[number];
 
 /** Each context as a person reads it. */
@@ -30,6 +31,8 @@ export const CONTEXT_NAMES: Record<Context, string> = {
   selection: 'Words chosen',
   canvas: 'On a design canvas',
   player: 'Playing a prototype',
+  tree: 'On a line of a tree in the side panel',
+  drawer: 'In the drawer',
   vim: 'Vim, outside a box',
   vim_normal: 'Vim: Normal',
   vim_visual: 'Vim: Visual',
@@ -42,7 +45,8 @@ export const VIM_CONTEXTS: ReadonlySet<Context> = new Set(['vim', 'vim_normal', 
 const TYPED_IN: ReadonlySet<Context> = new Set(['editor', 'selection', 'vim_normal', 'vim_visual', 'vim_insert']);
 
 /** How narrow each context is: of two bindings of the same keys, the narrower is heard. */
-const DEPTH: Record<Context, number> = { anywhere: 0, page: 1, side: 1, board: 2, table: 2, canvas: 2, player: 3, vim: 2, card: 3, editor: 4, selection: 5, vim_normal: 6, vim_visual: 6, vim_insert: 6 };
+// Vim's keys outside a box are the page's (j and k move it): a tree, a board and a table, narrower, answer the same letters as theirs.
+const DEPTH: Record<Context, number> = { anywhere: 0, page: 1, side: 1, vim: 1, board: 2, table: 2, canvas: 2, player: 3, tree: 2, drawer: 2, card: 3, editor: 4, selection: 5, vim_normal: 6, vim_visual: 6, vim_insert: 6 };
 
 /** What may be held with a key, in the order a press is written with them. `mod` is Ctrl, or ⌘ on a Mac. */
 export const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift', 'meta'] as const;

@@ -234,36 +234,6 @@ export function Line(props: {
 }
 
 /**
- * Left and Right on a line of a tree that folds: Right unfolds it, Left
- * folds it, as the arrows of a tree do; on a line that is folded already,
- * or that nothing can be in, Left goes up to the line it is under. Handed
- * to the panel, which takes them from whichever line has the keyboard;
- * with Alt they are a carry's (`treedrag.tsx`), and they are nothing's in
- * a field.
- */
-export function foldKeyed(event: KeyboardEvent): void {
-  if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const at = event.target instanceof HTMLElement ? event.target : null;
-  if (!at || !at.matches('button.nav-item, button.nav-twist')) return;
-  const row = at.closest('.nav-row, .nav-line');
-  if (!row) return;
-  const toggle = row.querySelector<HTMLElement>(':scope > button.nav-twist[aria-expanded]') ?? (at.matches('[aria-expanded]') ? at : null);
-  const open = toggle?.getAttribute('aria-expanded') === 'true';
-  event.preventDefault();
-  if (event.key === 'ArrowRight') {
-    if (toggle && !open) toggle.click();
-    return;
-  }
-  if (toggle && open) {
-    toggle.click();
-    return;
-  }
-  // Up to the line this one is under: the row just over the tree that holds it.
-  const over = row.parentElement?.closest('.tree')?.previousElementSibling;
-  over?.querySelector<HTMLElement>('button.nav-item, button.section-fold')?.focus();
-}
-
-/**
  * A part of a panel under its heading, folded as anything in the tree
  * is: an arrow beside its name, which folds what is under it, kept under
  * `at` as having been turned from how it starts (folded, but for the

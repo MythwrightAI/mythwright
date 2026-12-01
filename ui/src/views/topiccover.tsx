@@ -18,6 +18,7 @@
 // anywhere: what the field says is one of its kinds, or no cover.
 
 import { createPortal } from 'preact/compat';
+import { tabRound } from '../ui.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, projectFileUrl, upload } from '../api.ts';
 import { tagOf } from '../pageicon.ts';
@@ -295,7 +296,7 @@ export function CoverPicker({ topic, opener, onChoose, onClose }: { topic: Topic
   };
 
   return createPortal(
-    <div ref={panel} class="coverpick" role="dialog" aria-label="Cover" style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
+    <div ref={panel} onKeyDown={(event) => panel.current && tabRound(event, panel.current)} class="coverpick" role="dialog" aria-label="Cover" style={`left:${place.left}px;top:${place.top}px;width:${place.width}px;height:${place.height}px`}>
       <div class="iconpick-shelves coverpick-tabs" role="tablist" aria-label="Where the cover comes from">
         {TABS.map((one) => (
           <button key={one.tab} type="button" role="tab" class="iconpick-shelf" aria-selected={tab === one.tab} onClick={() => setTab(one.tab)}>

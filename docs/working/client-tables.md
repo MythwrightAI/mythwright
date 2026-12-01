@@ -408,6 +408,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
   routes; `views/windowed.tsx` draws it and holds `TableLayout`).
+- Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
+  are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
+  rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
 - The daemon sorts by the reader's sort (`useSort`, sent with each reading and stored nowhere
   else), applies the view's hold, groups and counts (`rows/counted`: head and foot counts, band
   counts, figures). The page draws the rows on screen plus `OVER` either side, with spacers for

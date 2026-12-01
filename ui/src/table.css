@@ -7,7 +7,7 @@
    to stay at its very edge is told how much room that is (`heads.css`). */
 .grid-scroll { --side: 20px; --foot: 20px; min-height: 0; overflow: auto; padding: 0 var(--side) var(--foot); }
 /* Read a window at a time it takes the keys that scroll; it is the table, and is not marked as having them. */
-.grid-scroll:focus { outline: none; }
+.grid-scroll:focus:not(:focus-visible) { outline: none; }
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .grid th, .grid td { position: relative; height: calc(34px * var(--tall)); padding: 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); min-width: 130px; max-width: 280px; }
 .grid th { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
@@ -29,7 +29,7 @@
 .cell.read { cursor: default; }
 /* A tick is as wide as itself, where a cell's words begin: an input is as wide as its place unless told, and a box told that is drawn in the middle of it. It is told its size, a little over the browser's own, which was small beside a line of words. */
 .cell > input[type="checkbox"] { flex: none; width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); margin: 0; }
-.cell:focus-visible { outline: 2px solid var(--dim); outline-offset: -2px; }
+.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cell-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid.wrapped .cell-words { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cell-tags { display: inline-flex; gap: 4px; }
