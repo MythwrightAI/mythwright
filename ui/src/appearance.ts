@@ -4,7 +4,9 @@
 // until asked for (`views/topiccontents.tsx`), and whether an article and
 // a library's document are read in sans or serif letters, and whether a
 // tree of the side panel folds by a box with a plus or a minus (the usual)
-// or by a chevron that turns, as Notion's does (`folds`).
+// or by a chevron that turns, as Notion's does (`folds`), and where a page's
+// reading column stands in the room the page has: at its left, in its
+// middle, or across all of it, as Notion offers a page full width (`page`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -28,6 +30,7 @@ export interface Appearance {
   contents: string;
   typeface: string;
   folds: string;
+  page: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -95,10 +98,21 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'chevrons', label: 'Chevrons' },
     ],
   },
+  {
+    // Where the column stands: offered last, under what it is read in.
+    setting: 'page',
+    label: 'Page',
+    usual: 'left',
+    words: [
+      { word: 'left', label: 'Left' },
+      { word: 'centred', label: 'Centred' },
+      { word: 'full', label: 'Full width' },
+    ],
+  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: 'left' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

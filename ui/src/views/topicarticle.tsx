@@ -90,6 +90,8 @@ interface Props {
   boxes?: ComponentChildren;
   /** The cards of what was said on its words, in the page's margin at its right (`topicmargin.tsx`). */
   margin?: ComponentChildren;
+  /** Whether there are comments on its words (or one begun), for which a centred or full-width column leaves room at its right (`appearance.css`). */
+  margined?: boolean;
   /** What stands beside each heading of its post, where it is read (`topiccontents.tsx`). */
   headed?: (heading: Heading) => ComponentChildren;
 }
@@ -133,7 +135,7 @@ export function Article(props: Props) {
   // What its post draws apart from its text, as last saved: its note at the top, and a series at its end.
   const boxed = boxedOf(read(topic.body));
   return (
-    <div class="topic-article" id={`topic-article-${topic.id}`}>
+    <div class="topic-article" id={`topic-article-${topic.id}`} data-margined={props.margined ? '' : undefined}>
       {boxed.head && (
         <section class="topic-head-note" aria-label="Note" data-part="note">
           <NoteDrawn box={boxed.head} record={topic.id} head />

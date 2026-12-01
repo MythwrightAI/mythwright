@@ -50,6 +50,9 @@ function wear(worn: Appearance): void {
   const root = document.documentElement;
   if (worn.width === 'wide') root.dataset.readWidth = 'wide';
   else delete root.dataset.readWidth;
+  // Left is where a column stands on a page of its own; centred and full width are marks on it (`appearance.css`).
+  if (worn.page === 'centred' || worn.page === 'full') root.dataset.readPage = worn.page;
+  else delete root.dataset.readPage;
   const size = readSize(worn.text);
   if (size) {
     root.dataset.readText = '';

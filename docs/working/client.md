@@ -669,7 +669,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   kept before it was a word reads as `shown`), `typeface` (`sans`, `serif`: the letters of an
   article and a library's document; a setting kept before it was a word reads as `sans`) and
   `folds` (`boxes`, `chevrons`: how every tree of the side panel shows what folds, *Tree folds*; a
-  setting kept before it was a word reads as `boxes`).
+  setting kept before it was a word reads as `boxes`) and `page` (`left`, `centred`, `full`: where the
+  reading column stands in the room its page has; a setting kept before it was a word reads as `left`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
@@ -677,7 +678,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by
   `index.html` as the size is), what is pressed keeping the page's own. Standard, the usual size
-  and Sans change nothing, so a page nobody touched reads as it did. Settings has the same five,
+  and Sans change nothing, so a page nobody touched reads as it did. Page puts `data-read-page`
+  (`centred`, `full`; Left puts nothing) on the page: Full width sets `--column` to `100vw`, so the
+  column is the room less what stands beside it, and leaves a card's room at its right while the
+  article has comments on its words (`.topic-article[data-margined]`); Centred gives what is under
+  a topic's top row (its icon, title line, article, sections) `--inset`, worked out by the stylesheet
+  from the page's width, the column, the Contents at its left and the boxes or a card's room at its
+  right, so that the column's middle is the page's where there is room for those. A library's
+  document is at the left of its page unless Centred. The drawer lies over the page and moves
+  nothing; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
   and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
   (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
   before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.

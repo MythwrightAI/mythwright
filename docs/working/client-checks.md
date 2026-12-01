@@ -544,6 +544,10 @@ part of itself; that one is not run alone.
   column by its box, Larger and Dark applied at once and kept with the account and in another
   browser; untouched, the topic is drawn pixel for pixel as without the reading column; Settings;
   no overlap or sideways scroll at three widths and a phone's.
+- `pagewidth.mjs`: Page in Appearance: Left as it was; Centred puts the column's middle at the page's with
+  the Contents at its left and the top row the page's width, every frame while the drawer opens and is
+  put away with the column where it was, a comment's card given its room; Full width across the page;
+  kept with the account; a library's document left, centred and full; a phone's width the same in all three.
 - `themed.mjs`: themes kept with the account, light versions, looks, files; runs `picked.mjs`.
 - `trashed.mjs`: the Trash: things deleted, restored and deleted for good.
 - `tryroute.mjs`: the API page under Factory, every route by area, narrowed by its box; Try in the
