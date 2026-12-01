@@ -175,11 +175,15 @@ try {
   const arranged = async () => (await cli('events', '--topics', 'fleet.arranged', '--limit', '100', '--json')).stdout.trim().split('\n').filter(Boolean).length;
   const was = await arranged();
   await drawer.getByRole('button', { name: '+ New test' }).click();
+  // Waited for before the drawer is put away: the daemon can have answered a terminal before the page, and an
+  // answer that came after Escape opened the test over the board, where it took the press meant for the card (card 584).
+  await drawerAtRest(page).locator('.sits-back').waitFor();
   const tests = await json('record', 'list', 'shop', 'contests');
   const begun = (tests.records ?? tests).find((row) => row.data.card === 'shop-1');
   expect(`a test of the card begun from its tab, got ${JSON.stringify(tests)}`, begun !== undefined);
   await cli('record', 'set', begun.id, 'contenders=otter,slate', 'judges=judge');
   await page.keyboard.press('Escape');
+  await drawerAtRest(page).waitFor({ state: 'detached' });
   // Laid into the card's list, and the fleet has taken that: a card made ready before it has is worked as any card.
   for (let tries = 0; (await arranged()) < was + 1; tries += 1) {
     if (tries > 300) throw new Error("the fleet never took the test into the card's list");
