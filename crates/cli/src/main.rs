@@ -61,6 +61,7 @@ mod sent;
 mod serve;
 mod settled;
 mod signins;
+mod site;
 mod sought;
 mod spent;
 mod store;
@@ -148,6 +149,8 @@ async fn act(args: &Args) -> ExitCode {
         // Laying behaviours out is a matter of their text and nobody's daemon.
         // A program of its own, which a behaviour hosts: it talks to no daemon.
         "store" if !args.has("help") => return store::store(args).await,
+        // The same, for a folder served as plain files (a static site's builder).
+        "site" if !args.has("help") => return site::site(args).await,
         // Asked by git, of a step that sends a branch as a key the factory
         // keeps: it talks to no daemon either.
         "credential" if !args.has("help") => return credential::credential(args),

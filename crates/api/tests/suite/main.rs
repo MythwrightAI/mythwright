@@ -69,6 +69,7 @@ mod beyond;
 mod boardwindows;
 mod botdone;
 mod bots;
+mod builders;
 mod byhand;
 mod carded;
 mod cardsnamed;

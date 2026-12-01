@@ -24,7 +24,8 @@ test('run is closed with why until there is a blueprint, a repository with a bra
   const open = { deploy: 'deploy', branches: listed, branch: 'main', may: true };
   assert.equal(runClosed(open), null);
   assert.match(runClosed({ ...open, may: false })!, /applying a blueprint/);
-  assert.match(runClosed({ ...open, deploy: null })!, /Say the blueprint/);
+  assert.match(runClosed({ ...open, deploy: null })!, /Choose a builder first/);
+  assert.match(runClosed({ ...open, missing: true })!, /is not here: make one with New/);
   assert.match(runClosed({ ...open, branches: null })!, /Reading/);
   assert.equal(runClosed({ ...open, branches: { repository: false, branches: [], said: '`shop` is no repository' } }), '`shop` is no repository');
   assert.match(runClosed({ ...open, branches: { repository: true, branches: [] } })!, /nothing is committed/);

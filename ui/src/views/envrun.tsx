@@ -1,15 +1,19 @@
-// An environment loaded from a branch, in its drawer (`envdrawer.tsx`):
-// the blueprint it says it is loaded by, a branch of the project's
-// repository chosen (what it last ran chosen first), Fetch, which asks
-// the remotes what they have now, Run, and the run Run started as it goes,
-// drawn as a run's steps are drawn everywhere (`RunDetail`), each by what
-// it says of itself where the run is of the text its instance has, with
-// what it gave out once it is over. What is worked out is `envrun.ts`.
+// An environment's Source and builder, in its drawer (`envdrawer.tsx`):
+// where the code comes from (a branch of the project's repository, chosen
+// from the app's own list with what it last ran chosen first, and Fetch,
+// which asks the remotes what they have now), the builder that builds and
+// runs it (a blueprint of the project's that takes a branch, chosen from
+// those there are, or made with New…: `envbuilder.tsx`), what Run would do
+// in words, Run, and the run Run started as it goes, drawn as a run's steps
+// are drawn everywhere (`RunDetail`), each by what it says of itself where
+// the run is of the text its instance has, with what it gave out once it
+// is over. What is worked out is `envrun.ts` and `envbuilders.ts`.
 //
 // Nothing here polls: the branches are read as the drawer opens and when
-// somebody fetches, the environment as anything is said of it
-// (`envsheld.ts`), and the run as it says things (`RunDetail`, which
-// reads again where the stream says it fell behind).
+// somebody fetches, the builders as the drawer opens and as a blueprint is
+// loaded, the environment as anything is said of it (`envsheld.ts`), and
+// the run as it says things (`RunDetail`, which reads again where the
+// stream says it fell behind).
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
@@ -24,6 +28,8 @@ import { at } from './envdrawer.tsx';
 import { useKept } from './returned.tsx';
 import { RunDetail } from './run.tsx';
 import { BranchPick } from './branchpick.tsx';
+import { BuilderPick, NewBuilder, useBuilders } from './envbuilder.tsx';
+import { chosenOf, runSaid } from '../envbuilders.ts';
 
 /** Where a project's branches are asked for. */
 const branchesOf = (project: string) => `/projects/${encodeURIComponent(project)}/branches`;
@@ -36,7 +42,8 @@ export function Loaded({ project, environment }: { project: string; environment:
   const again = () => void readEnvironments(project);
   const [branches, setBranches] = useKept<Branches | null>(`env-branches:${project}`, null);
   const [picked, setPicked] = useKept(`env-branch:${project}/${environment.name}`, '');
-  const [draft, setDraft] = useKept<string | null>(`env-deploy:${project}/${environment.name}`, null);
+  const [builders, readBuilders] = useBuilders(project);
+  const [making, setMaking] = useState(false);
   const [busy, setBusy] = useState<'run' | 'fetch' | null>(null);
   const [step, setStep] = useKept<string | null>(`env-step:${project}/${environment.name}`, null);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
@@ -61,14 +68,13 @@ export function Loaded({ project, environment }: { project: string; environment:
 
   const listed = branches?.branches ?? [];
   const branch = chosen(listed, picked, ran);
-  const closed = runClosed({ deploy: environment.deploy, branches, branch, may: can.run });
+  const builder = chosenOf(environment.deploy, builders?.builders ?? null);
+  const closed = runClosed({ deploy: environment.deploy, missing: builder.kind === 'missing', branches, branch, may: can.run });
 
-  const sendDeploy = async (now: string) => {
-    const said = now.trim();
-    if (said === (environment.deploy ?? '')) return setDraft(null);
+  const sendBuilder = async (name: string | null) => {
+    if (name === (environment.deploy ?? null)) return;
     try {
-      await call('PUT', `${base}/deploy`, { blueprint: said === '' ? null : said });
-      setDraft(null);
+      await call('PUT', `${base}/deploy`, { blueprint: name });
       again();
     } catch (err) {
       toast(err instanceof Error ? err.message : String(err), true);
@@ -101,46 +107,58 @@ export function Loaded({ project, environment }: { project: string; environment:
   };
 
   return (
-    <section class="envs-part envs-loaded">
-      <h3>Loaded from a branch</h3>
-      <label class="envs-field">
-        <span>Blueprint it is loaded by</span>
-        <input
-          aria-label="The blueprint it is loaded by"
-          placeholder="deploy"
-          spellcheck={false}
-          disabled={!may.change}
-          value={draft ?? environment.deploy ?? ''}
-          onInput={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-          onChange={(event) => void sendDeploy(event.currentTarget.value)}
-        />
-        <span class="faint">Run applies it for the project under {environment.name}, handed the branch as its param branch.</span>
-      </label>
-      <div class="envs-branch">
-        {listed.length > 0 && (
-          <div class="envs-field">
-            <span>Branch</span>
-            {/* The app's own list, kept inside the window, a line a branch over its commit and subject (`branchpick.tsx`). */}
+    <section class="envs-part envs-loaded" data-loaded>
+      <h3>Source and builder</h3>
+      <div class="envs-field envs-source" data-source>
+        <span>Source</span>
+        <div class="envs-branch">
+          {listed.length > 0 ? (
+            // The app's own list, kept inside the window, a line a branch over its commit and subject (`branchpick.tsx`).
             <BranchPick branches={listed} value={branch} onPick={setPicked} />
-          </div>
-        )}
-        <div class="envs-branch-acts">
+          ) : (
+            <span class="faint">{branches?.said ?? (branches ? 'The repository has no branch yet.' : 'Reading the branches…')}</span>
+          )}
           {can.fetch && (branches?.remotes?.length ?? 0) > 0 && (
             <button type="button" disabled={busy !== null} onClick={() => void fetch()}>
               {busy === 'fetch' ? 'Fetching…' : 'Fetch'}
             </button>
           )}
-          <button type="button" class="primary" disabled={closed !== null || busy !== null} aria-describedby="envs-run-closed" onClick={() => void run()}>
-            {busy === 'run' ? 'Running…' : 'Run'}
-          </button>
         </div>
+        <span class="faint">A branch of the project's repository: its own, or a remote's once fetched.</span>
       </div>
-      {closed && (
-        <p class="faint" id="envs-run-closed">
-          {closed}
-        </p>
+      <div class="envs-field envs-builder" data-builder={builder.kind}>
+        <span>Builder</span>
+        <div class="envs-builder-row">
+          <BuilderPick builders={builders} chosen={builder} may={may.change} onPick={(name) => void sendBuilder(name)} />
+          {may.change && can.run && builders && (
+            <button type="button" aria-expanded={making} onClick={() => setMaking(!making)}>
+              New…
+            </button>
+          )}
+        </div>
+        <span class="faint">How it is built and run: a blueprint of the project's that takes the branch.</span>
+      </div>
+      {making && builders && (
+        <NewBuilder
+          project={project}
+          environment={environment.name}
+          builders={builders}
+          onClose={() => setMaking(false)}
+          onMade={() => {
+            setMaking(false);
+            readBuilders();
+            again();
+          }}
+        />
       )}
+      <div class="envs-run-row">
+        <button type="button" disabled={closed !== null || busy !== null} aria-describedby="envs-run-said" onClick={() => void run()}>
+          {busy === 'run' ? 'Running…' : 'Run'}
+        </button>
+        <p class="faint" id="envs-run-said" data-run-said>
+          {builder.kind === 'there' && closed ? closed : runSaid(builder, branch)}
+        </p>
+      </div>
       {ran ? (
         <div class="envs-ran" data-run={ran.run ?? ''}>
           <p class="muted">

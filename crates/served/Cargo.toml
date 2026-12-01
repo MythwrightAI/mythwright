@@ -21,6 +21,7 @@ doctest = false
 behaviour = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
+manual = { workspace = true }
 journal = { workspace = true }
 windowed = { workspace = true }
 studio = { workspace = true }

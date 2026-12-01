@@ -1,5 +1,5 @@
 // An environment loaded from a branch, as the client shows it: the
-// blueprint it says it is loaded by, the branches of its project's
+// builder it says it is loaded by (`envbuilders.ts`), the branches of its project's
 // repository to choose from, whether Run is open, and what it last ran
 // (`docs/environments.md`, *Loaded from a branch*). Worked out from what
 // the daemon answers and nothing else; how a run went is the run's, read
@@ -79,9 +79,10 @@ export function chosen(branches: Branch[], picked: string, ran: Ran | null | und
 }
 
 /** Why Run is closed, where it is; nothing where it is open. */
-export function runClosed(said: { deploy: string | null | undefined; branches: Branches | null; branch: string; may: boolean }): string | null {
+export function runClosed(said: { deploy: string | null | undefined; missing?: boolean; branches: Branches | null; branch: string; may: boolean }): string | null {
   if (!said.may) return 'Running it takes what applying a blueprint takes, which you do not hold.';
-  if (!said.deploy) return 'Say the blueprint it is loaded by first.';
+  if (!said.deploy) return 'Choose a builder first.';
+  if (said.missing) return `Its builder ${said.deploy} is not here: make one with New…, or choose another.`;
   if (!said.branches) return 'Reading the branches…';
   if (!said.branches.repository) return said.branches.said ?? 'The project is no repository, so it has no branch to run.';
   if (said.branches.branches.length === 0) return 'The repository has no branch yet: nothing is committed.';

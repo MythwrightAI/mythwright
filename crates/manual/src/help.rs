@@ -90,6 +90,16 @@ pub fn topic(name: &str) -> Option<String> {
         // are written out.
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
+        // The program a static site's builder hosts, which asks no daemon.
+        "site" => format!(
+            "{cli} site serve <folder> [--listen ADDRESS]
+
+Serves a folder as plain files and prints where: a folder's address is its
+index.html, and an address that is nothing is its 404.html where it has
+one. Nothing outside the folder is read. Hosted as a service it listens on
+the port it is told in PORT. It is what a static site's builder runs: one
+made with New beside an environment's Builder, in the client."
+        ),
         // The command that sends one request, then the guide to all of them.
         "api" | "http" => format!(
             "{cli} api <METHOD> <path> [--body JSON|-]

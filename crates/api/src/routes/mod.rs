@@ -26,6 +26,7 @@ mod asked;
 mod begun;
 pub(crate) mod behaved;
 mod bot;
+mod builders;
 mod channeldocs;
 mod clocked;
 mod coded;
@@ -152,6 +153,7 @@ pub fn router(app: App) -> Router {
         .merge(flags::routes())
         .merge(experiments::routes())
         .merge(deploys::routes())
+        .merge(builders::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(secrets::routes())
