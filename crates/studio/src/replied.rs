@@ -78,6 +78,19 @@ impl Records {
         Ok(kernel::topics::placed_under(&chain).unwrap_or(parent))
     }
 
+    /// Whether something was said on `record` at `seq`: among the lines of
+    /// its history, or, where the keeper of histories has not yet written
+    /// that line, in the journal that keeps what is said of it. Whatever is
+    /// asked of a reply just said (a topic's answer marked at once) is
+    /// asked here, never of the history alone.
+    pub async fn said_on(&self, record: &Record, seq: u64) -> Result<bool> {
+        let lines = self.collections.history(&record.id).await?;
+        if lines.iter().any(|line| line.seq == seq && line.topic == COMMENTED) {
+            return Ok(true);
+        }
+        Ok(self.said_at(record, seq).await?.is_some())
+    }
+
     /// What something said on `record` at `seq` answers, read from the
     /// journal: `None` where nothing was said there at that number, and
     /// `Some(None)` where it answers the record itself.

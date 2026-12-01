@@ -365,8 +365,8 @@ impl Topics {
         let mut fields = Map::new();
         match reply {
             Some(reply) => {
-                let lines = self.studio.collections.history(&found.id).await?;
-                if !lines.iter().any(|line| line.seq == reply && line.topic == studio::records::COMMENTED) {
+                // A reply said a moment ago may not be a line of the history yet (`Records::said_on`).
+                if !self.studio.records.said_on(&now, reply).await? {
                     return Err(Error::not_found(format!(
                         "nothing was said in `{title}` at {reply}: what answered a topic is one of its replies"
                     )));
