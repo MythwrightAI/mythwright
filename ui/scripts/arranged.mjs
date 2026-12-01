@@ -22,7 +22,7 @@ import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { detailLine } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -103,7 +103,7 @@ try {
   await nav.getByText('Shop', { exact: true }).waitFor();
 
   // Both tables sit beside the project's board: each is a line of the
-  // gear of the board's head, opened beside it, and from there as a tab of its own,
+  // board's Details, opened beside it, and from there as a tab of its own,
   // which is where this goes on. (`beside.mjs` holds the rest of that.)
   const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await twist.count()) await twist.click();
@@ -111,7 +111,7 @@ try {
     click: async () => {
       await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
       await page.locator('.view-head h1', { hasText: 'Shop board' }).waitFor();
-      await gearLine(page, new RegExp(`^${name}`));
+      await detailLine(page, new RegExp(`^${name}`));
       await drawerAtRest(page).getByRole('button', { name: 'Open as a tab', exact: true }).click();
       await page.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, level: 1 }).waitFor();
     },

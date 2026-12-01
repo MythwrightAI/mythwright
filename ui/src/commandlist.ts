@@ -22,7 +22,9 @@ import { readsInbox } from './inboxed.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
+import { active, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { tabKey } from './tab.ts';
+import { keepTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
@@ -161,6 +163,21 @@ function pressIn(on: On, selector: string): boolean {
   return Boolean(button);
 }
 
+/** The key of a tab whose page has a Tools panel with Details (a board, a table, a library), where `key` is one. */
+function paneled(key: string | null | undefined): string | null {
+  const tab = key ? tabs.value.find((one) => tabKey(one) === key) : undefined;
+  return tab && (tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library') ? key! : null;
+}
+
+/** Opens the Tools panel beside the page the keyboard is on (or the one in front) at its Details: whether there was one. */
+function detailsShown(on: On): boolean {
+  const view = on.el?.closest<HTMLElement>('.view') ?? document.querySelector<HTMLElement>('.view[data-focused="true"]');
+  const key = paneled(view?.dataset.tab ?? active.value);
+  if (key === null) return false;
+  keepTools(key, { open: true, tab: 'details' });
+  return true;
+}
+
 const colour = (word: string) => () => {
   void keepAppearance(changed(appearance.peek(), 'colour' as AppearanceSetting, word));
   return true;
@@ -240,6 +257,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'table.edit': { run: (on) => gridEdit(on.el) },
   'table.open': { run: (on) => gridOpen(on.el) },
   'tools.back': { run: (on) => pressIn(on, '.tools-back') },
+  'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
     run: () => {

@@ -32,7 +32,6 @@ import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardTypes, useKinds } from './cardtypes.tsx';
-import { typesHint } from '../kinds.ts';
 import { useHolding } from './holding.tsx';
 import { useTalked } from './present.tsx';
 import { holdsOf } from '../holding.ts';
@@ -40,7 +39,7 @@ import { Bands, OrderLayout } from './ordered.tsx';
 import { useStages } from './sendback.tsx';
 import { among } from '../cardactions.ts';
 import { PRESSES, taken } from './cardactions.tsx';
-import { startLines } from './starts.tsx';
+import { startDetails } from './starts.tsx';
 import { TableActs } from './tablehead.tsx';
 import { useBeside } from './sits.tsx';
 import { ColumnCount, ColumnMenu, useRules } from './columnmenu.tsx';
@@ -52,7 +51,7 @@ import type { Chosen } from '../viewfind.ts';
 import { FindBox, thingCalled, useViewsKept, ViewChips, ViewTools, WholeButtons } from './viewfind.tsx';
 import type { Lane } from '../table.ts';
 import { saidOf } from '../rules.ts';
-import { HungLayout, ViewTabs } from './layouts.tsx';
+import { ViewTabs } from './layouts.tsx';
 import { asDrafted, draftOf } from '../drafts.ts';
 import { drafted, shareView } from '../draftsapi.ts';
 import { DraftBar, sendChange } from './drafted.tsx';
@@ -60,8 +59,9 @@ import { tabMenu, useRenaming } from './tabmenu.tsx';
 import { copyName } from '../viewmenu.ts';
 import type { LayoutMenuProps } from './layouts.tsx';
 import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
-import { note, pressOutside, Titled } from './pagehead.tsx';
-import type { Lines as MenuLines } from './pagehead.tsx';
+import { note, Titled } from './pagehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
+import type { Detail } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
@@ -135,8 +135,6 @@ export function BoardView({ project }: { project: string }) {
   // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
   const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
-  // The board's Settings (its card types, and how the view is laid out), hung under the gear while its line of the gear's menu has opened it.
-  const [laying, setLaying] = useState(false);
   // How the view is laid out, filtered and sorted, in a panel beside the board that its tab keeps (`tabletools.tsx`).
   const tools = useTableTools();
   // The table the board is, as its blueprint declared it.
@@ -426,8 +424,8 @@ export function BoardView({ project }: { project: string }) {
   const keepChosen = () => settle((name) => drafted(project, 'board', name, 'save'));
   const whole = { chosen, fields: stamped, rows: every, columns: board.columns, stamps, say, onChosen: choose };
 
-  // The board's Settings: hung under the gear for a quick change, and the Settings tab of the Tools panel beside the
-  // board. Its card types, where it keeps them, over how the view is laid out.
+  // The board's Settings: the Settings tab of the Tools panel beside the board. Its card types, where it keeps them,
+  // over how the view is laid out.
   const layoutOf: LayoutMenuProps = {
     settings: keepsKinds ? <CardTypes project={project} read={kinded} took={tookKinds} /> : undefined,
     layouts: ways,
@@ -537,23 +535,36 @@ export function BoardView({ project }: { project: string }) {
     );
   };
   const addCard = () => openNewCard(project, board.columns[0] ?? '', about, added);
-  // What can be done to a board is lines of its gear (`gear.ts`), each with a drawing of what it does. Its Settings is
-  // one of them: it puts away whatever else is open over the page, and hangs where the menu was.
+  // What can be done to a board is lines of its Details (`gear.ts`), each with a drawing of what it does.
   const does: Record<Tool, () => void> = {
     // The same drawer where the view is laid out as a board; laid out another way, a card's title is written in place.
     card: () => (layout === 'board' ? addCard() : setAdding(true)),
     column: () => setShaping('add'),
     arrange: () => setShaping('arrange'),
-    settings: () => {
-      pressOutside();
-      setLaying(true);
-    },
   };
-  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, settings: signs.gear };
-  const toolLines = (): MenuLines =>
-    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name, typesHint(kinded?.offered)).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
+  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil };
+  const toolDetails = (): Detail[] => [
+    { heading: 'Board', lines: boardLines(board.columns).flatMap((line) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]) },
+  ];
+  // Every card as it is now where the board was read a window at a time, to be written out or read a file against.
+  const everyCard = board.windows ? { read: () => api.board(project).then((whole) => whole.items.map(rowOf)), count: cardsAll } : undefined;
 
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <>
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <TableTools
+          tools={tools}
+          what="card"
+          layout={layoutOf}
+          filter={{ filtering: filters(stamped, every, board.columns, chosen.only, stamps), only: chosen.only, onOnly: (only) => choose({ ...chosen, only }), say: (field, thing) => say(field.name, thing), draft: drafting }}
+          sort={{ orders: SORTS, chosen: chosen.sort, onOrder: (sort) => choose({ ...chosen, sort: sort as Sort }), draft: drafting }}
+          details={() => <TableDetails tab={{ kind: 'board', project }} table={table} rows={every} what="card" every={everyCard} lead={() => startDetails(project, 'board')} doings={toolDetails} />}
+        />
+      )}
+    >
     <div class="split" ref={slid}>
       <div class="view-head">
         <Titled>
@@ -569,22 +580,7 @@ export function BoardView({ project }: { project: string }) {
           )}
         </Titled>
         <span class="grow" />
-        <TableActs
-          tab={{ kind: 'board', project }}
-          table={table}
-          rows={every}
-          every={board.windows ? { read: () => api.board(project).then((whole) => whole.items.map(rowOf)), count: cardsAll } : undefined}
-          what="card"
-          menu={() => startLines(project, 'board')}
-          tools={toolLines}
-          tool={tools.tool}
-          last
-          hung={(gear) =>
-            laying && (
-              <HungLayout from={gear} onClose={() => setLaying(false)} {...layoutOf} onPanel={() => tools.show('layout')} />
-            )
-          }
-        />
+        <TableActs tab={{ kind: 'board', project }} table={table} rows={every} tool={tools.tool} last />
         {/* One row for the board's views, on its left, and what can be done to the board, on its right. With more views
             than fit beside the actions the views take a row of their own under them, where they scroll sideways, and the
             actions stay where they were (`.view-bar` in `table.css`). */}
@@ -631,18 +627,7 @@ export function BoardView({ project }: { project: string }) {
         {unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}
       </div>
       <MovingSaid project={project} />
-      <TableWith
-        tools={tools}
-        panel={() => (
-          <TableTools
-            tools={tools}
-            what="card"
-            layout={layoutOf}
-            filter={{ filtering: filters(stamped, every, board.columns, chosen.only, stamps), only: chosen.only, onOnly: (only) => choose({ ...chosen, only }), say: (field, thing) => say(field.name, thing), draft: drafting }}
-            sort={{ orders: SORTS, chosen: chosen.sort, onOrder: (sort) => choose({ ...chosen, sort: sort as Sort }), draft: drafting }}
-          />
-        )}
-      >
+      <div class="table-body">
       {/* Laid out by what comes first, what each card waits on is worked out of every card: what was read a window at
           a time is not shown, for the moment until the board has been read whole. A table, a list, a gallery and a
           calendar draw what is in hand meanwhile, and the rest as it comes. */}
@@ -737,9 +722,11 @@ export function BoardView({ project }: { project: string }) {
           );
         })}
       </div>} />}
-      </TableWith>
-      {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+      </div>
     </div>
+    </TableWith>
+    {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+    </>
   );
 }
 

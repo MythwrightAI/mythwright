@@ -26,13 +26,8 @@ h1 > .thing-was { margin-left: 10px; }
 /* The line it ends and the line after it are as far apart as two lines of a head always were: the break is a line of no height between them. */
 .view-head > .head-break { flex-basis: 100%; height: 0; }
 .view-head:has(> .head-break) { row-gap: 5px; }
-/* What a line of the gear's menu opened that is more than a line (how a view is laid out) hangs from the break: under the head's
-   first line and ending where the gear does, over the page. On a phone it is as wide as the screen, as what floats there is. */
-.view-head > .head-break { position: relative; }
-:where(.head-break) > .layout-menu { top: 1px; }
-/* Its right at the gear's, where a panel's button comes after the gear (`--gear-end`, told by `PageActs`). */
-.view-head > .head-break > .layout-menu { right: var(--gear-end, 0px); }
-/* On a phone's width when it was changed is said by the gear's menu and not in the head, where it took a line of its own. */
+/* On a phone's width when it was changed is said by the gear's menu, or the Details of the panel beside the page, and not in
+   the head, where it took a line of its own. */
 @media (max-width: 480px) { .head-edited { display: none; } }
 /* A CSV file read into a table (views/csvdialog.tsx): the lines that could not be read, each with why. */
 .csv-lines { margin: 0; padding-left: 18px; max-height: 180px; overflow: auto; color: var(--dim); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }

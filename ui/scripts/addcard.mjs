@@ -20,7 +20,7 @@
 // board is read again, and the drawer away; moved from a terminal, it then
 // slides as any card does. Added to Ready on a board whose stand-in fleet
 // takes a card on to Doing the moment it is added, it is drawn in Ready and
-// slides on, never appearing in Doing. The gear's Add a card opens the same
+// slides on, never appearing in Doing. The Details' Add a card opens the same
 // form, and Cancel adds nothing. Somebody who may not change a card is offered no Add
 // card. Plainly, and with `LOOK="size=largest density=compact"`.
 import { execFile, spawn } from 'node:child_process';
@@ -32,7 +32,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { gearLine } from './gear.mjs';
+import { detailLine } from './gear.mjs';
 import { sized } from './looked.ts';
 import { saysWhere } from './where.ts';
 
@@ -311,11 +311,11 @@ try {
   expect(`the card added to slide to done as it was moved there, got ${await page.evaluate(() => window.slides)}`, (await page.evaluate(() => window.slides)).includes(id));
   await page.screenshot({ path: `${out}/addcard-added.png` });
 
-  // The gear's line opens the same form; Cancel adds nothing.
+  // The line of the board's Details opens the same form; Cancel adds nothing.
   const had = await page.locator('.board [data-card]').count();
-  await gearLine(page, /^Add a card/);
+  await detailLine(page, /^Add a card/);
   await title.waitFor();
-  expect('the gear to open the same form, in the first column', (await form.getByRole('combobox', { name: /^Column/ }).inputValue()) === firstColumn && (await title.inputValue()) === '');
+  expect('the Details to open the same form, in the first column', (await form.getByRole('combobox', { name: /^Column/ }).inputValue()) === firstColumn && (await title.inputValue()) === '');
   await title.fill('Never added');
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });

@@ -20,7 +20,7 @@ import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
 import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { gearLine, menuOf, openGear } from './gear.mjs';
+import { closeTools, openDetails, openSettings, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -567,18 +567,17 @@ async function walk(browser, url, width, whole, problems) {
       await seen('card-moved');
     }
   }
-  // What can be done to a board, and how it is laid out, are lines of the gear of its head, and what they open fits.
-  await onScreen(await openGear(page, 'tap'), 'the board\'s gear, with its tools');
+  // What can be done to a board is its Details, and how it is laid out its Settings, both in the Tools panel beside
+  // it, which has the screen on a phone; what they hold fits.
+  await openDetails(page, 'tap');
+  await onScreen(toolsOf(page), 'the board\'s Details, with its tools');
   await seen('board-tools');
-  await page.locator('.view-head h1').tap();
-  await menuOf(page).waitFor({ state: 'detached' });
   if (whole) {
-    await gearLine(page, /^Settings/, 'tap');
-    await onScreen(page.getByRole('dialog', { name: 'Settings' }), 'the board\'s settings');
+    await openSettings(page, 'tap');
+    await onScreen(toolsOf(page), 'the board\'s settings');
     await seen('board-layout-menu');
-    await page.locator('.view-head h1').tap();
-    await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
   }
+  await closeTools(page, 'tap');
 
   // The same cards laid out other ways: each read, each scrolling within itself.
   const views = page.getByRole('tablist', { name: 'Views' });

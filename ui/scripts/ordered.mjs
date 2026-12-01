@@ -32,7 +32,7 @@ import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { closeTools, detailLine, openSettings, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -154,16 +154,18 @@ try {
   const lane = (within, name) => within.locator('.ordered-lane').filter({ has: page.locator('.column-head', { hasText: name }) });
   const inLane = async (within, name) => (await lane(within, name).locator('.card > .card-name').allInnerTexts()).map((one) => one.trim());
   const band = (name) => page.getByRole('region', { name, exact: true });
-  // How the board's view is laid out is in its Settings, a line of the gear of its head, which hangs under the gear.
-  const layoutPanel = async () => {
-    await gearLine(page, /^Settings/);
-    return page.getByRole('dialog', { name: 'Settings' });
+  // How the board's view is laid out is in its Settings, the first tab of the Tools panel beside it, and what it is
+  // held to in that panel's Filter.
+  const layoutPanel = () => openSettings(page);
+  const filterPanel = async () => {
+    await openSettings(page);
+    await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
+    return toolsOf(page).locator('.table-tools-part[aria-label="Filter"]');
   };
   const groupBy = async (label) => {
     const panel = await layoutPanel();
     await panel.getByRole('combobox', { name: 'Group by' }).selectOption({ label });
-    await page.keyboard.press('Escape');
-    await panel.waitFor({ state: 'detached' });
+    await closeTools(page);
   };
 
   // A new project's board has the order beside the board, with nothing done to get it.
@@ -326,14 +328,13 @@ try {
 
   // Held to a label: only the cards that hold it, said in the view's head, counted, and cleared with one press.
   const only = async (label, on) => {
-    const panel = await layoutPanel();
-    const turn = panel.getByRole('switch', { name: `Only Labels ${label}`, exact: true });
+    const panel = await filterPanel();
+    const turn = panel.getByRole('switch', { name: `Only Label ${label}`, exact: true });
     if ((await turn.isChecked()) !== on) await turn.click();
-    await page.keyboard.press('Escape');
-    await panel.waitFor({ state: 'detached' });
+    await closeTools(page);
   };
   // What the view is held to stands in chips under its row of views (`views/viewfind.tsx`). Held from the layout
-  // panel, the board everybody sees is the reader's own until saved for everyone, which the bar under the chips says
+  // Filter, the board everybody sees is the reader's own until saved for everyone, which the bar under the chips says
   // (`views/drafted.tsx`); every card again is the chip taken away.
   const held = page.getByRole('group', { name: 'How this view is filtered and sorted' });
   const bar = page.locator('.view-drafted');
@@ -370,8 +371,7 @@ try {
   await renaming.getByLabel('What this view is called').fill('Before preview');
   await page.keyboard.press('Enter');
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await renaming.waitFor({ state: 'detached' });
+  await closeTools(page);
   await page.reload();
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
   await held.waitFor();
@@ -431,14 +431,14 @@ try {
   await same('.bands-head', inOrder);
   expect('a band of cards that hold no label to be headed in plain words', (await band('Ungrouped').locator('.bands-head .tag').count()) === 0);
   await page.screenshot({ path: `${out}/ordered-17-labels-in-colour-by-label.png` });
-  const offered = await layoutPanel();
-  await offered.getByRole('switch', { name: 'Only Labels urgent', exact: true }).waitFor();
-  await same('[role="dialog"] [aria-label="Only by Labels"]', inOrder);
-  expect('the name beside what records are gathered by to have its room', await offered.locator('.layout-option', { hasText: 'Group by' }).locator('span').first().evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
-  await offered.getByRole('switch', { name: 'Only Labels urgent', exact: true }).click();
+  const laidOut = await layoutPanel();
+  expect('the name beside what records are gathered by to have its room', await laidOut.locator('.layout-option', { hasText: 'Group by' }).locator('span').first().evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
+  const offered = await filterPanel();
+  await offered.getByRole('switch', { name: 'Only Label urgent', exact: true }).waitFor();
+  await same('.table-tools [aria-label="Only by Label"]', inOrder);
+  await offered.getByRole('switch', { name: 'Only Label urgent', exact: true }).click();
   await page.screenshot({ path: `${out}/ordered-18-labels-where-a-view-is-held.png` });
-  await page.keyboard.press('Escape');
-  await offered.waitFor({ state: 'detached' });
+  await closeTools(page);
   await held.waitFor();
   await same('.view-chips', inOrder, ['urgent']);
   expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Label: urgent');
@@ -482,11 +482,12 @@ try {
   // A card is added from the order as from the board, and waiting on nothing it can be begun.
   await views.getByRole('tab', { name: 'Order', exact: true }).click();
   await page.locator('.ordered').waitFor();
-  await gearLine(page, /^Add a card/);
+  await detailLine(page, /^Add a card/);
   await page.locator('.ordered-above input').fill('Sweep up');
   await page.keyboard.press('Enter');
   await lane(page.locator('.ordered'), 'Can begin now').locator('.card', { hasText: 'Sweep up' }).waitFor();
   expect('where it was written to be put away once it is added', (await page.locator('.ordered-above').count()) === 0);
+  await closeTools(page);
 
   // A board nobody has put in order: many cards, long titles, labels, and nothing waiting on anything.
   await cli('project', 'create', 'Works', '--without', 'fleet', '--without', 'docs');

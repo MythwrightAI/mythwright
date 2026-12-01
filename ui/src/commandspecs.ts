@@ -43,6 +43,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'drawer.close', name: 'Close what is open over the page', context: 'anywhere' },
   { id: 'tools.fold', name: 'Collapse or expand the Tools panel', context: 'anywhere' },
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
+  // A table's, a library's or a board's Details, which its head's gear held (`views/tabledetails.tsx`).
+  { id: 'tools.details', name: 'Details of this page, in its Tools panel', context: 'anywhere' },
   { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
   { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },

@@ -29,7 +29,7 @@
 // where the question is; Mark unread has it count again on the rail, Mark
 // read reads it, Put away takes it out of the box with the page saying
 // so; and the page by its boxes at three widths. What the fleet tells
-// whom is a table that sits beside the board, listed in the gear of the
+// whom is a table that sits beside the board, listed in the Details of the
 // board's head with its one row. A telling about something running says
 // what runs and opens it; told again while its page is showing, the page
 // (never read again) says the words told last and that it was told twice;
@@ -56,7 +56,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -204,10 +204,10 @@ try {
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await page.locator('.column', { hasText: 'ready' }).first().waitFor();
   // It is listed with the fleet's own three, by its name and its one row, and not under the project.
-  const tables = await tablesRead(page);
-  expect(`the gear of the board's head to list who is told what among its tables, got ${tables.join(' | ')}`, tables.includes('Tells 1 tell'));
+  const tables = await detailTables(page);
+  expect(`the Details of the board to list who is told what among its tables, got ${tables.join(' | ')}`, tables.includes('Tells 1 tell'));
   await page.screenshot({ path: `${out}/told-1-beside.png` });
-  await page.keyboard.press('Escape');
+  await closeTools(page);
   expect('no table of who is told under the project in the side panel', (await page.locator('.nav [data-project="shop"]').getByText('Tells', { exact: true }).count()) === 0);
 
   // ── A card asks: said on the card by its agent, naming whoever applied the fleet, who is told by being named ──

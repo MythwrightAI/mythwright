@@ -66,8 +66,8 @@ export function edited(times: (number | null | undefined)[], lines: (Last | null
   return { at, by: of?.who ?? null };
 }
 
-/** How it is said: short for a page's head, and whole for wherever there is room. */
-export function saidOf(one: Edited, now = Date.now()): { short: string; whole: string } {
+/** How it is said: short for a page's head, whole for wherever there is room, and as a detail under a heading that says Last edited. */
+export function saidOf(one: Edited, now = Date.now()): { short: string; whole: string; detail: string } {
   const at = when(one.at, now);
-  return { short: `Edited ${at}`, whole: one.by ? `Last edited by ${one.by} · ${at}` : `Last edited ${at}` };
+  return { short: `Edited ${at}`, whole: one.by ? `Last edited by ${one.by} · ${at}` : `Last edited ${at}`, detail: one.by ? `${one.by} · ${at}` : at };
 }

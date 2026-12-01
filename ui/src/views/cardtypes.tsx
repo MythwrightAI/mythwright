@@ -1,15 +1,14 @@
-// A board's card types, listed in its Settings (the panel its gear's Settings opens, and the Settings tab of the
-// Tools panel beside it) the way a code host lists a repository's issue types: a row for each, in the order the table
-// keeps them, with its coloured mark, its name and what it is for, and a ⋯ at its end with Edit and Delete; and New
-// type over them, which opens a small form (name, description, colour) where the list is. Edit opens the same form
-// in the row's place. Delete moves the type to the Trash, as every delete does, where it can be given back.
+// A board's card types, listed in its Settings (the Settings tab of the Tools panel beside it) the way a code host
+// lists a repository's issue types: a row for each, in the order the table keeps them, with its coloured mark, its
+// name and what it is for, and a ⋯ at its end with Edit and Delete; and New type over them, which opens a small form
+// (name, description, colour) where the list is. Edit opens the same form in the row's place. Delete moves the type
+// to the Trash, as every delete does, where it can be given back.
 //
 // The types are the board's kinds (rows of the table beside it, `kinds`), so the code and the API say kind; what the
 // panel shows says type. Over the list are the lines that offer what ships (`offers` in `kinds.ts`): a type this
 // version adds, or one the board was given and took away, taken with one press, or not offered again.
 //
-// It is drawn inside a panel hung under the gear, which goes away on a press outside it: so its menu and its form are
-// drawn in place, inside it, and never in the frame's one menu.
+// Its menu and its form are drawn in place, inside the panel, and never in the frame's one menu.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
