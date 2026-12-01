@@ -205,6 +205,11 @@ part of itself; that one is not run alone.
   drawn as its ground) and never laid out at another width; let go, laid out once with nothing
   left moved; called off, as it was; the keyboard and pressing twice. Says what each drag cost,
   frame by frame with `FRAMES=1`; `MEASURE=1` only says (`UI=<folder>` for another build).
+- `sidescroll.mjs`: the side panel's tree of two hundred and sixty topics scrolled quickly by the
+  wheel and as the scrollbar is dragged, every frame drawn taken (`Page.startScreencast`) and read
+  for a band of the list with no words taller than a line; moved a long way at once six times, the
+  next frame read line by line, each line in sight with its words at its box; no line left out of
+  being drawn while nothing is held. Dark and light; `TOPICS=<n>`.
 - `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
 - `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
   board shown as Roadmap (panel, head, tab, kept, cleared),

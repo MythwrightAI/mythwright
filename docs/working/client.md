@@ -106,11 +106,14 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   only the edge's line with the width beside it, the panel left up to 290 px behind the pointer
   until it was let go; in the desktop window's WebKit, drawn without a GPU, that was every drag,
   and it read as the drag struggling. There is no preview now. What the panel itself costs at
-  each width is contained: a line of its tree out of sight is not laid out (`content-visibility`
-  on `.nav-line` and `.nav-row`, not while pointed at or focused, standing by the row's fixed
-  height; not on a phone, where the panel has no edge and its rows are taller), which halved a
-  layout of two hundred topics; a check that reads the words of a line that may be out of sight
-  reads `textContent`, as `innerText` is empty there; and `--mark-in` and `--tree-in` are
+  each width is contained: while an edge is held (`edge-held` on the document, `held.ts`), a line
+  of its tree out of sight is not laid out (`content-visibility` on `.nav-line` and `.nav-row`,
+  not while pointed at or focused, standing by the row's fixed height; not on a phone, where the
+  panel has no edge and its rows are taller), which halved a layout of two hundred topics. Only
+  while an edge is held, when nothing scrolls: left on always, a line coming into sight as the
+  panel scrolled was drawn a frame after it got there, an empty patch (black in the desktop
+  window's WebKit); `sidescroll.mjs` checks the frames. A check that reads the words of a line
+  that may be out of sight while an edge is held reads `textContent`; and `--mark-in` and `--tree-in` are
   registered lengths, so a width that does not change them restyles nothing in the tree. The
   Tools panel's edge (`views/edge.tsx`) is still laid out live: the channel beside it lays out
   only what is in sight, and slowed eight times its panel is at the pointer at every frame
@@ -775,8 +778,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - What the client does that such a sheet meets: the side panel's list (`.nav`) scrolls
   (`overflow: auto`), so a 3D transform of a row is drawn flat in it whatever `perspective` the
   panel has; a sheet that bends rows gives each its own (`transform: perspective(420px) ...`).
-  A line of the panel out of sight has `content-visibility: auto` (`folding.css`), which contains
-  its paint but leaves its own transform and a scroll-driven animation on it alone. The desktop
+  A line of the panel out of sight has `content-visibility: auto` while an edge is held
+  (`folding.css`), which contains its paint but leaves its own transform and a scroll-driven
+  animation on it alone. The desktop
   window's WebKit may not tie animations to scrolling (`animation-timeline`), so a sheet that does
   keeps that inside `@supports`.
 
@@ -896,8 +900,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 ## Long lists and repeated messages
 
 - **What is out of sight is not laid out** (`ui/src/inview.ts`): each message of a channel or
-  thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest are `said-far`), and
-  each line of the Tools panel's card list, uses `content-visibility: auto`, standing out of
+  thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest are `said-far`), and,
+  while an edge is held, each line of the Tools panel's card list and of the side panel's tree
+  (`folding.css` says why only then), uses `content-visibility: auto`, standing out of
   sight as tall as it was last laid out, kept by identity (`standsBy`, `useKeptSizes`), so a
   redrawn list has the same height and pixel positions.
 - **A column of the board laid out in columns draws only the cards in its sight** and as much
