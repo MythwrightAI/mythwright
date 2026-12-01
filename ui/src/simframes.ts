@@ -130,6 +130,9 @@ export function openStop(element: Element | null): boolean {
   const stop = element?.closest<HTMLElement>(STOPS);
   if (!stop) return false;
   const detail = { page: stop.getAttribute('data-page') ?? '', visual: stop.getAttribute('data-visual') ?? '', opened: false };
+  // A mark is in the editor's words: let go of first, so that the page drawn again beside the drawer gives the
+  // keyboard back to no editor in place of the stage.
+  if (stop.matches('.visual-mark')) stop.blur();
   window.dispatchEvent(new CustomEvent(OPEN_VISUAL, { detail }));
   if (detail.opened) {
     cameFrom = new WeakRef(stop);

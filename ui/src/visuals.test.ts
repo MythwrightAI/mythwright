@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { costSaid, lineIn, lineOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, visualsOf } from './visuals.ts';
+import { costSaid, lineIn, lineOf, marksOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, visualsOf } from './visuals.ts';
 import type { Visual } from './visuals.ts';
 
 const on = { quote: 'moves every point', before: 'A matrix ' };
@@ -52,4 +52,9 @@ test("a section's words, and the project's pages it links to, are read by its he
   assert.equal(sectionOf(body, 'Nowhere'), '');
   assert.deepEqual(pagesOfSection(body, 'Load balancing', 'shop', 'http://127.0.0.1:7700'), [{ project: 'shop', path: 'sim/index.html', height: null }]);
   assert.deepEqual(pagesOfSection(body, 'Queues', 'shop', 'http://127.0.0.1:7700'), []);
+});
+
+test('a passage has a play mark where a visual of its words was made, and nothing else has one', () => {
+  assert.deepEqual(marksOf(visuals), [{ id: 'v1', anchor: on, line: 'A matrix moves every point of the plane.' }]);
+  assert.deepEqual(marksOf([{ ...visuals[0]!, status: 'making' }]), []);
 });

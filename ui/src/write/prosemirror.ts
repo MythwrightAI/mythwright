@@ -37,6 +37,8 @@ import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
 import type { Picturing } from './pictured.ts';
 import { blocksOfDoc, commented, markComments, showOpen } from './selected.ts';
+import { markVisuals, visualMarks } from './visualmarks.ts';
+import type { VisualMark } from './visualmarks.ts';
 import { actOn, chooseIn, formatBar } from './formatbar.ts';
 import type { Act } from './barbuilt.ts';
 import { found, spanOf } from '../anchors.ts';
@@ -211,6 +213,8 @@ export interface Writer {
   mark(comments: OnWords[]): void;
   /** Draws the mark of these comments as the one whose card is open. */
   opened(seqs: number[]): void;
+  /** Draws a play mark beside the words each of these visuals is of, where they are found. */
+  visuals(visuals: VisualMark[]): void;
   /** The words of its headings that a page reads as headings (levels 1 to 3), in the order they stand. */
   headings(): string[];
   /** Puts the cursor at the start of the section under the `nth` of those, with its heading at the top of what shows. */
@@ -318,6 +322,7 @@ export function createWriter(options: {
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
+        visualMarks(),
         formatBar(options.parent, options.commenting),
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
@@ -388,6 +393,7 @@ export function createWriter(options: {
     },
     focus: () => view.focus(),
     mark: (comments) => markComments(view, comments),
+    visuals: (visuals) => markVisuals(view, visuals),
     opened: (seqs) => showOpen(view, seqs),
     headings: () => headingsIn(view.state.doc).map(({ node }) => node.textContent.trim()),
     toSection: (nth) => {

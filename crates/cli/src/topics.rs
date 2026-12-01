@@ -20,7 +20,7 @@ fn usage() -> String {
          follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <topic> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
-         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | visualise <topic> --stop <visual> | \
+         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | visualise <topic> --stop <visual> | visualise <topic> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
          unvisualise <topic> <visual>",
         brand::CLI
     )
@@ -195,6 +195,44 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cover") => cover(client, args, named()?).await?,
+        Some("visualise") if args.has("pick") => {
+            let path = format!("/api/topics/{}/visuals/pick", encode(named()?));
+            let picked = client.post(&path, json!({ "agent": args.value("agent").unwrap_or("") })).await?;
+            show(client, &picked, || {
+                format!(
+                    "its writer is asked for {} passages at most, and a visual is made of each it names",
+                    picked["most"]
+                )
+            });
+        }
+        Some("visuals") => {
+            let path = format!("/api/projects/{}/visuals", encode(named()?));
+            let on = match args.word(3) {
+                None => None,
+                Some("on") => Some(true),
+                Some("off") => Some(false),
+                Some(_) => return Err(usage()),
+            };
+            let most = match args.value("most") {
+                None => None,
+                Some(most) => Some(
+                    most.parse::<u64>()
+                        .map_err(|_| format!("`--most` is a count, from 0 to 10; not {most}"))?,
+                ),
+            };
+            let now = if on.is_none() && most.is_none() {
+                client.get(&path).await?
+            } else {
+                client.call(Method::PUT, &path, Some(json!({ "on": on, "most": most }))).await?
+            };
+            show(client, &now, || {
+                if now["on"] == true {
+                    format!("its pages are given up to {} visuals as they are written", now["most"])
+                } else {
+                    "its pages are given no visuals as they are written".to_string()
+                }
+            });
+        }
         Some("visualise") if args.value("stop").is_some() => {
             let visual = args.value("stop").unwrap_or_default();
             let path = format!("/api/topics/{}/visuals/{}/stop", encode(named()?), encode(visual));

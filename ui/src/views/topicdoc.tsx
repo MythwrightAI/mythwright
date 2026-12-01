@@ -8,7 +8,7 @@
 // it or by Remove summary.
 
 import type { ComponentChildren } from 'preact';
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Headed, Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { editorHere, Writer } from '../write/writer.tsx';
@@ -26,6 +26,7 @@ import type { Field } from './topicheld.tsx';
 import { LiveOf } from './topiclive.tsx';
 import { OnWordsOf, useToWords } from './topicwords.tsx';
 import { usePutUnder, VisualsOf } from './topicvisual.tsx';
+import { marksOf } from '../visuals.ts';
 import type { Live } from './topiclive.tsx';
 import type { Choosing, Joined } from '../topicsread.ts';
 import { ChooseBetween } from './topicchoose.tsx';
@@ -98,6 +99,9 @@ export function DocField(props: {
   const visualsOfPage = useContext(VisualsOf);
   const visuals = props.name === 'body' ? visualsOfPage : null;
   usePutUnder(props.record, visuals ? ({ anchor, heading, line }) => editor.current?.putAfter(anchor, heading, line) : null);
+  // A play mark beside each passage that has a visual made (`write/visualmarks.ts`), the same list while they stand.
+  const marksKey = (visuals?.all ?? []).map((one) => `${one.id}:${one.status}:${one.at}`).join(' ');
+  const visualMarks = useMemo(() => marksOf(visuals?.all ?? []), [marksKey]);
   const [joined, setJoined] = useState<Joined | 'alone' | null>(live && writing ? null : 'alone');
   const together = live !== null && joined !== null && joined !== 'alone';
   // The room it writes through, as it last joined it.
@@ -452,6 +456,7 @@ export function DocField(props: {
           boxesApart={boxesApart}
           onVisualise={visuals?.visualise}
           visual={visuals?.part}
+          visuals={visualMarks}
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}

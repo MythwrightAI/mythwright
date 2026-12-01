@@ -3,8 +3,8 @@
 //! again come to.
 
 use kernel::topics::visual::{
-    FAILED, MADE, MAKING, Outcome, Visual, again, asked, came_out, file_of, kept, next_id, passage_kept,
-    slug, visuals_of,
+    FAILED, MADE, MAKING, MOST_WRITTEN, Outcome, Visual, Written, again, anchor_of, asked, came_out, file_of,
+    kept, next_id, passage_kept, placed, read_as_shown, slug, to_pick, visuals_of, written_of, written_set,
 };
 use serde_json::json;
 
@@ -114,4 +114,64 @@ fn a_visual_asked_for_again_is_being_made_as_asked_now_and_one_being_made_is_not
     );
     assert_eq!(again(&page, "v2", "", None, "user:ada", 8), None);
     assert_eq!(again(&page, "v7", "", None, "user:ada", 8), None);
+}
+
+#[test]
+fn a_projects_pages_are_given_visuals_as_they_are_written_three_at_most_unless_it_says_otherwise() {
+    assert_eq!(written_of(None), Written { on: true, most: 3 });
+    assert_eq!(written_of(Some(&json!({ "on": false, "most": 1 }))), Written { on: false, most: 1 });
+    assert_eq!(written_of(Some(&json!("nonsense"))), Written::default());
+    let off = written_set(Written::default(), Some(&json!(false)), None).unwrap();
+    assert_eq!(off, Written { on: false, most: 3 });
+    assert_eq!(written_set(off, None, Some(&json!(5))).unwrap(), Written { on: false, most: 5 });
+    for (on, most, says) in [
+        (Some(json!("yes")), None, "true or false"),
+        (None, Some(json!(MOST_WRITTEN + 1)), "from 0 to 10"),
+        (None, Some(json!(-1)), "from 0 to 10"),
+        (None, Some(json!("two")), "from 0 to 10"),
+    ] {
+        let refused = written_set(Written::default(), on.as_ref(), most.as_ref()).unwrap_err();
+        assert!(refused.contains(says), "{refused}");
+    }
+}
+
+#[test]
+fn a_writer_is_asked_for_as_many_passages_as_its_page_lacks_of_the_most_and_none_where_it_is_off() {
+    let usual = Written::default();
+    assert_eq!([to_pick(usual, 0), to_pick(usual, 2), to_pick(usual, 3), to_pick(usual, 9)], [3, 1, 0, 0]);
+    assert_eq!(to_pick(Written { on: false, most: 3 }, 0), 0);
+    assert_eq!(to_pick(Written { on: true, most: 0 }, 0), 0);
+}
+
+#[test]
+fn a_passage_a_writer_named_is_anchored_to_its_words_as_the_page_reads_them() {
+    assert_eq!(
+        read_as_shown(
+            "A **queue** grows when [requests](https://example.org/q) come  faster\nthan `serve()` ends them."
+        ),
+        "A queue grows when requests come faster than serve() ends them."
+    );
+    assert_eq!(read_as_shown("[not a link"), "[not a link");
+    assert_eq!(anchor_of("  Each **column** lands. "), Some(json!({ "quote": "Each column lands." })));
+    assert_eq!(anchor_of("  `` "), None);
+    let long = "word ".repeat(200);
+    assert_eq!(
+        anchor_of(&long).unwrap()["quote"].as_str().unwrap().chars().count(),
+        399,
+        "held to what a quote holds, trimmed"
+    );
+}
+
+#[test]
+fn a_named_passage_is_read_under_its_heading_with_the_words_around_it() {
+    let body = "# Queues\n\nIntro.\n\n## Fan-out\n\nOne request goes to forty shards and waits for the slowest.\n\nMore.";
+    let (heading, around) = placed(body, "One request goes to forty   shards");
+    assert_eq!(heading, "Fan-out");
+    assert!(around.contains("Intro.") && around.contains("More."), "{around}");
+    assert_eq!(placed(body, "Not on the page at all"), (String::new(), String::new()));
+    assert_eq!(
+        placed("Ünïcödé café — naïve résumé", "café").0,
+        "",
+        "no heading over it, and nothing cut inside a letter"
+    );
 }

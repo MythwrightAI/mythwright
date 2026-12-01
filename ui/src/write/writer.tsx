@@ -27,6 +27,7 @@ import type { PagesIn } from './livened.ts';
 import type { Picturing } from './pictured.ts';
 import type { Writer as Handle } from './prosemirror.ts';
 import type { Box, Commenting } from './selected.ts';
+import type { VisualMark } from './visualmarks.ts';
 
 /** Where a mark's comments open: at the height of its words in the page, and beside the text where there is room for that. */
 export interface Placed {
@@ -76,6 +77,8 @@ export function Writer(props: {
   beside?: ComponentChildren;
   /** The comments whose card is open, whose mark is drawn as the open one. */
   opened?: number[];
+  /** The visuals of passages of it, each with a play mark beside its words (`visualmarks.ts`). */
+  visuals?: VisualMark[];
   /** Told whether the page makes room to the right of its column, so that what stands over the text keeps to it. */
   onMargined?: (margined: boolean) => void;
   /** Whether the page round it lays out its comments' cards itself (a topic's article, `topicmargin.tsx`): it then makes no room of its own. */
@@ -187,6 +190,7 @@ export function Writer(props: {
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
       writer.opened(latest.current.opened ?? []);
+      writer.visuals(latest.current.visuals ?? []);
       const beside = document.createElement('div');
       beside.className = 'writer-beside';
       host.current.append(beside);
@@ -208,6 +212,7 @@ export function Writer(props: {
   }, []);
   useEffect(() => handle.current?.mark(props.marked ?? []), [props.marked]);
   useEffect(() => handle.current?.opened(props.opened ?? []), [props.opened]);
+  useEffect(() => handle.current?.visuals(props.visuals ?? []), [props.visuals]);
 
   return (
     <div class={margined ? 'writer page margined' : 'writer page'} ref={host}>

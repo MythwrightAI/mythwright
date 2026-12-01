@@ -33,6 +33,8 @@ pub(super) fn routes() -> Router<App> {
         .route("/topics/{id}/visuals", post(visualise))
         .route("/topics/{id}/visuals/{visual}", axum::routing::delete(unvisualise))
         .route("/topics/{id}/visuals/{visual}/stop", post(stop_visual))
+        .route("/topics/{id}/visuals/pick", post(pick_visuals))
+        .route("/projects/{id}/visuals", get(written).put(set_written))
         .route("/topics/{id}/linked", get(linked))
 }
 
@@ -331,6 +333,21 @@ async fn linked(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     Ok(Json(json!({ "linked": keeper(&app).linked(&id, &who).await? })))
 }
 
+/// Asks the agent that wrote a page of a project, as it writes it, to name the passages a moving picture would help
+/// most, where the project gives its pages visuals as they are written (`topics::picked`): one page after another, in
+/// the order they were written.
+pub(crate) async fn follow_writers(app: App) {
+    let mut heard = app.journal.follow_every(app.journal.now(), "topic.revised");
+    while let Ok(event) = heard.next().await {
+        let (Some(record), Some(by)) = (said(&event.data, "record"), said(&event.data, "by")) else {
+            continue;
+        };
+        if by.starts_with("agent:") && event.data.get("project").is_some_and(Value::is_string) {
+            keeper(&app).written_by(record, by).await;
+        }
+    }
+}
+
 /// Keeps every topic somewhere there is as projects and workspaces are
 /// taken away: told by what is said of each, and asked again at once.
 pub(crate) async fn follow_places(app: App) {
@@ -366,6 +383,7 @@ async fn visualise(
         agent: said("agent"),
         again,
         asked: said("asked"),
+        shows: said("shows"),
     };
     Ok(Json(keeper(&app).visualise(&id, asking, &who).await?))
 }
@@ -377,6 +395,38 @@ async fn stop_visual(
     Path((id, visual)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(keeper(&app).stop(&id, &visual, &who).await?))
+}
+
+/// `{ "agent"? }`: the agent named (the project's tutor where none is) asked to name the passages of a page a moving
+/// picture would help most, as many as the page lacks of the most its project gives one, and a visual asked for of
+/// each it names: `{ "most" }`, how many at most.
+async fn pick_visuals(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let agent = body.get("agent").and_then(Value::as_str).unwrap_or_default();
+    Ok(Json(json!({ "most": keeper(&app).pick(&id, agent, &who).await? })))
+}
+
+/// `{ "on", "most" }`: whether a project's pages are given visuals as they are written, and how many at most a page.
+async fn written(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(keeper(&app).written(&project, &who).await?)))
+}
+
+/// `{ "on"?, "most"? }`: sets it, each where it is said. What it is now.
+async fn set_written(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(keeper(&app).set_written(&project, body.get("on"), body.get("most"), &who).await?)))
 }
 
 /// Takes one of a page's visuals away, its file into the Trash.

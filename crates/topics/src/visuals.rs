@@ -45,11 +45,13 @@ pub struct Asking {
     /// The visual asked for again, with the changes `asked`, where it is one already made.
     pub again: Option<String>,
     pub asked: String,
+    /// What it is to show and why that helps, where the page's writer named its passage.
+    pub shows: String,
 }
 
 impl Topics {
     /// The project a page is of: its own, or that of the nearest page it is under that is one's.
-    async fn project_of(&self, record: &Record) -> Result<String> {
+    pub(crate) async fn project_of(&self, record: &Record) -> Result<String> {
         let mut at = record.clone();
         for _ in 0..DEEPEST {
             let topic = Topic::read(&at.data);
@@ -105,13 +107,17 @@ impl Topics {
                         file: visual::file_of(&named_as, &id),
                         id,
                         kind: made_of.kind.clone(),
-                        on: made_of.on.clone(),
+                        // Words said with no place (`mw topic visualise <page> <words>`) are found where the page says them.
+                        on: made_of.on.clone().or_else(|| {
+                            (made_of.kind == "passage").then(|| visual::anchor_of(&made_of.passage)).flatten()
+                        }),
                         heading: made_of.heading.trim().to_string(),
                         passage: visual::passage_kept(&made_of.passage),
                         agent: agent.clone(),
                         by: actor.clone(),
                         at,
                         status: MAKING.to_string(),
+                        shows: made_of.shows.trim().to_string(),
                         ..Visual::default()
                     };
                     let mut now = visuals;
@@ -148,6 +154,7 @@ impl Topics {
             ("around", json!(visual::passage_kept(&asking.around))),
             ("agent", json!(one.agent)),
             ("asked", json!(one.asked)),
+            ("shows", json!(one.shows)),
             ("again", json!(asking.again.is_some())),
             ("asked_at", json!(one.at)),
         ] {
@@ -192,7 +199,9 @@ impl Topics {
             .find(|one| one.id == id)
             .ok_or_else(|| Error::not_found(format!("this page has no visual `{id}`")))?;
         if one.status != MAKING {
-            return Err(Error::invalid(format!("the visual `{id}` is not being made: there is nothing to stop")));
+            return Err(Error::invalid(format!(
+                "the visual `{id}` is not being made: there is nothing to stop"
+            )));
         }
         let outcome = Outcome {
             status: visual::FAILED.into(),

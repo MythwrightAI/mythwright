@@ -8,9 +8,11 @@
 // page with two visuals the tutor made, each put in the page, and a sandbox
 // of the project's that follows it too. Vim is on. Signed in, and from then
 // on with the pointer never used (any press, movement or wheel of it fails
-// the step that needed it): `] v` goes to the first visual, Space plays it
-// and `.` steps it, whatever is said of it drawn in its bar; `] v` to the
-// second, Enter opens it in the drawer with the keyboard on its stage, where
+// the step that needed it): `] v` goes to the play mark beside the first
+// passage, whose Enter opens its visual in the drawer and Escape comes back;
+// `] v` to the first visual put in the page, Space plays it and `.` steps
+// it, whatever is said of it drawn in its bar; `] v` by the second mark to
+// the second, Enter opens it in the drawer with the keyboard on its stage, where
 // Space, 2, l and h, n and r play, speed, scrub and step it and f takes it
 // full screen and back; Escape gives the keyboard back to where it came
 // from; `] v` to the sandbox, played by Space, n, p, 3, 1 and r without its
@@ -116,11 +118,16 @@ try {
         throw new Error(`expected ${what}: “${words}”, got “${await locator.textContent()}”`);
       });
     };
+    // A stop by what it is: the play mark beside a passage (`v1`), or a page drawn among the words (`frame` and its number).
+    const stopOf = (nth) => (typeof nth === 'string' ? `.visual-mark[data-visual="${nth}"]` : null);
     const onStop = async (nth, what) => {
-      const page_ = await stops.nth(nth).getAttribute('data-page');
-      await page.waitForFunction((page_) => document.activeElement?.getAttribute('data-page') === page_, page_, { timeout: 5000 }).catch(() => {
-        throw new Error(`expected the keyboard on ${what} (${page_})`);
-      });
+      const mark = stopOf(nth);
+      const page_ = mark ? null : await stops.nth(nth).getAttribute('data-page');
+      await page
+        .waitForFunction(([mark, page_]) => (mark ? document.activeElement?.matches(mark) : document.activeElement?.getAttribute('data-page') === page_), [mark, page_], { timeout: 5000 })
+        .catch(() => {
+          throw new Error(`expected the keyboard on ${what} (${mark ?? page_})`);
+        });
       ringed(await where(page), what);
     };
     shownLast = { page, look };
@@ -128,26 +135,39 @@ try {
       for (const key of keys) await page.keyboard.press(key);
     };
 
-    await step(page, 'the page given the keyboard, and ] v goes to the first visual', async () => {
+    const stageHas = async (visual, what) => {
+      await page.locator(`.visual-pane[data-visual="${visual}"] .visual-stage[data-sim="sim"]`).waitFor();
+      await page.waitForFunction(() => document.activeElement?.classList.contains('visual-stage'), null, { timeout: 5000 }).catch(() => {
+        throw new Error(`expected the keyboard on the stage, ${what}`);
+      });
+      ringed(await where(page), what);
+    };
+    await step(page, "the page given the keyboard, ] v goes to the first passage's play mark, and Enter opens its visual", async () => {
       await press('Alt+Shift+P');
       expect('the keyboard on the page', (await where(page)).pane === 'page');
       await press(']', 'v');
-      await onStop(0, 'the first visual');
+      await onStop('v1', 'the play mark of the first passage');
+      await press('Enter');
+      await stageHas('v1', 'opened from its mark');
+      await press('Escape');
+      await onStop('v1', 'the play mark again, back from the drawer');
     });
-    await step(page, 'Space plays the first visual and . steps it, what it says drawn in its bar', async () => {
+    await step(page, '] v goes to the first visual put in the page; Space plays it and . steps it, what it says drawn in its bar', async () => {
+      await press(']', 'v');
+      await onStop(0, 'the first visual');
       await press('Space');
       await saysNow(said(0), 'Playing', 'the first visual playing');
       await press('.');
       await saysNow(said(0), 'Paused · step 2 of 4', 'the first visual a step on, paused');
       await shot('first');
     });
-    await step(page, '] v goes to the second, and Enter opens it in the drawer with the keyboard on its stage', async () => {
+    await step(page, '] v goes by the second mark to the second visual, and Enter opens it in the drawer with the keyboard on its stage', async () => {
+      await press(']', 'v');
+      await onStop('v2', 'the play mark of the second passage');
       await press(']', 'v');
       await onStop(1, 'the second visual');
       await press('Enter');
-      await page.locator('.visual-pane[data-visual="v2"] .visual-stage[data-sim="sim"]').waitFor();
-      await page.waitForFunction(() => document.activeElement?.classList.contains('visual-stage'), null, { timeout: 5000 });
-      ringed(await where(page), 'the stage');
+      await stageHas('v2', 'opened from the page');
     });
     const stage = page.locator('.visual-pane .visual-stage .sim-said');
     const scrub = page.locator('.visual-pane').getByRole('slider', { name: 'How far through' });
@@ -202,7 +222,9 @@ try {
       await onStop(2, 'the sandbox still, the last');
       await press('[', 'v');
       await onStop(1, 'the second visual');
-      await press(']', 'v');
+      await press('[', 'v');
+      await onStop('v2', 'the play mark of the second passage');
+      await press(']', 'v', ']', 'v');
       await onStop(2, 'the sandbox again');
     });
     await step(page, 'the palette finds the command for the one before', async () => {
