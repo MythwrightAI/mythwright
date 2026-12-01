@@ -5,7 +5,7 @@
    sight while the page is written (`.topic-page-head.is-editing`, z-index 4). */
 .topic-cover { position: relative; z-index: 0; flex: none; height: 240px; margin: 0; overflow: hidden; background: var(--bg1); }
 /* At the very top of the page, as Notion's is; under the path of a page that is under another. */
-.topic-path + .topic-cover { margin-top: calc(10px * var(--density)); }
+.topic-top + .topic-cover { margin-top: calc(10px * var(--density)); }
 .topic-cover-picture, .topic-cover-fill { display: block; width: 100%; height: 100%; }
 .topic-cover-picture { object-fit: cover; user-select: none; -webkit-user-drag: none; }
 .topic-cover-fill.is-missing { background: repeating-linear-gradient(135deg, var(--bg1) 0 14px, var(--bg2) 14px 28px); }
