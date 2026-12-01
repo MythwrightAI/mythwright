@@ -12,7 +12,7 @@ import type { DecorationSet } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { marksOf } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
-import { blocksOfMarkdown, found, spanOf } from '../anchors.ts';
+import { blocksOfMarkdown, found, rangeOf } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
 import { readAhead } from './ahead.ts';
 import { withLines } from '../brought.ts';
@@ -99,7 +99,7 @@ function marked(doc: Text, comments: OnWords[], open: number[]): Marked {
   const blocks = blocksOfMarkdown(doc.toString());
   const placed = comments.flatMap(({ seq, anchor }) => {
     const at = found(anchor, blocks);
-    return at ? [{ seq, anchor, ...spanOf(blocks[at.block]!, at.from, at.to) }] : [];
+    return at ? [{ seq, anchor, ...rangeOf(at, blocks) }] : [];
   });
   const stretches = marksOf(placed).map((stretch) => ({ ...stretch, anchor: placed.find((one) => one.seq === stretch.seqs[0])!.anchor }));
   const set = Decoration.set(

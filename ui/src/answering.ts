@@ -15,6 +15,8 @@ export interface Answers {
   comment?(): boolean;
   /** Asks an agent for a visual of the words chosen (a topic's article); whether it could. */
   visualise?(): boolean;
+  /** Begins a comment on the words chosen that asks an agent about them, the agent named in its box; whether it could. */
+  ask?(): boolean;
   /** Gives it the keyboard again, what was chosen in it chosen. */
   focus?(): void;
 }

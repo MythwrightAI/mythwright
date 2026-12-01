@@ -73,6 +73,8 @@ export function Writer(props: {
   /** A comment begun on words chosen, and the comments of a mark pressed. */
   onBegin?: (anchor: Anchor, placed: Placed) => void;
   onOpen?: (seqs: number[], anchor: Anchor, placed: Placed) => void;
+  /** Where an agent may be asked about words chosen (a topic's article): Ask on the bar over them, a comment begun that names it. */
+  onAsk?: (anchor: Anchor, placed: Placed) => void;
   /** What lies beside the text in the page that scrolls: a mark's comments in its margin. */
   beside?: ComponentChildren;
   /** The comments whose card is open, whose mark is drawn as the open one. */
@@ -167,6 +169,8 @@ export function Writer(props: {
         // Words of a part of the page that is not its text (a topic's summary) say so.
         begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(latest.current.part ? { ...anchor, part: latest.current.part } : anchor, where)),
         open: (seqs, anchor, at) => placed(at, (where) => latest.current.onOpen?.(seqs, anchor, where)),
+        asks: () => latest.current.onAsk !== undefined,
+        ask: (anchor, at) => placed(at, (where) => latest.current.onAsk?.(latest.current.part ? { ...anchor, part: latest.current.part } : anchor, where)),
         visualises: () => latest.current.onVisualise !== undefined,
         visualise: (anchor, words) => latest.current.onVisualise?.(anchor, words),
       };

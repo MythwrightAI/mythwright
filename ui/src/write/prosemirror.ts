@@ -41,7 +41,7 @@ import { markVisuals, visualMarks } from './visualmarks.ts';
 import type { VisualMark } from './visualmarks.ts';
 import { actOn, chooseIn, formatBar } from './formatbar.ts';
 import type { Act } from './barbuilt.ts';
-import { found, spanOf } from '../anchors.ts';
+import { found, rangeOf } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
 import { backToText, blockRules, markRules } from './typing.ts';
 import type { Commenting } from './selected.ts';
@@ -421,7 +421,7 @@ export function createWriter(options: {
       const blocks = blocksOfDoc(view.state.doc);
       const at = found(anchor, blocks);
       if (!at) return false;
-      const { from, to } = spanOf(blocks[at.block]!, at.from, at.to);
+      const { from, to } = rangeOf(at, blocks);
       chooseIn(view, from, to);
       return true;
     },

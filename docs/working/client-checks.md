@@ -138,6 +138,9 @@ part of itself; that one is not run alone.
   and middle the column text's), at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
+- `passageask.mjs`: three paragraphs and a list chosen: Comment and Ask on the bar; Ask begins the
+  passage's card with the stand-in tutor named, its answer under it; every block marked, the card beside
+  the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).
 - `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
   her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
   of each other and the second moved down; kept after a reload; folded again by the command from the

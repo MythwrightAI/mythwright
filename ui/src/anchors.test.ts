@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { anchorOf, blocksOfMarkdown, found, spanOf, within } from './anchors.ts';
+import { anchorOf, blocksOfMarkdown, found, passageOf, rangeOf, spanOf, within } from './anchors.ts';
 import type { Anchor } from './anchors.ts';
 
 interface Cases {
@@ -64,4 +64,49 @@ for (const one of cases.anchored) {
 test('every way an anchor is found is a case', () => {
   const hows = new Set(cases.found.map((one) => one.found?.how ?? null));
   assert.deepEqual([...hows].sort(), ['anywhere', 'exact', 'heading', null].sort());
+});
+
+test('a passage over several blocks is quoted a line for each, and found again after a change above it or inside it', () => {
+  const page = [
+    '# Worked',
+    '',
+    '## An example',
+    '',
+    'First we weigh the crates, every one of them.',
+    '',
+    'Then we count them twice.',
+    '',
+    '- the north shed',
+    '- the south shed',
+    '',
+    'And that is all of it.',
+    '',
+  ].join('\n');
+  const blocks = blocksOfMarkdown(page);
+  const first = blocks.findIndex((one) => one.text.startsWith('First we weigh'));
+  const last = blocks.findIndex((one) => one.text === 'the south shed');
+  const anchor = passageOf(blocks, first, blocks[first]!.text.indexOf('every'), last, 'the south'.length)!;
+  assert.deepEqual(anchor, {
+    quote: 'every one of them.\nThen we count them twice.\nthe north shed\nthe south',
+    before: 'First we weigh the crates, ',
+    after: ' shed',
+    under: ['Worked', 'An example'],
+  });
+  const at = found(anchor, blocks)!;
+  assert.deepEqual([at.block, at.toBlock, at.how], [first, last, 'exact']);
+  const { from, to } = rangeOf(at, blocks);
+  assert.equal(page.slice(from, to), 'every one of them.\n\nThen we count them twice.\n\n- the north shed\n- the south');
+  // A paragraph written above it moves it, and it is found where it went.
+  const above = page.replace('## An example', '## An example\n\nA word first.');
+  const moved = found(anchor, blocksOfMarkdown(above))!;
+  assert.equal(above.slice(rangeOf(moved, blocksOfMarkdown(above)).from, rangeOf(moved, blocksOfMarkdown(above)).to).startsWith('every one of them.'), true);
+  assert.equal(moved.how, 'exact');
+  // A line between changed: found by its first and last lines.
+  const inside = page.replace('Then we count them twice.', 'Then we count them three times.');
+  assert.equal(found(anchor, blocksOfMarkdown(inside))?.how, 'anywhere');
+  // Its last line taken out: no longer there.
+  assert.equal(found(anchor, blocksOfMarkdown(page.replace('- the south shed\n', ''))), null);
+  // Chosen from the very end of a block, it begins at the next; one block is a few words of it.
+  assert.equal(passageOf(blocks, first, blocks[first]!.text.length, last, 3)!.quote.split('\n')[0], 'Then we count them twice.');
+  assert.deepEqual(passageOf(blocks, first, 0, first, 5), anchorOf(blocks[first]!, 0, 5));
 });

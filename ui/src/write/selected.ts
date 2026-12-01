@@ -16,7 +16,7 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
 import { marksOf } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
-import { anchorOf, found, Gathering, Headings, MOST_QUOTED, spanOf, within } from '../anchors.ts';
+import { anchorOf, found, Gathering, Headings, MOST_QUOTED, passageOf, rangeOf, within } from '../anchors.ts';
 import type { Anchor, Block } from '../anchors.ts';
 
 /** Where something is on the screen, as the page round the editor is told it. */
@@ -35,6 +35,10 @@ export interface Commenting {
   begin(anchor: Anchor, at: () => Box): void;
   /** The comments of a mark are opened: the mark is where `at` says. */
   open(seqs: number[], anchor: Anchor, at: () => Box): void;
+  /** Whether an agent may be asked about words chosen, in a comment that names it (a topic's article). */
+  asks?(): boolean;
+  /** A comment is begun on these words that asks an agent about them, the agent named in its box. */
+  ask?(anchor: Anchor, at: () => Box): void;
   /** Whether an agent may be asked for a visual of words chosen (a topic's article). */
   visualises?(): boolean;
   /** A visual is asked for of these words, which say `words`. */
@@ -81,7 +85,7 @@ function marked(doc: Node, comments: OnWords[], open: number[]): Marked {
   const blocks = blocksOfDoc(doc);
   const placed = comments.flatMap(({ seq, anchor }) => {
     const at = found(anchor, blocks);
-    return at ? [{ seq, anchor, ...spanOf(blocks[at.block]!, at.from, at.to) }] : [];
+    return at ? [{ seq, anchor, ...rangeOf(at, blocks) }] : [];
   });
   const stretches = marksOf(placed).map((stretch) => ({ ...stretch, anchor: placed.find((one) => one.seq === stretch.seqs[0])!.anchor }));
   const set = DecorationSet.create(
@@ -106,12 +110,12 @@ export function markComments(view: EditorView, comments: OnWords[]): void {
   view.dispatch(view.state.tr.setMeta(markedKey, comments));
 }
 
-/** The words chosen, where they are within one block and may be commented on. */
+/** The words chosen, within one block or a passage over several (paragraphs, a list, code), where they may be commented on. */
 export function chosen(view: EditorView): { anchor: Anchor; from: number; to: number } | null {
   const { selection } = view.state;
   if (!(selection instanceof TextSelection) || selection.empty) return null;
   const { $from, $to } = selection;
-  if ($from.parent !== $to.parent || !$from.parent.isTextblock) return null;
+  if ($from.parent !== $to.parent || !$from.parent.isTextblock) return passageChosen(view);
   const blocks = blocksOfDoc(view.state.doc);
   const block = blocks.find((one) => one.at.length && one.at[0]! >= $from.start() && one.at[0]! <= $from.end());
   if (!block) return null;
@@ -119,6 +123,26 @@ export function chosen(view: EditorView): { anchor: Anchor; from: number; to: nu
   if (!chars || chars.to - chars.from > MOST_QUOTED) return null;
   const anchor = anchorOf(block, chars.from, chars.to);
   return anchor ? { anchor, from: selection.from, to: selection.to } : null;
+}
+
+/** A passage chosen over several blocks: from where it begins in the first to where it ends in the last. */
+function passageChosen(view: EditorView): { anchor: Anchor; from: number; to: number } | null {
+  const { from, to } = view.state.selection;
+  const blocks = blocksOfDoc(view.state.doc);
+  // The first block with a character at or after where it begins, and the last with one before where it ends.
+  const first = blocks.findIndex((one) => one.at.at(-1)! >= from);
+  let last = -1;
+  blocks.forEach((one, nth) => {
+    if (one.at[0]! < to) last = nth;
+  });
+  if (first < 0 || last < first) return null;
+  const start = blocks[first]!.at.findIndex((at) => at >= from);
+  let end = 0;
+  blocks[last]!.at.forEach((at, nth) => {
+    if (at < to) end = nth + 1;
+  });
+  const anchor = passageOf(blocks, first, start, last, end);
+  return anchor ? { anchor, from, to } : null;
 }
 
 /** Where the words between two places of the document are on the screen now: from the top of the first line to the bottom of the last. */

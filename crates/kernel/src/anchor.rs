@@ -25,8 +25,11 @@ use serde_json::Value;
 
 use crate::{Error, Result};
 
-/// The most characters quoted.
+/// The most characters quoted of a few words of one block.
 pub const MOST_QUOTED: usize = 400;
+/// The most characters quoted of a passage that runs over several blocks (paragraphs, a list, a block of code), all
+/// of it: a worked example asked about whole, and not a copy of the document.
+pub const MOST_PASSAGE: usize = 4000;
 /// The most characters said either side of what is quoted.
 pub const MOST_BESIDE: usize = 40;
 /// The most headings a block is said to stand under.
@@ -42,13 +45,17 @@ pub const KEYS: [&str; 5] = ["quote", "before", "after", "under", "part"];
 /// What is written inside an anchor, as an action says what is written
 /// inside one of its arguments (`ActionSpec::within`).
 pub const WITHIN: &[(&str, &str, &str)] = &[
-    ("quote", "string", "the words commented on, as they read in the document, on one line"),
+    (
+        "quote",
+        "string",
+        "the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each",
+    ),
     (
         "before",
         "string",
         "a few words just before them in the same block, so that the same words said twice are told apart",
     ),
-    ("after", "string", "a few words just after them in the same block"),
+    ("after", "string", "a few words just after them in the same block (of a passage, in its last)"),
     (
         "under",
         "list",
@@ -108,6 +115,31 @@ fn line(part: &str, value: &Value, most: usize) -> Result<String> {
     Ok(text.to_string())
 }
 
+/// What is quoted: a few words on one line, or a passage over several
+/// blocks, a line for each block and no empty line, no longer than either
+/// may be.
+fn quoted(value: &Value) -> Result<String> {
+    let Some(text) = value.as_str() else {
+        return Err(Error::invalid(format!("`anchor.quote` is words; it is {value}")));
+    };
+    if !text.contains('\n') {
+        return line("quote", value, MOST_QUOTED);
+    }
+    if text.contains('\r') || text.split('\n').any(|one| one.trim().is_empty()) {
+        return Err(Error::invalid(
+            "`anchor.quote` of a passage over several blocks is a line for each block, and none of them is nothing",
+        ));
+    }
+    let count = text.chars().count();
+    if count > MOST_PASSAGE {
+        return Err(Error::invalid(format!(
+            "`anchor.quote` of a passage is {MOST_PASSAGE} characters at most, and is {count}; a comment is about a \
+             passage, not a copy of the document"
+        )));
+    }
+    Ok(text.to_string())
+}
+
 /// Reads what a comment is about, as whoever says it writes it: nothing
 /// where it is left out, which is a comment on the whole record.
 /// Refused in a sentence where any part is not what it may be.
@@ -127,7 +159,7 @@ pub fn read(value: Option<&Value>) -> Result<Option<Anchor>> {
             "`anchor` takes `quote`, `before`, `after`, `under` and `part`, and not `{other}`"
         )));
     }
-    let quote = line("quote", written.get("quote").unwrap_or(&Value::Null), MOST_QUOTED)?;
+    let quote = quoted(written.get("quote").unwrap_or(&Value::Null))?;
     if quote.trim().is_empty() {
         return Err(Error::invalid(
             "`anchor.quote` is the words a comment is about, and is something; a comment on the whole document \
