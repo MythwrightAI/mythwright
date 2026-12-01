@@ -8,12 +8,12 @@
 .sidebar, .side-edge, .side-leaving { --side-width: inherit; }
 /* The side panel's right edge, which is dragged: wider than the line it lies on, so that it can be caught. */
 .side-edge { position: absolute; z-index: 6; top: var(--bar); bottom: 0; left: calc(44px + var(--side-width, 252px) - 5px); width: 10px; cursor: col-resize; touch-action: none; }
-/* The line it lies on is lit where the pointer rests on it, a moment after it comes there, so that a pointer only
+/* The line it lies on is lit, in grey (no accent: the owner's word), where the pointer rests on it, a moment after it comes there, so that a pointer only
    crossing it lights nothing down the page. Held, it is not lit: the panel's own edge moving with the pointer says
    where it is, and a coloured line drawn down the page while dragging only gets in the way. Where the keyboard has
    reached it, it is marked, quietly: there is no pointer to say so. */
 .side-edge::after, .panel-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background 0.12s; }
-.side-edge:hover::after, .panel-edge:hover::after { background: var(--accent); transition-delay: 0.25s; }
+.side-edge:hover::after, .panel-edge:hover::after { background: var(--line-strong); transition-delay: 0.25s; }
 .side-edge.held::after, .panel-edge.held::after { background: transparent; transition: none; }
 .side-edge:focus-visible::after, .panel-edge:focus-visible::after { background: var(--line-strong); }
 .side-edge:focus-visible, .panel-edge:focus-visible { outline: none; }
