@@ -421,6 +421,14 @@ environment holds.
   emitted once it is back.
 - The simulation plays a run asked by hand, stopped at every point and
   restarted (`crates/api/tests/suite/triggering.rs`).
+- A pipeline checks an API with the action `requests.run` (`folder`, and
+  `environment`): every saved request of that folder sent in turn, each
+  answer kept with what came of its checks, the step failing where one
+  failed (`failing: false` says not to), and what it came to measured
+  and said as `requests.ran` (passed, failed, how long). One request to
+  an address outside the factory is `http.request`, which takes
+  `http:send` of whoever applied the triggers (`crates/requests`;
+  played in the API suite's `checked.rs`).
 - A pipeline publishes the project's site with the action `design.publish`
   (`to`: a folder of the project, `site` unless said; `served::sites`,
   `docs/working/design.md`, *Websites*), as whoever the run is: a step like

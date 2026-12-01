@@ -170,11 +170,12 @@ impl Account {
         let mut scopes: Vec<String> = MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
         // The owner holds what nobody is given without their saying so:
         // the installation's settings, what a table keeps private, and the
-        // secrets of a project's environments.
+        // secrets of a project's environments; and sending a request off the machine.
         if self.role == "owner" {
             scopes.push("admin".into());
             scopes.push("private".into());
             scopes.push("environments:secrets".into());
+            scopes.push("http:send".into());
         }
         for given in self.given.iter().chain(grouped) {
             if !kernel::principal::covers(&scopes, given) {

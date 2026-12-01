@@ -85,6 +85,7 @@ page actions/flag.set.md
 page actions/flags.due.md
 page actions/fs.read.md
 page actions/fs.write.md
+page actions/http.request.md
 page actions/inbox.tell.md
 page actions/instance.live.md
 page actions/instance.start.md
@@ -127,6 +128,7 @@ page actions/record.list.md
 page actions/record.remove.md
 page actions/record.said.md
 page actions/record.update.md
+page actions/requests.run.md
 page actions/review.decided.md
 page actions/review.over.md
 page actions/review.owed.md
@@ -449,6 +451,7 @@ page events/record.removed.md
 page events/record.reworded.md
 page events/record.updated.md
 page events/request.answered.md
+page events/requests.ran.md
 page events/router.failed.md
 page events/router.listening.md
 page events/router.routed.md

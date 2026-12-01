@@ -73,6 +73,7 @@ mod byhand;
 mod carded;
 mod cardsnamed;
 mod chained;
+mod checked;
 mod client;
 mod clocked;
 mod coderuns;

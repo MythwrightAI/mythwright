@@ -98,8 +98,9 @@ async fn listed(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// Sends a saved request through the daemon, which keeps what came back,
-/// and prints how it went and what came back; it fails where the answer
-/// is a refusal or an error, having printed it.
+/// and prints how it went, what came back and what came of its checks;
+/// it fails where the answer is a refusal or an error, or a check failed,
+/// having printed it.
 async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let usage = format!("`{} api run <project> <request> [--environment E] [--as me|KEY]`", brand::CLI);
     let project = args.need(2, &format!("the project: {usage}"))?;
@@ -128,12 +129,20 @@ async fn run(client: &Client, args: &Args) -> Result<(), String> {
         Ok(json) => println!("{}", serde_json::to_string_pretty(&json).unwrap_or_default()),
         Err(_) => println!("{text}"),
     }
+    // What came of its checks, a line each, after what came back.
+    let checks: Vec<&str> =
+        answer["checks"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    for line in &checks {
+        println!("{line}");
+    }
+    let kept = sent["response"]["id"].as_str().unwrap_or_default();
+    if answer["passed"] == Value::Bool(false) {
+        let failed = checks.iter().filter(|line| line.starts_with("failed")).count();
+        return Err(format!("{failed} of its {} checks failed, kept as {kept}", checks.len()));
+    }
     match status < 400 {
         true => Ok(()),
-        false => Err(format!(
-            "it was answered {status}, kept as {}",
-            sent["response"]["id"].as_str().unwrap_or_default()
-        )),
+        false => Err(format!("it was answered {status}, kept as {kept}")),
     }
 }
 

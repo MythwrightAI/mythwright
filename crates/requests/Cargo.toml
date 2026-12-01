@@ -23,6 +23,8 @@ environments = { workspace = true }
 futures-util = { workspace = true }
 hosting = { workspace = true }
 kernel = { workspace = true }
+regex-lite = { workspace = true }
+reqwest = { workspace = true }
 serde_json = { workspace = true }
 studio = { workspace = true }
 tokio = { workspace = true }

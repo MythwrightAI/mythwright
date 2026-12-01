@@ -1,5 +1,5 @@
-// std/requests: a project's saved requests of the factory's own API, and
-// the answers each was given.
+// std/requests: a project's saved requests, of the factory's own API or of
+// an address outside it, and the answers each was given.
 //
 // Two tables, declared as rows of the project's tables, one after the
 // other: `requests`, each a request saved from Try on the API page or
@@ -35,6 +35,9 @@ var REQUESTS = {
       folder: { type: "text" },
       notes: { type: "text" },
       environment: { type: "text" },
+      // What is checked of each answer, a check a line: `status is 200`,
+      // `$.data.title equals "Shop"`, `within 500 ms` (version 2).
+      checks: { type: "text" },
       // The newest of its answers, by their ids, written by the keeper as
       // each comes: a list, since `responses` is declared after this.
       answers: { type: "list", quiet: true, hidden: true },
@@ -65,6 +68,10 @@ var RESPONSES = {
       sent: { type: "text" },
       as: { type: "text" },
       environment: { type: "text" },
+      // What came of each of the request's checks, a line each, and
+      // whether every one held: neither, where it checked nothing.
+      checks: { type: "list" },
+      passed: { type: "flag" },
     },
     views: { all: { kind: "table" } },
     history: ["record.*"],
@@ -73,7 +80,7 @@ var RESPONSES = {
 
 var meta = {
   name: "std/requests",
-  version: 1,
+  version: 2,
   does: ["collection.ensure"],
   ends: ["on"],
   cases: [

@@ -97,6 +97,12 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     ("shell", "run commands on a device"),
     (
+        "http:send",
+        "send a request to an address outside the factory, from the daemon: a saved request, or a blueprint's \
+         `http.request`; nothing leaves the machine but by somebody holding this. The factory's owner holds it \
+         without being given it; nobody else does until given it",
+    ),
+    (
         "emit",
         "say an event of a blueprint's own topics from outside; `emit:<topic>` is one topic's, which is all a key \
          written into an address may hold",

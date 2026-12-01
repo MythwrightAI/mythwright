@@ -3222,6 +3222,8 @@ dependencies = [
  "futures-util",
  "hosting",
  "kernel",
+ "regex-lite",
+ "reqwest",
  "serde_json",
  "studio",
  "tokio",

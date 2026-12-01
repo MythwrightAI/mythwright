@@ -48,7 +48,8 @@ async fn agent(rig: &Rig, scopes: &[&str]) -> String {
 }
 
 #[tokio::test]
-async fn a_request_is_saved_in_its_folder_and_one_that_would_leave_the_api_or_carry_a_token_is_refused() {
+async fn a_request_is_saved_in_its_folder_and_one_that_cannot_be_sent_or_would_carry_a_token_to_the_api_is_refused()
+ {
     let rig = Rig::new().await;
     shop(&rig).await;
     assert_eq!(rig.read(BASE).await["requests"], json!([]), "none until one is saved, and no tables made");
@@ -70,10 +71,7 @@ async fn a_request_is_saved_in_its_folder_and_one_that_would_leave_the_api_or_ca
 
     let (_, other) = key(&rig, &["records"]).await;
     for (asked, says) in [
-        (
-            json!({ "method": "GET", "path": "https://elsewhere.example/api/meta" }),
-            "is not a path of the API",
-        ),
+        (json!({ "method": "GET", "path": "https://elsewhere.example/api/meta" }), "built with no TLS"),
         (
             json!({ "method": "GET", "path": "/api/meta", "headers": "Authorization: Bearer key_x" }),
             "never with a token",
