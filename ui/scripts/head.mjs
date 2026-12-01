@@ -172,6 +172,27 @@ try {
         .map((one) => (one.classList.contains('head-edited') ? 'edited' : one.classList.contains('head-quiet') ? one.textContent.trim() : (one.getAttribute('aria-label') ?? one.textContent.trim())))
         .join(' | '),
     );
+  // The time edited on the line of the words of the head's buttons beside it: the middle of its letters level with theirs.
+  const levelled = async (where) => {
+    // Where the letters of each sit: a mark of no size put on the line of its first words lies on their baseline.
+    const lines = await acts.evaluate((box) => {
+      const baseOf = (el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (one) => (one.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP) });
+        const words = walk.nextNode();
+        if (!words) return null;
+        const mark = document.createElement('span');
+        mark.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        words.parentNode.insertBefore(mark, words);
+        const at = mark.getBoundingClientRect().bottom;
+        mark.remove();
+        return Math.round(at * 10) / 10;
+      };
+      const ours = baseOf(box.querySelector('.head-edited'));
+      const theirs = [...box.querySelectorAll('button')].map(baseOf).filter((one) => one !== null);
+      return { ours, theirs };
+    });
+    expect(`the time edited on the line of the head's words ${where}, its letters on their baseline, got ${JSON.stringify(lines)}`, lines.theirs.length > 0 && lines.theirs.every((one) => Math.abs(one - lines.ours) <= 0.5));
+  };
   const narrow = async (where) => {
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`the page not to scroll sideways ${where}, and it is ${wide}px too wide`, wide <= 0);
@@ -290,6 +311,7 @@ try {
   await edited.waitFor();
   // And its Analytics, beside Follow (`analysed.mjs`).
   expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | More for this page | Tools');
+  await levelled("on the board's page, beside Analytics and Follow");
   await frame("on the board's page");
   await page.screenshot({ path: `${out}/head-03-board.png` });
 
@@ -324,6 +346,7 @@ try {
   const whole = await edited.getAttribute('title');
   expect(`whoever points at it to be told what it does not count, got "${whole}"`, /taken away is not counted/.test(whole ?? ''));
   expect(`its words in the head to be short, got "${await edited.innerText()}"`, /^Edited \d{1,2}:\d\d (?:AM|PM) \S+$/.test((await edited.innerText()).trim()));
+  await levelled('on a table');
   const first = await at();
   const reads = asked.length;
   expect(`one record's history to be read for a table's head, and ${reads} were`, reads === 1);

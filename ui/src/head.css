@@ -8,7 +8,9 @@ h1 > .thing-was { margin-left: 10px; }
 /* The right of a page's head (views/pagehead.tsx): when it was changed, what it is shared by, its address, its pin
    and its gear, at the end of the head's first line; what the page has in its head besides is on the line after. */
 .head-acts { display: flex; align-items: center; gap: 2px; flex: none; max-width: 100%; margin-left: auto; }
-.head-acts > button { flex: none; color: var(--faint); }
+/* Every line of words in it is laid out at a line-height of 1 and centred as a whole, as Follow's is, so that their
+   letters stand on one line whatever their size; the time edited has room above and below for what it hides. */
+.head-acts > button { flex: none; color: var(--faint); line-height: 1; }
 .head-acts > button:hover, .head-acts > button[aria-expanded="true"] { color: var(--text); }
 .head-acts .head-pin[aria-pressed="true"] { color: var(--accent); }
 .head-acts .head-share { gap: 5px; padding: 0 8px; }
@@ -18,6 +20,7 @@ h1 > .thing-was { margin-left: 10px; }
 .head-acts .head-tool.counted { width: auto; gap: 3px; padding: 0 6px; }
 .head-tool-count { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
 /* The words give way before anything that is pressed does. */
+.head-edited { line-height: 1; padding: 3px 0; }
 .head-edited, .head-quiet { flex: 0 1 auto; min-width: 0; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: calc(12px * var(--size)); }
 .head-quiet { padding: 0 6px; border: 1px solid var(--line); border-radius: calc(4px * var(--round)); line-height: calc(18px * var(--tall)); }
 /* The line it ends and the line after it are as far apart as two lines of a head always were: the break is a line of no height between them. */
