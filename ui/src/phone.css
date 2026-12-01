@@ -361,3 +361,8 @@
   /* A document is read to the edges of the screen. */
   .page { padding: 24px 16px 72px; }
 }
+
+/* A thread on a phone is the whole screen, with no channel's composer beside it to stand above: a small step only. */
+@media (max-width: 760px) {
+  .channel { --thread-step: 12px; }
+}
