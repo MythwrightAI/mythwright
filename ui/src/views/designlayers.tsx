@@ -1,16 +1,18 @@
-// The layers of a design canvas: its pages, the frames of the page shown,
-// and the tree of each frame's screen by its nodes' names (or ids), every
+// The layers of a design canvas: its pages, the frames of the page shown
+// (a main component's marked ◆), and the tree of each frame's screen by its nodes' names (or ids), every
 // line a button. A frame chosen here is selected on the board; a node is
 // selected in its frame (`designedit.tsx`), Shift adding it to the rest. Reached by keys from the
 // board (Alt+L), and each line by Tab.
 
-import type { Page, Screen } from '../designscreen.ts';
+import type { Page } from '../designscreen.ts';
+import { componentOfKey } from '../designscreen.ts';
 import type { Node } from '../designtree.ts';
 
 export interface LayersProps {
   pages: Page[];
   page: Page | null;
-  screens: ReadonlyMap<string, Screen | { wrong: string }>;
+  /** What each frame shows, read: a screen, or a main component (by `component:<name>`). */
+  screens: ReadonlyMap<string, { title?: string; root: Node } | { wrong: string }>;
   selected: string | null;
   /** The nodes selected, of one screen. */
   picked: { screen: string; nodes: string[] } | null;
@@ -65,9 +67,9 @@ export function Layers({ pages, page, screens, selected, picked, onPage, onFrame
             <li key={frame.screen}>
               <button type="button" class="canvas-layer canvas-layer-frame" data-frame-layer={frame.screen} aria-pressed={selected === frame.screen} onClick={() => onFrame(frame.screen)}>
                 <span class="canvas-layer-mark" aria-hidden="true">
-                  #
+                  {componentOfKey(frame.screen) !== null ? '◆' : '#'}
                 </span>
-                {read?.title ?? frame.screen}
+                {read?.title ?? componentOfKey(frame.screen) ?? frame.screen}
               </button>
               {read && (
                 <ul>

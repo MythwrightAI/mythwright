@@ -198,6 +198,7 @@ export function DesignView({ project }: { project: string }) {
                 library={library}
                 text={hasCanvas ? canvas : null}
                 texts={screenTexts}
+                componentTexts={texts}
                 writes={writes}
               />
             ) : (

@@ -197,3 +197,62 @@ async fn a_screen_is_held_to_its_form_and_the_canvas_to_the_screens_there_are() 
         "what was refused was not written"
     );
 }
+
+#[tokio::test]
+async fn a_component_that_would_hold_itself_through_others_is_refused_naming_the_loop_and_instances_carry_overrides()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    put(&rig, "design/tokens.json", TOKENS).await;
+    let instance = |id: &str, of: &str| json!({ "id": id, "kind": "instance", "props": { "component": of } });
+    let component = |name: &str, children: Value| {
+        json!({ "name": name, "root": { "id": "root", "kind": "frame", "children": children } }).to_string()
+    };
+    let (status, body) = put(&rig, "design/components/badge.json", &component("badge", json!([]))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) =
+        put(&rig, "design/components/card.json", &component("card", json!([instance("b", "badge")]))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // The badge given a card, which holds a badge: the loop is named, and nothing is written.
+    let (status, body) =
+        put(&rig, "design/components/badge.json", &component("badge", json!([instance("c", "card")]))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        said(&body),
+        "The component `badge` would hold itself: `badge` → `card` → `badge`. An instance cannot be inside the component it is an instance of."
+    );
+    let (status, body) =
+        put(&rig, "design/components/badge.json", &component("badge", json!([instance("me", "badge")])))
+            .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(said(&body).contains("`badge` → `badge`"), "{body}");
+
+    // An instance's overrides are held to their form, their style to the tokens; one naming a node gone is kept.
+    let mut given = instance("plan", "card");
+    given["props"]["overrides"] =
+        json!({ "b/root": { "style": { "background": "{color.accent}" } }, "gone": { "text": "Kept" } });
+    let screen = json!({ "name": "home", "device": "phone", "root": { "id": "root", "kind": "frame", "children": [given] } });
+    let (status, body) = put(&rig, "design/screens/home.json", &screen.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut wrong = screen.clone();
+    wrong["root"]["children"][0]["props"]["overrides"]["b/root"]["style"]["background"] =
+        json!("{color.gone}");
+    let (status, body) = put(&rig, "design/screens/home.json", &wrong.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "`plan/b/root`'s `background` refers to `color.gone`, which is no token.");
+
+    // A main component is a frame of the canvas, as a screen is; one the project has not is refused.
+    let canvas = json!({ "pages": [{ "id": "p", "name": "Page", "frames": [
+        { "screen": "home", "x": 0, "y": 0 }, { "component": "card", "x": 500, "y": 0 }
+    ] }] });
+    let (status, body) = put(&rig, "design/canvas.json", &canvas.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut missing = canvas.clone();
+    missing["pages"][0]["frames"][1]["component"] = json!("chip");
+    let (status, body) = put(&rig, "design/canvas.json", &missing.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        said(&body),
+        "The page `p` places the component `chip`, which is no component of the project."
+    );
+}

@@ -1,7 +1,7 @@
 //! Where a project's screens are laid out (`design/canvas.json`): pages,
-//! each an id, a name and its frames, and each frame a screen at a place
-//! on the page's board. What a frame looks like is its screen's; the
-//! canvas says only where it is. [`checked`] refuses one in a sentence,
+//! each an id, a name and its frames, and each frame a screen, or a main
+//! component, at a place on the page's board. What a frame looks like is
+//! its screen's or its component's; the canvas says only where it is. [`checked`] refuses one in a sentence,
 //! as the client does (`ui/src/designscreen.ts`), case for case
 //! (`ui/src/designcases.json`).
 
@@ -20,10 +20,19 @@ pub const FARTHEST: f64 = 100_000.0;
 /// The most letters a page's name has.
 pub const LONGEST_NAME: usize = 60;
 
-/// One frame: a screen, by its name, at a place on its page.
+/// What a frame shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Placed {
+    /// A screen, by its name.
+    Screen(String),
+    /// A main component, by its name: where it is edited, and every instance of it follows.
+    Component(String),
+}
+
+/// One frame: a screen or a component at a place on its page.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
-    pub screen: String,
+    pub of: Placed,
     pub x: f64,
     pub y: f64,
 }
@@ -37,14 +46,22 @@ pub struct Page {
 }
 
 /// The canvas `text` holds, or why it cannot be read; each frame's screen
-/// one of `screens` where they are known.
-pub fn read(text: &str, screens: Option<&[String]>) -> Result<Vec<Page>, String> {
+/// one of `screens`, and its component one of `components`, where they are known.
+pub fn read(
+    text: &str,
+    screens: Option<&[String]>,
+    components: Option<&[String]>,
+) -> Result<Vec<Page>, String> {
     let value: Value = serde_json::from_str(text).map_err(|err| format!("The canvas is not JSON: {err}."))?;
-    checked(&value, screens)
+    checked(&value, screens, components)
 }
 
 /// The pages `value` holds, checked, or the first reason it cannot be.
-pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Vec<Page>, String> {
+pub fn checked(
+    value: &Value,
+    screens: Option<&[String]>,
+    components: Option<&[String]>,
+) -> Result<Vec<Page>, String> {
     let wrong = || "The canvas is a mapping with its `pages`, a list, and this is not one.".to_string();
     let map = value.as_object().ok_or_else(wrong)?;
     let mut keys: Vec<&String> = map.keys().collect();
@@ -89,7 +106,7 @@ pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Vec<Page>, S
         };
         let frames = match page.get("frames") {
             None => Vec::new(),
-            Some(Value::Array(frames)) => frames_of(id, frames, screens)?,
+            Some(Value::Array(frames)) => frames_of(id, frames, screens, components)?,
             Some(_) => {
                 return Err(format!("The page `{id}`'s `frames` is a list, each a screen and where it is."));
             }
@@ -99,35 +116,66 @@ pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Vec<Page>, S
     Ok(pages)
 }
 
-fn frames_of(id: &str, list: &[Value], screens: Option<&[String]>) -> Result<Vec<Frame>, String> {
+fn frames_of(
+    id: &str,
+    list: &[Value],
+    screens: Option<&[String]>,
+    components: Option<&[String]>,
+) -> Result<Vec<Frame>, String> {
     if list.len() > MOST_FRAMES {
         return Err(format!("The page `{id}` has more than {MOST_FRAMES} frames."));
     }
     let (mut frames, mut placed) = (Vec::new(), BTreeSet::new());
     for (at, one) in list.iter().enumerate() {
         let n = at + 1;
-        let fine = one
-            .as_object()
-            .filter(|frame| frame.keys().all(|key| ["screen", "x", "y"].contains(&key.as_str())));
+        let fine = one.as_object().filter(|frame| {
+            frame.keys().all(|key| ["screen", "component", "x", "y"].contains(&key.as_str()))
+                && frame.contains_key("screen") != frame.contains_key("component")
+        });
         let Some(frame) = fine else {
             return Err(format!(
-                "Frame {n} of the page `{id}` is a mapping of its `screen`, `x` and `y`, and nothing else."
+                "Frame {n} of the page `{id}` is a mapping of its `screen` or its `component`, `x` and `y`, and nothing else."
             ));
         };
-        let screen = frame.get("screen").map(values::shown).unwrap_or_default();
-        if !is_name(&screen) {
-            return Err(format!(
-                "Frame {n} of the page `{id}` places `{screen}`, which is no screen's name."
-            ));
-        }
-        if !placed.insert(screen.clone()) {
-            return Err(format!("The page `{id}` places `{screen}` twice: a screen is one frame of a page."));
-        }
-        if let Some(known) = screens
-            && !known.contains(&screen)
-        {
-            return Err(format!("The page `{id}` places `{screen}`, which is no screen of the project."));
-        }
+        let of = if let Some(said) = frame.get("component") {
+            let component = values::shown(said);
+            if !is_name(&component) {
+                return Err(format!(
+                    "Frame {n} of the page `{id}` places the component `{component}`, which is no component's name."
+                ));
+            }
+            if !placed.insert(format!("component:{component}")) {
+                return Err(format!(
+                    "The page `{id}` places the component `{component}` twice: a component is one frame of a page."
+                ));
+            }
+            if let Some(known) = components
+                && !known.contains(&component)
+            {
+                return Err(format!(
+                    "The page `{id}` places the component `{component}`, which is no component of the project."
+                ));
+            }
+            Placed::Component(component)
+        } else {
+            let screen = frame.get("screen").map(values::shown).unwrap_or_default();
+            if !is_name(&screen) {
+                return Err(format!(
+                    "Frame {n} of the page `{id}` places `{screen}`, which is no screen's name."
+                ));
+            }
+            if !placed.insert(screen.clone()) {
+                return Err(format!(
+                    "The page `{id}` places `{screen}` twice: a screen is one frame of a page."
+                ));
+            }
+            if let Some(known) = screens
+                && !known.contains(&screen)
+            {
+                return Err(format!("The page `{id}` places `{screen}`, which is no screen of the project."));
+            }
+            Placed::Screen(screen)
+        };
         let mut place = [0.0; 2];
         for (slot, key) in place.iter_mut().zip(["x", "y"]) {
             let said = frame.get(key).cloned().unwrap_or(Value::Null);
@@ -138,7 +186,7 @@ fn frames_of(id: &str, list: &[Value], screens: Option<&[String]>) -> Result<Vec
                 )
             })?;
         }
-        frames.push(Frame { screen, x: place[0], y: place[1] });
+        frames.push(Frame { of, x: place[0], y: place[1] });
     }
     Ok(frames)
 }

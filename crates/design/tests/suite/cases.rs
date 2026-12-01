@@ -129,9 +129,61 @@ fn a_canvas_is_kept_or_refused_in_its_sentence_case_for_case() {
             let screens: Option<Vec<String>> = case[1]
                 .as_array()
                 .map(|names| names.iter().map(|name| name.as_str().unwrap().to_string()).collect());
-            let checked = design::canvas::checked(&case[0], screens.as_deref());
+            let components: Option<Vec<String>> = case
+                .get(3)
+                .and_then(Value::as_array)
+                .map(|names| names.iter().map(|name| name.as_str().unwrap().to_string()).collect());
+            let checked = design::canvas::checked(&case[0], screens.as_deref(), components.as_deref());
             (case[0].to_string(), checked.err(), case[2].clone())
         })
         .collect();
     held("canvas", came);
+}
+
+#[test]
+fn an_instance_comes_to_its_component_with_its_variant_props_overrides_and_slots_case_for_case() {
+    let table = table();
+    let cases = table["resolve"].as_array().expect("the table has instances resolved");
+    assert!(cases.len() >= 6, "the table has its instances resolved");
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let components: std::collections::BTreeMap<String, Value> = case[1]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect();
+            let came = design::instance::resolve(&case[0], &components).as_value();
+            (came != case[2]).then(|| format!("{}\n  came: {came}\n  meant: {}", case[0], case[2]))
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "{} of the instances came to something else:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn a_component_that_would_hold_itself_is_refused_naming_the_loop_case_for_case() {
+    let table = table();
+    let cases = table["loops"].as_array().expect("the table has its loops");
+    assert!(cases.len() >= 4, "the table has its loops");
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            let others: Vec<(String, Value)> = case[2]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect();
+            let came = design::instance::loops(case[0].as_str().unwrap(), &case[1], &others).err();
+            (came.as_deref() != case[3].as_str())
+                .then(|| format!("{}\n  came: {came:?}\n  meant: {}", case[1], case[3]))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{} of the loops came to something else:\n{}", wrong.len(), wrong.join("\n"));
 }

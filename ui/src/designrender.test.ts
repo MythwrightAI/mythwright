@@ -71,7 +71,7 @@ test('a node drawn only where its props say, and an instance drawing its compone
   assert.match(invalid.html, /<input [^>]*data-node="field" placeholder="you@example.com" type="email">/);
   assert.match(ruleOf(invalid, 'field'), /border-color: var\(--color-danger\)/);
   const card = drawComponent(component('card'), {}, library);
-  assert.match(card.html, /data-slot="actions"><button data-instance="open" class="n[0-9]+ n[0-9]+" data-node="root">/);
+  assert.match(card.html, /data-slot="actions"><button class="n[0-9]+" data-node="open" data-instance="open" data-component="button"><span [^>]*data-of="open" data-path="label">/);
   assert.match(card.html, />Choose</, 'the instance is drawn with the props it gives');
   const lone: Library = { tokens, components: new Map() };
   assert.match(drawComponent(component('card'), {}, lone).html, /data-missing="button"[^>]*>There is no component called button\.</);
@@ -96,4 +96,59 @@ test('a page of variants draws each under its name, and a component that names n
   assert.match(shown, /data-variant="Destructive"><figcaption>Destructive<\/figcaption><div><button [^>]*><span [^>]*>Delete</);
   const plain = checkedComponent('dot', { name: 'dot', root: { id: 'r', kind: 'frame' } }, null) as Component;
   assert.match(variantsPage(plain, library, 'dark'), /data-variant="Default"/);
+});
+
+test('an instance is drawn with its overrides, what is inside it marked by its path, and what it is given in the slot it names', () => {
+  const holder = checkedComponent(
+    'holder',
+    { name: 'holder', root: { id: 'r', kind: 'frame', children: [{ id: 'top', kind: 'slot', props: { name: 'top' } }, { id: 'bottom', kind: 'slot', props: { name: 'bottom' } }] } },
+    null,
+  ) as Component;
+  const lib: Library = { tokens, components: new Map([...library.components, ['holder', holder]]) };
+  const screen = {
+    id: 'screen',
+    kind: 'frame',
+    props: {},
+    binds: {},
+    style: {},
+    when: [],
+    if: {},
+    children: [
+      {
+        id: 'plan',
+        kind: 'instance',
+        props: { component: 'card', overrides: { title: { text: 'Pro plan', style: { color: '{color.danger}' } }, 'open/label': { text: 'Pick' }, gone: { text: 'x' } } },
+        binds: {},
+        style: {},
+        when: [],
+        if: {},
+        children: [],
+      },
+      {
+        id: 'two',
+        kind: 'instance',
+        props: { component: 'holder' },
+        binds: {},
+        style: {},
+        when: [],
+        if: {},
+        children: [{ id: 'low', kind: 'text', slot: 'bottom', props: { text: 'Below' }, binds: {}, style: {}, when: [], if: {}, children: [] }],
+      },
+    ],
+  } as unknown as Component['root'];
+  const drawn = drawTree(screen, {}, lib);
+  assert.match(drawn.html, /<h3 class="(n[0-9]+)" data-of="plan" data-path="title">Pro plan<\/h3>/, 'the text overridden');
+  const own = /<h3 class="(n[0-9]+)" data-of="plan" data-path="title">/.exec(drawn.html)![1];
+  assert.match(drawn.css, new RegExp(`\\.${own} \\{[^}]*color: var\\(--color-danger\\)`), 'the colour overridden');
+  assert.match(drawn.html, /data-of="plan" data-path="open"[^>]*><span [^>]*data-of="plan" data-path="open\/label">Pick</, 'an instance inside one, overridden by its path');
+  assert.match(drawn.html, /data-of="two" data-path="bottom"><span class="n[0-9]+" data-node="low">Below<\/span><\/div>/, "a child given to the second slot, drawn as the screen's own");
+  assert.match(drawn.html, /data-of="two" data-path="top"><\/div>/, 'and not in the first');
+  // Changed in its main component, every instance follows and keeps its overrides.
+  const raw = JSON.parse(starter('components/card.json')) as { root: { style: Record<string, string> } };
+  raw.root.style.background = '{color.accent}';
+  const retitled = checkedComponent('card', raw, tokens) as Component;
+  const again = drawTree(screen, {}, { tokens, components: new Map([...lib.components, ['card', retitled]]) });
+  assert.match(again.html, /data-path="title">Pro plan</);
+  const top = /class="(n[0-9]+)" data-node="plan"/.exec(again.html)![1];
+  assert.match(again.css, new RegExp(`\\.${top}\\.${top} \\{[^}]*background: var\\(--color-accent\\)`));
 });

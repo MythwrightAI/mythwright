@@ -10,6 +10,7 @@
 // left to the box, which is told nothing new. Vim mode's keys in a box are
 // Vim's own (`vim.ts`), heard after anything bound in its contexts.
 
+import { CANVAS_COMMANDS } from './canvascommands.ts';
 import type { Binding, CommandSpec, Context } from './commands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 
@@ -58,6 +59,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.h2', name: 'Turn into heading 2', context: 'selection', bindIn: 'editor' },
   { id: 'format.h3', name: 'Turn into heading 3', context: 'selection', bindIn: 'editor' },
   { id: 'comment.add', name: 'Comment on the words chosen', context: 'selection', bindIn: 'editor' },
+  // A design canvas's, each from its one list (`canvascommands.ts`).
+  ...CANVAS_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'canvas' })),
 ];
 
 const bind = (context: Context, keys: string, command: string, more: Partial<Binding> = {}): Binding => ({ keys, command, context, layer: 'client', ...more });
@@ -117,6 +120,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('vim_visual', 'shift+;', 'palette.show'),
   // Google Docs' keys; a document's editor answers them itself (`write/formatbar.ts`).
   boxed('mod+alt+m', 'comment.add'),
+  // A design canvas's keys, heard where the keyboard is on it and nothing is being typed (`keyed.ts`).
+  ...CANVAS_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('canvas', keys, command.id))),
 ];
 
 /** Keys a box answers as it is typed in, which are no commands: listed by the shortcuts, and not rebound. */

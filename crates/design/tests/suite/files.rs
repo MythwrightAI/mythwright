@@ -38,7 +38,11 @@ fn a_component_is_held_to_the_tokens_of_its_project_where_they_read() {
     let component = r#"{ "name": "chip", "root": { "id": "r", "kind": "frame", "style": { "background": "{color.nope}" } } }"#;
     let tokens = r##"{ "color": { "$type": "color", "accent": { "$value": "#000" } } }"##;
     assert_eq!(
-        checked("design/components/chip.json", component, Known { tokens: Some(tokens), screens: None }),
+        checked(
+            "design/components/chip.json",
+            component,
+            Known { tokens: Some(tokens), ..Default::default() }
+        ),
         Err("`r`'s `background` refers to `color.nope`, which is no token.".into())
     );
     assert_eq!(
@@ -50,7 +54,7 @@ fn a_component_is_held_to_the_tokens_of_its_project_where_they_read() {
         checked(
             "design/components/chip.json",
             component,
-            Known { tokens: Some("not tokens"), screens: None }
+            Known { tokens: Some("not tokens"), ..Default::default() }
         ),
         Ok(())
     );
@@ -94,12 +98,19 @@ fn the_library_a_project_starts_with_checks_whole() {
         ]
     );
     let screens = vec!["sign-in".to_string()];
+    let components: Vec<(String, String)> = starter::FILES[1..5]
+        .iter()
+        .map(|(path, text)| {
+            (path.trim_start_matches("design/components/").trim_end_matches(".json").into(), text.to_string())
+        })
+        .collect();
     for (path, text) in &starter::FILES[1..] {
-        assert_eq!(
-            checked(path, text, Known { tokens: Some(starter::FILES[0].1), screens: Some(&screens) }),
-            Ok(()),
-            "{path}"
-        );
+        let known = Known {
+            tokens: Some(starter::FILES[0].1),
+            screens: Some(&screens),
+            components: Some(&components),
+        };
+        assert_eq!(checked(path, text, known), Ok(()), "{path}");
     }
     let screen = design::screen::read("sign-in", starter::FILES[5].1, Some(&tokens)).unwrap();
     assert_eq!(

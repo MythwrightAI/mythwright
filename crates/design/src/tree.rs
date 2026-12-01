@@ -4,7 +4,9 @@
 //! (CSS properties, each a token, a literal, or literal parts and tokens
 //! together), what changes of its style with the component's props
 //! (`when`), whether it is drawn at all (`if`), which of its props are the
-//! component's (`binds`), and its `children`.
+//! component's (`binds`), which slot of an instance it is given to
+//! (`slot`), and its `children`. An instance's `variant` and `overrides`
+//! are checked as [`crate::instance`] says.
 //!
 //! [`checked`] reads a tree and refuses it with one sentence naming the
 //! node and why, in the same words as the client's (`ui/src/designtree.ts`),
@@ -60,7 +62,7 @@ impl Kind {
             Kind::Frame => &["tag", "href", "label", "placeholder", "type"],
             Kind::Text => &["text", "tag", "href"],
             Kind::Image => &["src", "alt"],
-            Kind::Instance => &["component", "props"],
+            Kind::Instance => &["component", "props", "variant", "overrides"],
             Kind::Slot => &["name"],
         }
     }
@@ -85,7 +87,8 @@ impl Kind {
 pub const INPUT_TYPES: &[&str] = &["text", "email", "password", "search", "number", "tel", "url"];
 
 /// What a node may say.
-pub const SAID: &[&str] = &["id", "kind", "name", "props", "binds", "style", "when", "if", "children"];
+pub const SAID: &[&str] =
+    &["id", "kind", "name", "props", "binds", "style", "when", "if", "slot", "children"];
 
 /// What a style property takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,6 +236,8 @@ pub struct Node {
     pub when: Vec<When>,
     /// What the component's props must be for it to be drawn.
     pub shown_if: Map<String, Value>,
+    /// Which slot of the component it is given to, where it is a child of an instance and says.
+    pub slot: Option<String>,
     pub children: Vec<Node>,
 }
 
@@ -247,7 +252,7 @@ pub struct Against<'a> {
 /// The tree `value` is, checked, or the first reason it is not one.
 pub fn checked(value: &Value, against: Against) -> Result<Node, String> {
     let mut seen = Seen::default();
-    node(value, "The top node", 1, against, &mut seen)
+    node(value, "The top node", 1, None, against, &mut seen)
 }
 
 #[derive(Default)]
@@ -260,6 +265,7 @@ fn node(
     value: &Value,
     called: &str,
     depth: usize,
+    parent: Option<Kind>,
     against: Against,
     seen: &mut Seen,
 ) -> Result<Node, String> {
@@ -305,7 +311,7 @@ fn node(
         Some(Value::String(name)) => Some(name.clone()),
         Some(_) => return Err(format!("`{id}`'s `name` is text.")),
     };
-    let props = props_of(&id, kind, map.get("props"))?;
+    let props = props_of(&id, kind, map.get("props"), against)?;
     let binds = binds_of(&id, kind, map.get("binds"), against)?;
     let style = style_of(&id, map.get("style"), against)?;
     let mut when = Vec::new();
@@ -328,6 +334,16 @@ fn node(
         Some(_) => return Err(format!("`{id}`'s `when` is a list, each with `if` and `style`.")),
     }
     let shown_if = if_of(&id, map.get("if"), against)?;
+    let slot = match map.get("slot") {
+        None => None,
+        Some(Value::String(slot)) if values::is_name(slot) => Some(slot.clone()),
+        Some(_) => {
+            return Err(format!("`{id}`'s `slot` is the name of a slot of the component it is given to."));
+        }
+    };
+    if slot.is_some() && parent != Some(Kind::Instance) {
+        return Err(format!("`{id}` says which slot it goes in, and is no child of an instance."));
+    }
     let list = match map.get("children") {
         None => Vec::new(),
         Some(Value::Array(list)) => list.clone(),
@@ -345,12 +361,24 @@ fn node(
     }
     let mut children = Vec::new();
     for (at, child) in list.iter().enumerate() {
-        children.push(node(child, &format!("Node {} of `{id}`", at + 1), depth + 1, against, seen)?);
+        children.push(node(
+            child,
+            &format!("Node {} of `{id}`", at + 1),
+            depth + 1,
+            Some(kind),
+            against,
+            seen,
+        )?);
     }
-    Ok(Node { id, kind, name, props, binds, style, when, shown_if, children })
+    Ok(Node { id, kind, name, props, binds, style, when, shown_if, slot, children })
 }
 
-fn props_of(id: &str, kind: Kind, said: Option<&Value>) -> Result<Map<String, Value>, String> {
+fn props_of(
+    id: &str,
+    kind: Kind,
+    said: Option<&Value>,
+    against: Against,
+) -> Result<Map<String, Value>, String> {
     let props = match said {
         None => Map::new(),
         Some(Value::Object(props)) => props.clone(),
@@ -369,6 +397,10 @@ fn props_of(id: &str, kind: Kind, said: Option<&Value>) -> Result<Map<String, Va
                     "`{id}`'s `props` is a mapping of the component's props to their values."
                 ));
             }
+            continue;
+        }
+        if key == "overrides" {
+            crate::instance::overrides_checked(id, value, against)?;
             continue;
         }
         let Some(text) = value.as_str() else { return Err(format!("`{id}`'s `{key}` is text.")) };
@@ -493,7 +525,7 @@ fn style_of(id: &str, said: Option<&Value>, against: Against) -> Result<Map<Stri
 }
 
 /// Whether `value` is something `property` may be set to.
-fn styled(id: &str, property: &str, value: &Value, against: Against) -> Result<(), String> {
+pub(crate) fn styled(id: &str, property: &str, value: &Value, against: Against) -> Result<(), String> {
     let Some(takes) = takes(property) else {
         return Err(format!("`{id}` sets `{property}`, which is no style property here."));
     };

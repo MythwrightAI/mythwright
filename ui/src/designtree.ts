@@ -20,7 +20,7 @@ export const PROPS: Record<NodeKind, string[]> = {
   frame: ['tag', 'href', 'label', 'placeholder', 'type'],
   text: ['text', 'tag', 'href'],
   image: ['src', 'alt'],
-  instance: ['component', 'props'],
+  instance: ['component', 'props', 'variant', 'overrides'],
   slot: ['name'],
 };
 
@@ -34,7 +34,7 @@ export const TAGS: Record<NodeKind, string[]> = {
 };
 
 export const INPUT_TYPES = ['text', 'email', 'password', 'search', 'number', 'tel', 'url'];
-export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'when', 'if', 'children'];
+export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'when', 'if', 'slot', 'children'];
 
 /** What a style property takes: tokens of these types (or literals), one of these words, literal CSS, or one typography token. */
 export type Takes = { tokens: TokenType[] } | { words: string[] } | { free: true } | { typography: true };
@@ -107,6 +107,8 @@ export interface Node {
   style: Style;
   when: { if: Record<string, Json>; style: Style }[];
   if: Record<string, Json>;
+  /** Which slot of the component it is given to, where it is a child of an instance and says. */
+  slot?: string;
   children: Node[];
 }
 
@@ -173,14 +175,14 @@ export interface Against {
 
 /** The tree `value` is, checked, or the first reason it is not one. */
 export const checkedTree = (value: unknown, against: Against): Node | { wrong: string } =>
-  caught(() => node(value, 'The top node', 1, against, { ids: new Set(), count: 0 }));
+  caught(() => node(value, 'The top node', 1, null, against, { ids: new Set(), count: 0 }));
 
 interface Seen {
   ids: Set<string>;
   count: number;
 }
 
-function node(value: unknown, called: string, depth: number, against: Against, seen: Seen): Node {
+function node(value: unknown, called: string, depth: number, parent: NodeKind | null, against: Against, seen: Seen): Node {
   if (!isMapping(value)) refuse(`${called} is ${kindOf(value)}, and a node is a mapping with its \`id\` and \`kind\`.`);
   const map = value as Record<string, Json>;
   const id = map.id;
@@ -198,7 +200,7 @@ function node(value: unknown, called: string, depth: number, against: Against, s
   const other = sortedKeys(map).find((key) => !SAID.includes(key));
   if (other !== undefined) refuse(`\`${me}\` says \`${other}\`, which a node does not say: it says ${listed(SAID, 'and')}.`);
   if (map.name !== undefined && typeof map.name !== 'string') refuse(`\`${me}\`'s \`name\` is text.`);
-  const props = propsOf(me, kind, map.props);
+  const props = propsOf(me, kind, map.props, against);
   const binds = bindsOf(me, kind, map.binds, against);
   const style = styleOf(me, map.style, against);
   const when: Node['when'] = [];
@@ -212,6 +214,8 @@ function node(value: unknown, called: string, depth: number, against: Against, s
     }
   }
   const shownIf = ifOf(me, map.if, against);
+  if (map.slot !== undefined && (typeof map.slot !== 'string' || !isName(map.slot))) refuse(`\`${me}\`'s \`slot\` is the name of a slot of the component it is given to.`);
+  if (map.slot !== undefined && parent !== 'instance') refuse(`\`${me}\` says which slot it goes in, and is no child of an instance.`);
   if (map.children !== undefined && !Array.isArray(map.children)) refuse(`\`${me}\`'s \`children\` is a list of nodes.`);
   const list = (map.children ?? []) as Json[];
   if (list.length > 0) {
@@ -219,13 +223,13 @@ function node(value: unknown, called: string, depth: number, against: Against, s
     const tag = props.tag;
     if (tag === 'input' || tag === 'textarea') refuse(`\`${me}\` is drawn as \`${tag}\`, which holds no other nodes.`);
   }
-  const children = list.map((child, at) => node(child, `Node ${at + 1} of \`${me}\``, depth + 1, against, seen));
-  return { id: me, kind, ...(typeof map.name === 'string' ? { name: map.name } : {}), props, binds, style, when, if: shownIf, children };
+  const children = list.map((child, at) => node(child, `Node ${at + 1} of \`${me}\``, depth + 1, kind, against, seen));
+  return { id: me, kind, ...(typeof map.name === 'string' ? { name: map.name } : {}), props, binds, style, when, if: shownIf, ...(typeof map.slot === 'string' ? { slot: map.slot } : {}), children };
 }
 
 const takesNo = (id: string, kind: NodeKind, key: string): string => `\`${id}\` is a ${kind}, which takes no \`${key}\`: a ${kind} takes ${listed(PROPS[kind], 'and')}.`;
 
-function propsOf(id: string, kind: NodeKind, said: Json | undefined): Record<string, Json> {
+function propsOf(id: string, kind: NodeKind, said: Json | undefined, against: Against): Record<string, Json> {
   if (said === undefined) return kind === 'instance' || kind === 'slot' ? needed(id, kind, {}) : {};
   if (!isMapping(said)) refuse(`\`${id}\`'s \`props\` is a mapping.`);
   const props = said as Record<string, Json>;
@@ -234,6 +238,10 @@ function propsOf(id: string, kind: NodeKind, said: Json | undefined): Record<str
     if (!PROPS[kind].includes(key)) refuse(takesNo(id, kind, key));
     if (key === 'props') {
       if (!isMapping(value)) refuse(`\`${id}\`'s \`props\` is a mapping of the component's props to their values.`);
+      continue;
+    }
+    if (key === 'overrides') {
+      overridesChecked(id, value as Json, against);
       continue;
     }
     if (typeof value !== 'string') refuse(`\`${id}\`'s \`${key}\` is text.`);
@@ -330,6 +338,39 @@ function styled(id: string, property: string, value: Json, against: Against): vo
   }
 }
 
+/** What an override of a node inside an instance may change, in the order a sentence says them. */
+export const OVERRIDDEN = ['text', 'src', 'alt', 'href', 'style', 'props', 'variant'];
+/** How many components deep a path or a drawing goes inside others. */
+export const DEEPEST_INSTANCE = 8;
+
+/** Whether `path` names a node inside an instance: ids joined by `/`. */
+export const isPath = (path: string): boolean => {
+  const parts = path.split('/');
+  return parts.length <= DEEPEST_INSTANCE && parts.every(isName);
+};
+
+/** Whether an instance's `overrides` are what overrides are, as the daemon checks them (`design::instance`). */
+function overridesChecked(id: string, said: Json, against: Against): void {
+  if (!isMapping(said)) refuse(`\`${id}\`'s \`overrides\` is a mapping of the paths of its component's nodes to what is changed of each.`);
+  const map = said as Record<string, Json>;
+  for (const path of sortedKeys(map)) {
+    if (!isPath(path)) refuse(`\`${id}\` overrides \`${path}\`, which is no path of a component's nodes: a path is their ids joined by \`/\`.`);
+    const change = map[path];
+    if (!isMapping(change)) refuse(`\`${id}\`'s override of \`${path}\` is a mapping of what is changed of that node.`);
+    for (const key of sortedKeys(change as object)) {
+      const value = (change as Record<string, Json>)[key] as Json;
+      if (key === 'style') {
+        if (!isMapping(value)) refuse(`\`${id}\`'s override of \`${path}\` sets \`style\`, which is a mapping of properties to values.`);
+        for (const property of sortedKeys(value as object)) styled(`${id}/${path}`, property, (value as Record<string, Json>)[property] as Json, against);
+      } else if (key === 'props') {
+        if (!isMapping(value)) refuse(`\`${id}\`'s override of \`${path}\` sets \`props\`, which is a mapping of a component's props to their values.`);
+      } else if (OVERRIDDEN.includes(key)) {
+        if (typeof value !== 'string') refuse(`\`${id}\`'s override of \`${path}\` sets \`${key}\` to something that is not text.`);
+      } else refuse(`\`${id}\`'s override of \`${path}\` says \`${key}\`, which an override does not: it says ${listed(OVERRIDDEN, 'and')}.`);
+    }
+  }
+}
+
 function referred(id: string, property: string, to: string, types: TokenType[], against: Against): void {
   if (!against.tokens) return;
   const by = `\`${id}\`'s \`${property}\``;
@@ -369,7 +410,7 @@ function component(name: string, value: unknown, tokens: Tokens | null): Compone
   const props = propsList(map.props);
   const variants = variantsOf(map.variants, props);
   if (map.root === undefined) refuse('The component has no `root`: the node it is drawn from.');
-  const root = node(map.root, 'The top node', 1, { props, tokens }, { ids: new Set(), count: 0 });
+  const root = node(map.root, 'The top node', 1, null, { props, tokens }, { ids: new Set(), count: 0 });
   return {
     name: called,
     ...(typeof map.title === 'string' ? { title: map.title } : {}),

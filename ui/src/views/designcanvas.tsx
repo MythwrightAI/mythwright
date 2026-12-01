@@ -9,21 +9,31 @@
 // frame and node, and a node chosen there is outlined in its frame. A
 // minimap shows the board and what of it is seen.
 //
+// A frame shows a screen or a main component (D4): a component's frame is
+// edited as a screen's is, and every instance of it, wherever it is,
+// follows at once, keeping what each overrides.
+//
 // Every action is a command by name (`canvascommands.ts`), done by `act`,
-// so that every one is reached by keys. While the board moves nothing is
-// drawn again but its transform: the view is kept in a ref and painted
-// straight onto the board, the minimap and the zoom's words.
+// which the keymap runs by the keys bound to it (`keyed.ts`, the `canvas`
+// context), so that every one is reached by keys, from the palette, and
+// bound again in Settings › Keys. While the board moves nothing is drawn
+// again but its transform: the view is kept in a ref and painted straight
+// onto the board, the minimap and the zoom's words.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
-import { CANVAS_COMMANDS, commandNamed, commandOf } from '../canvascommands.ts';
+import { actsOn, commandNamed } from '../canvascommands.ts';
+import { keysShown } from '../commands.ts';
+import { keymap, mac } from '../keymapkept.ts';
 import type { Point, Rect, View } from '../canvasview.ts';
 import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, toBoard, zoomAt, zoomTo } from '../canvasview.ts';
 import { CANVAS, newScreen, SCREENS, unused } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
-import { screenPage } from '../designrender.ts';
+import { componentPage, screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
-import { canvasText, DEVICES, readCanvas, readScreen } from '../designscreen.ts';
+import { canvasText, componentKey, componentOfKey, DEVICES, readCanvas, readScreen } from '../designscreen.ts';
+import type { Component } from '../designtree.ts';
+import { readComponent } from '../designtree.ts';
 import { toast } from '../store.ts';
 import { CanvasSide } from './designinspector.tsx';
 import { EditLayer, useEditor } from './designedit.tsx';
@@ -41,12 +51,25 @@ export interface CanvasProps {
   text: string | null;
   /** Every screen's file as the daemon last said it is, by name. */
   texts: Record<string, string>;
+  /** Every component's file as the daemon last said it is, by name. */
+  componentTexts: Record<string, string>;
   writes: boolean;
 }
 
-const sizeOf = (screen: Screen | { wrong: string } | undefined) => ('device' in (screen ?? {}) ? (screen as Screen).device : DEVICES.phone!);
+/** What a frame shows, read: a screen, or a main component. */
+type Shown = Screen | Component | { wrong: string };
+/** How large a component's frame is drawn before what it draws is measured. */
+const UNMEASURED = { width: 320, height: 160 };
+/** How wide a component may be drawn on its own. */
+const WIDEST = 1440;
 
-export function CanvasView({ project, library, text, texts: saved, writes }: CanvasProps) {
+export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes }: CanvasProps) {
+  // Screens by their names and components by `component:<name>`: what a frame is known by (`componentKey`).
+  const saved: Record<string, string> = { ...screenTexts, ...Object.fromEntries(Object.entries(componentTexts).map(([name, one]) => [componentKey(name), one])) };
+  // How large each component's frame is: what it draws, measured as it is drawn.
+  const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
+  const sizeOf = (key: string, shown: Shown | undefined) =>
+    componentOfKey(key) !== null ? (measured[key] ?? UNMEASURED) : shown && 'device' in shown ? shown.device : DEVICES.phone!;
   // A screen changed here is drawn as it was changed until the daemon has every save of it; then as the daemon says.
   const [changed, setChanged] = useState<Record<string, string>>({});
   const pending = useRef(new Map<string, number>());
@@ -58,12 +81,13 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
     if ((pending.current.get(name) ?? 0) > 0 || echo) texts[name] = one;
   }
   // Each screen read once for each text it has had, and drawn once for each text and theme.
-  const reads = useRef({ tokens: null as unknown, cache: new Map<string, Screen | { wrong: string }>() });
+  const reads = useRef({ tokens: null as unknown, cache: new Map<string, Shown>() });
   if (reads.current.tokens !== library.tokens) reads.current = { tokens: library.tokens, cache: new Map() };
-  const screens = new Map<string, Screen | { wrong: string }>(
+  const screens = new Map<string, Shown>(
     Object.entries(texts).map(([name, one]) => {
       const key = `${name}\u0000${one}`;
-      if (!reads.current.cache.has(key)) reads.current.cache.set(key, readScreen(name, one, library.tokens));
+      const component = componentOfKey(name);
+      if (!reads.current.cache.has(key)) reads.current.cache.set(key, component !== null ? readComponent(component, one, library.tokens) : readScreen(name, one, library.tokens));
       return [name, reads.current.cache.get(key)!];
     }),
   );
@@ -81,7 +105,7 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
   const [removing, setRemoving] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [minimap, setMinimap] = useState(true);
-  const rects = (one: Page | null): Rect[] => (one?.frames ?? []).map((frame) => ({ x: frame.x, y: frame.y, ...sizeOf(screens.get(frame.screen)) }));
+  const rects = (one: Page | null): Rect[] => (one?.frames ?? []).map((frame) => ({ x: frame.x, y: frame.y, ...sizeOf(frame.screen, screens.get(frame.screen)) }));
 
   const view = useRef<View>({ x: 48, y: 48, zoom: 0.5 });
   const board = useRef<HTMLDivElement>(null);
@@ -111,7 +135,10 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
       if (!more) setChanged((was) => ({ ...was }));
     },
     tokens: () => library.tokens,
+    components: () => library.components,
     frames: () => pageNow.current?.frames ?? [],
+    goToMain: (name) => goToMain(name),
+    placeComponent: (name) => placeComponent(name, false),
     frameOf: (screen) => board.current?.querySelector<HTMLIFrameElement>(`iframe[data-screen="${CSS.escape(screen)}"]`) ?? null,
     view: () => view.current,
   });
@@ -143,6 +170,9 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
   };
   const pageNow = useRef<Page | null>(null);
   pageNow.current = page;
+  // What the pages are now, for what is done after a save of another file has come back.
+  const pagesNow = useRef<Page[]>(pages);
+  pagesNow.current = pages;
   const go = (next: View) => {
     view.current = next;
     paint();
@@ -169,7 +199,7 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
     withPage((one) => ({ ...one, frames: one.frames.map((frame) => (frame.screen === screen ? { ...frame, x: frame.x + dx, y: frame.y + dy } : frame)) }));
   const frameRect = (screen: string): Rect | null => {
     const frame = page?.frames.find((one) => one.screen === screen);
-    return frame ? { x: frame.x, y: frame.y, ...sizeOf(screens.get(screen)) } : null;
+    return frame ? { x: frame.x, y: frame.y, ...sizeOf(screen, screens.get(screen)) } : null;
   };
   const middle = (): Point => ({ x: boardSize().width / 2, y: boardSize().height / 2 });
 
@@ -200,8 +230,40 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
     board.current?.focus();
   };
 
-  /** Does the command `id`, as its keys or its button ask. */
-  const act = (id: string, more = false) => {
+  /** Shows the main component `name`: its frame, where a page has one, else one put on this page beside the rest. */
+  const goToMain = (name: string) => {
+    const key = componentKey(name);
+    const on = pages.find((one) => one.frames.some((frame) => frame.screen === key));
+    if (!on) return placeComponent(name, true);
+    setPageId(on.id);
+    setSelected(key);
+    editor.select(null);
+    const frame = on.frames.find((one) => one.screen === key)!;
+    go(fit({ x: frame.x, y: frame.y, ...sizeOf(key, screens.get(key)) }, boardSize(), 2));
+  };
+  /** Puts the main component `name` on this page after the last frame, where no page has it; with `shown`, selected and in view. */
+  const placeComponent = (name: string, shown: boolean) => {
+    const key = componentKey(name);
+    const now = pagesNow.current;
+    const here = now.find((one) => one.id === pageNow.current?.id);
+    if (!here || now.some((one) => one.frames.some((frame) => frame.screen === key))) return;
+    const at = placeNew(rects(here));
+    void save(now.map((one) => (one.id === here.id ? { ...one, frames: [...one.frames, { screen: key, ...at }] } : one)));
+    if (!shown) return;
+    setSelected(key);
+    editor.select(null);
+    go(fit({ ...at, ...UNMEASURED }, boardSize(), 2));
+  };
+
+  /** Does the command `id`, as its keys or its button ask: whether it did anything. */
+  const act = (id: string): boolean => {
+    const far = id.endsWith('-far');
+    const more = far;
+    const named = far ? id.slice(0, -'-far'.length) : id;
+    act_(named, more);
+    return true;
+  };
+  const act_ = (id: string, more: boolean) => {
     // What is done to the selected nodes is the editor's; with none selected, the frame's or the view's.
     if (editor.act(id, more)) return;
     const order = page?.frames.map((frame) => frame.screen) ?? [];
@@ -223,17 +285,17 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
       if (next) setPageId(next.id);
     };
     switch (id) {
-      case 'canvas.zoomIn':
+      case 'canvas.zoom-in':
         return go(zoomTo(view.current, stepped(view.current.zoom, true), middle()));
-      case 'canvas.zoomOut':
+      case 'canvas.zoom-out':
         return go(zoomTo(view.current, stepped(view.current.zoom, false), middle()));
-      case 'canvas.zoomFit':
+      case 'canvas.zoom-fit':
         return go(fit(bounds(rects(page)), boardSize(), 1));
-      case 'canvas.zoomSelection': {
+      case 'canvas.zoom-selection': {
         const rect = selected ? frameRect(selected) : null;
         return rect && go(fit(rect, boardSize(), 2));
       }
-      case 'canvas.zoomActual':
+      case 'canvas.zoom-actual':
         return go(zoomTo(view.current, 1, middle()));
       case 'canvas.left':
         return arrow(-1, 0);
@@ -243,41 +305,41 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
         return arrow(0, -1);
       case 'canvas.down':
         return arrow(0, 1);
-      case 'canvas.nextFrame':
+      case 'canvas.next-frame':
         return step(1);
-      case 'canvas.previousFrame':
+      case 'canvas.previous-frame':
         return step(-1);
       case 'canvas.deselect':
         return setSelected(null);
-      case 'canvas.removeFrame':
+      case 'canvas.remove':
         // Asked first: whether its screen goes too.
         if (selected && writes) setRemoving(selected);
         return;
-      case 'design.focusInsert':
+      case 'design.focus-insert':
         return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-insert [data-insert-component], .canvas-insert button')?.focus();
-      case 'design.focusInspector':
+      case 'design.focus-inspector':
         return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-inspector input, .canvas-inspector select')?.focus();
-      case 'canvas.nextPage':
+      case 'canvas.next-page':
         return pageAt(1);
-      case 'canvas.previousPage':
+      case 'canvas.previous-page':
         return pageAt(-1);
-      case 'canvas.addPhone':
+      case 'canvas.add-phone':
         return void addScreen('phone');
-      case 'canvas.addTablet':
+      case 'canvas.add-tablet':
         return void addScreen('tablet');
-      case 'canvas.addDesktop':
+      case 'canvas.add-desktop':
         return void addScreen('desktop');
-      case 'canvas.addPage': {
+      case 'canvas.add-page': {
         if (!writes) return;
         const id = unused('page', pages.map((one) => one.id));
         setPageId(id);
         return void save([...pages, { id, name: `Page ${id.slice(5)}`, frames: [] }]);
       }
-      case 'canvas.toggleMinimap':
+      case 'canvas.toggle-minimap':
         return setMinimap((was) => !was);
-      case 'canvas.toggleTheme':
+      case 'canvas.toggle-theme':
         return setTheme((was) => (was === 'light' ? 'dark' : 'light'));
-      case 'canvas.focusLayers':
+      case 'canvas.focus-layers':
         return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-layers button')?.focus();
     }
   };
@@ -386,19 +448,30 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
     element.addEventListener('wheel', wheel, { passive: false });
     return () => element.removeEventListener('wheel', wheel);
   }, []);
+  // Space held pans; every other key is the keymap's, which runs the canvas's commands by `act`.
   const key = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest('input, textarea, select')) return;
     if (event.key === ' ') {
       space.current = event.type === 'keydown';
       board.current?.classList.toggle('panning', space.current);
       event.preventDefault();
-      return;
     }
-    if (event.type !== 'keydown') return;
-    const command = commandOf(event);
-    if (!command) return;
-    event.preventDefault();
-    act(command.id, command.more);
+  };
+  const root = useRef<HTMLDivElement>(null);
+  const acts = useRef(act);
+  acts.current = act;
+  useEffect(() => (root.current ? actsOn(root.current, (id) => acts.current(id)) : undefined), []);
+
+  /** A component's frame made as large as what it draws: its page lays it out by its own size (`componentPage`). */
+  const measure = (key: string, shown: HTMLIFrameElement) => {
+    const body = shown.contentDocument?.body;
+    if (!body) return;
+    // Measured with room to grow, and put back at once: what it draws may have become wider since.
+    shown.width = String(WIDEST);
+    const box = body.getBoundingClientRect();
+    const size = { width: Math.max(40, Math.ceil(box.width)), height: Math.max(24, Math.ceil(box.height)) };
+    shown.width = String(size.width);
+    setMeasured((was) => (was[key]?.width === size.width && was[key]?.height === size.height ? was : { ...was, [key]: size }));
   };
 
   // ---- What is drawn ------------------------------------------------------------------
@@ -407,8 +480,9 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
   const drawn = new Map<string, string>();
   for (const [name, screen] of screens) {
     if ('wrong' in screen) continue;
-    const key = `${name}\u0000${texts[name]}`;
-    if (!pictures.current.cache.has(key)) pictures.current.cache.set(key, screenPage(screen.root, library, theme));
+    // A component's frame is drawn again as any component changes: one it holds an instance of may have.
+    const key = `${name}\u0000${texts[name]}${'device' in screen ? '' : `\u0000${library.components.size}`}`;
+    if (!pictures.current.cache.has(key)) pictures.current.cache.set(key, 'device' in screen ? screenPage(screen.root, library, theme) : componentPage(screen, library, theme));
     drawn.set(name, pictures.current.cache.get(key)!);
   }
   const drawnKey = [...drawn.values()].join('\u0001').length + [...drawn.keys()].join();
@@ -416,9 +490,13 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
   useEffect(() => editor.mark(), [drawnKey]);
 
   if (wrong) return <p class="design-wrong" role="alert">{wrong}</p>;
+  // What a button says of its keys is what the keymap binds now, the person's own included.
+  const bound = keymap.value.bindings.filter((one) => one.context === 'canvas');
+  const keysOf = (id: string) => bound.filter((one) => one.command === id).map((one) => keysShown(one.keys, mac).map((press) => press.join('+')).join(' '));
   const said = (id: string) => {
     const command = commandNamed(id);
-    return command ? `${command.title} (${command.keys[0]?.said})` : id;
+    const keys = keysOf(id)[0];
+    return command ? `${command.title}${keys ? ` (${keys})` : ''}` : id;
   };
   const button = (id: string, label: string) => (
     <button type="button" class="canvas-tool" title={said(id)} aria-label={commandNamed(id)?.title} onClick={() => act(id)}>
@@ -427,14 +505,14 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
   );
   const frames = rects(page);
   return (
-    <div class="canvas" data-theme-drawn={theme}>
+    <div ref={root} class="canvas" data-theme-drawn={theme}>
       <div class="canvas-pages view-tabs-list" role="tablist" aria-label="Pages">
         {pages.map((one) => (
           <button key={one.id} type="button" role="tab" aria-selected={one.id === page?.id} class="view-tab" onClick={() => setPageId(one.id)}>
             {one.name}
           </button>
         ))}
-        {writes && button('canvas.addPage', '+')}
+        {writes && button('canvas.add-page', '+')}
       </div>
       <div class="canvas-main">
         <Layers
@@ -460,7 +538,7 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
           role="application"
           aria-label="Canvas"
           aria-roledescription="design canvas"
-          aria-keyshortcuts={CANVAS_COMMANDS.flatMap((command) => command.keys.map((keys) => keys.said)).join(' ')}
+          aria-keyshortcuts={bound.map((one) => keysShown(one.keys, mac).map((press) => press.join('+')).join(' ')).join(' ')}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -479,18 +557,33 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
           <div ref={plane} class="canvas-plane">
             {page?.frames.map((frame) => {
               const screen = screens.get(frame.screen);
-              const size = sizeOf(screen);
-              const title = screen && !('wrong' in screen) ? (screen.title ?? frame.screen) : frame.screen;
+              const size = sizeOf(frame.screen, screen);
+              const component = componentOfKey(frame.screen);
+              const title = screen && !('wrong' in screen) ? (screen.title ?? component ?? frame.screen) : (component ?? frame.screen);
               const html = drawn.get(frame.screen);
               return (
-                <div key={frame.screen} class="canvas-frame" data-frame={frame.screen} aria-selected={selected === frame.screen} style={{ left: `${frame.x}px`, top: `${frame.y}px`, width: `${size.width}px`, height: `${size.height}px` }}>
+                <div key={frame.screen} class={`canvas-frame${component !== null ? ' canvas-frame-component' : ''}`} data-frame={frame.screen} aria-selected={selected === frame.screen} style={{ left: `${frame.x}px`, top: `${frame.y}px`, width: `${size.width}px`, height: `${size.height}px` }}>
                   <div class="canvas-frame-label" data-frame-label>
-                    {title} <span class="faint">{`${size.width}×${size.height}`}</span>
+                    {component !== null ? <span aria-label="Main component">◆ </span> : null}
+                    {title} {component === null && <span class="faint">{`${size.width}×${size.height}`}</span>}
                   </div>
                   {html ? (
-                    <iframe class="canvas-drawn" data-screen={frame.screen} title={`${title} frame`} sandbox="allow-same-origin" srcdoc={html} width={size.width} height={size.height} tabIndex={-1} onLoad={() => editor.mark()} />
+                    <iframe
+                      class="canvas-drawn"
+                      data-screen={frame.screen}
+                      title={`${title} frame`}
+                      sandbox="allow-same-origin"
+                      srcdoc={html}
+                      width={size.width}
+                      height={size.height}
+                      tabIndex={-1}
+                      onLoad={(event) => {
+                        if (component !== null) measure(frame.screen, event.currentTarget);
+                        editor.mark();
+                      }}
+                    />
                   ) : (
-                    <p class="canvas-missing">{screen && 'wrong' in screen ? screen.wrong : `There is no screen called ${frame.screen}.`}</p>
+                    <p class="canvas-missing">{screen && 'wrong' in screen ? screen.wrong : component !== null ? `There is no component called ${component}.` : `There is no screen called ${frame.screen}.`}</p>
                   )}
                 </div>
               );
@@ -499,16 +592,16 @@ export function CanvasView({ project, library, text, texts: saved, writes }: Can
           </div>
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
           <div class="canvas-tools" onPointerDown={(event) => event.stopPropagation()}>
-            {button('canvas.zoomOut', '−')}
+            {button('canvas.zoom-out', '−')}
             <span ref={zoomSaid} class="canvas-zoom" aria-live="off" />
-            {button('canvas.zoomIn', '+')}
-            {button('canvas.zoomFit', 'Fit')}
-            {button('canvas.zoomSelection', 'Selection')}
-            {writes && button('canvas.addPhone', '+ Phone')}
-            {writes && button('canvas.addTablet', '+ Tablet')}
-            {writes && button('canvas.addDesktop', '+ Desktop')}
-            {button('canvas.toggleTheme', theme === 'light' ? 'Dark' : 'Light')}
-            {button('canvas.toggleMinimap', 'Map')}
+            {button('canvas.zoom-in', '+')}
+            {button('canvas.zoom-fit', 'Fit')}
+            {button('canvas.zoom-selection', 'Selection')}
+            {writes && button('canvas.add-phone', '+ Phone')}
+            {writes && button('canvas.add-tablet', '+ Tablet')}
+            {writes && button('canvas.add-desktop', '+ Desktop')}
+            {button('canvas.toggle-theme', theme === 'light' ? 'Dark' : 'Light')}
+            {button('canvas.toggle-minimap', 'Map')}
           </div>
           {minimap && (
             <div

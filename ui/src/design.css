@@ -125,3 +125,18 @@
   .canvas-tools { max-width: calc(100% - 16px); bottom: auto; top: 8px; }
   .canvas-map { display: none; }
 }
+/* A main component's frame: drawn as large as what it draws, marked as the component every instance follows. */
+.canvas-frame-component { background: transparent; box-shadow: 0 0 0 1px var(--accent); }
+.canvas-frame-component .canvas-frame-label { color: var(--accent); }
+/* What an instance sets of its component: the field's name in the accent, and its Reset beside it. */
+.inspect-field[data-overridden='true'] .inspect-label { color: var(--accent); font-weight: 600; }
+.inspect-over { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 2px; font-size: calc(11px * var(--size)); color: var(--accent); }
+.inspect-acts { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 8px; font-weight: normal; }
+.inspect-sub { margin: 6px 0 2px; color: var(--dim); font-weight: 600; font-size: calc(11px * var(--size)); }
+.inspect-overrides { margin: 0; padding: 0; list-style: none; }
+.inspect-overrides li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 2px 0; overflow-wrap: anywhere; }
+.inspect-overrides li[data-unused='true'] code { text-decoration: line-through; }
+.inspect-unused { color: var(--bad); }
+.inspect-reset-all { margin: 6px 0; }
+.inspect-inside { margin: 2px 0 6px; color: var(--dim); }
+.inspect-field label > input[type='checkbox']:last-child { width: auto; justify-self: start; }
