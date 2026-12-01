@@ -806,8 +806,8 @@ pub fn code() -> String {
     format!(
         "{cli} code
 {cli} code on | {cli} code off
-{cli} code run <page> <block> [--seconds N] [--allow open|gpu|theirs]...
-{cli} code runs <page>
+{cli} code block <page> <n> [--seconds N] [--allow open|gpu|theirs]...
+{cli} code page <page>
 {cli} code shown <project> [all|own]
 
 A block of code on a topic's page, or in a document of a library, whose
@@ -828,7 +828,7 @@ the page.
 
 A page is `topic:<id>`, or `file:<project>:<path>` for a document. A block
 is counted among the page's blocks that name their language, from nought.
-`code run` runs it as the page keeps it, and is how an agent checks what a
+`code block` runs it as the page keeps it, and is how an agent checks what a
 page says a block prints (as the action `code.run` does in a blueprint);
 `--seconds` holds it to less time than its runner allows.
 

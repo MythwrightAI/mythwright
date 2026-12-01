@@ -39,12 +39,32 @@ fn closes(line: &str, mark: char, long: usize) -> bool {
     rest.chars().take_while(|ch| *ch == mark).count() >= long && rest.chars().all(|ch| ch == mark)
 }
 
+/// A line with up to `most` marks of the quotations it is in taken off,
+/// and how many there were: a block of code in a quotation is a block of
+/// the page as any other is, and in it only as many as opened it are its
+/// quotation's (a line of code may begin with `>` of its own).
+fn unquoted(line: &str, most: usize) -> (usize, &str) {
+    let (mut rest, mut marks) = (line, 0);
+    while marks < most {
+        let inset = rest.len() - rest.trim_start_matches(' ').len();
+        match rest[inset..].strip_prefix('>') {
+            Some(after) if inset < 4 => rest = after.strip_prefix(' ').unwrap_or(after),
+            _ => break,
+        }
+        marks += 1;
+    }
+    (marks, rest)
+}
+
 /// Every block of `markdown` that names its language, in order. One left
 /// open runs to the end, as a page draws it.
 pub fn fenced(markdown: &str) -> Vec<Fenced> {
     let mut found = Vec::new();
     let mut open: Option<(char, usize, usize, String, Vec<&str>)> = None;
+    // How many quotations the open block is in.
+    let mut quoted = 0;
     for line in markdown.lines() {
+        let (marks, line) = unquoted(line, if open.is_some() { quoted } else { usize::MAX });
         match &mut open {
             Some((mark, long, inset, language, lines)) => {
                 if closes(line, *mark, *long) {
@@ -61,6 +81,7 @@ pub fn fenced(markdown: &str) -> Vec<Fenced> {
             None => {
                 if let Some((mark, long, inset, language)) = opens(line) {
                     open = Some((mark, long, inset, language, Vec::new()));
+                    quoted = marks;
                 }
             }
         }

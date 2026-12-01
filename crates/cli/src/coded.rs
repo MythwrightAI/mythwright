@@ -3,8 +3,8 @@
 //! ```text
 //! code                                          whether it is on, and each language's runner and whether it can run here
 //! code on | code off                            install, or remove, the package that says the runners
-//! code run <page> <block> [--seconds N] [--allow W]...   run a block as the page keeps it
-//! code runs <page>                              the last run of each block of a page
+//! code block <page> <n> [--seconds N] [--allow W]...   run block n of a page as the page keeps it
+//! code page <page>                              the last run of each block of a page
 //! code shown <project> [all|own]                whether a project keeps runs for all who read it, or for who ran each
 //! ```
 //!
@@ -22,8 +22,8 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("status") => status(client).await,
         Some(word @ ("on" | "off")) => switch(client, word == "on").await,
-        Some("run") => block(client, args).await,
-        Some("runs") => {
+        Some("block") => block(client, args).await,
+        Some("page") => {
             let page = args.need(2, "the page, as `topic:<id>` or `file:<project>:<path>`")?;
             let runs = client.get(&format!("/api/code/runs?page={}", encode(page))).await?;
             show(client, &runs, || {
