@@ -39,8 +39,9 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                     n => format!("{n} files"),
                 };
                 format!(
-                    "`{project}` has a design library: {files} written{kept}. Its tokens are `design/tokens.json` and \
-                     its components `design/components/`, shown on its Design page."
+                    "`{project}` has a design library: {files} written{kept}. Its tokens are `design/tokens.json`, its \
+                     components `design/components/`, its screens `design/screens/` and where they are laid out \
+                     `design/canvas.json`, shown on its Design page."
                 )
             });
             Ok(())

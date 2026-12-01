@@ -220,17 +220,21 @@ async fn written(
 ) -> kernel::Result<Value> {
     who.require("projects:write")?;
     app.studio.projects.may_read_path(id, path, who).await?;
-    // A file of the design library is held to its form as it is written: a component to the tokens it names.
+    // A file of the design library is held to its form as it is written: a component or a screen to the tokens
+    // it names, the tokens to the components that name them, the canvas to the screens there are.
     if let Some(file) = design::file_of(path) {
         let text = std::str::from_utf8(content)
             .map_err(|_| Error::invalid(format!("`{path}` is a design file, and is text")))?;
         let tokens = app.studio.projects.read(id, design::TOKENS).await.ok();
         match file {
-            design::File::Component(_) => design::checked(path, text, tokens.as_deref()),
-            // Tokens are held to the components that name them too: none is left naming what is gone.
             design::File::Tokens => {
                 design::tokens_leave(text, tokens.as_deref(), &design_components(app, id).await)
             }
+            design::File::Canvas => {
+                let screens = design_screens(app, id).await;
+                design::checked(path, text, design::Known { tokens: None, screens: Some(&screens) })
+            }
+            _ => design::checked(path, text, design::Known { tokens: tokens.as_deref(), screens: None }),
         }
         .map_err(Error::invalid)?;
     }
@@ -262,6 +266,19 @@ async fn design_components(app: &App, id: &str) -> Vec<(String, String)> {
         }
     }
     found
+}
+
+/// The names of a project's screens.
+async fn design_screens(app: &App, id: &str) -> Vec<String> {
+    let entries = app.studio.projects.tree(id).await.unwrap_or_default();
+    entries
+        .iter()
+        .filter(|entry| !entry.dir)
+        .filter_map(|entry| match design::file_of(&entry.path) {
+            Some(design::File::Screen(name)) => Some(name),
+            _ => None,
+        })
+        .collect()
 }
 
 async fn file_remove(

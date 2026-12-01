@@ -40,8 +40,15 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   `type` of `text`, `flag`, `choice` (with `of`) or `number`, a `default`
   and what it `says`), `variants` (each a `name` and the `props` it sets:
   what the library page draws) and `root`, the tree it is drawn from.
-- Later: `design/screens/<name>.json` (D2, D3), `design/canvas.json` (D2),
-  `site/` (D7, written, never edited).
+- `design/screens/<name>.json`: a screen. `name` (its file's), `title`,
+  `notes`, `device` (`phone` 390×844, `tablet` 834×1194, `desktop`
+  1440×900, or `{ "width": …, "height": … }`, whole pixels from 120 to
+  4000) and `root`, a tree with no props: a screen is no component.
+- `design/canvas.json`: `{ "pages": [{ "id", "name", "frames": [{
+  "screen", "x", "y" }] }] }`, where each screen is laid out: a page is a
+  board, a frame a screen at a place on it (a screen once a page). What a
+  frame looks like is its screen's; the canvas says only where it is.
+- Later: `site/` (D7, written, never edited).
 
 ## The tree of nodes
 
@@ -103,6 +110,12 @@ sequence, not a reason to let a library be left naming what is gone. A file writ
 agent in its place, an editor) is not refused; the Design page says what
 is wrong with it instead.
 
+A screen is checked as a component is (`design::screen`, `designscreen.ts`),
+against the tokens; the canvas (`design::canvas`) is checked against the
+screens the project has, as it is written: a page placing a screen there
+is none of is refused. A screen taken away later leaves its frame drawn as
+a sentence saying so.
+
 ## The renderer
 
 `ui/src/designrender.ts`, small and pure, text in and text out:
@@ -118,6 +131,10 @@ is wrong with it instead.
   each node's own class (`nN`); each element says `data-node` (and an
   instance's root `data-instance`), which is how a page or a check finds
   it. Text is escaped; nothing drawn runs.
+- `screenPage(root, library, theme)`: a screen as its page, as tall as its
+  device; a node picked from the layers is outlined (`[data-picked]`), and
+  `nodeElement(doc, id)` finds a screen's node in it (an instance by
+  `data-instance`, anything else by `data-node` outside every instance).
 - `page(tokens, drawn, theme)`: a whole document, with a reset;
   `variantsPage`: every variant of a component under its name
   (`data-variant`).
@@ -153,13 +170,55 @@ did. Save writes the file. Every page with the library open reads it again
 as it hears it changed (`project.file.changed`, the store's
 `fileVersions`), whoever changed it.
 
+## The canvas
+
+The Design page has two parts as tabs, Canvas (first where the project has
+a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
+`views/designlayers.tsx`, `canvasview.ts`, `canvascommands.ts`):
+
+- The pages are tabs; the board shows the page's frames, each its screen
+  drawn by `screenPage` in a frame of its own (`sandbox="allow-same-origin"`,
+  no scripts, no pointer: the board takes every press), at its device's
+  size, under a label of its title and size that stays one size whatever
+  the zoom.
+- The view is `{ x, y, zoom }` (`canvasview.ts`, with its cases): a board
+  point `p` is drawn at `p * zoom + (x, y)`. Zooming keeps the point under
+  the pointer where it is (`zoomAt`); `fit` shows a rectangle in the
+  middle; the minimap is the frames and what is seen, smaller (`mapped`,
+  `onMap`), and a press on it centres the view there (`centredOn`).
+- While the board moves nothing is drawn again: the view is a ref, painted
+  onto the board's one transform, the minimap and the zoom's words. Twenty
+  frames dragged across keep to the screen's pace (`designcanvas.mjs`
+  measures each frame; the middle one at most 25 ms, the slowest 150 ms).
+- Pan: Space and a drag, the middle button, a drag on the empty board, the
+  wheel, two fingers. Zoom: Ctrl (or ⌘) and the wheel, a pinch (which the
+  browser sends as Ctrl and the wheel), `+`/`-`, Shift+1 to fit, Shift+2 to
+  the selection, Shift+0 to 100%.
+- A frame is selected by pressing it and moved by dragging it, or by the
+  arrows (Shift: ten); where it is left is saved (`design/canvas.json`).
+  The layers list the pages, the page's frames and each frame's tree by
+  its nodes' names; a node chosen there is outlined in its frame.
+- Alt+1, Alt+2, Alt+3 add a phone, tablet or desktop screen
+  (`design/screens/<preset>-<n>.json`, a page with a heading naming only
+  tokens the project has) after the last frame; Alt+N adds a page.
+- **Every action is a command** (`canvascommands.ts`, `CANVAS_COMMANDS`):
+  `canvas.zoomIn`, `canvas.zoomOut`, `canvas.zoomFit`, `canvas.zoomSelection`,
+  `canvas.zoomActual`, `canvas.left`/`right`/`up`/`down`,
+  `canvas.nextFrame`/`previousFrame` (Alt+arrows), `canvas.deselect`,
+  `canvas.removeFrame`, `canvas.nextPage`/`previousPage` (PageDown, PageUp),
+  `canvas.addPhone`/`addTablet`/`addDesktop`, `canvas.addPage`,
+  `canvas.toggleMinimap`, `canvas.toggleTheme`, `canvas.focusLayers`, each
+  with its title and keys. The board reads its keys from that list and
+  does each by name (`act`); the buttons say their keys. The factory's
+  command registry (card 663) takes the list up as it is. A letter by
+  itself does nothing.
+
 ## What D2 to D8 build on
 
-- **D2, the canvas**: a screen is the same tree (`design::tree::checked`,
-  `checkedTree` with no props); a frame on the canvas is `page()` of it at a
-  device's size. Pan and zoom are CSS transforms of the frames. The layers
-  panel is the tree, by `name` and `id`.
-- **D3, the visual editor**: `data-node` finds the node under the pointer;
+- **D2, the canvas**: built (above).
+- **D3, the visual editor**: the board takes every press, so the node under
+  the pointer is `elementFromPoint` in the frame's document at the board
+  point `toBoard(view, p)` less the frame's place, then its `data-node`;
   the inspector is `PROPERTIES` (what each property takes, so a field offers
   tokens of the right type); `styleWrong` says why a value is refused before
   it is written. An edit is a change to the file, so undo and redo are edits of it

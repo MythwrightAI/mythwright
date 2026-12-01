@@ -1,0 +1,47 @@
+{
+  "name": "sign-in",
+  "title": "Sign in",
+  "notes": "Where somebody who has an account comes back in: the two fields, the one button, and the way out for a forgotten password.",
+  "device": "phone",
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Screen",
+    "props": { "tag": "main" },
+    "style": {
+      "display": "flex",
+      "flex-direction": "column",
+      "gap": "{space.5}",
+      "min-height": "100%",
+      "padding": "{space.7} {space.5}",
+      "background": "{color.surface}",
+      "color": "{color.text}"
+    },
+    "children": [
+      {
+        "id": "intro",
+        "kind": "frame",
+        "name": "Intro",
+        "props": { "tag": "header" },
+        "style": { "display": "flex", "flex-direction": "column", "gap": "{space.2}" },
+        "children": [
+          { "id": "heading", "kind": "text", "name": "Heading", "props": { "tag": "h1", "text": "Sign in" }, "style": { "typography": "{type.heading}" } },
+          { "id": "lead", "kind": "text", "name": "Lead", "props": { "tag": "p", "text": "Welcome back. Sign in to see your orders." }, "style": { "typography": "{type.body}", "color": "{color.text-muted}" } }
+        ]
+      },
+      {
+        "id": "form",
+        "kind": "frame",
+        "name": "Form",
+        "props": { "tag": "form" },
+        "style": { "display": "flex", "flex-direction": "column", "gap": "{space.4}" },
+        "children": [
+          { "id": "email", "kind": "instance", "name": "Email", "props": { "component": "input", "props": { "label": "Email", "placeholder": "you@example.com" } } },
+          { "id": "password", "kind": "instance", "name": "Password", "props": { "component": "input", "props": { "label": "Password", "placeholder": "Your password" } } },
+          { "id": "submit", "kind": "instance", "name": "Sign in", "props": { "component": "button", "props": { "label": "Sign in", "size": "lg" } } }
+        ]
+      },
+      { "id": "forgot", "kind": "text", "name": "Forgot", "props": { "tag": "a", "href": "#", "text": "Forgot your password?" }, "style": { "typography": "{type.label}", "color": "{color.accent}" } }
+    ]
+  }
+}

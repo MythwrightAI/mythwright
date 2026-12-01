@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { checkedTokens } from './designtokens.ts';
 import type { Tokens } from './designtokens.ts';
 import { checkedComponent, checkedTree, leaves } from './designtree.ts';
+import { checkedCanvas, checkedScreen } from './designscreen.ts';
 
 // The table the daemon's suite reads too (`crates/design/tests/suite/cases.rs`): each case kept or refused in the same sentence.
 const table = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
@@ -43,4 +44,13 @@ test('tokens that would leave a component wrong that was right are refused namin
     const before = was === null ? null : (checkedTokens(was) as Tokens);
     assert.equal(leaves(before, checkedTokens(now) as Tokens, Object.entries(components)), meant, JSON.stringify(now));
   }
+});
+
+test('a screen and the canvas are kept or refused in their sentence, case for case with the daemon', () => {
+  const all = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
+    screens: [string, unknown, string | null][];
+    canvas: [unknown, string[] | null, string | null][];
+  };
+  held('screens', all.screens.map(([name, value, meant]) => [value, wrongOf(checkedScreen(name, value, against)), meant]));
+  held('canvas', all.canvas.map(([value, screens, meant]) => [value, wrongOf(checkedCanvas(value, screens)), meant]));
 });

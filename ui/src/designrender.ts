@@ -179,3 +179,22 @@ export function variantsPage(component: Component, library: Library, theme: 'lig
 /** What a prop is said as beside its component: its name, type and default. */
 export const propLine = (prop: Prop): string =>
   `${prop.name}: ${prop.type === 'choice' ? prop.of.join(' | ') : prop.type} = ${JSON.stringify(prop.default)}`;
+
+/** What a screen's page is laid out by beside the tokens: as tall as its device, on its surface; a node picked from the layers outlined. */
+const SCREEN_SHEET = `html, body { height: 100%; }
+body { background: var(--color-surface, Canvas); color: var(--color-text, CanvasText); }
+[data-picked] { outline: 2px solid #0d99ff !important; outline-offset: -2px; }`;
+
+/** A screen's tree as the page it is, in `theme`: what a frame of the canvas, and Play, show. */
+export const screenPage = (root: Node, library: Library, theme: 'light' | 'dark'): string => page(library.tokens, drawTree(root, {}, library), theme, SCREEN_SHEET);
+
+/**
+ * The element a node of a screen's own tree is drawn as in `doc`: an
+ * instance by what it drew (`data-instance`), anything else by its
+ * `data-node` outside what any instance drew, where a component's nodes
+ * are called what they are called in it.
+ */
+export function nodeElement(doc: Document, id: string): Element | null {
+  const escaped = id.replace(/["\\]/g, '\\$&');
+  return doc.querySelector(`[data-instance="${escaped}"]`) ?? [...doc.querySelectorAll(`[data-node="${escaped}"]`)].find((one) => !one.closest('[data-instance]')) ?? null;
+}

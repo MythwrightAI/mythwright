@@ -372,6 +372,14 @@ part of itself; that one is not run alone.
   its sentence with the frames kept, Save, the tokens written by another program followed, the
   daemon refusing a file that does not check, and nothing crowded at 390 wide; pictures in the
   scheme it runs in (`SCHEME=light` for light).
+- `designcanvas.mjs`: a project's design canvas (`docs/working/design.md`, *The canvas*), by the
+  boxes: Ctrl and the wheel zoom about the point under the pointer, the middle button and Space
+  with a drag pan by as much, the minimap's frame and seen rectangle stand as the board's do, a
+  frame dragged moves by as much and is saved where left (and Shift with an arrow ten more), a
+  node chosen in the layers is the one outlined in its frame, Alt+1 adds a phone screen and
+  Shift+1 fits all in sight, twenty frames dragged and wheeled across keep to the screen's pace
+  (the middle frame at most 25 ms, the slowest 150), the pages are tabs, and nothing crowded at
+  390 wide; pictures in the scheme it runs in.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again

@@ -98,3 +98,30 @@ export function sectionOf(token: Token): Section {
 
 /** Whether a dimension is drawn as a corner rather than as a length. */
 export const isRadius = (token: Token): boolean => /radius|round|corner/.test(token.path);
+
+/** Where a project's screens are, and where they are laid out. */
+export const SCREENS = 'design/screens/';
+export const CANVAS = 'design/canvas.json';
+
+/** The screens of a project's tree, by name: each `design/screens/<name>.json`. */
+export const screensIn = (entries: readonly { path: string; dir?: boolean }[]): string[] =>
+  entries
+    .filter((entry) => !entry.dir && entry.path.startsWith(SCREENS) && entry.path.endsWith('.json') && !entry.path.slice(SCREENS.length).includes('/'))
+    .map((entry) => entry.path.slice(SCREENS.length, -'.json'.length))
+    .sort();
+
+/** A name for a new thing that none of `taken` has: `<stem>-1`, `<stem>-2`, … */
+export function unused(stem: string, taken: readonly string[]): string {
+  for (let n = 1; ; n += 1) if (!taken.includes(`${stem}-${n}`)) return `${stem}-${n}`;
+}
+
+/** A screen begun from nothing at `device`: a page on the project's surface with a heading, naming only tokens it has. */
+export function newScreen(name: string, title: string, device: string, tokens: Tokens | null): Record<string, Json> {
+  const has = (path: string) => tokens?.tokens.has(path) ?? false;
+  const style: Record<string, Json> = { display: 'flex', 'flex-direction': 'column', gap: has('space.4') ? '{space.4}' : '16px', 'min-height': '100%', padding: has('space.5') ? '{space.5}' : '24px' };
+  if (has('color.surface')) style.background = '{color.surface}';
+  if (has('color.text')) style.color = '{color.text}';
+  const heading: Record<string, Json> = { id: 'heading', kind: 'text', name: 'Heading', props: { tag: 'h1', text: title } };
+  if (tokens?.tokens.get('type.heading')?.type === 'typography') heading.style = { typography: '{type.heading}' };
+  return { name, title, device, root: { id: 'root', kind: 'frame', name: 'Screen', props: { tag: 'main' }, style, children: [heading] } };
+}

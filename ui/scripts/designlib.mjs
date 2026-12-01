@@ -59,9 +59,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   for (const name of ['Shop', 'Depot']) await cli('project', 'create', '--bare', name);
   const { stdout: given } = await cli('design', 'init', 'shop');
-  if (!given.includes('`shop` has a design library: 5 files written')) throw new Error(`design init said: ${given}`);
+  if (!given.includes('`shop` has a design library: 7 files written')) throw new Error(`design init said: ${given}`);
   const { stdout: again } = await cli('design', 'init', 'shop');
-  if (!again.includes('0 files written, and left the 5 that were there as they were')) throw new Error(`design init again said: ${again}`);
+  if (!again.includes('0 files written, and left the 7 that were there as they were')) throw new Error(`design init again said: ${again}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -100,6 +100,8 @@ try {
   expect('Depot, which has no design library, to have no Design line', (await project('Depot').getByRole('button', { name: 'Design', exact: true }).count()) === 0);
   await project('Shop').getByRole('button', { name: 'Design', exact: true }).click();
   await page.getByRole('heading', { name: 'Shop design', level: 1 }).waitFor();
+  // A library with a canvas opens at its Canvas: the Library is a tab beside it.
+  await page.getByRole('tab', { name: 'Library', exact: true }).click();
 
   // Every component, each drawn in light and in dark.
   const components = page.locator('.design-component');
@@ -189,6 +191,7 @@ try {
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.goto(`${url}/shop/design`);
   await phone.getByRole('heading', { name: 'Shop design', level: 1 }).waitFor();
+  await phone.getByRole('tab', { name: 'Library', exact: true }).click();
   await phone.locator('iframe[title="Nav bar in dark"]').waitFor();
   for (const at of [0, 900, 2000, 3200]) {
     await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);

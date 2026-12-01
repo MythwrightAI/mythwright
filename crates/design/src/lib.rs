@@ -1,8 +1,9 @@
-//! A project's design library as files: its tokens (`design/tokens.json`)
-//! and its components (`design/components/<name>.json`), each read and
-//! checked here as plain values, and refused in a sentence that names
-//! what is wrong. The tree of nodes a component is drawn from
-//! ([`tree`]) is the one a screen will be drawn from. Drawing any of it
+//! A project's design library as files: its tokens (`design/tokens.json`),
+//! its components (`design/components/<name>.json`), its screens
+//! (`design/screens/<name>.json`) and where they are laid out
+//! (`design/canvas.json`), each read and checked here as plain values, and
+//! refused in a sentence that names what is wrong. The tree of nodes a
+//! component is drawn from ([`tree`]) is the one a screen is drawn from. Drawing any of it
 //! as HTML and CSS is the client's (`ui/src/designrender.ts`); what is
 //! here is what holds a file to its form as it is written
 //! ([`checked`]), the library a project starts with ([`starter`]) and
@@ -12,7 +13,9 @@
 //! table of cases (`ui/src/designcases.json`) read by both suites.
 
 pub mod actions;
+pub mod canvas;
 pub mod component;
+pub mod screen;
 pub mod starter;
 pub mod tokens;
 pub mod tree;
@@ -24,6 +27,10 @@ pub const FOLDER: &str = "design";
 pub const TOKENS: &str = "design/tokens.json";
 /// The folder its components are in, a file each.
 pub const COMPONENTS: &str = "design/components";
+/// The folder its screens are in, a file each.
+pub const SCREENS: &str = "design/screens";
+/// Where its screens are laid out.
+pub const CANVAS: &str = "design/canvas.json";
 
 /// What a file of the design library is.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,17 +38,30 @@ pub enum File {
     Tokens,
     /// A component, by its name.
     Component(String),
+    /// A screen, by its name.
+    Screen(String),
+    Canvas,
 }
 
 /// What the file at `path` (from the top of its project) is of the design
 /// library, where it is anything that is held to a form.
 pub fn file_of(path: &str) -> Option<File> {
     let path = path.trim_start_matches("./");
-    if path == TOKENS {
-        return Some(File::Tokens);
+    match path {
+        TOKENS => return Some(File::Tokens),
+        CANVAS => return Some(File::Canvas),
+        _ => {}
     }
-    let name = path.strip_prefix(COMPONENTS)?.strip_prefix('/')?.strip_suffix(".json")?;
-    (!name.contains('/')).then(|| File::Component(name.to_string()))
+    let named = |folder: &str| {
+        let name = path.strip_prefix(folder)?.strip_prefix('/')?.strip_suffix(".json")?;
+        (!name.contains('/')).then(|| name.to_string())
+    };
+    named(COMPONENTS).map(File::Component).or_else(|| named(SCREENS).map(File::Screen))
+}
+
+/// Where the screen `name` is kept.
+pub fn screen_path(name: &str) -> String {
+    format!("{SCREENS}/{name}.json")
 }
 
 /// Where the component `name` is kept.
@@ -49,23 +69,41 @@ pub fn component_path(name: &str) -> String {
     format!("{COMPONENTS}/{name}.json")
 }
 
+/// What a file of the design library is checked against: the text of the
+/// tokens file, and the names of the project's screens, where known.
+#[derive(Clone, Copy, Default)]
+pub struct Known<'a> {
+    pub tokens: Option<&'a str>,
+    pub screens: Option<&'a [String]>,
+}
+
 /// Whether `text` may be written at `path`: a file of the design library
-/// that reads and checks, or anything else. A component is checked
-/// against `tokens` (the text of the tokens file), where they read.
-pub fn checked(path: &str, text: &str, tokens: Option<&str>) -> Result<(), String> {
+/// that reads and checks, or anything else. A component and a screen are
+/// checked against the tokens, where they read; the canvas against the
+/// screens there are, where they are known.
+pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
+    let tokens = || known.tokens.and_then(|text| tokens::read(text).ok());
+    let named = |name: &str, what: &str| -> Result<(), String> {
+        match component::is_name(name) {
+            true => Ok(()),
+            false => Err(format!(
+                "`{path}` is no {what}'s file: a {what} is called by small letters, digits and `-`, \
+                 beginning with a letter, and its file by its name."
+            )),
+        }
+    };
     match file_of(path) {
         None => Ok(()),
         Some(File::Tokens) => tokens::read(text).map(|_| ()),
         Some(File::Component(name)) => {
-            if !component::is_name(&name) {
-                return Err(format!(
-                    "`{path}` is no component's file: a component is called by small letters, digits and `-`, \
-                     beginning with a letter, and its file by its name."
-                ));
-            }
-            let tokens = tokens.and_then(|text| tokens::read(text).ok());
-            component::read(&name, text, tokens.as_ref()).map(|_| ())
+            named(&name, "component")?;
+            component::read(&name, text, tokens().as_ref()).map(|_| ())
         }
+        Some(File::Screen(name)) => {
+            named(&name, "screen")?;
+            screen::read(&name, text, tokens().as_ref()).map(|_| ())
+        }
+        Some(File::Canvas) => canvas::read(text, known.screens).map(|_| ()),
     }
 }
 
