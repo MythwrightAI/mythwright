@@ -379,6 +379,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "give"),
     ("channel", "docs"),
     ("channel", "open"),
+    ("design", "ask"),
     ("device", "invite"),
     ("file", "read"),
     ("fleet", "channel"),

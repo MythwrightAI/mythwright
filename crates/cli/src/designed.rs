@@ -62,7 +62,9 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
 /// Applies the designer's blueprint and waits for it: what it finished as.
 async fn designer(client: &Client, project: &str, params: Value) -> Result<Value, String> {
     // Each asking an instance of its own, as the canvas's are.
-    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_millis());
+    let at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis());
     let asked = json!({ "blueprint": DESIGNER, "project": project, "key": format!("design-{at}"), "params": params, "wait": true });
     let applied = client.post("/api/apply", asked).await?;
     let finished = applied["finished"].clone();
