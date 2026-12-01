@@ -1,6 +1,7 @@
 // A project's page, run live: `web/index.html` importing its engine from
 // `../sim/engine.js` and drawing with it, opened from the Repo tree as a
-// tab (its widths, Reload, its source, and a browser tab of its own), from
+// tab (its top row of Reload, its source and a browser tab of its own, and its gear's drawer with the widths it is
+// shown at in Settings, and Details; on a phone too), from
 // a link in a document (inline, as a tab; alone on its line, drawn there
 // in Write), and drawn inside a topic's article with a bar and a foot to
 // make it taller by, on a wide screen and a phone's. And what the page's
@@ -138,7 +139,7 @@ try {
   await unfold(page, 'Sim repo');
   await unfold(page, 'web');
   await nav.getByText('index.html', { exact: true }).click();
-  const head = page.locator('.live-head');
+  const head = page.locator('.live-top');
   await head.waitFor();
   const tabbed = page.frameLocator('.live-stage .live-frame');
   await drew(tabbed, 'the page opened from the Repo');
@@ -148,20 +149,51 @@ try {
     expect(`the page's script to say "${line}", it said:\n${reach}`, reach.split('\n').includes(line));
   }
   expect('the page\'s address to say where it is', new URL(page.url()).pathname === '/sim/run/web/index.html');
+  // Its top row is a topic's: where it is at the left, its few words and icons at the right, the gear last.
+  expect('no widths in its top row: they are its drawer\'s Settings', (await head.getByRole('radio').count()) === 0);
+  const acts = await head.locator('.topic-head-acts > button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()));
+  expect(`its top row to be Reload, Source, Open in a browser tab, Copy link, Pin and the gear, got ${acts.join(', ')}`, acts.join(', ') === 'Reload, Source, Open in a browser tab, Copy link, Pin, Settings and details');
   await page.screenshot({ path: `${out}/livepages-1-tab.png` });
 
-  // Its widths: as wide as a phone, a tablet, and the room there is.
+  // Its widths, in its drawer's Settings: as wide as a phone, a tablet, and the room there is.
+  const gear = head.getByRole('button', { name: 'Settings and details', exact: true });
+  await gear.click();
+  const drawer = page.locator('.drawer[data-rest]');
+  await drawer.waitFor();
+  expect('its drawer to have Settings first, then Details', (await drawer.getByRole('tab').allTextContents()).join(', ') === 'Settings, Details');
+  expect('its drawer to open at Settings', (await drawer.getByRole('tab', { selected: true }).textContent()) === 'Settings');
+  const shownAt = drawer.getByRole('radiogroup', { name: 'Shown at' });
+  expect('Whole chosen until another is', (await shownAt.getByRole('radio', { name: 'Whole', exact: true }).getAttribute('aria-checked')) === 'true');
   const holder = page.locator('.live-holder');
   for (const [label, across] of [['Phone', 390], ['Tablet', 820]]) {
-    await head.getByRole('radio', { name: label, exact: true }).click();
+    await shownAt.getByRole('radio', { name: label, exact: true }).click();
     const box = await until(`the page ${across} across`, () => holder.boundingBox(), (one) => one && Math.abs(one.width - across) <= 1);
     // Run again at that width, the page itself is as wide as that, less the frame's edges.
     await head.getByRole('button', { name: 'Reload', exact: true }).click();
     const inside = Number(await until(`the page itself as wide as ${label}'s`, () => tabbed.locator('#wide').innerText(), (said) => Math.abs(Number(said) - (across - 2)) <= 2));
     expect(`${label} to be ${across} across, got ${box.width} and ${inside} inside`, true);
+    expect(`the top row to say it is shown at ${label}`, (await head.locator('.head-title').innerText()).includes(label));
     if (label === 'Phone') await page.screenshot({ path: `${out}/livepages-2-phone.png` });
   }
-  await head.getByRole('radio', { name: 'Whole', exact: true }).click();
+  // Details: where it is and where it is served.
+  await drawer.getByRole('tab', { name: 'Details', exact: true }).click();
+  await drawer.locator('.live-details', { hasText: 'web/index.html' }).waitFor();
+  expect('Details to say where it is served', (await drawer.locator('.live-details').innerText()).includes('/pages/sim/web/index.html'));
+  await page.screenshot({ path: `${out}/livepages-2-details.png` });
+  // Put away and opened again, the drawer is at the tab it was left at; the width is kept by the tab.
+  const putAway = async () => {
+    await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+  };
+  await putAway();
+  expect('the page still a tablet across with its drawer put away', Math.abs((await holder.boundingBox()).width - 820) <= 1);
+  await gear.click();
+  await drawer.waitFor();
+  expect('the drawer opened again at Details', (await drawer.getByRole('tab', { selected: true }).textContent()) === 'Details');
+  await drawer.getByRole('tab', { name: 'Settings', exact: true }).click();
+  await shownAt.getByRole('radio', { name: 'Whole', exact: true }).click();
+  await until('the page as wide as the room there is', () => holder.boundingBox(), (one) => one && one.width > 820);
+  await putAway();
   // Reload runs it again from the start.
   const before = await tabbed.locator('#loaded').innerText();
   await head.getByRole('button', { name: 'Reload', exact: true }).click();
@@ -250,6 +282,19 @@ try {
   await head.waitFor();
   await drew(tabbed, 'the page opened from the topic\'s bar');
   expect('the bar to open the page run', new URL(page.url()).pathname === '/sim/run/web/index.html');
+  // On a phone its top row wraps, and nothing of it is past the screen's edge; its gear opens its drawer over the page.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await until('nothing of the running page past a phone\'s edge', () => page.evaluate(() => {
+    const row = document.querySelector('.live-top');
+    const past = [...row.querySelectorAll('button, .head-title')].filter((one) => one.getBoundingClientRect().right > window.innerWidth + 0.5 || one.getBoundingClientRect().left < -0.5);
+    return document.documentElement.scrollWidth <= window.innerWidth && row.scrollWidth <= row.clientWidth && past.length === 0;
+  }), Boolean);
+  await page.screenshot({ path: `${out}/livepages-8-tab-phone.png` });
+  await gear.click();
+  await drawer.getByRole('radiogroup', { name: 'Shown at' }).waitFor();
+  await page.screenshot({ path: `${out}/livepages-9-tab-phone-drawer.png` });
+  await putAway();
+  await page.setViewportSize({ width: 1280, height: 860 });
 
   // Written in place by whoever may, the topic has the page drawn under its line as well, the line staying the link it is.
   reading = false;

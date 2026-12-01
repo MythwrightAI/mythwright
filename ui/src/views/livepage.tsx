@@ -15,12 +15,17 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, shown as saying } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { CHANGES, EMBED_HEIGHT, heldHeight, keptAs, redraws, renewIn, servedAt } from '../livepage.ts';
-import { WIDTHS, widthCalled } from '../mockups.ts';
-import { openFolder, openTab, projectName } from '../store.ts';
+import { widthCalled } from '../mockups.ts';
+import { drawer, openFolder, openTab, projectName } from '../store.ts';
+import { goneBy } from '../drawerkept.ts';
 import { useEvents } from '../ui.tsx';
 import { hello, heardAt, simHeard } from '../simframes.ts';
 import { stateSaid } from '../simproto.ts';
-import { Titled } from './pagehead.tsx';
+import { LinkButton, PinButton, Titled } from './pagehead.tsx';
+import { DrawerGear, openPageDrawer, pageOfDrawer, PageTop, useDrawerGoesWith } from './pagetop.tsx';
+import { LIVE_GEAR, LiveDrawer, sayLivePage } from './livedrawer.tsx';
+import type { LivePane } from './livedrawer.tsx';
+import { useKept } from './returned.tsx';
 
 /** How many times a page of a project has been asked to be drawn again since it was shown: by Reload, or by a file it may be made of changing. */
 export function useDrawn(project: string): [number, () => void] {
@@ -115,36 +120,50 @@ function openApart(project: string, path: string): void {
   window.open(saying(servedAt(project, path)), '_blank', 'noopener');
 }
 
-/** A page of a project in a tab, at the width of a phone, a tablet or the room there is. */
+/**
+ * A page of a project in a tab, with the top row a page of a wiki has (`pagetop.tsx`): where it is at the left; Reload,
+ * Source and Open in a browser tab, its address and its pin at the right, and the gear, which opens its drawer at
+ * Settings (at the width of a phone, a tablet or the room there is, kept by the tab) and Details (`livedrawer.tsx`).
+ */
 export function PageView({ project, path }: { project: string; path: string }) {
   const [drawn, again] = useDrawn(project);
-  const [width, setWidth] = useState('whole');
+  const [width, setWidth] = useKept('live.width', 'whole');
+  const [pane, setPane] = useKept<LivePane>('live.pane', 'settings');
   const across = widthCalled(width).across;
+  const of = `page:${project}:${path}`;
+  const open = pageOfDrawer(drawer.value) === of;
+  useDrawerGoesWith(of);
+  const openAt = (at: LivePane) => {
+    setPane(at);
+    if (!open) openPageDrawer(of, { title: path.split('/').pop() ?? path, body: () => <LiveDrawer key={of} of={of} />, gone: goneBy(() => api.fileThere(project, path)) });
+  };
+  // What it has said to its drawer, as it is drawn.
+  useEffect(() => sayLivePage(of, { project, path, pane, choose: setPane, width, onWidth: setWidth }));
+  const tab = { kind: 'page', project, path } as const;
   return (
-    <div class="split">
-      <div class="view-head live-head">
-        <Titled>
-          <Place project={project} path={path} />
-          <span class="faint">running</span>
-        </Titled>
-        <span class="grow" />
-        <div class="pills" role="radiogroup" aria-label="How wide it is shown">
-          {WIDTHS.map((one) => (
-            <button key={one.name} role="radio" aria-checked={one.name === width} title={one.says} onClick={() => setWidth(one.name)}>
-              {one.label}
-            </button>
-          ))}
-        </div>
-        <button class="ghost" title="Run it again from the start, as its files are now" onClick={again}>
+    <div class="split live-page">
+      <PageTop
+        class="live-top"
+        where={
+          <Titled>
+            <Place project={project} path={path} />
+            <span class="faint">running{across ? ` · ${widthCalled(width).label}` : ''}</span>
+          </Titled>
+        }
+      >
+        <button type="button" class="ghost" title="Run it again from the start, as its files are now" onClick={again}>
           Reload
         </button>
-        <button class="ghost" title={`Its source, to read and write in: ${path}`} onClick={() => openTab({ kind: 'file', project, path })}>
+        <button type="button" class="ghost" title={`Its source, to read and write in: ${path}`} onClick={() => openTab({ kind: 'file', project, path })}>
           Source
         </button>
-        <button class="ghost" title={`Open it by itself, in a tab of the browser's own: ${location.origin}${servedAt(project, path)}, for whoever is signed in and may read this project`} onClick={() => openApart(project, path)}>
+        <button type="button" class="ghost" title={`Open it by itself, in a tab of the browser's own: ${location.origin}${servedAt(project, path)}, for whoever is signed in and may read this project`} onClick={() => openApart(project, path)}>
           Open in a browser tab
         </button>
-      </div>
+        <LinkButton tab={tab} />
+        <PinButton tab={tab} />
+        <DrawerGear open={open} label={LIVE_GEAR} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+      </PageTop>
       <div class="live-stage">
         <div class="live-holder" style={{ width: across ? `${across}px` : '100%' }}>
           <LiveFrame project={project} path={path} drawn={drawn} />
