@@ -1,5 +1,5 @@
 use pages::document::{ENDING, MARK, head, is_document, marking, parts, setting, stem};
-use pages::made::{escape, title};
+use pages::made::{escape, links, title};
 use pages::mockup::{is_name, titled};
 use pages::site::way_up;
 
@@ -90,4 +90,12 @@ fn a_page_says_what_it_is_called_and_escapes_what_it_writes() {
     assert_eq!(title("# Hello *there*\n\nmore").as_deref(), Some("Hello there"));
     assert_eq!(escape("<a & \"b\">"), "&lt;a &amp; &quot;b&quot;&gt;");
     assert!(way_up("Shop docs", "../index.html").contains("href=\"../index.html\""));
+}
+
+#[test]
+fn a_documents_links_are_where_each_leads_once_in_the_order_written_and_never_a_pictures_or_codes() {
+    let text = "# Install\n\nSee [usage](usage.md#steps), [the start](../overview.md) and [it again](usage.md#steps).\n\n\
+                ![mark](mark.png) `[not](code.md)`\n\n```\n[nor](block.md)\n```\n\n[a page](topic:@-topics-3) and <https://example.com>.\n";
+    assert_eq!(links(text), ["usage.md#steps", "../overview.md", "topic:@-topics-3", "https://example.com"]);
+    assert!(links("Nothing links here.").is_empty());
 }

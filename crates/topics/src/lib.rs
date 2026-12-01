@@ -30,6 +30,7 @@
 pub mod context;
 pub mod designs;
 pub mod events;
+mod graph;
 mod linked;
 pub mod live;
 mod picked;

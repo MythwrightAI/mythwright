@@ -427,6 +427,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/topics/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did. |
 | `POST /api/topics/{id}/follow` | `inbox`, `records`, a person or a key | Follows a topic or stops: `follows`, `pages`, `often`. |
 | `GET /api/topics/{id}/linked` | `records:read` | The pages that link to a topic. |
+| `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
 | `GET /api/topics/{id}/revisions` | `records:read` | What a topic said before, oldest first. |
 | `POST /api/topics/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
 | `POST /api/topics/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |

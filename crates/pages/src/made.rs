@@ -85,6 +85,21 @@ pub fn body_with(markdown: &str, leads: &mut dyn FnMut(bool, &str) -> Leads) -> 
     out
 }
 
+/// Where each link of a document leads, as it is written, in the order
+/// written and each once: never a picture's, nor anything in code. What
+/// links a document to others (`topics::graph`) is read from these.
+pub fn links(markdown: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for event in Parser::new_ext(markdown, options()) {
+        if let Event::Start(Tag::Link { dest_url, .. }) = event
+            && !found.iter().any(|had| *had == *dest_url)
+        {
+            found.push(dest_url.to_string());
+        }
+    }
+    found
+}
+
 /// What a document calls itself: its first top-level heading, if it has one.
 pub fn title(markdown: &str) -> Option<String> {
     let mut inside = false;
