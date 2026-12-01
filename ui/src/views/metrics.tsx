@@ -18,6 +18,7 @@ import type { Point } from './chart.tsx';
 import { Comparisons } from './compared.tsx';
 import { Narrow } from './narrow.tsx';
 import { useKept } from './returned.tsx';
+import { scrollToPart, usePartAsked } from '../pageparts.ts';
 
 const WINDOWS = {
   '1h': { label: 'Last hour', ms: 3_600_000, step: '1m' },
@@ -100,6 +101,8 @@ async function load(window: Window, projects: string[] | null, choice: Choice): 
 }
 
 export function Metrics() {
+  // A part asked for from the side panel (`pageparts.ts`): scrolled into view.
+  usePartAsked('metrics', (part) => scrollToPart(document.querySelector('.view'), part));
   // Everything, or only what was measured for the projects what was chosen
   // comes to: those of the workspace the side panel is of, or one of them.
   // Until it is known which workspace that is, nothing is read.
@@ -378,7 +381,7 @@ function Chart(props: {
 }) {
   const points: Point[] = (props.series?.[0]?.points ?? []).map(([at, stats]) => ({ at, value: props.pick(stats) }));
   return (
-    <div class="panel">
+    <div class="panel" data-part={props.title}>
       <div class="panel-head">
         <h2>{props.title}</h2>
         <span class="muted truncate">{props.note}</span>
@@ -394,7 +397,7 @@ function Table(props: { title: string; note?: string; series: Series[] | undefin
   const rows = [...(props.series ?? [])].sort((a, b) => b.total.count * b.total.avg - a.total.count * a.total.avg).slice(0, 40);
   const slowest = Math.max(1, ...rows.map((row) => row.total.p95));
   return (
-    <div class="panel">
+    <div class="panel" data-part={props.title}>
       <div class="panel-head">
         <h2>{props.title}</h2>
         {props.note && <span class="muted">{props.note}</span>}

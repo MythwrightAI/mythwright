@@ -97,6 +97,10 @@ const NODES_BEFORE = new Set(['channels:node:folded', 'channels:topics']);
  */
 export const FACTORY_FOLDS = {
   members: 'factory:members',
+  activity: 'factory:activity',
+  metrics: 'factory:metrics',
+  api: 'factory:api',
+  trash: 'factory:trash',
 } as const;
 
 /** What a project's own fold is kept as: its being kept says the project is unfolded. */
