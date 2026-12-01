@@ -238,7 +238,7 @@ list, never those after it (the `layers` gate):
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-`agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
+`agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
 `modules`, `requests` → `shaped` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -274,6 +274,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
+- `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.

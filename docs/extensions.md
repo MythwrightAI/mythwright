@@ -1095,6 +1095,74 @@ repository:
 
 `mw project git <project> --parts` reads the same parts from a terminal.
 
+## Running a page's blocks of code
+
+A package may say how blocks of code are run: a **runner** for each
+language, one line of its manifest. One that does comes with the program
+(`extensions/run-blocks`), and is offered, not installed: running blocks is
+off until whoever manages the factory turns it on, in Settings › Code
+blocks or with `mw code on`, which install it (and `mw code off` removes
+it). That is all a core extension is here: a package that came with the
+program, off until somebody turns it on, as Vim mode is built into the
+client and off until a person turns it on. The application never names the
+package; it finds the one installed that says runners.
+
+```yaml
+runners:
+  python: { languages: [python, py], file: main.py, run: [python3, main.py] }
+  c: { languages: [c], file: main.c, build: [gcc, -O2, -o, main, main.c], run: [./main] }
+  rust: { languages: [rust, rs], file: main.rs, build: [rustc, -O, -o, main, main.rs], run: [./main], beside: [../../.rustup] }
+  cuda: { languages: [cuda, cu], file: main.cu, build: [nvcc, -O2, -o, main, main.cu], run: [./main], gpu: true, missing: "No CUDA compiler on this machine." }
+limits: { seconds: 10, build: 60, memory: 2048, output: 65536, files: 256 }
+gpu:
+  devices: [/dev/dxg, "/dev/nvidia*"]
+  reads: [/usr/lib/wsl/lib]
+  named: [[nvidia-smi, --query-gpu=name, "--format=csv,noheader"]]
+```
+
+- **A line** says the languages a block names for it (its fence's first
+  word, in any case), the file the block is written to, what builds it
+  there (where something does), what runs it, and whether it needs the
+  GPU. Its **tool** is the first word of what builds it, or of what runs
+  it where nothing builds; a language whose tool is not found along the
+  daemon's path has no Run, and says why (`missing`, or a sentence of its
+  own). Nothing is fetched: only the machine's own toolchains are used.
+  `beside` names folders the tool needs, written from the folder it was
+  found in, shown to read behind the wall (rustup's toolchains beside its
+  `rustc`). A line may hold its own `seconds` and `memory`.
+- **The limits** hold every run: how long it may run and build, in
+  seconds; how much memory it may write to, in megabytes (the data limit,
+  so a runtime that reserves more than it uses still starts); how much of
+  what it prints is kept; how large a file it writes may grow. Each has a
+  least and a most (`extensions::runners::BOUNDS`).
+- **The GPU**: a runner that says `gpu` is given the devices `gpu.devices`
+  names (a path ending in `*` for each of a folder's devices whose name
+  begins so) through the wall, and `gpu.reads` to read, only once the
+  person allowed GPU runs; its output names the GPU, as the first of
+  `gpu.named` that answers says. Where no such device is, it has no Run.
+- **Where it runs**: a scratch folder of its own, behind the wall
+  (`hosting::wall`, as an agent's program is), with a home of its own
+  where the home of whoever runs the daemon is, the system's programs, the
+  tool's folder and what it needs beside it, and **no network at all**,
+  the daemon's own address included. Where no wall can be held on Linux
+  nothing runs; where none is held at all (Windows, macOS, a factory
+  started with `--walls off`) a person is asked once before blocks run
+  with none.
+- **What is kept**: the last run of each block, with the page: what it
+  printed, its errors, how it ended, how long it took, who ran it and
+  when. Kept for whoever reads the page, or each to who ran it, as the
+  project says (`mw code shown <project> all|own`, `all` unless said).
+- **Asked once**: running with no wall, the GPU, and a block of a page
+  somebody else wrote in, for each block as it is written. An agent is
+  asked nothing and is refused where a person would be asked about the
+  wall or the GPU; it runs blocks with `mw code run` or the action
+  `code.run`, to check what a page says a block prints, with what using
+  the package takes (`extensions:<package>`).
+
+A package's runners are held to its `examples/runners.json`: which runner
+each language comes to, with its tool, what builds and runs it, and the
+limits.
+
 ## Examples keep a package honest
 
 A package's `examples/` folder holds lines the program really printed

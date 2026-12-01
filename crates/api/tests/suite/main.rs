@@ -75,6 +75,7 @@ mod cardsnamed;
 mod chained;
 mod client;
 mod clocked;
+mod coderuns;
 mod columned;
 mod comings;
 mod commanded;

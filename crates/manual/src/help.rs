@@ -54,6 +54,7 @@ working together
   agent add <name> [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] (help agent, wall, outlives, web)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
   package list | add <folder> | update <name>|--all | remove <name>     what agents can run on, and blueprints for other products
+  code [on|off] | code run <page> <block> [--seconds N] [--allow W]... | code runs <page> | code shown <project> [all|own]     a page's blocks of code run behind the wall: on or off, and each language's runner | one run as the page keeps it, kept with the page | the last run of each block | kept for all who read the project, or for who ran each (help code)
   package models <name> [--fresh] | part [show <path>] | part take|keep|leave|hand <path> | part set-up|decline | part css [on|off]     the models it offers | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off (help part)
 
 finding and measuring
@@ -383,6 +384,7 @@ Exits 1 if the run fails.",
         "settings" => crate::help_more::settings(),
         "part" => crate::help_more::part(),
         "keymap" => crate::help_more::keymap(),
+        "code" => crate::help_more::code(),
         "search" => crate::help_more::search(),
         "rules" | "rule" => crate::help_more::rules(),
         "workers" | "worker" | "threads" => format!(

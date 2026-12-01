@@ -82,6 +82,8 @@ pub struct Inner {
     pub analytics: analytics::Analytics,
     /// The topics' pages written by several at once, and who is on each: in memory alone (`topics::live`).
     pub live: topics::live::Rooms,
+    /// A page's blocks of code, run behind the wall (`ran`).
+    pub ran: ran::Ran,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -139,7 +141,12 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought, shaped): (Arc<modules::Kept>, Arc<modules::Brought>, shaped::Shaped),
+        (behaviours, brought, shaped, ran): (
+            Arc<modules::Kept>,
+            Arc<modules::Brought>,
+            shaped::Shaped,
+            ran::Ran,
+        ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
@@ -167,6 +174,7 @@ impl App {
             shaped,
             analytics,
             live: Default::default(),
+            ran,
         };
         App { inner: Arc::new(inner) }
     }

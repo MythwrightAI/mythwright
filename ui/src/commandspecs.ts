@@ -107,6 +107,8 @@ export const COMMANDS: CommandSpec[] = [
   // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
   { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
+  // Offered while running blocks is on (`coderun.ts`): the block the cursor is in, run as Run under it runs it.
+  { id: 'code.run', name: 'Run the block of code', context: 'editor' },
   // A comment that asks an agent, so no key of its own either: bound in Settings › Keys, Vim's Visual mode too.
   { id: 'topic.ask', name: 'Ask an agent about the words chosen', context: 'selection', bindIn: 'editor' },
   // The thread that has the keyboard, or the card being written in a page's margin (`threadfoldkept.ts`).
@@ -156,6 +158,8 @@ export const CLIENT_KEYS: Binding[] = [
   // From wherever the keyboard is, the side panel too, so long as nothing is being typed (`resolve`).
   bind('anywhere', '/', 'composer.focus'),
   bind('card', 'enter', 'card.open', { native: true }),
+  // Not Ctrl and Enter, with which the editor leaves a block of code.
+  bind('editor', 'mod+shift+enter', 'code.run'),
   boxed('mod+b', 'format.bold'),
   boxed('mod+i', 'format.italic'),
   boxed('mod+u', 'format.underline'),

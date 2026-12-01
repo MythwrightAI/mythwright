@@ -15,6 +15,7 @@ mod bots;
 mod callers;
 mod channels;
 mod client;
+mod coded;
 mod collab;
 mod committed;
 mod compare;
@@ -267,6 +268,7 @@ async fn act(args: &Args) -> ExitCode {
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
+        "code" => coded::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

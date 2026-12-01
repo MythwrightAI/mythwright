@@ -1,0 +1,23 @@
+{
+  "about": "What each language a block names comes to: the runner that runs it, the tool that must be on the machine, what builds it and what runs it, whether it needs the GPU, and the limits it is held to. Held to the manifest by the extensions suite (runners.rs).",
+  "limits": { "seconds": 10, "build": 60, "memory": 2048, "output": 65536, "files": 256 },
+  "gpu": {
+    "devices": ["/dev/dxg", "/dev/nvidia*"],
+    "reads": ["/usr/lib/wsl/lib"],
+    "named": [
+      ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+      ["/usr/lib/wsl/lib/nvidia-smi", "--query-gpu=name", "--format=csv,noheader"]
+    ]
+  },
+  "blocks": [
+    { "language": "python", "runner": "python", "tool": "python3", "file": "main.py", "build": [], "run": ["python3", "main.py"], "gpu": false },
+    { "language": "Py", "runner": "python", "tool": "python3", "file": "main.py", "build": [], "run": ["python3", "main.py"], "gpu": false },
+    { "language": "js", "runner": "javascript", "tool": "node", "file": "main.js", "build": [], "run": ["node", "main.js"], "gpu": false },
+    { "language": "c", "runner": "c", "tool": "gcc", "file": "main.c", "build": ["gcc", "-O2", "-o", "main", "main.c", "-lm"], "run": ["./main"], "gpu": false },
+    { "language": "c++", "runner": "cpp", "tool": "g++", "file": "main.cpp", "build": ["g++", "-O2", "-o", "main", "main.cpp"], "run": ["./main"], "gpu": false },
+    { "language": "rust", "runner": "rust", "tool": "rustc", "file": "main.rs", "build": ["rustc", "-O", "-o", "main", "main.rs"], "run": ["./main"], "gpu": false, "beside": ["../../.rustup"], "env": [["RUSTUP_HOME", "../../.rustup"]] },
+    { "language": "go", "runner": "go", "tool": "go", "file": "main.go", "build": ["go", "build", "-o", "main", "main.go"], "run": ["./main"], "gpu": false },
+    { "language": "cuda", "runner": "cuda", "tool": "nvcc", "file": "main.cu", "build": ["nvcc", "-O2", "-o", "main", "main.cu"], "run": ["./main"], "gpu": true, "missing": "No CUDA compiler on this machine: `nvcc`, of the CUDA toolkit, is not on the daemon's path, so a block in cuda has no Run here." }
+  ],
+  "none": ["cobol", "mermaid", "text", ""]
+}

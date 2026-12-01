@@ -617,3 +617,15 @@ with more authority than whoever asked for it.
   only a folder it wrote (`.exported` lists it); `studio::site::put` never
   deletes anything not on that list, and a test that writes into an
   exported folder expects the next export to be refused.
+- A page's block of code (`ran`) runs as whoever asked, behind a wall
+  that reaches no network (`Shown::offline`: not the daemon either) and
+  shows neither the factory's data nor the home of whoever runs the
+  daemon; held to the system's limits of memory, the processor and a
+  file's size, and stopped by the daemon at its time. Running one takes
+  `extensions:<package>` of the package that says the runners, and
+  reading the page; a run is heard by whoever may read the page, or by
+  who ran it alone where its project keeps runs so (`code.ran`). Where no
+  wall can be held on Linux nothing runs; with none held at all a person
+  is asked once (`open`), and an agent is refused. The GPU's devices are
+  given only to a runner that says `gpu`, after the person allowed it
+  once. New ways of running somebody's code go through `ran`.

@@ -79,6 +79,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("agent", &["agents"]),
     ("signin", &["signins"]),
     ("package", &["packages"]),
+    ("code", &[]),
     ("part", &[]),
     ("search", &[]),
     ("events", &[]),
@@ -159,6 +160,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["invite", "join", "leave", "external"],
     &["file", "files"],
     &["design"],
+    &["code"],
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,
