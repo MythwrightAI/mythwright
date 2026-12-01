@@ -325,7 +325,9 @@ try {
   const kept = await page.evaluate(() => {
     const nav = document.querySelector('nav.contents').getBoundingClientRect();
     const view = document.querySelector('.topic-page').closest('.view').getBoundingClientRect();
-    return { top: nav.top - view.top, bottom: nav.bottom, height: view.bottom };
+    // Under the page's top row, which stays in sight over it.
+    const row = document.querySelector('.topic-top')?.getBoundingClientRect();
+    return { top: nav.top - (row ? row.bottom : view.top), bottom: nav.bottom, height: view.bottom };
   });
   expect(`the Contents in view after 3000px, got ${JSON.stringify(kept)}`, kept.top >= -1 && kept.top <= 40 && kept.bottom <= kept.height + 1);
   await laid(page, 'scrolled 3000px');
