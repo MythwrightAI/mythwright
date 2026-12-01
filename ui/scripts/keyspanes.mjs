@@ -67,7 +67,7 @@ try {
     });
     await step(page, "the board is opened from the side panel's tree", async () => {
       // Resources, by its key, then the tree; Shop typed to, unfolded, and its Board found by its letter.
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.keyboard.press('Control+w');
       await page.keyboard.press('h');
       await at('side', 'the side panel showing Resources');

@@ -59,7 +59,7 @@ try {
       return { row: tr?.getAttribute('data-row') ?? null, rank: Number(tr?.getAttribute('data-rank') ?? -1), col: td ? [...tr.children].indexOf(td) : -1, editing: Boolean(at?.closest('td.editing')), words: td?.querySelector('.cell-words')?.textContent ?? '' };
     });
   const openTable = async (page) => {
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Shop' }).waitFor();
     await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
     await page.keyboard.press('Home');
@@ -206,7 +206,7 @@ try {
   for (const scheme of ['dark', 'light']) {
     const page = await signedIn(chrome, url, { scheme, width: 390, height: 800, problems });
     await step(page, `the table by keys at a phone's width (${scheme})`, async () => {
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Shop' }).waitFor();
       await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
       await page.keyboard.press('Home');

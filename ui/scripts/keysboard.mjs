@@ -37,7 +37,7 @@ try {
 
   /** Opens the board of `name` from the side panel's tree, by its name typed and l until its Board's line. */
   const openBoard = async (page, name) => {
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: name }).waitFor();
     await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
     await page.keyboard.press('Home');

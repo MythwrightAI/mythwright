@@ -43,7 +43,7 @@ try {
     };
 
     await step(page, 'the tree is reached by keys, one line to be tabbed to and every line saying its level', async () => {
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Garden' }).waitFor();
       await page.keyboard.press('F6');
       await page.keyboard.press('F6');
@@ -147,7 +147,7 @@ try {
   for (const scheme of ['dark']) {
     const page = await signedIn(chrome, url, { scheme, problems });
     await step(page, "with Vim mode on, j and k and g g are the tree's", async () => {
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Garden' }).waitFor();
       await page.keyboard.press('F6');
       await page.keyboard.press('F6');
@@ -169,7 +169,7 @@ try {
   for (const scheme of ['dark', 'light']) {
     const page = await signedIn(chrome, url, { scheme, width: 390, height: 800, problems });
     await step(page, `the tree by keys at a phone's width (${scheme})`, async () => {
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.locator('.shell > .sidebar .nav').waitFor();
       await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
       await page.keyboard.press('Home');

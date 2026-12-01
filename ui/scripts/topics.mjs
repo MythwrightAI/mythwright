@@ -14,7 +14,7 @@
 // channels directly with no node and no heading over them, and what the
 // two nodes were kept as is dropped. The rail's places are Channels,
 // Topics, Resources, the inbox and Extensions, each as big as the others;
-// Alt and 5 shows the topics, which their place pressed again puts away.
+// Alt and 2 shows the topics, which their place pressed again puts away.
 // Ada, with no topic yet, is offered the first topic and Nell is told there
 // is none; topics made from a terminal (which sets the topics up, as whoever
 // manages the factory), one of a project of the workspace, one answered
@@ -181,7 +181,7 @@ try {
   await laid(page, 'as it opens', 'Channels');
   await page.screenshot({ path: `${out}/topics-01-channels.png` });
 
-  // ── The rail: Topics just after Channels, as big as the rest; Alt and 5, and pressed again put away ──
+  // ── The rail: Topics just after Channels, as big as the rest; Alt and 2, and pressed again put away ──
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
     return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
@@ -193,9 +193,9 @@ try {
     expect(`${one.name} under ${rail.places[nth].name}, as big and in the rail, got ${JSON.stringify({ up, it: one.box })}`, one.box.top >= up.bottom - 0.5 && Math.abs(one.box.width - up.width) < 0.5 && Math.abs(one.box.height - up.height) < 0.5 && Math.abs(one.box.left - up.left) < 0.5 && one.box.right <= rail.strip.right + 0.5);
   });
   expect('Topics drawn by a few strokes of its own, and no icon of the set', (await railOf(page, 'Topics').locator('svg.sign path').count()) === 1);
-  await page.keyboard.press('Alt+5');
+  await page.keyboard.press('Alt+2');
   await panel.waitFor();
-  expect('Alt and 5 to show the topics, their place of the rail pressed', (await railOf(page, 'Topics').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
+  expect('Alt and 2 to show the topics, their place of the rail pressed', (await railOf(page, 'Topics').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
   expect('the panel to say what it is at its head', (await panel.locator('.brand > span').first().innerText()).trim() === 'Topics');
   expect('New topic, Collapse all and Expand all at its head', (await panel.locator('.brand').getByRole('button', { name: 'New topic', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Collapse all', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Expand all', exact: true }).count()) === 1);
   expect('its box under its head', (await panel.getByRole('searchbox', { name: 'Search these topics', exact: true }).count()) === 1);
