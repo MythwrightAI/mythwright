@@ -267,6 +267,10 @@ part of itself; that one is not run alone.
 
 ### Tables, board and records
 
+- `quickedits.mjs`: one row's cell, its other cell and the first again, each saved within 200 ms of
+  the one before, by the pointer, by the keys, and with the reading of the row asked after the
+  last save dropped on its way (`route.abort`): the daemon holds both edits and the last, and the
+  grid shows exactly that, and again after a reload; a row nobody edited as it was.
 - `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
   its cell; a tick cell's width.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
