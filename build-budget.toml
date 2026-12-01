@@ -131,7 +131,16 @@ clean_dev_s = 300
 # 78.7 s because one test, `packages::every_package_here_that_brings_
 # behaviours_does_what_its_cases_say`, takes 57.7 s. It is card 627, and
 # this goes back down to what is measured once it is fixed.
-test_run_s = 400
+#
+# Raised on 2026-12-01, from 400 to 420, at 402.2 s (the API's suite
+# 270.4 s, the command line's 61.1 s, the runner's 44.5 s), measured with
+# the machine's load above 20 (two groups of client checks at work beside
+# it). What was added is worth having: an environment's builders made
+# from a shape and run with a stand-in, members of a project's
+# environments and of each, played by the API suite, and `site serve`
+# and the members and builder commands by the command line's (cards 708
+# and 709). Measured on a quiet machine, it goes back to what that says.
+test_run_s = 420
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
