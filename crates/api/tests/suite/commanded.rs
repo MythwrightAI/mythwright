@@ -566,6 +566,12 @@ async fn a_projects_records_are_listed_shown_and_changed_through_the_bot_and_non
         asked(&rig, &rig.token, "@conductor record comment shop-sprints-1 Two weeks is short").await,
         "Said on `shop-sprints-1`."
     );
+    // A line of a record's history is written a moment after what it is of, by the keeper of histories.
+    rig.event("collection.history", |event| {
+        event.data["record"] == "shop-sprints-1"
+            && event.data["said"].as_str().is_some_and(|said| said.contains("Two weeks is short"))
+    })
+    .await;
     let history = rig.read("/api/records/shop-sprints-1/history").await;
     assert!(history.to_string().contains("Two weeks is short"), "{history}");
     // A table kept private is not listed in a channel, whose members may not read it.
