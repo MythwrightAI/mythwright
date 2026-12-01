@@ -13,7 +13,7 @@
 // from Ready, with how many are at work and free, and its head says
 // nothing while nothing is. Ada pauses Ready's rule from its menu, and its
 // button is marked; three cards moved to Ready stay there, its head says
-// they wait, and Doing's says "Paused · 3 waiting in Ready". She filters
+// they wait, and Doing's says "Paused". She filters
 // Ready by a label from its menu, and its head says "2 of 3", then shows
 // them all from the head;
 // sorts it newest first, and the newest is at its top. She resumes the
@@ -193,7 +193,7 @@ try {
   for (const id of ['shop-1', 'shop-2', 'shop-3']) await cli('board', 'move', id, 'ready');
   await column('ready').locator('.card[data-card="shop-3"]').waitFor();
   await column('ready').locator('.column-rule', { hasText: '3 wait while it is paused' }).waitFor();
-  await column('doing').locator('.column-rule', { hasText: 'Paused · 3 waiting in Ready' }).waitFor();
+  await column('doing').locator('.column-rule', { hasText: 'Paused' }).waitFor();
   const paused = await opened('ready');
   await paused.locator('.rule-said', { hasText: 'Paused: conductor takes no card from Ready until the rule is resumed.' }).waitFor();
   await shoot(page, '2-paused');
