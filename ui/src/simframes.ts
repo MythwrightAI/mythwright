@@ -93,8 +93,11 @@ export function holderAt(element: Element | null): Element | null {
 
 /** The stop the keyboard left for the drawer's stage, which Escape gives it back to. */
 let cameFrom: WeakRef<HTMLElement> | null = null;
-/** Whether the drawer's stage is to take the keyboard as it is drawn: it was opened by keys. */
-let stageWanted = false;
+/**
+ * The visual whose stage in the drawer is to take the keyboard as it is drawn: one opened by keys. By its id, since
+ * the drawer may first draw the visual it showed before (or the page's last), and that stage is not the one asked for.
+ */
+let stageWanted: string | null = null;
 
 /** The stops of the page in the pane that has the keyboard, in the order they stand, none in the drawer. */
 function stopsOf(element: Element | null): HTMLElement[] {
@@ -113,6 +116,8 @@ export function goStop(element: Element | null, step: 1 | -1): boolean {
   const next = stopAfter(stops.length, at < 0 ? null : at, step, below < 0 ? stops.length : below);
   const stop = next === null ? null : stops[next]!;
   if (!stop) return false;
+  // Gone on before the drawer showed what was opened: its stage, drawn later, does not take the keyboard back.
+  stageWanted = null;
   stop.focus({ preventScroll: true });
   stop.scrollIntoView({ block: 'center' });
   cameFrom = new WeakRef(stop);
@@ -129,20 +134,25 @@ export const OPEN_VISUAL = 'visual-open';
 export function openStop(element: Element | null): boolean {
   const stop = element?.closest<HTMLElement>(STOPS);
   if (!stop) return false;
-  const detail = { page: stop.getAttribute('data-page') ?? '', visual: stop.getAttribute('data-visual') ?? '', opened: false };
+  // `shown` is said by the page that has the visual: its id, which the drawer's pane is marked with.
+  const detail = { page: stop.getAttribute('data-page') ?? '', visual: stop.getAttribute('data-visual') ?? '', shown: '' };
   // A mark is in the editor's words: let go of first, so that the page drawn again beside the drawer gives the
   // keyboard back to no editor in place of the stage.
   if (stop.matches('.visual-mark')) stop.blur();
   window.dispatchEvent(new CustomEvent(OPEN_VISUAL, { detail }));
-  if (detail.opened) {
+  if (detail.shown) {
+    const asked = detail.shown;
     cameFrom = new WeakRef(stop);
-    // Taken by the stage as it is drawn; where it showed already, it is given the keyboard once the drawer is drawn.
-    stageWanted = true;
+    // Taken by its stage as it is drawn; where it showed already, it is given the keyboard once the drawer is drawn.
+    // Never another visual's stage: the drawer is drawn from what its page said last, which may be the one before,
+    // and that stage, given the keyboard, is taken away as the page's word comes, and the keyboard with it.
+    stageWanted = asked;
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const stage = document.querySelector<HTMLElement>('.visual-pane .visual-stage');
-        if (stageWanted && stage) stage.focus();
-        stageWanted = false;
+        const stage = document.querySelector<HTMLElement>(`.visual-pane[data-visual="${CSS.escape(asked)}"] .visual-stage`);
+        if (stageWanted !== asked || !stage) return;
+        stage.focus();
+        stageWanted = null;
       }),
     );
     return true;
@@ -153,11 +163,11 @@ export function openStop(element: Element | null): boolean {
   return true;
 }
 
-/** Whether the drawer's stage is to take the keyboard as it is drawn, once. */
-export function takeStageWanted(): boolean {
-  const wanted = stageWanted;
-  stageWanted = false;
-  return wanted;
+/** Whether the drawer's stage of the visual `id` is to take the keyboard as it is drawn, once. */
+export function takeStageWanted(id: string): boolean {
+  if (stageWanted !== id) return false;
+  stageWanted = null;
+  return true;
 }
 
 /** Back to the page from the drawer's stage: the keyboard to the stop it came from. Whether there was one. */
