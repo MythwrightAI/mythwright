@@ -364,11 +364,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .tabs {
   position: absolute; height: var(--strip); box-sizing: border-box;
   display: flex; align-items: stretch; background: var(--bg1); overflow-x: auto; scrollbar-width: none;
-  /* A little room between the panel's edge and the first tab. */
-  padding-left: 6px;
 }
-/* Where the side panel is put away, what brings it back stands at the start of the row, as a tab's place does. */
-.tabs:has(> .tabs-side) { padding-left: 0; }
 .tab {
   display: flex; align-items: center; gap: 7px; flex: 0 1 168px; min-width: 76px; height: auto; padding: 0 6px 0 12px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim);

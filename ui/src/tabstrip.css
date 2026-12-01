@@ -34,3 +34,8 @@
    stood out little from the row it is in. The row is a step lighter here, and a tab pointed at a step lighter again. */
 :root[data-theme="grid-iron"]:not([data-light]) :is(.tabs, .tabs-split, .tabs-corner) { background: var(--bg2); }
 :root[data-theme="grid-iron"]:not([data-light]) .tab:not([aria-selected='true']):hover { background: var(--bg3); }
+
+/* A little room between the panel's edge and the first tab; where the side panel is put away, what brings it back
+   stands at the start of the row, as a tab's place does. */
+.tabs { padding-left: 6px; }
+.tabs:has(> .tabs-side) { padding-left: 0; }
