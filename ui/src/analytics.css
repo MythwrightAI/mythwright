@@ -50,4 +50,5 @@
 .analytics-times-table td { white-space: nowrap; }
 .analytics-times-table .num { text-align: right; }
 .analytics-times-table td.here { color: var(--accent); }
-.analytics-times-card { padding: 0; text-align: left; white-space: normal; max-width: 28ch; }
+/* A card's name on one line, cut with an ellipsis and whole where it is pointed at: a button's height is one line's. */
+.analytics-times-card { display: block; padding: 0; text-align: left; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

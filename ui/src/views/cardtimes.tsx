@@ -124,7 +124,7 @@ export function BoardTimes({ project, open }: { project: string; open: (id: stri
                 return (
                   <tr key={card.card} data-card={card.card}>
                     <td>
-                      <button type="button" class="ghost link analytics-times-card" onClick={() => open(card.card)}>
+                      <button type="button" class="ghost link analytics-times-card" title={card.title || card.card} onClick={() => open(card.card)}>
                         {card.title || card.card}
                       </button>
                     </td>

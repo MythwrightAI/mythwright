@@ -48,6 +48,8 @@ try {
   await cli('board', 'add', 'shop', 'Sell the loaves');
   for (const column of ['doing', 'review', 'doing', 'done']) await cli('board', 'move', 'shop-1', column);
   await cli('board', 'move', 'shop-2', 'doing');
+  // A card whose name is long: on one line in Card times, cut short, never over the rows under it.
+  await cli('board', 'add', 'shop', 'Report how many changes needed a rebuild of the whole workspace, and which crate each one touched first');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -117,11 +119,20 @@ try {
   // ── Every card's, on the board's Analytics ──
   await page.locator('.head-acts button.head-analytics').click();
   const section = page.locator('.analytics-page .analytics-times');
-  await section.locator('tbody tr').nth(1).waitFor({ timeout: 20000 });
+  await section.locator('tbody tr').nth(2).waitFor({ timeout: 20000 });
   const heads = await section.locator('thead th').allTextContents();
   expect(`a column for each of the board's but the last, got ${heads.join(' | ')}`, heads.slice(heads.indexOf('In all') + 1, heads.indexOf('Sent back')).join() === 'Backlog,Ready,Doing,Review' && heads.at(-1) === 'Worked by');
   const table = await section.locator('tbody tr').evaluateAll((all) => all.map((one) => ({ card: one.dataset.card, cells: [...one.querySelectorAll('td')].map((cell) => cell.textContent) })));
-  expect(`a row a card, with what it was sent back and who worked it; got ${JSON.stringify(table)}`, table.map((one) => one.card).join() === 'shop-1,shop-2' && table[0].cells.at(-3) === '1' && table[0].cells.at(-1) === 'Ada' && table[1].cells.at(-3) === '0');
+  expect(`a row a card, with what it was sent back and who worked it; got ${JSON.stringify(table)}`, table.map((one) => one.card).join() === 'shop-1,shop-2,shop-3' && table[0].cells.at(-3) === '1' && table[0].cells.at(-1) === 'Ada' && table[1].cells.at(-3) === '0');
+  const spilled = await section.locator('tbody tr').evaluateAll((all) =>
+    all
+      .map((row) => ({ row: row.getBoundingClientRect(), name: row.querySelector('.analytics-times-card').getBoundingClientRect(), card: row.dataset.card }))
+      .filter(({ row, name }) => name.top < row.top - 0.5 || name.bottom > row.bottom + 0.5)
+      .map(({ card }) => card),
+  );
+  expect(`every card's name inside its own row, got ${spilled.join(', ') || 'none'} spilling over`, spilled.length === 0);
+  const long = section.locator('tr[data-card="shop-3"] .analytics-times-card');
+  expect('a long name cut short on one line, whole where it is pointed at', (await long.evaluate((one) => one.scrollWidth > one.clientWidth)) && (await long.getAttribute('title')).startsWith('Report how many changes'));
   await page.screenshot({ path: `${out}/cardtimes-3-analytics.png`, fullPage: true });
   await section.getByRole('button', { name: 'Sell the loaves' }).click();
   await drawerAtRest(page).locator('.card-tabs').waitFor({ timeout: 10000 });
