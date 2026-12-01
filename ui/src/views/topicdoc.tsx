@@ -356,6 +356,7 @@ export function DocField(props: {
           beside={onWords?.beside}
           opened={onWords?.opened}
           onMargined={onWords?.setMargined}
+          pageMargin={onWords !== null}
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}

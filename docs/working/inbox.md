@@ -319,7 +319,16 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`views/topicwords.tsx`, on what a library document's comments are made
   of: `anchored.ts`, `views/anchored.tsx`, `write/selected.ts`). Comment
   on the bar over words chosen, or Ctrl or Cmd, Alt and M, opens a card
-  beside them (in the drawer's Comments where the page has no room); what
+  beside them in the page's right margin (`views/topicmargin.tsx`), where
+  every comment has a card at its words' height inside the article that
+  scrolls, so that it follows its words as the page scrolls and as lines
+  above change; the later of two that would overlap stands under the
+  earlier, and one that would meet a box of the article's stands under it
+  (`stacked` in `anchored.ts`, with cases). Only the card being written in
+  has a box to answer in. Where the page has no room beside the text (a
+  phone, a narrow page) or its drawer lies over it, a card opens in the
+  drawer's Comments instead, and the editor leaves the margin to the page
+  (`pageMargin` of `Writer`); what
   is said there is said on the topic's record (`POST
   /api/records/<id>/comments` with `anchor`), so it is a reply in Comments
   too, quoting its words (pressed, the page is brought to them, chosen) or

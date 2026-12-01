@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CARD, keyOf, LEAST_COLUMN, marginOf, marksOf, onWords, resolvedOf, ROOM, roomy, saidOn, standsResolved, threadOf } from './anchored.ts';
+import { CARD, keyOf, LEAST_COLUMN, marginOf, marksOf, onWords, resolvedOf, ROOM, roomy, saidOn, stacked, standsResolved, threadOf } from './anchored.ts';
 import type { Anchor } from './anchors.ts';
 import type { Comment } from './journey.ts';
 
@@ -91,4 +91,14 @@ test('a page makes room for a card beside its column where the column is then no
 test('the room the style sheet makes is the room worked out here', () => {
   const sheet = readFileSync(new URL('./comments.css', import.meta.url), 'utf8');
   assert.match(sheet, new RegExp(`--room: ${ROOM}px`));
+});
+
+test('cards in a margin stand at their words, each under the one before where it reaches past them, and under a box they would meet', () => {
+  assert.deepEqual(stacked([0, 200], [100, 50], []), [0, 200], 'each at its words');
+  assert.deepEqual(stacked([0, 40], [100, 50], []), [0, 108], 'the later under the earlier');
+  assert.deepEqual(stacked([0, 40, 60], [30, 100, 50], []), [0, 40, 148], 'and the one after under both');
+  assert.deepEqual(stacked([30, 400], [100, 50], [{ top: 0, bottom: 150 }]), [158, 400], 'under a box, never above its words');
+  assert.deepEqual(stacked([30, 160], [100, 50], [{ top: 0, bottom: 150 }]), [158, 266], 'and those after it under it');
+  assert.deepEqual(stacked([0, 120], [100, 50], [{ top: 150, bottom: 300 }, { top: 310, bottom: 400 }]), [0, 408], 'under each box it would meet in turn');
+  assert.deepEqual(stacked([], [], []), []);
 });

@@ -27,7 +27,8 @@ import { AddComment, CommentList } from './comments.tsx';
 import { useJourney } from './journey.tsx';
 
 /** A mark's comments, or a comment begun on words chosen: what they are about, each said, and the line one is added by. */
-export function ThreadCard({ record, thread, asked, onClose, aside }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean }) {
+/** `quiet`: one among others in a page's margin, which is not being written in (`topicmargin.tsx`): no box to answer in. */
+export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean; quiet?: boolean }) {
   const lines = useJourney(record);
   const list = threadOf(comments(lines ?? []), thread);
   const resolved = standsResolved(list);
@@ -38,7 +39,7 @@ export function ThreadCard({ record, thread, asked, onClose, aside }: { record: 
     if (done !== undefined && now) onClose?.();
   };
   return (
-    <section class={classes('words-thread', aside && 'aside', resolved && 'resolved')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
+    <section class={classes('words-thread', aside && 'aside', resolved && 'resolved', quiet && 'quiet')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
       <div class="words-thread-head">
         <q class="words-thread-on">{aboutOf(thread.anchor, 120)}</q>
         {list.length > 0 && (
@@ -54,7 +55,7 @@ export function ThreadCard({ record, thread, asked, onClose, aside }: { record: 
       </div>
       {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
       {list.length > 0 && <CommentList list={list} />}
-      <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />
+      {!quiet && <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />}
     </section>
   );
 }

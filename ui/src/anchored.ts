@@ -122,3 +122,23 @@ export function marginOf(column: number, inside: number): { left: number; width:
   const width = Math.min(CARD.most, inside - CARD.edge - left);
   return width >= CARD.least ? { left, width } : null;
 }
+
+/** Between one card in a page's margin and the next, and between a card and a box there. */
+export const STACK_GAP = 8;
+
+/**
+ * Where cards in a page's margin stand (`topicmargin.tsx`): each wanted at its words' height (`wants`, in order down
+ * the page), of the heights `heights`, clear of the boxes there (each its top and bottom). Each stands at its words,
+ * or under the card before it where that one reaches past them, or under a box it would meet: never above its words,
+ * never over a box or another card, and so as high as that lets it.
+ */
+export function stacked(wants: number[], heights: number[], boxes: { top: number; bottom: number }[]): number[] {
+  const meets = (top: number, height: number) => boxes.find((box) => top < box.bottom + STACK_GAP && top + height > box.top - STACK_GAP);
+  const tops: number[] = [];
+  for (let at = 0; at < wants.length; at++) {
+    let top = at === 0 ? wants[at]! : Math.max(wants[at]!, tops[at - 1]! + heights[at - 1]! + STACK_GAP);
+    for (let box = meets(top, heights[at]!); box; box = meets(top, heights[at]!)) top = box.bottom + STACK_GAP;
+    tops.push(top);
+  }
+  return tops;
+}

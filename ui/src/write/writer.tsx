@@ -77,6 +77,8 @@ export function Writer(props: {
   opened?: number[];
   /** Told whether the page makes room to the right of its column, so that what stands over the text keeps to it. */
   onMargined?: (margined: boolean) => void;
+  /** Whether the page round it lays out its comments' cards itself (a topic's article, `topicmargin.tsx`): it then makes no room of its own. */
+  pageMargin?: boolean;
   /** Where the document takes pictures pasted, dropped or chosen (a topic's): what they are attached to, and how. */
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
@@ -100,7 +102,7 @@ export function Writer(props: {
   // has made room it keeps it, so that a press in the text that puts a card away moves nothing under the pointer.
   const [wide, setWide] = useState(false);
   const [asked, setAsked] = useState(false);
-  const margined = wide && (asked || (props.marked?.length ?? 0) > 0);
+  const margined = !props.pageMargin && wide && (asked || (props.marked?.length ?? 0) > 0);
   const now = useRef({ wide, margined });
   now.current = { wide, margined };
   useEffect(() => {
@@ -134,7 +136,7 @@ export function Writer(props: {
       };
       // Room is made first where the page has none yet, and where the words are is asked once it is laid out so.
       const placed = (at: () => Box, then: (placed: Placed) => void) => {
-        const room = now.current.wide && !now.current.margined;
+        const room = !latest.current.pageMargin && now.current.wide && !now.current.margined;
         if (room) setAsked(true);
         const place = () => host.current && then(placedIn(host.current, at()));
         if (!room) return place();

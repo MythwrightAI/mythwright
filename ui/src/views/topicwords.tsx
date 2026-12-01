@@ -1,22 +1,28 @@
 // Comments on a few words of a topic's article, as Google Docs has them:
 // Comment on the bar over words chosen (or Ctrl or Cmd, Alt and M) opens a
-// card beside them; the words are marked softly while what was said on them
-// stands open; pressed, a mark opens its card again. Each is said on the
+// card beside them, in the page's right margin (`topicmargin.tsx`), where
+// every comment stands beside its words; the words are marked softly while
+// what was said on them stands open; pressed, a mark makes its card the one
+// being written in. Each is said on the
 // topic as a library document's are (`anchored.tsx`): kept with the words
 // it is about and a few either side, found again as the article changes,
 // and drawn by the editor over its words, never written into its text.
 //
 // Each is also a reply in the drawer's Comments (`topictalk.tsx`), quoting
 // its words: pressed, they bring the page to them; where they are no longer
-// in the article, it says so, and the comment stays. A card that has no
-// room beside the article opens there. Resolved, its words are marked no
+// in the article, it says so, and the comment stays. Where the page has no
+// room for cards beside the article (a phone, a page narrowed by the
+// drawer), a card opens in the drawer's Comments instead. Resolved, its words are marked no
 // more and it stays in Comments, where it may be opened again.
 
 import { createContext } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { threadOf } from '../anchored.ts';
 import type { Thread } from '../anchored.ts';
+import { comments } from '../journey.ts';
 import type { Anchor } from '../anchors.ts';
 import { useThreads } from './anchored.tsx';
+import type { Active, MarginOf } from './topicmargin.tsx';
 
 /** What the article's editor takes of the comments on its words. */
 export type Words = ReturnType<typeof useThreads>;
@@ -44,9 +50,56 @@ export function useTopicWords(topic: string | null, body: string, article: boole
       openComments();
     },
   });
-  useEffect(() => setThread(null), [record]);
+  // In the margin: the card being written in, the times one was asked for, and whether there is room there now.
+  const [active, setActive] = useState<Active | null>(null);
+  const [asked, setAsked] = useState(0);
+  const room = useRef(false);
+  const layer = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    setThread(null);
+    setActive(null);
+  }, [record]);
+  const inMargin = (one: Active) => {
+    setThread(null);
+    setActive(one);
+    setAsked((times) => times + 1);
+  };
+  const words: Words = {
+    ...threads,
+    // Begun or pressed: in the margin where it has room, and in the drawer where it has none.
+    begin: (anchor, placed) => {
+      const at = layer.current;
+      if (room.current && at) return inMargin({ thread: { anchor, seqs: [] }, top: placed.box.top - at.getBoundingClientRect().top });
+      threads.begin(anchor, { ...placed, margin: null });
+    },
+    open: (seqs, anchor, placed) => {
+      if (room.current && layer.current) return inMargin({ thread: { anchor, seqs }, top: null });
+      threads.open(seqs, anchor, { ...placed, margin: null });
+    },
+    beside: null,
+    opened: active ? openOf(threads.lines ?? [], active.thread) : threads.opened,
+  };
+  const margin: MarginOf | null = record
+    ? {
+        record,
+        marked: threads.marked,
+        active,
+        setActive,
+        asked,
+        setRoom: (now) => {
+          room.current = now;
+          if (!now) setActive(null);
+        },
+        layer,
+      }
+    : null;
   const aside: WordsAside | null = thread && record ? { thread, asked: threads.asked, close: () => setThread(null) } : null;
-  return { words: record ? threads : null, aside };
+  return { words: record ? words : null, aside, margin };
+}
+
+/** The comments a card stands for, whose mark is drawn as the open one. */
+function openOf(lines: Parameters<typeof comments>[0], thread: Thread): number[] {
+  return [...new Set([...thread.seqs, ...threadOf(comments(lines), thread).map(({ line }) => line.seq)])];
 }
 
 const TO_WORDS = 'topic-to-words';
