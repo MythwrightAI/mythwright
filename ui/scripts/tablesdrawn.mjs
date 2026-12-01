@@ -9,9 +9,15 @@
 // words, a diagram and an info box. Written in place, the table is drawn
 // as a table, as wide as the text, its link a link and its bold bold, its
 // text out of sight; Chart draws it as a chart and Table back. A press on a
-// cell shows its text with the caret where that cell's words are written,
-// and a press elsewhere draws it again; arrowing down into it shows its
-// text too. The diagram is drawn with its text out of sight; the info box,
+// cell leaves it drawn, chosen whole, and a letter typed then is dropped;
+// Edit as text at its top right shows its text, the caret where the cell
+// pressed is written, with Done over it, which draws it again; so do Enter
+// on it chosen and Escape, and a press elsewhere. Arrowing down chooses the
+// table, then the diagram, and goes on past them, opening nothing; Ctrl,
+// Shift and E (and the palette's command) show the text of the table beside
+// the caret and draw it again. The diagram's Edit as text shows its text
+// with its drawing under it. Words dragged over in a cell have Comment over
+// them, the table still drawn. The diagram is drawn with its text out of sight; the info box,
 // drawn beside the article, is a line saying so. A word typed elsewhere is
 // saved, and the table's text is kept byte for byte. At a phone's width the
 // table scrolls sideways in its own box and the page does not. The
@@ -165,37 +171,132 @@ try {
   await shown(drawnTable.locator('table.prose-table'), 'the table again on Table');
   expect('the text still out of sight after Chart and Table', !(await source.isVisible()));
 
-  // ── A press on a cell shows its text, the caret at that cell's words; elsewhere draws it again ──
+  // ── A press leaves it drawn, chosen whole ───────────────────────────────
+  const chosenTable = writer.locator('.writer-drawn.chosen[data-drawn="table"]');
+  const edit = drawnTable.getByRole('button', { name: 'Edit as text', exact: true });
+  const head = writer.locator('.writer-drawn-head');
+  const done = head.getByRole('button', { name: 'Done', exact: true });
   await drawnTable.locator('td', { hasText: 'Main memory reference' }).click();
-  await shown(source, "the table's text shown on a press on a cell");
-  await hidden(drawnTable, 'the drawing put away while its text is written');
+  await shown(chosenTable, 'the table chosen whole on a press on a cell');
+  expect('its text still out of sight after a press', !(await source.isVisible()));
+  expect('the table still drawn after a press', await drawnTable.locator('table.prose-table').isVisible());
+  // Chosen, its Edit as text shows, quiet, at its top right.
+  await page.mouse.move(5, 5);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.topic-post .writer-drawn[data-drawn="table"] .writer-drawn-edit')).opacity === '1');
+  const placedEdit = await page.evaluate(() => {
+    const host = document.querySelector('.topic-post .writer-drawn[data-drawn="table"]').getBoundingClientRect();
+    const button = document.querySelector('.topic-post .writer-drawn[data-drawn="table"] .writer-drawn-edit').getBoundingClientRect();
+    return { top: button.top - host.top, right: host.right - button.right };
+  });
+  expect(`Edit as text at the drawing's top right, got ${JSON.stringify(placedEdit)}`, placedEdit.top >= 0 && placedEdit.top <= 12 && placedEdit.right >= 0 && placedEdit.right <= 8);
+  // A letter typed with it chosen is dropped, and nothing is written over it.
+  await page.keyboard.type('q');
+  expect('a letter typed over a chosen table written nowhere', (await source.textContent()) === TABLE);
+  await page.screenshot({ path: `${out}/tablesdrawn-03-chosen${looked}.png` });
+
+  // ── Edit as text shows its text, the caret at the cell pressed; Done draws it again ──
+  await edit.click();
+  await shown(source, "the table's text shown on Edit as text");
+  await shown(done, 'Done over the text being written');
   const caret = await page.evaluate(() => {
     const selection = document.getSelection();
     const node = selection.anchorNode;
     return node?.textContent?.slice(selection.anchorOffset, selection.anchorOffset + 21) ?? '';
   });
   expect(`the caret where the cell pressed is written, got ${JSON.stringify(caret)}`, caret === 'Main memory reference');
-  await page.screenshot({ path: `${out}/tablesdrawn-03-written${looked}.png` });
+  await page.screenshot({ path: `${out}/tablesdrawn-04-written${looked}.png` });
+  await done.click();
+  await shown(drawnTable.locator('table.prose-table'), 'the table drawn again on Done');
+  expect('its text out of sight again after Done', !(await source.isVisible()));
+  await shown(chosenTable, 'the table chosen whole after Done, the keyboard where it was');
+
+  // ── Enter on it chosen shows its text; Escape draws it again ────────────
+  await page.keyboard.press('Enter');
+  await shown(source, "the table's text shown on Enter with it chosen");
+  await page.keyboard.press('Escape');
+  await shown(drawnTable.locator('table.prose-table'), 'the table drawn again on Escape');
+  expect('its text out of sight after Escape', !(await source.isVisible()));
+  // Leaving it draws it again too.
+  await page.keyboard.press('Enter');
+  await shown(source, "the table's text shown again on Enter");
   await writer.locator('p', { hasText: 'The end.' }).click();
   await shown(drawnTable.locator('table.prose-table'), 'the table drawn again once the caret leaves');
   expect('its text out of sight again', !(await source.isVisible()));
 
-  // ── Arrowing in ──────────────────────────────────────────────────────────
+  // ── Arrowing onto it chooses it whole, and on past it; nothing opens ────
   // From words chosen at the end of the line above, as the editor has them (the bar over them is drawn from its own selection).
-  await page.evaluate(() => {
-    const text = [...document.querySelectorAll('.topic-post .ProseMirror > p')].find((one) => one.textContent.includes('Numbers worth knowing')).firstChild;
-    text.parentElement.closest('.ProseMirror').focus();
-    const range = document.createRange();
-    range.setStart(text, text.textContent.indexOf('knowing'));
-    range.setEnd(text, text.textContent.length);
-    document.getSelection().removeAllRanges();
-    document.getSelection().addRange(range);
-  });
+  const chooseAbove = () =>
+    page.evaluate(() => {
+      const text = [...document.querySelectorAll('.topic-post .ProseMirror > p')].find((one) => one.textContent.includes('Numbers worth knowing')).firstChild;
+      text.parentElement.closest('.ProseMirror').focus();
+      const range = document.createRange();
+      range.setStart(text, text.textContent.indexOf('knowing'));
+      range.setEnd(text, text.textContent.length);
+      document.getSelection().removeAllRanges();
+      document.getSelection().addRange(range);
+    });
+  await chooseAbove();
   await shown(page.locator('.select-bar:not([hidden])'), 'the bar over the words chosen above the table');
   await page.keyboard.press('ArrowDown');
-  await shown(source, "the table's text shown on arrowing down into it");
+  await shown(chosenTable, 'the table chosen whole on arrowing down onto it');
+  expect('its text out of sight on arrowing onto it', !(await source.isVisible()));
+  const chosenDiagram = writer.locator('.writer-drawn.chosen[data-drawn="mermaid"]');
+  await page.keyboard.press('ArrowDown');
+  await shown(chosenDiagram, 'the diagram chosen whole on arrowing on');
+  expect('the table no longer chosen', (await chosenTable.count()) === 0);
+  expect("the diagram's text out of sight on arrowing onto it", (await writer.locator('pre:has(code)', { hasText: 'Cache --> Memory' }).filter({ visible: true }).count()) === 0);
+  await page.screenshot({ path: `${out}/tablesdrawn-05-arrowed${looked}.png` });
+  await page.keyboard.press('ArrowDown');
+  await hidden(chosenDiagram, 'the diagram let go on arrowing past it');
+  const at = await page.evaluate(() => document.getSelection().anchorNode?.parentElement?.closest('p')?.textContent ?? '');
+  expect(`the caret in the line under the diagram, got ${JSON.stringify(at)}`, at.startsWith('The end.'));
   await page.keyboard.press('ArrowUp');
-  await shown(drawnTable.locator('table.prose-table'), 'drawn again on arrowing out');
+  await shown(chosenDiagram, 'the diagram chosen whole on arrowing back up');
+  await page.keyboard.press('ArrowUp');
+  await shown(chosenTable, 'the table chosen whole on arrowing up again');
+  expect('nothing shown as text by arrowing', !(await source.isVisible()));
+
+  // ── The command, from its keys and from the palette ─────────────────────
+  // At the line above the table, Ctrl, Shift and E shows the table's text, and again draws it.
+  await chooseAbove();
+  await shown(page.locator('.select-bar:not([hidden])'), 'the bar over the words chosen above the table again');
+  await page.keyboard.press('Control+Shift+KeyE');
+  await shown(source, "the table's text shown by the command's keys from the line above it");
+  await page.keyboard.press('Control+Shift+KeyE');
+  await shown(drawnTable.locator('table.prose-table'), 'the table drawn again by the same keys');
+  await shown(chosenTable, 'chosen whole after');
+  await page.keyboard.press('Control+Shift+KeyP');
+  const palette = page.locator('.palette-input');
+  await palette.waitFor();
+  await palette.fill('Edit the table, diagram or box');
+  await page.keyboard.press('Enter');
+  await shown(source, "the table's text shown by the command from the palette");
+  await page.keyboard.press('Escape');
+  await shown(drawnTable.locator('table.prose-table'), 'drawn again after the palette');
+
+  // ── The diagram's text, its drawing under it, and back ──────────────────
+  const diagram = writer.locator('.writer-drawn[data-drawn="mermaid"]:not(.under)');
+  await diagram.hover();
+  await diagram.getByRole('button', { name: 'Edit as text', exact: true }).click();
+  await shown(writer.locator('pre:has(code)', { hasText: 'Cache --> Memory' }).filter({ visible: true }), "the diagram's text shown on Edit as text");
+  await shown(writer.locator('.writer-drawn.under[data-drawn="mermaid"] svg'), 'the diagram drawn under its text');
+  await page.screenshot({ path: `${out}/tablesdrawn-06-diagram${looked}.png` });
+  await done.click();
+  await shown(writer.locator('.writer-drawn.chosen[data-drawn="mermaid"]:not(.under)'), 'the diagram drawn again on Done, chosen whole');
+  expect("the diagram's text out of sight again", (await writer.locator('pre:has(code)', { hasText: 'Cache --> Memory' }).filter({ visible: true }).count()) === 0);
+
+  // ── Words dragged over in a cell stay chosen, to be commented on ────────
+  const cellWords = await drawnTable.locator('td', { hasText: 'Read 1 MB from an SSD' }).boundingBox();
+  await page.mouse.move(cellWords.x + 2, cellWords.y + cellWords.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cellWords.x + cellWords.width - 2, cellWords.y + cellWords.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const wordsBar = page.locator('.page-words-bar:not([hidden])');
+  await shown(wordsBar.getByRole('button', { name: 'Comment', exact: true }), "Comment over words dragged over in the table's cell");
+  expect('the table still drawn with words chosen in it', !(await source.isVisible()) && (await drawnTable.locator('table.prose-table').isVisible()));
+  expect('the words chosen', (await page.evaluate(() => document.getSelection().toString())).includes('SSD'));
+  await page.screenshot({ path: `${out}/tablesdrawn-07-words${looked}.png` });
+  await page.keyboard.press('Escape');
 
   // ── Saved: the table's text byte for byte ───────────────────────────────
   await writer.locator('p', { hasText: 'The end.' }).click();
@@ -209,7 +310,7 @@ try {
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await shown(phone.locator('.topic-post .writer-drawn[data-drawn="table"] table.prose-table'), 'the table drawn on a phone');
   await laid(phone, "at a phone's width");
-  await phone.screenshot({ path: `${out}/tablesdrawn-04-phone${looked}.png` });
+  await phone.screenshot({ path: `${out}/tablesdrawn-08-phone${looked}.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

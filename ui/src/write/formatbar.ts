@@ -22,6 +22,7 @@ import type { Tool } from '../format.ts';
 import type { Ink } from '../inks.ts';
 import { makeBar, placeBar } from './barbuilt.ts';
 import type { Act, Bar, Shown } from './barbuilt.ts';
+import { turnDrawn } from './drawn.ts';
 import { schema } from './markdown.ts';
 import { between, chosen } from './selected.ts';
 import type { Commenting } from './selected.ts';
@@ -203,6 +204,7 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
         tool: (tool) => (actOn(view ?? editor, { tool }), true),
         comment,
         visualise,
+        drawn: () => turnDrawn(view ?? editor),
         focus: () => (view ?? editor).focus(),
       });
       const down = (event: MouseEvent) => {

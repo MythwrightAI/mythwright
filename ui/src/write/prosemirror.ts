@@ -322,7 +322,6 @@ export function createWriter(options: {
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
-        ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
         ...(options.running ? [blocksRun(options.running)] : []),
         ...(options.live !== undefined ? [live(options.live), cursors()] : []),
         numbered,
@@ -330,6 +329,8 @@ export function createWriter(options: {
         commented(options.parent, options.commenting),
         visualMarks(),
         formatBar(options.parent, options.commenting),
+        // After the bar, so that Escape puts the bar away before it draws again a block being written.
+        ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
         typed,

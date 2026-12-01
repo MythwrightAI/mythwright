@@ -312,10 +312,13 @@ the column scrolls sideways in its own box, a shade at the edge that has
 more, never the page. Tables are drawn wherever words are: a post, a
 reply, a channel's message, an agent's answer.
 
-After **Edit**, a table is a block of its own holding its lines as they
-were written, edited as text and saved as it was: nothing else of the
-post is changed by opening it and saving it. An editor of tables by their
-cells is not in this version.
+While a post is written, a table (and a diagram, and a box) is drawn as
+it is read. Its lines as they were written show only when asked for:
+**Edit as text** at its top right, Enter with it chosen (a press on it,
+or the arrows, choose it), or Ctrl, Shift and E beside it. They are
+edited as text and saved as they were, and **Done** or Escape draws it
+again: nothing else of the post is changed by opening it and saving it.
+An editor of tables by their cells is not in this version.
 
 ## Pictures and diagrams
 

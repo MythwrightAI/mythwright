@@ -256,9 +256,9 @@ function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn 
 /** Where a box the page round an article draws apart is drawn, said where it is written (`boxedOf`). */
 function apartSaid(lang: string, text: string): string {
   const boxed = boxedOf(read('```' + lang + '\n' + text + '\n```'));
-  if (boxed.head) return 'The note at the top of the page, drawn there: press to change it.';
-  if (boxed.end.length) return 'A series of pages, drawn at the end of the page: press to change it.';
-  if (boxed.side.length) return `${lang === 'infobox' ? 'An info box' : 'A series of pages'}, drawn beside the page: press to change it.`;
+  if (boxed.head) return 'The note at the top of the page, drawn there: change it with Edit as text.';
+  if (boxed.end.length) return 'A series of pages, drawn at the end of the page: change it with Edit as text.';
+  if (boxed.side.length) return `${lang === 'infobox' ? 'An info box' : 'A series of pages'}, drawn beside the page: change it with Edit as text.`;
   return '';
 }
 

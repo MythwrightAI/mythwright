@@ -502,11 +502,23 @@ member views. Channels themselves are in `docs/working/channels.md`.
   preview do (`write/drawn.ts`): a table, a diagram (`mermaid`) and a box
   are drawn in the editor as the page read draws them (the table by `Prose`,
   links, marks, full width, Chart and its chart; the diagram by its
-  renderer; a box the article draws apart as a line saying where) wherever
-  the editor does not have the keyboard in them. A press on one puts the
-  caret in its text (in a table, where the cell pressed is written), and
-  arrowing in does too; its text shows while it is written (a diagram drawn
-  under it as it is typed) and it is drawn again as the caret leaves. Its
+  renderer; a box the article draws apart as a line saying where). Its text
+  shows only when asked for (card 696: a press that turned a table into its
+  text was a surprise): Edit as text at its top right (shown as it is
+  pointed at or chosen; always, under it, on a phone), Enter with it
+  chosen, or `block.text` (Ctrl, Shift and E) for the drawing the caret is
+  beside, puts the caret in its text (in a table, where the cell last
+  pressed is written), with Done over it. It is drawn again on Done,
+  Escape, the caret leaving it, or the editor losing the keyboard until it
+  comes back with the caret still in it; a diagram is drawn under its text
+  as it is typed. A press on a drawing chooses it whole (outlined by the
+  ring) and writes nothing; the arrows choose a drawing beside the caret the
+  same way and go on past it, so nothing opens by being arrived at; a letter
+  typed with one chosen is dropped, and Delete takes it away as it would a
+  picture. A caret put into a hidden text by anything else (undo, Vim)
+  chooses it whole, or shows its text where that change made or changed it
+  (the `/` menu's box, a paste). Words dragged over in a drawing stay chosen
+  and have Comment over them (`views/pagewords.tsx`). Its
   text is only put out of sight by a decoration: nothing of the document
   changes, so undo, writing with others, comments on words and saving go on
   as they did, the text kept byte for byte. A project's page on a line of

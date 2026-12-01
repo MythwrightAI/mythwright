@@ -31,11 +31,12 @@ function chosenInDom(view: EditorView): { anchor: number; head: number } | null 
 
 /** Takes the browser's selection as the editor's where it differs: what a press put there, before anything puts the old one back. */
 export function takePressed(view: EditorView): boolean {
-  // A block pressed as a whole (a picture) is chosen by the editor as one, and that stays.
-  if (view.state.selection instanceof NodeSelection) return false;
   const at = chosenInDom(view);
   if (!at) return false;
   const { selection, doc } = view.state;
+  // A block pressed as a whole (a picture, a table drawn) is chosen by the editor as one, and that stays; a press
+  // elsewhere, after it, is where the cursor goes.
+  if (selection instanceof NodeSelection && [at.anchor, at.head].every((pos) => pos >= selection.from && pos <= selection.to)) return false;
   if (selection.anchor === at.anchor && selection.head === at.head) return false;
   const within = (pos: number) => Math.max(0, Math.min(pos, doc.content.size));
   view.dispatch(view.state.tr.setSelection(TextSelection.between(doc.resolve(within(at.anchor)), doc.resolve(within(at.head)))).setMeta('pointer', true));
