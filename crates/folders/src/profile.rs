@@ -57,6 +57,28 @@ pub struct Settled {
     pub remembered: bool,
 }
 
+/// Where a factory keeps its data unless told otherwise: the factory's own
+/// folder, which one with no profile keeps its data in.
+pub fn usual_data() -> PathBuf {
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from));
+    base.unwrap_or_else(|| home.join(".local").join("share")).join(brand::ID)
+}
+
+/// Where a factory with a profile keeps its data unless told
+/// otherwise: beside where one with none does, with the name added, so
+/// that starting `dev1` can never land on the data of another.
+pub fn data_of(profile: &str) -> PathBuf {
+    let unnamed = usual_data();
+    let folder = format!("{}-{profile}", brand::ID);
+    unnamed.parent().map_or_else(|| PathBuf::from(&folder), |beside| beside.join(&folder))
+}
+
 /// Refuses a name that cannot be a profile's: it is a lowercase word
 /// of letters, digits and dashes, because it becomes part of a folder's
 /// name and is typed on a command line.

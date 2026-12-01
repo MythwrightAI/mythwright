@@ -52,6 +52,7 @@ use tokio::task::AbortHandle;
 // under the names it always had.
 pub use folders::{
     across, arrival, folder, moved, place, profile, project_folder, registry, repack, restarting, snapshot,
+    startover,
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.

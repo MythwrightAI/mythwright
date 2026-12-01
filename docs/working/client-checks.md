@@ -127,6 +127,9 @@ part of itself; that one is not run alone.
 - `window.mjs`: the top bar the client draws in the desktop app.
 - `profiles.mjs`: which factory (profile) a page is in, in the tab title, sign-in, phone bar and
   Settings.
+- `profilereset.mjs`: another profile on the device started over from Settings (card 634): Start
+  over… on dev1 and not on prod, its name typed back and then yes, dev1's daemon stopped and its
+  data folder put aside, dated, beside where it was; prod goes on.
 - `across.mjs`: a factory started from a copy says so across the top of every page.
 - `phone.mjs`: every screen by touch at 390 wide, the most used again at 412.
 - `readme.mjs`: makes the README's pictures in `docs/readme/` from its examples.

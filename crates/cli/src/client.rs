@@ -58,25 +58,14 @@ pub fn config_dir() -> PathBuf {
     brand::config_dir()
 }
 
-/// Where the daemon keeps its data unless told otherwise.
+/// Where the daemon keeps its data unless told otherwise (`api::profile::usual_data`).
 pub fn data_dir() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from));
-    base.unwrap_or_else(|| home.join(".local").join("share")).join(brand::ID)
+    api::profile::usual_data()
 }
 
-/// Where a factory with a profile keeps its data unless told
-/// otherwise: beside where one with none does, with the name added, so
-/// that starting `dev1` can never land on the data of another.
+/// Where a factory with a profile keeps its data unless told otherwise (`api::profile::data_of`).
 pub fn data_dir_of(profile: &str) -> PathBuf {
-    let unnamed = data_dir();
-    let folder = format!("{}-{profile}", brand::ID);
-    unnamed.parent().map_or_else(|| PathBuf::from(&folder), |beside| beside.join(&folder))
+    api::profile::data_of(profile)
 }
 
 /// Where the session with a factory is kept: one file for the daemon found

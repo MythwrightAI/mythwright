@@ -150,6 +150,20 @@ async fn act(args: &Args) -> ExitCode {
         // What is on this device, whichever of it is running: asked of the
         // list the factories keep, not of a daemon.
         "profiles" | "env" | "environments" if !args.has("help") => return profiles::list(args).await,
+        // A profile started over: asked of the list and of its folder, not of the daemon this would talk to.
+        "profile" if !args.has("help") => {
+            return match args.word(1) {
+                Some("reset") => profiles::reset(args).await,
+                _ => {
+                    eprintln!(
+                        "error: `{} profile` does: reset <name>. `{} profiles` lists them",
+                        brand::CLI,
+                        brand::CLI
+                    );
+                    ExitCode::from(2)
+                }
+            };
+        }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
         "help" => {

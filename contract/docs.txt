@@ -237,6 +237,7 @@ page commands/open.md
 page commands/package.md
 page commands/part.md
 page commands/post.md
+page commands/profile.md
 page commands/profiles.md
 page commands/project.md
 page commands/read.md
