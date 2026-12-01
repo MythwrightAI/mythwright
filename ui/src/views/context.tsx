@@ -45,6 +45,7 @@ import { ChannelSettings } from './channelset.tsx';
 import { RunsIn } from './runsin.tsx';
 import { runsOn, Standing } from './who.tsx';
 import { AgentSeen, atWork, BotSeen, PersonSeen } from './seen.tsx';
+import { PlanBar } from './planbar.tsx';
 import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
@@ -380,9 +381,11 @@ function AgentRow({ member, slot }: { member: Member; slot: string }) {
         <span class="grow" />
         <span class="faint">{on ? `agent · ${on}` : 'agent'}</span>
       </span>
-      <span class={classes('context-doing', turn ? 'working' : 'faint')}>
-        {turn ? atWork(turn) : kept?.active === false ? 'not running' : isExternal(kept) ? standingOf(kept!, Date.now()) : 'idle'}
-      </span>
+      {turn ? (
+        <PlanBar plan={turn.plan} doing={atWork(turn)} />
+      ) : (
+        <span class="context-doing faint">{kept?.active === false ? 'not running' : isExternal(kept) ? standingOf(kept!, Date.now()) : 'idle'}</span>
+      )}
       {kept && !isExternal(kept) && <span class="faint">may {kept.permission_mode}</span>}
     </MemberCard>
   );

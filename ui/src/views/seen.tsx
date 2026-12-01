@@ -25,6 +25,7 @@ import { AgentHolds, PersonHolds } from './holds.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
+import { PlanBar } from './planbar.tsx';
 import { said as modelSaidOf, Sees, Standing } from './who.tsx';
 
 /**
@@ -112,7 +113,7 @@ export function AgentSeen({ slot }: { slot: string }) {
         <span class="grow" />
         <span class="faint">agent</span>
       </div>
-      <div class={classes('context-doing', turn ? 'working' : 'faint')}>{turn ? atWork(turn) : kept.active ? 'idle' : 'not running'}</div>
+      {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
       <dl class="context-facts">
         <dt>Runs on</dt>
         <dd>

@@ -20,7 +20,8 @@ import { laidOut } from '../cardpath.ts';
 import type { CardPath as Laid, Opens, PathNode } from '../cardpath.ts';
 import { coalesce } from '../events.ts';
 import { replying } from '../replyingkept.ts';
-import { drawer } from '../store.ts';
+import { doingSaid } from '../planbar.ts';
+import { drawer, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { openRow } from './records.tsx';
@@ -90,7 +91,9 @@ export function PathGraph({ path, rounds, onRound }: { path: Laid; rounds: numbe
   const [heard, setHeard] = useState<Readonly<Record<string, Reported>>>({});
   useEvents(['agent.output'], (event) => setHeard((was) => heardStep(was, event, path.card)), [path.card]);
   const turns = turnsNow(path.now?.turns ?? [], replying.value, path.card);
-  const doing = doingOf(turns, path.now?.holder ?? null, heard, now);
+  const found = doingOf(turns, path.now?.holder ?? null, heard, now);
+  // What the agent in hand is doing, as its line among a channel's members says it (`planbar.ts`): its plan where it said one.
+  const doing = found?.live && found.opens ? { ...found, said: doingSaid(working.value[found.opens.slot]?.plan, found.said) } : found;
   // How long a turn has been in hand is said again each second while it is: a clock of the page's own, which asks nothing.
   const live = doing?.live === true;
   useEffect(() => {

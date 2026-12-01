@@ -44,6 +44,8 @@ import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
 import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
+import { tasksOf } from './planbar.ts';
+import type { PlanTask } from './planbar.ts';
 
 // What a tab is, and the key it is known by, are in a file with nothing of the page in it (`tab.ts`).
 export { tabKey };
@@ -82,7 +84,7 @@ export const trees = signal<Record<string, Entry[]>>({});
 export { loadMessages, loadThread, messages, threads };
 export const unread = signal<Record<string, number>>({});
 /** Agents in the middle of a turn: slot name to what it has said so far. */
-export const working = signal<Record<string, { channel: string | null; text: string; thread?: string | null; kind?: string | null }>>({});
+export const working = signal<Record<string, { channel: string | null; text: string; thread?: string | null; kind?: string | null; plan?: PlanTask[] }>>({});
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
@@ -839,13 +841,16 @@ stream.on(['agent.slot.*', 'package.*'], (event) => {
   agentsChanged();
 });
 
-stream.on(['agent.turn.started', 'agent.output', 'agent.turn.finished'], (event) => {
+// What it last printed, and its list of tasks as its program last said it (`agent.planned`, `planbar.ts`).
+stream.on(['agent.turn.started', 'agent.output', 'agent.planned', 'agent.turn.finished'], (event) => {
   const slot: string = event.data.slot;
   if (event.topic === 'agent.turn.finished') {
     const { [slot]: _done, ...rest } = working.value;
     working.value = rest;
   } else if (event.topic === 'agent.turn.started') {
     working.value = { ...working.value, [slot]: { channel: event.data.channel ?? null, text: '', thread: event.data.thread ?? null, kind: event.data.kind ?? null } };
+  } else if (event.topic === 'agent.planned' && working.value[slot]) {
+    working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };
   } else if (working.value[slot]) {
     working.value = { ...working.value, [slot]: { ...working.value[slot]!, text: String(event.data.text ?? '') } };
   }
