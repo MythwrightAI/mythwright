@@ -12,7 +12,7 @@
 //! design publish <project> [--to <folder>]     write its site out: into its `site/`, or a folder here
 //! design history <project> [--path <file>]    every change of it, who made it and when
 //! design versions <project>                   its named versions
-//! design version <project> <name>             name it as it is now a version
+//! design name <project> <name>                name it as it is now a version
 //! design restore <project> <name>             put it back as a version has it, nothing lost
 //! ```
 //!
@@ -33,17 +33,17 @@ const DESIGNER: &str = "std/design";
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     match args.need(
         1,
-        "what to do: init, ask, accept, changes, reject, publish, history, versions, version or restore",
+        "what to do: init, ask, accept, changes, reject, publish, history, versions, name or restore",
     )? {
         "init" => init(client, args).await,
         "publish" => publish(client, args).await,
         "history" => history(client, args).await,
         "versions" => versions(client, args).await,
-        "version" => {
+        "name" => {
             let project = args.need(2, "the project")?;
             let name = args.rest(3);
             if name.trim().is_empty() {
-                return Err("say what the version is called: `design version <project> <name>`".into());
+                return Err("say what the version is called: `design name <project> <name>`".into());
             }
             let route = format!("/api/projects/{}/design/versions", crate::client::encode(project));
             let named = client.post(&route, json!({ "name": name })).await?;
@@ -207,7 +207,7 @@ async fn versions(client: &Client, args: &Args) -> Result<(), String> {
     let versions = said["versions"].as_array().cloned().unwrap_or_default();
     if versions.is_empty() {
         println!(
-            "`{project}`'s design has no versions: `{} design version {project} <name>` names one.",
+            "`{project}`'s design has no versions: `{} design name {project} <name>` names one.",
             brand::CLI
         );
     }

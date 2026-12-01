@@ -205,7 +205,7 @@ words for each. `{cli} project tree <project>` lists what there is."
 {cli} design publish <project> [--to <folder>]
 {cli} design history <project> [--path <file>]
 {cli} design versions <project>
-{cli} design version <project> <name>
+{cli} design name <project> <name>
 {cli} design restore <project> <name>
 
 Gives a project a design library: tokens with light and dark; a button,
