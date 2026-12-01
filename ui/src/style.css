@@ -991,9 +991,3 @@ button.small { padding: 2px 9px; font-size: calc(12px * var(--size)); }
 .block-menu button span { color: var(--faint); font-size: calc(12px * var(--size)); }
 .block-menu button.chosen, .block-menu button:hover { background: var(--bg3); }
 .page-frame { width: 100%; height: 100%; min-height: 0; border: 0; background: var(--bg0); }
-/* A document (`views/docpage.tsx`): what shows it, under its top row; its comments, details and history are in the drawer. */
-.doc-with { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
-/* Whatever shows the document fills what is left under any note about it. */
-.doc-body { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.doc-body > :last-child { flex: 1; min-height: 0; }
-.doc-note { margin: 0; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--bg1); }

@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { confirmItsYou } from './confirming.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -96,6 +97,8 @@ try {
   expect(`nothing of the dialog over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/profilereset-2-sure.png` });
   await yes.click();
+  // What cannot be put back from here: the owner confirms it's them first (`elevated.mjs`).
+  await confirmItsYou(page, { password: PASSWORD });
   await dialog.waitFor({ state: 'detached' });
   await page.locator('.toast', { hasText: 'dev1 is started over' }).first().waitFor();
 

@@ -812,6 +812,26 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   badge. Colours chosen per label are not built; if built they belong in the field's
   declaration, not the browser.
 
+## Elevated access
+
+- What is held only for a few minutes after somebody confirms it's them
+  (`docs/working/security.md`, *Elevated access*) is drawn in the page's
+  neutral colours, never the accent or a warning colour: it is a state
+  somebody is in, not an alarm (`ui/src/views/elevated.tsx`).
+- A refusal of kind `elevate` is answered in `call` (`ui/src/api.ts`) and
+  nowhere else: the page asks *Confirm it's you* (a password where the
+  account has one, else a code for a terminal on this machine), then asks
+  what was refused once more. Something new asks through `call` and gets
+  this for nothing.
+- While elevated, a line over the side panel's foot says how long is left
+  (*Elevated · 8 min*), with End; how long is left is worked out on the
+  page's clock (`ui/src/elevate.ts`), so it is drawn as over the moment it
+  runs out, and the daemon's `identity.elevation.ended` reads `/api/me`
+  again.
+- What is offered is what `scopes` and `held_back` cover together
+  (`heldOnce`): a dangerous action is offered to whoever could do it once
+  elevated, never hidden for want of it.
+
 ## The drawer
 
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width

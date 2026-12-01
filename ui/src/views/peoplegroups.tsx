@@ -11,6 +11,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
+import { heldOnce } from '../elevate.ts';
 import { type Area, scopesAfter } from '../holds.ts';
 import { type Joiner, type PeopleGroup, addClosed, addable, countSaid, holdsSaid, joiners, mayManage, memberOf, nameRefused } from '../peoplegroups.ts';
 import { agents, attempt, me, meta, toast } from '../store.ts';
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export function PeopleGroups({ people, changed }: Props) {
-  const mine = me.value?.principal.scopes ?? [];
+  const mine = heldOnce(me.value?.principal);
   // Kept by the tab, so that Settings shown again draws the groups it read at once and reads them again behind (`returned.ts`).
   const [groups, setGroups] = useKept<PeopleGroup[] | null>('peoplegroups.groups', null);
   const [making, setMaking] = useState(false);
