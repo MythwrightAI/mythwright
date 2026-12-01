@@ -13,6 +13,8 @@ What is around them on the page:
 
 ${around}
 
+${shows}
+
 ${changes}
 
 Begin your answer with a line that starts `Plan:` and says, in one to three

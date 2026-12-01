@@ -61,6 +61,8 @@ pub struct Visual {
     pub cost: Option<f64>,
     /// The changes asked for, where it was made again with some.
     pub asked: String,
+    /// What it is to show and why that helps, as the page's writer said in naming its passage, where it did.
+    pub shows: String,
 }
 
 /// The visuals a topic's `visuals` holds: a record keeps each item of a list as text, so each is a visual as JSON (an
@@ -193,4 +195,121 @@ pub fn again(
     one.by = by.to_string();
     one.at = at;
     Some(now)
+}
+
+/// Where whether a project's pages are given visuals as they are written is kept: the factory's journal, by project.
+pub const WRITTEN: &str = "visuals.written";
+
+/// The most visuals a page is given as it is written, whatever is asked: each is an agent's turn.
+pub const MOST_WRITTEN: u32 = 10;
+
+/// Whether a project's pages are given visuals as they are written (an agent that writes one names the passages a
+/// moving picture would help most, and each is made), and how many at most a page. On, and three, where it was never
+/// set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Written {
+    pub on: bool,
+    pub most: u32,
+}
+
+impl Default for Written {
+    fn default() -> Self {
+        Written { on: true, most: 3 }
+    }
+}
+
+/// What a project keeps of it, read: as it was never set where it keeps nothing it reads.
+pub fn written_of(kept: Option<&Value>) -> Written {
+    kept.and_then(|kept| serde_json::from_value(kept.clone()).ok()).unwrap_or_default()
+}
+
+/// The setting once `on` and `most` are said of it, each where it is said, checked.
+pub fn written_set(now: Written, on: Option<&Value>, most: Option<&Value>) -> Result<Written, String> {
+    let on = match on {
+        None | Some(Value::Null) => now.on,
+        Some(Value::Bool(on)) => *on,
+        Some(other) => {
+            return Err(format!(
+                "`on` is true or false, whether visuals are made as pages are written; not {other}"
+            ));
+        }
+    };
+    let most = match most {
+        None | Some(Value::Null) => now.most,
+        Some(said) => match said.as_u64().filter(|most| *most <= u64::from(MOST_WRITTEN)) {
+            Some(most) => most as u32,
+            None => {
+                return Err(format!(
+                    "`most` is how many visuals a page is given at most as it is written, from 0 to {MOST_WRITTEN}; not {said}"
+                ));
+            }
+        },
+    };
+    Ok(Written { on, most })
+}
+
+/// How many passages the writer of a page that has `have` visuals is asked to name: none where it is off, and never
+/// past the most.
+pub fn to_pick(written: Written, have: usize) -> u32 {
+    if !written.on {
+        return 0;
+    }
+    written.most.saturating_sub(u32::try_from(have).unwrap_or(u32::MAX))
+}
+
+/// The words of a passage of a page's Markdown as the page reads them: a link its words, the marks of emphasis and of
+/// code taken out, spaces made one.
+pub fn read_as_shown(passage: &str) -> String {
+    let mut shown = String::new();
+    let mut rest = passage;
+    while let Some(open) = rest.find('[') {
+        let linked = rest[open..].find("](").and_then(|middle| {
+            let after = open + middle + 2;
+            rest[after..].find(')').map(|close| (open + middle, after + close))
+        });
+        let Some((middle, close)) = linked else { break };
+        shown.push_str(&rest[..open]);
+        shown.push_str(&rest[open + 1..middle]);
+        rest = &rest[close + 1..];
+    }
+    shown.push_str(rest);
+    let unmarked = shown.replace("**", "").replace("__", "").replace('`', "");
+    unmarked.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What a visual of a passage a page's writer named is about, as a comment on words keeps them: its words as the page
+/// reads them, at most what a quote holds; nothing where nothing is left of them.
+pub fn anchor_of(passage: &str) -> Option<Value> {
+    let quote: String = read_as_shown(passage).chars().take(crate::anchor::MOST_QUOTED).collect();
+    let quote = quote.trim().to_string();
+    (!quote.is_empty()).then(|| serde_json::json!({ "quote": quote }))
+}
+
+/// The heading over the passage that says `words` in a page's Markdown, and the words around it for its agent to read it
+/// in (as the client finds them for words chosen, `placeIn`): nothing of either where the page does not say them.
+pub fn placed(body: &str, words: &str) -> (String, String) {
+    let flat = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let start: String = flat.chars().take(40).collect();
+    let Some(at) = body.find(&start).filter(|_| !start.is_empty()) else {
+        return (String::new(), String::new());
+    };
+    let heading = body[..at]
+        .lines()
+        .rev()
+        .find_map(|line| {
+            let level = line.chars().take_while(|c| *c == '#').count();
+            (1..=6)
+                .contains(&level)
+                .then(|| line[level..].trim())
+                .filter(|said| !said.is_empty() && line[level..].starts_with(' '))
+        })
+        .unwrap_or_default()
+        .to_string();
+    let from = body[..at].char_indices().rev().nth(700).map_or(0, |(at, _)| at);
+    let boundary = |at: usize| {
+        (at.min(body.len())..=body.len()).find(|at| body.is_char_boundary(*at)).unwrap_or(body.len())
+    };
+    let end = boundary(at + flat.len());
+    let to = body[end..].char_indices().nth(700).map_or(body.len(), |(after, _)| end + after);
+    (heading, body[from..to].to_string())
 }

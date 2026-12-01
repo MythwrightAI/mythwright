@@ -18,25 +18,27 @@
 
 var meta = {
   name: "std/visualise",
-  version: 2,
+  version: 3,
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
     { name: "title", kind: "text", default: "", says: "What the page is called." },
     { name: "visual", kind: "text", says: "Which of the page's visuals, by its id (`v1`)." },
     { name: "file", kind: "text", says: "The visual's file, from the top of the project." },
-    { name: "kind", kind: "text", default: "passage", says: "What it is of: a `passage`, or a `simulation` of a section's ideas." },
+    { name: "kind", kind: "text", default: "passage", says: "What it is of: a `passage`, or a `simulation` of a section's ideas; or `pick`, for the page's writer to name the passages to make visuals of." },
     { name: "passage", kind: "text", default: "", says: "The words it is of." },
     { name: "heading", kind: "text", default: "", says: "The heading of the section it is of." },
     { name: "around", kind: "text", default: "", says: "What is around the passage on the page." },
     { name: "agent", kind: "text", default: "", says: "The agent asked, by its name; the project's tutor where none is named." },
     { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some." },
     { name: "again", kind: "flag", default: false, says: "Whether it is made again, from the one made before." },
+    { name: "shows", kind: "text", default: "", says: "What it is to show and why that helps, where the page's writer named its passage." },
+    { name: "most", kind: "number", default: 3, says: "With `pick`: how many passages the writer names at most." },
     { name: "asked_at", kind: "number", default: 0, says: "When it was asked for, which its outcome says, so that a late answer to an asking since replaced changes nothing." },
   ],
-  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual"],
+  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise"],
   holds: ["agents", "records", "projects"],
-  ends: ["made", "failed"],
+  ends: ["made", "failed", "picked"],
   cases: [
     {
       name: "the tutor is asked, and the page it answers is written and the visual said to be made",
@@ -60,7 +62,7 @@ var meta = {
       answer: { do: [
         { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
           title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
-          how: [{ from: "visualise/passage.md" }], changes: [],
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
         } }] } },
         { key: "turn", must: true, do: "agent.task", with: {
           slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
@@ -79,7 +81,7 @@ var meta = {
         { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
           title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
           how: [{ from: "visualise/simulation.md" }],
-          changes: [{ from: "visualise/changes.md", with: { asked: "Slower.", before: "<p>old</p>" } }],
+          changes: [{ from: "visualise/changes.md", with: { asked: "Slower.", before: "<p>old</p>" } }], shows: [],
         } }] } },
       ] },
     },
@@ -95,7 +97,7 @@ var meta = {
       answer: { do: [
         { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
           title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
-          how: [{ from: "visualise/passage.md" }], changes: [],
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
         } }] } },
         { key: "turn", must: true, do: "agent.task", with: {
           slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
@@ -119,6 +121,44 @@ var meta = {
       },
       answer: { end: "failed" },
     },
+    {
+      name: "a page's writer is asked to name its passages, and a visual is asked for of each it names, no more than the most",
+      view: {
+        about: about({ kind: "pick", agent: "writer", most: 2, around: "A queue grows.\n\nOne asks forty." }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Name them." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: true, slot: "writer", reply:
+            "PASSAGE: A queue grows.\nSHOWS: Requests pile up faster than they leave.\n\nPASSAGE: One asks forty.\nSHOWS: A fan-out waits on its slowest.\nPASSAGE: A third.\nSHOWS: Too many." } },
+          { key: "visual-1", do: "topic.visualise", status: "ended", output: {} },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise/pick.md", with: {
+          title: "Frogs", body: "A queue grows.\n\nOne asks forty.", most: "2",
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "writer", role: "", prompt: "Name them.", if_available: true, asking: "pick", within: "30m",
+          thread: "pick:@-topics-3:7",
+        } },
+        { key: "visual-1", must: true, do: "topic.visualise", with: {
+          topic: "@-topics-3", passage: "A queue grows.", shows: "Requests pile up faster than they leave.",
+        } },
+        { key: "visual-2", must: true, do: "topic.visualise", with: {
+          topic: "@-topics-3", passage: "One asks forty.", shows: "A fan-out waits on its slowest.",
+        } },
+      ] },
+    },
+    {
+      name: "a writer that names nothing, or no writer there, asks for nothing more",
+      view: {
+        about: about({ kind: "pick" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Name them." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: true, slot: "learn-tutor-1", reply: "None of it would." } },
+        ],
+      },
+      answer: { end: "picked" },
+    },
   ],
 };
 
@@ -127,6 +167,7 @@ function about(more) {
   var all = {
     project: "learn", topic: "@-topics-3", title: "Frogs", visual: "v1", file: "visuals/frogs-1.html", kind: "passage",
     passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", agent: "", asked: "", again: false, asked_at: 7,
+    shows: "", most: 3,
   };
   for (var key in more) all[key] = more[key];
   return all;
@@ -144,8 +185,48 @@ function pageIn(reply) {
   return (end > from ? said.slice(from, end + 7) : said.slice(from)).trim() + "\n";
 }
 
+// The passages a writer named, in the order it named them, at most `most`: each a line `PASSAGE:` with its words and
+// the line `SHOWS:` after it; one named twice, or with no words, is passed over.
+function picksOf(reply, most) {
+  var picks = [];
+  var lines = String(reply || "").split("\n");
+  for (var i = 0; i < lines.length && picks.length < most; i++) {
+    var named = /^\s*passage:\s*(.*)$/i.exec(lines[i]);
+    if (!named) continue;
+    var passage = named[1].trim();
+    var shows = "";
+    var next = i + 1 < lines.length ? /^\s*shows:\s*(.*)$/i.exec(lines[i + 1]) : null;
+    if (next) shows = next[1].trim();
+    if (!passage || picks.some(function (one) { return one.passage === passage; })) continue;
+    picks.push({ passage: passage, shows: shows });
+  }
+  return picks;
+}
+
+// A page's writer asked to name the passages to make visuals of, and a visual asked for of each.
+function pick(view, about) {
+  var steps = new Steps(view);
+  var most = Number(about.most) || 0;
+  var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise/pick.md", with: {
+    title: about.title, body: about.around, most: String(most),
+  } }] });
+  if (!asks) return steps.answer();
+  var turn = steps.need("turn", "agent.task", {
+    slot: about.agent || "", role: about.agent ? "" : "tutor", prompt: asks.text, if_available: true,
+    asking: "pick", within: "30m", thread: "pick:" + about.topic + ":" + about.asked_at,
+  });
+  if (!turn) return steps.answer();
+  var picks = turn.available ? picksOf(turn.reply, most) : [];
+  for (var i = 0; i < picks.length; i++) {
+    var one = { topic: about.topic, passage: picks[i].passage, shows: picks[i].shows };
+    if (!steps.need("visual-" + (i + 1), "topic.visualise", one)) return steps.answer();
+  }
+  return { end: "picked" };
+}
+
 function next(view) {
   var about = view.about || {};
+  if (about.kind === "pick") return pick(view, about);
   var steps = new Steps(view);
   // Made again with changes: what was made before, for the agent to change.
   var before = null;
@@ -159,6 +240,7 @@ function next(view) {
   var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise.md", with: {
     title: about.title, passage: about.passage, heading: about.heading, around: about.around, file: about.file,
     how: [{ from: about.kind === "simulation" ? "visualise/simulation.md" : "visualise/passage.md" }], changes: changes,
+    shows: about.shows ? [{ from: "visualise/shows.md", with: { shows: about.shows } }] : [],
   } }] });
   if (!asks) return steps.answer();
   var turn = steps.need("turn", "agent.task", {

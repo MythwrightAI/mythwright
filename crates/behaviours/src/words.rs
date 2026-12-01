@@ -164,6 +164,8 @@ pub const WORDS: &[(&str, &str)] = &[
         "std/prompts/visualise/simulation.md",
         include_str!("../../../behaviours/std/prompts/visualise/simulation.md"),
     ),
+    ("std/prompts/visualise/pick.md", include_str!("../../../behaviours/std/prompts/visualise/pick.md")),
+    ("std/prompts/visualise/shows.md", include_str!("../../../behaviours/std/prompts/visualise/shows.md")),
     // What a project's designer is asked in (`std/design`).
     ("std/prompts/design.md", include_str!("../../../behaviours/std/prompts/design.md")),
     ("std/prompts/design/changes.md", include_str!("../../../behaviours/std/prompts/design/changes.md")),

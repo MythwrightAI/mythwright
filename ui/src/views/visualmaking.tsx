@@ -8,6 +8,7 @@
 // ticks.
 
 import { useEffect, useState } from 'preact/hooks';
+import { useEvents } from '../ui.tsx';
 import { attempt } from '../store.ts';
 import { costSaid, makerOf, standing } from '../visuals.ts';
 import type { Visual } from '../visuals.ts';
@@ -81,6 +82,38 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Whether the project's pages are given visuals as they are written (an agent that writes one names the passages a
+ * moving picture would help most, and each is made: `topics::picked`), and how many at most a page; read once, and
+ * followed as it is set.
+ */
+export function AsWritten({ project }: { project: string }) {
+  const [now, setNow] = useState<{ on: boolean; most: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void attempt(() => topicsApi.written(project)).then((read) => live && read && setNow(read));
+    return () => {
+      live = false;
+    };
+  }, [project]);
+  useEvents('topic.visuals.written', (event) => event.data.project === project && setNow({ on: event.data.on === true, most: Number(event.data.most) }), [project]);
+  if (!now) return null;
+  const set = (body: { on?: boolean; most?: number }) => void attempt(() => topicsApi.setWritten(project, body)).then((read) => read && setNow(read));
+  return (
+    <div class="visual-written">
+      <label>
+        <input type="checkbox" checked={now.on} onChange={(event) => set({ on: event.currentTarget.checked })} />
+        <span>Visuals as this project's pages are written</span>
+      </label>
+      <label class="faint">
+        <span>at most</span>
+        <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onChange={(event) => set({ most: Number(event.currentTarget.value) })} />
+        <span>a page</span>
+      </label>
     </div>
   );
 }

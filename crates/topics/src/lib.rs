@@ -31,6 +31,7 @@ pub mod context;
 pub mod events;
 mod linked;
 pub mod live;
+mod picked;
 mod revised;
 mod tree;
 pub mod visuals;
@@ -55,6 +56,7 @@ const FACTORY: &str = kernel::place::FACTORY;
 pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
     visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
+    picked::register(registry, Topics::new(journal.clone(), studio.clone(), None));
 }
 
 /// A topic as it is handed out: its row, and where it is, its visuals each as an object. Its `status` is

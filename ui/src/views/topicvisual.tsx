@@ -28,7 +28,7 @@ import type { Visual } from '../visuals.ts';
 import type { Part } from '../write/handle.ts';
 import { LiveFrame, useDrawn } from './livepage.tsx';
 import { useKept } from './returned.tsx';
-import { Making } from './visualmaking.tsx';
+import { AsWritten, Making } from './visualmaking.tsx';
 
 /** What a page holds of its visuals, handed to its article's editor and its drawer. */
 export interface Visuals {
@@ -256,6 +256,12 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
         <dd>
           <time dateTime={new Date(visual.at).toISOString()}>{when(visual.at)}</time>
         </dd>
+        {visual.shows && (
+          <>
+            <dt>Shows</dt>
+            <dd class="visual-shows">{visual.shows}</dd>
+          </>
+        )}
         {costSaid(visual.cost) && (
           <>
             <dt>Cost</dt>
@@ -296,6 +302,7 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
           </button>
         </div>
       )}
+      {of.mayChange && visual.project && <AsWritten project={visual.project} />}
       {asking !== null && (
         <form
           class="visual-ask"

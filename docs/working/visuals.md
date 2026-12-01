@@ -62,7 +62,7 @@ Settings › Keys.
 
 - On a page: `visual.next` and `visual.prev` go to the next or the previous
   visual or simulation on it (a page drawn among its words, or the play
-  mark beside a passage that has a visual), as Vim's `]` motions go: `] v`
+  mark beside a passage that has a visual, `write/visualmarks.ts`), as Vim's `]` motions go: `] v`
   and `[ v` in `vim` and `vim_normal`, and no keys of their own with Vim
   off. Enter (`visual.open`) opens one of the page's visuals in the
   drawer's Visual, its stage given the keyboard, or gives a sandbox's

@@ -439,7 +439,24 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
   which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
   (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
-  thing it prints. A heading's or a diagram's menu asks
+  thing it prints.
+- **Visuals as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
+  `kind: pick`, `write/visualmarks.ts`). There is no blueprint that writes a page: an agent writes one with
+  `mw topic make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
+  (`follow_writers`, one page after another) and, where the page's project gives its pages visuals as they
+  are written (on, three at most a page, unless it says otherwise: `GET`/`PUT /api/projects/<p>/visuals`,
+  `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual; kept in the factory's journal and
+  said as `topic.visuals.written`), starts `std/visualise` to pick, as the factory, keyed by the page so a
+  page written again meanwhile adds none: the writer is asked, after its text (its turn queued behind the
+  one writing it), in `visualise/pick.md`, for as many passages as the page lacks of the most, two lines each
+  (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
+  asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads
+  them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
+  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
+  same of a page by `mw topic visualise <page> --pick` (`POST /api/topics/<id>/visuals/pick`). A passage
+  with a visual made has a play mark after its words in the editor (words asked for with no place, as
+  `mw topic visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
+  and is a stop of `] v`. Put in page stays the person's choice. A heading's or a diagram's menu asks
   for a simulation of its section (a real-world scenario its ideas are dials
   of) and, once one is made, See it in action opens it. Words chosen again,
   or a section shown again, open what was made for them. `visualise.mjs`

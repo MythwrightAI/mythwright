@@ -48,3 +48,10 @@
 .making-foot > .faint { min-width: 0; overflow-wrap: anywhere; }
 .visual-making > * { min-width: 0; }
 .making-foot button { height: calc(28px * var(--tall)); padding: 0 10px; }
+/* A play mark beside a passage that has a visual (write/visualmarks.ts): small, after the words, the one ring by keys. */
+.visual-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 0 0 0.3em; padding: 0; vertical-align: 0.05em; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg1); color: var(--dim); font-size: 0.7em; line-height: 1; cursor: pointer; user-select: none; }
+.visual-mark:hover { color: var(--text); border-color: var(--dim); }
+.visual-mark:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.visual-written { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--size)); }
+.visual-written label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.visual-written input[type='number'] { width: 4.5em; }

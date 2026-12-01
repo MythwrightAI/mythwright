@@ -31,6 +31,8 @@ export interface Visual {
   madeBy: string;
   cost: number | null;
   asked: string;
+  /** What it is to show and why that helps, where the page's writer named its passage. */
+  shows: string;
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -72,6 +74,7 @@ export function visualsOf(held: unknown): Visual[] {
         madeBy: text(said.made_by),
         cost: typeof said.cost === 'number' ? said.cost : null,
         asked: text(said.asked),
+        shows: text(said.shows),
       },
     ];
   });
@@ -142,4 +145,9 @@ export function pagesOfSection(body: string, heading: string, project: string | 
     const page = pageOfLink(link[1]!, { project, document: null }, origin);
     return page ? [page] : [];
   });
+}
+
+/** The play marks a page's passages have: one beside the words of each visual of a passage that was made. */
+export function marksOf(visuals: Visual[]): { id: string; anchor: Anchor; line: string }[] {
+  return visuals.flatMap((one) => (one.status === 'made' && one.on ? [{ id: one.id, anchor: one.on, line: lineOf(one, 60) }] : []));
 }

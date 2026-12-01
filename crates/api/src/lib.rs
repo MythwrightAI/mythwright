@@ -654,6 +654,7 @@ impl Node {
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::topics::follow_writers(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
 
