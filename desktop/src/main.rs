@@ -73,6 +73,12 @@ fn main() -> ExitCode {
 
     // The client's messages arrive in the middle of the web view's own
     // work; they are handed to the loop below, which owns the window.
+    // What the window calls itself to the desktop, before anything of the toolkit is made: the name its menu entry and
+    // icon are filed under (`app_id` in brand.toml), so that a desktop that finds a window's icon by its entry (Wayland,
+    // and WSLg showing it on the Windows taskbar) draws the product's and not a generic one. Set as the program's name,
+    // not as an application id, which would make a second window hand itself to the first.
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_prgname(Some(brand::APP_ID));
     let event_loop = EventLoopBuilder::<Ask>::with_user_event().build();
     let to_window = event_loop.create_proxy();
     // The window's own icon, where a system gives a window one (Linux and

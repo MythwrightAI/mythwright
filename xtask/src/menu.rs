@@ -52,7 +52,8 @@ fn exec(program: &str) -> String {
 /// The entry: what the product is called, the program to start, and the
 /// icon by the name it was put under. `class` is what the window calls
 /// itself to the desktop, which is how a running window is matched to its
-/// entry: the name the program is run by.
+/// entry: the window sets its program's name to `app_id`, the name the
+/// entry and icon are filed under.
 pub fn entry(display: &str, name: &str, program: &str, class: &str) -> String {
     format!(
         "[Desktop Entry]\nType=Application\nName={display}\nExec={}\nIcon={name}\nTerminal=false\nCategories=Development;\nStartupWMClass={class}\n",
@@ -111,7 +112,7 @@ Exec="$program"
 Icon={name}
 Terminal=false
 Categories=Development;
-StartupWMClass={program}
+StartupWMClass={name}
 ENTRY
 echo "{display} is in the menu; it starts $here/{program}"
 echo "  $entry"
