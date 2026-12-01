@@ -255,7 +255,7 @@ try {
   // ---- the owner: the list by project, and a line's parts -------------------------------
   const page = await context.newPage();
   await signIn(page, 'ada@example.com');
-  const resources = page.getByRole('button', { name: 'Resources', exact: true });
+  const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(page);
   await page.locator('.nav [data-project="shop"]').waitFor();
@@ -368,7 +368,7 @@ try {
   third.on('pageerror', (err) => problems.push(err.message));
   await third.goto(url);
   await third.locator('.rail').waitFor();
-  const channels = third.getByRole('button', { name: 'Channels', exact: true });
+  const channels = third.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
   if ((await channels.getAttribute('aria-pressed')) !== 'true') await channels.click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `shop`, is unfolded as a person would.
   await unfoldChannels(third);
@@ -882,7 +882,7 @@ try {
   const theirs = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const member = await theirs.newPage();
   // Settings pressed as soon as the frame is there, before the tabs kept for her are put back, is the tab showing after.
-  await beforeEntering(member, () => signIn(member, 'grace@example.com'), () => member.getByRole('button', { name: 'Settings', exact: true }).click());
+  await beforeEntering(member, () => signIn(member, 'grace@example.com'), () => member.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click());
   await member.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   expect(`Settings pressed before the frame entered to be the tab showing, got ${await member.locator('.tabs .tab').allInnerTexts()}`, (await member.locator('.tabs .tab[aria-selected="true"]').innerText()).includes('Settings'));
   expect('no agent listed in Settings any more', (await member.locator('.agent-line').count()) === 0);

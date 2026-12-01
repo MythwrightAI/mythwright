@@ -250,9 +250,7 @@ try {
   await row('ops').hover();
   await page.getByRole('button', { name: 'More for #ops' }).click();
   await choose('Pin to the top');
-  // What is pinned is a branch, folded as every branch of the panel starts (`folding.mjs` holds the rest of that).
-  expect(`what is pinned to be a branch, folded, got ${await listed()}`, (await listed()) === 'Pinned[] | design | Work[] | Later[random]');
-  await unfold(page, 'Pinned');
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs` holds the rest of that).
   expect(`the pinned channels to be at the top and nowhere else, got ${await listed()}`, (await listed()) === 'Pinned[general ops] | design | Work[] | Later[random]');
   await page.screenshot({ path: `${out}/groups-3-pinned.png` });
   // is still there after the page is read again,

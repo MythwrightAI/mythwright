@@ -204,7 +204,7 @@ try {
   const resources = other.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(other);
-  await other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: /Trash$/ }).click();
+  await other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Trash', exact: true }).click();
   const held = other.locator('.trash-kind[data-kind="attachment"] .trash-thing', { hasText: 'till.bin' });
   await held.waitFor();
   const where = (await held.locator('.trash-where').innerText()).trim();

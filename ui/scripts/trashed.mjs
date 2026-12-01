@@ -104,7 +104,7 @@ try {
     if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
     if (name === 'Resources') await unfoldAll(on);
   };
-  const trashLine = (on) => on.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: /Trash$/ });
+  const trashLine = (on) => on.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Trash', exact: true });
   await side(other, 'Resources');
   await trashLine(other).click();
   await other.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();

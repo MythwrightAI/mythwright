@@ -147,7 +147,7 @@ try {
   }, old);
   await older.page.reload();
   await older.page.locator('.rail').waitFor();
-  await listed(older.grouped, 'Pinned[] | ops random | Before[]', 'what a browser kept before to be drawn, its branches folded');
+  await listed(older.grouped, 'Pinned[design] | ops random | Before[]', 'what a browser kept before to be drawn, Pinned unfolded and the rest folded');
   await older.expand();
   await listed(older.grouped, 'Pinned[design] | ops random | Before[general]', 'what a browser kept before to be drawn');
   await listed(older.pinned, 'Shop board', 'and what it pinned in Resources');
@@ -164,10 +164,10 @@ try {
   // ---- two windows: what is done in one is shown in the other, which is never read again
   const first = await window(null);
   const second = await window(null);
-  await listed(second.grouped, 'Pinned[] | ops random | Before[]', 'a fresh browser to have what the account keeps, folded');
+  await listed(second.grouped, 'Pinned[design] | ops random | Before[]', 'a fresh browser to have what the account keeps, Pinned unfolded and the rest folded');
   await second.expand();
   await listed(second.grouped, 'Pinned[design] | ops random | Before[general]', 'a fresh browser to have what the account keeps');
-  await listed(first.grouped, 'Pinned[] | ops random | Before[]', 'and the other');
+  await listed(first.grouped, 'Pinned[design] | ops random | Before[]', 'and the other');
   await first.expand();
   await first.page.getByRole('button', { name: 'New group' }).click();
   await first.page.getByLabel('Name').fill('Shop work');
@@ -207,7 +207,7 @@ try {
 
   // ---- a browser signed in fresh has all of it
   const third = await window(null);
-  await listed(third.grouped, 'Pinned[] | random | Before[] | Shop work[]', 'a fresh browser to have the groups and pins, folded');
+  await listed(third.grouped, 'Pinned[ops] | random | Before[] | Shop work[]', 'a fresh browser to have the groups and pins, Pinned unfolded and the rest folded');
   await third.expand();
   await listed(third.grouped, now, 'a fresh browser to have the groups and pins');
   await listed(third.pinned, 'Shop board | Shop', 'and what is pinned in Resources');

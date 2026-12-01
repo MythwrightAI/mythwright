@@ -775,7 +775,7 @@ await page.locator('.hit').first().waitFor();
 }
 await page.keyboard.press('Escape');
 
-await page.getByRole('button', { name: 'Settings' }).click();
+await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
 

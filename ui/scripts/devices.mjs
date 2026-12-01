@@ -124,7 +124,7 @@ try {
   await page.getByRole('tab', { name: 'All', exact: true }).click();
   await page.locator('table tbody tr', { hasText: 'afar' }).first().waitFor({ timeout: 40_000 });
   await shot('1-activity');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('heading', { name: 'Devices' }).scrollIntoViewIfNeeded();
   // The device is there by the short name of the key it proved, and this
   // one says its own, for the two to be compared.
