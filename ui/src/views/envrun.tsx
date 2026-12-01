@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Run } from '../api.ts';
-import { type Branches, branchSaid, chosen, gave, mayRun, runClosed, short } from '../envrun.ts';
+import { type Branches, chosen, gave, mayRun, runClosed, short } from '../envrun.ts';
 import { readEnvironments } from '../envsheld.ts';
 import { type Environment, mayOf } from '../projectenvs.ts';
 import type { Drawn } from '../runsaid.ts';
@@ -23,6 +23,7 @@ import { ago } from '../util.ts';
 import { at } from './envdrawer.tsx';
 import { useKept } from './returned.tsx';
 import { RunDetail } from './run.tsx';
+import { BranchPick } from './branchpick.tsx';
 
 /** Where a project's branches are asked for. */
 const branchesOf = (project: string) => `/projects/${encodeURIComponent(project)}/branches`;
@@ -118,16 +119,11 @@ export function Loaded({ project, environment }: { project: string; environment:
       </label>
       <div class="envs-branch">
         {listed.length > 0 && (
-          <label class="envs-field">
+          <div class="envs-field">
             <span>Branch</span>
-            <select aria-label="The branch to load it from" value={branch} onChange={(event) => setPicked(event.currentTarget.value)}>
-              {listed.map((one) => (
-                <option key={one.name} value={one.name}>
-                  {branchSaid(one)}
-                </option>
-              ))}
-            </select>
-          </label>
+            {/* The app's own list, kept inside the window, a line a branch over its commit and subject (`branchpick.tsx`). */}
+            <BranchPick branches={listed} value={branch} onPick={setPicked} />
+          </div>
         )}
         <div class="envs-branch-acts">
           {can.fetch && (branches?.remotes?.length ?? 0) > 0 && (
