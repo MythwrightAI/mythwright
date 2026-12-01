@@ -816,7 +816,7 @@ between, are one change. What another program writes into the folder is
 not in it: nobody knows who did it. `mw design history <project>` and the
 Versions panel (`canvas.toggle-versions`, Ctrl+Alt+H) list it.
 
-A version (`mw design version <project> <name>`, the panel's Name version,
+A version (`mw design name <project> <name>`, the panel's Name version,
 `design.name-version`) keeps every file of the design whole as it is, so
 that it stands whatever the history does since (`design.versioned`). It is
 opened on the canvas read-only (the Design page draws its files in place

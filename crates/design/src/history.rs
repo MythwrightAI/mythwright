@@ -48,13 +48,12 @@ pub async fn keep(
         .db()
         .call(move |connection| {
             let transaction = journal::whole(connection)?;
-            let last: Option<Last> =
-                journal::optional(transaction.query_row(
-                    "SELECT nth, text, by, through, at FROM design_revisions WHERE project = ?1 AND path = ?2
+            let last: Option<Last> = journal::optional(transaction.query_row(
+                "SELECT nth, text, by, through, at FROM design_revisions WHERE project = ?1 AND path = ?2
                      ORDER BY nth DESC LIMIT 1",
-                    params![project, path],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
-                ))?;
+                params![project, path],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+            ))?;
             let newest: i64 = transaction.query_row(
                 "SELECT coalesce(max(nth), 0) FROM design_revisions WHERE project = ?1",
                 [&project],
