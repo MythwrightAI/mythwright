@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATEGORICAL, GANTT_WIDTH, ON_COLOUR, READABLE, TRIM_ROOM, diagramColours, diagramName, diagramSettings, diagramWidth, moreAt, notDrawnSaid, trimmedBox, typicalText } from './diagrams.ts';
+import { CATEGORICAL, GANTT_WIDTH, MOST_FITTED, ON_COLOUR, READABLE, TRIM_ROOM, diagramColours, diagramName, diagramSettings, diagramWidth, moreAt, notDrawnSaid, trimmedBox, typicalText } from './diagrams.ts';
 import type { PageColours } from './diagrams.ts';
 
 const DARK: PageColours = { background: 'rgb(12, 12, 12)', node: 'rgb(27, 27, 27)', text: 'rgb(233, 233, 233)', dim: 'rgb(165, 165, 165)', line: 'rgb(58, 58, 58)', faint: 'rgb(111, 111, 111)' };
@@ -65,18 +65,24 @@ test('a pie and a mind map are drawn in the page’s colours: each slice and bra
   assert.equal(CATEGORICAL.light.length, CATEGORICAL.dark.length);
 });
 
-test('a diagram fits its column while its words still read, and past that is drawn where they read and scrolls in its box', () => {
-  assert.equal(READABLE, 11);
+test('a diagram up to 1.6 times its column is made as small as the column while its words read, and past that is drawn as it was and scrolls', () => {
+  assert.equal(READABLE, 10);
+  assert.equal(MOST_FITTED, 1.6);
   const cases: [string, [number, number, number], { width: number; scrolls: boolean }][] = [
     ['narrower than the column: as drawn', [400, 700, 16], { width: 400, scrolls: false }],
     ['as wide as the column: as drawn', [700, 700, 16], { width: 700, scrolls: false }],
     ['a little wider, words of 16: fitted, its words at 14', [800, 700, 16], { width: 700, scrolls: false }],
-    ['words down to 11 exactly: fitted', [1600, 1100, 16], { width: 1100, scrolls: false }],
-    ['a wide flowchart: words would be 7, drawn at 11 and scrolled', [1600, 700, 16], { width: 1100, scrolls: true }],
-    ['a gantt with words of 11: never smaller, scrolled', [1200, 700, 11], { width: 1200, scrolls: true }],
-    ['words already smaller than readable: never made larger', [1200, 700, 9], { width: 1200, scrolls: true }],
-    ['words not measured: taken as the usual 16', [1600, 700, 0], { width: 1100, scrolls: true }],
-    ['a phone: a mind map of words at 16', [900, 358, 16], { width: 619, scrolls: true }],
+    ['half as wide again: fitted, its words near 11', [1050, 700, 16], { width: 700, scrolls: false }],
+    ['1.6 times exactly, words of 16: fitted, its words at 10', [1120, 700, 16], { width: 700, scrolls: false }],
+    ['a little past 1.6 times: as drawn, scrolled from its left edge', [1130, 700, 16], { width: 1130, scrolls: true }],
+    ['a wide flowchart, 2.3 times: as drawn and scrolled', [1600, 700, 16], { width: 1600, scrolls: true }],
+    ['a gantt with words of 11, 1.2 times: words would be 9, so as drawn and scrolled', [840, 700, 11], { width: 840, scrolls: true }],
+    ['words of 12, 1.2 times: words at 10, fitted', [840, 700, 12], { width: 700, scrolls: false }],
+    ['words already smaller than readable: never made smaller', [720, 700, 9], { width: 720, scrolls: true }],
+    ['words not measured: taken as the usual 16', [1050, 700, 0], { width: 700, scrolls: false }],
+    ['words not measured, too wide: as drawn', [1600, 700, 0], { width: 1600, scrolls: true }],
+    ['a phone: a mind map 2.5 times as wide, as drawn and scrolled', [900, 358, 16], { width: 900, scrolls: true }],
+    ['a phone: a small flowchart 1.4 times as wide, fitted', [500, 358, 16], { width: 358, scrolls: false }],
     ['no column yet (a tab not showing): as drawn', [1600, 0, 16], { width: 1600, scrolls: false }],
     ['nothing drawn', [0, 700, 16], { width: 0, scrolls: false }],
     ['nonsense', [Number.NaN, 700, 16], { width: 0, scrolls: false }],
