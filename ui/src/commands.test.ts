@@ -161,7 +161,7 @@ test('every command has an id the daemon takes and a name of its own, and every 
   const ids = new Set(COMMANDS.map((one) => one.id));
   assert.equal(ids.size, COMMANDS.length);
   assert.equal(new Set(COMMANDS.map((one) => one.name)).size, COMMANDS.length);
-  const asKept = checkedKeymap([{ context: 'anywhere', bindings: Object.fromEntries(COMMANDS.map((one, nth) => [`f${(nth % 24) + 1} ${'abcdefgh'[Math.floor(nth / 24)]}`, one.id])) }]);
+  const asKept = checkedKeymap([{ context: 'anywhere', bindings: Object.fromEntries(COMMANDS.map((one, nth) => [`f${(nth % 24) + 1} ${'abcdefghijklmnop'[Math.floor(nth / 24)]}`, one.id])) }]);
   assert.ok('keymap' in asKept, JSON.stringify(asKept));
   for (const binding of CLIENT_KEYS) {
     assert.ok(ids.has(binding.command!), binding.command!);

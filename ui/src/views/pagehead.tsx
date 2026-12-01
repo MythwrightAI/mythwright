@@ -18,14 +18,13 @@
 //
 // The gear is the one thing a head has to press for what else can be done
 // with its page, so what a page once had a button of its own for is a line
-// of the gear's menu (`more`: the tables that sit beside a table, what can
-// be done to a board). And what such a line opens that is more than a
-// line, how a view is laid out, hangs under the gear where the menu was
-// (`hung`): from the line the head's first line ends in, at its right
-// end, where it lies over the page and moves nothing.
+// of the gear's menu (`more`: the tables that sit beside a gallery of
+// mockups). A page with a panel beside it (a table, a library, a board)
+// has no gear: what else is done with it is that panel's Details
+// (`tabledetails.tsx`), and its head ends in the panel's button (`tool`).
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { linkTo } from '../address.ts';
 import { api } from '../api.ts';
 import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
@@ -128,8 +127,8 @@ export function Titled({ children }: { children: ComponentChildren }) {
 export const note = (words: string, apart = false): Said => ({ said: <span class="menu-note">{words}</span>, apart });
 
 /**
- * A tool of the page that opens a panel beside it (a document's comments,
- * details and history): drawn just after the gear, the last of the head's row, pressed while the panel is
+ * A tool of the page that opens a panel beside it (a table's layout, filter, sort and details): drawn just after the
+ * gear where there is one, the last of the head's row, pressed while the panel is
  * open, with a count beside its drawing where it says one.
  */
 export interface Tool {
@@ -159,15 +158,13 @@ interface Props {
   menu?: () => Lines;
   /** What the page once had buttons of its own for, after every line that opens something else: under what the menu had, and over when it was changed. */
   more?: () => Lines;
-  /** What hangs under the gear while a line of its menu has opened it there, handed the gear, which has the keyboard again when it is put away. */
-  hung?: (gear: HTMLButtonElement | null) => ComponentChildren;
   /** Nothing of the head comes after it on a line it would share: no line is begun for buttons that are not there. */
   last?: boolean;
   /** A panel the page opens beside itself, by a button just after the gear, at the end of the head's row. */
   tool?: Tool;
   /**
    * The gear's menu holds the page's own lines alone: no Copy link (its link is the button beside it) and no Activity
-   * or Measurements of its project; with none of its own there is no gear.
+   * or Measurements of its project; with none of its own there is no gear (a page whose panel has its Details).
    */
   own?: boolean;
 }
@@ -179,7 +176,7 @@ interface Props {
 export async function opensMenu(from: HTMLButtonElement | null, label: string, items: () => Lines | Promise<Lines>): Promise<void> {
   if (!from) return;
   if (offeredBy(from)) return putAway();
-  // Whatever else is open over the page (a column's menu, a view's layout, what hangs under the gear) is put away first.
+  // Whatever else is open over the page (a column's menu, a view's layout) is put away first.
   pressOutside();
   const offered = await items();
   const at = from.getBoundingClientRect();
@@ -234,7 +231,7 @@ export function PinButton({ tab }: { tab: Tab }) {
   );
 }
 
-export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, last, tool, own }: Props) {
+export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, tool, own }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
   const link = linkTo(tab);
   const said = edited ? saidOf(edited) : null;
@@ -266,18 +263,6 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
     if (said) all.push(note(said.whole, all.length > 0));
     return all;
   };
-  const hanging = hung?.(gear.current);
-  // What hangs there ends where the gear does, and a panel's button after the gear is not under it: how far the gear
-  // ends before the right of what it is placed by (the break; on a phone, where it is fixed, the window) is told to it
-  // as it is drawn, before the page is.
-  const breaking = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const [at, by] = [breaking.current, gear.current];
-    const hangs = at?.firstElementChild;
-    if (!at || !by || !hangs) return;
-    const right = getComputedStyle(hangs).position === 'fixed' ? window.innerWidth : at.getBoundingClientRect().right;
-    at.style.setProperty('--gear-end', `${Math.max(0, Math.round(right - by.getBoundingClientRect().right))}px`);
-  });
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
   const analysed = analysedOf(tab);
@@ -307,7 +292,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
         {share && <ShareButton share={share} />}
         <LinkButton tab={tab} />
         <PinButton tab={tab} />
-        {(!own || lines().length > 0) && <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
+        {/* When it was changed is no line of its own for a gear: a gear of the page's own lines alone has one where it has any. */}
+        {(!own || (menu?.().length ?? 0) + (more?.().length ?? 0) > 0) && <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
           {signs.gear()}
         </button>}
         {tool && (
@@ -317,13 +303,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
           </button>
         )}
       </div>
-      {/* What hangs under the gear is the break's: it is as wide as the head and ends where the gear does. So a page that
-          hangs something there has the break though nothing of its head comes after on that line: a line of no height. */}
-      {(!last || hung) && (
-        <span class="head-break" ref={breaking}>
-          {hanging}
-        </span>
-      )}
+      {!last && <span class="head-break" />}
       {!last && <span class="grow" />}
     </>
   );

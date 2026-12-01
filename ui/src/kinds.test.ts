@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardKind, kindOf, offers, parentOf, partsOf, progressSaid, typesHint } from './kinds.ts';
+import { cardKind, kindOf, offers, parentOf, partsOf, progressSaid } from './kinds.ts';
 import { colour } from './pills.ts';
 import type { Row } from './table.ts';
 
@@ -48,11 +48,4 @@ test('what ships is offered in a line for what this version adds, and a line for
   assert.deepEqual(offers({ new: [], back: [{ title: 'Bug', shipped: 'bug' }] }), [{ says: 'Bug was a default and you removed it. Restore?', press: 'Restore', takes: ['bug'] }]);
   assert.deepEqual(offers({ new: [], back: [] }), []);
   assert.deepEqual(offers(null), []);
-});
-
-test("the gear's Settings line says how many types that ship are offered, and nothing where none is", () => {
-  assert.equal(typesHint({ new: [], back: [] }), undefined);
-  assert.equal(typesHint(null), undefined);
-  assert.equal(typesHint({ new: [{ title: 'Epic', shipped: 'epic' }], back: [] }), '1 type offered');
-  assert.equal(typesHint({ new: [{ title: 'Epic', shipped: 'epic' }], back: [{ title: 'Bug', shipped: 'bug' }] }), '2 types offered');
 });

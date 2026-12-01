@@ -6,7 +6,7 @@
 // Ada owns the factory and applied the shop's fleet, whose one worker is a
 // stand-in that does what it is asked. Nell registered by an invitation.
 // Two pages of Ada's are opened once and never read again. The fleet's
-// tables, listed in the gear of the board's head, have `actions` among
+// tables, listed in the board's Details, have `actions` among
 // them with no row; a row is added there for ready, Signed, holding each
 // time a card comes. A card made ready from a terminal is not taken up:
 // on the board it says it waits for Signed, and opened, that it waits
@@ -26,7 +26,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { saysWhere } from './where.ts';
 import { unfoldAll } from './folded.mjs';
 
@@ -144,19 +144,20 @@ try {
   await toBoard(other);
 
   // ── What a column offers is a table beside the board, with no row ──
-  const empty = await tablesRead(page);
-  expect(`the gear of the board's head to list what is pressed among its tables with no row, got ${empty.join(' | ')}`, empty.includes('Actions no actions yet'));
-  await page.keyboard.press('Escape');
+  const empty = await detailTables(page);
+  expect(`the Details of the board to list what is pressed among its tables with no row, got ${empty.join(' | ')}`, empty.includes('Actions no actions yet'));
   expect('no table of what is pressed under the project in the side panel', (await page.locator('.nav [data-project="shop"]').getByText('Actions', { exact: true }).count()) === 0);
   // A row added for ready, Signed, that holds a card each time it comes; and one that takes `admin` and holds nothing.
   await cli('record', 'add', 'shop', 'actions', 'title=Signed', 'column=ready', 'who=person', 'holds=true', 'again=true');
   await cli('record', 'add', 'shop', 'actions', 'title=Looked over', 'column=ready', 'scope=admin', 'says=looked it over');
+  // The Details say so as the rows come, with nothing opened again.
   for (let tries = 0; ; tries += 1) {
-    const tables = await tablesRead(page);
-    await page.keyboard.press('Escape');
+    const tables = await detailTables(page);
     if (tables.includes('Actions 2 actions')) break;
-    if (tries > 200) throw new Error(`expected the gear to say the two rows of what is pressed, got ${tables.join(' | ')}`);
+    if (tries > 200) throw new Error(`expected the Details to say the two rows of what is pressed, got ${tables.join(' | ')}`);
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
   }
+  await closeTools(page);
 
   // ── A card made ready is not taken up, and says what it waits for ──
   await cli('board', 'move', 'shop-1', 'ready');

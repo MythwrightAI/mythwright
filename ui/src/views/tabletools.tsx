@@ -1,12 +1,14 @@
 // The Tools panel beside a table: how its view is laid out, filtered and
-// sorted, a tab each (`tabletools.ts`), and its chart where the page has
-// one, as the Tools panel is beside a channel and a document's comments
-// beside its text.
+// sorted, a tab each (`tabletools.ts`), its chart where the page has one,
+// and its Details, what else is done with the page (`tabledetails.tsx`), as
+// the Tools panel is beside a channel and a document's comments beside its
+// text.
 //
-// It is opened from the button at the end of the page's head, after the
-// gear, and from the Layout popover's Open in the panel, and takes room
-// beside the table, so that the table stays in sight and each change is
-// seen as it is made. It comes and goes as those panels do
+// It is opened from the button at the end of the page's head and from the
+// Layout popover's Open in the panel, and takes room beside the whole page,
+// its head too, from the top of the page's area to its foot: the head
+// narrows beside it as the table does, so that the table stays in sight and
+// each change is seen as it is made. It comes and goes as those panels do
 // (`toolsslide.ts`): the table is laid out once for an open and once for a
 // close, and only the panel moves. It is as wide as it was left, by its
 // edge (`besidewidth.ts`). On a phone it lies over the page as the drawer
@@ -41,6 +43,7 @@ import type { Tool } from './pagehead.tsx';
 import { useScope } from './returned.tsx';
 import type { Slides } from './toolsslide.ts';
 import { useSlid } from './toolsslide.ts';
+import { signs } from './signs.tsx';
 
 /** How the panel slides in and out beside the table (`toolsslide.ts`). */
 export const TABLE_SLIDES: Slides = { panel: 'table-tools', coming: 'table-tools-coming', leaving: 'table-tools-leaving', of: 'Tools' };
@@ -97,7 +100,7 @@ function PanelMark({ open }: { open: boolean }) {
   );
 }
 
-/** What holds a page's table and, where it is open, its panel beside it. */
+/** What holds a page (its head and its table) and, where it is open, its panel beside it, as tall as the page. */
 export function TableWith({ tools, panel, children }: { tools: Tools; panel: () => ComponentChildren; children: ComponentChildren }) {
   return (
     <div class="table-with" ref={tools.box} style={tools.style}>
@@ -137,9 +140,11 @@ interface Props {
   chart?: () => ComponentChildren;
   /** What a record of it is called: a card, a document. */
   what: string;
+  /** What else is done with the page, which its head's gear once held (`TableDetails`). */
+  details: () => ComponentChildren;
 }
 
-export function TableTools({ tools, layout, filter, sort, chart, what }: Props) {
+export function TableTools({ tools, layout, filter, sort, chart, what, details }: Props) {
   // Where the page sets more of itself than its layout (a board's card types), its first tab is its Settings.
   const tabs = tabsOf(tools.chart && chart !== undefined).map((one) => (one.id === 'layout' && layout.settings ? { ...one, name: 'Settings' } : one));
   const tab = tabs.some((one) => one.id === tools.tab) ? tools.tab : 'layout';
@@ -165,10 +170,9 @@ export function TableTools({ tools, layout, filter, sort, chart, what }: Props) 
           ))}
         </div>
         {!phone.value && (
+          // Put away to the right, the way it came, by the drawing the drawer's has.
           <button class="ghost icon context-away" aria-label="Close the tools panel" title="Close the tools panel" onClick={tools.away}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
+            {signs.foldRight()}
           </button>
         )}
       </div>
@@ -178,6 +182,7 @@ export function TableTools({ tools, layout, filter, sort, chart, what }: Props) 
         {tab === 'filter' && <FilterTab {...filter} what={what} />}
         {tab === 'sort' && <SortTab sort={sort} what={what} />}
         {tab === 'chart' && chart?.()}
+        {tab === 'details' && details()}
       </div>
     </aside>
   );
@@ -275,9 +280,9 @@ function SortTab({ sort, what }: { sort: Sorted; what: string }) {
  * The panel of a table's page that is not a board (`laid.tsx`): its layout
  * as its popover has it, its Show only as the Filter, saved with the view as
  * the popover's are, the reader's own sort by any column it shows, and its
- * chart where the page hands one (`rowschart.tsx`).
+ * chart where the page hands one (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, named, what, chart }: { tools: Tools; views: Views; rows: Row[] | null; named?: Named; what: string; chart?: () => ComponentChildren }) {
+export function ViewsTools({ tools, views, rows, named, what, chart, details }: { tools: Tools; views: Views; rows: Row[] | null; named?: Named; what: string; chart?: () => ComponentChildren; details: () => ComponentChildren }) {
   const [sort, setSort] = useSort(views.heads.at);
   const shown = views.heads.fields.filter((field) => !views.hides.includes(field.name) && (!field.stamp || views.stamps.includes(field)));
   return (
@@ -294,6 +299,7 @@ export function ViewsTools({ tools, views, rows, named, what, chart }: { tools: 
       }}
       sort={{ columns: shown, sort, onSort: setSort }}
       chart={chart}
+      details={details}
     />
   );
 }

@@ -9,7 +9,7 @@
 // Details, which offers no new row of a table nobody writes by hand;
 // nothing of it for a card no row is about; a cell changed from a terminal
 // said there with the page never read again; the table listed in the
-// board's gear with its one row and not in the side panel; the row opened
+// board's Details with its one row and not in the side panel; the row opened
 // whole from there; and nothing of it over anything else or past the
 // drawer's sides at 1280, 900 and 640 wide and a phone's, touched.
 //
@@ -28,7 +28,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { menuOf, tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -150,13 +150,12 @@ try {
   await board(page);
   const readsAfterSignIn = reads;
 
-  // ---- the table sits beside the board: in its gear, and not in the side panel ------------------
+  // ---- the table sits beside the board: in its Details, and not in the side panel ------------------
   const shop = page.locator('.nav [data-project="shop"]');
   expect('the Git table not listed under the project', (await shop.getByText('Git', { exact: true }).count()) === 0);
-  const beside = await tablesRead(page);
-  expect(`the Git table under Its tables in the board's gear with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
-  await page.keyboard.press('Escape');
-  await menuOf(page).waitFor({ state: 'detached' });
+  const beside = await detailTables(page);
+  expect(`the Git table under Its tables in the board's Details with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
+  await closeTools(page);
 
   // ---- the card's Details --------------------------------------------------------------------
   await page.locator('.card', { hasText: 'Add a cart' }).click();

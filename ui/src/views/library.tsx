@@ -33,6 +33,7 @@ import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Bands } from './ordered.tsx';
 import { libraryShare } from './shared.tsx';
 import { TableActs } from './tablehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
 import { Titled } from './pagehead.tsx';
 import { Turn } from './table.tsx';
 import { opensInto, Within } from './within.tsx';
@@ -200,7 +201,21 @@ export function LibraryView({ project, name }: { project: string; name: string }
       )}
     </div>
   );
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <ViewsTools
+          tools={tools}
+          views={views}
+          rows={rows}
+          named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }}
+          what="document"
+          details={() => <TableDetails tab={{ kind: 'library', project, name }} table={library} rows={rows} what="document" />}
+        />
+      )}
+    >
     <div class="split">
       <div class="view-head">
         <Titled>
@@ -225,7 +240,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         </button>
         <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} onTool={tools.show} />
       </div>
-      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }} what="document" />}>
+      <div class="table-body">
       {rows === null ? (
         <div class="rows-page">
           <p class="faint">Reading</p>
@@ -248,9 +263,10 @@ export function LibraryView({ project, name }: { project: string; name: string }
           }}
         />
       )}
-      </TableWith>
+      </div>
       {adding && <NewDocument project={project} library={library} canPlace={library.fields.some((field) => field.name === 'path')} onClose={() => setAdding(false)} />}
     </div>
+    </TableWith>
   );
 }
 

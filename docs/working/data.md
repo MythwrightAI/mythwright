@@ -150,7 +150,7 @@ record, or anything that deletes.
 ## A table's whole history, and who looked at it
 
 - A table's Analytics (`analytics`; a board's from Analytics in its head,
-  any table's from its gear, `GET /api/collections/{project}/{name}/activity`
+  any table's from its Details, `GET /api/collections/{project}/{name}/activity`
   and `…/analytics`, `mw board activity`) reads what history already
   keeps: every line of its records' histories, newest first, a window at
   a time, held to whom a line is credited to, its kind

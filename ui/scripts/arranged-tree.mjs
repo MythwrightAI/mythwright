@@ -40,7 +40,7 @@ import { sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
-import { openGear } from './gear.mjs';
+import { openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -296,10 +296,10 @@ try {
   await shop(second).locator('.nav-item', { hasText: 'Field notes' }).click();
   await second.locator('.view-head h1', { hasText: 'Field notes' }).waitFor();
   expect('its tab to say what it is called', (await second.locator('.tab', { hasText: 'Field notes' }).count()) > 0);
-  // From its page's gear: called by its name again by leaving the name empty.
-  await openGear(second);
-  await crowded(second, "the table page's gear", ['.row-menu']);
-  await second.locator('.row-menu').getByRole('menuitem', { name: 'Rename…', exact: true }).click();
+  // From its page's Details: called by its name again by leaving the name empty.
+  const details = await openDetails(second);
+  await crowded(second, "the table page's Details", ['.table-details']);
+  await details.getByRole('button', { name: 'Rename…', exact: true }).click();
   await named(second, '');
   await second.locator('.modal').waitFor({ state: 'detached' });
   await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');

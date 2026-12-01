@@ -29,7 +29,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { closeTools, openSettings } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -195,9 +195,7 @@ try {
   const card = page.locator('.card', { hasText: 'Basket' });
   await card.waitFor();
   expect('no quiet line on a card before its view says so', (await card.locator('.card-stamps').count()) === 0);
-  await gearLine(page, /^Settings/);
-  const panel = page.locator('.layout-menu');
-  await panel.waitFor();
+  const panel = await openSettings(page);
   await panel.getByRole('group', { name: 'Properties shown' }).waitFor();
   expect('nothing offering them in the board\'s layout panel', (await panel.getByText('Show when cards were made and last edited?').count()) === 0);
   await page.screenshot({ path: `${out}/stamps-05-board-layout.png` });
@@ -208,7 +206,7 @@ try {
   await page.screenshot({ path: `${out}/stamps-06-card-face.png` });
   await properties.getByRole('switch', { name: 'Last edited', exact: true }).uncheck();
   await card.locator('.card-stamps').waitFor({ state: 'detached' });
-  await page.keyboard.press('Escape');
+  await closeTools(page);
 
   // ---- a card's form says the four under Details
   await card.click();
