@@ -1,0 +1,14 @@
+{
+  "reply": "The cart holds apples.",
+  "session": "019a2b3c-0000-7000-8000-000000000001",
+  "model": "grok-4.5",
+  "shown": [
+    "I will look at the cart.",
+    "[Read]",
+    "The cart holds apples."
+  ],
+  "cost_usd": 0.0042,
+  "input_tokens": 1850,
+  "output_tokens": 28,
+  "failure": null
+}
