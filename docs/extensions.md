@@ -217,6 +217,7 @@ need not name one.
 | `turn.permission` | How much it may do without asking: `read`, `edit` or `full`. |
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
 | `turn.web` | `true` where the slot says its program may use the web without asking (`mw help web`), else `false`. Which of the program's own tools that covers is the package's to say; a package that says nothing of it leaves the program as it is. |
+| `turn.steps` | `true` where the slot asks its agent to list its steps before it starts (`mw help steps`), else `false`. Where its program keeps a list of tasks only when told to, the package turns that on for such a turn (with `args`, or with `env`, below); a package that says nothing of it leaves the program as it is. |
 | `turn.cli`, `turn.cli_path` | The factory's own command: its name, and its full path as the program finds it (it is first on the program's `PATH`, and visible behind a wall). `turn.cli_path` is `null` where there is no factory around the turn. |
 
 An entry of `args` is either a list of arguments that are always passed,
@@ -226,6 +227,21 @@ options with three such entries. A program with no place for
 
 Put what the agent is asked in `input`, not in `args`, wherever the
 program allows: arguments are visible to everything else on the machine.
+
+`env` gives the program variables beside what any program is started
+with, for a turn: a list, each entry `set`, a mapping of each variable to
+what it holds (an expression of `turn`), with a `when` where they are not
+always set. It is for what a program turns on by a variable, as one
+program's list of tasks is:
+
+```yaml
+env:
+  - when: ${ turn.steps == true }
+    set: { EXAMPLE_ENABLE_TODOS: "1" }
+```
+
+A variable a package sets is never a secret: a key is handed by `signin`
+and the slot's own keys, never written in a manifest.
 
 An agent acts on the factory with the factory's own command, signed in as
 its slot, and the factory itself checks what the slot's key holds. A
@@ -251,9 +267,32 @@ applied, in order. Lines that are not JSON are ignored.
 | `failed`, `error` | Whether the turn failed, and what to say about it. |
 | `cost_usd`, `input_tokens`, `output_tokens` | What the turn used, where the program reports it. A cost it does not report is kept as not reported, never as zero: whatever shows a turn, a card or an A/B test's columns says so. |
 | `refused` | Something the program was refused as it went (say, a tool it asked permission for and was not given), as a word. Each time a rule gives one, it is added to the turn's list of refusals. It is shown with the turn's result and decides nothing by itself, unless the stage's row says `refused_means: blocked`. |
+| `plan` | The turn's whole list of tasks, as the program says it each time it changes (a to-do list, a plan): `tasks`, the list in the line, and for each element, as `task`, its `words` and its `state`. |
+| `task` | One task of that list, where the program says one at a time: `id`, what the program calls it, by which a later line changes it; its `words`, where the line says them; and its `state`. A task first seen with no words is passed over. |
 
 A field that reaches for something a line does not have is skipped, not
 an error: lines differ.
+
+A task's `state` is one of `pending`, `doing` (being done now) and
+`done`, and for `task` also `gone`, a task taken off the list; anything
+else says nothing, and a new task is `pending`. Write the program's own
+words into these with an expression:
+
+```yaml
+- when: ${ event.type == "plan_updated" }
+  plan:
+    tasks: ${ event.steps }
+    words: ${ task.text }
+    state: '${ task.status == "completed" ? "done" : task.status == "in_progress" ? "doing" : "pending" }'
+```
+
+The plan read so far is the turn's, and each change of it is said to
+whoever follows the agents (`agent.planned`, the whole list), as what
+the program prints is: the client draws it as a bar of the agent's steps
+wherever the agent is said to be at work. Nothing asks a program for
+such a list: where it says none, none is read, and the agent is shown at
+work with what it last did. A slot may ask its agent for one (`steps`),
+which adds a sentence to what it is told and sets `turn.steps`.
 
 ### `models`: what can be chosen
 
@@ -1214,15 +1253,16 @@ limits.
 A package's `examples/` folder holds lines the program really printed
 (`name.jsonl`) beside what they should come to (`name.expect.json`: the
 reply, the session, the model, what was shown, what was used, the
-failure). The application's tests hold every package in `extensions/` to
+failure, and the plan, where the lines say one). The application's tests hold every package in `extensions/` to
 its own examples, so a change in the program's output shows up as a
 failed example rather than a silently wrong answer.
 
 A package that brings an agent also says what it starts its program
 with, in `examples/starts.json`: a list of cases, each a turn
-(`permission`, and where they matter `model`, `session` and
-`"web": true`; `"cli": false` for a turn with no factory around it) and
-the `args` it should produce, in order. What a turn is told is written
+(`permission`, and where they matter `model`, `session`, `"web": true`
+and `"steps": true`; `"cli": false` for a turn with no factory around it)
+and the `args` it should produce, in order, with the variables `env`
+gives it, where a case says them (`"env"`; none where it says none). What a turn is told is written
 as placeholders: `<system>`, `<prompt>`, and the factory's own command
 as `<cli>` and `<cli-path>`. There is a case for each mode its program
 can be held to, and the tests check every one, so a dropped or reworded

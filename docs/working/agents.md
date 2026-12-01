@@ -157,12 +157,35 @@ the stand-in program (`crates/hosting/standin`).
   Something new that has an agent report in a channel calls `bring_asked`
   first. Tests: `members.rs` (talk), `posting.rs` (API),
   `ui/scripts/reported.mjs`.
-- Who is at work for a channel and not writing in it is said in a quiet
-  line over where one writes there (`workingIn` in `ui/src/typing.ts`):
-  an agent whose turn names the channel, and, in a project's channel, one
-  at work on a card of that project whose turn names no channel, its
-  answer being said on the card first (`posts: card` of `std/turn`).
-  Checked by `ui/scripts/carried.mjs`.
+- An agent is never said to be typing: the line over where one writes says
+  which people are (`channel.typing`, *What an agent is doing* in
+  `docs/working/client.md`). The channel's agents are a pill beside that
+  line, saying how many are at work and opening to what each does: answering
+  (a turn that writes where it was asked, `writesThere` in `ui/src/typing.ts`),
+  at work on a card (pressed, the card opens), with the bar of its steps.
+  Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.
+
+### What a turn says as it goes: its words and its steps
+
+- What a turn's program prints is read by its package's rules
+  (`extensions::extension::Reading`): `show` is said as it comes
+  (`agent.output`, kept as the turn's log, `crate::doing`), and `plan` and
+  `task` are its list of tasks (`extensions::planned`): the whole list as the
+  program says it, or one task at a time by its id. Each change of the list
+  is said whole, as it comes and kept nowhere (`agent.planned`, emitted by
+  `crate::plans::telling`; its words go through what takes a handed key out,
+  as what it prints does). A list said again the same is not said twice. The
+  client keeps the latest with the turn it follows (`working` in
+  `ui/src/store.ts`) and draws it as a bar of segments.
+- Nothing asks a program for a list. A slot may ask for one: `steps` (a
+  column of `slots`; `std/agent`'s and `std/role`'s setting, the fleet's
+  `agents` row's cell, `--steps` of `mw agent add`, the agent's setup in the
+  client). On, one sentence is added to its brief (`told::STEPS`), and
+  `turn.steps` is true for its package, which turns its program's own list on
+  where it keeps one only when told to (the claude package by a variable,
+  `env`). Off, which it is unless somebody says so, nothing is added. Played
+  by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
+  `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
 
 ### A turn that met a file of its own being written
 

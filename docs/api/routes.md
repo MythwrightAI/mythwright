@@ -389,6 +389,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/channels/{id}/pins` | `channels:read`, members | The tabs a channel pins to its Tools panel for everybody in it, those one may read what each shows of: `key`, `tab`, `by`, `by_name`, `added`. |
 | `POST /api/channels/{id}/pins` | `channels:write`, managers, reading what is pinned | Pins a tab for everybody in it: `tab`, its `kind` and what names it (`{"kind": "board", "project": "shop"}`). |
 | `DELETE /api/channels/{id}/pins` | `channels:write`, managers | Unpins one for everybody: `key`, as it is listed. |
+| `POST /api/channels/{id}/typing` | `channels:write`, members | Says that whoever asks, a person, is writing in the channel just now (`channel.typing`, kept nowhere); `thread`, the message whose thread they write in, where they write in one. A page says it every few seconds while something is in its box and not sent. |
 | `GET /api/people` | `channels:read` | Everybody who can be brought into a channel: `actor`, `name`. |
 | `GET /api/system/speaker` | `channels:read` | The factory's bot: its name, its commands, what it may do. |
 | `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |

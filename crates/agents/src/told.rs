@@ -130,6 +130,13 @@ fn write_when_other(at: &Path, text: &str) -> std::io::Result<()> {
     })
 }
 
+/// The one sentence an agent asked to list its steps before it starts is
+/// told beside its brief (`Slot::steps`): whatever list its program keeps
+/// is what the factory reads and shows as it goes (`extensions::planned`).
+pub const STEPS: &str = "\n\nBefore you start on what you are asked, write the steps you will take as a to-do list \
+                         with your tool for one (a task list or a plan), and keep it current as you go, marking \
+                         each step as you begin it and as you finish it.";
+
 impl Agents {
     /// What an agent is told about itself and the fleet: its brief.
     pub(crate) fn preamble(
@@ -171,6 +178,10 @@ impl Agents {
             ),
             None => String::new(),
         };
+        // Only where whoever set it up asked for it: what an agent is
+        // told beside its work is theirs to say, and its program's own
+        // way of working is otherwise left as it is.
+        let steps = if slot.steps { STEPS } else { "" };
         format!(
             "You are `{name}`, an agent in a {product} software factory.{place}\n\n\
              You act on the factory with the `{cli}` command, which is on your PATH and already signed in as you. \
@@ -190,7 +201,7 @@ impl Agents {
              `mockups/<name>/`, holding an `index.html` and whatever that page uses beside it. A variant of one is \
              another such folder whose file `mockup.yaml` has the line `of: <the other's folder>`.\n\n\
              Files you create belong in the project directory. Say what you did, briefly: your final message is \
-             posted for the people you are working with.{wall}{handed}{docs}{allowed}{standing}",
+             posted for the people you are working with.{wall}{handed}{docs}{allowed}{steps}{standing}",
             name = slot.name,
             allowed = crate::allowed::told(
                 slot,

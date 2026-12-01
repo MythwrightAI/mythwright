@@ -3,7 +3,8 @@
 //! added to and taken from by whoever may write in it. And the tabs it
 //! pins to its Tools panel for everybody in it (`talk::pins`), each
 //! listed to whoever reads it and may read what it shows, pinned and
-//! unpinned by its managers (`agents::pins`).
+//! unpinned by its managers (`agents::pins`). And that somebody is
+//! writing there just now (`talk::typing`), said by whoever may write in it.
 //!
 //! Each asks the channel first, as every route of a channel does: one
 //! kept from whoever asks answers as a channel that is not there. An
@@ -11,7 +12,7 @@
 //! asked here, since the channel knows no library and no project's files.
 
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Principal;
 use serde::Deserialize;
@@ -25,6 +26,7 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/channels/{id}/docs", get(listed).post(add).delete(remove))
         .route("/channels/{id}/pins", get(pins).post(pin).delete(unpin))
+        .route("/channels/{id}/typing", post(typing))
 }
 
 /// The channel's documents as `who` may see them.
@@ -110,4 +112,18 @@ async fn unpin(
 ) -> ApiResult<Json<Value>> {
     app.agents.unpin_for_everyone(&id, &asked.key, &who.0).await?;
     pins(app, who, id).await
+}
+
+/// Says that `who` is writing in the channel just now: in the thread of
+/// the message `thread` names, where the body names one.
+async fn typing(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let reader = app.studio.channels.may_write(&id, &who).await?;
+    let thread = body.get("thread").and_then(Value::as_str);
+    app.studio.channels.typing(&reader, &id, thread, &who).await?;
+    Ok(Json(json!({ "said": true })))
 }

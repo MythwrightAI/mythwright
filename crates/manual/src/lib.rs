@@ -14,6 +14,7 @@ mod help_elevated;
 mod help_first;
 mod help_more;
 mod help_pins;
+mod help_steps;
 mod help_who;
 
 pub mod commands;
