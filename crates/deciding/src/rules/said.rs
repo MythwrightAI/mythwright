@@ -436,11 +436,12 @@ fn brings(board: &BoardRules, rule: &Ruled, column: &str, bot: &str) -> Vec<Stri
 }
 
 /// What a column cards are worked in says in its head of the rule that
-/// brings them, as one plain sentence, and only where it tells something:
-/// whether one of its role is free or all are busy (or it is paused, or
-/// nobody is in the role), then how many cards wait in the column it
-/// takes from, or that it takes from there. With nothing at work and
-/// nothing waiting there is nothing to say, and it says nothing.
+/// brings them, in a few words, and only where it tells something:
+/// whether one of its role is free or all are busy, or it is paused, or
+/// nobody is in the role. How many cards wait in the column it takes from
+/// is not said: that column says it (the owner found it told little).
+/// With nothing at work and nothing waiting there is nothing to say, and
+/// it says nothing.
 fn brought_head(board: &BoardRules, rule: &Ruled, column: &str) -> Option<String> {
     if rule.does != "work" || column != DOING {
         return None;
@@ -451,7 +452,6 @@ fn brought_head(board: &BoardRules, rule: &Ruled, column: &str) -> Option<String
     if working == 0 && waiting == 0 {
         return None;
     }
-    let from = called(&rule.column);
     let who = match (rule.paused, has.count, has.free) {
         (true, _, _) => "Paused".to_string(),
         (_, 0, _) => format!("No {}", rule.role),
@@ -459,10 +459,5 @@ fn brought_head(board: &BoardRules, rule: &Ruled, column: &str) -> Option<String
         (_, count, 0) => format!("All {} busy", many(count, &rule.role)),
         (_, _, free) => format!("{} free", many(free, &rule.role)),
     };
-    let then = match (waiting, rule.paused) {
-        (0, true) => format!("takes no card from {from}"),
-        (0, false) => format!("takes cards from {from}"),
-        (waiting, _) => format!("{waiting} waiting in {from}"),
-    };
-    Some(format!("{who} · {then}"))
+    Some(who)
 }

@@ -114,9 +114,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   view is. The button has the dot while a rule of the column is paused, something beside the
   board holds its cards until pressed, or the column is held to some (`marked` in
   `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; under the
-  name and the count, on a line of its own, is what the rules say of it (`head`): one plain
-  sentence, and only where it tells something (`1 worker free · takes cards from Ready`, `All 2
-  workers busy · 3 waiting in Ready`, nothing while nothing is at work or waiting; worded by
+  name and the count, on a line of its own, is what the rules say of it (`head`): a few
+  words, and only where it tells something (`1 worker free`, `All 2 workers busy`, `Paused`; not
+  how many wait in the column it takes from, which that column says; nothing while nothing is at
+  work or waiting; worded by
   `deciding::rules::said`, with its cases in the `deciding` suite). It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
   does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself. The same filters
   and orders for every column at once are the view's Filter and Sort under its tabs (*A board's

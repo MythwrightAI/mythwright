@@ -19,8 +19,8 @@
 //   - a project's table has the same row under its tabs, its search there,
 //     and its Filter opens the Tools panel beside it on Filter;
 //   - Doing's head says nothing while nothing is at work or waiting, then
-//     one plain sentence on a line of its own: "Paused · 3 waiting in Ready",
-//     and "The worker is busy · 2 waiting in Ready" once the bot gave one;
+//     a few words on a line of its own: "Paused",
+//     and "The worker is busy" once the bot gave one;
 //   - at a phone's width nothing in the head or a column's head overlaps,
 //     and everything is inside the screen.
 //
@@ -255,7 +255,7 @@ try {
   await menu.getByRole('menuitem', { name: /Pause the rule for Ready/ }).click();
   await column('ready').locator('button.column-menu .column-set-dot').waitFor();
   for (const id of ['shop-1', 'shop-2', 'shop-3']) await cli('board', 'move', id, 'ready');
-  await doingSays().filter({ hasText: /^Paused · 3 waiting in Ready$/ }).waitFor();
+  await doingSays().filter({ hasText: /^Paused$/ }).waitFor();
   const [name, rule, colAt, count] = [await box(column('doing').locator('.column-head > .column-name')), await box(doingSays()), await box(column('doing')), await box(column('doing').locator('.column-head > .column-count'))];
   expect(`the sentence under the column's name: ${said(name)}, ${said(rule)}`, rule.y >= bottom(name) - 1 && apart(rule, count));
   expect(`the sentence inside its column: ${said(rule)} in ${said(colAt)}`, rule.x >= colAt.x && right(rule) <= right(colAt) + 0.5);
@@ -265,7 +265,7 @@ try {
   await menu.getByRole('menuitem', { name: /Resume the rule for Ready/ }).click();
   held = await work.next('the worker to be given the card');
   await column('doing').locator('.card').first().waitFor();
-  await doingSays().filter({ hasText: /^The worker is busy · 2 waiting in Ready$/ }).waitFor();
+  await doingSays().filter({ hasText: /^The worker is busy$/ }).waitFor();
   await shoot(page, 'hint');
 
   // ── A project's table has the same row under its tabs ──
