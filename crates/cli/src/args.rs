@@ -20,8 +20,9 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
-    // A colour and an icon, of a page's icon (`topic icon`) and of a board's kind (`board kinds add`).
+    // A colour and an icon, of a page's icon (`topic icon`) and of a board's kind (`board kinds add`), and a kind's description.
     "colour",
+    "description",
     "icon",
     // A page's cover from a picture of its project's library, and how far down it the band shows (`topic cover`).
     "library",

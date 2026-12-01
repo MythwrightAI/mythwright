@@ -596,15 +596,20 @@ reviews, segments and its tables) is in `fleet.md`.
 ## Kinds and parts
 
 - **A board's kinds are rows of a table beside it** (`kinds`, declared by
-  `std/board` 19 before the board: `title`, `colour`, `icon`, and `shipped`,
-  the word a row that ships is known by, quiet and hidden). They are
-  settings of the board: changed as any rows are (the client's **Kinds**
-  on the board's gear, `views/kindset.tsx`; its own table under *Its
-  tables*; `mw board kinds`), and said in the board's settings file
-  (`settings::file::KINDS`, `[[kinds]]`). A card's `kind` is a `record` of
-  `kinds`, empty allowed. **Nothing in the daemon or the client treats a
-  kind specially**: a kind is what the board's people make of it, and
-  nothing enforces a kind against what a card is part of.
+  `std/board` before the board: `title`, `description` (20), `colour`,
+  `icon`, and `shipped`, the word a row that ships is known by, quiet and
+  hidden). They are settings of the board: changed as any rows are (the
+  client's board **Settings**, on its gear, lists them as **card types**
+  the way GitHub lists issue types: a row each in the table's order, its
+  mark in its colour, its name and description, a ⋯ with Edit and Delete
+  (to the Trash), and New type, a form of name, description and colour;
+  `views/cardtypes.tsx`; its own table under *Its tables*; `mw board
+  kinds`), and said in the board's settings file (`settings::file::KINDS`,
+  `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
+  card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
+  daemon or the client treats a kind specially**: a kind is what the
+  board's people make of it, and nothing enforces a kind against what a
+  card is part of.
 - **The kinds that ship are given once** (`rows.defaults`,
   `studio::defaults`, generic over any table): what a table has had of
   them is kept by project and table in the project's journal
@@ -664,9 +669,22 @@ reviews, segments and its tables) is in `fleet.md`.
   are part of it and wait on others (`card/acts.md`, one line), and does so
   with `mw board add … --field part_of=<card> --field after=<card>`.
   `crates/cli/tests/suite/written.rs` plays a stand-in that does.
-- The versions: `std/board` 19 declares the kinds and the two relations
-  (16, 17 and 18 stay registered, answered by what it is now, what they lack
-  given as the daemon starts); `std/fleet` 35 tells a new fleet's architect
+- **A kind's description** (`std/board` 20): the four that ship each have
+  one (Feature: "A new capability or request", Task: "A specific piece of
+  work", Bug: "Something isn't working", Issue: "A problem or question to
+  look into"). A board's kinds made before it are given the field as the
+  daemon starts (`setup::kinds::described`, before `setup::grown`, which
+  would otherwise say it gave an empty field), and each row that ships and
+  never said a description is given the one it ships with, whatever it is
+  called now; a row people added is given none. It is said once where the
+  project reports. Kept as pending in the project's journal
+  (`board.kinds.described`) before the table is grown, so a start stopped
+  between finishes it at the next and a description taken away after is
+  never given again. Checked by `kinded.rs` (both cases) and
+  `ui/scripts/cardtypes.mjs`.
+- The versions: `std/board` 20 declares a kind's description, 19 the
+  kinds and the two relations (16, 17, 18 and 19 stay registered,
+  answered by what it is now, what they lack given as the daemon starts); `std/fleet` 35 tells a new fleet's architect
   nothing of features (34 stays; rows filled earlier keep their words);
   `std/project` 4 offers no features (3 stays). Checked by the API suite's
   `kinded.rs` (kinds, defaults remembered and offered, parts, views, and

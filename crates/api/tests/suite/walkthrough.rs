@@ -546,7 +546,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@19", "std/cards@8"],
+        ["std/board@20", "std/cards@8"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -737,7 +737,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@19"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@20"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

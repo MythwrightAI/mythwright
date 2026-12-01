@@ -30,7 +30,7 @@ pub async fn columns(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 /// `board kinds <project>`: its kinds, and what is offered of those that
-/// ship; `board kinds add <project> <name> [--colour C] [--icon I]`, a
+/// ship; `board kinds add <project> <name> [--description D] [--colour C] [--icon I]`, a
 /// kind (one that ships, as it ships); `take <project> <name>...`, what is
 /// offered; `decline <project> <name>...`, not to be offered it again.
 pub async fn kinds(client: &Client, args: &Args) -> Result<(), String> {
@@ -44,7 +44,12 @@ pub async fn kinds(client: &Client, args: &Args) -> Result<(), String> {
             if name.trim().is_empty() {
                 return Err("missing the kind's name, as in `board kinds add shop Epic`".into());
             }
-            let body = json!({ "add": name, "colour": args.value("colour"), "icon": args.value("icon") });
+            let body = json!({
+                "add": name,
+                "description": args.value("description"),
+                "colour": args.value("colour"),
+                "icon": args.value("icon"),
+            });
             client.post(&path, body).await?
         }
         Some(how) => {
@@ -68,7 +73,13 @@ fn said(found: &Value) -> String {
         .map(|kind| {
             let colour =
                 kind["data"]["colour"].as_str().map(|colour| format!("  {colour}")).unwrap_or_default();
-            format!("{}  {}{colour}", text(kind, "id"), kind["data"]["title"].as_str().unwrap_or_default())
+            let described = kind["data"]["description"]
+                .as_str()
+                .filter(|said| !said.is_empty())
+                .map(|said| format!("  {said}"))
+                .unwrap_or_default();
+            let title = kind["data"]["title"].as_str().unwrap_or_default();
+            format!("{}  {title}{colour}{described}", text(kind, "id"))
         })
         .collect();
     if lines.is_empty() {

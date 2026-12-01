@@ -297,6 +297,11 @@ async fn a_copy_of_the_program_puts_cards_under_a_card_as_the_first_runs_command
     assert!(last.contains("after: shop-2, shop-3") && last.contains("part_of: shop-1"), "{last}");
     let kinds = &said.iter().find(|(name, _)| name == "board kinds").unwrap().1;
     assert!(["Feature", "Task", "Bug", "Issue"].iter().all(|kind| kinds.contains(kind)), "{kinds}");
+    // Each says what it is for, and one is added with what it is for.
+    assert!(kinds.contains("Bug  red  Something isn't working"), "{kinds}");
+    let added =
+        copy.run(&["board", "kinds", "add", "shop", "Epic", "--description", "A large body of work"]).await;
+    assert!(added.contains("Epic  A large body of work"), "{added}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "19";
+pub const VERSION: &str = "20";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -35,10 +35,10 @@ pub const COLOURS: [&str; 9] = ["grey", "accent", "amber", "green", "blue", "red
 /// kind is: a kind is what people make of it.
 pub fn kinds() -> Value {
     json!([
-        { "title": "Feature", "colour": "purple", "shipped": "feature" },
-        { "title": "Task", "colour": "blue", "shipped": "task" },
-        { "title": "Bug", "colour": "red", "shipped": "bug" },
-        { "title": "Issue", "colour": "amber", "shipped": "issue" },
+        { "title": "Feature", "description": "A new capability or request", "colour": "purple", "shipped": "feature" },
+        { "title": "Task", "description": "A specific piece of work", "colour": "blue", "shipped": "task" },
+        { "title": "Bug", "description": "Something isn't working", "colour": "red", "shipped": "bug" },
+        { "title": "Issue", "description": "A problem or question to look into", "colour": "amber", "shipped": "issue" },
     ])
 }
 
@@ -73,11 +73,12 @@ pub fn behaviour() -> Stands {
 
 /// The same under the versions before it: before it declared a card's
 /// own review policy (16), before where what its worker asks goes (17),
-/// and before a card had a kind and a card it is part of (18). A board
-/// applied under one goes on under what it is now: what it lacks is given
-/// it as the daemon starts (`setup::kinds`, `setup::grown`).
-pub fn was() -> [Stands; 3] {
-    ["16", "17", "18"].map(|version| {
+/// before a card had a kind and a card it is part of (18), and before a
+/// kind had a description (19). A board applied under one goes on under
+/// what it is now: what it lacks is given it as the daemon starts
+/// (`setup::kinds`, `setup::grown`).
+pub fn was() -> [Stands; 4] {
+    ["16", "17", "18", "19"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -123,8 +124,8 @@ fn declared(steps: &Steps) -> Value {
     })
 }
 
-/// The table of the kinds a card may be: what each is called, the colour
-/// and icon it is drawn with, and the word it shipped as, which is the
+/// The table of the kinds a card may be: what each is called, a line on
+/// what it is for, the colour and icon it is drawn with, and the word it shipped as, which is the
 /// factory's. It is a setting of the board, kept in the journal wherever
 /// the cards are kept, so that the board's settings file says it.
 pub fn kinds_table() -> Value {
@@ -146,6 +147,7 @@ pub fn kinds_table() -> Value {
 pub fn kind_fields() -> Value {
     json!({
         "title": { "type": "text", "required": true },
+        "description": { "type": "text" },
         "colour": { "type": "choice", "of": COLOURS },
         "icon": { "type": "text" },
         "shipped": { "type": "text", "quiet": true, "hidden": true },
