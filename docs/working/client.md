@@ -385,7 +385,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   keyboard puts back, 20 ms on, the selection it had where the browser's has not moved since, and its
   keys (Enter, Backspace) act on its own selection, which a busy page hears of late. So as the
   keyboard comes with a press, and as a press ends, the editor takes the browser's selection as its
-  own at once (a block chosen whole, a picture, excepted). `clicktype.mjs`, crowded, holds to it.
+  own at once (a block chosen whole, a picture or a drawing, excepted where the press is on it). `clicktype.mjs`, crowded, holds to it.
 - Something new a view reads is kept with `useKept` under a name unique in the tab. Something
   that is for one thing (a run's steps, one workspace's figures) keeps which thing with it and
   is not shown for another.
@@ -538,8 +538,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (a person or an agent): pointing at it, or the keyboard in it, shows a Chart button at its top
   right (always shown where nothing points, a phone), and pressed the chart takes the table's
   place, with Table one press away (`WrittenTable` in `views/chartview.tsx`, round `ProseTable`).
-  In the block editor a table is drawn as it is read wherever the caret is not in it, Chart and
-  all, its text shown only while it is written (`write/drawn.ts`). Nothing is written into the text,
+  In the block editor a table is drawn as it is read, Chart and all, its text shown only when asked
+  for: Edit as text on it, Enter with it chosen, or `block.text` (`write/drawn.ts`; a press only
+  chooses it whole, and the arrows go over it). Nothing is written into the text,
   and nothing in the words agents are asked in tells them of it: how a table is drawn is the
   reader's, kept in their browser by its headings (`chartKey`, `client.chart.*`).
 - What a chart is drawn from is plain functions with cases (`ui/src/charts.ts`): a cell is a

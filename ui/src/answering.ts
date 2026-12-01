@@ -15,6 +15,8 @@ export interface Answers {
   comment?(): boolean;
   /** Asks an agent for a visual of the words chosen (a topic's article); whether it could. */
   visualise?(): boolean;
+  /** Shows the text of the table, diagram or box drawn where the caret is, or draws again the one being written; whether there was one. */
+  drawn?(): boolean;
   /** Gives it the keyboard again, what was chosen in it chosen. */
   focus?(): void;
 }

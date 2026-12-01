@@ -107,6 +107,8 @@ export const COMMANDS: CommandSpec[] = [
   // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
   { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
+  // A table, a diagram or a box drawn in a page's editor shows its text only when asked (`write/drawn.ts`).
+  { id: 'block.text', name: 'Edit the table, diagram or box here as text, or draw it again', context: 'editor' },
   // Offered while running blocks is on (`coderun.ts`): the block the cursor is in, run as Run under it runs it.
   { id: 'code.run', name: 'Run the block of code', context: 'editor' },
   // A comment that asks an agent, so no key of its own either: bound in Settings › Keys, Vim's Visual mode too.
@@ -245,6 +247,7 @@ export const CLIENT_KEYS: Binding[] = [
   boxed('mod+alt+m', 'comment.add'),
   // A box of a form goes to its own tools by it too (`writebox.tsx`), the same ones.
   bind('editor', 'alt+f10', 'format.tools'),
+  bind('editor', 'mod+shift+e', 'block.text'),
   // A design canvas's keys, heard where the keyboard is on it and nothing is being typed (`keyed.ts`).
   ...CANVAS_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('canvas', keys, command.id))),
   // The player's, heard where the keyboard is on it, after the prototype's own keys.

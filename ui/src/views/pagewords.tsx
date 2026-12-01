@@ -216,6 +216,8 @@ export function usePageWords(page: string | null, words: PageWords | null): void
     const pressed = (event: MouseEvent) => {
       const target = event.target as Element | null;
       if (bar.el.contains(target)) return;
+      // A drag that chose words ends here: the bar over them stays (the selection changes no more as the pointer lets go).
+      if (!(document.getSelection()?.isCollapsed ?? true)) return look();
       // A picture of the page, pressed: it takes no comment, and says so.
       const picture = target?.closest('img, figure, .prose-figure');
       if (picture && host.contains(picture) && latest.current) {
