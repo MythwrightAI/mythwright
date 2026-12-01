@@ -484,49 +484,52 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
           <LiveFaces faces={together.faces} />
-          <FollowButton thing={{ kind: 'page', thing: topic.id }} />
-          <Appearance />
-          {/* What the head offers: a control of how the page is shown mounts first here, then, while something is being
-              written, Editing with Cancel and Done (`topicheld.tsx`), and Edit (an article's, or a question's post) where
-              the article is not, what adds a part, then Close or Open again; the gear that opens its drawer last, and
-              the tools of what is being written on a line under them all. */}
-          {mayChange && <SavedMark held={held} />}
-          {parts.addSummary && (
-            <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
-              Add summary
-            </button>
-          )}
-          {parts.writeArticle && (
-            <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
-              Write an article
-            </button>
-          )}
-          {parts.writePost && (
-            <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
-              Add post
-            </button>
-          )}
-          {mayChange &&
-            topic.status !== null &&
-            (topic.status === 'closed' ? (
-              <button type="button" onClick={() => void set({ status: 'open' })}>
-                Open again
+          {/* What the head offers, centred on one line apart from the title's baseline: how saving stands first, its
+              room kept at the left where it shows nothing; then what is said in words (Follow, what adds a part, Close or
+              Open again); then what is an icon alone (how the page is shown, the gear that opens its drawer). Words
+              follow words and icons icons, never one between the others. The tools of what is being written are on a
+              line under them all. */}
+          <div class="topic-head-acts">
+            {mayChange && <SavedMark held={held} />}
+            <FollowButton thing={{ kind: 'page', thing: topic.id }} />
+            {parts.addSummary && (
+              <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
+                Add summary
               </button>
-            ) : (
-              <button type="button" onClick={() => void set({ status: 'closed' })}>
-                Close
+            )}
+            {parts.writeArticle && (
+              <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
+                Write an article
               </button>
-            ))}
-          <button
-            type="button"
-            class="ghost icon topic-drawer-open"
-            aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
-            title={parts.article ? 'Details, comments and history' : 'Details and history'}
-            aria-expanded={open}
-            onClick={() => (open ? (drawer.value = null) : openAt(pane))}
-          >
-            {signs.gear()}
-          </button>
+            )}
+            {parts.writePost && (
+              <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
+                Add post
+              </button>
+            )}
+            {mayChange &&
+              topic.status !== null &&
+              (topic.status === 'closed' ? (
+                <button type="button" onClick={() => void set({ status: 'open' })}>
+                  Open again
+                </button>
+              ) : (
+                <button type="button" onClick={() => void set({ status: 'closed' })}>
+                  Close
+                </button>
+              ))}
+            <Appearance />
+            <button
+              type="button"
+              class="ghost icon topic-drawer-open"
+              aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
+              title={parts.article ? 'Details, comments and history' : 'Details and history'}
+              aria-expanded={open}
+              onClick={() => (open ? (drawer.value = null) : openAt(pane))}
+            >
+              {signs.gear()}
+            </button>
+          </div>
           {mayChange && <EditingTools held={held} />}
         </div>
         <MergedNotice held={held} />

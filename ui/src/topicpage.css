@@ -134,6 +134,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    head, and nothing moves as it is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
 .topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+.topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); align-self: center; flex-wrap: wrap; justify-content: flex-end; }
 .topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); }
 .topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
