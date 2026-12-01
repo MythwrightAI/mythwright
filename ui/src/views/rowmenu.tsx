@@ -68,7 +68,7 @@ interface Opened {
   fit?: boolean;
 }
 
-type Shown = { x: number; y: number; items: (Offered | Said)[] } & Opened & { back?: HTMLElement; had?: HTMLElement; keys?: boolean };
+type Shown = { x: number; y: number; items: (Offered | Said)[] } & Opened & { back?: HTMLElement; had?: HTMLElement; keys?: boolean; amended?: boolean };
 
 const menu = signal<Shown | null>(null);
 
@@ -85,6 +85,15 @@ function giveBack(shown: Shown): void {
   if (shown.had && document.activeElement !== shown.back) shown.had.focus();
 }
 
+
+/**
+ * What the menu `from` opened offers, said again where it is still open: what it offers was read after it was opened
+ * (a column's rules, answered late). The keyboard stays where it is in it.
+ */
+export function amend(from: HTMLElement | null, items: (Offered | Said)[]): void {
+  const shown = menu.peek();
+  if (from && shown?.from === from) menu.value = { ...shown, items, amended: true };
+}
 
 /** Whether the menu that is open was opened by this. */
 export function offeredBy(from: HTMLElement | null): boolean {
@@ -163,7 +172,7 @@ export function RowMenu() {
     if (!shown) return;
     const within = () => [...(drawn.current?.querySelectorAll('button') ?? [])];
     // Opened by something that keeps the keyboard, or by keys, it takes the keyboard: at what is chosen (a switch that is on is not that), or at its first.
-    if (shown.from || shown.keys) (within().find((one) => one.getAttribute('role') === 'menuitemradio' && one.getAttribute('aria-checked') === 'true') ?? within()[0])?.focus();
+    if ((shown.from || shown.keys) && !shown.amended) (within().find((one) => one.getAttribute('role') === 'menuitemradio' && one.getAttribute('aria-checked') === 'true') ?? within()[0])?.focus();
     const away = (event: Event) => {
       const target = event.target as HTMLElement | null;
       // A press on what opened it is that thing's to answer: it puts the menu away itself.

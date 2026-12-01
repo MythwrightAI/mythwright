@@ -7,8 +7,9 @@
 // A shop with a fleet whose worker is the stand-in program (`STANDIN`,
 // built with the command line's tests: `cargo test -p cli --no-run`), held
 // where this check listens; no agent's real program is started. Every
-// column's head has the button. Ready's menu says its rule in a sentence
-// with the bot's name and face; Doing's says the bot brings cards there
+// column's head has the button. Ready's menu, opened before the board's
+// rules are answered (held back until it is open), says its rule in a
+// sentence with the bot's name and face as they come; Doing's says the bot brings cards there
 // from Ready, with how many are at work and free, and its head says
 // nothing while nothing is. Ada pauses Ready's rule from its menu, and its
 // button is marked; three cards moved to Ready stay there, its head says
@@ -138,6 +139,14 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').first().waitFor({ state: 'attached' });
+  // The board's rules are held back until Ready's menu is open, as a factory under load answers them after the menu is
+  // pressed: the menu then says them as they arrive.
+  let letRules;
+  const rulesHeld = new Promise((done) => (letRules = done));
+  await page.route('**/api/board/shop/rules', async (route) => {
+    await rulesHeld;
+    await route.continue();
+  });
   await page.evaluate(() => (location.hash = '#/board/shop'));
 
   const column = (name) => page.locator('.board .column', { has: page.locator('.column-name > span', { hasText: new RegExp(`^${name}$`) }) });
@@ -160,6 +169,7 @@ try {
 
   // ── Ready's rule, in a sentence with the bot's name and face ────────────
   const ready = await opened('ready');
+  letRules();
   const sentence = 'When a worker is free, conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
   await ready.locator('.rule-said', { hasText: sentence }).waitFor();
   expect('the bot’s face beside its rule', (await ready.locator('.rule-said .avatar.face').count()) > 0);

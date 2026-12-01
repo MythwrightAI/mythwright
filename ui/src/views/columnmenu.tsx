@@ -11,7 +11,7 @@
 // It opens on a press, the keyboard's menu key or Shift and F10 on the
 // column's head, and a long press under a finger, as a view's tab does.
 
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
@@ -31,7 +31,7 @@ import { askRow } from './columnset.tsx';
 import { calledIn } from './layouts.tsx';
 import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
-import { offer, offeredBy, putAway } from './rowmenu.tsx';
+import { amend, offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered, Said } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 
@@ -186,12 +186,19 @@ export function ColumnMenu(props: ColumnMenuProps) {
     if (resting) clearTimeout(resting);
     setResting(null);
   };
+  // Opened before the board's rules were read (a factory answering late), it says them as they come.
+  const button = useRef<HTMLButtonElement>(null);
+  const ruled = JSON.stringify([said ?? null, props.bot]);
+  useEffect(() => {
+    if (offeredBy(button.current)) amend(button.current, lines(props, setAsking));
+  }, [ruled]);
   // Something beside the board holds the column's cards until it is pressed: a dot on the button, as on a column's mark.
   const holds = setUpOf((props.sat as Sat<SetTable>[]).filter(({ table }) => !staged(table)), column, []).holds;
   const says = buttonSays(column, said, lane, shown, total, holds);
   return (
     <>
       <button
+        ref={button}
         type="button"
         class="ghost icon column-menu"
         data-column={column}
