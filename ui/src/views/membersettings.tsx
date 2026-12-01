@@ -33,7 +33,7 @@ export function MemberSettings({ sections, scopes, onScopes, onAccount }: { sect
         section.section === 'holds' ? (
           <div key="holds" class="member-setting" data-setting="holds">
             <strong>{section.title}</strong>
-            <HoldsTable scopes={section.may ? scopes : section.scopes} giver={mine} onChange={section.may ? (area, verbs) => onScopes(scopesAfter(scopes, areas, area, verbs)) : undefined} />
+            <HoldsTable person scopes={section.may ? scopes : section.scopes} giver={mine} onChange={section.may ? (area, verbs) => onScopes(scopesAfter(scopes, areas, area, verbs)) : undefined} />
             <p class="faint member-setting-said">{section.said}</p>
           </div>
         ) : (

@@ -22,6 +22,7 @@
 
 import { unfoldChannels } from './folded.mjs';
 import { openAdding } from './adding.mjs';
+import { confirmItsYou } from './confirming.mjs';
 
 /** Asks the daemon from inside the page, as the page asks it. */
 const asked = (page, path) =>
@@ -189,6 +190,8 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   expect('something to be offered to give her', !!scope);
   await give.selectOption(scope);
   await dialog.getByRole('button', { name: 'Give', exact: true }).click();
+  // Giving a scope is held only while elevated: the owner confirms it is them, as anybody would.
+  await confirmItsYou(page, { password: 'correct horse' });
   const account = async () => (await asked(page, '/api/accounts')).accounts.find((one) => one.email === 'grace@example.com');
   await until(`Grace to have been given ${scope}`, async () => (await account()).given?.includes(scope) || JSON.stringify((await account()).given));
   expect('the dialog to stay as she is given it', (await dialog.count()) === 1 && (await grace.isChecked()));
