@@ -93,12 +93,13 @@ fn the_library_a_project_starts_with_checks_whole() {
             "design/components/input.json",
             "design/components/card.json",
             "design/components/nav-bar.json",
+            "design/components/article-page.json",
             "design/screens/sign-in.json",
             "design/canvas.json"
         ]
     );
     let screens = vec!["sign-in".to_string()];
-    let components: Vec<(String, String)> = starter::FILES[1..5]
+    let components: Vec<(String, String)> = starter::FILES[1..6]
         .iter()
         .map(|(path, text)| {
             (path.trim_start_matches("design/components/").trim_end_matches(".json").into(), text.to_string())
@@ -112,7 +113,7 @@ fn the_library_a_project_starts_with_checks_whole() {
         };
         assert_eq!(checked(path, text, known), Ok(()), "{path}");
     }
-    let screen = design::screen::read("sign-in", starter::FILES[5].1, Some(&tokens)).unwrap();
+    let screen = design::screen::read("sign-in", starter::FILES[6].1, Some(&tokens)).unwrap();
     assert_eq!(
         (screen.device.width, screen.device.height, screen.device.preset.as_deref()),
         (390, 844, Some("phone"))

@@ -107,7 +107,7 @@ try {
   const components = page.locator('.design-component');
   await components.nth(3).waitFor();
   const listed = await components.evaluateAll((all) => all.map((one) => one.getAttribute('data-component')));
-  expect(`the four components that ship, listed (${listed})`, JSON.stringify(listed) === JSON.stringify(['button', 'card', 'input', 'nav-bar']));
+  expect(`the five components that ship, listed (${listed})`, JSON.stringify(listed) === JSON.stringify(['article-page', 'button', 'card', 'input', 'nav-bar']));
   for (const title of ['Button', 'Input', 'Card', 'Nav bar']) {
     for (const theme of ['light', 'dark']) await page.locator(`iframe[title="${title} in ${theme}"]`).waitFor();
   }

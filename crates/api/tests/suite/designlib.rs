@@ -124,6 +124,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
     assert_eq!(
         paths,
         [
+            "design/components/article-page.json",
             "design/components/button.json",
             "design/components/card.json",
             "design/components/input.json",
@@ -135,7 +136,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
     // Tokens that would take away what the components name are refused, naming the first of them.
     let (status, body) = put(&rig, "design/tokens.json", TOKENS).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    assert!(said(&body).starts_with("These tokens would leave the component `button` wrong:"), "{body}");
+    assert!(said(&body).starts_with("These tokens would leave the component `article-page` wrong:"), "{body}");
     // Changed here, and one taken away: asked again, only what is missing is written.
     let mine = read(&rig, "design/tokens.json").await.replace("#4f46e5", "#123456");
     let (status, body) = put(&rig, "design/tokens.json", &mine).await;
@@ -153,7 +154,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 6 }), "{applied}");
+    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 7 }), "{applied}");
     assert_eq!(read(&rig, "design/tokens.json").await, mine);
     assert!(read(&rig, "design/components/card.json").await.contains("\"name\": \"card\""));
 }

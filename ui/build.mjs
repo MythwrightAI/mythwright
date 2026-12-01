@@ -27,6 +27,7 @@ import { generations, leftovers } from './scripts/generations.ts';
 import { LOCK, whileHolding } from './scripts/publishing.ts';
 import { built, moduleOf, reserved } from './scripts/iconset.ts';
 import { called, differs, drawnIn, named, records, withinPrebuilt } from './scripts/notices.ts';
+import { writeTopicScript } from './scripts/topicscript.ts';
 
 // The icons a table's column can be given are one set, read here and
 // never fetched: the client asks for `icons:set` and is handed what of
@@ -259,6 +260,8 @@ if (watch) {
     }
   }
   const id = await publish(result);
+  // The daemon draws a topic on a site with the client's renderer: what it reads of it is written beside its crate.
+  if (await writeTopicScript()) console.log('the script a site draws a topic with was written again (crates/design/drawn/topic.js): commit it');
   const sizes = Object.entries(result.metafile.outputs)
     .filter(([name]) => name.endsWith('.js') || name.endsWith('.css'))
     .map(([name, out]) => `${name.replace('dist/assets/', '')} ${(out.bytes / 1024).toFixed(0)}kB`);

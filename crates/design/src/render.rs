@@ -72,6 +72,9 @@ pub struct Context<'a> {
     pub sending: Sending<'a>,
     /// The form just sent, which says so.
     pub sent: Option<&'a str>,
+    /// What a frame holds that was drawn elsewhere, by the frame's id: HTML
+    /// put in as it is (a topic drawn by its renderer, in a template's slot).
+    pub held: Option<&'a BTreeMap<String, String>>,
 }
 
 impl Context<'_> {
@@ -598,7 +601,12 @@ impl<'a> Drawing<'a> {
                 if tag == "input" {
                     return format!("<input {marks}{attrs}>");
                 }
-                let held = if tag == "textarea" { String::new() } else { inside(self) };
+                let given = self.context.held.and_then(|held| held.get(id));
+                let held = match given {
+                    Some(given) => given.clone(),
+                    None if tag == "textarea" => String::new(),
+                    None => inside(self),
+                };
                 format!("<{tag} {marks}{attrs}>{held}</{tag}>")
             }
             Kind::Form => {
