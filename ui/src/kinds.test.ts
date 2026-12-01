@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardKind, kindOf, kindsHint, offers, parentOf, partsOf, progressSaid } from './kinds.ts';
+import { cardKind, kindOf, offers, parentOf, partsOf, progressSaid, typesHint } from './kinds.ts';
 import { colour } from './pills.ts';
 import type { Row } from './table.ts';
 
@@ -42,16 +42,17 @@ test("a card's parts are the cards that name it as what they are part of, done i
 
 test('what ships is offered in a line for what this version adds, and a line for each default taken away', () => {
   const epic = { title: 'Epic', shipped: 'epic' };
-  assert.deepEqual(offers({ new: [epic], back: [] }), [{ says: 'This version adds a kind, Epic. Add it?', press: 'Add', takes: ['epic'] }]);
+  assert.deepEqual(offers({ new: [epic], back: [] }), [{ says: 'This version adds a card type, Epic. Add it?', press: 'Add', takes: ['epic'] }]);
   const four = ['Feature', 'Task', 'Bug', 'Issue'].map((title) => ({ title, shipped: title.toLowerCase() }));
-  assert.deepEqual(offers({ new: four, back: [] }), [{ says: 'This version adds kinds: Feature, Task, Bug and Issue. Add them?', press: 'Add them', takes: ['feature', 'task', 'bug', 'issue'] }]);
+  assert.deepEqual(offers({ new: four, back: [] }), [{ says: 'This version adds card types: Feature, Task, Bug and Issue. Add them?', press: 'Add them', takes: ['feature', 'task', 'bug', 'issue'] }]);
   assert.deepEqual(offers({ new: [], back: [{ title: 'Bug', shipped: 'bug' }] }), [{ says: 'Bug was a default and you removed it. Restore?', press: 'Restore', takes: ['bug'] }]);
   assert.deepEqual(offers({ new: [], back: [] }), []);
   assert.deepEqual(offers(null), []);
 });
 
-test("the gear's line says how many kinds there are, and how many are offered", () => {
-  assert.equal(kindsHint(4, { new: [], back: [] }), '4 kinds');
-  assert.equal(kindsHint(1, null), '1 kind');
-  assert.equal(kindsHint(0, { new: [{ title: 'Epic', shipped: 'epic' }], back: [{ title: 'Bug', shipped: 'bug' }] }), '0 kinds, 2 offered');
+test("the gear's Settings line says how many types that ship are offered, and nothing where none is", () => {
+  assert.equal(typesHint({ new: [], back: [] }), undefined);
+  assert.equal(typesHint(null), undefined);
+  assert.equal(typesHint({ new: [{ title: 'Epic', shipped: 'epic' }], back: [] }), '1 type offered');
+  assert.equal(typesHint({ new: [{ title: 'Epic', shipped: 'epic' }], back: [{ title: 'Bug', shipped: 'bug' }] }), '2 types offered');
 });

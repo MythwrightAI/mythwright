@@ -342,8 +342,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
   `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row,
   after the gear (`tool` of `TableActs`, handed to `PageActs`), and by the Layout popover's Open in
-  the panel (`onPanel` of `LayoutPanel`, the board's hung one too). The popover stays for a quick
-  change.
+  the panel (`onPanel` of `LayoutPanel`, the board's hung Settings too). The popover stays for a quick
+  change. Where the page sets more than its layout (a board's card types, `settings` of
+  `LayoutPanel`), the popover and the first tab are called Settings.
 - It takes room beside what the page draws of its records (`TableWith`: `.table-with` holds
   `.table-main` and the panel), so the table stays in sight and a change is seen as it is made. It
   slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest

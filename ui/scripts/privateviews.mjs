@@ -112,7 +112,7 @@ try {
   // And laid out as a table and as a board again, in the Tools panel, it is the board everybody sees.
   await grace.locator('.view > .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
   const laying = grace.locator('.table-with > .table-tools');
-  await laying.getByRole('tab', { name: 'Layout', exact: true }).click();
+  await laying.getByRole('tab', { name: 'Settings', exact: true }).click();
   await laying.getByRole('radio', { name: 'Table', exact: true }).click();
   await grace.locator('table.grid tbody tr[data-row]').first().waitFor();
   await bar(grace).waitFor();

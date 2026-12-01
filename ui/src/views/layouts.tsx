@@ -7,7 +7,7 @@
 // came to do more. The board's page and every other table's (`laid.tsx`)
 // draw the same.
 
-import type { Ref } from 'preact';
+import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bandCalled, holding } from '../ordered.ts';
 import type { Holding, Only } from '../ordered.ts';
@@ -234,6 +234,11 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
 }
 
 export interface LayoutMenuProps {
+  /**
+   * What the page sets of itself beside how the view is laid out (a board's card types): where it is given, the panel
+   * is the page's Settings, with this first and the layout under a heading of its own.
+   */
+  settings?: ComponentChildren;
   layouts: Layout[];
   layout: Layout['kind'];
   onLayout: (kind: Layout['kind']) => void;
@@ -292,17 +297,17 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
+export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
-    <div class={inPanel ? 'layout-panel' : 'layout-menu'} role={inPanel ? 'group' : 'dialog'} aria-label="Layout" ref={box}>
+    <div class={`${inPanel ? 'layout-panel' : 'layout-menu'}${settings ? ' settings-panel' : ''}`} role={inPanel ? 'group' : 'dialog'} aria-label={settings ? 'Settings' : 'Layout'} ref={box}>
       {/* The popover is for a quick change; the panel keeps it in sight beside the table while more is changed, as a long message is written beside a channel. */}
       {!inPanel && onPanel && (
         <button
           type="button"
           class="ghost layout-to-panel"
-          title="Open the layout in the Tools panel beside the table, which stays open as it is changed"
+          title={`Open the ${settings ? 'settings' : 'layout'} in the Tools panel beside the table, which stays open as it is changed`}
           onClick={() => {
             onClose();
             onPanel();
@@ -311,6 +316,12 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
           {signs.openOut(14)}
           Open in the panel
         </button>
+      )}
+      {settings}
+      {settings && (
+        <div class="layout-heading settings-layout" role="heading" aria-level={3}>
+          Layout <span class="faint">of this view</span>
+        </div>
       )}
       <input
         class="layout-name"

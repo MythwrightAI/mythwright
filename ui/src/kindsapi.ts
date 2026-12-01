@@ -18,8 +18,8 @@ const at = (project: string) => `/board/${encodeURIComponent(project)}/kinds`;
 /** A board's kinds and what it is offered of those that ship. */
 export const kindsOf = (project: string) => call<Kinds>('GET', at(project));
 
-/** A kind added by its name (one that ships, as it ships), with the colour it is drawn in. */
-export const kindAdded = (project: string, name: string, colour?: string) => call<Kinds>('POST', at(project), { add: name, colour });
+/** A kind added by its name (one that ships, as it ships), with the colour it is drawn in and what it is for. */
+export const kindAdded = (project: string, name: string, colour?: string, description?: string) => call<Kinds & { added: Row[] }>('POST', at(project), { add: name, colour, description });
 
 /** Kinds that ship taken, by the words they ship as. */
 export const kindsTaken = (project: string, take: string[]) => call<Kinds>('POST', at(project), { take });

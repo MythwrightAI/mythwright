@@ -46,7 +46,7 @@ test('a board\'s tools are four lines in one order, each with its word on what i
     { label: 'Add a card', hint: 'to backlog', does: 'card' },
     { label: 'Add a column', hint: 'after done', does: 'column' },
     { label: 'Arrange the columns', note: 'Change their order, or take one away.', does: 'arrange' },
-    { label: 'Layout', hint: 'Board', does: 'layout' },
+    { label: 'Settings', hint: 'Board', does: 'settings' },
   ]);
   // How the view is laid out is said as it is now.
   assert.equal(boardLines(['todo'], 'Table')[3]!.hint, 'Table');
@@ -60,12 +60,12 @@ test('a board with one column adds a card to it and a column after it; one with 
   // What is said under a line is said whatever columns there are, and of no other line.
   assert.deepEqual(none.map((line) => line.note), [undefined, undefined, 'Change their order, or take one away.', undefined]);
   // Every line is still there, and each does what it did.
-  assert.deepEqual(none.map((line) => line.does), ['card', 'column', 'arrange', 'layout']);
+  assert.deepEqual(none.map((line) => line.does), ['card', 'column', 'arrange', 'settings']);
 });
 
-test('a board that keeps kinds has a line for them after its columns, saying how many there are and what is offered', () => {
-  const lines = boardLines(['todo'], 'Board', '4 kinds, 1 offered');
-  assert.deepEqual(lines[3], { label: 'Change the kinds', hint: '4 kinds, 1 offered', does: 'kinds' });
-  assert.equal(lines.at(-1)!.does, 'layout');
-  assert.equal(boardLines(['todo'], 'Board').length, 4, 'none where it keeps none');
+test("a board's Settings line says how it is laid out and what of the card types that ship it is offered; there is no line of its own for the types", () => {
+  const lines = boardLines(['todo'], 'Board', '1 type offered');
+  assert.deepEqual(lines[3], { label: 'Settings', hint: 'Board, 1 type offered', does: 'settings' });
+  assert.equal(boardLines(['todo'], undefined, '2 types offered')[3]!.hint, '2 types offered');
+  assert.equal(lines.length, 4);
 });

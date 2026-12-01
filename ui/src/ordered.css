@@ -94,8 +94,3 @@
 .card-parts-list { display: grid; gap: 4px; }
 .card-parts-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .card-parts-list li { gap: 8px; min-width: 0; }
-/* The board's kinds, changed from its gear (`views/kindset.tsx`). */
-.kind-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.kind-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 8em) auto; align-items: center; gap: 8px; }
-.kind-list input, .kind-list select { min-width: 0; width: 100%; }
-.kind-offer { gap: 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); flex-wrap: wrap; }

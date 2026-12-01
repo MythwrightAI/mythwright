@@ -402,9 +402,11 @@ that takes several cards, a bug found while building it. Any card can be
 part of another (its **Part of**, chosen in its form by the other card's
 title), and a card others are part of says how far they have come ("1 of
 2 done", by the board's last column). What a card is, is its **kind**,
-one of the board's own: a new board has Feature, Task, Bug and Issue,
-and the board's gear (**Kinds**) adds others, calls them something else
-or takes them away. Nothing is done differently for any kind.
+one of the board's own, which the client calls its **card types**: a
+new board has Feature, Task, Bug and Issue, each with a line saying what
+it is for, and the board's **Settings** (on its gear) lists them, makes
+others (**New type**), and edits or deletes one from its **⋯**. Nothing
+is done differently for any kind.
 
 Here a card of kind Feature, three cards that are part of it, and the
 last waiting on the other two:

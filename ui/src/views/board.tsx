@@ -31,8 +31,8 @@ import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
 import { CardKind } from './cardkind.tsx';
-import { KindSet, useKinds } from './kindset.tsx';
-import { kindsHint } from '../kinds.ts';
+import { CardTypes, useKinds } from './cardtypes.tsx';
+import { typesHint } from '../kinds.ts';
 import { useHolding } from './holding.tsx';
 import { useTalked } from './present.tsx';
 import { holdsOf } from '../holding.ts';
@@ -52,7 +52,7 @@ import type { Chosen } from '../viewfind.ts';
 import { FindBox, thingCalled, useViewsKept, ViewChips, ViewTools, WholeButtons } from './viewfind.tsx';
 import type { Lane } from '../table.ts';
 import { saidOf } from '../rules.ts';
-import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
+import { HungLayout, ViewTabs } from './layouts.tsx';
 import { asDrafted, draftOf } from '../drafts.ts';
 import { drafted, shareView } from '../draftsapi.ts';
 import { DraftBar, sendChange } from './drafted.tsx';
@@ -134,8 +134,8 @@ export function BoardView({ project }: { project: string }) {
   const [adding, setAdding] = useState(false);
   // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
-  const [shaping, setShaping] = useState<'add' | 'arrange' | 'kinds' | null>(null);
-  // How the view is laid out, hung under the gear while its line of the gear's menu has opened it.
+  const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
+  // The board's Settings (its card types, and how the view is laid out), hung under the gear while its line of the gear's menu has opened it.
   const [laying, setLaying] = useState(false);
   // How the view is laid out, filtered and sorted, in a panel beside the board that its tab keeps (`tabletools.tsx`).
   const tools = useTableTools();
@@ -267,8 +267,9 @@ export function BoardView({ project }: { project: string }) {
   const talked = useTalked(project, boarded);
   // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
-  // The kinds its cards may be, where it keeps them, and what of those that ship it is offered.
-  const kinded = useKinds(project, table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false);
+  // The kinds its cards may be (card types, as its Settings says), where it keeps them, and what of those that ship it is offered.
+  const keepsKinds = table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false;
+  const [kinded, tookKinds] = useKinds(project, keepsKinds);
   const kindRows = others.kinds?.rows ?? [];
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
@@ -425,8 +426,10 @@ export function BoardView({ project }: { project: string }) {
   const keepChosen = () => settle((name) => drafted(project, 'board', name, 'save'));
   const whole = { chosen, fields: stamped, rows: every, columns: board.columns, stamps, say, onChosen: choose };
 
-  // How the view is laid out: hung under the gear for a quick change, and the Layout tab of the Tools panel beside the board.
+  // The board's Settings: hung under the gear for a quick change, and the Settings tab of the Tools panel beside the
+  // board. Its card types, where it keeps them, over how the view is laid out.
   const layoutOf: LayoutMenuProps = {
+    settings: keepsKinds ? <CardTypes project={project} read={kinded} took={tookKinds} /> : undefined,
     layouts: ways,
     layout,
     name: view.name,
@@ -534,22 +537,21 @@ export function BoardView({ project }: { project: string }) {
     );
   };
   const addCard = () => openNewCard(project, board.columns[0] ?? '', about, added);
-  // What can be done to a board is lines of its gear (`gear.ts`), each with a drawing of what it does. How the view is laid
-  // out is one of them: it puts away whatever else is open over the page, and hangs where the menu was.
+  // What can be done to a board is lines of its gear (`gear.ts`), each with a drawing of what it does. Its Settings is
+  // one of them: it puts away whatever else is open over the page, and hangs where the menu was.
   const does: Record<Tool, () => void> = {
     // The same drawer where the view is laid out as a board; laid out another way, a card's title is written in place.
     card: () => (layout === 'board' ? addCard() : setAdding(true)),
     column: () => setShaping('add'),
     arrange: () => setShaping('arrange'),
-    kinds: () => setShaping('kinds'),
-    layout: () => {
+    settings: () => {
       pressOutside();
       setLaying(true);
     },
   };
-  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, kinds: signs.pencil, layout: () => <LayoutMark kind={layout} /> };
+  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, settings: signs.gear };
   const toolLines = (): MenuLines =>
-    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name, kinded ? kindsHint(kinded.kinds.length, kinded.offered) : undefined).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
+    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name, typesHint(kinded?.offered)).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
 
   return (
     <div class="split" ref={slid}>
@@ -736,8 +738,7 @@ export function BoardView({ project }: { project: string }) {
         })}
       </div>} />}
       </TableWith>
-      {shaping === 'kinds' && <KindSet project={project} onClose={() => setShaping(null)} />}
-      {shaping && shaping !== 'kinds' && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+      {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
     </div>
   );
 }

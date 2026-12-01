@@ -8,10 +8,10 @@
 // The board's head has no button for its tables or its tools. Both are
 // lines of its gear, under what the gear had and over when the board was
 // changed: a heading that only says, each table with how many rows it
-// has, each tool with a word on what it does, and Layout. The lines are
+// has, each tool with a word on what it does, and Settings. The lines are
 // in the menu, in the window, none over another and none cut short;
 // nothing of the page moves as the menu opens; the arrows go through the
-// lines and pass the heading by. Layout hangs the layout's panel under
+// lines and pass the heading by. Settings hangs the board's settings under
 // the gear: on the screen, moving nothing, staying as the pointer crosses
 // to it, put away by Escape (which is then for it alone), by a press
 // outside it and by the gear. A table opens in the drawer and each tool
@@ -87,8 +87,8 @@ export async function boardGear({ page, out, expect }) {
   const lines = await linesOf(page);
   const tail = lines.slice(lines.indexOf('Measurements of Shop') + 1);
   expect(
-    `the board's gear to say, under what it had, its tables under a heading, then its tools and Layout, and last when it was changed; got ${lines.join(' | ')}`,
-    lines[0] === 'Copy link' && tail.length === 10 && tail.slice(0, 9).join(' | ') === 'Its tables | Extras 1 extra | Kinds 4 kinds | Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away. | Change the kinds 4 kinds | Layout Board' && /^Last edited/.test(tail[9]),
+    `the board's gear to say, under what it had, its tables under a heading, then its tools and Settings, and last when it was changed; got ${lines.join(' | ')}`,
+    lines[0] === 'Copy link' && tail.length === 9 && tail.slice(0, 8).join(' | ') === 'Its tables | Extras 1 extra | Kinds 4 kinds | Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away. | Settings Board' && /^Last edited/.test(tail[8]),
   );
   expect('nothing of the board or its head to move as the menu opens', (await still(page)) === before);
   await onScreen(page, expect, menu, "on the board's page");
@@ -118,15 +118,15 @@ export async function boardGear({ page, out, expect }) {
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to go on to the first tool, got ${await focused(page)}`, (await focused(page)) === 'Add a card to backlog');
   await page.keyboard.press('End');
-  expect(`End to go to the last line that is pressed, got ${await focused(page)}`, (await focused(page)) === 'Layout Board');
+  expect(`End to go to the last line that is pressed, got ${await focused(page)}`, (await focused(page)) === 'Settings Board');
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to go round to the first, got ${await focused(page)}`, (await focused(page)) === 'Copy link');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowUp');
-  expect(`the arrow to go round to the last, got ${await focused(page)}`, (await focused(page)) === 'Layout Board');
+  expect(`the arrow to go round to the last, got ${await focused(page)}`, (await focused(page)) === 'Settings Board');
   await page.screenshot({ path: `${out}/head-03-gear-on-the-board.png` });
 
-  // Layout, by the keyboard: the menu is put away and the layout's panel hangs under the gear, on the screen, with nothing moved.
+  // Settings, by the keyboard: the menu is put away and the settings panel hangs under the gear, on the screen, with nothing moved.
   await page.keyboard.press('Enter');
   await hung.waitFor();
   await menu.waitFor({ state: 'detached' });
@@ -149,7 +149,7 @@ export async function boardGear({ page, out, expect }) {
   // By the pointer; a press outside puts it away, and so does the gear, which then shows its menu: and the Escape
   // pressed straight after is the menu's, with nothing of the panel left to take it.
   const lay = async () => {
-    await gearLine(page, /^Layout/);
+    await gearLine(page, /^Settings/);
     await hung.waitFor();
     await settled(page);
   };
@@ -271,9 +271,9 @@ export async function boardGearAt({ page, out, expect }, where, pictured = false
   await openGear(page);
   await onScreen(page, expect, menu, `on the board ${where}`);
   const lines = await linesOf(page);
-  expect(`the board's gear to hold its tables and its tools ${where}, got ${lines.join(' | ')}`, lines.includes('Its tables') && lines.includes('Add a card to backlog') && lines.includes('Layout Board'));
+  expect(`the board's gear to hold its tables and its tools ${where}, got ${lines.join(' | ')}`, lines.includes('Its tables') && lines.includes('Add a card to backlog') && lines.includes('Settings Board'));
   expect(`nothing of the board to move as its gear opens ${where}`, (await still(page)) === stood);
-  await menu.getByRole('menuitem', { name: /^Layout/ }).click();
+  await menu.getByRole('menuitem', { name: /^Settings/ }).click();
   await hung.waitFor();
   const [panel, split] = [await underGear(page, expect, `on the board ${where}`), await page.locator('.split').first().boundingBox()];
   expect(`the layout to be over its own page and not past its left edge ${where}: ${JSON.stringify(panel)} in ${JSON.stringify(split)}`, panel.x >= split.x - 0.5);
@@ -297,12 +297,12 @@ export async function boardGearOnPhone({ page, out, expect }) {
   await openGear(page, 'tap');
   await fits(menu, "the board's gear");
   const lines = await menu.locator('button .truncate').allInnerTexts();
-  expect(`a phone's gear of the board to hold its tables and its tools, got ${lines.join(' | ')}`, ['Extras', 'Add a card', 'Add a column', 'Arrange the columns', 'Layout'].every((one) => lines.includes(one)));
+  expect(`a phone's gear of the board to hold its tables and its tools, got ${lines.join(' | ')}`, ['Extras', 'Add a card', 'Add a column', 'Arrange the columns', 'Settings'].every((one) => lines.includes(one)));
   await page.screenshot({ path: `${out}/head-11-phone-board-gear.png` });
   await page.locator('.view-head h1').tap();
   await menu.waitFor({ state: 'detached' });
-  await gearLine(page, /^Layout/, 'tap');
-  const layout = page.getByRole('dialog', { name: 'Layout' });
+  await gearLine(page, /^Settings/, 'tap');
+  const layout = page.getByRole('dialog', { name: 'Settings' });
   await layout.waitFor();
   const [laid, by] = [await fits(layout, 'the layout'), await gear.boundingBox()];
   expect(`the layout to be under the gear on a phone: ${JSON.stringify(laid)} under ${JSON.stringify(by)}`, laid.y >= by.y + by.height && laid.y - (by.y + by.height) <= 24);
