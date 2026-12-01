@@ -227,13 +227,20 @@ pub const TOPIC: Model = Model {
         // The wide picture across the top of its page, and how far down it its band shows (`kernel::topics::cover`).
         Has { name: kernel::topics::COVER, kind: "text", required: false, own: false },
         Has { name: kernel::topics::COVER_POSITION, kind: "number", required: false, own: false },
+        // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
+        Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
     ],
     home: None,
     doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
             `topic make --under`, `topic move` and `topic follow`)",
     // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
     // to begin with.
-    aside: &[kernel::topics::ICON, kernel::topics::COVER, kernel::topics::COVER_POSITION],
+    aside: &[
+        kernel::topics::ICON,
+        kernel::topics::COVER,
+        kernel::topics::COVER_POSITION,
+        kernel::topics::visual::VISUALS,
+    ],
     // A cover is one of its kinds, and its position a number from 0 to 100.
     fits: Some(kernel::topics::cover::fits),
 };
@@ -644,6 +651,10 @@ pub struct Topic {
     /// How far down its cover's picture the band shows, 0 to 100; nothing for the middle.
     #[serde(default, deserialize_with = "kept")]
     pub cover_position: Option<f64>,
+    /// The moving pictures agents made of its passages and sections, in the order they were asked for, each as JSON
+    /// (`kernel::topics::visual::visuals_of` reads them).
+    #[serde(default, deserialize_with = "kept")]
+    pub visuals: Vec<String>,
 }
 
 impl Topic {

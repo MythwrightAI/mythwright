@@ -94,6 +94,10 @@ export const topicsApi = {
   here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/topics/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */
   answer: (topic: string, reply: number | null) => call<Handed>('POST', `/topics/${at(topic)}/answer`, { reply }),
+  /** Asks one of the page's project's agents for a visual of it, or for one of its visuals again (`again`, with the changes `asked`): the visual, being made. */
+  visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/topics/${at(topic)}/visuals`, body),
+  /** Takes one of a page's visuals away, its file into the Trash. */
+  unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
   /** Whoever asks follows it, or follows it no longer. */
   follow: (topic: string, follows: boolean) => call<Handed>('POST', `/topics/${at(topic)}/follow`, { follows }),
 };

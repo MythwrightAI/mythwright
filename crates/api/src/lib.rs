@@ -464,7 +464,7 @@ impl Node {
         folders::register(&mut registry, copied, studio.projects.clone());
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
-        topics::register(&mut registry);
+        topics::register(&mut registry, &journal, &studio);
         requests::register(&mut registry);
         analytics::register(&mut registry);
         registry.emits(modules::events::events()).emits(shaped::events::events());

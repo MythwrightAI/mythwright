@@ -78,6 +78,15 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("version", Int, "the version of the document the places are at")
         .maybe("agent", Bool, "whether they are an agent")
         .maybe("writes", Bool, "whether they may write it"),
+        topic(
+            "topic.visual",
+            "A visual of a page (a moving picture an agent makes of a passage, or a simulation of a section's ideas) was \
+             asked for, came out, or was taken away (`kernel::topics::visual`).",
+        )
+        .field("visual", String, "which of the page's visuals, by its id (`v1`, …)")
+        .field("status", String, "how it stands now: `making`, `made`, `failed`, or `removed`")
+        .field("kind", String, "what it is of: a `passage`, or a `simulation`")
+        .field("file", String, "its file, from the top of its project"),
     ];
     behaviour::events::heard(all, &[("topic", "records:read")])
 }

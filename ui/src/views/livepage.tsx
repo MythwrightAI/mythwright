@@ -21,7 +21,7 @@ import { useEvents } from '../ui.tsx';
 import { Titled } from './pagehead.tsx';
 
 /** How many times a page of a project has been asked to be drawn again since it was shown: by Reload, or by a file it may be made of changing. */
-function useDrawn(project: string): [number, () => void] {
+export function useDrawn(project: string): [number, () => void] {
   const [drawn, setDrawn] = useState(0);
   const again = useRef(coalesce(() => setDrawn((was) => was + 1), 250));
   useEvents(CHANGES, (event) => redraws(event, project) && again.current(), [project]);

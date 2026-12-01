@@ -1,0 +1,277 @@
+// A page's visuals (`visuals.ts`), as its page asks for them and its
+// drawer shows them. Visualise on the bar over words of an article asks one
+// of the page's project's agents (its tutor, unless another is named) for a
+// moving picture of them; a heading's or a diagram's menu asks for a
+// simulation that puts its section's ideas to work, and shows one already
+// made (See it in action). Each opens the drawer at Visual: while it is
+// made, what is being made and by whom; then the visual playing, a motion
+// graphic the drawer plays, pauses and scrubs through (it says where it is
+// as it plays), a strip of what it is of, who made it, when and what it
+// cost, and Ask for changes, Make again, Put in page (a line under the
+// passage that draws it running), Full screen and Remove. Words chosen
+// again, or a section shown again, open what was made for them.
+//
+// A visual is a project's page (`livepage.ts`): its file served through a
+// way in that is its reader's, in a frame that is a place of its own.
+
+import { createContext } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Anchor } from '../anchors.ts';
+import { agents, attempt, openTab } from '../store.ts';
+import type { TopicWhole } from '../topicpage.ts';
+import { topicsApi } from '../topicsread.ts';
+import { when } from '../util.ts';
+import { costSaid, lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing, timeOf } from '../visuals.ts';
+import type { Visual } from '../visuals.ts';
+import type { Part } from '../write/handle.ts';
+import { LiveFrame, useDrawn } from './livepage.tsx';
+import { useKept } from './returned.tsx';
+
+/** What a page holds of its visuals, handed to its article's editor and its drawer. */
+export interface Visuals {
+  all: Visual[];
+  /** The one the drawer shows, by its id. */
+  shown: string | null;
+  show(id: string): void;
+  mayChange: boolean;
+  /** Visualise, on words chosen: what was made for them, or a new one asked for. */
+  visualise(anchor: Anchor, words: string): void;
+  /** The heading's or diagram's menu (`handle.ts`). */
+  part: { knows(part: Part): boolean; see(part: Part): void; simulate(part: Part): void };
+  /** Made again, with the changes `asked`, by `agent` where one is chosen (its tutor else). */
+  again(id: string, asked: string, agent?: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  putIn(visual: Visual): void;
+}
+
+/** A page's visuals, for its article's editor: Visualise on the bar, and a heading's or diagram's menu. */
+export const VisualsOf = createContext<Visuals | null>(null);
+
+/** The heading over the passage that says `words` in a page's Markdown, and the words around it, for the agent to read it in. */
+export function placeIn(body: string, words: string): { heading: string; around: string } {
+  const flat = words.replace(/\s+/g, ' ').trim();
+  const at = body.indexOf(flat.slice(0, 40));
+  if (at < 0) return { heading: '', around: '' };
+  const before = body.slice(0, at);
+  const heading = [...before.matchAll(/^#{1,6}\s+(.+)$/gm)].at(-1)?.[1]?.trim() ?? '';
+  return { heading, around: body.slice(Math.max(0, at - 700), Math.min(body.length, at + flat.length + 700)) };
+}
+
+const PUT_IN = 'topic-put-visual';
+
+/** Puts a line under a passage of the page `record`'s article, as written there (`topicdoc.tsx` hears it). */
+function putUnder(record: string, anchor: Anchor | null, heading: string, line: string): void {
+  window.dispatchEvent(new CustomEvent(PUT_IN, { detail: { record, anchor, heading, line } }));
+}
+
+/** Told when a line is to be put under a passage, or a section's heading, of the page `record`'s article. */
+export function usePutUnder(record: string, then: ((place: { anchor: Anchor | null; heading: string; line: string }) => void) | null): void {
+  const latest = useRef(then);
+  latest.current = then;
+  useEffect(() => {
+    const heard = (event: Event) => {
+      const { detail } = event as CustomEvent<{ record: string; anchor: Anchor | null; heading: string; line: string }>;
+      if (detail.record === record) latest.current?.(detail);
+    };
+    window.addEventListener(PUT_IN, heard);
+    return () => window.removeEventListener(PUT_IN, heard);
+  }, [record]);
+}
+
+/** A page's visuals: `openVisual` opens its drawer at Visual. */
+export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVisual: () => void): Visuals {
+  const [shown, setShown] = useKept<string | null>('visual', null);
+  const all = topic?.visuals ?? [];
+  const show = (id: string) => {
+    setShown(id);
+    openVisual();
+  };
+  const linked = (heading: string) => pagesOfSection(topic?.body ?? '', heading, topic?.project ?? null, window.location.origin);
+  const ask = async (body: Record<string, unknown>) => {
+    if (!topic) return;
+    const made = await attempt(() => topicsApi.visualise(topic.id, body));
+    const id = made?.visual?.id;
+    if (typeof id === 'string') show(id);
+  };
+  return {
+    all,
+    shown,
+    show,
+    mayChange,
+    visualise: (anchor, words) => {
+      const made = ofWords(all, anchor);
+      if (made) return show(made.id);
+      void ask({ kind: 'passage', on: anchor, passage: words, ...placeIn(topic?.body ?? '', words) });
+    },
+    part: {
+      knows: (part) => ofSection(all, part.heading) !== null || linked(part.heading).length > 0,
+      // A visual made for the section, or else a page of the project it links to (a simulator beside its ideas).
+      see: (part) => {
+        const made = ofSection(all, part.heading);
+        if (made) return show(made.id);
+        const page = linked(part.heading)[0];
+        if (page) openTab({ kind: 'page', project: page.project, path: page.path });
+      },
+      simulate: (part) => void ask({ kind: 'simulation', heading: part.heading, passage: part.passage }),
+    },
+    again: (id, asked, agent) => ask({ again: id, asked, ...(agent ? { agent } : {}) }),
+    remove: async (id) => {
+      if (!topic) return;
+      await attempt(() => topicsApi.unvisualise(topic.id, id));
+    },
+    putIn: (visual) => {
+      if (topic && visual.project) putUnder(topic.id, visual.on, visual.heading, lineIn(visual));
+    },
+  };
+}
+
+/**
+ * The visual playing: the project's page it is (`LiveFrame`, drawn again as the project's files change, so that one
+ * just written is shown once it is there), and the drawer's play, pause and scrub bar, which it says where it is to.
+ */
+function Playing({ project, visual }: { project: string; visual: Visual }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [drawn] = useDrawn(project);
+  const [time, setTime] = useState({ at: 0, playing: false });
+  const frame = () => stage.current?.querySelector('iframe')?.contentWindow ?? null;
+  useEffect(() => {
+    const heard = (event: MessageEvent) => {
+      if (!event.source || event.source !== frame()) return;
+      const said = timeOf(event.data);
+      if (said) setTime(said);
+    };
+    window.addEventListener('message', heard);
+    return () => window.removeEventListener('message', heard);
+  }, []);
+  const tell = (said: Record<string, unknown>) => frame()?.postMessage(said, '*');
+  return (
+    <div class="visual-stage" ref={stage}>
+      <div class="visual-frame">
+        <LiveFrame project={project} path={visual.file} drawn={drawn + visual.at} />
+      </div>
+      <div class="visual-controls">
+        <button type="button" class="ghost visual-play" aria-label={time.playing ? 'Pause' : 'Play'} onClick={() => tell({ visual: time.playing ? 'pause' : 'play' })}>
+          {time.playing ? '❚❚' : '▶'}
+        </button>
+        <input
+          type="range"
+          class="visual-scrub"
+          aria-label="How far through"
+          min={0}
+          max={1000}
+          value={Math.round(time.at * 1000)}
+          onInput={(event) => tell({ visual: 'seek', at: Number(event.currentTarget.value) / 1000 })}
+        />
+        <button type="button" class="ghost visual-full" onClick={() => void stage.current?.requestFullscreen?.()}>
+          Full screen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A project's agents, by their names, any of which may be asked for a visual. */
+const makers = (project: string) => agents.value.filter((one) => one.project === project).map((one) => one.name);
+
+/** The drawer's Visual: the page's visuals, the one shown playing, its strip and what may be done with it. */
+export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
+  const [asking, setAsking] = useState<string | null>(null);
+  // Who makes it again: the project's tutor, or another of its agents chosen here.
+  const [maker, setMaker] = useState('');
+  const visual = of.all.find((one) => one.id === of.shown) ?? of.all.at(-1) ?? null;
+  if (!visual) {
+    return (
+      <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`}>
+        <p class="faint">Nothing on this page has been visualised yet: choose some of its words and press Visualise.</p>
+      </div>
+    );
+  }
+  const send = async () => {
+    if (asking === null) return;
+    await of.again(visual.id, asking, maker);
+    setAsking(null);
+  };
+  return (
+    <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`} data-visual={visual.id} data-status={visual.status}>
+      {of.all.length > 1 && (
+        <div class="visual-list" aria-label="This page's visuals">
+          {of.all.map((one) => (
+            <button key={one.id} type="button" class="ghost visual-pick" aria-current={one.id === visual.id ? 'true' : undefined} onClick={() => of.show(one.id)}>
+              {lineOf(one, 28)}
+            </button>
+          ))}
+        </div>
+      )}
+      {visual.status === 'made' && visual.project ? (
+        <Playing key={`${visual.id}:${visual.at}`} project={visual.project} visual={visual} />
+      ) : (
+        <p class={visual.status === 'failed' ? 'visual-standing failed' : 'visual-standing'} role="status">
+          {standing(visual)}
+        </p>
+      )}
+      <dl class="visual-strip">
+        <dt>Of</dt>
+        <dd class="visual-of">{lineOf(visual)}</dd>
+        <dt>By</dt>
+        <dd>{makerOf(visual)}</dd>
+        <dt>When</dt>
+        <dd>
+          <time dateTime={new Date(visual.at).toISOString()}>{when(visual.at)}</time>
+        </dd>
+        {costSaid(visual.cost) && (
+          <>
+            <dt>Cost</dt>
+            <dd>{costSaid(visual.cost)}</dd>
+          </>
+        )}
+      </dl>
+      {of.mayChange && visual.status !== 'making' && makers(visual.project).length > 0 && (
+        <label class="visual-maker">
+          <span class="faint">Made again by</span>
+          <select value={maker} onChange={(event) => setMaker(event.currentTarget.value)}>
+            <option value="">the tutor</option>
+            {makers(visual.project).map((one) => (
+              <option key={one} value={one}>
+                {one}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {of.mayChange && visual.status !== 'making' && (
+        <div class="visual-acts">
+          {visual.status === 'made' && (
+            <button type="button" class="ghost" aria-expanded={asking !== null} onClick={() => setAsking(asking === null ? '' : null)}>
+              Ask for changes
+            </button>
+          )}
+          <button type="button" class="ghost" onClick={() => void of.again(visual.id, '', maker)}>
+            Make again
+          </button>
+          {visual.status === 'made' && (
+            <button type="button" class="ghost" onClick={() => of.putIn(visual)}>
+              Put in page
+            </button>
+          )}
+          <button type="button" class="ghost grave" onClick={() => void of.remove(visual.id)}>
+            Remove
+          </button>
+        </div>
+      )}
+      {asking !== null && (
+        <form
+          class="visual-ask"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send();
+          }}
+        >
+          <textarea aria-label="What to change" placeholder="Slower, with the matrix beside each move…" rows={3} value={asking} onInput={(event) => setAsking(event.currentTarget.value)} />
+          <button type="submit" class="primary" disabled={!asking.trim()}>
+            Ask
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

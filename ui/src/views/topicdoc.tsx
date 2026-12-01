@@ -24,6 +24,7 @@ import { HeldBy } from './topicheld.tsx';
 import type { Field } from './topicheld.tsx';
 import { LiveOf } from './topiclive.tsx';
 import { OnWordsOf, useToWords } from './topicwords.tsx';
+import { usePutUnder, VisualsOf } from './topicvisual.tsx';
 import type { Live } from './topiclive.tsx';
 import type { Joined } from '../topicsread.ts';
 
@@ -91,6 +92,10 @@ export function DocField(props: {
   const ownPart = props.name === 'summary' ? 'summary' : '';
   const ownMarks = onWords?.marked.filter((one) => (one.anchor.part ?? '') === ownPart);
   useToWords(props.record, onWords ? (anchor) => void ((anchor.part ?? '') === ownPart && editor.current?.choose(anchor)) : null);
+  // The moving pictures agents make of the article (`topicvisual.tsx`): Visualise on its bar, and a visual put in it.
+  const visualsOfPage = useContext(VisualsOf);
+  const visuals = props.name === 'body' ? visualsOfPage : null;
+  usePutUnder(props.record, visuals ? ({ anchor, heading, line }) => editor.current?.putAfter(anchor, heading, line) : null);
   const [joined, setJoined] = useState<Joined | 'alone' | null>(live && writing ? null : 'alone');
   const together = live !== null && joined !== null && joined !== 'alone';
   // The room it writes through, as it last joined it.
@@ -365,6 +370,8 @@ export function DocField(props: {
           onMargined={onWords?.setMargined}
           pageMargin={onWords !== null}
           boxesApart={boxesApart}
+          onVisualise={visuals?.visualise}
+          visual={visuals?.part}
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}

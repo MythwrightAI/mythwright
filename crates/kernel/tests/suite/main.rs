@@ -32,6 +32,7 @@ mod talked;
 mod text;
 mod topics;
 mod trash;
+mod visuals;
 mod whole;
 mod worded;
 

@@ -188,6 +188,14 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
       return box.comment();
     },
   },
+  'topic.visualise': {
+    run: (on) => {
+      const box = answerOf(on.el);
+      if (!box?.visualise) return false;
+      box.focus?.();
+      return box.visualise();
+    },
+  },
   // Each done by the canvas the keyboard is in, by its name.
   ...Object.fromEntries(CANVAS_COMMANDS.map((command) => [command.id, { run: (on: On) => actOn(on.el, command.id) }])),
 };

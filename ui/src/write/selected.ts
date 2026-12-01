@@ -35,6 +35,10 @@ export interface Commenting {
   begin(anchor: Anchor, at: () => Box): void;
   /** The comments of a mark are opened: the mark is where `at` says. */
   open(seqs: number[], anchor: Anchor, at: () => Box): void;
+  /** Whether an agent may be asked for a visual of words chosen (a topic's article). */
+  visualises?(): boolean;
+  /** A visual is asked for of these words, which say `words`. */
+  visualise?(anchor: Anchor, words: string): void;
 }
 
 /** The blocks of the document as plain text, each character with its place in the document. */

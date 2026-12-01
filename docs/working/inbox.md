@@ -365,6 +365,32 @@ member views. Channels themselves are in `docs/working/channels.md`.
   words are drawn as a channel's message is (`Prose`): links, links to
   pages, code, emphasis and names as mentions. Groups are not offered, as
   the composer offers none. `commentnames.mjs` checks it.
+- **Visuals** (`views/topicvisual.tsx`, `visuals.ts`, `topics::visuals`,
+  `kernel::topics::visual`, the blueprint `std/visualise`). Visualise on the
+  bar over words of an article (it costs one agent turn, which its tip
+  says; nothing runs until it is pressed) asks one of the page's project's
+  agents (the agent in the role `tutor`, or one named) for a moving picture
+  of them: `POST /api/topics/<id>/visuals` keeps the visual with the page,
+  in its `visuals` (a model field its keeper alone writes), as being made,
+  its file named `visuals/<page>-<n>.html` in the project, and starts
+  `std/visualise` as whoever asked. The blueprint asks the agent in the
+  words of `std/prompts/visualise.md` for one page of HTML that stands
+  alone and plays like a short explainer, takes the page out of its answer,
+  writes it as the file (`fs.write`) and says how it came out
+  (`topic.visual`, an action, kept only while it is still being made): made,
+  with who made it and what it cost, or not and why. The drawer opens at
+  Visual: what is being made and by whom, then the visual in a frame of its
+  own (a project's page, sandboxed) that the drawer plays, pauses and
+  scrubs through by `postMessage` and that says where it is; a strip of
+  what it is of, who, when and the cost; Ask for changes, Make again, Put
+  in page (a line under the passage that draws it running), Full screen
+  and Remove (its file into the Trash); Made again by chooses another of
+  the project's agents for Make again and Ask for changes. A heading's or a diagram's menu asks
+  for a simulation of its section (a real-world scenario its ideas are dials
+  of) and, once one is made, See it in action opens it. Words chosen again,
+  or a section shown again, open what was made for them. `visualise.mjs`
+  checks it with the stand-in as the tutor; no real agent is ever run in a
+  check.
 - Whoever may only read has the article read, with link marks beside its
   headings. `liveedit.mjs` checks it all.
 - **Drawn as read while it is written**, as Notion and Obsidian's live

@@ -44,6 +44,8 @@ import { History } from './topichistory.tsx';
 import { Talk } from './topictalk.tsx';
 import { ThreadCard } from './anchored.tsx';
 import type { WordsAside } from './topicwords.tsx';
+import { VisualPane } from './topicvisual.tsx';
+import type { Visuals } from './topicvisual.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { pageHref } from './topicarticle.tsx';
 
@@ -68,6 +70,8 @@ export interface TopicLive {
   changed: () => void;
   /** The comments on a few words of its article shown in Comments, where the margin had no room for them (`topicwords.tsx`). */
   words?: WordsAside | null;
+  /** The moving pictures agents made of it (`topicvisual.tsx`). */
+  visuals?: Visuals;
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
@@ -132,8 +136,9 @@ function TopicDrawer({ id }: { id: string }) {
   }, [id, updated]);
   if (!now) return <p class="faint">Reading the topic</p>;
   const { topic, article } = now;
-  const shown = paneShown(now.pane, article);
-  const counts: Record<TopicPane, number | null> = { details: null, comments: now.replies.length, history: revisions?.length ?? null };
+  const visual = (now.visuals?.all.length ?? 0) > 0;
+  const shown = paneShown(now.pane, article, visual);
+  const counts: Record<TopicPane, number | null> = { details: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const tab = (pane: TopicPane) => (
     <button
       key={pane}
@@ -160,7 +165,7 @@ function TopicDrawer({ id }: { id: string }) {
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
       <div class="view-tabs tabs-ruled">
         <div role="tablist" aria-label={article ? 'Details, comments and history' : 'Details and history'} class="view-tabs-list">
-          {panesOf(article).map(tab)}
+          {panesOf(article, visual).map(tab)}
         </div>
       </div>
       {shown === 'details' && <Details now={now} />}
@@ -170,6 +175,7 @@ function TopicDrawer({ id }: { id: string }) {
         </div>
       )}
       {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned />}
+      {shown === 'visual' && now.visuals && <VisualPane topic={topic} of={now.visuals} />}
       {shown === 'history' && (
         <History topic={topic} mayChange={now.mayChange} of={article ? 'article' : 'thread'} revisions={revisions} failed={failed} shown={now.revision} onShow={now.onRevision} onRestore={now.set} />
       )}

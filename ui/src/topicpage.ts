@@ -12,6 +12,9 @@
 // up to date, never answered). A wiki's page or a thread that gathers what
 // is known has no status at all.
 
+import { visualsOf } from './visuals.ts';
+import type { Visual } from './visuals.ts';
+
 /** Where a topic stands, in the order the daemon offers them. */
 export const STATUSES = ['open', 'answered', 'closed', 'standing'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -51,6 +54,8 @@ export interface TopicWhole extends TopicLine {
   cover: string | null;
   /** How far down its cover's picture the band shows, 0 to 100; nothing for the middle. */
   coverPosition: number | null;
+  /** The moving pictures agents made of it, in the order they were asked for (`visuals.ts`). */
+  visuals: Visual[];
 }
 
 /** What the daemon hands of a topic, as it is handed (`topics::shown`). */
@@ -64,6 +69,7 @@ export interface Handed {
   updated?: number;
   replies?: number;
 }
+
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const placeOf = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
@@ -140,6 +146,7 @@ export function wholeOf(handed: Handed): TopicWhole {
     createdBy: handed.created_by ?? null,
     cover: placeOf(data.cover),
     coverPosition: typeof data.cover_position === 'number' && Number.isFinite(data.cover_position) ? data.cover_position : null,
+    visuals: visualsOf(data.visuals),
   };
 }
 
