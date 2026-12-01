@@ -13,7 +13,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { call } from './api.ts';
-import { appearanceOf, readFace, readSize, SAVED_APPEARANCE, savedOf, USUAL_APPEARANCE } from './appearance.ts';
+import { appearanceOf, readFace, readSize, SAVED_APPEARANCE, savedOf, UNCHOSEN, USUAL_APPEARANCE } from './appearance.ts';
 import type { Appearance } from './appearance.ts';
 import { stream } from './events.ts';
 import { covers } from './holds.ts';
@@ -25,8 +25,14 @@ export type KeptAppearance = { appearance: Appearance | null; nth: number; chang
 
 export const appearing = {
   read: () => call<KeptAppearance>('GET', '/appearance'),
-  keep: (setting: Appearance) => call<KeptAppearance>('PUT', '/appearance', setting),
+  keep: (setting: Appearance) => call<KeptAppearance>('PUT', '/appearance', keptOf(setting)),
 };
+
+/** What is kept of a setting: what was never chosen is not said (`UNCHOSEN`). */
+export function keptOf(setting: Appearance): Partial<Appearance> {
+  const { page, ...rest } = setting;
+  return page === UNCHOSEN ? rest : setting;
+}
 
 const held = () => me.value?.principal.scopes ?? [];
 /** Whether whoever is signed in has a setting kept with their account to read: it is how the client looks for them, as their themes are. */
@@ -50,8 +56,8 @@ function wear(worn: Appearance): void {
   const root = document.documentElement;
   if (worn.width === 'wide') root.dataset.readWidth = 'wide';
   else delete root.dataset.readWidth;
-  // Left is where a column stands on a page of its own; centred and full width are marks on it (`appearance.css`).
-  if (worn.page === 'centred' || worn.page === 'full') root.dataset.readPage = worn.page;
+  // Where the column stands, once it is chosen; until then each page stands as it always did (`appearance.css`).
+  if (worn.page !== UNCHOSEN) root.dataset.readPage = worn.page;
   else delete root.dataset.readPage;
   const size = readSize(worn.text);
   if (size) {
