@@ -30,3 +30,4 @@ date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binari
 2026-11-26,196569,188905,418,6334,1415,8185,,all,161737,api:101817 conductor:29077 cli:16713 agents:2853 studio:2156 journal:1606 gateway:1435 others:5329,678
 2026-11-29,200611,169902,474,6785,1790,8660,,all,266326,api:200138 cli:26853 conductor:23706 modules:3256 kv-cache:1925 studio:1770 gateway:1237 agents:1229 journal:1190 others:3802,631
 2026-11-30,221632,181232,477,8720,2032,18345,,all,391595,api:255877 cli:78729 conductor:39041 modules:3357 agents:2832 studio:2276 kv-cache:1921 gateway:1248 journal:1072 others:4137,612
+2026-12-01,244462,191497,479,11372,2654,21049,,all,402218,api:270370 cli:61096 conductor:44479 hosting:6569 modules:3404 agents:3241 studio:2631 kv-cache:2008 gateway:1783 journal:1676 others:3680,914
