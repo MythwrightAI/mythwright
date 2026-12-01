@@ -21,7 +21,7 @@ import { agents, attempt, openTab } from '../store.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { topicsApi } from '../topicsread.ts';
 import { when } from '../util.ts';
-import { costSaid, lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing } from '../visuals.ts';
+import { lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing } from '../visuals.ts';
 import { fullSim, heardAt, OPEN_VISUAL, simHeard, takeStageWanted, tellSim } from '../simframes.ts';
 import { stateSaid } from '../simproto.ts';
 import type { Visual } from '../visuals.ts';
@@ -262,12 +262,7 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
             <dd class="visual-shows">{visual.shows}</dd>
           </>
         )}
-        {costSaid(visual.cost) && (
-          <>
-            <dt>Cost</dt>
-            <dd>{costSaid(visual.cost)}</dd>
-          </>
-        )}
+        {/* What it cost is not shown here (the owner's word, 2026-12-01): it is kept with the visual, for an advanced view later. */}
       </dl>
       {of.mayChange && visual.status !== 'making' && makers(visual.project).length > 0 && (
         <label class="visual-maker">
