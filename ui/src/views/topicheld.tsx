@@ -28,6 +28,8 @@ import { savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
 import type { Version } from '../topicsread.ts';
 import { Formatting } from './formatting.tsx';
+import { runCommand } from '../commandlist.ts';
+import { contextsAt } from '../keyed.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
@@ -193,11 +195,34 @@ export function SavedMark({ held }: { held: ReturnType<typeof useHolding> }) {
   );
 }
 
-/** The tools of what is being written, on a line of their own at the foot of the head, in sight wherever the page is. */
-export function EditingTools({ held }: { held: ReturnType<typeof useHolding> }) {
+/**
+ * The tools of what is being written, on a line of their own at the foot of the head, in sight wherever the page is;
+ * at its end, where the page takes comments (an article's), Comment: on the words chosen in it, as the bar over them
+ * and Ctrl or Cmd, Alt and M do (`comment.add`), and with none chosen on the page as a whole (`onComment`: its drawer's
+ * Comments, the box there given the keyboard).
+ */
+export function EditingTools({ held, onComment }: { held: ReturnType<typeof useHolding>; onComment?: () => void }) {
+  const comment = () => {
+    // Pressed, the keyboard stays where it was (`onMouseDown` below): in a document, with what is chosen in it.
+    const at = document.activeElement;
+    const inDoc = at?.closest('.topic-doc .ProseMirror') ?? null;
+    if (inDoc && runCommand('comment.add', { el: inDoc, here: contextsAt(inDoc) })) return;
+    onComment?.();
+  };
   return (
     <div class="topic-editing-tools">
       <Formatting apply={held.use} offers={TOOLS} />
+      {onComment && (
+        <>
+          <span class="format-rule" aria-hidden="true" />
+          <button type="button" class="ghost topic-comment-tool" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            Comment
+          </button>
+        </>
+      )}
     </div>
   );
 }

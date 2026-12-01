@@ -354,6 +354,12 @@ member views. Channels themselves are in `docs/working/channels.md`.
   no room. The summary's editor tags its comments `summary`. A picture,
   chosen or pressed, says it takes no comment. Only whoever may change the
   topic may comment, as anywhere on it. `pagewords.mjs` checks it.
+- **Comment on the tools line** under an article's title (`EditingTools`
+  in `views/topicheld.tsx`), after a divider: with words chosen in the
+  article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt
+  and M do; with nothing chosen it opens the drawer's Comments, its box
+  given the keyboard, to say something of the page as a whole.
+  `commenttool.mjs` checks it.
 - **Naming somebody in a comment.** Every box a comment or a reply is
   written in (a new comment on words, a card's answer, a library
   document's, a record's in its drawer) is the composer's `TagBox`

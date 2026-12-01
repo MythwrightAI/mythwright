@@ -393,6 +393,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
   usePageWords(topic?.id ?? null, mayChange ? onWords.words : null);
+  // Comment on the page's tools with no words chosen: on the page as a whole, in its drawer's Comments, its box given the keyboard.
+  const [boxAsked, setBoxAsked] = useState(0);
+  const commentOnPage = () => {
+    openAt('comments');
+    setBoxAsked((was) => was + 1);
+  };
   // The moving pictures agents make of it (`topicvisual.tsx`), each shown in its drawer's Visual.
   const visuals = useVisuals(topic, mayChange, () => openAt('visual'));
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
@@ -413,7 +419,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
-      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals });
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals, boxAsked });
     }
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
@@ -531,13 +537,13 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           covered={coverOf(topic.cover) !== null}
           beside={mayChange && <AddCover topic={topic} onSet={set} />}
         />
-        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')}>
+        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
           <LiveFaces faces={together.faces} />
           {mayChange && <SavedMark held={held} />}
-          {mayChange && <EditingTools held={held} />}
+          {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
         <MergedNotice held={held} />
         {parts.article ? (
