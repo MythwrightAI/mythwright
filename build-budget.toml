@@ -131,7 +131,16 @@ clean_dev_s = 300
 # 78.7 s because one test, `packages::every_package_here_that_brings_
 # behaviours_does_what_its_cases_say`, takes 57.7 s. It is card 627, and
 # this goes back down to what is measured once it is fixed.
-test_run_s = 400
+#
+# Raised on 2026-12-01, from 400 to 450, at 421.8 s (the API's suite
+# 293.1 s, the command line's 56.8 s, the runner's 44.5 s), measured with
+# three workers building beside it. What was added is worth having: the
+# owner's dangerous powers held for minutes after confirming (13 tests of
+# elevation), pins of a channel's Tools panel, a workspace's graph, card
+# types described, the thin MCP door and the packages for two more agent
+# programs; the command line's suite came down from 78.7 s meanwhile.
+# What is still owed is as above: the simulation's wall time, and card 627.
+test_run_s = 450
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
