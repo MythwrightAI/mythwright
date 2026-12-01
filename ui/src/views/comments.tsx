@@ -23,9 +23,7 @@ import { commentedOn, Latest, markCalled, WRITTEN } from '../commented.ts';
 import { coalesce } from '../events.ts';
 import { comments, happened } from '../journey.ts';
 import type { Comment } from '../journey.ts';
-import { agents, attempt, draftOf, keepDraft } from '../store.ts';
-import { keepAsked } from '../askedkept.ts';
-import { saidIn } from '../mentions.ts';
+import { attempt, draftOf, keepDraft } from '../store.ts';
 import { OfRecord } from './pathlink.tsx';
 import { Prose, useEvents } from '../ui.tsx';
 import { isTopicId } from '../topicpage.ts';
@@ -103,12 +101,8 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
   const say = async () => {
     const words = saying.trim();
     if (!words) return;
-    // An agent named in it is the one Ask names next (`askedof.ts`).
-    const named = saidIn(words).find((piece) => typeof piece !== 'string' && agents.value.some((one) => one.name.toLowerCase() === piece.handle));
-    const agent = named && typeof named !== 'string' ? agents.value.find((one) => one.name.toLowerCase() === named.handle) : undefined;
     if (await attempt(() => api.say(record, words, false, on, parent))) {
       write('');
-      if (agent) keepAsked(agent.name);
     }
   };
   return { saying, write, say };

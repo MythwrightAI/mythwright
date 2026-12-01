@@ -20,7 +20,7 @@ import { INKS, inkSaid } from '../inks.ts';
 import type { Ink, Side } from '../inks.ts';
 
 /** What a press on the bar asks for. */
-export type Act = { tool: Tool } | { ink: Side; colour: Ink | null } | { comment: true } | { ask: true } | { visualise: true };
+export type Act = { tool: Tool } | { ink: Side; colour: Ink | null } | { comment: true } | { visualise: true };
 
 /** What the words chosen are now, which the bar shows: each mark pressed where all of them have it. */
 export interface Shown {
@@ -38,8 +38,6 @@ export interface Shown {
   said?: string;
   /** Whether Visualise is offered: an agent asked for a moving picture of the words (a topic's article). */
   visualise?: boolean;
-  /** Whether Ask is offered beside Comment: a comment that asks an agent about the words (a topic's article). */
-  ask?: boolean;
 }
 
 /** Where something is on the screen. */
@@ -134,11 +132,7 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
     'Visualise',
     () => onAct({ visualise: true }),
   );
-  // A comment that asks an agent: begun with the agent named, who answers under it.
-  const ask = pressable({ class: 'ghost', 'data-act': 'ask', title: 'Ask an agent about these words: a comment that names it, answered under it. It costs one agent turn.' }, 'Ask', () =>
-    onAct({ ask: true }),
-  );
-  el.append(commentRule, comment, ask, visualise);
+  el.append(commentRule, comment, visualise);
   const said = make('span', { class: 'bar-said', role: 'status' });
   said.hidden = true;
   el.append(said);
@@ -217,11 +211,10 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
       // Only what may be done to what is chosen: Comment alone, or why nothing may.
       const tools = Boolean(shown.onlyComment) || Boolean(shown.said);
       for (const one of el.children) {
-        if (one === comment || one === ask || one === said || one === commentRule || one === link || one === visualise) continue;
+        if (one === comment || one === said || one === commentRule || one === link || one === visualise) continue;
         (one as HTMLElement).hidden = tools;
       }
       visualise.hidden = !shown.visualise || tools;
-      ask.hidden = !shown.ask || !shown.comment || Boolean(shown.said);
       said.textContent = shown.said ?? '';
       said.hidden = !shown.said;
       el.hidden = false;

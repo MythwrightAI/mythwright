@@ -110,7 +110,6 @@ export const COMMANDS: CommandSpec[] = [
   // Offered while running blocks is on (`coderun.ts`): the block the cursor is in, run as Run under it runs it.
   { id: 'code.run', name: 'Run the block of code', context: 'editor' },
   // A comment that asks an agent, so no key of its own either: bound in Settings › Keys, Vim's Visual mode too.
-  { id: 'topic.ask', name: 'Ask an agent about the words chosen', context: 'selection', bindIn: 'editor' },
   // The thread that has the keyboard, or the card being written in a page's margin (`threadfoldkept.ts`).
   { id: 'comment.fold', name: 'Fold or unfold the comments here', context: 'anywhere' },
   // A design canvas's, each from its one list (`canvascommands.ts`).

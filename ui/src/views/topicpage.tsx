@@ -27,7 +27,7 @@
 // topic alone shows its page with the drawer put away.
 //
 // Each part is drawn only where it says something, and offered at the head
-// to whoever may change it where it does not: Add summary, Add post on a
+// to whoever may change it where it does not: Add summary (over the title, with Add icon and Add cover), Add post on a
 // question, and on any other thread Write an article.
 //
 // What it says is read by anybody, and written in place, always, by whoever
@@ -404,7 +404,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     if (topic && !open) openTopicDrawer(topic);
   };
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
-  const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'), topic?.project ?? null);
+  const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
   usePageWords(topic?.id ?? null, mayChange ? onWords.words : null);
   // Comment on the page's tools with no words chosen: on the page as a whole, in its drawer's Comments, its box given the keyboard.
@@ -466,6 +466,10 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     openTab({ kind: 'topic', id: made.id, title: 'Untitled' });
   };
   // What is begun is begun with the cursor in it.
+  const addSummary = () => {
+    setSumming(true);
+    setEditing((was) => focusIn(was, 'summary'));
+  };
   const writeArticle = () => {
     setWriting(true);
     setEditing((was) => focusIn(was, 'body'));
@@ -540,7 +544,22 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           mayChange={mayChange}
           onSet={(icon) => set({ icon })}
           covered={coverOf(topic.cover) !== null}
-          beside={mayChange && <AddCover topic={topic} onSet={set} />}
+          beside={
+            mayChange && (
+              <>
+                <AddCover topic={topic} onSet={set} />
+                {/* Hidden until it is written: offered with Add icon and Add cover, over the title, as they are. */}
+                {parts.addSummary && (
+                  <button type="button" class="ghost topic-add-cover topic-add-summary" onClick={addSummary}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 6h16M4 12h10M4 18h7" />
+                    </svg>
+                    Add summary
+                  </button>
+                )}
+              </>
+            )
+          }
         />
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}

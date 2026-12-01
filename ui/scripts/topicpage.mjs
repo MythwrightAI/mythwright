@@ -173,7 +173,7 @@ try {
     });
     expect(`no tabs on a thread: ${what}`, (await on.locator('.topic-page').getByRole('tablist').count()) === 0);
   };
-  const offered = async (where, name) => (await where.locator('.topic-top').getByRole('button', { name, exact: true }).count()) > 0;
+  const offered = async (where, name) => (await where.locator('.topic-top, .topic-icon-row').getByRole('button', { name, exact: true }).count()) > 0;
   // The editor `editor` (a selector) has the keyboard as the page draws it: it says it is focused, and the caret is in
   // it, and where `atEnd`, after the last of the words of its last paragraph.
   const caretIn = async (on, editor, what, atEnd = false) => {
@@ -254,7 +254,7 @@ try {
   await threaded(theirs, question, "the question on Nell's page");
 
   // ── Its summary and its post, written as blocks ─────────────────────────
-  await ours.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
+  await ours.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${question}"] .topic-summary .ProseMirror`, "the question's summary");
   await page.keyboard.type('It is the linker, on Windows alone.');
   await page.screenshot({ path: `${out}/topicpage-01-writing.png` });
@@ -390,7 +390,7 @@ try {
   await titledAs(hersArt, ARTICLE, "the article opened by its address on Nell's page");
   await articled(hersArt, "the article on Nell's page");
 
-  await art.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
+  await art.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${article}"] .topic-summary .ProseMirror`, "the article's summary");
   await page.keyboard.type('Signing is the slow part.');
   await savedOn(page, "the article's summary saved by itself");
