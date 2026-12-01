@@ -29,6 +29,7 @@ import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
 import { parsed, schema } from './markdown.ts';
 import { keptDoc } from './kept.ts';
+import { pressedStays } from './pressed.ts';
 import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
@@ -327,6 +328,8 @@ export function createWriter(options: {
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
         typed,
+        // Where a press puts the cursor, before anything puts back what the editor had (`pressed.ts`).
+        pressedStays(),
         keymap({
           'Mod-z': undo,
           'Shift-Mod-z': redo,

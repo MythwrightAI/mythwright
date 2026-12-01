@@ -381,6 +381,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   topic's article waits for the room's editor, as a person's keys meanwhile go nowhere; a library
   document's properties are kept by the tab (`docprops.tsx`). `ui/scripts/tabscroll.mjs` fails on any
   frame of a topic, document, board or table drawn anywhere but where it was left.
+- **Where a press puts the cursor is where it stays** (`write/pressed.ts`): an editor given the
+  keyboard puts back, 20 ms on, the selection it had where the browser's has not moved since, and its
+  keys (Enter, Backspace) act on its own selection, which a busy page hears of late. So as the
+  keyboard comes with a press, and as a press ends, the editor takes the browser's selection as its
+  own at once (a block chosen whole, a picture, excepted). `clicktype.mjs`, crowded, holds to it.
 - Something new a view reads is kept with `useKept` under a name unique in the tab. Something
   that is for one thing (a run's steps, one workspace's figures) keeps which thing with it and
   is not shown for another.
