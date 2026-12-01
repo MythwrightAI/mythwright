@@ -92,6 +92,7 @@ import { ApiPage } from './views/apipage.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
+import { GraphView } from './views/graph.tsx';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
 import { TrashView } from './views/trash.tsx';
@@ -586,6 +587,8 @@ function View({ tab }: { tab: Tab }) {
       return <InboxPage id={tab.id} />;
     case 'topic':
       return <TopicPage id={tab.id} wiki={tab.wiki} />;
+    case 'graph':
+      return <GraphView />;
     default:
       return <Home />;
   }
@@ -667,6 +670,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'inbox':
       // The message's first words: what the tab is known by is the line's id, which says nothing.
       return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
+    case 'graph':
+      return { glyph: signs.graph(12), title: 'Graph' };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };

@@ -154,6 +154,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     [{ kind: 'releases' }, '/releases'],
     [{ kind: 'about' }, '/about'],
     [{ kind: 'profile' }, '/profile'],
+    [{ kind: 'graph' }, '/graph'],
   ];
   for (const [tab, address] of pages) {
     assert.equal(addressOf(tab, known), address);

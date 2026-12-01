@@ -69,6 +69,7 @@ pub const CONTEXTS: &[&str] = &[
     "canvas",
     "player",
     "visual",
+    "graph",
     "tree",
     "drawer",
     "vim",

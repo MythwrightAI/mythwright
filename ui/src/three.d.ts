@@ -16,6 +16,12 @@ declare module 'three' {
     normalize(): this;
     lengthSq(): number;
     distanceTo(other: Vector3): number;
+    add(other: Vector3): this;
+    project(camera: Camera): this;
+  }
+  export class Matrix4 {
+    makeScale(x: number, y: number, z: number): this;
+    setPosition(x: number, y: number, z: number): this;
   }
   export class Euler {
     x: number;
@@ -24,6 +30,17 @@ declare module 'three' {
   }
   export class Color {
     constructor(value?: string | number);
+    r: number;
+    g: number;
+    b: number;
+    setStyle(style: string): this;
+    copy(other: Color): this;
+    lerp(other: Color, alpha: number): this;
+  }
+  export class Fog {
+    constructor(colour: Color | string | number, near?: number, far?: number);
+    near: number;
+    far: number;
   }
   export class Sphere {
     center: Vector3;
@@ -40,6 +57,8 @@ declare module 'three' {
   export class BufferAttribute {
     constructor(array: ArrayLike<number>, itemSize: number);
     count: number;
+    array: ArrayLike<number>;
+    needsUpdate: boolean;
   }
   export class BufferGeometry {
     index: BufferAttribute | null;
@@ -48,7 +67,11 @@ declare module 'three' {
     setAttribute(name: string, attribute: BufferAttribute): this;
     setIndex(index: number[] | BufferAttribute | null): this;
     setDrawRange(start: number, count: number): void;
+    computeBoundingSphere(): void;
     dispose(): void;
+  }
+  export class SphereGeometry extends BufferGeometry {
+    constructor(radius?: number, widthSegments?: number, heightSegments?: number);
   }
   export class BoxGeometry extends BufferGeometry {
     constructor(width?: number, height?: number, depth?: number);
@@ -64,6 +87,12 @@ declare module 'three' {
     constructor(parameters?: { color?: number; vertexColors?: boolean; roughness?: number; metalness?: number; flatShading?: boolean; side?: number });
   }
   export class MeshBasicMaterial extends Material {}
+  export class MeshLambertMaterial extends Material {
+    constructor(parameters?: { color?: number });
+  }
+  export class LineBasicMaterial extends Material {
+    constructor(parameters?: { vertexColors?: boolean; transparent?: boolean; opacity?: number });
+  }
   export class Object3D {
     position: Vector3;
     rotation: Euler;
@@ -91,9 +120,19 @@ declare module 'three' {
   export class InstancedMesh extends Mesh {
     constructor(geometry: BufferGeometry, material: Material | Material[], count: number);
     count: number;
+    instanceMatrix: BufferAttribute;
+    instanceColor: BufferAttribute | null;
+    setMatrixAt(index: number, matrix: Matrix4): void;
+    setColorAt(index: number, colour: Color): void;
+  }
+  export class LineSegments extends Object3D {
+    constructor(geometry?: BufferGeometry, material?: Material);
+    geometry: BufferGeometry;
+    material: Material;
   }
   export class Scene extends Object3D {
     background: Color | Texture | null;
+    fog: Fog | null;
     environment: Texture | null;
     environmentIntensity: number;
   }
@@ -107,6 +146,9 @@ declare module 'three' {
     updateProjectionMatrix(): void;
   }
   export class Light extends Object3D {}
+  export class AmbientLight extends Light {
+    constructor(colour?: number, intensity?: number);
+  }
   export class HemisphereLight extends Light {
     constructor(sky?: number, ground?: number, intensity?: number);
   }

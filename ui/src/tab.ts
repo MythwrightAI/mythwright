@@ -80,6 +80,11 @@ export type Tab =
    */
   | { kind: 'inbox'; id: string }
   /**
+   * The workspace's things and what links them, drawn as a graph in 2D or 3D (`views/graph.tsx`): of the workspace the
+   * side panel is of, opened from the Topics panel's head and from the palette (`graph.open`).
+   */
+  | { kind: 'graph' }
+  /**
    * A forum's topic, a page of a wiki, by its id
    * (`@-topics-3`), which says nothing: `title` is what it was called as
    * it was opened and `wiki` what its wiki was called, where it is under
@@ -251,7 +256,7 @@ export const RESERVED = {
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
    * takes their word first.
    */
-  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes'],
+  pages: ['settings', 'activity', 'measurements', 'agents', 'fleet', 'trash', 'secrets', 'releases', 'about', 'profile', 'packages', 'channels', 'routes', 'graph'],
 } as const;
 
 const RESERVED_WORDS: ReadonlySet<string> = new Set(Object.values(RESERVED).flat());
@@ -381,6 +386,7 @@ const PAGES = [
   ['about', 'about'],
   ['profile', 'profile'],
   ['routes', 'api'],
+  ['graph', 'graph'],
 ] as const satisfies readonly (readonly [(typeof RESERVED.pages)[number], Tab['kind']])[];
 
 /** What goes after the `#` for how a thing is shown, without the `#`; nothing where nothing is said. */

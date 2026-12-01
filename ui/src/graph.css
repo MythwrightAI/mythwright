@@ -1,0 +1,79 @@
+/* A workspace's graph (`views/graph.tsx`) and what its drawer says of a
+ * thing (`views/graphinfo.tsx`). Each kind is drawn in a quiet colour of
+ * the theme's, the same in the drawing (`graphdraw.ts`, `KIND_INK`), its
+ * dots and its filters; the accent is for nothing here. */
+
+.graph-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.graph-head { flex: none; gap: 8px; }
+.graph-head h1 { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
+.graph-of { font-weight: 400; font-size: 0.72em; }
+.graph-head .graph-project { width: auto; max-width: 11em; height: calc(28px * var(--tall)); padding: 0 8px; }
+.graph-kinds { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.graph-kind {
+  display: inline-flex; align-items: center; gap: 6px; height: calc(26px * var(--tall)); padding: 0 10px;
+  border: 1px solid var(--line); border-radius: calc(999px * var(--round)); background: transparent; color: var(--faint);
+  font-size: calc(12.5px * var(--size));
+}
+.graph-kind[aria-pressed="true"] { color: var(--text); background: var(--bg2); border-color: var(--line-strong); }
+.graph-kind[aria-pressed="false"] .graph-dot { opacity: 0.3; }
+.graph-kind .faint { font-variant-numeric: tabular-nums; }
+.graph-head .graph-seek { flex: 1 1 7em; min-width: 7em; max-width: 16em; width: auto; height: calc(28px * var(--tall)); padding: 0 9px; }
+
+.graph-stage {
+  position: relative; flex: 1 1 auto; min-height: 260px; margin: 0 20px 20px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg0);
+  overflow: hidden; touch-action: none; outline: none;
+}
+.graph-stage:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.graph-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.graph-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.graph-name {
+  position: absolute; left: 0; top: 0; max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--dim); font-size: calc(11.5px * var(--size)); line-height: 16px;
+  text-shadow: 0 0 3px var(--bg0), 0 0 3px var(--bg0), 0 0 2px var(--bg0);
+}
+.graph-name[data-strong] { z-index: 1; color: var(--text); font-weight: 600; }
+.graph-name-dim { opacity: 0.28; }
+.graph-status {
+  position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px;
+  max-width: calc(100% - 56px); margin: 0; padding: 4px 11px; pointer-events: none;
+  border: 1px solid var(--line); border-radius: calc(999px * var(--round)); background: var(--bg1);
+  font-size: calc(12.5px * var(--size));
+}
+.graph-status strong { min-width: 0; font-weight: 600; }
+.graph-mark { position: absolute; right: 12px; bottom: 12px; display: inline-flex; pointer-events: none; }
+.graph-said {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+  padding: 24px; color: var(--dim); text-align: center; background: var(--bg0);
+}
+.graph-said p { max-width: 32em; margin: 0; line-height: 1.5; }
+.graph-said:not(.graph-unable):not([role="alert"]) { background: transparent; pointer-events: none; }
+
+.graph-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.graph-dot[data-kind="topic"] { background: var(--info); }
+.graph-dot[data-kind="document"] { background: var(--ok); }
+.graph-dot[data-kind="card"] { background: var(--card); }
+.graph-dot[data-kind="record"] { background: var(--agent); }
+
+/* The drawer. */
+.graph-info { display: flex; flex-direction: column; gap: 12px; }
+.graph-info p { margin: 0; }
+.graph-lives { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+.graph-summary { line-height: 1.55; }
+.graph-edited { font-size: calc(12.5px * var(--size)); }
+.graph-acts { display: flex; gap: 8px; }
+.graph-links h3 { display: flex; gap: 6px; margin: 6px 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 600; }
+.graph-links ul { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.graph-link { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.graph-link-go {
+  display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; height: calc(28px * var(--tall));
+  padding: 0 8px; justify-content: flex-start; text-align: left;
+}
+.graph-via { flex: none; font-size: calc(11.5px * var(--size)); }
+.graph-link-open { flex: none; }
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .graph-stage { margin: 0 8px 8px; min-height: 320px; }
+  .graph-head .graph-seek { max-width: none; flex-basis: 100%; order: 9; }
+  .graph-head .graph-project { max-width: 50%; }
+}
