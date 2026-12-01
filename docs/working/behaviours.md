@@ -2310,7 +2310,9 @@ done at once, and is left as it is.
 answered by what ships now, so an instance begun under it goes on with
 what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for
 the scripts, `behaviours::WAS` (`std/pipeline` 5, `std/plan` 5,
-`std/feature` 6), which `modules::Scripts::was` finds under the version
+`std/feature` 6, `std/proposal` 6: 7 takes a move into its column said
+late, as the daemon came back, for the card coming and not for a sending
+back, card 629), which `modules::Scripts::was` finds under the version
 named (`hostscripts.rs`). A run begun under the version before and taken
 up across the upgrade had begun deciding item by item: one whose view has
 the first item's decision (`granted-0`, `fire-1`, `added-1`, …) goes on
