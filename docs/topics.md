@@ -17,7 +17,7 @@ for what somebody will look for later: *Which database for the shop*,
 ## Where they are
 
 **Topics** has a place of its own on the rail at the left, just after the
-channels (Alt and 5 shows it). Its panel lists the topics of the
+channels (Alt and 2 shows it). Its panel lists the topics of the
 workspace the side panel is of, the latest written first, each with how
 it stands where it is answered, closed or standing; pointed at, a line
 says the project a wiki is of. Those that are closed are folded under **Closed**, which says
