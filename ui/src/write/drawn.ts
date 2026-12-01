@@ -2,7 +2,8 @@
 // its Chart button; a `mermaid` diagram; an info box, a series or a note),
 // drawn so in the editor too wherever the caret is not in it, as Notion and
 // Obsidian's live preview do: a page that is always written (a topic's) is
-// read as it would be read. The block is still its text (`pipe_table`,
+// read as it would be read. A press on it (one that chooses no words: words
+// chosen in it are commented on as the part of the page it is) writes it. The block is still its text (`pipe_table`,
 // `code_block` in `markdown.ts`): its text is put out of sight by a
 // decoration, and a widget before it draws it from that text. The caret
 // coming into it (a press on the drawing, which puts the caret where the
@@ -74,9 +75,13 @@ function found(state: EditorState, focused: boolean, drawing: Drawing): Decorati
       host.dataset.drawn = kind;
       // Pressed, the caret goes into its text where the words pressed are written: a link, a button (Chart, Table)
       // or anything that takes the keyboard in it does what it does.
-      host.addEventListener('mousedown', (event) => {
+      // Its words may be chosen to be commented on (`views/pagewords.tsx`), as the part of the page they are in.
+      host.dataset.part = kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : 'boxes';
+      // A press that chose no words, that is: a drag that chose some leaves them chosen.
+      host.addEventListener('click', (event) => {
         const target = event.target as Element | null;
         if (writing || event.button !== 0 || target?.closest('a, button, input, select, textarea, [role="slider"]')) return;
+        if (!(document.getSelection()?.isCollapsed ?? true)) return;
         // The drawing stands where its block begins.
         const at = getPos();
         const block = at === undefined ? null : view.state.doc.nodeAt(at);

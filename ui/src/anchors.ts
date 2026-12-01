@@ -36,6 +36,8 @@ export interface Anchor {
   before?: string;
   after?: string;
   under?: string[];
+  /** The part of a page the words are in where it is not its text (`references`, `table`, `boxes`, `summary`); nothing for its text (`kernel::anchor`). */
+  part?: string;
 }
 
 /** A block of a document as plain text: `at[i]` is where its `i`th character is in what it was read from. */

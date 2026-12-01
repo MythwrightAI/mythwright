@@ -63,3 +63,19 @@ fn what_is_said_of_what_is_written_inside_is_every_key_read_and_no_other() {
     let said: Vec<&str> = WITHIN.iter().map(|(key, ..)| *key).collect();
     assert_eq!(said, KEYS);
 }
+
+#[test]
+fn words_outside_a_pages_text_say_which_part_of_the_page_they_are_in_and_only_as_a_part_is_named() {
+    let read_part = |part: Value| read(Some(&json!({ "quote": "Knuth 1974", "part": part })));
+    let kept = read_part(json!("references")).unwrap().unwrap();
+    assert_eq!(kept.part, "references");
+    assert_eq!(serde_json::to_value(&kept).unwrap(), json!({ "quote": "Knuth 1974", "part": "references" }));
+    assert_eq!(read_part(json!("table:2")).unwrap().unwrap().part, "table:2");
+    assert_eq!(read_part(json!("")).unwrap().unwrap().part, "", "nothing is its text");
+    assert_eq!(read_part(Value::Null).unwrap().unwrap().part, "");
+    let text = read(Some(&json!({ "quote": "words" }))).unwrap().unwrap();
+    assert_eq!(serde_json::to_value(&text).unwrap(), json!({ "quote": "words" }), "its text says no part");
+    for wrong in [json!("References"), json!("2nd"), json!("a b"), json!("x".repeat(81)), json!(3)] {
+        assert!(read_part(wrong.clone()).is_err(), "{wrong}");
+    }
+}

@@ -20,6 +20,7 @@ import { CARD, keyOf, STACK_GAP, stacked } from '../anchored.ts';
 import type { OnWords, Thread } from '../anchored.ts';
 import { classes } from '../util.ts';
 import { ThreadCard } from './anchored.tsx';
+import { ELSEWHERE, elsewhere } from './pagewords.tsx';
 
 /** The card being written in: its comments, and where its words are in the layer where they are not marked yet (a comment begun). */
 export interface Active {
@@ -77,12 +78,17 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
       article.style.minHeight = '';
       return;
     }
-    const editor = main.querySelector('.topic-post .ProseMirror');
+    const editors = [...main.querySelectorAll('.ProseMirror')];
     const tops = new Map<string, number>();
-    for (const mark of editor?.querySelectorAll<HTMLElement>('.commented[data-comments]') ?? []) {
+    for (const mark of editors.flatMap((editor) => [...editor.querySelectorAll<HTMLElement>('.commented[data-comments]')])) {
       const key = mark.dataset.comments!;
       const top = mark.getBoundingClientRect().top - box.top;
       tops.set(key, Math.min(tops.get(key) ?? top, top));
+    }
+    // And what was said on words of the page that are not written in an editor (its References, a table drawn).
+    for (const [key, range] of elsewhere) {
+      const rect = range.getBoundingClientRect();
+      if (rect.height > 0) tops.set(key, rect.top - box.top);
     }
     const found = [...tops.keys()];
     setStretches((was) => (was.map((one) => one.key).join('|') === found.join('|') ? was : found.map((key) => ({ key, seqs: key.split(' ').map(Number) }))));
@@ -133,7 +139,9 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
     const written = new MutationObserver(soon);
     written.observe(article, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'data-comments'] });
     window.addEventListener('resize', soon);
+    window.addEventListener(ELSEWHERE, soon);
     return () => {
+      window.removeEventListener(ELSEWHERE, soon);
       of.layer.current = null;
       latest.current.setRoom(false);
       cancelAnimationFrame(frame.current);
@@ -150,7 +158,7 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
     if (!writing) return;
     const away = (event: Event) => {
       const on = event.target as Element | null;
-      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .format-menu')) return;
+      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .format-menu, [data-part]')) return;
       latest.current.setActive(null);
     };
     const escape = (event: KeyboardEvent) => {

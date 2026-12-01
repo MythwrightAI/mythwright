@@ -86,8 +86,11 @@ export function DocField(props: {
   // Whether the page round it draws its boxes apart (an article's: beside it, above it and at its end).
   const boxesApart = useContext(BoxesApart);
   const wordsOfPage = useContext(OnWordsOf);
-  const onWords = props.name === 'body' ? wordsOfPage : null;
-  useToWords(props.record, onWords ? (anchor) => void editor.current?.choose(anchor) : null);
+  // The article's and its summary's: each marks what was said on its own words (the summary's say so, as their `part`).
+  const onWords = wordsOfPage;
+  const ownPart = props.name === 'summary' ? 'summary' : '';
+  const ownMarks = onWords?.marked.filter((one) => (one.anchor.part ?? '') === ownPart);
+  useToWords(props.record, onWords ? (anchor) => void ((anchor.part ?? '') === ownPart && editor.current?.choose(anchor)) : null);
   const [joined, setJoined] = useState<Joined | 'alone' | null>(live && writing ? null : 'alone');
   const together = live !== null && joined !== null && joined !== 'alone';
   // The room it writes through, as it last joined it.
@@ -355,7 +358,8 @@ export function DocField(props: {
           onSelect={(anchor, head) => live?.here(props.name, anchor, head, editor.current?.shownAt() ?? 0)}
           onBegin={onWords?.begin}
           onOpen={onWords?.open}
-          marked={onWords?.marked}
+          marked={ownMarks}
+          part={ownPart || undefined}
           beside={onWords?.beside}
           opened={onWords?.opened}
           onMargined={onWords?.setMargined}

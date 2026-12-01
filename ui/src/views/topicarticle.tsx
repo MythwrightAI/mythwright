@@ -135,7 +135,7 @@ export function Article(props: Props) {
   return (
     <div class="topic-article" id={`topic-article-${topic.id}`}>
       {boxed.head && (
-        <section class="topic-head-note" aria-label="Note">
+        <section class="topic-head-note" aria-label="Note" data-part="note">
           <NoteDrawn box={boxed.head} record={topic.id} head />
         </section>
       )}
@@ -162,7 +162,7 @@ export function Article(props: Props) {
           </section>
         )}
         {boxed.end.length > 0 && (
-          <section class="topic-boxes-end" aria-label="Series">
+          <section class="topic-boxes-end" aria-label="Series" data-part="series">
             {boxed.end.map((box, at) => (
               <SeriesDrawn key={at} box={box} record={topic.id} />
             ))}
@@ -171,7 +171,11 @@ export function Article(props: Props) {
         <ArticleEnd topic={topic.id} body={topic.body} />
         <PagesIn pages={pages} mayAdd={mayChange} onAdd={props.onAddPage} />
       </div>
-      {props.boxes && <aside class="topic-article-boxes">{props.boxes}</aside>}
+      {props.boxes && (
+        <aside class="topic-article-boxes" data-part="boxes">
+          {props.boxes}
+        </aside>
+      )}
       {props.margin}
     </div>
   );

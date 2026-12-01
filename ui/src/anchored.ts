@@ -32,7 +32,9 @@ export type Shown = 'write' | 'source' | 'page';
 
 /** One anchor told from another: by what it quotes and what was either side, wherever it stood. */
 export function keyOf(anchor: Anchor): string {
-  return JSON.stringify([anchor.quote, anchor.before ?? '', anchor.after ?? '']);
+  const told = [anchor.quote, anchor.before ?? '', anchor.after ?? ''];
+  // Words of its text keep the key they always had; the same words in another part of the page are other words.
+  return JSON.stringify(anchor.part ? [...told, anchor.part] : told);
 }
 
 /** A comment on a few words, by where it is in the record's history and what it is about. */

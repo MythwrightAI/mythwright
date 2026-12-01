@@ -43,7 +43,7 @@ function References({ topic, body }: { topic: string; body: string }) {
   const notes = notesOf(read(body));
   if (notes.list.length === 0) return null;
   return (
-    <section class="topic-references" aria-label="References">
+    <section class="topic-references" aria-label="References" data-part="references">
       <h2 class="topic-part-label">References</h2>
       <NotesList notes={notes} uses={usesInPost} label="References" drawn={(note) => <Prose text={note.text ?? ''} attached={topic} notes="apart" />} />
     </section>

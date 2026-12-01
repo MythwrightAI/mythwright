@@ -92,3 +92,7 @@ button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height:
 /* The mark whose comments are open is drawn as that, in both editors. */
 .writer .commented.open { background: color-mix(in srgb, var(--page-accent) 46%, transparent); border-bottom-color: var(--page-accent); }
 .cm-commented.cm-open { background: color-mix(in srgb, var(--accent) 42%, transparent); border-bottom-color: var(--accent); }
+/* What was said on words of a page outside its editor (its References, a table drawn, an info box: views/pagewords.tsx),
+   marked by the browser's highlights, which change nothing of the page: as the editor marks words. */
+::highlight(commented-elsewhere) { background-color: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: underline 2px color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; }
+::highlight(commented-elsewhere-open) { background-color: color-mix(in srgb, var(--accent) 46%, transparent); text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
