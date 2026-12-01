@@ -225,6 +225,10 @@ export interface Writer {
   act(act: Act): void;
   /** What it says now, as it is written back (`markdown.ts`). */
   written(): string;
+  /** Where the browser's selection is in it, by its positions, where it is in it: what a press or a choice made in it came to. */
+  chosenInPage(): { anchor: number; head: number } | null;
+  /** Chooses from `anchor` to `head` (the cursor where they are the same), as near as the document has them, and takes the keyboard. */
+  chooseAt(anchor: number, head: number): void;
   /** What `markdown` would say once read into it and written back: the same text in the editor's own way of writing it. */
   normal(markdown: string): string;
   /**
@@ -284,11 +288,14 @@ export function createWriter(options: {
   drawing?: Drawing;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
+  readOnly?: boolean;
   /** Told where the cursor and the other end of the selection are as they move. */
   onSelect?: (anchor: number, head: number) => void;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
   const view = new EditorView(options.parent, {
+    editable: () => !options.readOnly,
     state: EditorState.create({
       doc: parsed(body),
       plugins: [
@@ -420,6 +427,22 @@ export function createWriter(options: {
     },
     act: (act) => actOn(view, act),
     written: () => head + written(view.state.doc),
+    chosenInPage: () => {
+      const chosen = document.getSelection();
+      if (!chosen || !chosen.anchorNode || !chosen.focusNode || !view.dom.contains(chosen.anchorNode) || !view.dom.contains(chosen.focusNode)) return null;
+      try {
+        return { anchor: view.posAtDOM(chosen.anchorNode, chosen.anchorOffset), head: view.posAtDOM(chosen.focusNode, chosen.focusOffset) };
+      } catch {
+        return null;
+      }
+    },
+    chooseAt: (anchor, head) => {
+      const { doc } = view.state;
+      const within = (at: number) => Math.max(0, Math.min(at, doc.content.size));
+      const chosen = TextSelection.between(doc.resolve(within(anchor)), doc.resolve(within(head)));
+      view.dispatch(view.state.tr.setSelection(chosen));
+      view.focus();
+    },
     normal: (markdown) => {
       const split = splitHead(markdown);
       return split.head + written(parsed(split.body));

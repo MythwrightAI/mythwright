@@ -169,6 +169,9 @@ export function DocField(props: {
   // What it is written in, held as tall as what was drawn while the room was joined until the editor that has the
   // room's is made (`Joining`).
   const wrap = useRef<HTMLDivElement>(null);
+  // The editor drawn while the room is joined, and where the browser's selection was in it as it went.
+  const joining = useRef<Handle | null>(null);
+  const carried = useRef<{ anchor: number; head: number } | null>(null);
 
   // Steps the room took after the version the page has, in order: those of this page's own it had not heard taken are
   // taken now, the rest are others', put under what it has not sent.
@@ -357,10 +360,13 @@ export function DocField(props: {
       {joined === null && editorHere() ? (
         // Joining the room: the document as it was saved, drawn by an editor as the one that has the room's will draw
         // it, so that nothing moves as that one takes its place (a tab shown again is where it was scrolled from its
-        // first frame: `returned.tsx`); inert until then, so that nothing is typed into what is about to go.
-        <Joining holds={wrap}>
+        // first frame: `returned.tsx`); not written in until then, so that nothing is typed into what is about to go, and
+        // what is pressed or chosen in it is carried into the room's editor as it takes its place.
+        <Joining holds={wrap} onGoing={() => (carried.current = joining.current?.chosenInPage() ?? null)}>
           <Writer
             key="joining"
+            readOnly
+            onReady={(handle) => (joining.current = handle)}
             markdown={draft ?? base.current}
             marked={ownMarks}
             pageMargin={onWords !== null}
@@ -414,6 +420,10 @@ export function DocField(props: {
           onSave={() => holding.saveAll()}
           onReady={(handle) => {
             editor.current = handle;
+            // What was pressed or chosen while the room was joined, carried in.
+            const chosen = carried.current;
+            carried.current = null;
+            if (chosen) handle.chooseAt(chosen.anchor, chosen.head);
             if (together) {
               takeIn(joined.steps);
               handle.cursors(live.cursors(props.name));
@@ -474,14 +484,18 @@ export function Summary(props: { record: string; saved: string; editable: boolea
 }
 
 /**
- * What is drawn while a document's room is joined, inert. As it goes, it holds what it is in as tall as it was until
- * the editor that takes its place has drawn, a frame or two: nothing on the page is laid out shorter meanwhile, which
- * would bring a page scrolled further than that back up.
+ * What is drawn while a document's room is joined, not written in. As it goes, it tells the document (`onGoing`), which
+ * keeps what was chosen in it, and holds what it is in as tall as it was until the editor that takes its place has
+ * drawn, a frame or two: nothing on the page is laid out shorter meanwhile, which would bring a page scrolled further
+ * than that back up.
  */
-function Joining({ holds, children }: { holds: { current: HTMLElement | null }; children: ComponentChildren }) {
+function Joining({ holds, onGoing, children }: { holds: { current: HTMLElement | null }; onGoing: () => void; children: ComponentChildren }) {
   const own = useRef<HTMLDivElement>(null);
+  const going = useRef(onGoing);
+  going.current = onGoing;
   useLayoutEffect(
     () => () => {
+      going.current();
       const tall = own.current?.offsetHeight ?? 0;
       const holder = holds.current;
       if (!holder || tall === 0) return;
@@ -491,7 +505,7 @@ function Joining({ holds, children }: { holds: { current: HTMLElement | null }; 
     [],
   );
   return (
-    <div ref={own} inert class="topic-doc-joining">
+    <div ref={own} class="topic-doc-joining" aria-busy="true">
       {children}
     </div>
   );
