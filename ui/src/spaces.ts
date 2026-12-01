@@ -3,9 +3,10 @@
 // lists are worked out from them, is `workspaces.ts`.
 
 import { signal } from '@preact/signals';
-import { api, call } from './api.ts';
+import { api, ApiError, call } from './api.ts';
 import { coalesce, stream } from './events.ts';
 import { channels } from './store.ts';
+import { readAgainAfter, spacesAgainAfter } from './workspaces.ts';
 import type { Belongs, Workspace } from './workspaces.ts';
 
 const at = (id: string) => encodeURIComponent(id);
@@ -43,14 +44,40 @@ export const spacesRead = signal(false);
  */
 export const spacesAsked = signal(false);
 
-/** Reads them, as whoever is signed in. Somebody who may not read projects has none to be shown. */
+// How many readings in a row failed so, a reading asked again after one while it waits, and how many are on their way.
+let failedInARow = 0;
+let waiting: ReturnType<typeof setTimeout> | null = null;
+let onTheirWay = 0;
+
+/**
+ * Reads them, as whoever is signed in. Somebody who may not read projects
+ * has none to be shown. One that failed on its way is asked again a few
+ * times, then at the next word the stream brings: before, a page whose
+ * reading was dropped after its stream was up offered no workspace to
+ * choose until it was opened again, its stream having nothing to come
+ * back from.
+ */
 export async function readWorkspaces(): Promise<void> {
+  onTheirWay += 1;
   try {
     workspaces.value = await spaces.list();
     spacesRead.value = true;
-  } catch {
+    failedInARow = 0;
+  } catch (err) {
     spacesRead.value = false;
     workspaces.value = [];
+    if (readAgainAfter(err instanceof ApiError ? err.status : 0)) {
+      failedInARow += 1;
+      const wait = spacesAgainAfter(failedInARow);
+      if (wait !== null && waiting === null) {
+        waiting = setTimeout(() => {
+          waiting = null;
+          void readWorkspaces();
+        }, wait);
+      }
+    }
+  } finally {
+    onTheirWay -= 1;
   }
   spacesAsked.value = true;
 }
@@ -59,6 +86,9 @@ export async function readWorkspaces(): Promise<void> {
 export function forgetWorkspaces(): void {
   spacesRead.value = spacesAsked.value = false;
   workspaces.value = [];
+  failedInARow = 0;
+  if (waiting !== null) clearTimeout(waiting);
+  waiting = null;
 }
 
 // Several change at once (a workspace taken away says so once, but a
@@ -85,3 +115,8 @@ stream.on(['project.removed', 'channel.removed'], () => {
 stream.onStatus((up) => {
   if (up && spacesAsked.value) changed();
 });
+// The next word the stream brings, of anything, asks again what failed on its way and is no longer asked again by itself.
+const unreadLeft = () => {
+  if (failedInARow > 0 && waiting === null && onTheirWay === 0) changed();
+};
+stream.on('**', unreadLeft, unreadLeft);

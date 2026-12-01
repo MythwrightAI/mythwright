@@ -350,6 +350,12 @@ checks in `client-checks.md`.
   go through it.
 - Until workspaces are read, lists are held to nothing. Which factory this is shows in the tab
   title, the phone's top bar and Settings, never on a panel head (`views/where.tsx`).
+- A reading of the workspaces that never came back (dropped on its way, as a browser drops what is
+  in flight when the network changes) or that the daemon could not answer is asked again by itself
+  three times, each after longer, then at the next word the stream brings (`readWorkspaces`;
+  `spacesAgainAfter` and `readAgainAfter` with their cases in `workspaces.test.ts`); one refused is
+  not. Asked again only when the stream came back, a reading dropped after the stream was up left
+  the foot with no workspace to choose until the page was opened again (card 429).
 - The choice is kept in the browser under the signed-in account by workspace id
   (`ui/src/chosen.ts`). **No route is told which workspace somebody is looking at.** What a list
   shows is a function of what was read and the choice (`Held`: `holdsProject`, `choiceOf`,

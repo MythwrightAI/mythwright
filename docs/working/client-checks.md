@@ -171,7 +171,8 @@ part of itself; that one is not run alone.
   the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`
   a phone's.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
-  removing; runs `movedto.mjs`, `spacepart.mjs`.
+  removing, the page read again with its reading of the workspaces dropped once its stream is up
+  (asked again by itself); runs `movedto.mjs`, `spacepart.mjs`.
 - `foldered.mjs`: projects listed under the folders they were moved into on the disk (`project
   move`): a folder of them, folded, kept, found by the panel's box, a folder in it, one moved back
   out, at a phone's width.
