@@ -216,9 +216,27 @@ try {
     'while the drawer is put away',
   );
 
+  // A card in the margin is placed in the frame after the column it stands beside moved: what is asked of where it is
+  // is asked once it stands beside the column as it is now, by their boxes.
+  const cardPlaced = (what) =>
+    page
+      .waitForFunction(
+        () => {
+          const card = document.querySelector('.topic-margin-card')?.getBoundingClientRect();
+          const main = document.querySelector('.topic-article-main')?.getBoundingClientRect();
+          return card && main && card.width > 0 && card.left >= main.right - 20 && card.left <= main.right + 40;
+        },
+        null,
+        { timeout: 10000 },
+      )
+      .catch(() => {
+        throw new Error(`expected the card placed beside the column ${what}`);
+      });
+
   // ── A comment on its words: room for its card at the column's right ─────
   await cli('record', 'comment', topic, '--on', 'each crate weighed', '--under', 'How it is kept', 'By whom is each crate weighed?');
   await shown(page.locator('.topic-margin-card .comment', { hasText: 'By whom' }), 'its card in the margin');
+  await cardPlaced('with a card');
   {
     const [at, main, beside] = [await box(page, PAGE), await box(page, MAIN), await box(page, '.topic-margin-card')];
     expect(`with a card: the column no further right than leaves the card its room, got ${main.right} in ${at.right}`, main.right + 320 <= at.right + 1.5);
@@ -230,6 +248,7 @@ try {
 
   // ── Full width ──────────────────────────────────────────────────────────
   await choose(page, 'Full width', 'full');
+  await cardPlaced('at full width');
   {
     const [at, main, contents] = [await box(page, PAGE), await box(page, MAIN), await box(page, CONTENTS)];
     expect(`Full width: the Contents at the page's left, got ${contents.x}`, near(contents.x, at.x));

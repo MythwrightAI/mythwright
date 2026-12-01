@@ -150,12 +150,26 @@ try {
   expect('no Markdown of the link left in the words', !(await said.locator('.comment-words').textContent()).includes('](topic:'));
   await shown(said.locator('.comment-words .mention', { hasText: 'scout' }), "the name drawn as a mention");
   await until('scout told in its inbox', async () => (await inboxOfScout()).includes('Indexes'));
-  const cut = await page.evaluate(() => {
-    const card = document.querySelector('.topic-margin-card.active')?.getBoundingClientRect();
-    const article = document.querySelector('.topic-article')?.getBoundingClientRect();
-    return card && article ? card.bottom - article.bottom : null;
-  });
-  expect(`the card beside a short article not cut off at its foot, it is ${cut}px past it`, cut !== null && cut <= 0);
+  // The article is made as tall as its lowest card in the frame after the card grows: asked of the layout once it is.
+  const cutNow = () =>
+    page.evaluate(() => {
+      const card = document.querySelector('.topic-margin-card.active')?.getBoundingClientRect();
+      const article = document.querySelector('.topic-article')?.getBoundingClientRect();
+      return card && article ? card.bottom - article.bottom : null;
+    });
+  await page
+    .waitForFunction(
+      () => {
+        const card = document.querySelector('.topic-margin-card.active')?.getBoundingClientRect();
+        const article = document.querySelector('.topic-article')?.getBoundingClientRect();
+        return card !== undefined && article !== undefined && card.bottom <= article.bottom;
+      },
+      null,
+      { timeout: 10000 },
+    )
+    .catch(async () => {
+      throw new Error(`expected the card beside a short article not cut off at its foot, it is ${await cutNow()}px past it`);
+    });
   await page.screenshot({ path: `${out}/commentnames-02-said${looked}.png` });
 
   // ── The answer's box on the card, the drawer's Comments, a card's comments ──
