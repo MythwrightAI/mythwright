@@ -10,6 +10,13 @@
 //! and the lines of a project's tree they hid from it (each the
 //! project's id and the line's key in its outline, `shop/blueprints`),
 //! which is theirs alone: the project's outline is everybody's.
+//!
+//! And three of a channel's Tools panel, said only where somebody said
+//! them: the panel's own tabs they keep (`tools`, the same beside every
+//! channel, each by its id: `media`, `channel`), the tabs they pinned
+//! there for themselves (`tabs`, each a channel's id and what it shows,
+//! `kernel::pinned`), and the tabs a channel pinned for everybody in it
+//! that they hid from themselves (`unseen`, said the same way).
 //! It is one row of `arranged`, the factory's own and never a project's,
 //! under the account it is of. A copy of the factory keeps it, as it
 //! keeps the accounts. What is folded, the open tabs and what was lately
@@ -26,7 +33,7 @@
 //! beside the client's): every id text of one line and not long, every
 //! name something and not long, nothing twice (a group, a group's name
 //! whatever its capitals, a channel in two groups, a pin), a bounded
-//! number of each, and nothing beside the four. Anything else is
+//! number of each, and nothing beside its parts. Anything else is
 //! refused in a sentence and nothing is written.
 //!
 //! **Whose it is.** Nothing here takes an owner from whoever asks: the
@@ -45,6 +52,7 @@
 //! is said.
 
 use journal::{Journal, optional};
+use kernel::pinned::{Pinned, checked as tab_checked};
 use kernel::principal::own;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use rusqlite::params;
@@ -69,6 +77,12 @@ pub const HIDDEN: usize = 1000;
 pub const LONGEST_NAME: usize = 60;
 /// The most letters an id has: a channel's, a group's or a thing's address.
 pub const LONGEST_ID: usize = 2048;
+/// The most of the Tools panel's own tabs kept.
+pub const TOOLS: usize = 20;
+/// The most tabs pinned for oneself, every channel together; and the most of a channel's hidden.
+pub const TABS: usize = 1000;
+/// What an arrangement says, each part by its name.
+const PARTS: &str = "`groups`, `pinned`, `things`, `hidden`, `tools`, `tabs` and `unseen`";
 
 pub(crate) const SCHEMA: &[&str] = &["
     CREATE TABLE arranged (
@@ -104,6 +118,23 @@ pub struct Arrangement {
     /// arrangement from before reads as it always did.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<String>,
+    /// The Tools panel's own tabs kept beside every channel, in order:
+    /// nothing where they were never said, which is the usual ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<Vec<String>>,
+    /// The tabs pinned to a channel's Tools panel for oneself, in the order they were pinned.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tabs: Vec<Tab>,
+    /// The tabs a channel pinned for everybody in it hidden from oneself.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unseen: Vec<Tab>,
+}
+
+/// A tab of a channel's Tools panel: the channel, and what it shows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tab {
+    pub channel: String,
+    pub tab: Pinned,
 }
 
 /// What somebody is handed of their arrangement.
@@ -163,14 +194,11 @@ fn ids(list: Option<&Value>, what: &str, of: &str, most: usize) -> std::result::
 /// The arrangement `said` is, as it is kept, or why it is not one.
 pub fn checked(said: &Value) -> std::result::Result<Arrangement, String> {
     let Some(said) = said.as_object() else {
-        return Err("An arrangement is a mapping of `groups`, `pinned`, `things` and `hidden`.".to_string());
+        return Err(format!("An arrangement is a mapping of {PARTS}."));
     };
-    if let Some(other) =
-        said.keys().find(|key| !["groups", "pinned", "things", "hidden"].contains(&key.as_str()))
-    {
-        return Err(format!(
-            "`{other}` is nothing an arrangement says: it says `groups`, `pinned`, `things` and `hidden`."
-        ));
+    let parts = ["groups", "pinned", "things", "hidden", "tools", "tabs", "unseen"];
+    if let Some(other) = said.keys().find(|key| !parts.contains(&key.as_str())) {
+        return Err(format!("`{other}` is nothing an arrangement says: it says {PARTS}."));
     }
     let groups = match said.get("groups") {
         None | Some(Value::Null) => Vec::new(),
@@ -230,7 +258,47 @@ pub fn checked(said: &Value) -> std::result::Result<Arrangement, String> {
     let pinned = ids(said.get("pinned"), "channels pinned", "pinned", PINNED)?;
     let things = ids(said.get("things"), "things pinned", "things", THINGS)?;
     let hidden = ids(said.get("hidden"), "lines hidden", "hidden", HIDDEN)?;
-    Ok(Arrangement { groups: kept, pinned, things, hidden })
+    let tools = match said.get("tools") {
+        None | Some(Value::Null) => None,
+        Some(_) => Some(ids(said.get("tools"), "of the Tools panel's own tabs", "tools", TOOLS)?),
+    };
+    let (tabs, unseen) = (tabs_of(said.get("tabs"), "tabs")?, tabs_of(said.get("unseen"), "unseen")?);
+    Ok(Arrangement { groups: kept, pinned, things, hidden, tools, tabs, unseen })
+}
+
+/// A list of tabs of channels' Tools panels, each once, or why it is not one.
+fn tabs_of(list: Option<&Value>, of: &str) -> std::result::Result<Vec<Tab>, String> {
+    let list = match list {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Array(list)) => list,
+        Some(_) => return Err(format!("`{of}` is a list of tabs, each a `channel` and the `tab` it shows.")),
+    };
+    if list.len() > TABS {
+        return Err(format!("{TABS} tabs at most are kept in `{of}`, and this says {}.", list.len()));
+    }
+    let mut kept: Vec<Tab> = Vec::new();
+    for one in list {
+        let Some(one) = one.as_object().filter(|one| one.keys().all(|key| key == "channel" || key == "tab"))
+        else {
+            return Err(format!("A tab of `{of}` is a mapping of its `channel` and the `tab` it shows."));
+        };
+        let channel = one.get("channel").unwrap_or(&Value::Null);
+        if let Some(wrong) = unfit_id(channel, "A channel") {
+            return Err(wrong);
+        }
+        let tab = Tab {
+            channel: channel.as_str().unwrap_or_default().to_string(),
+            tab: tab_checked(one.get("tab").unwrap_or(&Value::Null))?,
+        };
+        if kept.iter().any(|was| was.channel == tab.channel && was.tab.key() == tab.tab.key()) {
+            return Err(format!(
+                "`{}` is said twice in `{of}` of one channel: each is there once.",
+                tab.tab.key()
+            ));
+        }
+        kept.push(tab);
+    }
+    Ok(kept)
 }
 
 /// The account whose arrangement `by`'s is: a person's, or a key's maker's.

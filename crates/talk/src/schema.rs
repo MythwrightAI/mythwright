@@ -1,6 +1,7 @@
 //! The tables of channels, as each step of them was laid: `channels`,
-//! `channel_members`, `messages` and the documents a channel keeps to
-//! hand, `channel_docs` ([`crate::channels`] says who writes what). A
+//! `channel_members`, `messages`, the documents a channel keeps to
+//! hand, `channel_docs`, and the tabs it pins for everybody in it,
+//! `channel_pins` ([`crate::channels`] says who writes what). A
 //! step is only ever added at the end.
 
 pub(crate) const SCHEMA: &[&str] = &[
@@ -131,4 +132,17 @@ pub(crate) const SCHEMA: &[&str] = &[
     // fleet's bot and its agents, in a channel several projects' fleets
     // share, are told apart by it ([`crate::channels::Message::about`]).
     "ALTER TABLE messages ADD COLUMN about TEXT;",
+    // The tabs a channel pins to its Tools panel for everybody in it, each
+    // by what it is known by, with what it shows ([`crate::pins`]).
+    "
+    CREATE TABLE channel_pins (
+        channel TEXT NOT NULL,
+        key TEXT NOT NULL,
+        tab TEXT NOT NULL,
+        by TEXT NOT NULL,
+        by_name TEXT NOT NULL,
+        added INTEGER NOT NULL,
+        PRIMARY KEY (channel, key)
+    );
+",
 ];

@@ -50,6 +50,7 @@ mod outlined;
 mod owned;
 mod parted;
 mod pathed;
+mod pinned;
 mod profiled;
 mod profiles;
 mod ran;

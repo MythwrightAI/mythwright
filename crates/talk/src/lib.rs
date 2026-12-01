@@ -42,6 +42,7 @@ pub mod inboxed;
 mod joined;
 pub mod kept;
 pub mod managed;
+pub mod pins;
 mod posted;
 mod reading;
 pub mod renamed;

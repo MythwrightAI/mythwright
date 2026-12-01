@@ -360,6 +360,7 @@ what they held.",
 {cli} channel rename <channel> <name> | channel describe <channel> [words...]
 {cli} channel manager <channel> <who> [--not]
 {cli} channel docs <channel> [add|remove <document>]
+{cli} channel pins <channel> | channel pin <channel> <tab> [--everyone] | channel unpin <channel> <tab> [--everyone]
 {cli} channel end <channel> <message>
 {cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
 {cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
@@ -478,7 +479,7 @@ write in the channel, and somebody adds only what they may read. Each is
 listed as whoever looks may read it: by what it is called, or as gone, or
 as kept from them. An agent asked something in the channel is told those
 it may read, by what each is called and where it is, and reads them for
-itself.
+itself. `{cli} help pins` says what pinning a tab to its Tools panel does.
 
 `{cli} channel remove <name>` takes a channel away into the Trash: its
 messages go with it, what was attached to them, and what the journal and

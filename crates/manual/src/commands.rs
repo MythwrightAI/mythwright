@@ -162,6 +162,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["status"],
     &["register", "login", "logout", "whoami"],
     &["elevate", "elevations"],
+    &["pins", "pin", "unpin"],
     &["invite", "join", "leave", "external"],
     &["mcp"],
     &["file", "files"],

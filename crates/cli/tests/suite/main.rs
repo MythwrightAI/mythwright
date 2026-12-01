@@ -48,6 +48,7 @@ mod outliving;
 mod packaged;
 mod packages;
 mod pathed;
+mod pinnedtabs;
 mod places;
 mod played;
 mod pressed;

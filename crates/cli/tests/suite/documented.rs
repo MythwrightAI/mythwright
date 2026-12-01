@@ -85,7 +85,9 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
     let dir = scratch("documented-topics");
     let described = described(&dir).await;
     let mut written = BTreeSet::new();
-    for file in ["help.rs", "help_copies.rs", "help_first.rs", "help_who.rs", "help_elevated.rs"] {
+    for file in
+        ["help.rs", "help_copies.rs", "help_first.rs", "help_who.rs", "help_elevated.rs", "help_pins.rs"]
+    {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
         written.extend(arms(topic));

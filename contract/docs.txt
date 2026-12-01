@@ -326,6 +326,7 @@ page events/channel.kept.md
 page events/channel.left.md
 page events/channel.managers.md
 page events/channel.message.md
+page events/channel.pins.md
 page events/channel.placed.md
 page events/channel.removed.md
 page events/channel.renamed.md
@@ -607,6 +608,7 @@ page help/outlives.md
 page help/packages.md
 page help/part.md
 page help/path.md
+page help/pins.md
 page help/play.md
 page help/profile.md
 page help/project.md
