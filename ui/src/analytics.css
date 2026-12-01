@@ -51,7 +51,7 @@
 .analytics-times-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .analytics-times-table th { text-align: left; font-weight: 500; color: var(--dim); white-space: nowrap; }
 .analytics-times-table td, .analytics-times-table th { padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.analytics-times-table td { white-space: nowrap; }
+.analytics-times-table td { white-space: nowrap; vertical-align: middle; }
 .analytics-times-table .num { text-align: right; }
 .analytics-times-table td.here { color: var(--accent); }
 /* A card's name on one line, cut with an ellipsis and whole where it is pointed at: a button's height is one line's. */
