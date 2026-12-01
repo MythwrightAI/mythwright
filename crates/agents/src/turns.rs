@@ -14,6 +14,7 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
+use crate::chosen::{decision, without_decision};
 use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
@@ -209,35 +210,6 @@ pub(crate) fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
         kept_from: false,
         asked: None,
     })
-}
-
-/// The option an agent chose, from the last `DECISION: <option>` line of its
-/// reply.
-fn decision(reply: &str, options: &[String]) -> Option<String> {
-    reply.lines().rev().find_map(|line| {
-        let line = line.trim().trim_matches(['*', '`', '_']);
-        let (label, choice) = line.split_once(':')?;
-        if !label.trim().eq_ignore_ascii_case("decision") {
-            return None;
-        }
-        let choice = choice.trim().trim_matches(['*', '`', '.', '"', '\'']).to_lowercase();
-        options.iter().find(|option| option.to_lowercase() == choice).cloned()
-    })
-}
-
-/// What an agent said, without the line it chose on: for work, where the
-/// choice is the behaviour's to read and the rest is what is shown.
-fn without_decision(reply: &str, options: &[String]) -> String {
-    let lines: Vec<&str> = reply.lines().collect();
-    let chosen = lines.iter().rposition(|line| decision(line, options).is_some());
-    match chosen {
-        Some(at) => {
-            let kept: Vec<&str> =
-                lines.iter().enumerate().filter(|(index, _)| *index != at).map(|(_, line)| *line).collect();
-            kept.join("\n").trim().to_string()
-        }
-        None => reply.to_string(),
-    }
 }
 
 /// Whether a program that went on without the daemon has yet to end.
@@ -749,7 +721,7 @@ impl Agents {
         docs.push_str(&self.attached_told(&turn.thread, &slot.principal()).await);
         // On a card whose Members say a model for it, its turns there run on that.
         let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
-        let mut again = 0;
+        let (mut again, mut retried) = (0, false);
         loop {
             // And under the sign-in it was held under: what a program keeps
             // of a conversation is the account's it was signed in with.
@@ -876,6 +848,7 @@ impl Agents {
             if request.kept.is_none() {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());
             }
+            let began = journal.now_ms();
             let outcome = adapter.run(request).await;
             self.inner.piped.lock().expect("agents lock").remove(&turn.id);
             let failure = match outcome {
@@ -901,6 +874,17 @@ impl Agents {
                     ..failure
                 },
             };
+            // A file of its program's own met as something else wrote it: tried once more, a moment later (`crate::again`).
+            let met = self
+                .met_written(&slot, &failure, journal.now_ms() - began)
+                .filter(|_| !retried && !cancel.is_cancelled());
+            if let Some(met) = met {
+                if let Some(drawn) = drawn {
+                    self.give_back(drawn).await;
+                }
+                retried = self.try_again(turn, met, &failure, &cancel).await;
+                if retried { continue } else { return Err(failure.message) }
+            }
             let Some(drawn) = drawn else { return Err(failure.message) };
             let limit = self.limited(&slot, &failure).filter(|_| !cancel.is_cancelled());
             if let Some(limit) = limit {

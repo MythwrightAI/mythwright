@@ -101,6 +101,22 @@ agent:
     # `limit` is left out: what it prints at a subscription's limit, and
     # how it says when the limit lifts, is not known here for certain.
 
+  # A turn whose program ends within its first seconds saying one of the
+  # files it reads as it starts is empty or cannot be read is tried once
+  # more, a moment later: the person's own copy of the program rewrites
+  # them now and then (`.claude.json` above all, after a restart), and a
+  # turn started in that moment finds one half written though nothing is
+  # wrong a second later. One that fails the same way again is left as any
+  # failure is. Written from what was seen once, a turn that ended at once
+  # while `.claude.json` was being rewritten (2026-11-30); the words its
+  # program says of such a file are those a program reading JSON says, and
+  # have not been tried against the program.
+  retry:
+    files: [".claude.json", ".claude/.credentials.json", ".claude/settings.json"]
+    says: ["empty", "unexpected end of json", "invalid json", "corrupt", "could not be read", "failed to parse", "not valid json"]
+    within: 10s
+    after: 2s
+
   # What its program must be shown behind a wall, besides what any is. It
   # is one file, so nothing is beside it. In the home of whoever runs it,
   # it keeps its sign-in and its conversations in `.claude` and what it was

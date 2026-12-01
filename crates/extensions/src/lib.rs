@@ -8,7 +8,7 @@
 //! [`performed`]), the behaviours it brings and what a manifest from
 //! before says that is no longer read ([`brought`]), what it shows of a
 //! repository ([`shown`]), how its program is handed a sign-in
-//! ([`handed`]), and what that program needs behind a wall ([`walled`]). None of it asks anything of the agents.
+//! ([`handed`]), what that program needs behind a wall ([`walled`]), and when a turn of it that failed is tried once more ([`retried`]). None of it asks anything of the agents.
 //!
 //! It came out of `agents` whole when that crate was at its ceiling: what
 //! of it needs the agents (which packages are installed, an agent's wall
@@ -27,6 +27,7 @@ mod listed;
 pub mod performed;
 pub mod program;
 pub mod reading;
+pub mod retried;
 pub mod runners;
 pub mod running;
 pub mod shown;

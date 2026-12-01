@@ -241,6 +241,7 @@ pub fn history() -> Value {
         "card.approved": "{by} approved it[: {words}]",
         "card.worked": "{agent} worked on it[, and its program was refused {refused}][, started as `{permission}`][. {change}]",
         "card.went_on": "the daemon was stopped while {agent} had it, and {agent} went on with it",
+        "agent.turn.again": "{actor}'s program met {file} as it was being written, and was tried again a moment later",
         "card.pushed": "its branch {branch} was sent to {remote}",
         "card.proposed": "a pull request was opened for it: {url}",
         "card.unkept": "what was changed could not be committed: {why}",

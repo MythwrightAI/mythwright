@@ -68,6 +68,17 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("output_tokens", Int, "what it wrote")
             .maybe("decision", String, "what it chose, where it was given a choice")
             .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells"),
+        turn(
+            "agent.turn.again",
+            "An agent's program ended at once having met a file of its own as something else wrote it, as its \
+             package says such a failure reads (`agent.retry`): the turn is tried once more after a moment.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+        .maybe("card", String, "the card the conversation is about, where it is one of a card's")
+        .field("file", String, "the file it met being written, as its package names it")
+        .field("after_ms", Int, "how long it waits before it is tried again")
+        .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")

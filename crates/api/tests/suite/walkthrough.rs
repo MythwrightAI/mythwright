@@ -663,7 +663,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         "board.item.updated.fixes.taken",
     ];
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
-    assert_eq!(kept.len(), 44);
+    // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
+    assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
+    assert_eq!(kept.len(), 45);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["holds"], json!(["collection:kinds", "collection:board"]));
 

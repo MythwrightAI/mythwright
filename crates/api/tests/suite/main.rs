@@ -223,6 +223,7 @@ mod restarting;
 mod retitled;
 mod reverted;
 mod reviewed;
+mod rewritten;
 mod rising;
 mod roles;
 mod rolledout;

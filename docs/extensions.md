@@ -157,6 +157,10 @@ agent:                      # optional: a package brings an agent, actions, blue
     key: EXAMPLE_API_KEY    # the variable it reads a key from
     limit: { ... }          # how a limit shows
 
+  retry:                    # optional: a turn that met a file of its own being written
+    files: [".example.json"] # the files it reads as it starts
+    says: ["is empty"]      # what it says of one it could not read
+
   wall:                     # optional: what its program needs behind a wall
     keeps: [".example"]     # what it keeps in the home of whoever runs it
     signin: [".example/auth"] # of that, what is its sign-in and no conversation
@@ -355,6 +359,37 @@ manifest can read one.
 
 The variable names must not be the application's own (`PATH`, and names
 beginning `MW_` or `FACTORY_`).
+
+### `retry`: a turn that met a file of its own being written
+
+A program reads its sign-in and its settings from files as it starts, and
+the person's own copy of it may be rewriting one at that moment: the turn
+ends at once, though nothing is wrong a second later. `retry` says what
+such a failure looks like, and a turn that fails so is tried once more
+after a moment, said on the turn (`agent.turn.again`) and in the history of
+the card its conversation is about. One that fails the same way again is
+left as any failure is.
+
+```yaml
+agent:
+  retry:
+    files: [".example.json", ".example/settings.json"]
+    says: ["is empty", "unexpected end of json"]
+    within: 10s                   # optional: how soon it must have ended (10s)
+    after: 2s                     # optional: how long it waits first (2s)
+```
+
+| Field | What it is |
+|---|---|
+| `files` | The files of its program's own it reads as it starts, as the program names them when it says one could not be read. |
+| `says` | What the program says of a file it could not read: any of them, in any case. |
+| `within` | A turn whose program ended later than this after it was started is not one of these. |
+| `after` | How long it waits before the turn is tried again. |
+
+A failure is one of these where the turn's error or what its program
+printed on standard error names one of `files` and says one of `says`, and
+its program ended within `within`. Nothing else is tried again: a package
+that says nothing has no turn tried again.
 
 ### `wall`: what its program needs behind a wall
 

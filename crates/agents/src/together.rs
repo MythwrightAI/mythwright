@@ -196,6 +196,15 @@ impl Agents {
         }
     }
 
+    /// Says `topic` of a turn in hand, with `data`, in the journal that
+    /// keeps it, as what is said of it as it begins is (`crate::again`).
+    pub(crate) async fn said_of(&self, turn: &TurnInfo, topic: &'static str, data: Value) {
+        let (id, slot, kept) = (turn.id.clone(), turn.slot.clone(), turn.kept.clone());
+        let wrote =
+            self.keeps(turn).write(move |writing| say(writing, (&id, &slot, kept.as_deref()), topic, data));
+        let _ = wrote.await;
+    }
+
     /// Keeps a turn's answer while it is still in hand, saying nothing:
     /// for one whose answer is to be said in a channel before the turn
     /// is said to have ended.
