@@ -257,6 +257,7 @@ page commands/serve.md
 page commands/services.md
 page commands/settings.md
 page commands/signin.md
+page commands/site.md
 page commands/status.md
 page commands/stop.md
 page commands/store.md
@@ -618,6 +619,7 @@ page help/search.md
 page help/secret.md
 page help/settings.md
 page help/signin.md
+page help/site.md
 page help/status.md
 page help/stores.md
 page help/topic.md

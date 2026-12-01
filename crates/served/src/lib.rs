@@ -29,6 +29,7 @@
 
 pub mod attachments;
 pub mod client;
+pub mod documented;
 pub mod drain;
 pub mod events;
 pub mod guard;
@@ -37,6 +38,7 @@ pub mod library;
 pub mod listening;
 pub mod mockups;
 pub mod pages;
+pub mod plain;
 pub mod resuming;
 pub mod sent;
 pub mod sites;

@@ -14,6 +14,8 @@
 //! project environment <project> <env> approve <who>…|--none
 //! project environment <project> <env> branches <branch>…|--any
 //! project environment <project> <env> run <branch>
+//! project environment <project> <env> builder [<name>|--none]
+//! project environment <project> <env> builder new <shape> <name> K=V…
 //! project branches <project> [--fetch]
 //! ```
 
@@ -147,15 +149,64 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             });
             return Ok(());
         }
+        Some("builder") => return builder(client, args, project, name, &at).await,
         Some(other) => {
             return Err(format!(
                 "`{other}` is not something done to an environment: add, remove, set, unset, agents, deploy, \
-                 approve, branches or run (`{} help environments`)",
+                 builder, approve, branches or run (`{} help environments`)",
                 brand::CLI
             ));
         }
     };
     show(client, &answered, || said(&answered));
+    Ok(())
+}
+
+/// `builder [<name>|--none]` and `builder new <shape> <name> K=V…`: how an
+/// environment is built and run, chosen among the project's builders or
+/// made from a shape (`help environments`).
+async fn builder(client: &Client, args: &Args, project: &str, name: &str, at: &str) -> Result<(), String> {
+    let builders = format!("/api/projects/{}/builders", encode(project));
+    let answered = match (args.word(5), args.has("none")) {
+        (None, false) => {
+            let read = client.get(&builders).await?;
+            show(client, &read, || {
+                let mut rows: Vec<Vec<String>> = list(&read["builders"])
+                    .iter()
+                    .map(|one| vec![text(one, "name").to_string(), text(one, "description").to_string()])
+                    .collect();
+                rows.extend(
+                    list(&read["shapes"]).iter().map(|one| {
+                        vec![format!("new {}", text(one, "shape")), text(one, "title").to_string()]
+                    }),
+                );
+                table(&rows)
+            });
+            return Ok(());
+        }
+        (None, true) => {
+            client.call(Method::PUT, &format!("{at}/deploy"), Some(json!({ "blueprint": null }))).await?
+        }
+        (Some("new"), _) => {
+            let shape = args.need(6, "the shape: command, service, site or image")?;
+            let called = args.need(7, "the builder's name")?;
+            let mut fields = serde_json::Map::new();
+            for pair in args.words_from(8) {
+                let (field, value) = pair
+                    .split_once('=')
+                    .ok_or_else(|| format!("`{pair}` is not a field and its value: FIELD=value"))?;
+                fields.insert(field.to_string(), json!(value));
+            }
+            let body = json!({ "shape": shape, "name": called, "fields": fields, "environment": name });
+            let made = client.post(&builders, body).await?;
+            show(client, &made, || format!("`{called}` is made, and is how `{name}` is built and run"));
+            return Ok(());
+        }
+        (Some(chosen), _) => {
+            client.call(Method::PUT, &format!("{at}/deploy"), Some(json!({ "blueprint": chosen }))).await?
+        }
+    };
+    show(client, &answered["environment"], || said(&answered["environment"]));
     Ok(())
 }
 
@@ -172,7 +223,7 @@ fn marked(args: &Args) -> Value {
 fn said(environment: &Value) -> String {
     let mut lines = vec![format!("{} (made by {})", text(environment, "name"), text(environment, "by_name"))];
     if let Some(deploy) = environment["deploy"].as_str() {
-        lines.push(format!("  loaded by {deploy}"));
+        lines.push(format!("  built by {deploy}"));
     }
     let approve: Vec<&str> =
         environment["rules"]["approve"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();

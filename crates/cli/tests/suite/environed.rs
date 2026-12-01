@@ -34,9 +34,9 @@ async fn a_projects_environment_is_made_given_variables_marked_for_agents_and_ta
         "{listed}"
     );
     // Nothing has run under it, and it names no behaviour it is loaded by: the command that names one.
-    let unsaid = "nothing has run under it, and no blueprint loads it from a branch: `";
+    let unsaid = "nothing has run under it, and no builder is chosen to load it from a branch: `";
     assert!(
-        listed.contains(unsaid) && listed.contains("project environment shop staging deploy <blueprint>`"),
+        listed.contains(unsaid) && listed.contains("project environment shop staging builder <name>`"),
         "{listed}"
     );
 
@@ -117,7 +117,7 @@ async fn an_environment_says_from_the_terminal_the_blueprint_it_is_loaded_by_and
     assert_ne!(unknown.code, 0);
     assert!(unknown.err.contains("there is no blueprint `nowhere` for `shop`"), "{}", unknown.err);
     let said = rig.run(&["project", "environment", "shop", "dev", "deploy", "std/board"]).await.ok();
-    assert!(said.contains("loaded by std/board"), "{said}");
+    assert!(said.contains("built by std/board"), "{said}");
 
     // A project the factory made a folder for has no commit yet, so no branch.
     let branches = rig.run(&["project", "branches", "shop"]).await.ok();
@@ -130,7 +130,7 @@ async fn an_environment_says_from_the_terminal_the_blueprint_it_is_loaded_by_and
     assert!(fetch.err.contains("has no remote to fetch from"), "{}", fetch.err);
 
     let none = rig.run(&["project", "environment", "shop", "dev", "deploy", "--none"]).await.ok();
-    assert!(!none.contains("loaded by"), "{none}");
+    assert!(!none.contains("built by"), "{none}");
     let nothing = rig.run(&["project", "environment", "shop", "dev", "run", "main"]).await;
-    assert!(nothing.err.contains("says no blueprint it is loaded by"), "{}", nothing.err);
+    assert!(nothing.err.contains("has no builder chosen"), "{}", nothing.err);
 }

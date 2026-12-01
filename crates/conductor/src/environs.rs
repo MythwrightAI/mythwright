@@ -16,7 +16,7 @@ pub use environments::project::{
 };
 use environments::rules::Entering;
 use kernel::{Principal, PrincipalKind, Result, Source};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::engine::{Engine, Live};
 use crate::{Apply, InstanceInfo};
@@ -235,5 +235,95 @@ impl Engine {
                 Ok((kept::none_named(&self.keeper_of(&project).await.inner.own, &project).await?, false))
             }
         }
+    }
+}
+
+/// The key an environment's deploy is applied under in its project.
+pub fn deploy_key(environment: &str) -> String {
+    format!("deploy-{environment}")
+}
+
+impl Engine {
+    /// What is read of `project` once to say what each of its environments
+    /// last ran: its latest runs, and the instances alive and lately made,
+    /// each as far as `last` bounds it.
+    pub async fn environments_read(&self, project: &str) -> Option<last::Read> {
+        let of = |live_only| crate::InstanceFilter {
+            live_only,
+            project: Some(project.to_string()),
+            limit: last::THINGS,
+            ..crate::InstanceFilter::default()
+        };
+        let newest = self.instances(of(false)).await.ok()?;
+        let runs = self.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;
+        let whole = newest.len() < last::THINGS && runs.len() < last::RUNS;
+        let mut seen = std::collections::HashSet::new();
+        let things = self.instances(of(true)).await.ok()?.into_iter().chain(newest);
+        let things = things.filter(|one| seen.insert(one.id.clone())).map(|one| last::Thing {
+            live: one.status.is_live(),
+            by_name: one.principal.name,
+            id: one.id,
+            parent: one.parent,
+            environment: one.environment,
+            behaviour: one.behaviour,
+            key: one.key,
+        });
+        let runs = runs.into_iter().map(|run| last::Once {
+            status: run.status.as_str().to_string(),
+            id: run.id,
+            instance: run.instance,
+            started: run.started,
+        });
+        Some(last::Read { runs: runs.collect(), things: things.collect(), whole })
+    }
+
+    /// The run of an environment's deploy that is newer than what the
+    /// environment keeps of its last, said as what it keeps is: the newest
+    /// instance under its key (`deploy-<env>`) of the behaviour it says or
+    /// last ran, and the newest run of that instance's steps, where that is
+    /// not the run kept. The branch is what the instance was handed, and the
+    /// commit too where it takes one; otherwise the commit is not known, and
+    /// is said as nothing.
+    pub async fn deploy_newer(&self, project: &str, shown: &Value) -> Option<Value> {
+        let key = deploy_key(shown["name"].as_str()?);
+        let kept = &shown["ran"];
+        let mut names: Vec<&str> =
+            [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
+        names.dedup();
+        let mut newest: Option<crate::InstanceInfo> = None;
+        for behaviour in names {
+            let filter = crate::InstanceFilter {
+                project: Some(project.to_string()),
+                behaviour: Some(behaviour.to_string()),
+                roots_only: true,
+                limit: 50,
+                ..crate::InstanceFilter::default()
+            };
+            for one in self.instances(filter).await.ok()? {
+                if one.key == key && newest.as_ref().is_none_or(|was| one.created > was.created) {
+                    newest = Some(one);
+                }
+            }
+        }
+        let instance = newest?;
+        let runs = self.runs(&instance.id, 20).await.ok()?;
+        let run = runs.into_iter().find(|run| run.flow == "main")?;
+        let same = kept["instance"].as_str() == Some(instance.id.as_str())
+            && kept["run"].as_str() == Some(run.id.as_str());
+        if same {
+            return None;
+        }
+        let param =
+            |name: &str| instance.params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+        Some(json!({
+            "branch": param("branch"),
+            "commit": param("commit"),
+            "blueprint": instance.behaviour,
+            "at": run.started,
+            "by": instance.principal.actor(),
+            "by_name": instance.principal.name,
+            "instance": instance.id,
+            "run": run.id,
+        }))
     }
 }

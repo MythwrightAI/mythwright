@@ -484,6 +484,23 @@ environment holds.
   environment is never marked (`may_hand`). Anything new an environment holds
   is off for agents unless marked.
 
+### Builders and New
+
+- An environment's builder is the behaviour it says it is loaded by
+  (`Environment::deploy`), one of those the project finds that take a
+  `branch` (`GET /api/projects/{id}/builders`, `routes/builders.rs`; Run
+  and `PUT …/deploy` find it with the project, `behaviour_params_in`).
+- New writes one of a few shapes (`behaviours::builders`, `SHAPES`, a
+  template each with its tests in the behaviours suite) as JavaScript and
+  loads it as the project's own through the one loader
+  (`modules::Loading`, vouched as any load is), refusing a name the
+  project has. What a person said is written as the defaults of its
+  settings, as JSON. Each checks the branch out as a worktree in
+  `.builds/<environment>` first. A static site is served by the program's
+  own `site serve` (`served::plain`), as the store program is hosted.
+  Played with the stand-in in the API suite's `builders.rs`; a container
+  image is asked what it would run (`/try`), with nothing run.
+
 ### Saved requests under an environment
 
 - `{{name}}` in a saved request of the API (`requests` crate) is filled as it is sent from the
