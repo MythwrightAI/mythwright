@@ -16,11 +16,9 @@ export function searchKeys(mac: boolean): string {
 
 /**
  * The views on the rail, by their number: Alt and a view's number shows
- * it (`commandspecs.ts`). The numbers are what they were before Topics had a place of its own,
- * which is given the next; so they are not the order of the
- * rail, where Topics is just after the channels.
+ * it (`commandspecs.ts`), in the rail's own order from its top.
  */
-export const RAIL = ['channels', 'resources', 'inbox', 'extensions', 'topics'] as const;
+export const RAIL = ['channels', 'topics', 'resources', 'inbox', 'search', 'extensions'] as const;
 
 /** The tab after the one showing, or the one before it, going round at the ends. `null` where there is no other. */
 export function tabAfter(tabs: string[], showing: string, step: 1 | -1): string | null {

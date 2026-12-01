@@ -138,11 +138,13 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'mod+\\', 'side.fold'),
   // The panel at the right as the side panel at the left, Shift held.
   bind('anywhere', 'mod+shift+\\', 'tools.fold'),
+  // Alt and a number, the rail's places from its top (`RAIL` in `shortcuts.ts`).
   bind('anywhere', 'alt+1', 'side.channels'),
-  bind('anywhere', 'alt+2', 'side.resources'),
-  bind('anywhere', 'alt+3', 'side.inbox'),
-  bind('anywhere', 'alt+4', 'side.packages'),
-  bind('anywhere', 'alt+5', 'side.topics'),
+  bind('anywhere', 'alt+2', 'side.topics'),
+  bind('anywhere', 'alt+3', 'side.resources'),
+  bind('anywhere', 'alt+4', 'side.inbox'),
+  bind('anywhere', 'alt+5', 'search.side'),
+  bind('anywhere', 'alt+6', 'side.packages'),
   // The keys with `>` and `<` on them, which a browser leaves to the page; and as a browser and GTK turn their own tabs.
   bind('anywhere', 'ctrl+.', 'tab.next', { desktop: true }),
   bind('anywhere', 'ctrl+shift+.', 'tab.next', { desktop: true }),

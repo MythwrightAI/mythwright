@@ -202,7 +202,7 @@ try {
       await hold('Keyboard shortcuts (Ctrl+Shift+/)', () => page.keyboard.press('Control+Shift+Slash'));
     });
     await step(page, 'Resources, and a line menu by Shift and F10', async () => {
-      await page.keyboard.press('Alt+2');
+      await page.keyboard.press('Alt+3');
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Shop' }).waitFor();
       await walkPage('Resources', ['New project']);
       await toTree();
@@ -223,7 +223,7 @@ try {
       await hold("a card's Give (a)", () => page.keyboard.press('a'));
     });
     await step(page, 'Topics, with a page', async () => {
-      await page.keyboard.press('Alt+5');
+      await page.keyboard.press('Alt+2');
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Opening hours' }).waitFor();
       await toTree();
       // o by itself opens a line beside the page: the page is gone to by j.

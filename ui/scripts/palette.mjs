@@ -157,9 +157,9 @@ try {
   const down = await scrolled();
   await page.keyboard.press('Control+Shift+K');
   await until(page, 'Ctrl, Shift and K to move it up', (was) => Math.max(...[document.querySelector('.view[data-focused="true"]'), ...document.querySelectorAll('.view[data-focused="true"] *')].map((one) => one.scrollTop)) < was, down);
-  await page.keyboard.press('Alt+2');
+  await page.keyboard.press('Alt+3');
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
-  await page.keyboard.press('Alt+5');
+  await page.keyboard.press('Alt+2');
   await page.getByRole('navigation', { name: 'Topics', exact: true }).waitFor();
   await page.keyboard.press('Control+\\');
   await until(page, 'Ctrl and \\ to fold the side panel away', () => document.querySelector('.shell.side-closed') !== null);
