@@ -23,7 +23,9 @@ import { commentedOn, Latest, markCalled, WRITTEN } from '../commented.ts';
 import { coalesce } from '../events.ts';
 import { comments, happened } from '../journey.ts';
 import type { Comment } from '../journey.ts';
-import { attempt, draftOf, keepDraft } from '../store.ts';
+import { agents, attempt, draftOf, keepDraft } from '../store.ts';
+import { keepAsked } from '../askedkept.ts';
+import { saidIn } from '../mentions.ts';
 import { OfRecord } from './pathlink.tsx';
 import { Prose, useEvents } from '../ui.tsx';
 import { isTopicId } from '../topicpage.ts';
@@ -85,8 +87,11 @@ export function CommentMark({ count, title, onOpen }: { count: number; title: st
  * What is being written on a record and is not sent yet. It is kept in the store: the page it is written on is put
  * away when another tab is shown. On a few words of a document (`on`), it is kept for those words and sent with them.
  */
+/** Where what is being written of a comment is kept, by its record and the words it is on. */
+export const saidAs = (record: string, on?: Anchor): string => (on ? `say:${record}@${keyOf(on)}` : `say:${record}`);
+
 function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
-  const unsaid = on ? `say:${record}@${keyOf(on)}` : `say:${record}`;
+  const unsaid = saidAs(record, on);
   const [saying, setSaying] = useState(draftOf(unsaid)?.text ?? '');
   // Another record shown where this one was has its own; and asked for, what was being written may have been begun
   // elsewhere (a block's Comment), and is read again.
@@ -97,7 +102,14 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
   };
   const say = async () => {
     const words = saying.trim();
-    if (words && (await attempt(() => api.say(record, words, false, on, parent)))) write('');
+    if (!words) return;
+    // An agent named in it is the one Ask names next (`askedof.ts`).
+    const named = saidIn(words).find((piece) => typeof piece !== 'string' && agents.value.some((one) => one.name.toLowerCase() === piece.handle));
+    const agent = named && typeof named !== 'string' ? agents.value.find((one) => one.name.toLowerCase() === named.handle) : undefined;
+    if (await attempt(() => api.say(record, words, false, on, parent))) {
+      write('');
+      if (agent) keepAsked(agent.name);
+    }
   };
   return { saying, write, say };
 }

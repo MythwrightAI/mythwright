@@ -22,10 +22,14 @@ import type { Thread } from '../anchored.ts';
 import { comments } from '../journey.ts';
 import type { Anchor } from '../anchors.ts';
 import { useThreads } from './anchored.tsx';
+import { askWords, whoToAsk } from '../askedof.ts';
+import { keepAsked, lastAsked } from '../askedkept.ts';
+import { agents, keepDraft } from '../store.ts';
+import { saidAs } from './comments.tsx';
 import type { Active, MarginOf } from './topicmargin.tsx';
 
-/** What the article's editor takes of the comments on its words. */
-export type Words = ReturnType<typeof useThreads>;
+/** What the article's editor takes of the comments on its words, and Ask on the bar over words chosen. */
+export type Words = ReturnType<typeof useThreads> & { ask?: (anchor: Anchor, placed: Parameters<ReturnType<typeof useThreads>['begin']>[1]) => void };
 
 export const OnWordsOf = createContext<Words | null>(null);
 
@@ -40,7 +44,7 @@ export interface WordsAside {
  * What a topic's page holds of the comments on its article's words (`article`: whether it is one): what its editor
  * takes, and the card shown in its drawer's Comments, which `openComments` opens.
  */
-export function useTopicWords(topic: string | null, body: string, article: boolean, openComments: () => void) {
+export function useTopicWords(topic: string | null, body: string, article: boolean, openComments: () => void, project: string | null = null) {
   const [thread, setThread] = useState<Thread | null>(null);
   const record = article ? topic : null;
   const threads = useThreads(record, body, 'write', {
@@ -75,6 +79,14 @@ export function useTopicWords(topic: string | null, body: string, article: boole
     open: (seqs, anchor, placed) => {
       if (room.current && layer.current) return inMargin({ thread: { anchor, seqs }, top: null });
       threads.open(seqs, anchor, { ...placed, margin: null });
+    },
+    // A comment begun as Comment begins one, its box holding the agent to ask (`askedof.ts`), its answer under it.
+    ask: (anchor, placed) => {
+      if (!record) return;
+      const name = whoToAsk(agents.value, project, lastAsked());
+      if (name) keepAsked(name);
+      keepDraft(saidAs(record, anchor), { text: askWords(name), base: '' });
+      words.begin(anchor, placed);
     },
     beside: null,
     opened: active ? openOf(threads.lines ?? [], active.thread) : threads.opened,

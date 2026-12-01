@@ -390,7 +390,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     if (topic && !open) openTopicDrawer(topic);
   };
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
-  const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
+  const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'), topic?.project ?? null);
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
   usePageWords(topic?.id ?? null, mayChange ? onWords.words : null);
   // Comment on the page's tools with no words chosen: on the page as a whole, in its drawer's Comments, its box given the keyboard.

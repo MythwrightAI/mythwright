@@ -378,6 +378,22 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and M do; with nothing chosen it opens the drawer's Comments, its box
   given the keyboard, to say something of the page as a whole.
   `commenttool.mjs` checks it.
+- **A whole passage takes a comment, and Ask asks an agent about it.**
+  Words chosen over several blocks (paragraphs, a list, code) are an
+  anchor whose `quote` is the passage, a line for each block
+  (`kernel::anchor`, at most `MOST_PASSAGE` characters; `passageOf` and
+  `passageFound` in `anchors.ts`, with cases): found again by its lines in
+  order, under the same headings first, then by its first and last lines
+  where something between changed; marked over every block, its card
+  beside its first line (`rangeOf`). The bar over words chosen has Ask
+  beside Comment (also the command `topic.ask`, no key of its own,
+  bindable in Vim's Visual mode): it begins the comment with the agent
+  named in its box (`askedof.ts`: the one asked last, else the page's
+  project's tutor, an agent in the role `tutor`, else a tutor of no
+  project, else the project's first agent), changeable by `@`; the agent
+  answers under it as a named agent does. Who was asked last is kept in
+  this browser under the account (`askedkept.ts`). `passageask.mjs`
+  checks it with a stand-in tutor.
 - **Threads fold** (`ui/src/threadfold.ts` with its cases,
   `views/threadfolded.tsx`): a thread of more than two comments, or with
   one of about more than eight lines, starts folded to its first comment

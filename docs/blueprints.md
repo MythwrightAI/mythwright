@@ -573,8 +573,8 @@ How to read the table:
 | `compare.start` | `counts.thing` | string | the field of the event that says which thing it is about; a dotted path reads within it |
 | `compare.start` | `counts.by` | list | the fields whose values say what it came to, each read as `thing` is; the last word of the topic where none |
 | `compare.start` | `counts.accepts` | list | what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once |
-| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document, on one line |
+| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
 | `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
-| `record.comment` | `anchor.after` | string | a few words just after them in the same block |
+| `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
 | `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |

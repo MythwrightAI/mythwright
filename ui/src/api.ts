@@ -255,6 +255,8 @@ export interface Slot {
   adapter: string;
   model: string | null;
   project: string | null;
+  /** The role it is in within its project's team (`tutor`, `worker`), where it has one. */
+  role?: string;
   instructions: string;
   scopes: string[];
   permission_mode: string;
