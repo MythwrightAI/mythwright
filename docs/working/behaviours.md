@@ -2312,7 +2312,13 @@ what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for
 the scripts, `behaviours::WAS` (`std/pipeline` 5, `std/plan` 5,
 `std/feature` 6, `std/proposal` 6: 7 takes a move into its column said
 late, as the daemon came back, for the card coming and not for a sending
-back, card 629), which `modules::Scripts::was` finds under the version
+back, card 629; raced against 6 through a comparison on the same work in
+`proposalraced.rs`, 6 as it last shipped kept as `raced/proposal6.js`:
+in 240 plays 7 came to what 6 did in all but 5, 30 runs, 99 steps, 263
+events, 11 said and 6 turns of the architect each, the same cards, plans
+and history lines; in those 5, with the daemon stopped while the fleet
+was still settling, 6 planned a late card twice, 33, 113, 293, 12 and 7;
+7 never did), which `modules::Scripts::was` finds under the version
 named (`hostscripts.rs`). A run begun under the version before and taken
 up across the upgrade had begun deciding item by item: one whose view has
 the first item's decision (`granted-0`, `fire-1`, `added-1`, …) goes on
