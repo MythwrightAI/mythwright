@@ -383,7 +383,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             // By its whole path, wherever this was run from: an entry is
             // read by a desktop, which is nowhere in particular.
             let window = whole(&bin).unwrap_or_else(|_| bin.clone()).join(format!("{id}{suffix}"));
-            let entry = place_menu(repo, &data, &display, &name, &window, &id)?;
+            let entry = place_menu(repo, &data, &display, &name, &window, &name)?;
             println!(
                 "  {} puts it in the desktop's menu{}",
                 entry.display(),
