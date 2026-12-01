@@ -38,3 +38,43 @@
 .design-frame { margin: 0; display: grid; gap: 4px; min-width: 0; }
 .design-frame figcaption { color: var(--dim); font-size: calc(12px * var(--size)); }
 .design-drawn { display: block; width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: transparent; }
+
+/* The Canvas (`views/designcanvas.tsx`): pages as tabs, the layers at the left, the board, its tools and minimap. */
+.design-parts { margin-bottom: 4px; }
+.canvas { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.canvas-pages { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.canvas-main { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: 10px; min-width: 0; height: calc(100vh - 190px); min-height: 420px; }
+.canvas-layers { overflow: auto; min-width: 0; padding: 8px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); }
+.canvas-layers h3 { margin: 6px 4px 4px; font-size: calc(11px * var(--size)); color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.canvas-layers ul { margin: 0; padding: 0 0 0 10px; list-style: none; }
+.canvas-layers > ul { padding-left: 0; }
+.canvas-layer { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 2px 6px; border: 0; background: none; color: var(--text); text-align: left; border-radius: calc(5px * var(--round)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.canvas-layer:hover { background: var(--bg2, var(--line)); }
+.canvas-layer[aria-pressed='true'], .canvas-layer[aria-current='page'] { background: var(--accent-soft); color: var(--text); }
+.canvas-layer-mark { flex: none; width: 1.2em; color: var(--dim); text-align: center; }
+.canvas-board { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; min-width: 0; background: var(--bg0, var(--bg)); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); touch-action: none; cursor: default; contain: strict; }
+.canvas-board:focus-visible { outline: 2px solid var(--dim); outline-offset: -2px; }
+.canvas-board.panning { cursor: grab; }
+.canvas-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.canvas-frame { position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); }
+.canvas-frame[aria-selected='true'] { box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) var(--accent); }
+/* As wide as its frame is drawn, whatever the zoom: one size of words, cut short where the frame is narrow. */
+.canvas-frame-label { position: absolute; left: 0; bottom: 100%; width: calc(100% * var(--zoom, 1)); padding-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(12px * var(--size)); transform: scale(calc(1 / var(--zoom, 1))); transform-origin: 0 100%; pointer-events: none; }
+.canvas-frame[aria-selected='true'] .canvas-frame-label { color: var(--accent); }
+.canvas-drawn { display: block; border: 0; pointer-events: none; background: transparent; }
+.canvas-missing { margin: 0; padding: 16px; color: var(--bad); }
+.canvas-empty { position: absolute; left: 16px; top: 12px; margin: 0; pointer-events: none; }
+.canvas-tools { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 228px); padding: 4px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.canvas-tool { padding: 2px 8px; font-size: calc(12px * var(--size)); }
+.canvas-zoom { min-width: 3.5em; text-align: center; font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; color: var(--dim); }
+.canvas-map { position: absolute; right: 8px; bottom: 8px; overflow: hidden; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); cursor: pointer; }
+.canvas-map > span { position: absolute; left: 0; top: 0; }
+.canvas-map-frame { background: var(--line-strong); }
+.canvas-map-frame[aria-selected='true'] { background: var(--accent); }
+.canvas-map-seen { border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+@media (max-width: 640px) {
+  .canvas-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(360px, 1fr); height: auto; }
+  .canvas-layers { max-height: 180px; }
+  .canvas-tools { max-width: calc(100% - 16px); bottom: auto; top: 8px; }
+  .canvas-map { display: none; }
+}

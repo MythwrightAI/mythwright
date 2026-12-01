@@ -1,0 +1,190 @@
+// A screen of a project's design (`design/screens/<name>.json`) and where
+// its screens are laid out (`design/canvas.json`), read and checked as the
+// daemon does (`design::screen`, `design::canvas`), sentence for sentence
+// and case for case (`designcases.json`).
+
+import type { Tokens } from './designtokens.ts';
+import type { Node } from './designtree.ts';
+import { checkedTree, isComponentName } from './designtree.ts';
+import type { Json } from './designvalues.ts';
+import { isMapping, isName, kindOf, listed, shown, sortedKeys } from './designvalues.ts';
+
+export const SCREEN_SAID = ['name', 'title', 'notes', 'device', 'root'];
+
+/** The devices a screen may be drawn at by name, each its width and height. */
+export const DEVICES: Record<string, { width: number; height: number }> = {
+  phone: { width: 390, height: 844 },
+  tablet: { width: 834, height: 1194 },
+  desktop: { width: 1440, height: 900 },
+};
+export const SMALLEST = 120;
+export const LARGEST = 4000;
+
+export interface Device {
+  preset?: string;
+  width: number;
+  height: number;
+}
+
+export interface Screen {
+  name: string;
+  title?: string;
+  notes?: string;
+  device: Device;
+  root: Node;
+}
+
+class Refused extends Error {}
+const refuse = (sentence: string): never => {
+  throw new Refused(sentence);
+};
+function caught<T>(work: () => T): T | { wrong: string } {
+  try {
+    return work();
+  } catch (error) {
+    if (error instanceof Refused) return { wrong: error.message };
+    throw error;
+  }
+}
+
+const DEVICE_SAID = '`phone`, `tablet`, `desktop`, or its `width` and `height`';
+
+function deviceOf(said: Json | undefined): Device {
+  if (said === undefined) return refuse(`The screen has no \`device\`: say ${DEVICE_SAID}.`);
+  if (typeof said === 'string') {
+    const preset = DEVICES[said];
+    if (!Object.hasOwn(DEVICES, said) || !preset) return refuse(`The screen's device is \`${said}\`, which is none here: it is ${DEVICE_SAID}.`);
+    return { preset: said, ...preset };
+  }
+  const size = (key: string): number | null => {
+    const value = isMapping(said) ? said[key] : undefined;
+    return typeof value === 'number' && Number.isInteger(value) && value >= SMALLEST && value <= LARGEST ? value : null;
+  };
+  const [width, height] = [size('width'), size('height')];
+  if (!isMapping(said) || Object.keys(said).length !== 2 || width === null || height === null)
+    return refuse(`The screen's device is no device: a device of its own is its \`width\` and \`height\`, and nothing else, whole pixels from ${SMALLEST} to ${LARGEST}.`);
+  return { width, height };
+}
+
+/** The screen `text` holds, kept as `name`, or why it cannot be read. */
+export function readScreen(name: string, text: string, tokens: Tokens | null): Screen | { wrong: string } {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    return { wrong: `The screen \`${name}\` is not JSON: ${(error as Error).message}.` };
+  }
+  return checkedScreen(name, value, tokens);
+}
+
+/** The screen `value` is, kept under `name`, checked against `tokens` where they are known. */
+export const checkedScreen = (name: string, value: unknown, tokens: Tokens | null): Screen | { wrong: string } =>
+  caught(() => {
+    if (!isMapping(value)) refuse('A screen is a mapping with its `name`, its `device` and its `root`, and this is not one.');
+    const map = value as Record<string, Json>;
+    const other = sortedKeys(map).find((key) => !SCREEN_SAID.includes(key));
+    if (other !== undefined) refuse(`The screen says \`${other}\`, which a screen does not: it says ${listed(SCREEN_SAID, 'and')}.`);
+    const called = map.name === undefined ? '' : shown(map.name);
+    if (!isComponentName(called)) refuse(`\`${called}\` is no screen's name: a name is small letters, digits and \`-\`, beginning with a letter.`);
+    if (called !== name) refuse(`The screen is called \`${called}\` and is kept as \`${name}\`: its name is its file's.`);
+    for (const key of ['title', 'notes']) if (map[key] !== undefined && typeof map[key] !== 'string') refuse(`The screen's \`${key}\` is text.`);
+    const device = deviceOf(map.device);
+    if (map.root === undefined) refuse('The screen has no `root`: the node it is drawn from.');
+    const root = checkedTree(map.root, { props: [], tokens });
+    if ('wrong' in root) refuse(root.wrong);
+    return {
+      name: called,
+      ...(typeof map.title === 'string' ? { title: map.title } : {}),
+      ...(typeof map.notes === 'string' ? { notes: map.notes } : {}),
+      device,
+      root: root as Node,
+    };
+  });
+
+// ---- The canvas ----------------------------------------------------------------
+
+export const MOST_PAGES = 100;
+export const MOST_FRAMES = 500;
+export const FARTHEST = 100_000;
+export const LONGEST_PAGE_NAME = 60;
+
+export interface Frame {
+  screen: string;
+  x: number;
+  y: number;
+}
+
+export interface Page {
+  id: string;
+  name: string;
+  frames: Frame[];
+}
+
+/** The canvas `text` holds, each frame's screen one of `screens` where they are known, or why it cannot be read. */
+export function readCanvas(text: string, screens: string[] | null): Page[] | { wrong: string } {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    return { wrong: `The canvas is not JSON: ${(error as Error).message}.` };
+  }
+  return checkedCanvas(value, screens);
+}
+
+/** The pages `value` holds, checked, or the first reason it cannot be. */
+export const checkedCanvas = (value: unknown, screens: string[] | null): Page[] | { wrong: string } =>
+  caught(() => {
+    const wrong = 'The canvas is a mapping with its `pages`, a list, and this is not one.';
+    if (!isMapping(value)) refuse(wrong);
+    const map = value as Record<string, Json>;
+    const other = sortedKeys(map).find((key) => key !== 'pages');
+    if (other !== undefined) refuse(`The canvas says \`${other}\`, which a canvas does not: it says \`pages\`.`);
+    if (!Array.isArray(map.pages)) refuse(wrong);
+    const list = map.pages as Json[];
+    if (list.length > MOST_PAGES) refuse(`The canvas has more than ${MOST_PAGES} pages.`);
+    const pages: Page[] = [];
+    list.forEach((one, at) => {
+      const n = at + 1;
+      if (!isMapping(one)) refuse(`Page ${n} of the canvas is ${kindOf(one)}, and a page is a mapping with its \`id\`, \`name\` and \`frames\`.`);
+      const page = one as Record<string, Json>;
+      const id = page.id;
+      if (typeof id !== 'string' || !isName(id)) refuse(`Page ${n} of the canvas has no \`id\` of letters, digits, \`-\` and \`_\`.`);
+      if (pages.some((was) => was.id === id)) refuse(`Two pages of the canvas are \`${id}\`.`);
+      const extra = sortedKeys(page).find((key) => !['id', 'name', 'frames'].includes(key));
+      if (extra !== undefined) refuse(`The page \`${id}\` says \`${extra}\`, which a page does not: it says \`id\`, \`name\` and \`frames\`.`);
+      const name = typeof page.name === 'string' ? page.name.trim() : '';
+      // eslint-disable-next-line no-control-regex
+      if (name === '' || [...name].length > LONGEST_PAGE_NAME || /[\u0000-\u001f\u007f-\u009f]/.test(name))
+        refuse(`The page \`${id}\` has no \`name\`: say what it is called, in ${LONGEST_PAGE_NAME} letters at most.`);
+      if (page.frames !== undefined && !Array.isArray(page.frames)) refuse(`The page \`${id}\`'s \`frames\` is a list, each a screen and where it is.`);
+      pages.push({ id: id as string, name, frames: framesOf(id as string, (page.frames ?? []) as Json[], screens) });
+    });
+    return pages;
+  });
+
+function framesOf(id: string, list: Json[], screens: string[] | null): Frame[] {
+  if (list.length > MOST_FRAMES) refuse(`The page \`${id}\` has more than ${MOST_FRAMES} frames.`);
+  const frames: Frame[] = [];
+  list.forEach((one, at) => {
+    const n = at + 1;
+    if (!isMapping(one) || !Object.keys(one).every((key) => ['screen', 'x', 'y'].includes(key)))
+      refuse(`Frame ${n} of the page \`${id}\` is a mapping of its \`screen\`, \`x\` and \`y\`, and nothing else.`);
+    const frame = one as Record<string, Json>;
+    const screen = frame.screen === undefined ? '' : shown(frame.screen);
+    if (!isComponentName(screen)) refuse(`Frame ${n} of the page \`${id}\` places \`${screen}\`, which is no screen's name.`);
+    if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places \`${screen}\` twice: a screen is one frame of a page.`);
+    if (screens && !screens.includes(screen)) refuse(`The page \`${id}\` places \`${screen}\`, which is no screen of the project.`);
+    const place = (['x', 'y'] as const).map((key) => {
+      const said = frame[key] ?? null;
+      if (typeof said !== 'number' || !Number.isFinite(said) || Math.abs(said) > FARTHEST)
+        refuse(`\`${key}\` of frame ${n} of the page \`${id}\` is \`${shown(said)}\`: a place is a number from -100000 to 100000.`);
+      return said as number;
+    });
+    frames.push({ screen, x: place[0] as number, y: place[1] as number });
+  });
+  return frames;
+}
+
+/** The canvas as it is written: what a page changed here saves. */
+export const canvasText = (pages: Page[]): string =>
+  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ screen, x: Math.round(x), y: Math.round(y) })) })) }, null, 2)}\n`;

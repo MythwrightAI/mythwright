@@ -3,8 +3,9 @@
 //
 // A blueprint of one decision: the files of the library a project starts
 // with are written (`design.init`) where they are not there yet: tokens
-// with light and dark (`design/tokens.json`), and a button, an input, a
-// card and a nav bar (`design/components/`). A file that is there is
+// with light and dark (`design/tokens.json`); a button, an input, a card
+// and a nav bar (`design/components/`); a sign-in screen made of them
+// (`design/screens/`); and a canvas with it on (`design/canvas.json`). A file that is there is
 // left as it is, so applying it again gives back only what was taken
 // away. What is in the files is the project's to change from then on, by
 // hand on its Design page or by an agent: each is checked as it is

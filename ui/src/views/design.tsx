@@ -12,9 +12,12 @@
 // changed (`project.file.changed`, `fileVersions`), as it does when an
 // agent or another program writes it.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
-import { componentsIn, COMPONENTS, TOKENS, withValue } from '../designlib.ts';
+import { CANVAS, componentsIn, COMPONENTS, SCREENS, screensIn, TOKENS, withValue } from '../designlib.ts';
+import type { Screen } from '../designscreen.ts';
+import { readScreen } from '../designscreen.ts';
+import { CanvasView } from './designcanvas.tsx';
 import type { Tokens } from '../designtokens.ts';
 import { checkedTokens } from '../designtokens.ts';
 import type { Component } from '../designtree.ts';
@@ -89,6 +92,32 @@ export function DesignView({ project }: { project: string }) {
     );
     return () => void (gone = true);
   }, [project, componentsRead]);
+  // The screens and the canvas, read again the same way.
+  const screenNames = screensIn(entries);
+  const screensRead = screenNames.map((one) => `${one}:${versions[`${project}:${SCREENS}${one}.json`] ?? 0}`).join(',');
+  const [screenTexts, setScreenTexts] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let gone = false;
+    void Promise.all(screenNames.map((one) => api.readFile(project, `${SCREENS}${one}.json`).then((text) => [one, text] as const, () => [one, ''] as const))).then(
+      (read) => !gone && setScreenTexts(Object.fromEntries(read)),
+    );
+    return () => void (gone = true);
+  }, [project, screensRead]);
+  const hasCanvas = entries.some((entry) => entry.path === CANVAS);
+  const canvasRead = versions[`${project}:${CANVAS}`] ?? 0;
+  const [canvas, setCanvas] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    if (!hasCanvas) return setCanvas(null);
+    api.readFile(project, CANVAS).then(
+      (text) => !gone && setCanvas(text),
+      () => !gone && setCanvas(null),
+    );
+    return () => void (gone = true);
+  }, [project, hasCanvas, canvasRead]);
+  // Where a project has a canvas, it is what is shown first.
+  const [part, setPart] = useState<'library' | 'canvas' | null>(null);
+  const showing = part ?? (hasCanvas ? 'canvas' : 'library');
 
   const raw = draft ?? parsed(saved);
   const checked = raw ? checkedTokens(raw) : saved === null ? null : { wrong: 'The tokens are not JSON, or not a mapping of groups and tokens.' };
@@ -97,11 +126,12 @@ export function DesignView({ project }: { project: string }) {
   const good = useRef<Tokens | null>(null);
   if (checked && !('wrong' in checked)) good.current = checked;
   const tokens = good.current;
-  const components = new Map<string, Component | { wrong: string }>(names.map((one) => [one, readComponent(one, texts[one] ?? '{}', tokens)]));
-  const library: Library = {
-    tokens,
-    components: new Map([...components].filter((entry): entry is [string, Component] => !('wrong' in entry[1]))),
-  };
+  const components = useMemo(() => new Map<string, Component | { wrong: string }>(names.map((one) => [one, readComponent(one, texts[one] ?? '{}', tokens)])), [texts, tokens, names.join()]);
+  const library: Library = useMemo(
+    () => ({ tokens, components: new Map([...components].filter((entry): entry is [string, Component] => !('wrong' in entry[1]))) }),
+    [components, tokens],
+  );
+  const screens = useMemo(() => new Map<string, Screen | { wrong: string }>(screenNames.map((one) => [one, readScreen(one, screenTexts[one] ?? '{}', tokens)])), [screenTexts, tokens, screenNames.join()]);
 
   const set = (path: string, mode: string, value: Json | null) => {
     if (!raw) return;
@@ -158,6 +188,17 @@ export function DesignView({ project }: { project: string }) {
           </div>
         ) : (
           <>
+            <div class="view-tabs-list design-parts" role="tablist" aria-label="Design">
+              {(['canvas', 'library'] as const).map((one) => (
+                <button key={one} type="button" role="tab" class="view-tab" aria-selected={showing === one} onClick={() => setPart(one)}>
+                  {one === 'canvas' ? 'Canvas' : 'Library'}
+                </button>
+              ))}
+            </div>
+            {showing === 'canvas' ? (
+              <CanvasView project={project} library={library} screens={screens} text={hasCanvas ? canvas : null} writes={writes} />
+            ) : (
+          <>
             <section class="panel design-panel" aria-label="Tokens">
               <div class="panel-head">
                 <h2 class="grow">Tokens</h2>
@@ -185,6 +226,8 @@ export function DesignView({ project }: { project: string }) {
                 <ComponentCard key={one} name={one} read={components.get(one)!} library={library} />
               ))}
             </section>
+          </>
+            )}
           </>
         )}
       </div>

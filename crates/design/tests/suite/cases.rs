@@ -101,3 +101,37 @@ fn tokens_that_would_leave_a_component_wrong_that_was_right_are_refused_naming_i
         .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn a_screen_is_kept_or_refused_in_its_sentence_case_for_case() {
+    let table = table();
+    let against = tokens::checked(&table["against"]).expect("the tokens screens are checked against");
+    let came = table["screens"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| {
+            let checked = design::screen::checked(case[0].as_str().unwrap(), &case[1], Some(&against));
+            (case[1].to_string(), checked.err(), case[2].clone())
+        })
+        .collect();
+    held("screens", came);
+}
+
+#[test]
+fn a_canvas_is_kept_or_refused_in_its_sentence_case_for_case() {
+    let table = table();
+    let came = table["canvas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| {
+            let screens: Option<Vec<String>> = case[1]
+                .as_array()
+                .map(|names| names.iter().map(|name| name.as_str().unwrap().to_string()).collect());
+            let checked = design::canvas::checked(&case[0], screens.as_deref());
+            (case[0].to_string(), checked.err(), case[2].clone())
+        })
+        .collect();
+    held("canvas", came);
+}

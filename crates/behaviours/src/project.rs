@@ -72,7 +72,7 @@ pub fn rows() -> Value {
         },
         {
             "name": "design", "title": "Design library", "said": "a design library",
-            "says": "Tokens with light and dark, and a button, an input, a card and a nav bar drawn with them, as files of its design folder, shown on its Design page.",
+            "says": "Tokens with light and dark, a button, an input, a card and a nav bar drawn with them, and a sign-in screen on a canvas, as files of its design folder, shown on its Design page.",
             "blueprint": "std/design-library", "on": false,
         },
     ])

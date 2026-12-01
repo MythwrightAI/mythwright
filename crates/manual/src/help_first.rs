@@ -196,10 +196,12 @@ words for each. `{cli} project tree <project>` lists what there is."
             "\
 {cli} design init <project>
 
-Gives a project a design library: tokens with light and dark, and a
-button, an input, a card and a nav bar drawn with them, each a file of its
-`design` folder (`design/tokens.json`, `design/components/<name>.json`),
-written only where it is not there. Asked again, it writes back only what
+Gives a project a design library: tokens with light and dark; a button,
+an input, a card and a nav bar drawn with them; a sign-in screen made of
+those; and a canvas with the screen on it. Each is a file of its `design`
+folder (`design/tokens.json`, `design/components/<name>.json`,
+`design/screens/<name>.json`, `design/canvas.json`), written only where it
+is not there. Asked again, it writes back only what
 was taken away. It is what `{cli} project create <name> --with design`
 gives as the project is made, and `{cli} apply std/design-library
 --project <project>` the same.
@@ -207,7 +209,11 @@ gives as the project is made, and `{cli} apply std/design-library
 The files are the project's, changed on its Design page or as any file is
 (`{cli} file write`). Each is checked as it is written: the tokens are in
 the W3C design-tokens form, every reference names a token of its type and
-none comes back to itself; a component's tree names only tokens there are.
+none comes back to itself; a component's or a screen's tree names only
+tokens there are, and tokens are not written that would leave a component
+naming one that is gone; a screen says its device (`phone`, `tablet`,
+`desktop`, or a width and height); the canvas places only screens there
+are.
 What does not check is refused in a sentence that names what is wrong, and
 the file is left as it was."
         ),

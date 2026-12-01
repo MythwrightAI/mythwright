@@ -1,6 +1,7 @@
 //! The design library a project starts with, asked for (`mw design
 //! init`, or `--with design` as it is made): a token set with light and
-//! dark, and a button, an input, a card and a nav bar drawn with it.
+//! dark, a button, an input, a card and a nav bar drawn with it, a
+//! sign-in screen made of them, and a canvas with that screen on it.
 
 /// Each file of it, by where it goes in the project, with what it holds.
 pub const FILES: &[(&str, &str)] = &[
@@ -9,4 +10,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("design/components/input.json", include_str!("../starter/components/input.json")),
     ("design/components/card.json", include_str!("../starter/components/card.json")),
     ("design/components/nav-bar.json", include_str!("../starter/components/nav-bar.json")),
+    ("design/screens/sign-in.json", include_str!("../starter/screens/sign-in.json")),
+    // After the screens it places, so that it is never written naming one that is not there.
+    ("design/canvas.json", include_str!("../starter/canvas.json")),
 ];

@@ -116,7 +116,9 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
         .unwrap()
         .iter()
         .filter_map(|entry| entry["path"].as_str())
-        .filter(|path| path.starts_with("design/") && path.ends_with(".json"))
+        .filter(|path| {
+            path.starts_with("design/") && path.ends_with(".json") && *path != "design/canvas.json"
+        })
         .collect();
     paths.sort();
     assert_eq!(
@@ -126,6 +128,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
             "design/components/card.json",
             "design/components/input.json",
             "design/components/nav-bar.json",
+            "design/screens/sign-in.json",
             "design/tokens.json"
         ]
     );
@@ -150,7 +153,47 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 4 }), "{applied}");
+    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 6 }), "{applied}");
     assert_eq!(read(&rig, "design/tokens.json").await, mine);
     assert!(read(&rig, "design/components/card.json").await.contains("\"name\": \"card\""));
+}
+
+#[tokio::test]
+async fn a_screen_is_held_to_its_form_and_the_canvas_to_the_screens_there_are() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    put(&rig, "design/tokens.json", TOKENS).await;
+    let home = json!({
+        "name": "home", "title": "Home", "device": "tablet",
+        "root": { "id": "root", "kind": "frame", "style": { "background": "{color.accent}", "padding": "{space.2}" } }
+    });
+    let (status, body) = put(&rig, "design/screens/home.json", &home.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut odd = home.clone();
+    odd["device"] = json!("watch");
+    let (status, body) = put(&rig, "design/screens/home.json", &odd.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(
+        said(&body),
+        "The screen's device is `watch`, which is none here: it is `phone`, `tablet`, `desktop`, or its `width` and `height`."
+    );
+    let mut unknown = home.clone();
+    unknown["root"]["style"]["background"] = json!("{color.gone}");
+    let (status, body) = put(&rig, "design/screens/home.json", &unknown.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "`root`'s `background` refers to `color.gone`, which is no token.");
+
+    let canvas = json!({ "pages": [{ "id": "screens", "name": "Screens", "frames": [{ "screen": "home", "x": 40, "y": -20 }] }] });
+    let (status, body) = put(&rig, "design/canvas.json", &canvas.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut elsewhere = canvas.clone();
+    elsewhere["pages"][0]["frames"][0]["screen"] = json!("about");
+    let (status, body) = put(&rig, "design/canvas.json", &elsewhere.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "The page `screens` places `about`, which is no screen of the project.");
+    assert_eq!(
+        read(&rig, "design/canvas.json").await,
+        canvas.to_string(),
+        "what was refused was not written"
+    );
 }
