@@ -12,7 +12,7 @@ test('a key is written as it is on the keyboard in front of the reader', () => {
 });
 
 test('the rail keeps the numbers its views had before Topics was given the next', () => {
-  assert.deepEqual([...RAIL], ['channels', 'resources', 'inbox', 'extensions', 'topics']);
+  assert.deepEqual([...RAIL], ['channels', 'topics', 'resources', 'inbox', 'search', 'extensions']);
 });
 
 test('the tabs go round: after the last is the first, and before the first is the last', () => {

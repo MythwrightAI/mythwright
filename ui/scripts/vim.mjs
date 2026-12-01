@@ -267,7 +267,7 @@ try {
   await light.keyboard.press('Escape');
   for (const scheme of ['dark', 'light']) {
     const phone = await signedIn({ width: 390, height: 800 }, scheme, { hasTouch: true, isMobile: true });
-    await phone.keyboard.press('Alt+5');
+    await phone.keyboard.press('Alt+2');
     await phone.getByRole('navigation', { name: 'Topics', exact: true }).getByText('Vim', { exact: true }).click();
     await phone.locator('.ProseMirror', { hasText: 'Bold these letters' }).first().waitFor();
     // The side panel, which lies over the page at a phone's width, put away to write.

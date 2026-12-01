@@ -590,9 +590,9 @@ try {
 
     // Alt and a number show a view of the rail; pressed again it stays.
     await page.locator('.view-head h1').first().click();
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     await page.getByRole('navigation', { name: 'Resources' }).waitFor();
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     expect('the same key again to leave the view showing', (await page.getByRole('navigation', { name: 'Resources' }).count()) === 1);
     await page.keyboard.press('Alt+1');
     await page.getByRole('navigation', { name: 'Channels' }).waitFor();
