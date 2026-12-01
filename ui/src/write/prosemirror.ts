@@ -46,6 +46,7 @@ import type { Commenting } from './selected.ts';
 import type { OnWords } from '../anchored.ts';
 import type { Tool } from '../format.ts';
 import { commandOf } from './tooled.ts';
+import { vimmed } from './vimmed.ts';
 
 const { nodes, marks } = schema;
 
@@ -306,6 +307,8 @@ export function createWriter(options: {
         sourceCards,
         commented(options.parent, options.commenting),
         formatBar(options.parent, options.commenting),
+        // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
+        vimmed(),
         typed,
         keymap({
           'Mod-z': undo,
@@ -348,6 +351,8 @@ export function createWriter(options: {
       right: 5,
     },
     dispatchTransaction(transaction: Transaction) {
+      // What the room answers may come after the page that asked is gone (its tab closed or turned): a destroyed editor takes nothing.
+      if (view.isDestroyed) return;
       view.updateState(view.state.apply(transaction));
       // Only a change to the document is a change to the file: opening one
       // and moving about in it must not rewrite it.

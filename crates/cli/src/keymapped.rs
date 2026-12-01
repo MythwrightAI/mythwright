@@ -8,6 +8,7 @@
 //! keymap set <keys> <command> [--context C]     bind keys to a command there
 //! keymap unbind <keys> [--context C]            have the keys do nothing there, the client's own binding too
 //! keymap reset <keys> [--context C]             take your own line away, so what the client binds holds again
+//! keymap vim [on|off]                           whether Vim mode is on in the client, or turn it on or off
 //! ```
 //!
 //! `mw keys` was taken already: it is the keys for scripts (`help key`).
@@ -26,6 +27,26 @@ type Sections = BTreeMap<String, BTreeMap<String, Value>>;
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.word(1).unwrap_or("list");
     let context = args.value("--context").unwrap_or("anywhere").to_string();
+    if what == "vim" {
+        let kept = match args.word(2) {
+            None => client.get("/api/keymap").await?,
+            Some(word @ ("on" | "off")) => {
+                client.call(Method::PUT, "/api/keymap/vim", Some(json!({ "vim": word == "on" }))).await?
+            }
+            Some(other) => {
+                return Err(format!("`keymap vim {other}` is not a command: it is `keymap vim on` or `off`"));
+            }
+        };
+        let on = kept["vim"].as_bool().unwrap_or(false);
+        show(client, &kept, || {
+            if on {
+                "Vim mode is on in the client.".to_string()
+            } else {
+                format!("Vim mode is off in the client: `{} keymap vim on` turns it on.", brand::CLI)
+            }
+        });
+        return Ok(());
+    }
     if what == "list" {
         let kept = client.get("/api/keymap").await?;
         show(client, &kept, || said(&kept["keymap"]));

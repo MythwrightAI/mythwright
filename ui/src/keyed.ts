@@ -14,13 +14,19 @@
 // answer it and the binding says to (`orRun`): then the command is run on
 // it, as Ctrl and E makes code in a message, which answers Ctrl, Shift
 // and C itself.
+//
+// With Vim mode on (`vimkeys.ts`), the first listener hears keys bound in
+// Vim's contexts whoever bound them, and then tells Vim the key, before
+// the client's own and the box's: so Escape that takes a box out of Insert
+// mode closes nothing over the page, and only Escape that Vim leaves does.
 
 import { commandOf, runCommand } from './commandlist.ts';
 import type { On } from './commandlist.ts';
-import { pressOf, resolve } from './commands.ts';
-import type { Binding, Context } from './commands.ts';
+import { pressOf, resolve, VIM_CONTEXTS } from './commands.ts';
+import type { Binding, Context, Pressed } from './commands.ts';
 import { keymap, mac } from './keymapkept.ts';
 import { me } from './store.ts';
+import { vimContexts, vimTakes } from './vimkeys.ts';
 
 
 /** Whether something is being typed in `element`. */
@@ -59,6 +65,7 @@ export function contextsAt(element: Element | null): Set<Context> {
     here.add('editor');
     if (chosenIn(at)) here.add('selection');
   }
+  for (const vim of vimContexts(at, typingIn(at))) here.add(vim);
   return here;
 }
 
@@ -69,7 +76,7 @@ export function onNow(): On {
 }
 
 /** The presses waited on: the first of keys that go on, until the next comes or a second passes. */
-let waiting: { typed: string[]; then: Binding | null; on: On; timer: ReturnType<typeof setTimeout> } | null = null;
+let waiting: { typed: string[]; then: Binding | null; on: On; timer: ReturnType<typeof setTimeout>; held: Pressed[] } | null = null;
 /** Key presses the first listener did something with, which the second leaves alone. */
 const done = new WeakSet<Event>();
 
@@ -101,32 +108,45 @@ function before(event: KeyboardEvent): void {
     const went = resolve(bindings, [...waiting.typed, press], waiting.on.here, options);
     const was = waiting;
     waiting = null;
-    if (went.exact.length > 0 || went.longer) return goOn(event, [...was.typed, press], went, was.on);
+    if (went.exact.length > 0 || went.longer) return goOn(event, [...was.typed, press], went, was.on, [...was.held, event]);
     // What was waited for came to nothing: what the first press was bound to by itself, and this press heard afresh.
-    if (was.then) runFirst([was.then], was.on);
+    cameToNothing(was);
   }
   const found = resolve(bindings, [press], on.here, options);
-  if (found.longer) return goOn(event, [press], found, on);
+  if (found.longer) return goOn(event, [press], found, on, [event]);
   const best = found.exact[0];
-  if (best && best.layer !== 'client') {
-    if (runFirst(found.exact.filter((one) => one.layer !== 'client' && !one.native), on)) stop(event);
-    return;
+  // Keys bound in Vim's contexts, the client's too, come before Vim and the box.
+  if (best && (best.layer !== 'client' || VIM_CONTEXTS.has(best.context))) {
+    if (runFirst(found.exact.filter((one) => (one.layer !== 'client' || VIM_CONTEXTS.has(one.context)) && !one.native), on)) return stop(event);
   }
+  if (vimTakes(el, event)) return stop(event);
+  if (best && best.layer !== 'client') return;
   // A box's own keys, unbound or given to something else by a later layer where they would be heard: the box is not told.
   if (!best && unbound.some((one) => one.native && on.here.has(one.context) && resolve([one], [press], on.here, options).exact.length > 0)) stop(event);
 }
 
+/**
+ * Presses waited on that came to nothing: what the first was bound to by itself runs; where nothing was and they were
+ * pressed in a box Vim works in, Vim is told them, as though nothing had waited (`g g`, where somebody bound `g t`).
+ */
+function cameToNothing(was: NonNullable<typeof waiting>): void {
+  if (was.then) runFirst([was.then], was.on);
+  else for (const event of was.held) vimTakes(was.on.el, event);
+}
+
 /** Presses that are keys of their own, or the beginning of longer ones: run, or waited on. */
-function goOn(event: KeyboardEvent, typed: string[], found: ReturnType<typeof resolve>, on: On): void {
+function goOn(event: KeyboardEvent, typed: string[], found: ReturnType<typeof resolve>, on: On, held: Pressed[]): void {
   const then = found.exact.find((one) => !one.native) ?? null;
   if (found.longer) {
     stop(event);
     const timer = setTimeout(() => {
       const was = waiting;
       waiting = null;
-      if (was?.then) runFirst([was.then], was.on);
+      if (was) cameToNothing(was);
     }, 1000);
-    waiting = { typed, then, on, timer };
+    // What is kept of a press is what it was, not the event, which the browser may reuse.
+    const kept = held.map(({ key, code, ctrlKey, metaKey, shiftKey, altKey }) => ({ key, code, ctrlKey, metaKey, shiftKey, altKey }));
+    waiting = { typed, then, on, timer, held: kept };
     return;
   }
   if (typed.length > 1 || (then && then.layer !== 'client')) {

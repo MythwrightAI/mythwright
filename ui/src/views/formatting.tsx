@@ -18,6 +18,7 @@ import type { Tool, Written } from '../format.ts';
 import { shown } from '../shortcuts.ts';
 import { classes } from '../util.ts';
 import { besideTool, Floating } from './offered.tsx';
+import { vimArea } from './vimarea.ts';
 
 /**
  * Makes what is in the box `next`. As though it had been typed, where the
@@ -154,7 +155,13 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
   useEffect(() => {
     const box = area?.current;
     if (apply || !box) return;
-    return answers(box, { tool: (tool) => (use(box, tool), true), focus: () => box.focus() });
+    const unanswered = answers(box, { tool: (tool) => (use(box, tool), true), focus: () => box.focus() });
+    // Vim mode works in the box too, where the person turned it on.
+    const unvimmed = vimArea(box);
+    return () => {
+      unanswered();
+      unvimmed();
+    };
   }, [area?.current, apply]);
   const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
   const tab = tabbed ? undefined : -1;

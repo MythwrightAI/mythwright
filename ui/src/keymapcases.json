@@ -1,5 +1,5 @@
 {
-  "contexts": ["anywhere", "page", "side", "board", "table", "card", "editor", "selection"],
+  "contexts": ["anywhere", "page", "side", "board", "table", "card", "editor", "selection", "vim", "vim_normal", "vim_visual", "vim_insert"],
   "cases": [
     [[], null, []],
     [[{ "context": "anywhere", "bindings": {} }], null, []],
@@ -28,12 +28,17 @@
       null,
       [{ "context": "editor", "bindings": { "alt+/": "comment.add", "ctrl+plus": "my-pack.zoom-in", "meta+escape": "drawer.close" } }]
     ],
+    [
+      [{ "context": "vim_visual", "bindings": { "x": "my-pack.visualise" } }, { "context": "vim", "bindings": { "g t": "tab.next" } }, { "bindings": { "f2": "vim.toggle" } }],
+      null,
+      [{ "context": "anywhere", "bindings": { "f2": "vim.toggle" } }, { "context": "vim", "bindings": { "g t": "tab.next" } }, { "context": "vim_visual", "bindings": { "x": "my-pack.visualise" } }]
+    ],
     [{ "context": "anywhere" }, "A keymap is a list of sections, each a `context` and its `bindings`: [{ \"context\": \"anywhere\", \"bindings\": { \"ctrl+shift+p\": \"palette.show\" } }]."],
     [null, "A keymap is a list of sections, each a `context` and its `bindings`: [{ \"context\": \"anywhere\", \"bindings\": { \"ctrl+shift+p\": \"palette.show\" } }]."],
     [["anywhere"], "Section 1 of the keymap is not a mapping of `context` and `bindings`."],
     [[{ "context": "page", "bindings": {} }, { "context": "page", "keys": {} }], "`keys` is nothing a section of a keymap says: it says `context` and `bindings`."],
-    [[{ "context": "somewhere", "bindings": {} }], "\"somewhere\" is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection."],
-    [[{ "context": 3, "bindings": {} }], "3 is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection."],
+    [[{ "context": "somewhere", "bindings": {} }], "\"somewhere\" is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection, vim, vim_normal, vim_visual, vim_insert."],
+    [[{ "context": 3, "bindings": {} }], "3 is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection, vim, vim_normal, vim_visual, vim_insert."],
     [[{ "context": "page" }], "The `bindings` of section 1 are a mapping of keys to a command, or to null to unbind them."],
     [[{ "context": "page", "bindings": [] }], "The `bindings` of section 1 are a mapping of keys to a command, or to null to unbind them."],
     [[{ "context": "page", "bindings": { "ctrl+hyper+k": "search.everything" } }], "`ctrl+hyper+k` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],

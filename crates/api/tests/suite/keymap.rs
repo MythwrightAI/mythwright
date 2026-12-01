@@ -5,7 +5,7 @@
 //! theirs that hold less: a keymap kept, written one way, and there for
 //! the same person signed in again, as in another browser; refused in a
 //! sentence where it is not one; nobody else reading or hearing it, the
-//! owner of the factory included.
+//! owner of the factory included; and Vim mode turned on beside it.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -38,7 +38,10 @@ async fn the_keys_somebody_bound_are_theirs_wherever_they_sign_in_and_nobody_els
     let (mut to_mira, mut to_owner) = (Told::of(rig, &mira.token).await, Told::of(rig, &rig.token).await);
 
     // 1: nothing is kept for anybody yet.
-    assert_eq!(keymap(rig, &mira.token).await, json!({ "keymap": null, "nth": 0, "changed": null }));
+    assert_eq!(
+        keymap(rig, &mira.token).await,
+        json!({ "keymap": null, "vim": false, "nth": 0, "changed": null })
+    );
 
     // 2: what is not a keymap is refused in a sentence, and nothing is kept.
     for (body, says) in [
@@ -87,4 +90,23 @@ async fn the_keys_somebody_bound_are_theirs_wherever_they_sign_in_and_nobody_els
     to_mira.until("page.up").await;
     reads_none("on what the owner is told", &to_owner.heard, &["ctrl+shift+o", "page.up"]);
     reads_none("on what Mira is told", &to_mira.heard, &["shortcuts.show"]);
+
+    // 6: Vim mode, off until she turns it on, kept beside her keymap and
+    // said to her alone; asked for without saying on or off, refused.
+    let (status, refused) =
+        asked(rig, &mira.token, Method::PUT, "/api/keymap/vim", Some(json!({ "vim": "yes" }))).await;
+    assert!(status == StatusCode::BAD_REQUEST && refused.contains("Say whether Vim mode is on"), "{refused}");
+    let (status, on) =
+        rig.call(Method::PUT, "/api/keymap/vim", Some(&mira.token), Some(json!({ "vim": true }))).await;
+    assert_eq!(status, StatusCode::OK, "{on}");
+    assert_eq!(
+        (&on["vim"], &on["keymap"]),
+        (&json!(true), &json!([{ "context": "board", "bindings": { "g g": "page.up" } }]))
+    );
+    to_mira.until("\"vim\":true").await;
+    assert_eq!(keymap(rig, &elsewhere).await["vim"], true, "on wherever she signs in");
+    assert_eq!(keymap(rig, &rig.token).await["vim"], false, "and nobody else's");
+    let (status, refused) =
+        asked(rig, &reads, Method::PUT, "/api/keymap/vim", Some(json!({ "vim": false }))).await;
+    assert!(status == StatusCode::FORBIDDEN && refused.contains("needs `themes:write`"), "{refused}");
 }

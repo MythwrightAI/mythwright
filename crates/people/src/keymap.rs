@@ -18,6 +18,12 @@
 //! project's, under the account it is of; a copy of the factory keeps it,
 //! as it keeps the accounts.
 //!
+//! **Vim mode** is kept beside it, on or off (off where nothing was
+//! said), as an editor keeps its `vim_mode`: what the client does with
+//! it is the client's (`ui/src/vimkeys.ts`), and keys bound in its
+//! contexts (`vim`, and `vim_normal`, `vim_visual` and `vim_insert` in a
+//! box written in) are heard only while it is on.
+//!
 //! **The daemon stores it and acts on none of it.** Which commands there
 //! are, what each does, the client's own keys, and which of two bindings
 //! of the same keys is heard are the client's (`ui/src/commands.ts`);
@@ -49,7 +55,20 @@ pub const READ: &str = crate::themes::READ;
 /// What changing it takes.
 pub const WRITE: &str = crate::themes::WRITE;
 /// Where keys may be bound, from the widest to the narrowest.
-pub const CONTEXTS: &[&str] = &["anywhere", "page", "side", "board", "table", "card", "editor", "selection"];
+pub const CONTEXTS: &[&str] = &[
+    "anywhere",
+    "page",
+    "side",
+    "board",
+    "table",
+    "card",
+    "editor",
+    "selection",
+    "vim",
+    "vim_normal",
+    "vim_visual",
+    "vim_insert",
+];
 /// What may be held with a key, in the order a press is written with them.
 pub const MODIFIERS: &[&str] = &["mod", "ctrl", "alt", "shift", "meta"];
 /// The keys named by a word, beside a key that is a single letter, figure or sign.
@@ -76,14 +95,18 @@ pub const PRESSES: usize = 4;
 /// How many keys a keymap may bind, in all its sections.
 pub const MOST: usize = 1000;
 
-pub(crate) const SCHEMA: &[&str] = &["
+pub(crate) const SCHEMA: &[&str] = &[
+    "
     CREATE TABLE keymaps (
         account TEXT PRIMARY KEY,
         keymap TEXT NOT NULL,
         nth INTEGER NOT NULL,
         changed INTEGER NOT NULL
     ) WITHOUT ROWID;
-"];
+",
+    // Vim mode, kept beside the keymap; off for every account kept before it was.
+    "ALTER TABLE keymaps ADD COLUMN vim INTEGER NOT NULL DEFAULT 0;",
+];
 
 /// Keys bound in one context.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,6 +121,8 @@ pub struct Section {
 pub struct Kept {
     /// What is kept: nothing for an account that never kept one.
     pub keymap: Option<Vec<Section>>,
+    /// Whether Vim mode is on.
+    pub vim: bool,
     /// How many times it was written, which grows with each write.
     pub nth: i64,
     /// When it was last written.
@@ -242,16 +267,16 @@ fn account_of(by: &Principal) -> Result<String> {
 }
 
 fn kept_of(connection: &rusqlite::Connection, account: &str) -> rusqlite::Result<Kept> {
-    let row: Option<(String, i64, i64)> = optional(connection.query_row(
-        "SELECT keymap, nth, changed FROM keymaps WHERE account = ?1",
+    let row: Option<(String, bool, i64, i64)> = optional(connection.query_row(
+        "SELECT keymap, vim, nth, changed FROM keymaps WHERE account = ?1",
         [account],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
     ))?;
     Ok(match row {
-        Some((keymap, nth, changed)) => {
-            Kept { keymap: serde_json::from_str(&keymap).ok(), nth, changed: Some(changed) }
+        Some((keymap, vim, nth, changed)) => {
+            Kept { keymap: serde_json::from_str(&keymap).ok(), vim, nth, changed: Some(changed) }
         }
-        None => Kept { keymap: None, nth: 0, changed: None },
+        None => Kept { keymap: None, vim: false, nth: 0, changed: None },
     })
 }
 
@@ -280,26 +305,40 @@ impl Keymaps {
     /// what is kept from then.
     pub async fn keep(&self, by: &Principal, said: &Value) -> Result<Kept> {
         by.require(WRITE)?;
-        let account = account_of(by)?;
+        account_of(by)?;
         let keymap = checked(said).map_err(Error::invalid)?;
+        self.kept(by, move |was| Kept { keymap: Some(keymap), ..was }).await
+    }
+
+    /// Turns Vim mode on or off for `by`, their keymap as it was.
+    pub async fn vim(&self, by: &Principal, on: bool) -> Result<Kept> {
+        self.kept(by, move |was| Kept { vim: on, ..was }).await
+    }
+
+    /// Writes what `change` makes of what `by` keeps, and says so, where it changed anything.
+    async fn kept(&self, by: &Principal, change: impl FnOnce(Kept) -> Kept + Send + 'static) -> Result<Kept> {
+        by.require(WRITE)?;
+        let account = account_of(by)?;
         let (by, now) = (by.clone(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let was = kept_of(transaction, &account)?;
-            if was.keymap.as_ref() == Some(&keymap) {
+            let next = change(was.clone());
+            if next.keymap == was.keymap && next.vim == was.vim {
                 return Ok(was);
             }
-            let written = serde_json::to_string(&keymap).unwrap_or_default();
+            // An account that turned Vim on and bound nothing keeps no keymap: `null`, read as none.
+            let written = serde_json::to_string(&next.keymap).unwrap_or_default();
             transaction.execute(
-                "INSERT INTO keymaps (account, keymap, nth, changed) VALUES (?1, ?2, ?3, ?4)
+                "INSERT INTO keymaps (account, keymap, vim, nth, changed) VALUES (?1, ?2, ?3, ?4, ?5)
                  ON CONFLICT (account) DO UPDATE
-                 SET keymap = excluded.keymap, nth = excluded.nth, changed = excluded.changed",
-                params![account, written, was.nth + 1, now],
+                 SET keymap = excluded.keymap, vim = excluded.vim, nth = excluded.nth, changed = excluded.changed",
+                params![account, written, next.vim, was.nth + 1, now],
             )?;
             let kept = kept_of(transaction, &account)?;
             let owner = format!("user:{account}");
             let source = Source::actor(by.actor()).taking(Some(&own(&owner)));
-            let data = json!({ "owner": owner, "keymap": kept.keymap, "nth": kept.nth });
+            let data = json!({ "owner": owner, "keymap": kept.keymap, "vim": kept.vim, "nth": kept.nth });
             writing.say_here("keymap.kept", source, data)?;
             Ok(kept)
         });

@@ -53,6 +53,8 @@ try {
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
   await page.getByRole('navigation', { name: 'Topics', exact: true }).getByText('A long page').click();
   await page.getByRole('heading', { name: 'Part 80' }).first().waitFor({ state: 'attached' });
+  // The page as it is written in, which comes a moment after its headings are on the page: until it is, the page is not yet long.
+  await page.locator('.ProseMirror').first().waitFor();
   // Where the page in the pane with the keyboard is scrolled: what scrolls up and down there, the tallest of them.
   const scrolled = () =>
     page.evaluate(() => {

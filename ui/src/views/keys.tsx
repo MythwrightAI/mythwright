@@ -13,7 +13,7 @@ import { CLIENT_COMMANDS } from '../commandlist.ts';
 import type { Command } from '../commandlist.ts';
 import { checkedKeymap, clashes, CONTEXT_NAMES, filtered, portable, pressOf, rebound } from '../commands.ts';
 import type { Binding, Clash, Section } from '../commands.ts';
-import { keepKeymap, keymap, mac, ownKeymap, writesKeymap } from '../keymapkept.ts';
+import { keepKeymap, keepVim, keymap, mac, ownKeymap, vimOn, writesKeymap } from '../keymapkept.ts';
 import { classes } from '../util.ts';
 import { boundTo, KeyCaps, keysSaid } from './keycaps.tsx';
 
@@ -137,6 +137,15 @@ export function KeysPanel({ at }: { at?: { current: HTMLDivElement | null } }) {
       </div>
       <div class="stack keys-body">
         {!writesKeymap() && <p class="faint">Kept in this page only: keeping keys with your account needs `themes:write`.</p>}
+        <div class="keys-vim">
+          <label>
+            <input type="checkbox" role="switch" class="switch" checked={vimOn.value} onChange={(event) => void keepVim(event.currentTarget.checked)} />
+            Vim mode
+          </label>
+          <span class="faint">
+            Normal, Insert and Visual modes in a page and the message box; outside them j and k move the page and <code>:</code> lists the commands. Keys may be bound in its modes: <code>vim_normal</code>, <code>vim_visual</code>, <code>vim_insert</code> and <code>vim</code>.
+          </span>
+        </div>
         {found.length > 0 && (
           <div class="keys-clashes" role="status" aria-label="Clashes">
             <strong>Clashes</strong>
