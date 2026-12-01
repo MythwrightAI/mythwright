@@ -858,6 +858,7 @@ fn away(steps: &mut Steps) -> Option<()> {
             "taken": card.text_or("/more/taken", ""),
             "again": card.or("/more/again", json!([])),
             "how": row_or(steps, "moved_away", json!("")),
+            "moves": heard(steps, "/data/moves"),
         });
         came = steps.decided("away", "work.away", asked)?;
     }

@@ -21,6 +21,7 @@ fn moved_to(to: &str) -> Away {
         again: vec!["heard".into(), "2".into()],
         through: false,
         how: String::new(),
+        moves: Some(3),
     }
 }
 
@@ -65,6 +66,16 @@ fn an_item_moved_out_of_hand_while_its_round_has_it_has_its_round_stopped_unless
             "one another column's stage took, whose round is not this one's",
             Away { taken: "plan".into(), ..moved_to("ready") },
             AwayCame::Nothing,
+        ),
+        (
+            "taken again by a round begun after it was moved back, before this was asked",
+            Away { again: vec!["heard".into(), "3".into()], ..moved_to("ready") },
+            AwayCame::Nothing,
+        ),
+        (
+            "a move that does not say which it is, as one said before it could",
+            Away { again: vec!["heard".into(), "3".into()], moves: None, ..moved_to("ready") },
+            stopped("ready"),
         ),
         (
             "moved within the column it is in while in hand",

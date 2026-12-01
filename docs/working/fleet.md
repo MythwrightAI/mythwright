@@ -518,7 +518,12 @@ the simulation, stopped at each point and restarted.
   `std/working`, which no card turn holds up. What a move means is a block
   (`work.away`, `deciding::work::away`, with cases): only a person's move
   of a card the stage took that a round has (`again: [heard, n]`); a
-  blueprint's move is a round handing on. The card keeps
+  blueprint's move is a round handing on. A move says which of the card's
+  moves it is (`moves` of `board.item.moved`), and a round told of that
+  move or a later one (`n` not less than it) began after it and is left:
+  a card moved back to `ready` may be taken by a new round before `away`
+  is asked, and the round it would stop by its key is then that new one
+  (card 690). The card keeps
   `again: [away, <column>]`, written before the stop, and `work.turn`
   takes it up where it was left (`resumed`), or as sent back where a stage
   put it back in hand.
