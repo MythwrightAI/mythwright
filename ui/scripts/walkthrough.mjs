@@ -123,9 +123,12 @@ await shot('add-an-agent');
 await page.getByRole('button', { name: 'Add agent', exact: true }).click();
 await page.getByText('builder is listening').waitFor();
 
-// 6-7. Ask it for a project; it appears under Resources.
-await say('Please set up a new project called Riverside Shop');
+// 6-7. Ask it for a project; it appears under Resources. Expand all is pressed before it is asked for, and
+// so before the project can be listed: what it unfolds is what is read as it is pressed, and the project is
+// to come folded, as one added later does. Pressed after asking, it found the project there or not as the
+// agent's answer raced it, and one it found was unfolded, saying "Nothing inside" (card 691).
 await side(page, 'Resources');
+await say('Please set up a new project called Riverside Shop');
 await page.locator('.nav').getByText('Riverside Shop').waitFor();
 await page.locator('.messages .avatar.agent').first().waitFor();
 await shot('project-scaffolded');
