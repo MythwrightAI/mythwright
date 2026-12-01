@@ -48,7 +48,7 @@ export function SavedList() {
   }, [shown]);
   if (projects.value.length === 0) return null;
   return (
-    <section class="panel api-saved" aria-label="Saved requests">
+    <section class="panel api-saved" aria-label="Saved requests" data-part="Saved">
       <div class="panel-head">
         <h2 class="grow">Saved</h2>
         {/* Which project's, chosen in the page's Settings (the gear). */}

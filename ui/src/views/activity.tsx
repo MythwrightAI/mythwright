@@ -20,6 +20,7 @@ import { showDetails } from './instance.tsx';
 import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
+import { usePartAsked } from '../pageparts.ts';
 
 /** The tabs of the Activity page. */
 type ActivityTab = 'instances' | 'runs' | 'log';
@@ -45,6 +46,8 @@ export function Activity() {
   const showing = tabs.some(([one]) => one === tab) ? tab : 'instances';
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => reveal(row.current), [showing]);
+  // A tab asked for from the side panel (`pageparts.ts`).
+  usePartAsked('activity', (part) => TABS.some(([one]) => one === part) && setTab(part as ActivityTab));
 
   // What was asked for last is what is drawn: an answer for what was shown before, in after it, is not.
   const asked = useRef(0);

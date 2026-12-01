@@ -68,7 +68,7 @@ import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
 import { InboxRail, InboxSide } from './views/inbox.tsx';
 import { Lately, overPanel } from './views/lately.tsx';
-import { Fold, Line, Section } from './views/navtree.tsx';
+import { Fold, Section } from './views/navtree.tsx';
 import { followPanes } from './panekeys.ts';
 import { keepTree } from './treekeys.ts';
 import { FoldAll } from './views/folding.tsx';
@@ -101,6 +101,7 @@ import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
+import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 
 // The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
 // between widgets with them), and turns the tabs by this.
@@ -549,15 +550,16 @@ function ResourcesSide() {
           {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
               {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
-              {some(FACTORY.activity) && <Line tab={{ kind: 'activity' }} mark={{ glyph: '↻' }} label="Activity" />}
-              {some(FACTORY.metrics) && <Line tab={{ kind: 'metrics' }} mark={{ glyph: '◔' }} label="Measurements" />}
+              {/* Each unfolds to its page's parts, as Members to who is in it (`factoryparts.tsx`). */}
+              {some(FACTORY.activity) && <ActivityLine />}
+              {some(FACTORY.metrics) && <MetricsLine />}
               {/* Every route of the factory's own API, each tried from there: anybody signed in may read them. */}
-              {some(FACTORY.api) && <Line tab={{ kind: 'api' }} mark={{ glyph: API_GLYPH }} label="API" />}
+              {some(FACTORY.api) && <ApiLine glyph={API_GLYPH} />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
-              {some(FACTORY.trash) && <Line tab={{ kind: 'trash' }} mark={{ sign: 'bin' }} label="Trash" />}
+              {some(FACTORY.trash) && <TrashLine />}
             </Section>
           )}
           {!any && <NothingFound text={text} files />}
