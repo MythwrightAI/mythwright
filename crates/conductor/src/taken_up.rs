@@ -117,6 +117,8 @@ impl Engine {
         let _resuming = self.inner.owed.resuming();
         // What runs under a project's environment reads it from what is held.
         self.inner.environs.load(self.inner.own.kv_list(crate::environs::NAMESPACE).await?);
+        let pages = self.inner.own.kv_list(environments::members::NAMESPACE).await?;
+        environments::members::hold(&self.inner.environs, pages);
         // What a program from before kept for this one's instances in
         // the factory's journal is its own from here on (`beside`).
         self.bring_over().await;

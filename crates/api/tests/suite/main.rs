@@ -113,6 +113,7 @@ mod elevated;
 mod elevating;
 mod emitted;
 mod environs;
+mod envmembers;
 mod envrules;
 mod experiments;
 mod extensions;

@@ -16,6 +16,8 @@
 //! project environment <project> <env> run <branch>
 //! project environment <project> <env> builder [<name>|--none]
 //! project environment <project> <env> builder new <shape> <name> K=V…
+//! project environment <project> <env> members [add|remove <who>…|--none]
+//! project environment <project> members [add|remove <who>…|--none]
 //! project branches <project> [--fetch]
 //! ```
 
@@ -59,6 +61,10 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         });
         return Ok(());
     };
+    // Said of the project's environments as a whole, which no environment is called.
+    if name == "members" {
+        return members(client, args, &base, 4, &format!("the environments of `{project}`")).await;
+    }
     let at = format!("{base}/{}", encode(name));
     let names = |from: usize| -> Result<Vec<String>, String> {
         let names = args.words_from(from);
@@ -149,16 +155,53 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             });
             return Ok(());
         }
+        Some("members") => return members(client, args, &at, 5, &format!("`{name}`")).await,
         Some("builder") => return builder(client, args, project, name, &at).await,
         Some(other) => {
             return Err(format!(
                 "`{other}` is not something done to an environment: add, remove, set, unset, agents, deploy, \
-                 builder, approve, branches or run (`{} help environments`)",
+                 builder, approve, branches, members or run (`{} help environments`)",
                 brand::CLI
             ));
         }
     };
     show(client, &answered, || said(&answered));
+    Ok(())
+}
+
+/// `members [add|remove <who>…|--none]` of the page (`at` its environments)
+/// or of one environment: who it is kept to, each by name; `--none` opens it.
+async fn members(client: &Client, args: &Args, at: &str, from: usize, what: &str) -> Result<(), String> {
+    let body = match (args.word(from), args.has("none")) {
+        (None, false) => {
+            let read = client.get(at).await?;
+            let listed: Vec<&str> =
+                read["members"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            show(client, &read["members"], || match listed.is_empty() {
+                true => format!("{what} are open to whoever may read the project"),
+                false => format!("{what} are kept to {}", listed.join(", ")),
+            });
+            return Ok(());
+        }
+        (None, true) => json!({ "members": [] }),
+        (Some(way @ ("add" | "remove")), false) => {
+            let who = args.words_from(from + 1);
+            if who.is_empty() {
+                return Err(format!(
+                    "say whom to {way}: a person by their name or email, or an agent by its name"
+                ));
+            }
+            json!({ way: who })
+        }
+        _ => return Err("say `add <who>…`, `remove <who>…`, or `--none` to open it to everybody".to_string()),
+    };
+    let said = client.call(Method::PUT, &format!("{at}/members"), Some(body)).await?;
+    let now = if said["members"].is_array() { &said["members"] } else { &said["environment"]["members"] };
+    let listed: Vec<&str> = now.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    show(client, &said, || match listed.is_empty() {
+        true => format!("{what}: open to whoever may read the project"),
+        false => format!("{what}: kept to {}", listed.join(", ")),
+    });
     Ok(())
 }
 
@@ -224,6 +267,11 @@ fn said(environment: &Value) -> String {
     let mut lines = vec![format!("{} (made by {})", text(environment, "name"), text(environment, "by_name"))];
     if let Some(deploy) = environment["deploy"].as_str() {
         lines.push(format!("  built by {deploy}"));
+    }
+    let members: Vec<&str> =
+        environment["members"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    if !members.is_empty() {
+        lines.push(format!("  kept to {}", members.join(", ")));
     }
     let approve: Vec<&str> =
         environment["rules"]["approve"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();

@@ -88,3 +88,17 @@
   .envs-ran td, .envs-ran th { padding-left: 6px; padding-right: 6px; }
   .envs-ran .panel > table:has(th:nth-child(4)) { min-width: 0; }
 }
+/* Who they are kept to: a lock beside what is members-only, and the members a line each, a face and a name, with Remove. */
+.envs-row-name { display: inline-flex; align-items: center; white-space: nowrap; }
+.envs-kept { display: inline-flex; align-items: center; flex: none; margin: 0 6px; color: var(--dim); vertical-align: middle; }
+.envs-members-head { flex: none; }
+.envs-members-part { display: grid; gap: 8px; min-width: 0; }
+.envs-members-part > p { margin: 0; }
+.envs-members-list, .envs-members-offered { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.envs-member { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.envs-member-name { min-width: 0; overflow-wrap: anywhere; }
+.envs-members-add { justify-self: start; }
+.envs-members-adding { display: grid; gap: 6px; min-width: 0; }
+.envs-members-adding > input { box-sizing: border-box; width: 100%; min-width: 0; }
+.envs-members-offer { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; text-align: left; }
+.envs-members-page { display: grid; gap: 8px; min-width: 0; }

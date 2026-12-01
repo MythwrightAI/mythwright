@@ -18,6 +18,8 @@ pub fn environments() -> String {
 {cli} project environment <project> <env> run <branch>
 {cli} project environment <project> <env> builder [<name>|--none]
 {cli} project environment <project> <env> builder new <shape> <name> FIELD=value...
+{cli} project environment <project> <env> members [add|remove <who>...|--none]
+{cli} project environment <project> members [add|remove <who>...|--none]
 {cli} project branches <project> [--fetch]
 
 An environment is a project's own: a named set of variables, such as `dev`,
@@ -83,6 +85,16 @@ writes one as a blueprint of the project's own and chooses it. The shapes:
 (`build=`, `folder=`, `port=`, served by `{cli} site serve`) and `image`
 (`dockerfile=`, `image=`, `program=`). Each checks the branch out as a
 worktree in `.builds/<env>` first, and is the project's to change.
+
+Who sees them is open to whoever may read the project until somebody is
+named: `members add <who>...` of the project's environments as a whole keeps
+the page, the list and every environment to its members; of one environment
+it keeps that one (its variables, its secrets and what runs under it) to
+its own. A member is a person by their name or email, or an agent by its
+name; an agent that is not one is handed nothing of it and its turn does
+not start under it. Whoever may change environments' secrets
+(`environments:secrets`) manages them: sees every one and says who the
+members are. `members --none` opens it again.
 
 An environment may say who approves what goes under it: `approve <who>...`
 names people, each by their name or email, and `--none` nobody. A run that

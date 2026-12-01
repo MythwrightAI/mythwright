@@ -135,6 +135,32 @@ impl Engine {
         kept::remove((&keeper.inner.own, held), project, name, (alive, agents), (by, source)).await
     }
 
+    /// Who `project`'s environments as a whole are kept to
+    /// (`environments::members`): nobody, for open.
+    pub async fn environments_page(&self, project: &str) -> Result<Vec<String>> {
+        environments::members::page_of(&self.keeper_of(project).await.inner.own, project).await
+    }
+
+    /// Says who `project`'s environments as a whole are kept to, by
+    /// `change` of who they are now (`environments::members::say_page`).
+    pub async fn say_environments_page(
+        &self,
+        project: &str,
+        change: impl FnOnce(&[String]) -> Result<Vec<String>>,
+        by: &Principal,
+        source: Source,
+    ) -> Result<Vec<String>> {
+        let keeper = self.keeper_of(project).await;
+        environments::members::say_page(
+            (&keeper.inner.own, &self.inner.environs),
+            project,
+            change,
+            by,
+            source,
+        )
+        .await
+    }
+
     /// What is held of every project's environments, with the turn at
     /// changing them (`environments::held`).
     pub fn environments(&self) -> &std::sync::Arc<environments::held::Held> {
@@ -160,7 +186,8 @@ impl Engine {
             return Ok(());
         };
         let by = request.principal.actor();
-        let entering = Entering::of(&by, &request.params, caller.and_then(|step| step.run.as_deref()));
+        let entering = Entering::of(&by, &request.params, caller.and_then(|step| step.run.as_deref()))
+            .managing(request.principal.can(environments::members::MANAGES));
         self.inner.environs.holding(existing.project.as_deref(), named, Some(entering)).await.map(drop)
     }
 
@@ -173,8 +200,10 @@ impl Engine {
         caller: Option<&Source>,
     ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
         let by = info.principal.actor();
-        let entering =
-            enters.then(|| Entering::of(&by, &info.params, caller.and_then(|step| step.run.as_deref())));
+        let manages = info.principal.can(environments::members::MANAGES);
+        let entering = enters.then(|| {
+            Entering::of(&by, &info.params, caller.and_then(|step| step.run.as_deref())).managing(manages)
+        });
         self.inner.environs.holding(info.project.as_deref(), &info.environment, entering).await
     }
 
@@ -187,7 +216,20 @@ impl Engine {
         environment: &str,
         principal: &Principal,
     ) -> Value {
+        // An agent the environment is kept from reads its name and nothing of it.
+        if principal.kind == PrincipalKind::Agent && !self.admits(project, environment, principal) {
+            return serde_json::json!({ "name": environment, "vars": {} });
+        }
         self.inner.environs.view(project, environment, principal.kind == PrincipalKind::Agent)
+    }
+
+    /// Whether `principal` is let into `project`'s `environment` by who it
+    /// is kept to: anybody, under none.
+    fn admits(&self, project: Option<&str>, environment: &str, principal: &Principal) -> bool {
+        match project.filter(|_| !environment.is_empty()) {
+            Some(project) => self.inner.environs.admits(project, environment, &principal.actor()),
+            None => true,
+        }
     }
 
     /// The same, of an instance in hand.
@@ -201,6 +243,12 @@ impl Engine {
     pub(crate) fn secret_for(&self, live: &Live, name: &str) -> std::result::Result<String, String> {
         let meta = live.meta();
         let agent = meta.principal.kind == PrincipalKind::Agent;
+        if agent && !self.admits(meta.project.as_deref(), &meta.environment, &meta.principal) {
+            return Err(environments::rules::not_a_member(
+                meta.project.as_deref().unwrap_or_default(),
+                &meta.environment,
+            ));
+        }
         self.inner.environs.secret(meta.project.as_deref(), &meta.environment, name, agent)
     }
 

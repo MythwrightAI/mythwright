@@ -43,6 +43,8 @@ export interface Environment {
   rules?: Rules;
   /** The runs that acted under it, the newest first: nothing where whoever reads may not be told what runs. */
   runs?: Acted[];
+  /** Who it is kept to, as actors: none for open (`envmembers.ts`). */
+  members?: string[];
 }
 
 /** What is said of each environment in the page's table. */
@@ -55,6 +57,8 @@ export interface Row {
   agents: number;
   /** How many things that are running run under it. */
   running: number;
+  /** Whether it is kept to its members. */
+  kept: boolean;
 }
 
 /** Something running, as much of it as the table goes by. */
@@ -74,6 +78,7 @@ export function rowsOf(environments: Environment[], running: Running[]): Row[] {
       secrets: secrets ? secrets.length : null,
       agents,
       running: running.filter((one) => one.environment === environment.name).length,
+      kept: (environment.members?.length ?? 0) > 0,
     };
   });
 }

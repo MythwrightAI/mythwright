@@ -606,6 +606,26 @@ said here.
   handler does with what it heard is its applier's to emit and is not
   checked.
 
+## Members of a project's environments
+
+- A project's environments, and each of them, may be kept to members
+  (`environments::members`; `docs/working/projects.md`). Open by default.
+  Kept, whoever is not a member is refused the page with a sentence and
+  does not find a kept environment at all (answered as missing, left out
+  of every list), and nothing is started under one for them, an agent's
+  turn under one does not start, and an agent's instance reads nothing of
+  it.
+- Whoever holds `environments:secrets` manages them: sees every one and
+  says who the members are, as they say its rules. Membership only keeps
+  things from people and agents and gives nobody more than their scopes,
+  so it is not `elevated:grant`, and the owner sees them by their role as
+  they read tables kept private (*Elevated access*, deliberately not on
+  the list).
+- Not kept: the events of a kept environment (`project.environment.*`)
+  name it, never with a value, to whoever may read the project, since what
+  decides who is told (`Journal::members_with`) answers for kept channels
+  alone.
+
 ## Views kept to whoever made them, and drafts
 
 - A view of a table is shared or private (`typed::whose`). A private one is its owner's alone:

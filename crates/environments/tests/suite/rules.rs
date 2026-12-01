@@ -22,7 +22,7 @@ fn rules(approve: &[&str], branches: &[&str]) -> Rules {
 }
 
 fn entering<'a>(by: &'a str, branch: Option<&'a str>, run: Option<&'a str>) -> Entering<'a> {
-    Entering { by, branch, run }
+    Entering { by, branch, run, manages: false }
 }
 
 #[test]
