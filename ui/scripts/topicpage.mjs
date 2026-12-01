@@ -173,7 +173,7 @@ try {
     });
     expect(`no tabs on a thread: ${what}`, (await on.locator('.topic-page').getByRole('tablist').count()) === 0);
   };
-  const offered = async (where, name) => (await where.locator('.topic-page-head').getByRole('button', { name, exact: true }).count()) > 0;
+  const offered = async (where, name) => (await where.locator('.topic-top').getByRole('button', { name, exact: true }).count()) > 0;
   // The editor `editor` (a selector) has the keyboard as the page draws it: it says it is focused, and the caret is in
   // it, and where `atEnd`, after the last of the words of its last paragraph.
   const caretIn = async (on, editor, what, atEnd = false) => {
@@ -252,7 +252,7 @@ try {
   await threaded(theirs, question, "the question on Nell's page");
 
   // ── Its summary and its post, written as blocks ─────────────────────────
-  await ours.locator('.topic-page-head').getByRole('button', { name: 'Add summary', exact: true }).click();
+  await ours.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${question}"] .topic-summary .ProseMirror`, "the question's summary");
   await page.keyboard.type('It is the linker, on Windows alone.');
   await page.screenshot({ path: `${out}/topicpage-01-writing.png` });
@@ -344,11 +344,11 @@ try {
   await atAnswer.context().close();
 
   // ── Closed, and opened again ────────────────────────────────────────────
-  await ours.locator('.topic-page-head').getByRole('button', { name: 'Close', exact: true }).click();
+  await ours.locator('.topic-top').getByRole('button', { name: 'Close', exact: true }).click();
   await shown(page, ours.locator('.topic-status', { hasText: 'closed' }), 'closed in its head');
   await shown(page, panel.locator('.nav-item[aria-expanded]', { hasText: 'Closed' }), 'listed under Closed');
   await threaded(page, question, 'a closed question still a thread');
-  await ours.locator('.topic-page-head').getByRole('button', { name: 'Open again', exact: true }).click();
+  await ours.locator('.topic-top').getByRole('button', { name: 'Open again', exact: true }).click();
   await shown(page, ours.locator('.topic-status', { hasText: 'open' }), 'open again');
   expect('nothing said of what answered it once it is open again', (await ours.locator('.topic-answer, .topic-answered-mark').count()) === 0);
   expect(`the post as it was written, a paragraph each, got ${await ours.locator('.topic-post .ProseMirror').innerText()}`, (await ours.locator('.topic-post .ProseMirror p').allInnerTexts()).join(' | ') === 'A clean build takes ten minutes there and two here. | The linker is the one that ships.');
@@ -360,12 +360,12 @@ try {
   await titledAs(asked, 'Which linker is fastest', 'a question with no post opened from its line');
   await threaded(page, bare, 'a question with no post');
   expect('no post drawn, Add post offered and Write an article not', (await asked.locator('.topic-post').count()) === 0 && (await offered(asked, 'Add post')) && !(await offered(asked, 'Write an article')));
-  await asked.locator('.topic-page-head').getByRole('button', { name: 'Add post', exact: true }).click();
+  await asked.locator('.topic-top').getByRole('button', { name: 'Add post', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${bare}"] .topic-post .ProseMirror`, 'the post begun by Add post');
   await page.keyboard.type('Measured on the release build.');
   await savedOn(page, 'the post saved by itself');
   await shown(page, asked.locator('.topic-post .ProseMirror', { hasText: 'Measured on the release build.' }), 'the post as it was saved');
-  await page.waitForFunction(() => ![...document.querySelectorAll('.topic-page-head button')].some((one) => one.textContent.trim() === 'Add post'), null, { timeout: 10000 }).catch(() => {
+  await page.waitForFunction(() => ![...document.querySelectorAll('.topic-top button')].some((one) => one.textContent.trim() === 'Add post'), null, { timeout: 10000 }).catch(() => {
     throw new Error('expected Add post offered no more once the post says something');
   });
   await threaded(page, bare, 'the question still a thread once its post is saved');
@@ -387,7 +387,7 @@ try {
   await titledAs(hersArt, ARTICLE, "the article opened by its address on Nell's page");
   await articled(hersArt, "the article on Nell's page");
 
-  await art.locator('.topic-page-head').getByRole('button', { name: 'Add summary', exact: true }).click();
+  await art.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${article}"] .topic-summary .ProseMirror`, "the article's summary");
   await page.keyboard.type('Signing is the slow part.');
   await savedOn(page, "the article's summary saved by itself");

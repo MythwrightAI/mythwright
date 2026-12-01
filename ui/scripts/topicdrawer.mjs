@@ -9,7 +9,7 @@ import { DRAWER_AT_REST } from './drawer.mjs';
 const pageOf = (on) => (typeof on.page === 'function' ? on.page() : on);
 
 /** The gear at the right of a topic's page's head, which opens its drawer and puts it away. */
-export const drawerGear = (on) => on.locator('.topic-page-head .topic-drawer-open');
+export const drawerGear = (on) => on.locator('.topic-top .topic-drawer-open');
 
 /** A tab of the open drawer of a topic's page, by what the tab is (`details`, `comments`, `history`). */
 export const paneTab = (on, pane) => pageOf(on).locator(`.drawer .topic-drawer [role="tab"][data-tab="${pane}"]`);

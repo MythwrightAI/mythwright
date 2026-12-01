@@ -395,7 +395,8 @@ try {
   expect(`the marks to go with the bar, got ${away.marked}`, away.marked === 0);
   expect('no line of the text to move as the bar goes', JSON.stringify(before.first) === JSON.stringify(away.first) && before.scrolled === away.scrolled);
   const chosen = await page.evaluate(() => {
-    const drawn = document.querySelector('.cm-selectionBackground')?.getBoundingClientRect();
+    // The selection of the editor with the keyboard: another editor elsewhere in the page may show one of its own.
+    const drawn = (document.querySelector('.cm-editor.cm-focused .cm-selectionBackground') ?? document.querySelector('.view[data-focused="true"] .cm-selectionBackground') ?? document.querySelector('.cm-selectionBackground'))?.getBoundingClientRect();
     return drawn ? { left: drawn.left, top: drawn.top, width: drawn.width } : null;
   });
   expect(`the match it was at to be what is chosen in the text, got ${JSON.stringify(chosen)} for ${JSON.stringify(before.selected)}`, chosen && Math.abs(chosen.left - before.selected.left) < 2 && Math.abs(chosen.top - before.selected.top) < 6 && Math.abs(chosen.width - before.selected.width) < 2);
