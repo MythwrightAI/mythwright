@@ -81,8 +81,8 @@
     [{"id": "root", "kind": "frame", "style": {"typography": "16px system-ui"}}, "`root` sets `typography` to `16px system-ui`: it is one token of `typography`, like `{type.body}`."],
     [{"id": "root", "kind": "frame", "style": {"line-height": "{space.2}", "flex": "1 1 0"}}, null],
     [{"id": "root", "kind": "frame", "style": {"flex": "{space.2}"}}, "`root` sets `flex` to `{space.2}`, which may not hold `;`, `{`, `}`, `<`, `>` or `\\` outside a token."],
-    [{"id": "root", "kind": "frame", "binds": {"tag": "label"}}, "`root` shows `label` as its `tag`, which is none of the component's props."],
-    [{"id": "root", "kind": "frame", "if": {"tone": "primary"}}, "`root` asks after `tone`, which is none of the component's props."],
+    [{"id": "root", "kind": "frame", "binds": {"tag": "label"}}, "`root` shows `label` as its `tag`, and there are no props here to show: `binds` are a component's."],
+    [{"id": "root", "kind": "frame", "if": {"tone": "primary"}}, "`root` asks after `tone`, and there are no props here to ask after: `if` and `when` are a component's."],
     [{"id": "root", "kind": "frame", "when": [{"style": {}}]}, "`root`'s `when` is a list, each with `if` and `style`."],
     [{"id": "root", "kind": "frame", "name": 3}, "`root`'s `name` is text."]
   ],
@@ -108,7 +108,7 @@
     ["button", {"name": "button", "variants": [{"name": "A", "props": {"tone": "x"}}], "root": {"id": "r", "kind": "frame"}}, "The variant `A` sets `tone`, which is none of the component's props."],
     ["button", {"name": "button", "props": [{"name": "on", "type": "flag", "default": false}], "variants": [{"name": "A", "props": {"on": "yes"}}], "root": {"id": "r", "kind": "frame"}}, "The variant `A` sets `on` to `yes`, which it can never be."],
     ["button", {"name": "button", "props": [{"name": "tone", "type": "choice", "of": ["a", "b"], "default": "a"}], "root": {"id": "r", "kind": "frame", "if": {"tone": "c"}}}, "`r` asks whether `tone` is `c`, which it can never be."],
-    ["button", {"name": "button", "root": {"id": "r", "kind": "text", "binds": {"text": "label"}}}, "`r` shows `label` as its `text`, which is none of the component's props."],
+    ["button", {"name": "button", "root": {"id": "r", "kind": "text", "binds": {"text": "label"}}}, "`r` shows `label` as its `text`, and there are no props here to show: `binds` are a component's."],
     ["button", {"name": "button", "root": {"id": "r", "kind": "frame", "style": {"background": "{color.accent}", "padding": "{space.9}"}}}, "`r`'s `padding` refers to `space.9`, which is no token."]
   ],
   "leaves": [
@@ -135,7 +135,7 @@
     ["home", {"name": "home", "device": {"width": 390.5, "height": 844}, "root": {"id": "root", "kind": "frame", "style": {"background": "{color.accent}"}}}, "The screen's device is no device: a device of its own is its `width` and `height`, and nothing else, whole pixels from 120 to 4000."],
     ["home", {"name": "home", "device": "phone"}, "The screen has no `root`: the node it is drawn from."],
     ["home", {"name": "home", "device": "phone", "root": {"id": "root", "kind": "frame", "style": {"padding": "{color.accent}"}}}, "`root`'s `padding` refers to `color.accent`, which is a `color`, where a `dimension` is wanted."],
-    ["home", {"name": "home", "device": "phone", "root": {"id": "root", "kind": "frame", "if": {"tone": "x"}}}, "`root` asks after `tone`, which is none of the component's props."]
+    ["home", {"name": "home", "device": "phone", "root": {"id": "root", "kind": "frame", "if": {"tone": "x"}}}, "`root` asks after `tone`, and there are no props here to ask after: `if` and `when` are a component's."]
   ],
   "canvas": [
     [{"pages": [{"id": "p1", "name": "Screens", "frames": [{"screen": "home", "x": 0, "y": 0}]}]}, ["home"], null],

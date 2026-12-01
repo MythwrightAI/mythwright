@@ -15,8 +15,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import { CANVAS, componentsIn, COMPONENTS, SCREENS, screensIn, TOKENS, withValue } from '../designlib.ts';
-import type { Screen } from '../designscreen.ts';
-import { readScreen } from '../designscreen.ts';
 import { CanvasView } from './designcanvas.tsx';
 import type { Tokens } from '../designtokens.ts';
 import { checkedTokens } from '../designtokens.ts';
@@ -131,7 +129,6 @@ export function DesignView({ project }: { project: string }) {
     () => ({ tokens, components: new Map([...components].filter((entry): entry is [string, Component] => !('wrong' in entry[1]))) }),
     [components, tokens],
   );
-  const screens = useMemo(() => new Map<string, Screen | { wrong: string }>(screenNames.map((one) => [one, readScreen(one, screenTexts[one] ?? '{}', tokens)])), [screenTexts, tokens, screenNames.join()]);
 
   const set = (path: string, mode: string, value: Json | null) => {
     if (!raw) return;
@@ -196,7 +193,13 @@ export function DesignView({ project }: { project: string }) {
               ))}
             </div>
             {showing === 'canvas' ? (
-              <CanvasView project={project} library={library} screens={screens} text={hasCanvas ? canvas : null} writes={writes} />
+              <CanvasView
+                project={project}
+                library={library}
+                text={hasCanvas ? canvas : null}
+                texts={screenTexts}
+                writes={writes}
+              />
             ) : (
           <>
             <section class="panel design-panel" aria-label="Tokens">

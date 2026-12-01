@@ -10,7 +10,7 @@
 // of the client's variables is called changes nothing of the client.
 
 import type { Token, Tokens } from '../designtokens.ts';
-import { cssName, tokensCss } from '../designtokens.ts';
+import { cssName, SHADOW, tokensCss, TYPOGRAPHY } from '../designtokens.ts';
 import type { Json } from '../designvalues.ts';
 import { isMapping } from '../designvalues.ts';
 import { fieldOf, isRadius, resolved, SECTIONS, sectionOf, valueOf } from '../designlib.ts';
@@ -61,6 +61,42 @@ function Sample({ token, section }: { token: Token; section: Section }) {
   }
 }
 
+/**
+ * A shadow's or a typography's fields, each its own field offering the
+ * tokens of its type: what was one line of JSON. In a mode it says
+ * nothing in, each field shows the first mode's value faintly, and the
+ * first typed makes the mode's value a copy of it with that changed.
+ */
+function Composite({ token, mode, said, light, onSet, writes }: { token: Token; mode: string; said: Json | undefined; light: Json | undefined; onSet: TokensPanelProps['onSet']; writes: boolean }) {
+  const fields = token.type === 'shadow' ? SHADOW : TYPOGRAPHY;
+  const own = isMapping(said) ? said : null;
+  const base = isMapping(light) ? light : {};
+  return (
+    <span class="design-composite">
+      {fields.map(([name, type]) => (
+        <label key={name} class="design-sub">
+          <span>{name}</span>
+          <input
+            aria-label={`${token.path} ${name} in ${mode}`}
+            value={own ? fieldOf(own[name]) : ''}
+            placeholder={own ? '' : fieldOf(base[name])}
+            list={`design-tokens-${type}`}
+            readOnly={!writes}
+            spellcheck={false}
+            onInput={(event) => {
+              const text = event.currentTarget.value;
+              const next: Record<string, Json> = { ...(own ?? base) };
+              if (text.trim() === '') delete next[name];
+              else next[name] = valueOf(text, name === 'lineHeight' ? 'number' : type);
+              onSet(token.path, mode, next);
+            }}
+          />
+        </label>
+      ))}
+    </span>
+  );
+}
+
 export interface TokensPanelProps {
   /** The tokens as they are written now, being changed. */
   raw: Record<string, Json>;
@@ -78,6 +114,13 @@ export function TokensPanel({ raw, tokens, onSet, writes }: TokensPanelProps) {
   return (
     <div class="design-tokens">
       <style>{css}</style>
+      {(['color', 'dimension', 'fontFamily', 'fontWeight', 'number'] as const).map((type) => (
+        <datalist key={type} id={`design-tokens-${type}`}>
+          {all.filter((one) => one.type === type).map((one) => (
+            <option key={one.path} value={`{${one.path}}`} />
+          ))}
+        </datalist>
+      ))}
       {SECTIONS.map((section) => {
         const listed = all.filter((token) => sectionOf(token) === section);
         if (!listed.length) return null;
@@ -108,6 +151,9 @@ export function TokensPanel({ raw, tokens, onSet, writes }: TokensPanelProps) {
                             <Sample token={token} section={section} />
                           )}
                         </span>
+                        {(token.type === 'shadow' || token.type === 'typography') && !Array.isArray(said) && !Array.isArray(writtenIn(written, 'light')) ? (
+                          <Composite token={token} mode={mode} said={said} light={writtenIn(written, 'light')} onSet={onSet} writes={writes} />
+                        ) : (
                         <input
                           class="design-value"
                           aria-label={`${token.path} in ${mode}`}
@@ -120,6 +166,7 @@ export function TokensPanel({ raw, tokens, onSet, writes }: TokensPanelProps) {
                             onSet(token.path, mode, mode !== 'light' && text.trim() === '' ? null : valueOf(text, token.type));
                           }}
                         />
+                        )}
                       </span>
                     );
                   })}

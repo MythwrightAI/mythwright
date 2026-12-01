@@ -1,0 +1,638 @@
+// The visual editor of a design canvas: what is selected on a frame and
+// what is done to it (`docs/working/design.md`, *The visual editor*).
+//
+// A press on a frame selects the node under the pointer at the level of
+// what is selected (the root's children first), a double press goes one
+// deeper, Shift adds to the selection. What is selected is dragged:
+// among its siblings where its parent lays them out, to a place of its
+// own where it is placed absolutely; it is resized by its handles, its
+// edges brought onto its neighbours' with guides and the room between
+// drawn; a text is written in place. Every edit is the screen's file
+// changed (`designedit.ts`), checked as the daemon checks it, drawn at
+// once and saved at once, one save after another, and kept in the
+// screen's history to undo. While a drag is under way only the element
+// in its frame and the marks are moved: nothing is drawn again.
+//
+// The marks (outlines, handles, guides) are drawn on the board's plane in
+// its own pixels, so that panning and zooming move them with the frames.
+
+import type { Signal } from '@preact/signals';
+import { signal } from '@preact/signals';
+import { useMemo, useRef } from 'preact/hooks';
+import { api, ApiError } from '../api.ts';
+import type { View } from '../canvasview.ts';
+import type { History, Written } from '../designedit.ts';
+import { BLANKS, edited, inserted, moved, pathTo, placeOf, redone, removed, undone, whereToPut, withProp, withStyle, written } from '../designedit.ts';
+import { SCREENS } from '../designlib.ts';
+import { nodeElement } from '../designrender.ts';
+import type { Frame } from '../designscreen.ts';
+import { checkedScreen } from '../designscreen.ts';
+import type { Tokens } from '../designtokens.ts';
+import type { Json } from '../designvalues.ts';
+import { isMapping } from '../designvalues.ts';
+import type { Box, Gap, Guide } from '../snapping.ts';
+import { gaps, placeAmong, snapped } from '../snapping.ts';
+import { toast } from '../store.ts';
+
+/** What the editor is handed by its canvas. */
+export interface EditHost {
+  project: string;
+  writes: boolean;
+  /** Every screen's file as it is now, by name. */
+  texts: () => Record<string, string>;
+  /** A screen's file changed here, drawn before it is saved. */
+  setText: (screen: string, text: string) => void;
+  /** A save of a screen begun (`true`, with what is written) or ended. */
+  saving: (screen: string, more: boolean, text?: string) => void;
+  tokens: () => Tokens | null;
+  /** The frames of the page shown. */
+  frames: () => Frame[];
+  /** A frame's drawing. */
+  frameOf: (screen: string) => HTMLIFrameElement | null;
+  view: () => View;
+}
+
+export interface Selected {
+  screen: string;
+  nodes: string[];
+}
+
+export interface Marks {
+  hover: { rect: Box; name: string } | null;
+  selected: { id: string; rect: Box; name: string }[];
+  guides: Guide[];
+  gaps: Gap[];
+  drop: Box | null;
+  /** The text being written, where one is. */
+  writing: { screen: string; id: string; rect: Box; text: string; font: Record<string, string> } | null;
+}
+
+const NO_MARKS: Marks = { hover: null, selected: [], guides: [], gaps: [], drop: null, writing: null };
+/** How near, in pixels of the screen, an edge is brought onto another. */
+const SNAP = 6;
+
+type Drag =
+  | { kind: 'move'; screen: string; id: string; from: { x: number; y: number }; element: HTMLElement; mode: 'among' | 'free'; started: boolean; start: Box; parent: string; at: number; axis: 'x' | 'y'; others: Box[]; to: number | Box | null }
+  | { kind: 'resize'; screen: string; id: string; from: { x: number; y: number }; element: HTMLElement; handle: string; start: Box; others: Box[]; to: Box | null; free: boolean };
+
+const written_ = (text: string | undefined): Written | null => {
+  try {
+    const value = JSON.parse(text ?? '') as unknown;
+    return isMapping(value) ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+/** A node's name as the layers say it. */
+const nameOf = (screen: Written | null, id: string): string => {
+  const node = screen ? pathTo(screen.root, id)?.at(-1) : null;
+  return typeof node?.name === 'string' ? node.name : id;
+};
+
+/** What was copied, to be pasted into any screen. */
+let copied: Record<string, Json>[] = [];
+
+export interface Editor {
+  selection: Signal<Selected | null>;
+  marks: Signal<Marks>;
+  /** A sentence of what was refused, for the inspector to say. */
+  refused: Signal<string | null>;
+  press: (screen: string, at: { x: number; y: number }, adding: boolean) => boolean;
+  deeper: (screen: string, at: { x: number; y: number }) => void;
+  hoverAt: (screen: string | null, at: { x: number; y: number }) => void;
+  resizeFrom: (handle: string, at: { x: number; y: number }) => void;
+  dragging: () => boolean;
+  drag: (at: { x: number; y: number }) => void;
+  release: () => void;
+  /** Draws the marks again from what the frames show now. */
+  mark: () => void;
+  /** Changes the screen of the selection, checked, drawn and saved: what was refused where it is not. */
+  apply: (screen: string, change: (was: Written) => Written, select?: string[]) => string | null;
+  act: (id: string, more: boolean) => boolean;
+  write: () => void;
+  wrote: (text: string | null) => void;
+  insert: (node: Record<string, Json>) => void;
+  select: (selected: Selected | null) => void;
+}
+
+export function useEditor(host: EditHost): Editor {
+  const self = useRef(host);
+  self.current = host;
+  const histories = useRef(new Map<string, History>());
+  const saving = useRef(new Map<string, Promise<unknown>>());
+  const dragNow = useRef<Drag | null>(null);
+  return useMemo(() => {
+    const selection = signal<Selected | null>(null);
+    const hovered = signal<{ screen: string; id: string } | null>(null);
+    const marks = signal<Marks>(NO_MARKS);
+    const refused = signal<string | null>(null);
+    const h = () => self.current;
+    const frameAt = (screen: string) => h().frames().find((one) => one.screen === screen) ?? null;
+    const docOf = (screen: string) => h().frameOf(screen)?.contentDocument ?? null;
+    const screenOf = (screen: string) => written_(h().texts()[screen]);
+    /** Where a node of a screen is drawn, in the board's pixels. */
+    const rectOf = (screen: string, id: string): Box | null => {
+      const frame = frameAt(screen);
+      const element = docOf(screen) && nodeElement(docOf(screen)!, id);
+      if (!frame || !element) return null;
+      const box = element.getBoundingClientRect();
+      return { x: frame.x + box.x, y: frame.y + box.y, width: box.width, height: box.height };
+    };
+    /** Where an element of a frame is, in the frame's own pixels. */
+    const local = (element: Element): Box => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    };
+    const mark = () => {
+      const chosen = selection.value;
+      const over = hovered.value;
+      const writing = marks.value.writing;
+      const selected = chosen ? chosen.nodes.flatMap((id) => {
+        const rect = rectOf(chosen.screen, id);
+        return rect ? [{ id, rect, name: nameOf(screenOf(chosen.screen), id) }] : [];
+      }) : [];
+      const hoverRect = over && !(chosen?.screen === over.screen && chosen.nodes.includes(over.id)) ? rectOf(over.screen, over.id) : null;
+      marks.value = { ...NO_MARKS, selected, writing, hover: hoverRect && over ? { rect: hoverRect, name: nameOf(screenOf(over.screen), over.id) } : null };
+    };
+    /** The screen's nodes from its root to the one under `at` (a point of the board), in its own tree. */
+    const chainAt = (screen: string, at: { x: number; y: number }): string[] | null => {
+      const frame = frameAt(screen);
+      const doc = docOf(screen);
+      const tree = screenOf(screen);
+      if (!frame || !doc || !tree) return null;
+      const element = doc.elementFromPoint(at.x - frame.x, at.y - frame.y);
+      if (!element) return null;
+      // What an instance drew is the instance: the outermost of them, which is the screen's own.
+      const instances = [];
+      for (let up = element.closest('[data-instance]'); up; up = up.parentElement?.closest('[data-instance]') ?? null) instances.push(up);
+      const id = instances.length ? (instances.at(-1) as HTMLElement).dataset.instance : (element.closest('[data-node]') as HTMLElement | null)?.dataset.node;
+      const path = id ? pathTo(tree.root, id) : null;
+      return path ? path.map((node) => String(node.id)) : null;
+    };
+    const select = (next: Selected | null) => {
+      selection.value = next && next.nodes.length ? next : null;
+      refused.value = null;
+      mark();
+    };
+    const press = (screen: string, at: { x: number; y: number }, adding: boolean): boolean => {
+      const chain = chainAt(screen, at);
+      if (!chain) return false;
+      const now = selection.value?.screen === screen ? selection.value : null;
+      // At the level of what is selected: among its siblings, under its parent.
+      const first = now?.nodes[0];
+      const level = first ? chain.indexOf(placeOf(screenOf(screen)!, first)?.parent ?? '') : -1;
+      const pick = level >= 0 && chain[level + 1] ? chain[level + 1]! : (chain[1] ?? chain[0]!);
+      if (adding && now) select({ screen, nodes: now.nodes.includes(pick) ? now.nodes.filter((one) => one !== pick) : [...now.nodes, pick] });
+      else if (!now?.nodes.includes(pick) || now.nodes.length > 1) select({ screen, nodes: [pick] });
+      if (!adding && h().writes && pick !== chain[0]) startMove(screen, pick, at);
+      return true;
+    };
+    const deeper = (screen: string, at: { x: number; y: number }) => {
+      const chain = chainAt(screen, at);
+      const now = selection.value;
+      if (!chain || now?.screen !== screen || now.nodes.length !== 1) return;
+      const at_ = chain.indexOf(now.nodes[0]!);
+      const node = pathTo(screenOf(screen)!.root, now.nodes[0]!)?.at(-1);
+      if (node?.kind === 'text' && at_ === chain.length - 1) return write();
+      if (at_ >= 0 && chain[at_ + 1]) select({ screen, nodes: [chain[at_ + 1]!] });
+    };
+    const hoverAt = (screen: string | null, at: { x: number; y: number }) => {
+      const chain = screen ? chainAt(screen, at) : null;
+      const now = selection.value?.screen === screen ? selection.value : null;
+      const first = now?.nodes[0];
+      const level = chain && first && screen ? chain.indexOf(placeOf(screenOf(screen)!, first)?.parent ?? '') : -1;
+      const id = chain ? (level >= 0 && chain[level + 1] ? chain[level + 1]! : (chain[1] ?? chain[0]!)) : null;
+      const next = screen && id ? { screen, id } : null;
+      if (next?.screen === hovered.value?.screen && next?.id === hovered.value?.id) return;
+      hovered.value = next;
+      mark();
+    };
+    const siblingsOf = (screen: string, id: string): { parent: string; at: number; boxes: Box[]; parentBox: Box | null; axis: 'x' | 'y' } | null => {
+      const tree = screenOf(screen);
+      const doc = docOf(screen);
+      const place = tree && placeOf(tree, id);
+      if (!tree || !doc || !place) return null;
+      const parent = pathTo(tree.root, place.parent)!.at(-1)!;
+      const ids = (Array.isArray(parent.children) ? parent.children : []).filter(isMapping).map((child) => String(child.id));
+      const boxes = ids.map((one) => nodeElement(doc, one)).map((element) => (element ? local(element) : { x: 0, y: 0, width: 0, height: 0 }));
+      const holder = nodeElement(doc, place.parent);
+      const style = holder ? getComputedStyle(holder) : null;
+      const flexRow = style && /flex/.test(style.display) && style.flexDirection.startsWith('row');
+      return { parent: place.parent, at: place.at, boxes, parentBox: holder ? local(holder) : null, axis: flexRow ? 'x' : 'y' };
+    };
+    const startMove = (screen: string, id: string, at: { x: number; y: number }) => {
+      const element = docOf(screen) && nodeElement(docOf(screen)!, id);
+      const around = siblingsOf(screen, id);
+      if (!element || !around) return;
+      const free = getComputedStyle(element).position === 'absolute';
+      const others = [...around.boxes.filter((_, index) => index !== around.at), ...(around.parentBox ? [around.parentBox] : [])];
+      dragNow.current = { kind: 'move', screen, id, from: at, element: element as HTMLElement, mode: free ? 'free' : 'among', started: false, start: local(element), parent: around.parent, at: around.at, axis: around.axis, others, to: null };
+    };
+    const resizeFrom = (handle: string, at: { x: number; y: number }) => {
+      const now = selection.value;
+      if (!now || now.nodes.length !== 1 || !h().writes) return;
+      const id = now.nodes[0]!;
+      const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, id);
+      const around = siblingsOf(now.screen, id);
+      if (!element) return;
+      const others = around ? [...around.boxes.filter((_, index) => index !== around.at), ...(around.parentBox ? [around.parentBox] : [])] : [];
+      const free = getComputedStyle(element).position === 'absolute';
+      dragNow.current = { kind: 'resize', screen: now.screen, id, from: at, element: element as HTMLElement, handle, start: local(element), others, to: null, free };
+    };
+    const drag = (at: { x: number; y: number }) => {
+      const now = dragNow.current;
+      if (!now) return;
+      const [dx, dy] = [at.x - now.from.x, at.y - now.from.y];
+      const within = SNAP / h().view().zoom;
+      if (now.kind === 'move') {
+        if (!now.started && Math.hypot(dx, dy) * h().view().zoom < 3) return;
+        now.started = true;
+        const frame = frameAt(now.screen)!;
+        if (now.mode === 'free') {
+          const box = snapped({ ...now.start, x: now.start.x + dx, y: now.start.y + dy }, { x: 'both', y: 'both' }, now.others, within);
+          const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
+          now.element.style.left = `${Math.round(box.box.x - parent.x)}px`;
+          now.element.style.top = `${Math.round(box.box.y - parent.y)}px`;
+          now.to = box.box;
+          marks.value = { ...marks.value, guides: offsetGuides(box.guides, frame), gaps: offsetGaps(gaps(box.box, now.others.slice(0, -1)), frame), selected: [{ id: now.id, rect: shifted(box.box, frame), name: nameOf(screenOf(now.screen), now.id) }] };
+          return;
+        }
+        now.element.style.transform = `translate(${dx}px, ${dy}px)`;
+        now.element.style.opacity = '0.6';
+        const around = siblingsOf(now.screen, now.id);
+        if (!around) return;
+        const pointer = now.axis === 'x' ? at.x - frame.x : at.y - frame.y;
+        const place = placeAmong(pointer, around.boxes, now.axis, now.at);
+        now.to = place;
+        const rest = around.boxes.filter((_, index) => index !== now.at);
+        const before = rest[place - 1];
+        const after = rest[place];
+        const line = now.axis === 'x'
+          ? { x: before ? before.x + before.width + 1 : (after?.x ?? 0) - 2, y: (after ?? before)?.y ?? 0, width: 2, height: (after ?? before)?.height ?? 0 }
+          : { x: (after ?? before)?.x ?? 0, y: before ? before.y + before.height + 1 : (after?.y ?? 0) - 2, width: (after ?? before)?.width ?? 0, height: 2 };
+        marks.value = { ...marks.value, drop: shifted(line, frame), guides: [], gaps: [] };
+        return;
+      }
+      const start = now.start;
+      const side = now.handle;
+      const box = { ...start };
+      if (side.includes('e')) box.width = Math.max(1, start.width + dx);
+      if (side.includes('s')) box.height = Math.max(1, start.height + dy);
+      if (side.includes('w')) {
+        box.x = start.x + dx;
+        box.width = Math.max(1, start.width - dx);
+      }
+      if (side.includes('n')) {
+        box.y = start.y + dy;
+        box.height = Math.max(1, start.height - dy);
+      }
+      const moving = { x: side.includes('e') ? 'end' : side.includes('w') ? 'start' : 'none', y: side.includes('s') ? 'end' : side.includes('n') ? 'start' : 'none' } as const;
+      const met = snapped(box, moving, now.others, within);
+      const frame = frameAt(now.screen)!;
+      now.element.style.width = `${Math.round(met.box.width)}px`;
+      now.element.style.height = `${Math.round(met.box.height)}px`;
+      if (now.free) {
+        const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
+        now.element.style.left = `${Math.round(met.box.x - parent.x)}px`;
+        now.element.style.top = `${Math.round(met.box.y - parent.y)}px`;
+      }
+      now.to = met.box;
+      marks.value = { ...marks.value, guides: offsetGuides(met.guides, frame), gaps: offsetGaps(gaps(met.box, now.others.slice(0, -1)), frame), selected: [{ id: now.id, rect: shifted(met.box, frame), name: nameOf(screenOf(now.screen), now.id) }] };
+    };
+    const release = () => {
+      const now = dragNow.current;
+      dragNow.current = null;
+      if (!now) return;
+      if (now.kind === 'move') {
+        now.element.style.transform = '';
+        now.element.style.opacity = '';
+        if (!now.started || now.to === null) return mark();
+        if (now.mode === 'among' && typeof now.to === 'number') {
+          const to = now.to;
+          if (to === now.at) return mark();
+          apply(now.screen, (was) => moved(was, now.id, now.parent, to), [now.id]);
+        } else if (typeof now.to === 'object') {
+          const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
+          const to = now.to;
+          apply(now.screen, (was) => withStyle(withStyle(was, now.id, 'left', `${Math.round(to.x - parent.x)}px`), now.id, 'top', `${Math.round(to.y - parent.y)}px`), [now.id]);
+        }
+        return;
+      }
+      if (!now.to) return mark();
+      const to = now.to;
+      apply(now.screen, (was) => {
+        let next = was;
+        if (now.handle.match(/[ew]/)) next = withStyle(next, now.id, 'width', `${Math.round(to.width)}px`);
+        if (now.handle.match(/[ns]/)) next = withStyle(next, now.id, 'height', `${Math.round(to.height)}px`);
+        const parent = now.others.at(-1) ?? { x: 0, y: 0, width: 0, height: 0 };
+        if (now.free && now.handle.includes('w')) next = withStyle(next, now.id, 'left', `${Math.round(to.x - parent.x)}px`);
+        if (now.free && now.handle.includes('n')) next = withStyle(next, now.id, 'top', `${Math.round(to.y - parent.y)}px`);
+        return next;
+      }, [now.id]);
+    };
+    /** Saves a screen's file after whatever save of it is under way. */
+    const save = (screen: string, text: string, was: string) => {
+      const before = saving.current.get(screen) ?? Promise.resolve();
+      h().saving(screen, true, text);
+      const next = before
+        .then(() => api.writeFile(h().project, `${SCREENS}${screen}.json`, text))
+        .catch((error: unknown) => {
+          // Refused by the daemon after all: what was there is drawn again.
+          h().setText(screen, was);
+          refused.value = error instanceof ApiError ? error.message : String(error);
+          toast(refused.value, true);
+        })
+        .finally(() => h().saving(screen, false));
+      saving.current.set(screen, next);
+    };
+    const apply = (screen: string, change: (was: Written) => Written, select_?: string[]): string | null => {
+      if (!h().writes) return 'Whoever reads this may not change it.';
+      const text = h().texts()[screen];
+      const was = written_(text);
+      if (!was || text === undefined) return 'The screen does not read: put it right as a file first.';
+      const next = change(was);
+      const out = written(next);
+      if (out === written(was)) return null;
+      const checked = checkedScreen(screen, next, h().tokens());
+      if ('wrong' in checked) {
+        refused.value = checked.wrong;
+        return checked.wrong;
+      }
+      refused.value = null;
+      histories.current.set(screen, edited(histories.current.get(screen) ?? { past: [], future: [] }, text));
+      h().setText(screen, out);
+      save(screen, out, text);
+      if (select_) selection.value = { screen, nodes: select_ };
+      return null;
+    };
+    const travel = (back: boolean) => {
+      const screen = selection.value?.screen ?? [...histories.current.keys()].at(-1);
+      if (!screen) return;
+      const text = h().texts()[screen];
+      const history = histories.current.get(screen);
+      if (!history || text === undefined) return;
+      const went = back ? undone(history, text) : redone(history, text);
+      if (!went) return;
+      histories.current.set(screen, went.history);
+      h().setText(screen, went.text);
+      save(screen, went.text, text);
+      const still = written_(went.text);
+      const nodes = (selection.value?.nodes ?? []).filter((id) => still && pathTo(still.root, id));
+      selection.value = nodes.length ? { screen, nodes } : null;
+    };
+    const insert = (node: Record<string, Json>) => {
+      const screen = selection.value?.screen ?? h().frames()[0]?.screen;
+      const tree = screen ? screenOf(screen) : null;
+      if (!screen || !tree) return;
+      const where = whereToPut(tree, selection.value?.nodes.at(-1) ?? null);
+      let id = '';
+      apply(screen, (was) => {
+        const put = inserted(was, where.parent, where.at, node);
+        id = put.id;
+        return put.screen;
+      });
+      if (id) selection.value = { screen, nodes: [id] };
+    };
+    const write = () => {
+      const now = selection.value;
+      if (!now || now.nodes.length !== 1 || !h().writes) return;
+      const id = now.nodes[0]!;
+      const node = pathTo(screenOf(now.screen)?.root, id)?.at(-1);
+      const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, id);
+      const rect = rectOf(now.screen, id);
+      if (node?.kind !== 'text' || !element || !rect) return;
+      const style = getComputedStyle(element);
+      const font: Record<string, string> = {};
+      for (const name of ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'text-align', 'font-style']) font[name] = style.getPropertyValue(name);
+      (element as HTMLElement).style.visibility = 'hidden';
+      const text = isMapping(node.props) && typeof node.props.text === 'string' ? node.props.text : '';
+      marks.value = { ...marks.value, writing: { screen: now.screen, id, rect, text, font } };
+    };
+    const wrote = (text: string | null) => {
+      const writing = marks.value.writing;
+      if (!writing) return;
+      marks.value = { ...marks.value, writing: null };
+      const element = docOf(writing.screen) && nodeElement(docOf(writing.screen)!, writing.id);
+      if (element) (element as HTMLElement).style.visibility = '';
+      if (text !== null && text !== writing.text) apply(writing.screen, (was) => withProp(was, writing.id, 'text', text), [writing.id]);
+      else mark();
+    };
+    const act = (id: string, more: boolean): boolean => {
+      const now = selection.value;
+      const tree = now ? screenOf(now.screen) : null;
+      const one = now?.nodes.length === 1 ? now.nodes[0]! : null;
+      const nudge = (dx: number, dy: number): boolean => {
+        if (!now || !tree || !one) return false;
+        const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, one);
+        if (!element) return false;
+        const step = more ? 10 : 1;
+        if (getComputedStyle(element).position === 'absolute') {
+          const style = getComputedStyle(element);
+          apply(now.screen, (was) => withStyle(withStyle(was, one, 'left', `${Math.round(parseFloat(style.left) + dx * step)}px`), one, 'top', `${Math.round(parseFloat(style.top) + dy * step)}px`), [one]);
+          return true;
+        }
+        // Laid out among its siblings: moved one place earlier or later.
+        const place = placeOf(tree, one);
+        if (!place) return true;
+        const to = place.at + (dx + dy > 0 ? 1 : -1);
+        if (to >= 0 && to < place.count) apply(now.screen, (was) => moved(was, one, place.parent, to), [one]);
+        return true;
+      };
+      switch (id) {
+        case 'design.undo':
+          travel(true);
+          return true;
+        case 'design.redo':
+          travel(false);
+          return true;
+        case 'canvas.left':
+          return nudge(-1, 0);
+        case 'canvas.right':
+          return nudge(1, 0);
+        case 'canvas.up':
+          return nudge(0, -1);
+        case 'canvas.down':
+          return nudge(0, 1);
+        case 'canvas.removeFrame': {
+          if (!now || !tree) return false;
+          const root = String((tree.root as Record<string, Json>).id);
+          apply(now.screen, (was) => removed(was, now.nodes.filter((node) => node !== root)));
+          select(null);
+          return true;
+        }
+        case 'canvas.deselect':
+          if (!now) return false;
+          select(null);
+          return true;
+        case 'design.copy':
+        case 'design.cut':
+          if (!now || !tree) return true;
+          copied = now.nodes.flatMap((node) => {
+            const found = pathTo(tree.root, node)?.at(-1);
+            return found && node !== String((tree.root as Record<string, Json>).id) ? [structuredClone(found)] : [];
+          });
+          if (id === 'design.cut') act('canvas.removeFrame', false);
+          return true;
+        case 'design.paste':
+        case 'design.duplicate': {
+          const from = id === 'design.duplicate' && now && tree ? now.nodes.flatMap((node) => pathTo(tree.root, node)?.slice(-1) ?? []) : copied;
+          const screen = now?.screen ?? h().frames()[0]?.screen;
+          const target = screen ? screenOf(screen) : null;
+          if (!screen || !target || !from.length) return true;
+          const put: string[] = [];
+          const where = id === 'design.duplicate' && one ? (placeOf(target, one) ? { parent: placeOf(target, one)!.parent, at: placeOf(target, one)!.at + 1 } : whereToPut(target, null)) : whereToPut(target, now?.nodes.at(-1) ?? null);
+          apply(screen, (was) => {
+            let next = was;
+            from.forEach((node, index) => {
+              const made = inserted(next, where.parent, where.at + index, node);
+              put.push(made.id);
+              next = made.screen;
+            });
+            return next;
+          });
+          if (put.length) selection.value = { screen, nodes: put };
+          mark();
+          return true;
+        }
+        case 'design.selectChild': {
+          if (!now || !tree || !one) return true;
+          const node = pathTo(tree.root, one)?.at(-1);
+          if (node?.kind === 'text') write();
+          else if (node && Array.isArray(node.children) && isMapping(node.children[0])) select({ screen: now.screen, nodes: [String(node.children[0].id)] });
+          return true;
+        }
+        case 'design.selectParent': {
+          const place = now && tree && one ? placeOf(tree, one) : null;
+          if (now && place) select({ screen: now.screen, nodes: [place.parent] });
+          return true;
+        }
+        case 'design.nextSibling':
+        case 'design.previousSibling': {
+          const place = now && tree && one ? placeOf(tree, one) : null;
+          if (!now || !tree || !place) return true;
+          const parent = pathTo(tree.root, place.parent)!.at(-1)!;
+          const siblings = (parent.children as Json[]).filter(isMapping);
+          const next = siblings[(place.at + (id === 'design.nextSibling' ? 1 : -1) + siblings.length) % siblings.length]!;
+          select({ screen: now.screen, nodes: [String(next.id)] });
+          return true;
+        }
+        case 'design.editText':
+          write();
+          return true;
+        case 'design.insertFrame':
+          insert(BLANKS.frame);
+          return true;
+        case 'design.insertText':
+          insert(BLANKS.text);
+          return true;
+        case 'design.insertImage':
+          insert(BLANKS.image);
+          return true;
+      }
+      return false;
+    };
+    return {
+      selection,
+      marks,
+      refused,
+      press,
+      deeper,
+      hoverAt,
+      resizeFrom,
+      dragging: () => dragNow.current !== null,
+      drag,
+      release,
+      mark,
+      apply,
+      act,
+      write,
+      wrote,
+      insert,
+      select,
+    };
+  }, []);
+}
+
+const shifted = (box: Box, frame: { x: number; y: number }): Box => ({ ...box, x: box.x + frame.x, y: box.y + frame.y });
+const offsetGuides = (guides: Guide[], frame: { x: number; y: number }): Guide[] =>
+  guides.map((guide) => (guide.axis === 'x' ? { ...guide, at: guide.at + frame.x, from: guide.from + frame.y, to: guide.to + frame.y } : { ...guide, at: guide.at + frame.y, from: guide.from + frame.x, to: guide.to + frame.x }));
+const offsetGaps = (gaps: Gap[], frame: { x: number; y: number }): Gap[] =>
+  gaps.map((gap) => (gap.axis === 'x' ? { ...gap, from: gap.from + frame.x, to: gap.to + frame.x, at: gap.at + frame.y } : { ...gap, from: gap.from + frame.y, to: gap.to + frame.y, at: gap.at + frame.x }));
+
+/** The handles of what is selected, each its side. */
+export const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const;
+
+const at = (box: Box) => ({ left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` });
+
+/** The marks of the editor, drawn on the board's plane. */
+export function EditLayer({ editor, writes }: { editor: Editor; writes: boolean }) {
+  const marks = editor.marks.value;
+  const one = marks.selected.length === 1 ? marks.selected[0]! : null;
+  return (
+    <div class="edit-layer">
+      {marks.hover && (
+        <div class="edit-hover" style={at(marks.hover.rect)}>
+          <span class="edit-name">{marks.hover.name}</span>
+        </div>
+      )}
+      {marks.selected.map((chosen) => (
+        <div key={chosen.id} class="edit-selected" data-selected-node={chosen.id} style={at(chosen.rect)}>
+          {one && <span class="edit-name">{chosen.name}</span>}
+          {one &&
+            writes &&
+            HANDLES.map((side) => <span key={side} class={`edit-handle edit-${side}`} data-handle={side} aria-label={`Resize from the ${side} side`} />)}
+        </div>
+      ))}
+      {marks.guides.map((guide, index) => (
+        <div key={`g${index}`} class="edit-guide" style={guide.axis === 'x' ? { left: `${guide.at}px`, top: `${guide.from}px`, height: `${guide.to - guide.from}px` } : { top: `${guide.at}px`, left: `${guide.from}px`, width: `${guide.to - guide.from}px` }} />
+      ))}
+      {marks.gaps.map((gap, index) => {
+        const size = Math.round(gap.to - gap.from);
+        const box = gap.axis === 'x' ? { left: `${gap.from}px`, top: `${gap.at}px`, width: `${size}px` } : { top: `${gap.from}px`, left: `${gap.at}px`, height: `${size}px` };
+        return (
+          <div key={`d${index}`} class={`edit-gap edit-gap-${gap.axis}`} style={box}>
+            <span class="edit-gap-size">{size}</span>
+          </div>
+        );
+      })}
+      {marks.drop && <div class="edit-drop" style={at(marks.drop)} />}
+      {marks.writing && <Writing editor={editor} writing={marks.writing} />}
+    </div>
+  );
+}
+
+function Writing({ editor, writing }: { editor: Editor; writing: NonNullable<Marks['writing']> }) {
+  const done = useRef(false);
+  const style: Record<string, string> = { ...at(writing.rect), ...Object.fromEntries(Object.entries(writing.font).map(([name, value]) => [name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), value])) };
+  return (
+    <textarea
+      class="edit-text"
+      aria-label="The text, written in place"
+      style={style}
+      value={writing.text}
+      ref={(area) => {
+        if (area && document.activeElement !== area && !done.current) {
+          area.focus();
+          area.select();
+        }
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+          done.current = true;
+          editor.wrote(null);
+        } else if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          done.current = true;
+          editor.wrote(event.currentTarget.value);
+        }
+      }}
+      onBlur={(event) => !done.current && ((done.current = true), editor.wrote(event.currentTarget.value))}
+    />
+  );
+}
+
+/** Whether a press is on something of the editor's own (a handle, the text being written), which the board leaves to it. */
+export const isEditMark = (target: EventTarget | null): boolean => target instanceof Element && !!target.closest('[data-handle], .edit-text');
+

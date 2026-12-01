@@ -260,7 +260,12 @@ function bindsOf(id: string, kind: NodeKind, said: Json | undefined, against: Ag
   for (const key of sortedKeys(binds)) {
     if (!PROPS[kind].includes(key) || key === 'props') refuse(takesNo(id, kind, key));
     const to = binds[key];
-    if (typeof to !== 'string' || !against.props.some((prop) => prop.name === to)) refuse(`\`${id}\` shows \`${shown(to)}\` as its \`${key}\`, which is none of the component's props.`);
+    if (typeof to !== 'string' || !against.props.some((prop) => prop.name === to))
+      refuse(
+        against.props.length === 0
+          ? `\`${id}\` shows \`${shown(to)}\` as its \`${key}\`, and there are no props here to show: \`binds\` are a component's.`
+          : `\`${id}\` shows \`${shown(to)}\` as its \`${key}\`, which is none of the component's props.`,
+      );
     kept[key] = to as string;
   }
   return kept;
@@ -272,7 +277,12 @@ function ifOf(id: string, said: Json | undefined, against: Against): Record<stri
   const asked = said as Record<string, Json>;
   for (const key of sortedKeys(asked)) {
     const prop = against.props.find((one) => one.name === key);
-    if (!prop) refuse(`\`${id}\` asks after \`${key}\`, which is none of the component's props.`);
+    if (!prop)
+      refuse(
+        against.props.length === 0
+          ? `\`${id}\` asks after \`${key}\`, and there are no props here to ask after: \`if\` and \`when\` are a component's.`
+          : `\`${id}\` asks after \`${key}\`, which is none of the component's props.`,
+      );
     if (!fitsProp(prop as Prop, asked[key])) refuse(`\`${id}\` asks whether \`${key}\` is \`${shown(asked[key])}\`, which it can never be.`);
   }
   return asked;

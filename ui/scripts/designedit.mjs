@@ -1,0 +1,315 @@
+// The visual editor of a design canvas, by the boxes and by the screen's
+// file: a press selects the node under it and a double press goes inside;
+// hovering outlines with the node's name; a node dragged among its
+// siblings in a flex parent is put where it was dropped; an arrow moves it
+// one place; an image resized by its handle comes onto a sibling's edge,
+// with a guide; a text written in place; a colour set from a token and a
+// value that does not fit refused in its sentence; undo and redo put back
+// exactly what the file was; a component of the library put in; an
+// edit by another program drawn without losing what is selected; the
+// frame times of a drag; a frame taken away with its screen; and at a
+// phone's width nothing over anything else. Pictures in the scheme it
+// runs in.
+//
+//   DAEMON=../target/debug/factory node scripts/designedit.mjs [out-dir]
+//
+// Shop is given the design library that ships (`design init`), whose
+// canvas has the sign-in screen on it. The environment variables are
+// those of walkthrough.mjs.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { pageCrowded } from './crowded.mjs';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'designedit-data');
+const home = join(out, 'designedit-home');
+const scheme = process.env.SCHEME ?? 'dark';
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+// A home of its own, so that nothing here reads or writes what a factory already on this machine keeps.
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+  cwd: repo,
+  env,
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+const SCREEN = 'design/screens/sign-in.json';
+const fileNow = async () => (await cli('file', 'read', 'shop', SCREEN)).stdout;
+/** The screen's file once it is as `want` says, read again until it is (each read a command; no waiting else). */
+const saved = async (want, what) => {
+  for (let tries = 0; tries < 300; tries += 1) {
+    const text = await fileNow();
+    if (want(text, JSON.parse(text))) return text;
+  }
+  const last = await fileNow();
+  throw new Error(`expected the screen to be saved ${what}; it is ${last.length} long, root's order ${order(JSON.parse(last), 'root')}`);
+};
+const find = (node, id) => (node.id === id ? node : (node.children ?? []).map((child) => find(child, id)).find(Boolean));
+const order = (screen, id) => (find(screen.root, id).children ?? []).map((child) => child.id).join(' ');
+
+let failed = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', '--bare', 'Shop');
+  await cli('design', 'init', 'shop');
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
+  async function signedIn(options) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, colorScheme: scheme, ...options });
+    const page = await context.newPage();
+    page.on('pageerror', (err) => problems.push(err.message));
+    await page.goto(url);
+    await page.getByLabel('Email').fill('ada@example.com');
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.locator('.rail').waitFor({ state: 'attached' });
+    await page.goto(`${url}/shop/design`);
+    await page.getByRole('heading', { name: 'Shop design', level: 1 }).waitFor();
+    return page;
+  }
+  const page = await signedIn({});
+  const board = page.getByRole('application', { name: 'Canvas' });
+  await page.locator('iframe[title="Sign in frame"]').waitFor();
+  await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="forgot"]'));
+  // The frame as large as the board shows it.
+  await page.locator('[data-frame="sign-in"] [data-frame-label]').click();
+  await page.keyboard.press('Shift+Digit2');
+
+  /** Where a node of the sign-in screen is drawn on the page. */
+  const drawnAt = async (node) => {
+    // The frame is drawn again as its screen changes: what is measured is the frame once it has the node.
+    await page.waitForFunction((node) => {
+      const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
+      return doc?.readyState === 'complete' && (doc.querySelector(`[data-instance="${node}"]`) || doc.querySelector(`[data-node="${node}"]`));
+    }, node);
+    return page.evaluate((node) => {
+      const frame = document.querySelector('iframe[title="Sign in frame"]');
+      const doc = frame.contentDocument;
+      const element = doc.querySelector(`[data-instance="${node}"]`) ?? [...doc.querySelectorAll(`[data-node="${node}"]`)].find((one) => !one.closest('[data-instance]'));
+      if (!element) return null;
+      const outer = frame.getBoundingClientRect();
+      const scale = outer.width / frame.offsetWidth;
+      const inner = element.getBoundingClientRect();
+      return { x: outer.x + inner.x * scale, y: outer.y + inner.y * scale, width: inner.width * scale, height: inner.height * scale, scale };
+    }, node);
+  };
+  const middleOf = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  const selectedIs = async (node) => {
+    await page.locator(`.edit-selected[data-selected-node="${node}"]`).waitFor();
+    expect(`${node} alone selected`, (await page.locator('.edit-selected').count()) === 1);
+  };
+  const original = await fileNow();
+
+  // A press selects the root's child under it; a double press goes inside; a hover says the name.
+  const forgot = middleOf(await drawnAt('forgot'));
+  await page.mouse.click(forgot.x, forgot.y);
+  await selectedIs('forgot');
+  await page.locator('.canvas-inspector h3', { hasText: 'Forgot' }).waitFor();
+  const intro = middleOf(await drawnAt('heading'));
+  await page.mouse.move(intro.x, intro.y);
+  await page.locator('.edit-hover .edit-name', { hasText: 'Intro' }).waitFor();
+  const email = middleOf(await drawnAt('email'));
+  await page.mouse.click(email.x, email.y);
+  await selectedIs('form');
+  await page.mouse.dblclick(email.x, email.y);
+  await selectedIs('email');
+
+  // Dragged among its siblings in a flex parent: put where it was dropped, and undone and done again exactly.
+  const lead = await drawnAt('forgot');
+  const top = await drawnAt('intro');
+  await page.mouse.move(lead.x + 20, lead.y + lead.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(top.x + 20, top.y + 4, { steps: 10 });
+  await page.locator('.edit-drop').waitFor();
+  await page.mouse.up();
+  const reordered = await saved((_, screen) => order(screen, 'root') === 'forgot intro form', 'with forgot first');
+  await selectedIs('forgot');
+  await page.keyboard.press('Control+KeyZ');
+  await saved((text) => text === original, 'as it was, exactly, by undo');
+  await page.keyboard.press('Control+Shift+KeyZ');
+  await saved((text) => text === reordered, 'as it was moved, exactly, by redo');
+  await page.keyboard.press('Control+KeyZ');
+  await saved((text) => text === original, 'as it was again');
+
+  // An arrow moves a node of a flex parent one place.
+  const field = middleOf(await drawnAt('email'));
+  await page.mouse.click(field.x, field.y);
+  await selectedIs('form');
+  await page.mouse.dblclick(field.x, field.y);
+  await selectedIs('email');
+  await board.focus();
+  await page.keyboard.press('ArrowDown');
+  await saved((_, screen) => order(screen, 'form') === 'password email submit', 'with the email after the password');
+  await page.keyboard.press('ArrowUp');
+  await saved((_, screen) => order(screen, 'form') === 'email password submit', 'with the email first again');
+
+  // A component of the library put in the form, and a picture put in the screen.
+  await page.keyboard.press('Shift+Enter');
+  await selectedIs('form');
+  await page.locator('[data-insert-component="button"]').click();
+  await saved((_, screen) => order(screen, 'form') === 'email password submit button', 'with a button put in the form');
+  await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-instance="button"]'));
+  await selectedIs('button');
+  await board.focus();
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter');
+  await selectedIs('root');
+  await board.focus();
+  await page.keyboard.press('Alt+KeyI');
+  await saved((_, screen) => order(screen, 'root') === 'intro form forgot image', 'with a picture put in at the end');
+  await selectedIs('image');
+
+  // Resized by its handle onto a sibling's right edge, with a guide while it is dragged; the drag keeps to the screen's pace.
+  await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="image"]'));
+  const picture = await drawnAt('image');
+  const form = await drawnAt('form');
+  const handle = await page.locator('.edit-selected [data-handle="e"]').boundingBox();
+  const from = middleOf(handle);
+  const aim = form.x + form.width - 3 * picture.scale;
+  await page.mouse.move(from.x, from.y);
+  await page.evaluate(() => {
+    const seen = { gaps: [], last: performance.now(), going: true };
+    window.__seen = seen;
+    const tick = (now) => {
+      seen.gaps.push(now - seen.last);
+      seen.last = now;
+      if (seen.going) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.mouse.down();
+  await page.mouse.move(aim, from.y, { steps: 60 });
+  const cost = await page.evaluate(() => {
+    const seen = window.__seen;
+    seen.going = false;
+    const gaps = seen.gaps.slice(1).sort((a, b) => a - b);
+    return { frames: gaps.length, middle: Math.round(gaps[Math.floor(gaps.length / 2)] ?? 0), slowest: Math.round(gaps.at(-1) ?? 0) };
+  });
+  expect('a guide drawn where the edges meet', (await page.locator('.edit-guide').count()) > 0);
+  await page.screenshot({ path: join(out, `designedit-resize-${scheme}.png`) });
+  await page.mouse.up();
+  console.log(`a picture resized across 60 steps: ${cost.frames} frames, the middle one ${cost.middle} ms, the slowest ${cost.slowest} ms`);
+  expect(`the resize to keep to the screen's pace, its middle frame ${cost.middle} ms (at most 25) and its slowest ${cost.slowest} ms (at most 150)`, cost.middle <= 25 && cost.slowest <= 150);
+  const widthIn = Math.round(form.width / picture.scale);
+  const resized = await saved((_, screen) => /^[0-9]+px$/.test(find(screen.root, 'image').style.width ?? '') && find(screen.root, 'image').style.width !== '160px', 'with the picture wider');
+  const width = find(JSON.parse(resized).root, 'image').style.width;
+  expect(`the picture's right edge brought onto the form's (${width} for ${widthIn}px)`, near(parseInt(width, 10), widthIn, 1));
+
+  // Written in place.
+  const lost = middleOf(await drawnAt('forgot'));
+  await page.mouse.click(lost.x, lost.y);
+  await selectedIs('forgot');
+  await board.focus();
+  await page.keyboard.press('Enter');
+  const writing = page.getByRole('textbox', { name: 'The text, written in place' });
+  await writing.waitFor();
+  await writing.fill('Lost it?');
+  await writing.press('Enter');
+  await saved((_, screen) => find(screen.root, 'forgot').props.text === 'Lost it?', 'with the new words');
+  await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="forgot"]')?.textContent === 'Lost it?');
+
+  // A colour from a token; a value that does not fit refused in its sentence, and nothing written.
+  const before = await fileNow();
+  const inspector = page.getByRole('region', { name: 'Inspector' });
+  await inspector.getByLabel('color', { exact: true }).fill('{color.danger}');
+  await inspector.getByLabel('color', { exact: true }).press('Enter');
+  const coloured = await saved((_, screen) => find(screen.root, 'forgot').style.color === '{color.danger}', 'with the colour of the token');
+  await page.waitForFunction(() => {
+    const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
+    return doc && getComputedStyle(doc.querySelector('[data-node="forgot"]')).color === 'rgb(220, 38, 38)';
+  });
+  await inspector.getByLabel('padding', { exact: true }).fill('{color.accent}');
+  await inspector.getByLabel('padding', { exact: true }).press('Enter');
+  const refusal = inspector.locator('[data-property="padding"] .inspect-wrong');
+  await refusal.waitFor({ timeout: 5000 }).catch(async (error) => {
+    throw new Error(`${error.message}\n${await inspector.locator('[data-property="padding"]').innerHTML()}\nforgot: ${JSON.stringify(find(JSON.parse(await fileNow()).root, 'forgot'))}\ninspector says: ${await inspector.locator('.inspect-wrong').allTextContents()}`);
+  });
+  const sentence = (await refusal.textContent()).trim();
+  expect(`the refusal's sentence (${sentence})`, sentence === "`forgot`'s `padding` refers to `color.accent`, which is a `color`, where a `dimension` is wanted.");
+  expect('nothing written for what was refused', (await fileNow()) === coloured);
+  await page.screenshot({ path: join(out, `designedit-${scheme}.png`) });
+  await board.focus();
+  await page.keyboard.press('Control+KeyZ');
+  await saved((text) => text === before, 'as it was before the colour, exactly');
+  await page.keyboard.press('Control+KeyY');
+  await saved((text) => text === coloured, 'with the colour again, exactly');
+
+  // Changed by another program: drawn, and what is selected stays selected.
+  await selectedIs('forgot');
+  const theirs = JSON.parse(await fileNow());
+  find(theirs.root, 'lead').props.text = 'Changed by an agent.';
+  const file = join(out, 'designedit-screen.json');
+  await writeFile(file, JSON.stringify(theirs, null, 2));
+  await cli('file', 'write', 'shop', SCREEN, '--from', file);
+  await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="lead"]')?.textContent === 'Changed by an agent.');
+  await selectedIs('forgot');
+  const kept = await page.locator('.edit-selected').boundingBox();
+  const there = await drawnAt('forgot');
+  expect('the selection drawn over where the node is now', near(kept.y, there.y) && near(kept.height, there.height));
+
+  // At a phone's width, nothing over anything else or past the window, with a node selected.
+  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await phone.locator('iframe[title="Sign in frame"]').waitFor();
+  await phone.getByRole('navigation', { name: 'Layers' }).locator('[data-node-layer="forgot"]').click();
+  await phone.locator('.edit-selected[data-selected-node="forgot"]').waitFor();
+  for (const at of [0, 600, 1200]) {
+    await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+    const wrong = await pageCrowded(phone, '.design-page');
+    expect(`nothing crowded at 390 wide, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
+  }
+  await phone.screenshot({ path: join(out, `designedit-phone-${scheme}.png`) });
+
+  // A frame taken away asks whether its screen goes too; it does.
+  await board.focus();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-frame="sign-in"] [data-frame-label]').click();
+  await board.focus();
+  await page.keyboard.press('Delete');
+  const asking = page.getByRole('dialog', { name: 'Take sign-in away' });
+  await asking.getByRole('button', { name: 'Remove its screen too' }).click();
+  await page.locator('[data-frame="sign-in"]').waitFor({ state: 'detached' });
+  for (let tries = 0; ; tries += 1) {
+    const gone = await cli('file', 'read', 'shop', SCREEN).then(() => false, () => true);
+    if (gone) break;
+    if (tries > 300) throw new Error('expected the screen taken away with its frame');
+  }
+  const canvas = JSON.parse((await cli('file', 'read', 'shop', 'design/canvas.json')).stdout);
+  expect('no page placing the screen taken away', canvas.pages.every((one) => one.frames.every((frame) => frame.screen !== 'sign-in')));
+
+  expect(`no errors on the page (${problems.join('; ')})`, problems.length === 0);
+  await browser.close();
+} catch (error) {
+  failed = error;
+} finally {
+  daemon.kill('SIGTERM');
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`designedit: all good; pictures in ${out}`);

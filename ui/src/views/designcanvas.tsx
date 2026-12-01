@@ -18,13 +18,15 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import { CANVAS_COMMANDS, commandNamed, commandOf } from '../canvascommands.ts';
 import type { Point, Rect, View } from '../canvasview.ts';
-import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, zoomAt, zoomTo } from '../canvasview.ts';
+import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, toBoard, zoomAt, zoomTo } from '../canvasview.ts';
 import { CANVAS, newScreen, SCREENS, unused } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
-import { nodeElement, screenPage } from '../designrender.ts';
+import { screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
-import { canvasText, DEVICES, readCanvas } from '../designscreen.ts';
+import { canvasText, DEVICES, readCanvas, readScreen } from '../designscreen.ts';
 import { toast } from '../store.ts';
+import { CanvasSide } from './designinspector.tsx';
+import { EditLayer, useEditor } from './designedit.tsx';
 import { Layers } from './designlayers.tsx';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
@@ -35,16 +37,36 @@ const MAP = { width: 200, height: 128 };
 export interface CanvasProps {
   project: string;
   library: Library;
-  /** Every screen of the project, as it reads. */
-  screens: ReadonlyMap<string, Screen | { wrong: string }>;
   /** The canvas as it is written: none where the project has none yet. */
   text: string | null;
+  /** Every screen's file as the daemon last said it is, by name. */
+  texts: Record<string, string>;
   writes: boolean;
 }
 
 const sizeOf = (screen: Screen | { wrong: string } | undefined) => ('device' in (screen ?? {}) ? (screen as Screen).device : DEVICES.phone!);
 
-export function CanvasView({ project, library, screens, text, writes }: CanvasProps) {
+export function CanvasView({ project, library, text, texts: saved, writes }: CanvasProps) {
+  // A screen changed here is drawn as it was changed until the daemon has every save of it; then as the daemon says.
+  const [changed, setChanged] = useState<Record<string, string>>({});
+  const pending = useRef(new Map<string, number>());
+  // What was written from here, each screen's last texts: the daemon saying one of them back is an echo, not news.
+  const ours = useRef(new Map<string, string[]>());
+  const texts: Record<string, string> = { ...saved };
+  for (const [name, one] of Object.entries(changed)) {
+    const echo = saved[name] === undefined || (ours.current.get(name) ?? []).includes(saved[name]!);
+    if ((pending.current.get(name) ?? 0) > 0 || echo) texts[name] = one;
+  }
+  // Each screen read once for each text it has had, and drawn once for each text and theme.
+  const reads = useRef({ tokens: null as unknown, cache: new Map<string, Screen | { wrong: string }>() });
+  if (reads.current.tokens !== library.tokens) reads.current = { tokens: library.tokens, cache: new Map() };
+  const screens = new Map<string, Screen | { wrong: string }>(
+    Object.entries(texts).map(([name, one]) => {
+      const key = `${name}\u0000${one}`;
+      if (!reads.current.cache.has(key)) reads.current.cache.set(key, readScreen(name, one, library.tokens));
+      return [name, reads.current.cache.get(key)!];
+    }),
+  );
   const read = useMemo(() => (text === null ? [] : readCanvas(text, null)), [text]);
   const wrong = 'wrong' in read ? read.wrong : null;
   const [pages, setPages] = useState<Page[]>([]);
@@ -56,7 +78,7 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
   const [pageId, setPageId] = useState<string | null>(null);
   const page = pages.find((one) => one.id === pageId) ?? pages[0] ?? null;
   const [selected, setSelected] = useState<string | null>(null);
-  const [picked, setPicked] = useState<{ screen: string; node: string } | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [minimap, setMinimap] = useState(true);
   const rects = (one: Page | null): Rect[] => (one?.frames ?? []).map((frame) => ({ x: frame.x, y: frame.y, ...sizeOf(screens.get(frame.screen)) }));
@@ -68,6 +90,32 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
   const map = useRef<HTMLDivElement>(null);
   const lastZoom = useRef(0);
   const boardSize = () => ({ width: board.current?.clientWidth ?? 0, height: board.current?.clientHeight ?? 0 });
+  const textsNow = useRef(texts);
+  textsNow.current = texts;
+  const savedNow = useRef(saved);
+  savedNow.current = saved;
+  const editor = useEditor({
+    project,
+    writes,
+    texts: () => textsNow.current,
+    setText: (screen, one) => {
+      // What the daemon said before this was changed here is no news either, said again later.
+      const before = savedNow.current[screen];
+      if (before !== undefined) ours.current.set(screen, [...(ours.current.get(screen) ?? []), before].slice(-50));
+      textsNow.current = { ...textsNow.current, [screen]: one };
+      setChanged((was) => ({ ...was, [screen]: one }));
+    },
+    saving: (screen, more, one) => {
+      if (more && one !== undefined) ours.current.set(screen, [...(ours.current.get(screen) ?? []), one].slice(-50));
+      pending.current.set(screen, (pending.current.get(screen) ?? 0) + (more ? 1 : -1));
+      if (!more) setChanged((was) => ({ ...was }));
+    },
+    tokens: () => library.tokens,
+    frames: () => pageNow.current?.frames ?? [],
+    frameOf: (screen) => board.current?.querySelector<HTMLIFrameElement>(`iframe[data-screen="${CSS.escape(screen)}"]`) ?? null,
+    view: () => view.current,
+  });
+  const chosen = editor.selection.value;
 
   /** Puts the view on the board, the minimap and the zoom's words, and nothing else. */
   const paint = () => {
@@ -140,8 +188,22 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
     }
   };
 
+  /** Takes the frame of `screen` off the page; with `screen` too, it off every page and its file into the Trash. */
+  const takeAway = async (screen: string, whole: boolean) => {
+    setRemoving(null);
+    setSelected(null);
+    editor.select(null);
+    const next = pages.map((one) => (whole || one.id === page?.id ? { ...one, frames: one.frames.filter((frame) => frame.screen !== screen) } : one));
+    await save(next);
+    if (whole)
+      await api.removeFile(project, `${SCREENS}${screen}.json`).catch((error: unknown) => toast(error instanceof ApiError ? error.message : String(error), true));
+    board.current?.focus();
+  };
+
   /** Does the command `id`, as its keys or its button ask. */
   const act = (id: string, more = false) => {
+    // What is done to the selected nodes is the editor's; with none selected, the frame's or the view's.
+    if (editor.act(id, more)) return;
     const order = page?.frames.map((frame) => frame.screen) ?? [];
     const step = (by: number) => {
       if (!order.length) return;
@@ -186,12 +248,15 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
       case 'canvas.previousFrame':
         return step(-1);
       case 'canvas.deselect':
-        setPicked(null);
         return setSelected(null);
       case 'canvas.removeFrame':
-        if (!selected || !writes) return;
-        setSelected(null);
-        return withPage((one) => ({ ...one, frames: one.frames.filter((frame) => frame.screen !== selected) }));
+        // Asked first: whether its screen goes too.
+        if (selected && writes) setRemoving(selected);
+        return;
+      case 'design.focusInsert':
+        return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-insert [data-insert-component], .canvas-insert button')?.focus();
+      case 'design.focusInspector':
+        return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-inspector input, .canvas-inspector select')?.focus();
       case 'canvas.nextPage':
         return pageAt(1);
       case 'canvas.previousPage':
@@ -229,7 +294,16 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
     const [a, b] = [...pointers.current.values()];
     return a && b ? { distance: Math.hypot(a.x - b.x, a.y - b.y), centre: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } : null;
   };
+  const onBoard = (event: { clientX: number; clientY: number }): Point => toBoard(view.current, local(event));
   const down = (event: PointerEvent) => {
+    if ((event.target as Element).closest('.edit-text')) return;
+    const handle = (event.target as Element).closest<HTMLElement>('[data-handle]');
+    if (handle && event.button === 0) {
+      editor.resizeFrom(handle.dataset.handle!, onBoard(event));
+      board.current?.setPointerCapture(event.pointerId);
+      pointers.current.set(event.pointerId, local(event));
+      return;
+    }
     const at = local(event);
     pointers.current.set(event.pointerId, at);
     board.current?.setPointerCapture(event.pointerId);
@@ -243,18 +317,32 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
     if (event.button === 0 && !space.current && frame) {
       const screen = frame.dataset.frame!;
       setSelected(screen);
+      // A press on what a frame shows is the editor's; a frame is dragged by its name.
+      if (!(event.target as Element).closest('[data-frame-label]')) {
+        if (editor.press(screen, onBoard(event), event.shiftKey)) return;
+      } else editor.select(null);
       const placed = page?.frames.find((one) => one.screen === screen);
       if (placed && writes) drag.current = { kind: 'frame', screen, from: at, at: { x: placed.x, y: placed.y }, element: frame, moved: false };
       return;
     }
-    if (event.button === 0 && !space.current) setSelected(null);
+    if (event.button === 0 && !space.current) {
+      setSelected(null);
+      editor.select(null);
+    }
     if (event.button === 0 || event.button === 1) {
       event.preventDefault();
       drag.current = { kind: 'pan', from: at, view: view.current };
     }
   };
   const move = (event: PointerEvent) => {
-    if (!pointers.current.has(event.pointerId)) return;
+    if (editor.dragging()) return editor.drag(onBoard(event));
+    if (!pointers.current.has(event.pointerId)) {
+      // Nothing pressed: what a press would select is outlined, with its name.
+      const frame = (event.target as Element).closest<HTMLElement>('[data-frame]');
+      const label = (event.target as Element).closest('[data-frame-label]');
+      if (event.pointerType !== 'touch') editor.hoverAt(frame && !label ? frame.dataset.frame! : null, onBoard(event));
+      return;
+    }
     const at = local(event);
     pointers.current.set(event.pointerId, at);
     const now = drag.current;
@@ -276,6 +364,7 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
   };
   const up = (event: PointerEvent) => {
     pointers.current.delete(event.pointerId);
+    if (editor.dragging()) return editor.release();
     const now = drag.current;
     drag.current = null;
     if (now?.kind === 'frame' && now.moved) {
@@ -313,21 +402,18 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
   };
 
   // ---- What is drawn ------------------------------------------------------------------
-  const drawn = useMemo(() => {
-    const pages = new Map<string, string>();
-    for (const [name, screen] of screens) if (!('wrong' in screen)) pages.set(name, screenPage(screen.root, library, theme));
-    return pages;
-  }, [screens, library, theme]);
-  // The node picked from the layers outlined in its frame, and in none other.
-  const outline = (frame: HTMLIFrameElement | null, screen: string) => {
-    const doc = frame?.contentDocument;
-    if (!doc) return;
-    doc.querySelectorAll('[data-picked]').forEach((one) => one.removeAttribute('data-picked'));
-    if (picked?.screen === screen) nodeElement(doc, picked.node)?.setAttribute('data-picked', '');
-  };
-  useEffect(() => {
-    board.current?.querySelectorAll<HTMLIFrameElement>('iframe[data-screen]').forEach((frame) => outline(frame, frame.dataset.screen!));
-  }, [picked, drawn]);
+  const pictures = useRef({ library: null as unknown, theme, cache: new Map<string, string>() });
+  if (pictures.current.library !== library || pictures.current.theme !== theme) pictures.current = { library, theme, cache: new Map() };
+  const drawn = new Map<string, string>();
+  for (const [name, screen] of screens) {
+    if ('wrong' in screen) continue;
+    const key = `${name}\u0000${texts[name]}`;
+    if (!pictures.current.cache.has(key)) pictures.current.cache.set(key, screenPage(screen.root, library, theme));
+    drawn.set(name, pictures.current.cache.get(key)!);
+  }
+  const drawnKey = [...drawn.values()].join('\u0001').length + [...drawn.keys()].join();
+  // Where what is selected is drawn is read again whenever a frame is drawn again.
+  useEffect(() => editor.mark(), [drawnKey]);
 
   if (wrong) return <p class="design-wrong" role="alert">{wrong}</p>;
   const said = (id: string) => {
@@ -356,15 +442,15 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
           page={page}
           screens={screens}
           selected={selected}
-          picked={picked}
+          picked={chosen}
           onPage={setPageId}
           onFrame={(screen) => {
             setSelected(screen);
-            setPicked(null);
+            editor.select(null);
           }}
-          onNode={(screen, node) => {
+          onNode={(screen, node, adding) => {
             setSelected(screen);
-            setPicked({ screen, node });
+            editor.select(adding && chosen?.screen === screen ? { screen, nodes: chosen.nodes.includes(node) ? chosen.nodes.filter((one) => one !== node) : [...chosen.nodes, node] } : { screen, nodes: [node] });
           }}
         />
         <div
@@ -381,6 +467,13 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
           onPointerCancel={up}
           onKeyDown={key}
           onKeyUp={key}
+          onDblClick={(event) => {
+            // The board held the pointer, so what was pressed twice is found by where it was.
+            const under = document.elementsFromPoint(event.clientX, event.clientY);
+            const frame = under.find((one) => one.matches('[data-frame]')) as HTMLElement | undefined;
+            const mark = under.find((one) => one.closest('[data-frame-label], .edit-text, [data-handle]'));
+            if (frame && !mark) editor.deeper(frame.dataset.frame!, onBoard(event));
+          }}
           onAuxClick={(event) => event.preventDefault()}
         >
           <div ref={plane} class="canvas-plane">
@@ -391,17 +484,18 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
               const html = drawn.get(frame.screen);
               return (
                 <div key={frame.screen} class="canvas-frame" data-frame={frame.screen} aria-selected={selected === frame.screen} style={{ left: `${frame.x}px`, top: `${frame.y}px`, width: `${size.width}px`, height: `${size.height}px` }}>
-                  <div class="canvas-frame-label">
+                  <div class="canvas-frame-label" data-frame-label>
                     {title} <span class="faint">{`${size.width}×${size.height}`}</span>
                   </div>
                   {html ? (
-                    <iframe class="canvas-drawn" data-screen={frame.screen} title={`${title} frame`} sandbox="allow-same-origin" srcdoc={html} width={size.width} height={size.height} tabIndex={-1} onLoad={(event) => outline(event.currentTarget, frame.screen)} />
+                    <iframe class="canvas-drawn" data-screen={frame.screen} title={`${title} frame`} sandbox="allow-same-origin" srcdoc={html} width={size.width} height={size.height} tabIndex={-1} onLoad={() => editor.mark()} />
                   ) : (
                     <p class="canvas-missing">{screen && 'wrong' in screen ? screen.wrong : `There is no screen called ${frame.screen}.`}</p>
                   )}
                 </div>
               );
             })}
+            <EditLayer editor={editor} writes={writes} />
           </div>
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
           <div class="canvas-tools" onPointerDown={(event) => event.stopPropagation()}>
@@ -436,7 +530,24 @@ export function CanvasView({ project, library, screens, text, writes }: CanvasPr
               <span class="canvas-map-seen" data-map-seen />
             </div>
           )}
+          {removing && (
+            <div class="canvas-ask" role="dialog" aria-label={`Take ${removing} away`} onPointerDown={(event) => event.stopPropagation()}>
+              <p>Take {screens.get(removing) && !('wrong' in screens.get(removing)!) ? ((screens.get(removing) as Screen).title ?? removing) : removing} off this page, or remove its screen too?</p>
+              <div class="canvas-ask-acts">
+                <button type="button" onClick={() => void takeAway(removing, false)}>
+                  Off the page
+                </button>
+                <button type="button" class="danger" onClick={() => void takeAway(removing, true)}>
+                  Remove its screen too
+                </button>
+                <button type="button" onClick={() => (setRemoving(null), board.current?.focus())}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
+        <CanvasSide editor={editor} texts={texts} library={library} writes={writes} />
       </div>
     </div>
   );

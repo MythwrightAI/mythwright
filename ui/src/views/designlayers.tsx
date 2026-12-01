@@ -1,7 +1,7 @@
 // The layers of a design canvas: its pages, the frames of the page shown,
 // and the tree of each frame's screen by its nodes' names (or ids), every
 // line a button. A frame chosen here is selected on the board; a node is
-// outlined in its frame (`designcanvas.tsx`). Reached by keys from the
+// selected in its frame (`designedit.tsx`), Shift adding it to the rest. Reached by keys from the
 // board (Alt+L), and each line by Tab.
 
 import type { Page, Screen } from '../designscreen.ts';
@@ -12,10 +12,11 @@ export interface LayersProps {
   page: Page | null;
   screens: ReadonlyMap<string, Screen | { wrong: string }>;
   selected: string | null;
-  picked: { screen: string; node: string } | null;
+  /** The nodes selected, of one screen. */
+  picked: { screen: string; nodes: string[] } | null;
   onPage: (id: string) => void;
   onFrame: (screen: string) => void;
-  onNode: (screen: string, node: string) => void;
+  onNode: (screen: string, node: string, adding: boolean) => void;
 }
 
 /** What a node's line says of its kind. */
@@ -24,7 +25,7 @@ const MARK: Record<Node['kind'], string> = { frame: 'â–¢', text: 'T', image: 'â–
 function NodeLines({ node, screen, picked, onNode }: { node: Node; screen: string; picked: LayersProps['picked']; onNode: LayersProps['onNode'] }) {
   return (
     <li>
-      <button type="button" class="canvas-layer" data-node-layer={node.id} aria-pressed={picked?.screen === screen && picked.node === node.id} onClick={() => onNode(screen, node.id)}>
+      <button type="button" class="canvas-layer" data-node-layer={node.id} aria-pressed={picked?.screen === screen && picked.nodes.includes(node.id)} onClick={(event) => onNode(screen, node.id, event.shiftKey)}>
         <span class="canvas-layer-mark" aria-hidden="true">
           {MARK[node.kind]}
         </span>
