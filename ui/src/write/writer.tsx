@@ -98,6 +98,8 @@ export function Writer(props: {
   onReady?: (editor: Handle) => void;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Shown and not written in (a document's room being joined: `topicdoc.tsx`). */
+  readOnly?: boolean;
   /** Told where the cursor and the other end of the selection are as they move. */
   onSelect?: (anchor: number, head: number) => void;
 }) {
@@ -180,6 +182,7 @@ export function Writer(props: {
         drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
         live: latest.current.live,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
+        readOnly: latest.current.readOnly,
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
