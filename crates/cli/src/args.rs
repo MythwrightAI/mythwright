@@ -26,6 +26,10 @@ const TAKES_VALUE: &[&str] = &[
     // A page's cover from a picture of its project's library, and how far down it the band shows (`topic cover`).
     "library",
     "position",
+    // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`topic visualise`); not `asked`, which `compare` takes as a switch.
+    "heading",
+    "again",
+    "changes",
     "workers",
     "env",
     "profile",

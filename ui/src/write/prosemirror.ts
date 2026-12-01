@@ -219,6 +219,8 @@ export interface Writer {
   use(tool: Tool): void;
   /** Chooses the words an anchor is about, where they are found, with the keyboard in the editor: whether they were. */
   choose(anchor: Anchor): boolean;
+  /** Puts `markdown` in as blocks of their own after the block that holds the words of `anchor`, or else after the heading that says `heading`, or else at the end; written as typed, so that a page written with others sends it on. */
+  putAfter(anchor: Anchor | null, heading: string, markdown: string): void;
   /** Does to the words chosen what the bar over them would (`formatbar.ts`). */
   act(act: Act): void;
   /** What it says now, as it is written back (`markdown.ts`). */
@@ -401,6 +403,20 @@ export function createWriter(options: {
       const { from, to } = spanOf(blocks[at.block]!, at.from, at.to);
       chooseIn(view, from, to);
       return true;
+    },
+    putAfter: (anchor, heading, markdown) => {
+      const { doc } = view.state;
+      const blocks = blocksOfDoc(doc);
+      const at = anchor ? found(anchor, blocks) : null;
+      let place = doc.content.size;
+      const inside = at ? blocks[at.block]!.at[at.from] : undefined;
+      if (inside !== undefined) place = doc.resolve(inside).after(1);
+      else if (heading.trim()) {
+        doc.forEach((node, offset) => {
+          if (place === doc.content.size && node.type.name === 'heading' && node.textContent.trim() === heading.trim()) place = offset + node.nodeSize;
+        });
+      }
+      view.dispatch(view.state.tr.insert(place, parsed(markdown).content).scrollIntoView());
     },
     act: (act) => actOn(view, act),
     written: () => head + written(view.state.doc),

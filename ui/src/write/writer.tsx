@@ -84,6 +84,10 @@ export function Writer(props: {
   part?: string;
   /** Whether the page round it draws its boxes apart (a topic's article, `BoxesApart`): there, a box is a line saying where it is drawn. */
   boxesApart?: boolean;
+  /** Where an agent may be asked for a visual of words chosen (a topic's article): Visualise on the bar over them. */
+  onVisualise?: (anchor: Anchor, words: string) => void;
+  /** What a heading's or a diagram's menu does with visuals there (`handle.ts`). */
+  visual?: Handing['visual'];
   /** Where the document takes pictures pasted, dropped or chosen (a topic's): what they are attached to, and how. */
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
@@ -138,6 +142,9 @@ export function Writer(props: {
           const commenting = latest.current.onComment;
           return commenting ? (begun: (draft: string) => string) => commenting(begun) : undefined;
         },
+        get visual() {
+          return latest.current.visual;
+        },
       };
       // Room is made first where the page has none yet, and where the words are is asked once it is laid out so.
       const placed = (at: () => Box, then: (placed: Placed) => void) => {
@@ -152,6 +159,8 @@ export function Writer(props: {
         // Words of a part of the page that is not its text (a topic's summary) say so.
         begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(latest.current.part ? { ...anchor, part: latest.current.part } : anchor, where)),
         open: (seqs, anchor, at) => placed(at, (where) => latest.current.onOpen?.(seqs, anchor, where)),
+        visualises: () => latest.current.onVisualise !== undefined,
+        visualise: (anchor, words) => latest.current.onVisualise?.(anchor, words),
       };
       writer = createWriter({
         parent: host.current,

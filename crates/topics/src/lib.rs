@@ -33,6 +33,7 @@ mod linked;
 pub mod live;
 mod revised;
 mod tree;
+pub mod visuals;
 
 use std::sync::Arc;
 
@@ -51,15 +52,20 @@ pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
 
 /// What this crate says, among what the factory describes.
-pub fn register(registry: &mut conductor::Registry) {
+pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
+    visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
 }
 
-/// A topic as it is handed out: its row, and where it is. Its `status` is
+/// A topic as it is handed out: its row, and where it is, its visuals each as an object. Its `status` is
 /// null where it has none.
 pub fn shown(record: &Record) -> Value {
     let mut data = Value::Object(record.data.clone());
     data["status"] = json!(kernel::topics::status_of(&record.data));
+    // Its visuals as they are, each kept as JSON as a record keeps a list's items.
+    if let Some(held) = record.data.get(kernel::topics::visual::VISUALS) {
+        data[kernel::topics::visual::VISUALS] = json!(kernel::topics::visual::visuals_of(Some(held)));
+    }
     json!({
         "id": record.id,
         "number": record.number,

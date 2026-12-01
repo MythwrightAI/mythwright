@@ -165,6 +165,7 @@ page actions/tickets.placed.md
 page actions/tickets.read.md
 page actions/timed.fields.md
 page actions/timed.read.md
+page actions/topic.visual.md
 page actions/triggers.fired.md
 page actions/triggers.refused.md
 page actions/triggers.timed.md
@@ -510,6 +511,7 @@ page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
 page events/topic.untracked.md
+page events/topic.visual.md
 page events/train.cancel.md
 page events/trash.gone.md
 page events/trash.put.md

@@ -30,6 +30,8 @@ pub(super) fn routes() -> Router<App> {
         .route("/topics/{id}/move", post(move_to))
         .route("/topics/{id}/follow", post(follow))
         .route("/topics/{id}/revisions", get(revisions))
+        .route("/topics/{id}/visuals", post(visualise))
+        .route("/topics/{id}/visuals/{visual}", axum::routing::delete(unvisualise))
         .route("/topics/{id}/linked", get(linked))
 }
 
@@ -333,4 +335,42 @@ pub(crate) async fn follow_places(app: App) {
         let gone = event.data.get("workspace").and_then(Value::as_str).zip(said(&event.data, "to"));
         let _ = keeper(&app).settle(gone.filter(|_| event.topic == "workspace.removed")).await;
     }
+}
+
+/// `{ "kind": "passage" | "simulation", "on"?, "passage"?, "heading"?, "around"?, "agent"? }`: asks one of the page's
+/// project's agents for a visual of it (its tutor where `agent` names none); or `{ "again": "v2", "asked"?, "agent"? }`:
+/// one of its visuals made again, with the changes asked. What the page's visual is now, being made.
+async fn visualise(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let said = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+    let on = match body.get("on") {
+        None | Some(Value::Null) => None,
+        Some(on) => Some(json!(kernel::anchor::read(Some(on))?)),
+    };
+    let again = Some(said("again")).filter(|again| !again.is_empty());
+    let kind = Some(said("kind")).filter(|kind| !kind.is_empty()).unwrap_or_else(|| "passage".to_string());
+    let asking = topics::visuals::Asking {
+        kind,
+        on,
+        passage: said("passage"),
+        heading: said("heading"),
+        around: said("around"),
+        agent: said("agent"),
+        again,
+        asked: said("asked"),
+    };
+    Ok(Json(keeper(&app).visualise(&id, asking, &who).await?))
+}
+
+/// Takes one of a page's visuals away, its file into the Trash.
+async fn unvisualise(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, visual)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(keeper(&app).unvisualise(&id, &visual, &who).await?))
 }

@@ -107,6 +107,7 @@ import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
+import { useVisuals, VisualsOf } from './topicvisual.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -392,6 +393,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
   usePageWords(topic?.id ?? null, mayChange ? onWords.words : null);
+  // The moving pictures agents make of it (`topicvisual.tsx`), each shown in its drawer's Visual.
+  const visuals = useVisuals(topic, mayChange, () => openAt('visual'));
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
   // Taken as it is asked when this is run, not as it was when the page was drawn: an address that changed between the two (an
   // article read, then `#history/1`) asked again, and the ask the page was drawn with would put away the newer one unseen.
@@ -410,12 +413,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
-      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside });
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals });
     }
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
   // and otherwise its article's heading it was taken to, or nothing.
-  const showing = showingOf(open && parts ? paneShown(pane, parts.article) : null, revision, parts?.article ? sections.jump?.section : undefined);
+  const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
     if (topic) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
@@ -539,6 +542,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
         <MergedNotice held={held} />
         {parts.article ? (
           <OnWordsOf.Provider value={mayChange ? onWords.words : null}>
+          <VisualsOf.Provider value={mayChange ? visuals : null}>
           <Article
             topic={topic}
             pages={read.pages}
@@ -553,6 +557,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             boxes={sideBoxes(topic.body, topic.id)}
             margin={mayChange && onWords.margin ? <TopicMargin of={onWords.margin} covered={open} /> : undefined}
           />
+          </VisualsOf.Provider>
           </OnWordsOf.Provider>
         ) : (
           <>

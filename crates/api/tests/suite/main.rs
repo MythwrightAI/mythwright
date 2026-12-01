@@ -287,6 +287,7 @@ mod topiclinks;
 mod topicpictures;
 mod topics;
 mod topicstatus;
+mod topicvisuals;
 mod trashed;
 mod twice;
 mod under;

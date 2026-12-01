@@ -1,0 +1,28 @@
+/* A page's visuals in its drawer's Visual (views/topicvisual.tsx): the visual playing in a frame of its own, the
+   drawer's play, pause and scrub bar under it, a strip of what it is of, who made it, when and what it cost, and what
+   may be done with it. Colours are the theme's, in light and dark; the visual draws its own inside its frame. */
+.visual-pane { display: grid; gap: calc(10px * var(--density)); min-width: 0; padding: calc(8px * var(--density)) 0; }
+.visual-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.visual-pick { height: calc(26px * var(--tall)); padding: 0 8px; border: 1px solid var(--line); border-radius: calc(13px * var(--round)); color: var(--dim); font-size: calc(12px * var(--size)); }
+.visual-pick[aria-current='true'] { border-color: var(--accent); color: var(--text); }
+.visual-standing { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); }
+.visual-standing.failed { border-style: solid; color: var(--text); }
+.visual-stage { display: grid; gap: 6px; min-width: 0; background: var(--bg0); }
+.visual-stage:fullscreen { grid-template-rows: 1fr auto; padding: 12px; }
+.visual-frame { display: flex; width: 100%; aspect-ratio: 4 / 3; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.visual-frame > .live-frame, .visual-frame > .live-missing { flex: 1; height: auto; background: var(--bg1); }
+.visual-stage:fullscreen .visual-frame { aspect-ratio: auto; height: 100%; }
+.visual-controls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.visual-play { flex: none; width: calc(32px * var(--tall)); height: calc(32px * var(--tall)); justify-content: center; padding: 0; }
+.visual-scrub { flex: 1; min-width: 0; accent-color: var(--accent); }
+.visual-full { flex: none; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); }
+.visual-strip { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: calc(12.5px * var(--size)); }
+.visual-strip dt { color: var(--faint); }
+.visual-strip dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--dim); }
+.visual-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.visual-acts button { height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(12.5px * var(--size)); }
+.visual-ask { display: grid; gap: 6px; }
+.visual-ask textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.visual-ask button { justify-self: end; }
+.visual-maker { display: flex; align-items: center; gap: 8px; font-size: calc(12.5px * var(--size)); }
+.visual-maker select { min-width: 0; }

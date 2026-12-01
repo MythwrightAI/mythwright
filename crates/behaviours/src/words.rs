@@ -150,6 +150,20 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/turn/nearly.md", include_str!("../../../behaviours/std/prompts/turn/nearly.md")),
     ("std/prompts/turn/said.md", include_str!("../../../behaviours/std/prompts/turn/said.md")),
     ("std/prompts/turn/told.md", include_str!("../../../behaviours/std/prompts/turn/told.md")),
+    // What an agent is asked for a visual of a page in (`std/visualise`).
+    ("std/prompts/visualise.md", include_str!("../../../behaviours/std/prompts/visualise.md")),
+    (
+        "std/prompts/visualise/changes.md",
+        include_str!("../../../behaviours/std/prompts/visualise/changes.md"),
+    ),
+    (
+        "std/prompts/visualise/passage.md",
+        include_str!("../../../behaviours/std/prompts/visualise/passage.md"),
+    ),
+    (
+        "std/prompts/visualise/simulation.md",
+        include_str!("../../../behaviours/std/prompts/visualise/simulation.md"),
+    ),
 ];
 
 /// The words that ship under `name`.

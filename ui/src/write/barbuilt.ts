@@ -1,7 +1,8 @@
 // The bar over words chosen, as it is drawn: the marks most often wanted
 // (bold, italic, underline, struck through, code, a link), a colour of the
 // words and a colour under them from the theme's palette (`inks.ts`), what
-// the line is turned into, and Comment where the page takes comments. The
+// the line is turned into, Comment where the page takes comments, and
+// Visualise where an agent can be asked for a moving picture of them. The
 // block editor shows it over a selection while it is written
 // (`formatbar.ts`), and a topic's article over one while it is read
 // (`views/readbar.ts`), where anything chosen opens it to be written with
@@ -19,7 +20,7 @@ import { INKS, inkSaid } from '../inks.ts';
 import type { Ink, Side } from '../inks.ts';
 
 /** What a press on the bar asks for. */
-export type Act = { tool: Tool } | { ink: Side; colour: Ink | null } | { comment: true };
+export type Act = { tool: Tool } | { ink: Side; colour: Ink | null } | { comment: true } | { visualise: true };
 
 /** What the words chosen are now, which the bar shows: each mark pressed where all of them have it. */
 export interface Shown {
@@ -35,6 +36,8 @@ export interface Shown {
   onlyComment?: boolean;
   /** What is chosen takes no comment and nothing else (a picture): said in place of the bar's buttons. */
   said?: string;
+  /** Whether Visualise is offered: an agent asked for a moving picture of the words (a topic's article). */
+  visualise?: boolean;
 }
 
 /** Where something is on the screen. */
@@ -123,7 +126,13 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
   el.append(color, bg, make('span', { class: 'format-rule', 'aria-hidden': 'true' }), turn);
   const commentRule = make('span', { class: 'format-rule', 'aria-hidden': 'true' });
   const comment = pressable({ class: 'ghost', 'data-act': 'comment' }, 'Comment', () => onAct({ comment: true }));
-  el.append(commentRule, comment);
+  // What it costs is said before it is pressed: nothing runs until it is.
+  const visualise = pressable(
+    { class: 'ghost', 'data-act': 'visualise', title: 'Visualise: an agent makes a moving picture of these words, shown beside the page. It costs one agent turn.' },
+    'Visualise',
+    () => onAct({ visualise: true }),
+  );
+  el.append(commentRule, comment, visualise);
   const said = make('span', { class: 'bar-said', role: 'status' });
   said.hidden = true;
   el.append(said);
@@ -198,13 +207,14 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
       drawInk(color, 'text', shown.color);
       drawInk(bg, 'ground', shown.bg);
       comment.hidden = !shown.comment || Boolean(shown.said);
-      commentRule.hidden = !shown.comment || Boolean(shown.onlyComment) || Boolean(shown.said);
+      commentRule.hidden = (!shown.comment && !shown.visualise) || Boolean(shown.onlyComment) || Boolean(shown.said);
       // Only what may be done to what is chosen: Comment alone, or why nothing may.
       const tools = Boolean(shown.onlyComment) || Boolean(shown.said);
       for (const one of el.children) {
-        if (one === comment || one === said || one === commentRule || one === link) continue;
+        if (one === comment || one === said || one === commentRule || one === link || one === visualise) continue;
         (one as HTMLElement).hidden = tools;
       }
+      visualise.hidden = !shown.visualise || tools;
       said.textContent = shown.said ?? '';
       said.hidden = !shown.said;
       el.hidden = false;

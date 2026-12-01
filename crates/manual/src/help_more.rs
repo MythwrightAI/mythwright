@@ -199,6 +199,9 @@ pub fn topics() -> String {
 {cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
 {cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
+{cli} topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]
+{cli} topic visualise <topic> --again <visual> [--changes W]
+{cli} topic unvisualise <topic> <visual>
 
 A topic is made for one purpose and carries what makes it useful: a title,
 a body written as a document, a summary of what is known now, and, where
@@ -253,6 +256,18 @@ how far down a picture the band shows, from 0 at its top to 100 at its
 foot, the middle where nothing is said. They are the topic's `cover` and
 `cover_position` fields (`record set <topic> cover=gradient:dusk`);
 nothing written there is ever fetched from anywhere.
+
+A page of a project may have visuals: short moving pictures one of the
+project's agents makes of some of its words, or simulations of a
+section's ideas at work, each an HTML file of the project
+(`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
+(and of the section `--heading` names), or of a section with `--simulation
+--heading H`; the project's agent in the role `tutor` makes it unless
+`--agent` names another, which costs one turn. `--again` asks for one
+made before again, with the changes `--changes` says. `show --json` says how
+each stands (making, made or failed, and why). `unvisualise` takes one
+away, its file into the Trash. In the client they are Visualise on the bar
+over words chosen, and the drawer's Visual.
 
 Its title, body, summary and status are changed as any record's are:
 `{cli} record set <topic> body=...`, from any door alike. Each change of

@@ -1,0 +1,214 @@
+// std/visualise: one of a project's agents makes a visual of a page, as
+// its page asked (`POST /api/topics/<id>/visuals`, `kernel::topics::visual`):
+// a short moving picture of a passage that plays like an explainer, or a
+// simulation of a real-world scenario that puts a section's ideas to work.
+//
+// The agent is asked once (`agent.task`): the project's tutor, or the one
+// named, in the words of `visualise.md`. It answers with one page of HTML,
+// which is written as the visual's file (`fs.write`), and the page is told
+// how it came out (`topic.visual`): made, or not and why, where there was no
+// such agent or its answer held no page. Asked again after a stop, the agent
+// is given the turn it had (`asking`).
+//
+//   mw apply std/visualise --project learn --param topic=@-topics-3 \
+//       --param visual=v1 --param file=visuals/frogs-1.html --param passage='…'
+
+var meta = {
+  name: "std/visualise",
+  version: 1,
+  takes: [
+    { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
+    { name: "topic", kind: "text", says: "The page, by its id." },
+    { name: "title", kind: "text", default: "", says: "What the page is called." },
+    { name: "visual", kind: "text", says: "Which of the page's visuals, by its id (`v1`)." },
+    { name: "file", kind: "text", says: "The visual's file, from the top of the project." },
+    { name: "kind", kind: "text", default: "passage", says: "What it is of: a `passage`, or a `simulation` of a section's ideas." },
+    { name: "passage", kind: "text", default: "", says: "The words it is of." },
+    { name: "heading", kind: "text", default: "", says: "The heading of the section it is of." },
+    { name: "around", kind: "text", default: "", says: "What is around the passage on the page." },
+    { name: "agent", kind: "text", default: "", says: "The agent asked, by its name; the project's tutor where none is named." },
+    { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some." },
+    { name: "again", kind: "flag", default: false, says: "Whether it is made again, from the one made before." },
+    { name: "asked_at", kind: "number", default: 0, says: "When it was asked for, which its outcome says, so that a late answer to an asking since replaced changes nothing." },
+  ],
+  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual"],
+  holds: ["agents", "records", "projects"],
+  ends: ["made", "failed"],
+  cases: [
+    {
+      name: "the tutor is asked, and the page it answers is written and the visual said to be made",
+      view: {
+        about: about({}),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: {
+            available: true, slot: "learn-tutor-1", cost_usd: 0.04,
+            reply: "Here it is.\n```html\n<!doctype html><title>Grid</title>\n```\nEnjoy.",
+          } },
+          { key: "write", do: "fs.write", status: "ended", output: { path: "visuals/frogs-1.html" } },
+          { key: "made", do: "topic.visual", status: "ended", output: {} },
+        ],
+      },
+      answer: { end: "made" },
+    },
+    {
+      name: "the agent is asked in the words of a passage, the tutor where none is named",
+      view: { about: about({}), done: [{ key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } }] },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+        } },
+      ] },
+    },
+    {
+      name: "a simulation is asked for as one, and changes asked for with what was made before",
+      view: {
+        about: about({ kind: "simulation", agent: "scout", again: true, asked: "Slower." }),
+        done: [{ key: "before", do: "fs.read", status: "ended", output: { exists: true, content: "<p>old</p>" } }],
+      },
+      answer: { do: [
+        { key: "before", must: true, do: "fs.read", with: { path: "visuals/frogs-1.html", missing_ok: true } },
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/simulation.md" }],
+          changes: [{ from: "visualise/changes.md", with: { asked: "Slower.", before: "<p>old</p>" } }],
+        } }] } },
+      ] },
+    },
+    {
+      name: "with no such agent, the visual is said not to be made, and why",
+      view: {
+        about: about({}),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: false } },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+        } },
+        { key: "failed", must: true, do: "topic.visual", with: {
+          topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
+          why: "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name.",
+        } },
+      ] },
+    },
+    {
+      name: "an answer that holds no page is said so",
+      view: {
+        about: about({ agent: "scout" }),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "ended", output: { available: true, slot: "scout", reply: "I would rather not." } },
+          { key: "failed", do: "topic.visual", status: "ended", output: {} },
+        ],
+      },
+      answer: { end: "failed" },
+    },
+  ],
+};
+
+// A case's settings: those of a passage of a page about frogs, with what is changed.
+function about(more) {
+  var all = {
+    project: "learn", topic: "@-topics-3", title: "Frogs", visual: "v1", file: "visuals/frogs-1.html", kind: "passage",
+    passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", agent: "", asked: "", again: false, asked_at: 7,
+  };
+  for (var key in more) all[key] = more[key];
+  return all;
+}
+
+// The page an answer holds: in a block of code marked `html`, or else from its `<!doctype` or `<html` to its
+// `</html>`; nothing where it holds none.
+function pageIn(reply) {
+  var said = String(reply || "");
+  var fenced = /```html[^\n]*\n([\s\S]*?)```/i.exec(said);
+  if (fenced && /<[a-z!]/i.test(fenced[1])) return fenced[1].trim() + "\n";
+  var from = said.search(/<!doctype html|<html[\s>]/i);
+  if (from < 0) return null;
+  var end = said.toLowerCase().lastIndexOf("</html>");
+  return (end > from ? said.slice(from, end + 7) : said.slice(from)).trim() + "\n";
+}
+
+function next(view) {
+  var about = view.about || {};
+  var steps = new Steps(view);
+  // Made again with changes: what was made before, for the agent to change.
+  var before = null;
+  if (about.again && about.asked) {
+    before = steps.need("before", "fs.read", { path: about.file, missing_ok: true });
+    if (!before) return steps.answer();
+  }
+  var changes = before
+    ? [{ from: "visualise/changes.md", with: { asked: about.asked, before: before.exists ? before.content : "" } }]
+    : [];
+  var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise.md", with: {
+    title: about.title, passage: about.passage, heading: about.heading, around: about.around, file: about.file,
+    how: [{ from: about.kind === "simulation" ? "visualise/simulation.md" : "visualise/passage.md" }], changes: changes,
+  } }] });
+  if (!asks) return steps.answer();
+  var turn = steps.need("turn", "agent.task", {
+    slot: about.agent || "", role: about.agent ? "" : "tutor", prompt: asks.text, if_available: true,
+    asking: "visual-" + about.visual, within: "30m",
+  });
+  if (!turn) return steps.answer();
+  var said = { topic: about.topic, visual: about.visual, asked_at: about.asked_at };
+  if (!turn.available) {
+    var why = about.agent
+      ? "There is no agent called `" + about.agent + "` in this project to make it: ask another."
+      : "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name.";
+    if (!steps.need("failed", "topic.visual", with_(said, { status: "failed", why: why }))) return steps.answer();
+    return { end: "failed" };
+  }
+  var page = pageIn(turn.reply);
+  if (!page) {
+    var none = { status: "failed", why: "The agent's answer held no page to show: make it again, or ask another.", slot: turn.slot };
+    if (!steps.need("failed", "topic.visual", with_(said, none))) return steps.answer();
+    return { end: "failed" };
+  }
+  if (!steps.need("write", "fs.write", { path: about.file, content: page })) return steps.answer();
+  var made = { status: "made", slot: turn.slot };
+  if (typeof turn.cost_usd === "number") made.cost = turn.cost_usd;
+  if (!steps.need("made", "topic.visual", with_(said, made))) return steps.answer();
+  return { end: "made" };
+}
+
+function with_(one, more) {
+  var all = {};
+  for (var key in one) all[key] = one[key];
+  for (var other in more) all[other] = more[other];
+  return all;
+}
+
+// What has been decided so far, a step at a time: each decided only once the one before it has settled.
+function Steps(view) {
+  this.done = {};
+  var done = this.done;
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  this.decided = [];
+  this.failing = null;
+}
+// What it cannot go on without: what it gave, once it has ended; where it fails, the run fails with it (`must`).
+Steps.prototype.need = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given || {}, must: true });
+  var done = this.done[key];
+  if (!done || done.status === "in hand") return null;
+  if (done.status === "ended") return done.output || {};
+  this.failing = { key: key, why: done.why || "" };
+  return null;
+};
+Steps.prototype.answer = function () {
+  if (this.failing) {
+    this.decided.push({ key: this.failing.key + "-failed", do: "fail", with: { message: this.failing.why } });
+  }
+  return { do: this.decided };
+};

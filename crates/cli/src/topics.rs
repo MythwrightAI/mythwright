@@ -19,7 +19,9 @@ fn usage() -> String {
          move <topic> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
          follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <topic> <emoji>|<name>[:<colour>]|none [--colour C] | \
-         cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100]",
+         cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
+         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | \
+         unvisualise <topic> <visual>",
         brand::CLI
     )
 }
@@ -193,6 +195,36 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cover") => cover(client, args, named()?).await?,
+        Some("visualise") => {
+            let path = format!("/api/topics/{}/visuals", encode(named()?));
+            let asked = match args.value("again") {
+                Some(again) => {
+                    json!({ "again": again, "asked": args.value("changes").unwrap_or(""), "agent": args.value("agent").unwrap_or("") })
+                }
+                None => json!({
+                    "kind": if args.has("simulation") { "simulation" } else { "passage" },
+                    "passage": args.rest(3),
+                    "heading": args.value("heading").unwrap_or(""),
+                    "agent": args.value("agent").unwrap_or(""),
+                }),
+            };
+            let made = client.post(&path, asked).await?;
+            show(client, &made, || {
+                let visual = &made["visual"];
+                format!(
+                    "{} is being made, as {} in {}",
+                    text(visual, "id"),
+                    text(visual, "file"),
+                    text(&made, "project")
+                )
+            });
+        }
+        Some("unvisualise") => {
+            let visual = args.word(3).ok_or_else(usage)?;
+            let path = format!("/api/topics/{}/visuals/{}", encode(named()?), encode(visual));
+            let gone = client.call(Method::DELETE, &path, None).await?;
+            show(client, &gone, || format!("{visual} taken away, its file into the Trash: {}", line(&gone)));
+        }
         Some(_) => return Err(usage()),
     }
     Ok(())

@@ -59,6 +59,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.h2', name: 'Turn into heading 2', context: 'selection', bindIn: 'editor' },
   { id: 'format.h3', name: 'Turn into heading 3', context: 'selection', bindIn: 'editor' },
   { id: 'comment.add', name: 'Comment on the words chosen', context: 'selection', bindIn: 'editor' },
+  // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
+  { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
   // A design canvas's, each from its one list (`canvascommands.ts`).
   ...CANVAS_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'canvas' })),
 ];

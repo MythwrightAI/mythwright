@@ -71,11 +71,11 @@ function lineOf(state: EditorState): Tool | null {
 }
 
 /** What the words chosen are now, as the bar shows it. */
-function shownOf(state: EditorState, comment: boolean): Shown {
+function shownOf(state: EditorState, comment: boolean, visualise: boolean): Shown {
   const pressed: Shown['pressed'] = {};
   for (const [tool, type] of Object.entries(MARKED)) pressed[tool as Tool] = allHave(state, type);
   pressed.link = linkAt(state) !== null;
-  return { pressed, color: inkAcross(state, marks.color), bg: inkAcross(state, marks.bg), line: lineOf(state), comment };
+  return { pressed, color: inkAcross(state, marks.color), bg: inkAcross(state, marks.bg), line: lineOf(state), comment, visualise };
 }
 
 /** Whether something chosen holds words the bar can be used on. */
@@ -94,7 +94,7 @@ function wordsChosen(state: EditorState): boolean {
 export function actOn(view: EditorView, act: Act): void {
   const { state } = view;
   const { from, to } = state.selection;
-  if ('comment' in act) return;
+  if ('comment' in act || 'visualise' in act) return;
   if ('ink' in act) {
     const type = act.ink === 'text' ? marks.color : marks.bg;
     const tr = act.colour ? state.tr.addMark(from, to, type.create({ ink: act.colour })) : state.tr.removeMark(from, to, type);
@@ -145,10 +145,21 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
     bar.hide();
     return true;
   };
+  /** A visual asked for of the words chosen, the bar put away from them: whether there were words, and a page that asks for visuals. */
+  const visualise = (): boolean => {
+    const now = view && commenting.visualises?.() ? chosen(view) : null;
+    if (!view || !now) return false;
+    commenting.visualise?.(now.anchor, view.state.doc.textBetween(now.from, now.to, ' '));
+    away = keyOf(view.state);
+    bar.hide();
+    return true;
+  };
   const bar = makeBar(
     (act) => {
       if (!view) return;
       if ('comment' in act) comment();
+      // Visualise is a command too, so that it is in the palette and may be given keys (Vim's Visual mode among them).
+      else if ('visualise' in act) runCommand('topic.visualise', { el: view.dom, here: contextsAt(view.dom) });
       // A mark, a link or a kind of line is the command of its name, as its keys and the palette run it (`answers` below).
       else if ('tool' in act) runTool(view, act.tool);
       else actOn(view, act);
@@ -170,15 +181,15 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
     // A picture chosen takes no comment, where the page takes them: said, rather than nothing shown.
     const { selection } = state;
     if (!held && commenting.takes() && view.hasFocus() && selection instanceof NodeSelection && selection.node.type.name === 'image') {
-      bar.show({ ...shownOf(state, false), said: PICTURE });
+      bar.show({ ...shownOf(state, false, false), said: PICTURE });
       const drawn = view.nodeDOM(selection.from);
       if (drawn instanceof Element) placeBar(bar.el, host, drawn.getBoundingClientRect());
       return;
     }
     const showing = !held && away === null && wordsChosen(state) && (view.hasFocus() || bar.holds());
     if (!showing) return bar.hide();
-    const comment = commenting.takes() && chosen(view) !== null;
-    bar.show(shownOf(state, comment));
+    const words = chosen(view) !== null;
+    bar.show(shownOf(state, commenting.takes() && words, Boolean(commenting.visualises?.()) && words));
     const { from, to } = state.selection;
     placeBar(bar.el, host, between(view, Math.max(from, 1), to));
   };
@@ -191,6 +202,7 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
       const unanswered = answers(editor.dom, {
         tool: (tool) => (actOn(view ?? editor, { tool }), true),
         comment,
+        visualise,
         focus: () => (view ?? editor).focus(),
       });
       const down = (event: MouseEvent) => {

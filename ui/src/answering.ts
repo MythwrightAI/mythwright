@@ -13,6 +13,8 @@ export interface Answers {
   tool?(tool: Tool): boolean;
   /** Begins a comment on the words chosen; whether it could. */
   comment?(): boolean;
+  /** Asks an agent for a visual of the words chosen (a topic's article); whether it could. */
+  visualise?(): boolean;
   /** Gives it the keyboard again, what was chosen in it chosen. */
   focus?(): void;
 }

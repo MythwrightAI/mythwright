@@ -5,12 +5,16 @@ import { answerTo, paneOfPart, panesOf, paneShown, showingOf } from './topicdraw
 test("an article's drawer has Details, Comments and History, and a thread's Details and History, its replies being the page", () => {
   assert.deepEqual(panesOf(true), ['details', 'comments', 'history']);
   assert.deepEqual(panesOf(false), ['details', 'history']);
+  assert.deepEqual(panesOf(true, true), ['details', 'comments', 'history', 'visual'], 'Visual where the article has visuals');
+  assert.deepEqual(panesOf(false, true), ['details', 'history'], 'and never on a thread');
 });
 
 test('the drawer shows the tab last chosen where it has it, and Details where it has not', () => {
   assert.equal(paneShown('comments', true), 'comments');
   assert.equal(paneShown('history', false), 'history');
   assert.equal(paneShown('comments', false), 'details', 'a thread has no Comments');
+  assert.equal(paneShown('visual', true), 'details', 'no Visual where there is none');
+  assert.equal(paneShown('visual', true, true), 'visual');
 });
 
 test("what an address says after the `#` is a tab of the drawer: comments, read from talk as they were called, history and details", () => {

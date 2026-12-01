@@ -14,6 +14,7 @@ use serde_json::{Map, Value};
 pub mod cover;
 pub mod linked;
 pub mod tree;
+pub mod visual;
 
 pub use cover::{COVER, COVER_POSITION, Cover, cover_of, cover_said};
 pub use linked::{LINKED, Link, Linking, link_of, linking_of, links_in, links_to};
