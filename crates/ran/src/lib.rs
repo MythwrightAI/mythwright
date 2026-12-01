@@ -51,6 +51,15 @@ pub struct Runs {
 /// packages come and go while the daemon runs.
 pub type Finder = Arc<dyn Fn() -> Option<Runs> + Send + Sync>;
 
+/// The name the tables kept here are migrated under, with how many steps
+/// this build knows of it: what a copy of a factory is held to.
+pub const KNOWS: &[(&str, usize)] = &[("code", kept::SCHEMA.len())];
+
+/// The tables kept here, each of which goes into a copy as it is: the last
+/// run of each block, kept with its page; how each project keeps them; and
+/// what each person allowed once, which goes with their account.
+pub const TABLES: &[&str] = &["code_runs", "code_allowed", "code_shown"];
+
 /// How many blocks are run at once; one asked for while they run waits.
 const AT_ONCE: usize = 4;
 

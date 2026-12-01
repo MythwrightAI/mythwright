@@ -28,3 +28,9 @@ fn a_block_in_a_list_is_taken_in_as_far_as_its_fence_is_and_no_further() {
 fn a_line_of_code_spans_is_no_fence() {
     assert!(fenced("```a``` and ```b```\n").is_empty());
 }
+
+#[test]
+fn a_block_in_a_quotation_is_a_block_of_the_page_as_any_other_is() {
+    let page = "> Said:\n>\n> ```python\n> print(1)\n> ```\n\n```sh\n> not a quotation\n```\n";
+    assert_eq!(fenced(page), [block("python", "print(1)"), block("sh", "> not a quotation")]);
+}

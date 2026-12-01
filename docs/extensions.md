@@ -1155,7 +1155,7 @@ gpu:
 - **Asked once**: running with no wall, the GPU, and a block of a page
   somebody else wrote in, for each block as it is written. An agent is
   asked nothing and is refused where a person would be asked about the
-  wall or the GPU; it runs blocks with `mw code run` or the action
+  wall or the GPU; it runs blocks with `mw code block` or the action
   `code.run`, to check what a page says a block prints, with what using
   the package takes (`extensions:<package>`).
 

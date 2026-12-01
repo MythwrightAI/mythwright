@@ -31,6 +31,7 @@ hosting = { workspace = true }
 studio = { workspace = true }
 agents = { workspace = true }
 topics = { workspace = true }
+ran = { workspace = true }
 gateway = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
