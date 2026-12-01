@@ -60,7 +60,10 @@ page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
 page actions/day.after.md
+page actions/design.brief.md
+page actions/design.check.md
 page actions/design.init.md
+page actions/design.land.md
 page actions/device.list.md
 page actions/device.pick.md
 page actions/discussion.end.md

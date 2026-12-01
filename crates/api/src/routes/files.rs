@@ -223,40 +223,13 @@ async fn written(
     // A file of the design library is held to its form as it is written: a component or a screen to the tokens
     // it names and to what its interactions name, a component to the others it may not come back to itself through, the tokens to the
     // components that name them, the canvas to the screens and components there are.
-    if let Some(file) = design::file_of(path) {
+    if design::file_of(path).is_some() {
         let text = std::str::from_utf8(content)
             .map_err(|_| Error::invalid(format!("`{path}` is a design file, and is text")))?;
-        let tokens = app.studio.projects.read(id, design::TOKENS).await.ok();
-        match file {
-            design::File::Tokens => {
-                design::tokens_leave(text, tokens.as_deref(), &design_components(app, id).await)
-            }
-            design::File::Canvas => {
-                let screens = design_screens(app, id).await;
-                let components = design_components(app, id).await;
-                let known =
-                    design::Known { tokens: None, screens: Some(&screens), components: Some(&components) };
-                design::checked(path, text, known)
-            }
-            // A component or a screen also to the screens and components its interactions name.
-            design::File::Component(_) | design::File::Screen(_) => {
-                let mut screens = design_screens(app, id).await;
-                // A screen written for the first time may go to itself.
-                if let Some(design::File::Screen(name)) = design::file_of(path)
-                    && !screens.contains(&name)
-                {
-                    screens.push(name);
-                }
-                let components = design_components(app, id).await;
-                let known = design::Known {
-                    tokens: tokens.as_deref(),
-                    screens: Some(&screens),
-                    components: Some(&components),
-                };
-                design::checked(path, text, known)
-            }
-        }
-        .map_err(Error::invalid)?;
+        design::library::Library::of(&app.studio.projects, id)
+            .await
+            .check(path, text)
+            .map_err(Error::invalid)?;
     }
     // A file that is a library's document: what it held is read first, so
     // that what of the document changed can be said of it, by whom. One
@@ -273,32 +246,6 @@ async fn written(
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }
     Ok(json!(written))
-}
-
-/// Each component of a project's design library, its name and what its file holds.
-async fn design_components(app: &App, id: &str) -> Vec<(String, String)> {
-    let mut found = Vec::new();
-    for entry in app.studio.projects.tree(id).await.unwrap_or_default() {
-        if let Some(design::File::Component(name)) = design::file_of(&entry.path).filter(|_| !entry.dir)
-            && let Ok(text) = app.studio.projects.read(id, &entry.path).await
-        {
-            found.push((name, text));
-        }
-    }
-    found
-}
-
-/// The names of a project's screens.
-async fn design_screens(app: &App, id: &str) -> Vec<String> {
-    let entries = app.studio.projects.tree(id).await.unwrap_or_default();
-    entries
-        .iter()
-        .filter(|entry| !entry.dir)
-        .filter_map(|entry| match design::file_of(&entry.path) {
-            Some(design::File::Screen(name)) => Some(name),
-            _ => None,
-        })
-        .collect()
 }
 
 async fn file_remove(

@@ -182,3 +182,32 @@
   .player-screens ol { flex-direction: row; overflow-x: auto; }
   .player-screens button { width: auto; }
 }
+
+/* The project's designer (D6): what it is asked here, the frames it is making, and its cards in review. */
+.design-asking { width: min(440px, calc(100% - 32px)); z-index: 4; }
+.design-asking textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.canvas-making { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 6px; padding: calc(8px / var(--zoom, 1)); margin: 0; border: calc(2px / var(--zoom, 1)) dashed var(--accent); border-radius: 0; background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); font-size: calc(13px * var(--size) / var(--zoom, 1)); text-align: left; pointer-events: none; }
+.canvas-making-said { pointer-events: auto; cursor: pointer; border: 0; font: inherit; color: inherit; text-align: left; background: var(--bg1); padding: 2px 6px; border-radius: calc(4px * var(--round)); max-width: 100%; overflow-wrap: anywhere; animation: making 1.6s ease-in-out infinite; }
+.canvas-making-title { font-weight: 600; }
+.canvas-making-new { background: color-mix(in srgb, var(--accent) 5%, var(--bg1)); }
+@keyframes making { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .canvas-making-said { animation: none; } }
+.canvas-asks { position: absolute; right: 8px; top: 8px; z-index: 3; margin: 0; padding: 6px 10px; list-style: none; max-width: min(320px, calc(100% - 16px)); background: var(--bg1); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); font-size: calc(12px * var(--size)); }
+.canvas-asks li + li { margin-top: 4px; }
+.canvas-asks .design-why { margin: 2px 0 0; }
+.design-why { color: var(--bad, #dc2626); overflow-wrap: anywhere; }
+.design-review { min-width: 0; overflow-wrap: anywhere; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.design-review p { margin: 0; }
+.design-words { white-space: pre-wrap; }
+.design-said { white-space: pre-wrap; color: var(--dim); }
+.design-acts { flex-wrap: wrap; gap: 6px; }
+.design-changes textarea { width: 100%; box-sizing: border-box; }
+.design-file-head { font-family: var(--mono, monospace); font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
+.design-sides { display: flex; gap: 12px; align-items: flex-start; }
+.design-side { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.design-side figcaption { font-size: calc(12px * var(--size)); opacity: 0.8; }
+.design-side-frame { position: relative; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.design-side-frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+@media (max-width: 640px) {
+  .canvas-asks { top: auto; bottom: 8px; left: 8px; right: 8px; max-width: none; }
+}

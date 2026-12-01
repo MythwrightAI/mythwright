@@ -164,6 +164,15 @@ pub const WORDS: &[(&str, &str)] = &[
         "std/prompts/visualise/simulation.md",
         include_str!("../../../behaviours/std/prompts/visualise/simulation.md"),
     ),
+    // What a project's designer is asked in (`std/design`).
+    ("std/prompts/design.md", include_str!("../../../behaviours/std/prompts/design.md")),
+    ("std/prompts/design/changes.md", include_str!("../../../behaviours/std/prompts/design/changes.md")),
+    ("std/prompts/design/change.md", include_str!("../../../behaviours/std/prompts/design/change.md")),
+    ("std/prompts/design/files.md", include_str!("../../../behaviours/std/prompts/design/files.md")),
+    ("std/prompts/design/formats.md", include_str!("../../../behaviours/std/prompts/design/formats.md")),
+    ("std/prompts/design/refused.md", include_str!("../../../behaviours/std/prompts/design/refused.md")),
+    ("std/prompts/design/screens.md", include_str!("../../../behaviours/std/prompts/design/screens.md")),
+    ("std/prompts/design/selection.md", include_str!("../../../behaviours/std/prompts/design/selection.md")),
 ];
 
 /// The words that ship under `name`.

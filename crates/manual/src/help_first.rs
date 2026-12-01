@@ -195,6 +195,10 @@ words for each. `{cli} project tree <project>` lists what there is."
         "design" => format!(
             "\
 {cli} design init <project>
+{cli} design ask <project> <words...> [--select <file>#<path>]... [--agent A] [--role R]
+{cli} design accept <card>
+{cli} design changes <card> <words...>
+{cli} design reject <card>
 
 Gives a project a design library: tokens with light and dark; a button,
 an input, a card and a nav bar drawn with them; a sign-in screen made of
@@ -215,7 +219,21 @@ naming one that is gone; a screen says its device (`phone`, `tablet`,
 `desktop`, or a width and height); the canvas places only screens there
 are.
 What does not check is refused in a sentence that names what is wrong, and
-the file is left as it was."
+the file is left as it was.
+
+`ask` asks the project's designer (its agent in the role `designer`, or
+the role or agent named) for screens and flows (\"a sign-in flow, phone
+and desktop\"), or, with `--select`, for a change to the nodes named
+(`design/screens/sign-in.json#submit`). It is shown the library and
+answers with files, each checked as above; a file refused goes back to it
+with the sentence, twice at most. What it makes is held on a card of the
+project's `designs` table, waiting for review, and nothing is written
+until it is accepted. `accept` lands the files, each merged by node id
+over what a person changed meanwhile: where both changed the same node,
+the person's change is kept and the card says so. `changes` asks the
+designer again with the words; `reject` writes nothing. Each is the
+blueprint `std/design`, as the canvas's Ask the designer and the card's
+buttons are."
         ),
         _ => return None,
     })
