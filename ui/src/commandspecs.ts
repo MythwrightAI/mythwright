@@ -104,6 +104,8 @@ export const COMMANDS: CommandSpec[] = [
   // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
   { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
+  // The thread that has the keyboard, or the card being written in a page's margin (`threadfoldkept.ts`).
+  { id: 'comment.fold', name: 'Fold or unfold the comments here', context: 'anywhere' },
   // A design canvas's, each from its one list (`canvascommands.ts`).
   ...CANVAS_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'canvas' })),
   // The player a prototype's flow is played in, from its one list too.

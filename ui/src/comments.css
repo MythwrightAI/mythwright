@@ -96,3 +96,15 @@ button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height:
    marked by the browser's highlights, which change nothing of the page: as the editor marks words. */
 ::highlight(commented-elsewhere) { background-color: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: underline 2px color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; }
 ::highlight(commented-elsewhere-open) { background-color: color-mix(in srgb, var(--accent) 46%, transparent); text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+/* A thread folded (`views/threadfolded.tsx`): the line that says how many more are folded, and the one that folds it
+   again, each as small as a comment's byline; and a long comment cut to its first lines, its foot fading where more is
+   cut off, with Show more under it. */
+button.thread-more, button.thread-fold, button.comment-more-words { justify-self: start; height: auto; min-height: calc(24px * var(--tall)); padding: 0 6px; margin-left: -6px; font-size: calc(12px * var(--size)); color: var(--dim); }
+button.thread-more { color: var(--accent); }
+.comment-folded, .topic-reply-folded { list-style: none; margin: calc(6px * var(--density)) 0 0; }
+.clamped { max-height: calc(8 * 1.45em); overflow: hidden; }
+.clamped.cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }
+.thread-folded { display: grid; gap: 4px; min-width: 0; }
+@media (pointer: coarse), (max-width: 760px) {
+  button.thread-more, button.thread-fold, button.comment-more-words { min-height: calc(40px * var(--tall)); }
+}

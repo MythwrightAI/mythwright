@@ -13,7 +13,7 @@
 
 import type { Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { counted, startsFolded, tree } from '../replies.ts';
+import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
 import { api } from '../api.ts';
@@ -25,6 +25,9 @@ import { classes, when } from '../util.ts';
 import { usePicturesIn } from './picturein.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { TagBox } from './tagbox.tsx';
+import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '../threadfold.ts';
+import { isFolded, turnFold } from '../threadfoldkept.ts';
+import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
 /** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
@@ -150,6 +153,16 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
   // Begun on a few words: what they are, and whether what was said on them stands resolved.
   const on = reply.parent === null && props.words ? (reply.on ?? null) : null;
   const resolved = on !== null && props.words!.resolved.has(reply.seq);
+  // A chain begun on words folds as a thread of comments does (`threadfold.ts`): its first reply, how many more, its
+  // newest and any naming whoever reads; never one that holds the reply that answered the topic or the one asked for.
+  const handle = myHandle();
+  const chain = on !== null && node.depth === 1 ? chainOf(node).map((one) => ({ seq: one.reply.seq, words: one.reply.body, node: one })) : null;
+  const chainKey = threadKey(props.topic, reply.seq);
+  const held = chain !== null && chain.some((one) => one.seq === props.answer || one.seq === props.asked);
+  const chainUsual = chain !== null && threadStartsFolded(chain) && !held;
+  const chainFolds = chain !== null && folds(chain, handle);
+  const chainFolded = chainFolds && isFolded(chainKey, chainUsual);
+  const longWords = wordsFold(props.topic, reply.seq, reply.body, handle);
   const stand = async () => {
     if (on === null) return;
     await attempt(() => api.resolve(props.topic, on, !resolved, reply.seq));
@@ -162,6 +175,9 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
       data-seq={reply.seq}
       data-depth={node.depth}
       aria-current={asked ? 'true' : undefined}
+      data-fold-key={chainFolds ? chainKey : undefined}
+      data-fold-usual={chainFolds ? String(chainUsual) : undefined}
+      data-folded={chainFolds ? String(chainFolded) : undefined}
     >
       <article class="topic-reply-body">
         <header class="topic-reply-head">
@@ -182,9 +198,9 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
               <q>{props.words!.about(on)}</q> <span class="faint">about words no longer there</span>
             </p>
           ))}
-        <div class="topic-reply-words">
+        <Clamped class="topic-reply-words" fold={longWords}>
           <Prose text={reply.body} attached={props.topic} />
-        </div>
+        </Clamped>
         <footer class="topic-reply-acts">
           {props.mayReply && (
             <button type="button" class="ghost" aria-expanded={props.open === reply.seq} onClick={() => props.setOpen(props.open === reply.seq ? null : reply.seq)}>
@@ -215,7 +231,19 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           />
         )}
       </article>
-      {node.under.length > 0 &&
+      {chain && chainFolded ? (
+        <ul class="topic-replies-under">
+          {shownOf(chain, true, handle)
+            .slice(1)
+            .map((shown) =>
+              'more' in shown ? (
+                <ChainFold key={`more:${shown.more}`} more={shown.more} onUnfold={() => turnFold(chainKey, chainUsual)} />
+              ) : (
+                <One key={shown.comment.seq} {...props} node={{ ...shown.comment.node, under: [] }} />
+              ),
+            )}
+        </ul>
+      ) : node.under.length > 0 &&
         (folded ? (
           <button type="button" class="ghost topic-reply-more" onClick={() => props.turn(reply.seq)}>
             {counted(node) === 1 ? '1 more reply' : `${counted(node)} more replies`}
@@ -227,6 +255,11 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
             ))}
           </ul>
         ))}
+      {chainFolds && !chainFolded && (
+        <button type="button" class="ghost thread-fold" aria-expanded="true" onClick={() => turnFold(chainKey, chainUsual)}>
+          Fold
+        </button>
+      )}
     </li>
   );
 }
@@ -238,8 +271,9 @@ export function Replies(props: Props) {
   const [turned, setTurned] = useKept<number[]>('replies:turned', []);
   const [open, setOpen] = useKept<number | null>('replies:open', null);
   // The chain that holds the answer, and the one the page was opened at, never start folded.
+  // A chain begun on words folds as a thread of comments does, in `One`.
   const first = startsFolded(
-    top,
+    top.filter((node) => !(props.words && node.reply.on)),
     [props.answer, props.asked ?? null].filter((seq): seq is number => seq !== null),
   );
   const folded = new Set([...first].filter((seq) => !turned.includes(seq)));

@@ -138,6 +138,10 @@ part of itself; that one is not run alone.
   and middle the column text's), at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
+- `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
+  her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
+  of each other and the second moved down; kept after a reload; folded again by the command from the
+  palette and Show less by Enter; the drawer's Comments fold the same thread; a phone's width.
 - `tabscroll.mjs`: two topics, a document, a board and a table each scrolled to its foot and shown
   again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
   the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`

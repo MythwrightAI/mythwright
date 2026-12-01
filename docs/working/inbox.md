@@ -378,6 +378,22 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and M do; with nothing chosen it opens the drawer's Comments, its box
   given the keyboard, to say something of the page as a whole.
   `commenttool.mjs` checks it.
+- **Threads fold** (`ui/src/threadfold.ts` with its cases,
+  `views/threadfolded.tsx`): a thread of more than two comments, or with
+  one of about more than eight lines, starts folded to its first comment
+  and "N more", its newest and any naming whoever reads (`@` and their
+  handle) staying in sight where they stand; unfolded it has Fold under
+  it. A long comment starts cut to its first lines with Show more, but
+  where it names whoever reads. Drawn so in a card in the margin and in
+  the panel beside a document (`ThreadCard`), and in a topic's Comments
+  for a chain begun on words (`replies.tsx`; other chains keep folding
+  past their third reply). What somebody turned from how it starts is
+  kept in this browser under their account (`threadfoldkept.ts`, at most
+  400), by the thread's record and first comment, so the margin and the
+  drawer fold together. The command `comment.fold` (no key of its own;
+  the palette, or one bound in Settings › Keys) turns the thread that has
+  the keyboard or the card being written in. A press on a fold does not
+  make its card the one written in. `threadfold.mjs` checks it.
 - **Naming somebody in a comment.** Every box a comment or a reply is
   written in (a new comment on words, a card's answer, a library
   document's, a record's in its drawer) is the composer's `TagBox`
