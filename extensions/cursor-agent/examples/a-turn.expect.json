@@ -1,0 +1,15 @@
+{
+  "reply": "I will read the file first.The cart holds apples.",
+  "session": "c6b62c6f-0000-4000-8000-000000000001",
+  "model": "Example Model",
+  "shown": [
+    "I will read the file first.",
+    "[read]",
+    "[list_board]",
+    "The cart holds apples."
+  ],
+  "cost_usd": null,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "failure": null
+}

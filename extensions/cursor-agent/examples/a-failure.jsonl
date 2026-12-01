@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":"/work","session_id":"c6b62c6f-0000-4000-8000-000000000002","model":"Example Model","permissionMode":"default"}
+{"type":"result","subtype":"error","is_error":true,"duration_ms":312,"duration_api_ms":312,"result":"Usage limit reached for this model.","session_id":"c6b62c6f-0000-4000-8000-000000000002"}

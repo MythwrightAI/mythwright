@@ -1,0 +1,9 @@
+{"type":"system","subtype":"init","apiKeySource":"login","cwd":"/work","session_id":"c6b62c6f-0000-4000-8000-000000000001","model":"Example Model","permissionMode":"default"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Build the cart."}]},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"I will read the file first."}]},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"tool_call","subtype":"started","call_id":"toolu_01","tool_call":{"readToolCall":{"args":{"path":"cart.txt"}}},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"tool_call","subtype":"completed","call_id":"toolu_01","tool_call":{"readToolCall":{"args":{"path":"cart.txt"},"result":{"success":{"content":"apples\n","isEmpty":false,"exceededLimit":false,"totalLines":1,"totalChars":7}}}},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"tool_call","subtype":"started","call_id":"toolu_02","tool_call":{"function":{"name":"list_board","arguments":"{}"}},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"tool_call","subtype":"completed","call_id":"toolu_02","tool_call":{"function":{"name":"list_board","arguments":"{}"}},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"The cart holds apples."}]},"session_id":"c6b62c6f-0000-4000-8000-000000000001"}
+{"type":"result","subtype":"success","duration_ms":5234,"duration_api_ms":5234,"is_error":false,"result":"I will read the file first.The cart holds apples.","session_id":"c6b62c6f-0000-4000-8000-000000000001","request_id":"10e11780-0000-4000-8000-000000000001"}
