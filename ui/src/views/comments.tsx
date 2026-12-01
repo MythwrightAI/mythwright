@@ -13,6 +13,7 @@
 // record of a table has is read once for the table and again when a line
 // of something said is written for one of them.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { HistoryLine } from '../api.ts';
@@ -172,25 +173,31 @@ export function AddComment({ record, asked, on, parent }: { record: string; aske
 export function CommentList({ list, onWords, record }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean; record?: string }) {
   return (
     <ol class="comment-list">
-      {list.map(({ line, said }) => (
-        <li key={line.seq} class="comment">
-          {said.on && onWords && <span class={classes('comment-on', !onWords(said.on) && 'gone')}>{saidOn(said.on, onWords(said.on))}</span>}
-          <span class="comment-by faint">
-            <strong class="comment-who">{said.who}</strong>
-            {said.asks ? ' asked' : ''} · <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>
-            {said.public && (
-              <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
-                public
-              </span>
-            )}
-          </span>
-          {/* Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions. */}
-          <div class="comment-words">
-            <Prose text={said.words} {...(record ? { attached: record } : {})} />
-          </div>
-        </li>
+      {list.map((one) => (
+        <CommentLine key={one.line.seq} comment={one} onWords={onWords} record={record} />
       ))}
     </ol>
+  );
+}
+
+/** One comment of a list: what it is on, who said it and when, and its words, which `words` may draw otherwise (folded). */
+export function CommentLine({ comment: { line, said }, onWords, record, words }: { comment: Comment; onWords?: (anchor: Anchor) => boolean; record?: string; words?: (drawn: ComponentChildren) => ComponentChildren }) {
+  // Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions.
+  const drawn = <Prose text={said.words} {...(record ? { attached: record } : {})} />;
+  return (
+    <li class="comment" data-seq={line.seq}>
+      {said.on && onWords && <span class={classes('comment-on', !onWords(said.on) && 'gone')}>{saidOn(said.on, onWords(said.on))}</span>}
+      <span class="comment-by faint">
+        <strong class="comment-who">{said.who}</strong>
+        {said.asks ? ' asked' : ''} · <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>
+        {said.public && (
+          <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
+            public
+          </span>
+        )}
+      </span>
+      {words ? words(drawn) : <div class="comment-words">{drawn}</div>}
+    </li>
   );
 }
 

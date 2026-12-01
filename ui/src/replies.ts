@@ -141,6 +141,17 @@ export function startsFolded(top: readonly Node[], kept: readonly number[]): Set
   return folded;
 }
 
+/** A node and every reply under it, all the way down, in the order they were said. */
+export function chainOf(node: Node): Node[] {
+  const all: Node[] = [];
+  const visit = (one: Node) => {
+    all.push(one);
+    one.under.forEach(visit);
+  };
+  visit(node);
+  return all.sort((a, b) => a.reply.seq - b.reply.seq);
+}
+
 /** How many replies are under a node, all the way down: what a folded one says it holds. */
 export function counted(node: Node): number {
   return node.under.reduce((sum, under) => sum + 1 + counted(under), 0);

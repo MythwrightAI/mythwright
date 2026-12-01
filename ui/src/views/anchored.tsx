@@ -23,7 +23,8 @@ import { comments } from '../journey.ts';
 import { attempt } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Placed } from '../write/writer.tsx';
-import { AddComment, CommentList } from './comments.tsx';
+import { AddComment } from './comments.tsx';
+import { FoldedComments } from './threadfolded.tsx';
 import { useJourney } from './journey.tsx';
 
 /** A mark's comments, or a comment begun on words chosen: what they are about, each said, and the line one is added by. */
@@ -54,7 +55,7 @@ export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { r
         )}
       </div>
       {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
-      {list.length > 0 && <CommentList list={list} record={record} />}
+      {list.length > 0 && <FoldedComments list={list} record={record} />}
       {!quiet && <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />}
     </section>
   );
