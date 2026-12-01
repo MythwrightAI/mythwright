@@ -3,7 +3,9 @@
 //! (`design/screens/<name>.json`) and where they are laid out
 //! (`design/canvas.json`), each read and checked here as plain values, and
 //! refused in a sentence that names what is wrong. The tree of nodes a
-//! component is drawn from ([`tree`]) is the one a screen is drawn from. Drawing any of it
+//! component is drawn from ([`tree`]) is the one a screen is drawn from; an
+//! instance of a component in either, with its variant, overrides and
+//! slots, and what it comes to, is [`instance`]. Drawing any of it
 //! as HTML and CSS is the client's (`ui/src/designrender.ts`); what is
 //! here is what holds a file to its form as it is written
 //! ([`checked`]), the library a project starts with ([`starter`]) and
@@ -15,6 +17,7 @@
 pub mod actions;
 pub mod canvas;
 pub mod component;
+pub mod instance;
 pub mod screen;
 pub mod starter;
 pub mod tokens;
@@ -70,11 +73,13 @@ pub fn component_path(name: &str) -> String {
 }
 
 /// What a file of the design library is checked against: the text of the
-/// tokens file, and the names of the project's screens, where known.
+/// tokens file, the names of the project's screens, and its components
+/// (each its name and what its file holds), where known.
 #[derive(Clone, Copy, Default)]
 pub struct Known<'a> {
     pub tokens: Option<&'a str>,
     pub screens: Option<&'a [String]>,
+    pub components: Option<&'a [(String, String)]>,
 }
 
 /// Whether `text` may be written at `path`: a file of the design library
@@ -97,13 +102,28 @@ pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
         Some(File::Tokens) => tokens::read(text).map(|_| ()),
         Some(File::Component(name)) => {
             named(&name, "component")?;
-            component::read(&name, text, tokens().as_ref()).map(|_| ())
+            component::read(&name, text, tokens().as_ref())?;
+            match known.components {
+                None => Ok(()),
+                Some(others) => {
+                    let value: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
+                    let others: Vec<(String, serde_json::Value)> = others
+                        .iter()
+                        .filter_map(|(name, text)| Some((name.clone(), serde_json::from_str(text).ok()?)))
+                        .collect();
+                    instance::loops(&name, &value, &others)
+                }
+            }
         }
         Some(File::Screen(name)) => {
             named(&name, "screen")?;
             screen::read(&name, text, tokens().as_ref()).map(|_| ())
         }
-        Some(File::Canvas) => canvas::read(text, known.screens).map(|_| ()),
+        Some(File::Canvas) => {
+            let names: Option<Vec<String>> =
+                known.components.map(|all| all.iter().map(|(name, _)| name.clone()).collect());
+            canvas::read(text, known.screens, names.as_deref()).map(|_| ())
+        }
     }
 }
 

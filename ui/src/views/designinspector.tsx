@@ -7,11 +7,16 @@
 // anything is written: refused, the field says why in its sentence. A
 // colour of its own, not a token, is let through with a word that it is
 // one. Each change is an edit of the screen (`designedit.tsx`), saved at
-// once and undone with the rest.
+// once and undone with the rest. A node inside an instance is inspected as
+// it is drawn, and what is changed of it is an override of the instance,
+// each field marked where it is one and given its Reset
+// (`designinstance.tsx`).
 
 import { useRef, useState } from 'preact/hooks';
+import { nodeAt } from '../designcomponents.ts';
 import type { Written } from '../designedit.ts';
-import { BLANKS, instanceOf, pathTo, withName, withProp, withStyle } from '../designedit.ts';
+import { BLANKS, instanceOf, pathTo, placeOf, withName } from '../designedit.ts';
+import { innerNode, innerOf, isInner, withPropAt, withStyleAt } from '../designinstance.ts';
 import { resolved } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
 import type { Tokens } from '../designtokens.ts';
@@ -20,6 +25,7 @@ import { PROPERTIES, styleWrong } from '../designtree.ts';
 import type { Json, TokenType } from '../designvalues.ts';
 import { isMapping, reference } from '../designvalues.ts';
 import type { Editor } from './designedit.tsx';
+import { InstancePanel, Overridden, SlotField } from './designinstance.tsx';
 
 /** The inspector's parts, each its title and the properties it sets, in order. */
 const PARTS: [string, string[]][] = [
@@ -57,10 +63,12 @@ interface FieldProps {
   value: Json | undefined;
   tokens: Tokens | null;
   writes: boolean;
+  /** Whether it is an override of the instance the node is inside. */
+  overridden?: boolean;
 }
 
 /** One style property's field: words to choose from, or a value with the tokens of its type offered. */
-function StyleField({ editor, screen, id, property, value, tokens, writes }: FieldProps) {
+function StyleField({ editor, screen, id, property, value, tokens, writes, overridden }: FieldProps) {
   const takes = PROPERTIES[property];
   const shown = value === undefined || value === null ? '' : String(value);
   const [text, setText] = useState(shown);
@@ -79,7 +87,7 @@ function StyleField({ editor, screen, id, property, value, tokens, writes }: Fie
       if (why) return setWrong(why);
     }
     setWrong(null);
-    editor.apply(screen, (was) => withStyle(was, id, property, next), [id]);
+    editor.apply(screen, (was) => withStyleAt(was, id, property, next), [id]);
   };
   const label = `${property}`;
   const colour = takes && 'tokens' in takes && takes.tokens.includes('color');
@@ -127,7 +135,7 @@ function StyleField({ editor, screen, id, property, value, tokens, writes }: Fie
     );
   }
   return (
-    <div class="inspect-field" data-property={property}>
+    <div class="inspect-field" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
         <span class="inspect-label">{property}</span>
         {colour && <span class="inspect-swatch" style={{ background: String((reference(shown) && tokens ? resolved(tokens, reference(shown)!, 'light') : shown) ?? '') }} />}
@@ -139,19 +147,20 @@ function StyleField({ editor, screen, id, property, value, tokens, writes }: Fie
         </p>
       )}
       {!wrong && literal && <p class="inspect-warn">A colour of its own, not a token: a token keeps it the same wherever it is used.</p>}
+      {overridden && <Overridden label={property} writes={writes} onReset={() => editor.apply(screen, (was) => withStyleAt(was, id, property, null), [id])} />}
     </div>
   );
 }
 
 /** Width or height: as wide as what is in it, as wide as its parent, or so many pixels. */
-function SizeField({ editor, screen, id, property, value, writes }: Omit<FieldProps, 'tokens'>) {
+function SizeField({ editor, screen, id, property, value, writes, overridden }: Omit<FieldProps, 'tokens'>) {
   const said = value === undefined || value === null ? '' : String(value);
   const mode = said === '' ? 'hug' : said === '100%' ? 'fill' : 'fixed';
   const [text, setText] = useState(said);
   useChanged(() => setText(said), `${id}\u0000${said}`);
-  const set = (next: Json | null) => editor.apply(screen, (was) => withStyle(was, id, property, next), [id]);
+  const set = (next: Json | null) => editor.apply(screen, (was) => withStyleAt(was, id, property, next), [id]);
   return (
-    <div class="inspect-field inspect-size" data-property={property}>
+    <div class="inspect-field inspect-size" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
         <span class="inspect-label">{property}</span>
         <select aria-label={`${property}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? null : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
@@ -170,20 +179,22 @@ function SizeField({ editor, screen, id, property, value, writes }: Omit<FieldPr
           />
         )}
       </label>
+      {overridden && <Overridden label={property} writes={writes} onReset={() => set(null)} />}
     </div>
   );
 }
 
 /** A prop of the node: its text, a picture's address, an instance's props. */
-function PropField({ editor, screen, id, prop, value, writes, label }: { editor: Editor; screen: string; id: string; prop: string; value: string; writes: boolean; label: string }) {
+function PropField({ editor, screen, id, prop, value, writes, label, overridden }: { editor: Editor; screen: string; id: string; prop: string; value: string; writes: boolean; label: string; overridden?: boolean }) {
   const [text, setText] = useState(value);
   useChanged(() => setText(value), `${id}\u0000${value}`);
   return (
-    <div class="inspect-field">
+    <div class="inspect-field" data-prop={prop} data-overridden={overridden ? 'true' : undefined}>
       <label>
         <span class="inspect-label">{label}</span>
-        <input aria-label={label} value={text} readOnly={!writes} onInput={(event) => setText(event.currentTarget.value)} onChange={(event) => { const said = event.currentTarget.value; editor.apply(screen, (was) => (prop === 'name' ? withName(was, id, said) : withProp(was, id, prop, said)), [id]); }} onKeyDown={(event) => event.stopPropagation()} />
+        <input aria-label={label} value={text} readOnly={!writes} onInput={(event) => setText(event.currentTarget.value)} onChange={(event) => { const said = event.currentTarget.value; editor.apply(screen, (was) => (prop === 'name' ? withName(was, id, said) : withPropAt(was, id, prop, said)), [id]); }} onKeyDown={(event) => event.stopPropagation()} />
       </label>
+      {overridden && <Overridden label={label} writes={writes} onReset={() => editor.apply(screen, (was) => withPropAt(was, id, prop, null), [id])} />}
     </div>
   );
 }
@@ -206,9 +217,15 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
     screen = null;
   }
   const id = chosen?.nodes.length === 1 ? chosen.nodes[0]! : null;
-  const node = screen && id ? pathTo(screen.root, id)?.at(-1) : null;
+  const node = screen && id ? nodeAt(screen, id, library.components) : null;
   const style = isMapping(node?.style) ? node.style : {};
   const props = isMapping(node?.props) ? node.props : {};
+  // Inside an instance: what of it is overridden, and the instance it is inside.
+  const inner = screen && id && isInner(id) ? innerNode(screen, id, library.components) : null;
+  const over = inner?.override ?? {};
+  const overStyle = isMapping(over.style) ? over.style : {};
+  const owner = id && isInner(id) && screen ? pathTo(screen.root, innerOf(id).owner)?.at(-1) : null;
+  const parent = screen && id && !isInner(id) ? pathTo(screen.root, placeOf(screen, id)?.parent ?? '')?.at(-1) : null;
   const tokens = library.tokens;
   const types: TokenType[][] = [['color'], ['dimension'], ['fontFamily'], ['fontWeight'], ['shadow'], ['number', 'dimension'], ['number']];
   return (
@@ -251,17 +268,23 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
         {!node && !chosen && <p class="muted">Select a node on a frame to see and change it here. Enter goes inside it, Shift+Enter to its parent.</p>}
         {node && chosen && id && (
           <>
-            <PropField editor={editor} screen={chosen.screen} id={id} prop="name" value={typeof node.name === 'string' ? node.name : ''} writes={writes} label="Name" key={`name-${id}`} />
+            {!inner && <PropField editor={editor} screen={chosen.screen} id={id} prop="name" value={typeof node.name === 'string' ? node.name : ''} writes={writes} label="Name" key={`name-${id}`} />}
             <p class="faint inspect-kind">
               {String(node.kind)} · {id}
             </p>
-            {node.kind === 'text' && <PropField editor={editor} screen={chosen.screen} id={id} prop="text" value={typeof props.text === 'string' ? props.text : ''} writes={writes} label="Text" />}
-            {node.kind === 'image' && <PropField editor={editor} screen={chosen.screen} id={id} prop="src" value={typeof props.src === 'string' ? props.src : ''} writes={writes} label="Picture" />}
-            {node.kind === 'instance' && <InstanceProps editor={editor} screen={chosen.screen} id={id} node={node} library={library} writes={writes} />}
+            {inner && (
+              <p class="inspect-inside">
+                Inside {typeof owner?.name === 'string' ? owner.name : innerOf(id).owner}, an instance of {inner.component}: what is changed here is its override.
+              </p>
+            )}
+            {parent?.kind === 'instance' && <SlotField editor={editor} screen={chosen.screen} id={id} node={node} parent={parent} library={library} writes={writes} />}
+            {node.kind === 'text' && <PropField editor={editor} screen={chosen.screen} id={id} prop="text" value={typeof props.text === 'string' ? props.text : ''} writes={writes} label="Text" overridden={'text' in over} />}
+            {node.kind === 'image' && <PropField editor={editor} screen={chosen.screen} id={id} prop="src" value={typeof props.src === 'string' ? props.src : ''} writes={writes} label="Picture" overridden={'src' in over} />}
+            {node.kind === 'instance' && <InstancePanel editor={editor} screen={chosen.screen} id={id} node={node} library={library} writes={writes} owned={!inner} />}
             <div class="inspect-part">
               <h4>Size</h4>
               {['width', 'height'].map((property) => (
-                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} />
+                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle} />
               ))}
             </div>
             {PARTS.filter(([title]) => title !== 'Layout' || node.kind === 'frame' || node.kind === 'slot').map(([title, list]) => (
@@ -270,7 +293,7 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
                 {list
                   .filter((property) => title !== 'Position' || property === 'position' || style.position === 'absolute' || style.position === 'relative')
                   .map((property) => (
-                    <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} />
+                    <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} overridden={property in overStyle} />
                   ))}
               </div>
             ))}
@@ -280,47 +303,3 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
     </aside>
   );
 }
-
-/** An instance's props, each as its component says it may be. */
-function InstanceProps({ editor, screen, id, node, library, writes }: { editor: Editor; screen: string; id: string; node: Record<string, Json>; library: Library; writes: boolean }) {
-  const props = isMapping(node.props) ? node.props : {};
-  const component = library.components.get(String(props.component ?? ''));
-  const given = isMapping(props.props) ? props.props : {};
-  if (!component) return <p class="inspect-warn">There is no component called {String(props.component ?? '')} in the library.</p>;
-  const set = (name: string, value: Json | null) =>
-    editor.apply(screen, (was) => {
-      const now = { ...given };
-      if (value === null) delete now[name];
-      else now[name] = value;
-      return withProp(was, id, 'props', now);
-    }, [id]);
-  return (
-    <div class="inspect-part">
-      <h4>{component.title ?? component.name}</h4>
-      {component.props.map((prop) => {
-        const value = given[prop.name] ?? prop.default;
-        return (
-          <div class="inspect-field" key={prop.name}>
-            <label>
-              <span class="inspect-label">{prop.name}</span>
-              {prop.type === 'choice' ? (
-                <select aria-label={prop.name} value={String(value)} disabled={!writes} onChange={(event) => set(prop.name, event.currentTarget.value)}>
-                  {prop.of.map((one) => (
-                    <option key={one} value={one}>
-                      {one}
-                    </option>
-                  ))}
-                </select>
-              ) : prop.type === 'flag' ? (
-                <input type="checkbox" aria-label={prop.name} checked={value === true} disabled={!writes} onChange={(event) => set(prop.name, event.currentTarget.checked)} />
-              ) : (
-                <input aria-label={prop.name} defaultValue={String(value ?? '')} readOnly={!writes} onChange={(event) => set(prop.name, prop.type === 'number' ? Number(event.currentTarget.value) : event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
-              )}
-            </label>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-

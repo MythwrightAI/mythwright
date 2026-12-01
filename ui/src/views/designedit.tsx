@@ -22,11 +22,15 @@ import { useMemo, useRef } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { View } from '../canvasview.ts';
 import type { History, Written } from '../designedit.ts';
-import { BLANKS, edited, inserted, moved, pathTo, placeOf, redone, removed, undone, whereToPut, withProp, withStyle, written } from '../designedit.ts';
-import { SCREENS } from '../designlib.ts';
+import { BLANKS, edited, inserted, moved, pathTo, placeOf, redone, removed, undone, whereToPut, withStyle, written } from '../designedit.ts';
+import { componentAct, isInner, nodeAt } from '../designcomponents.ts';
+import { COMPONENTS, SCREENS } from '../designlib.ts';
 import { nodeElement } from '../designrender.ts';
 import type { Frame } from '../designscreen.ts';
-import { checkedScreen } from '../designscreen.ts';
+import { checkedScreen, componentOfKey } from '../designscreen.ts';
+import { loops, withPropAt } from '../designinstance.ts';
+import type { Component } from '../designtree.ts';
+import { checkedComponent } from '../designtree.ts';
 import type { Tokens } from '../designtokens.ts';
 import type { Json } from '../designvalues.ts';
 import { isMapping } from '../designvalues.ts';
@@ -45,6 +49,12 @@ export interface EditHost {
   /** A save of a screen begun (`true`, with what is written) or ended. */
   saving: (screen: string, more: boolean, text?: string) => void;
   tokens: () => Tokens | null;
+  /** The library's components, by name: what an instance is drawn from, and what a component is checked against. */
+  components: () => ReadonlyMap<string, Component>;
+  /** Shows the main component `name` on the canvas. */
+  goToMain: (name: string) => void;
+  /** Puts the main component `name` on the page shown, where no page has it. */
+  placeComponent: (name: string) => void;
   /** The frames of the page shown. */
   frames: () => Frame[];
   /** A frame's drawing. */
@@ -84,11 +94,8 @@ const written_ = (text: string | undefined): Written | null => {
   }
 };
 
-/** A node's name as the layers say it. */
-const nameOf = (screen: Written | null, id: string): string => {
-  const node = screen ? pathTo(screen.root, id)?.at(-1) : null;
-  return typeof node?.name === 'string' ? node.name : id;
-};
+/** Where the file a frame shows is kept: a screen's, or a main component's. */
+export const pathOfKey = (key: string): string => (componentOfKey(key) !== null ? `${COMPONENTS}${componentOfKey(key)}.json` : `${SCREENS}${key}.json`);
 
 /** What was copied, to be pasted into any screen. */
 let copied: Record<string, Json>[] = [];
@@ -131,6 +138,11 @@ export function useEditor(host: EditHost): Editor {
     const frameAt = (screen: string) => h().frames().find((one) => one.screen === screen) ?? null;
     const docOf = (screen: string) => h().frameOf(screen)?.contentDocument ?? null;
     const screenOf = (screen: string) => written_(h().texts()[screen]);
+    /** A node's name as the layers say it: one inside an instance by its component's. */
+    const nameOf = (screen: Written | null, id: string): string => {
+      const node = screen ? nodeAt(screen, id, h().components()) : null;
+      return typeof node?.name === 'string' ? node.name : (id.split('/').at(-1) ?? id);
+    };
     /** Where a node of a screen is drawn, in the board's pixels. */
     const rectOf = (screen: string, id: string): Box | null => {
       const frame = frameAt(screen);
@@ -163,10 +175,8 @@ export function useEditor(host: EditHost): Editor {
       if (!frame || !doc || !tree) return null;
       const element = doc.elementFromPoint(at.x - frame.x, at.y - frame.y);
       if (!element) return null;
-      // What an instance drew is the instance: the outermost of them, which is the screen's own.
-      const instances = [];
-      for (let up = element.closest('[data-instance]'); up; up = up.parentElement?.closest('[data-instance]') ?? null) instances.push(up);
-      const id = instances.length ? (instances.at(-1) as HTMLElement).dataset.instance : (element.closest('[data-node]') as HTMLElement | null)?.dataset.node;
+      // What is inside an instance is the instance, which is the screen's own node nearest it (`data-node`).
+      const id = (element.closest('[data-node]') as HTMLElement | null)?.dataset.node;
       const path = id ? pathTo(tree.root, id) : null;
       return path ? path.map((node) => String(node.id)) : null;
     };
@@ -175,17 +185,32 @@ export function useEditor(host: EditHost): Editor {
       refused.value = null;
       mark();
     };
+    /** The node inside an instance under `at`, by its instance and path (`hero/label`): none where `at` is on none. */
+    const innerAt = (screen: string, at: { x: number; y: number }): string | null => {
+      const frame = frameAt(screen);
+      const element = frame ? docOf(screen)?.elementFromPoint(at.x - frame.x, at.y - frame.y) : null;
+      const inner = element?.closest<HTMLElement>('[data-path]');
+      const owner = inner?.closest<HTMLElement>('[data-node]');
+      // Inside the instance the nearest of the screen's own nodes is, and not inside a node given to one of its slots.
+      return inner && owner && owner.dataset.instance === inner.dataset.of && owner.contains(inner) ? `${inner.dataset.of}/${inner.dataset.path}` : null;
+    };
     const press = (screen: string, at: { x: number; y: number }, adding: boolean): boolean => {
       const chain = chainAt(screen, at);
       if (!chain) return false;
       const now = selection.value?.screen === screen ? selection.value : null;
+      // Inside an instance already: a press on it selects what is under the pointer there, as a double press went in.
+      const within = now?.nodes.length === 1 && isInner(now.nodes[0]!) ? innerAt(screen, at) : null;
+      if (within && !adding && within.split('/')[0] === now!.nodes[0]!.split('/')[0]) {
+        select({ screen, nodes: [within] });
+        return true;
+      }
       // At the level of what is selected: among its siblings, under its parent.
       const first = now?.nodes[0];
       const level = first ? chain.indexOf(placeOf(screenOf(screen)!, first)?.parent ?? '') : -1;
       const pick = level >= 0 && chain[level + 1] ? chain[level + 1]! : (chain[1] ?? chain[0]!);
       if (adding && now) select({ screen, nodes: now.nodes.includes(pick) ? now.nodes.filter((one) => one !== pick) : [...now.nodes, pick] });
       else if (!now?.nodes.includes(pick) || now.nodes.length > 1) select({ screen, nodes: [pick] });
-      if (!adding && h().writes && pick !== chain[0]) startMove(screen, pick, at);
+      if (!adding && h().writes && pick !== chain[0] && !isInner(pick)) startMove(screen, pick, at);
       return true;
     };
     const deeper = (screen: string, at: { x: number; y: number }) => {
@@ -193,8 +218,14 @@ export function useEditor(host: EditHost): Editor {
       const now = selection.value;
       if (!chain || now?.screen !== screen || now.nodes.length !== 1) return;
       const at_ = chain.indexOf(now.nodes[0]!);
-      const node = pathTo(screenOf(screen)!.root, now.nodes[0]!)?.at(-1);
-      if (node?.kind === 'text' && at_ === chain.length - 1) return write();
+      const node = nodeAt(screenOf(screen)!, now.nodes[0]!, h().components());
+      const inner = innerAt(screen, at);
+      // Into an instance: what is under the pointer inside it, whose overrides are then what is changed.
+      if (inner && (node?.kind === 'instance' || isInner(now.nodes[0]!)) && inner.split('/')[0] === now.nodes[0]!.split('/')[0]) {
+        if (inner === now.nodes[0] && node?.kind === 'text') return write();
+        return select({ screen, nodes: [inner] });
+      }
+      if (node?.kind === 'text' && (at_ === chain.length - 1 || isInner(now.nodes[0]!))) return write();
       if (at_ >= 0 && chain[at_ + 1]) select({ screen, nodes: [chain[at_ + 1]!] });
     };
     const hoverAt = (screen: string | null, at: { x: number; y: number }) => {
@@ -231,7 +262,7 @@ export function useEditor(host: EditHost): Editor {
     };
     const resizeFrom = (handle: string, at: { x: number; y: number }) => {
       const now = selection.value;
-      if (!now || now.nodes.length !== 1 || !h().writes) return;
+      if (!now || now.nodes.length !== 1 || !h().writes || isInner(now.nodes[0]!)) return;
       const id = now.nodes[0]!;
       const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, id);
       const around = siblingsOf(now.screen, id);
@@ -336,7 +367,7 @@ export function useEditor(host: EditHost): Editor {
       const before = saving.current.get(screen) ?? Promise.resolve();
       h().saving(screen, true, text);
       const next = before
-        .then(() => api.writeFile(h().project, `${SCREENS}${screen}.json`, text))
+        .then(() => api.writeFile(h().project, pathOfKey(screen), text))
         .catch((error: unknown) => {
           // Refused by the daemon after all: what was there is drawn again.
           h().setText(screen, was);
@@ -354,10 +385,14 @@ export function useEditor(host: EditHost): Editor {
       const next = change(was);
       const out = written(next);
       if (out === written(was)) return null;
-      const checked = checkedScreen(screen, next, h().tokens());
-      if ('wrong' in checked) {
-        refused.value = checked.wrong;
-        return checked.wrong;
+      // Checked as the daemon checks what it is: a screen, or a component, which may not come back to itself.
+      const component = componentOfKey(screen);
+      const checked = component === null ? checkedScreen(screen, next, h().tokens()) : checkedComponent(component, next, h().tokens());
+      const wrong = 'wrong' in checked ? checked.wrong : component !== null ? loops(component, next, [...h().components()]) : null;
+      if (wrong !== null) {
+        refused.value = wrong;
+        toast(wrong, true);
+        return wrong;
       }
       refused.value = null;
       histories.current.set(screen, edited(histories.current.get(screen) ?? { past: [], future: [] }, text));
@@ -385,20 +420,24 @@ export function useEditor(host: EditHost): Editor {
       const screen = selection.value?.screen ?? h().frames()[0]?.screen;
       const tree = screen ? screenOf(screen) : null;
       if (!screen || !tree) return;
-      const where = whereToPut(tree, selection.value?.nodes.at(-1) ?? null);
+      // Inside an instance is its component's: what is put in goes to the instance.
+      const last = selection.value?.nodes.at(-1) ?? null;
+      const where = whereToPut(tree, last && isInner(last) ? last.split('/')[0]! : last);
       let id = '';
-      apply(screen, (was) => {
+      const wrong = apply(screen, (was) => {
         const put = inserted(was, where.parent, where.at, node);
         id = put.id;
         return put.screen;
       });
-      if (id) selection.value = { screen, nodes: [id] };
+      // What was refused was not put in: what was selected stays so, the refusal said beside it.
+      if (id && wrong === null) selection.value = { screen, nodes: [id] };
     };
     const write = () => {
       const now = selection.value;
       if (!now || now.nodes.length !== 1 || !h().writes) return;
       const id = now.nodes[0]!;
-      const node = pathTo(screenOf(now.screen)?.root, id)?.at(-1);
+      const tree = screenOf(now.screen);
+      const node = tree ? nodeAt(tree, id, h().components()) : null;
       const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, id);
       const rect = rectOf(now.screen, id);
       if (node?.kind !== 'text' || !element || !rect) return;
@@ -415,7 +454,7 @@ export function useEditor(host: EditHost): Editor {
       marks.value = { ...marks.value, writing: null };
       const element = docOf(writing.screen) && nodeElement(docOf(writing.screen)!, writing.id);
       if (element) (element as HTMLElement).style.visibility = '';
-      if (text !== null && text !== writing.text) apply(writing.screen, (was) => withProp(was, writing.id, 'text', text), [writing.id]);
+      if (text !== null && text !== writing.text) apply(writing.screen, (was) => withPropAt(was, writing.id, 'text', text), [writing.id]);
       else mark();
     };
     const act = (id: string, more: boolean): boolean => {
@@ -423,7 +462,7 @@ export function useEditor(host: EditHost): Editor {
       const tree = now ? screenOf(now.screen) : null;
       const one = now?.nodes.length === 1 ? now.nodes[0]! : null;
       const nudge = (dx: number, dy: number): boolean => {
-        if (!now || !tree || !one) return false;
+        if (!now || !tree || !one || isInner(one)) return false;
         const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, one);
         if (!element) return false;
         const step = more ? 10 : 1;
@@ -439,6 +478,7 @@ export function useEditor(host: EditHost): Editor {
         if (to >= 0 && to < place.count) apply(now.screen, (was) => moved(was, one, place.parent, to), [one]);
         return true;
       };
+      if (id.startsWith('design.') && componentAct(id, { now, tree, host: h(), apply, select, refused })) return true;
       switch (id) {
         case 'design.undo':
           travel(true);
@@ -454,10 +494,11 @@ export function useEditor(host: EditHost): Editor {
           return nudge(0, -1);
         case 'canvas.down':
           return nudge(0, 1);
-        case 'canvas.removeFrame': {
+        case 'canvas.remove': {
           if (!now || !tree) return false;
           const root = String((tree.root as Record<string, Json>).id);
-          apply(now.screen, (was) => removed(was, now.nodes.filter((node) => node !== root)));
+          // What is inside an instance is its component's, and stays: what it shows is changed by its overrides.
+          apply(now.screen, (was) => removed(was, now.nodes.filter((node) => node !== root && !isInner(node))));
           select(null);
           return true;
         }
@@ -472,7 +513,7 @@ export function useEditor(host: EditHost): Editor {
             const found = pathTo(tree.root, node)?.at(-1);
             return found && node !== String((tree.root as Record<string, Json>).id) ? [structuredClone(found)] : [];
           });
-          if (id === 'design.cut') act('canvas.removeFrame', false);
+          if (id === 'design.cut') act('canvas.remove', false);
           return true;
         case 'design.paste':
         case 'design.duplicate': {
@@ -495,38 +536,38 @@ export function useEditor(host: EditHost): Editor {
           mark();
           return true;
         }
-        case 'design.selectChild': {
+        case 'design.select-child': {
           if (!now || !tree || !one) return true;
           const node = pathTo(tree.root, one)?.at(-1);
           if (node?.kind === 'text') write();
           else if (node && Array.isArray(node.children) && isMapping(node.children[0])) select({ screen: now.screen, nodes: [String(node.children[0].id)] });
           return true;
         }
-        case 'design.selectParent': {
+        case 'design.select-parent': {
           const place = now && tree && one ? placeOf(tree, one) : null;
           if (now && place) select({ screen: now.screen, nodes: [place.parent] });
           return true;
         }
-        case 'design.nextSibling':
-        case 'design.previousSibling': {
+        case 'design.next-sibling':
+        case 'design.previous-sibling': {
           const place = now && tree && one ? placeOf(tree, one) : null;
           if (!now || !tree || !place) return true;
           const parent = pathTo(tree.root, place.parent)!.at(-1)!;
           const siblings = (parent.children as Json[]).filter(isMapping);
-          const next = siblings[(place.at + (id === 'design.nextSibling' ? 1 : -1) + siblings.length) % siblings.length]!;
+          const next = siblings[(place.at + (id === 'design.next-sibling' ? 1 : -1) + siblings.length) % siblings.length]!;
           select({ screen: now.screen, nodes: [String(next.id)] });
           return true;
         }
-        case 'design.editText':
+        case 'design.edit-text':
           write();
           return true;
-        case 'design.insertFrame':
+        case 'design.insert-frame':
           insert(BLANKS.frame);
           return true;
-        case 'design.insertText':
+        case 'design.insert-text':
           insert(BLANKS.text);
           return true;
-        case 'design.insertImage':
+        case 'design.insert-image':
           insert(BLANKS.image);
           return true;
       }
@@ -581,6 +622,8 @@ export function EditLayer({ editor, writes }: { editor: Editor; writes: boolean 
           {one && <span class="edit-name">{chosen.name}</span>}
           {one &&
             writes &&
+            // What is inside an instance is sized by its component; its overrides are set in the inspector.
+            !isInner(chosen.id) &&
             HANDLES.map((side) => <span key={side} class={`edit-handle edit-${side}`} data-handle={side} aria-label={`Resize from the ${side} side`} />)}
         </div>
       ))}

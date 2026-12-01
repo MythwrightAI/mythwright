@@ -49,8 +49,8 @@ test('tokens that would leave a component wrong that was right are refused namin
 test('a screen and the canvas are kept or refused in their sentence, case for case with the daemon', () => {
   const all = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
     screens: [string, unknown, string | null][];
-    canvas: [unknown, string[] | null, string | null][];
+    canvas: [unknown, string[] | null, string | null, string[]?][];
   };
   held('screens', all.screens.map(([name, value, meant]) => [value, wrongOf(checkedScreen(name, value, against)), meant]));
-  held('canvas', all.canvas.map(([value, screens, meant]) => [value, wrongOf(checkedCanvas(value, screens)), meant]));
+  held('canvas', all.canvas.map(([value, screens, meant, components]) => [value, wrongOf(checkedCanvas(value, screens, components ?? null)), meant]));
 });

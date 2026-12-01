@@ -46,8 +46,10 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   4000) and `root`, a tree with no props: a screen is no component.
 - `design/canvas.json`: `{ "pages": [{ "id", "name", "frames": [{
   "screen", "x", "y" }] }] }`, where each screen is laid out: a page is a
-  board, a frame a screen at a place on it (a screen once a page). What a
-  frame looks like is its screen's; the canvas says only where it is.
+  board, a frame a screen at a place on it (a screen once a page), or a
+  main component (`{ "component": "card", "x", "y" }`, once a page), where
+  it is edited and every instance of it follows. What a frame looks like
+  is its screen's or its component's; the canvas says only where it is.
 - Later: `site/` (D7, written, never edited).
 
 ## The tree of nodes
@@ -58,8 +60,10 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   element: `div` unless said, or `section`, `nav`, `button`, `a`, `ul`,
   `label`, `input`, `textarea` and the rest of `design::tree::Kind::tags`),
   `text` (`text`, `tag`), `image` (`src`, `alt`), `instance` (`component`,
-  and the `props` it gives it) or `slot` (`name`: where what an instance
-  is given goes; what it holds is drawn where it is given nothing).
+  the `props` it gives it, the `variant` it picks and its `overrides`:
+  *Components and instances* below) or `slot` (`name`: where what an
+  instance is given goes; what it holds is drawn where it is given
+  nothing).
 - `props`: what the kind takes (`design::tree::Kind::props`).
 - `style`: CSS properties from one list (`design::tree::PROPERTIES`,
   `ui/src/designtree.ts` `PROPERTIES`), each with what it takes: tokens of
@@ -76,6 +80,8 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
 - `if`: the props the node is drawn under; `binds`: which of its own props
   are the component's (`{ "text": "label" }`).
 - `name`: what a list of layers calls it (D2's layers panel).
+- `slot`: on a child of an instance only, the name of the slot of the
+  instance's component it goes in; one that says none goes in the first.
 
 ## Checking
 
@@ -202,15 +208,20 @@ a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
   (`design/screens/<preset>-<n>.json`, a page with a heading naming only
   tokens the project has) after the last frame; Alt+N adds a page.
 - **Every action is a command** (`canvascommands.ts`, `CANVAS_COMMANDS`):
-  `canvas.zoomIn`, `canvas.zoomOut`, `canvas.zoomFit`, `canvas.zoomSelection`,
-  `canvas.zoomActual`, `canvas.left`/`right`/`up`/`down`,
-  `canvas.nextFrame`/`previousFrame` (Alt+arrows), `canvas.deselect`,
-  `canvas.removeFrame`, `canvas.nextPage`/`previousPage` (PageDown, PageUp),
-  `canvas.addPhone`/`addTablet`/`addDesktop`, `canvas.addPage`,
-  `canvas.toggleMinimap`, `canvas.toggleTheme`, `canvas.focusLayers`, each
-  with its title and keys. The board reads its keys from that list and
-  does each by name (`act`); the buttons say their keys. The factory's
-  command registry (card 663) takes the list up as it is. A letter by
+  `canvas.zoom-in`, `canvas.zoom-out`, `canvas.zoom-fit`, `canvas.zoom-selection`,
+  `canvas.zoom-actual`, `canvas.left`/`right`/`up`/`down` and their `-far`
+  (Shift: ten), `canvas.next-frame`/`previous-frame` (Alt+arrows),
+  `canvas.deselect`, `canvas.remove`, `canvas.next-page`/`previous-page`
+  (PageDown, PageUp), `canvas.add-phone`/`add-tablet`/`add-desktop`,
+  `canvas.add-page`, `canvas.toggle-minimap`, `canvas.toggle-theme`,
+  `canvas.focus-layers`, each with its title and keys as the keymap writes
+  them. That list is the one source of their keys: the factory's command
+  registry (card 663) takes it up whole in the `canvas` context
+  (`commandspecs.ts`), so a key pressed on the board is heard by the keymap
+  (`keyed.ts`), which runs the command on the canvas the keyboard is in
+  (`actOn`, done by name by the canvas's `act`); each is in the palette
+  (Ctrl+Shift+P) and in Settings › Keys to be bound again, and the buttons
+  say the keys bound now. Space held to pan is the board's own. A letter by
   itself does nothing.
 
 ## The visual editor
@@ -269,22 +280,148 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
 Every action is a command of the same list as the canvas's
 (`CANVAS_COMMANDS`, the `design.*` ones): `design.undo`, `design.redo`,
 `design.copy`, `design.cut`, `design.paste`, `design.duplicate`,
-`design.selectChild`, `design.selectParent`, `design.nextSibling`,
-`design.previousSibling`, `design.editText`, `design.insertFrame` (Alt+F),
-`design.insertText` (Alt+T), `design.insertImage` (Alt+I),
-`design.focusInsert` (Alt+C), `design.focusInspector` (Alt+E); and the
+`design.select-child`, `design.select-parent`, `design.next-sibling`,
+`design.previous-sibling`, `design.edit-text`, `design.insert-frame` (Alt+F),
+`design.insert-text` (Alt+T), `design.insert-image` (Alt+I),
+`design.focus-insert` (Alt+C), `design.focus-inspector` (Alt+E); and the
 canvas's own arrows and Delete act on the selected nodes first. The
 canvas's light and dark moved to Alt+D.
 
 The Tokens panel edits a shadow and a typography as their fields, each
 offering the tokens of its type, where they were one line of JSON.
 
+## Components and instances
+
+An instance of a component can be anywhere a tree is: in a screen, and
+inside another component (nesting), as Figma has them. What it is and
+draws is `design::instance` and `ui/src/designinstance.ts`, held to the
+same cases (`designcases.json`: `resolve`, `loops`, and the trees and the
+canvas with overrides, slots and component frames).
+
+**What an instance says** (an agent writes this; a person changes it on
+the canvas):
+
+```json
+{
+  "id": "hero-plan",
+  "kind": "instance",
+  "name": "Hero plan",
+  "props": {
+    "component": "card",
+    "variant": "Flat",
+    "props": { "title": "Pro" },
+    "overrides": {
+      "title": { "text": "Pro plan", "style": { "color": "{color.danger}" } },
+      "open": { "variant": "Large" },
+      "open/label": { "text": "Buy now" }
+    }
+  },
+  "style": { "width": "100%" },
+  "children": [
+    { "id": "hero-picture", "kind": "image", "slot": "media", "props": { "src": "/img/pro.png", "alt": "Pro" } }
+  ]
+}
+```
+
+- `component`: the component it is of, by name.
+- `variant`: one of the component's named `variants`; its props are laid
+  over the component's defaults, and the instance's `props` over those.
+  A component's `choice` and `flag` props are its variant properties
+  (`tone=primary|ghost`, `size=small|large`): the inspector offers each,
+  and the named variants, per instance.
+- `overrides`: what is changed of nodes inside it, each by the **path** of
+  its node: its id in the component, and below an instance inside the
+  component that instance's id and the id inside it, joined by `/`
+  (`open/label`). An override says any of `text`, `src`, `alt`, `href`
+  (set where the node's kind takes them, over what its `binds` give),
+  `style` (laid over the node's, checked as a node's style is, refused in
+  the sentence of `` `hero-plan/title` `` as its node), and, for an
+  instance inside, `props` and `variant`. An override is never a copy of
+  the tree, so a change of the main component reaches every instance and
+  each keeps its own. One whose path names no node of the component now is
+  kept, never dropped, and is said to be unused (`Resolved::unused`; the
+  inspector marks it, with its Reset).
+- The instance's own `style` is laid over the component's top node: where
+  it is placed and how large.
+- `children`: what is put in the component's slots. Each child names its
+  slot with `slot`; one that names none goes in the first slot. A child
+  whose slot the component has not is not drawn and is said so
+  (`unplaced`). `slot` on a node that is no child of an instance is
+  refused.
+
+**What it comes to** (`resolve`): the component's tree with the props
+worked out (`if`, `when`, `binds`), each override laid over its node, each
+slot holding what it was given (or what it holds where given nothing) as a
+frame; the top node takes the instance's id, name and style. An instance
+inside the component stays an instance, carrying the overrides said of the
+nodes below it. This is what the renderer draws, and what **Detach**
+writes in the instance's place (`detached`, with ids made fresh in the
+screen), as one edit that undoes.
+
+**A component may not hold itself**, directly or through others: a
+component written (by the file routes, by the canvas) that would is
+refused naming the loop, components looked at in their names' order:
+`` The component `badge` would hold itself: `badge` → `card` → `badge`. An instance cannot be inside the component it is an instance of. ``
+The renderer still draws such a loop as a sentence where one comes from a
+file written straight to the disk.
+
+**Drawing.** What a screen (or a component on its own) draws of its own
+nodes says `data-node`; an instance's top element says `data-instance`
+too; every element drawn from inside an instance says the instance it is
+in (`data-of`, the screen's instance) and its path (`data-path`), so that a
+node inside is found and never taken for the screen's own. What is given
+to a slot is drawn as the node it was (`data-node`), inside the slot.
+
+**On the canvas** (`designcomponents.ts`, `views/designinstance.tsx`):
+
+- A main component is a frame of the canvas, marked ◆, drawn as large as
+  what it draws (`componentPage`), and edited there as a screen is: what
+  is changed is its file, and every instance on every frame follows at once.
+- A press on an instance selects it; a double press goes inside, to the
+  node under the pointer, selected as `<instance>/<path>` (Enter: its first
+  node; Shift+Enter: back to the instance). The inspector shows a node
+  inside as it is drawn, says it is inside, and each field the instance
+  overrides is marked with its Reset; what is changed there is an override.
+  Text inside is written in place as anywhere else.
+- An instance's inspector: its component, Variant, each variant property
+  and prop (marked where set, each with its Reset), its overrides (an
+  unused one marked), Reset all (`design.reset-overrides`, Alt+R: every
+  override and prop, its variant and its own style kept), Detach
+  (`design.detach`, Ctrl+Alt+B) and Go to main component
+  (`design.go-to-main`, Alt+G: its frame, put on the page shown where no
+  page has it). A child of an instance has a Slot field.
+- **Create component** (`design.create-component`, Ctrl+Alt+K): the
+  selected nodes (side by side) become a new component's file
+  (`design/components/<name>.json`, named from the first node; several are
+  held in a frame), with an instance of it in their place keeping where
+  they were placed (`position`, margins, flex and grid placing), and its
+  frame on the canvas.
+
+A component as an agent writes it, with two named slots:
+
+```json
+{
+  "name": "panel",
+  "title": "Panel",
+  "props": [{ "name": "tone", "type": "choice", "of": ["plain", "raised"], "default": "plain" }],
+  "variants": [{ "name": "Raised", "props": { "tone": "raised" } }],
+  "root": {
+    "id": "root", "kind": "frame",
+    "style": { "display": "flex", "flex-direction": "column", "gap": "{space.2}" },
+    "when": [{ "if": { "tone": "raised" }, "style": { "box-shadow": "{shadow.md}" } }],
+    "children": [
+      { "id": "top", "kind": "slot", "props": { "name": "top" } },
+      { "id": "bottom", "kind": "slot", "props": { "name": "bottom" } }
+    ]
+  }
+}
+```
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
 - **D3, the visual editor**: built (above).
-- **D4, instances**: `instance` nodes and `slot`s draw now; overrides per
-  instance and which slot an instance's children go in come next.
+- **D4, instances**: built (*Components and instances*, above).
 - **D5, prototypes**: interactions are a key of a node more; Play is
   `page()` in a frame at a device's size.
 - **D6, agents**: the files and their sentences are what an agent writes

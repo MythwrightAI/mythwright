@@ -109,10 +109,19 @@ export const FARTHEST = 100_000;
 export const LONGEST_PAGE_NAME = 60;
 
 export interface Frame {
+  /**
+   * What the frame is known by on its page: a screen's name, or a main component's as
+   * `component:<name>` (`frameKey`), which no screen's name can be, since a name holds no `:`.
+   */
   screen: string;
   x: number;
   y: number;
 }
+
+/** The key a frame showing the component `name` is known by. */
+export const componentKey = (name: string): string => `component:${name}`;
+/** The component a frame's key shows, where it shows one. */
+export const componentOfKey = (key: string): string | null => (key.startsWith('component:') ? key.slice('component:'.length) : null);
 
 export interface Page {
   id: string;
@@ -120,19 +129,19 @@ export interface Page {
   frames: Frame[];
 }
 
-/** The canvas `text` holds, each frame's screen one of `screens` where they are known, or why it cannot be read. */
-export function readCanvas(text: string, screens: string[] | null): Page[] | { wrong: string } {
+/** The canvas `text` holds, each frame's screen one of `screens` (and its component one of `components`) where they are known, or why it cannot be read. */
+export function readCanvas(text: string, screens: string[] | null, components: string[] | null = null): Page[] | { wrong: string } {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     return { wrong: `The canvas is not JSON: ${(error as Error).message}.` };
   }
-  return checkedCanvas(value, screens);
+  return checkedCanvas(value, screens, components);
 }
 
 /** The pages `value` holds, checked, or the first reason it cannot be. */
-export const checkedCanvas = (value: unknown, screens: string[] | null): Page[] | { wrong: string } =>
+export const checkedCanvas = (value: unknown, screens: string[] | null, components: string[] | null = null): Page[] | { wrong: string } =>
   caught(() => {
     const wrong = 'The canvas is a mapping with its `pages`, a list, and this is not one.';
     if (!isMapping(value)) refuse(wrong);
@@ -157,23 +166,32 @@ export const checkedCanvas = (value: unknown, screens: string[] | null): Page[] 
       if (name === '' || [...name].length > LONGEST_PAGE_NAME || /[\u0000-\u001f\u007f-\u009f]/.test(name))
         refuse(`The page \`${id}\` has no \`name\`: say what it is called, in ${LONGEST_PAGE_NAME} letters at most.`);
       if (page.frames !== undefined && !Array.isArray(page.frames)) refuse(`The page \`${id}\`'s \`frames\` is a list, each a screen and where it is.`);
-      pages.push({ id: id as string, name, frames: framesOf(id as string, (page.frames ?? []) as Json[], screens) });
+      pages.push({ id: id as string, name, frames: framesOf(id as string, (page.frames ?? []) as Json[], screens, components) });
     });
     return pages;
   });
 
-function framesOf(id: string, list: Json[], screens: string[] | null): Frame[] {
+function framesOf(id: string, list: Json[], screens: string[] | null, components: string[] | null): Frame[] {
   if (list.length > MOST_FRAMES) refuse(`The page \`${id}\` has more than ${MOST_FRAMES} frames.`);
   const frames: Frame[] = [];
   list.forEach((one, at) => {
     const n = at + 1;
-    if (!isMapping(one) || !Object.keys(one).every((key) => ['screen', 'x', 'y'].includes(key)))
-      refuse(`Frame ${n} of the page \`${id}\` is a mapping of its \`screen\`, \`x\` and \`y\`, and nothing else.`);
+    if (!isMapping(one) || !Object.keys(one).every((key) => ['screen', 'component', 'x', 'y'].includes(key)) || 'screen' in one === 'component' in one)
+      refuse(`Frame ${n} of the page \`${id}\` is a mapping of its \`screen\` or its \`component\`, \`x\` and \`y\`, and nothing else.`);
     const frame = one as Record<string, Json>;
-    const screen = frame.screen === undefined ? '' : shown(frame.screen);
-    if (!isComponentName(screen)) refuse(`Frame ${n} of the page \`${id}\` places \`${screen}\`, which is no screen's name.`);
-    if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places \`${screen}\` twice: a screen is one frame of a page.`);
-    if (screens && !screens.includes(screen)) refuse(`The page \`${id}\` places \`${screen}\`, which is no screen of the project.`);
+    let screen: string;
+    if ('component' in frame) {
+      const component = shown(frame.component as Json);
+      if (!isComponentName(component)) refuse(`Frame ${n} of the page \`${id}\` places the component \`${component}\`, which is no component's name.`);
+      screen = componentKey(component);
+      if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places the component \`${component}\` twice: a component is one frame of a page.`);
+      if (components && !components.includes(component)) refuse(`The page \`${id}\` places the component \`${component}\`, which is no component of the project.`);
+    } else {
+      screen = frame.screen === undefined ? '' : shown(frame.screen);
+      if (!isComponentName(screen)) refuse(`Frame ${n} of the page \`${id}\` places \`${screen}\`, which is no screen's name.`);
+      if (frames.some((was) => was.screen === screen)) refuse(`The page \`${id}\` places \`${screen}\` twice: a screen is one frame of a page.`);
+      if (screens && !screens.includes(screen)) refuse(`The page \`${id}\` places \`${screen}\`, which is no screen of the project.`);
+    }
     const place = (['x', 'y'] as const).map((key) => {
       const said = frame[key] ?? null;
       if (typeof said !== 'number' || !Number.isFinite(said) || Math.abs(said) > FARTHEST)
@@ -187,4 +205,4 @@ function framesOf(id: string, list: Json[], screens: string[] | null): Frame[] {
 
 /** The canvas as it is written: what a page changed here saves. */
 export const canvasText = (pages: Page[]): string =>
-  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ screen, x: Math.round(x), y: Math.round(y) })) })) }, null, 2)}\n`;
+  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ ...(componentOfKey(screen) === null ? { screen } : { component: componentOfKey(screen) }), x: Math.round(x), y: Math.round(y) })) })) }, null, 2)}\n`;

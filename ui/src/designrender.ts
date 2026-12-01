@@ -10,8 +10,9 @@
 // says no theme. Each node drawn is given a class of its own and its
 // `data-node`, which is how a page (and a check) finds it again.
 
+import { resolve } from './designinstance.ts';
 import type { Component, Node, Prop, Style } from './designtree.ts';
-import { PROPERTIES, variantProps } from './designtree.ts';
+import { DEEPEST_INSTANCE, PROPERTIES, variantProps } from './designtree.ts';
 import type { Tokens } from './designtokens.ts';
 import { cssName, tokensCss, TYPOGRAPHY_CSS } from './designtokens.ts';
 import type { Json } from './designvalues.ts';
@@ -29,8 +30,7 @@ export interface Library {
   components: ReadonlyMap<string, Component>;
 }
 
-/** How many components deep an instance is drawn inside another before it is drawn as a mark instead. */
-export const DEEPEST_INSTANCE = 8;
+export { DEEPEST_INSTANCE };
 
 export const escapeText = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 export const escapeAttr = (text: string): string => escapeText(text).replaceAll('"', '&quot;');
@@ -74,6 +74,38 @@ interface Drawing {
   within: string[];
 }
 
+/**
+ * Whose a node drawn is: the tree's own (`owner` none), marked by its id
+ * (`data-node`); or a node inside the instance `owner` of the tree, marked
+ * by that instance and its path below it (`data-of`, `data-path`), so that
+ * it is found to be overridden and never taken for a node of the tree.
+ */
+interface Place {
+  owner: string | null;
+  prefix: string;
+}
+const OWN: Place = { owner: null, prefix: '' };
+/** What a child given to an instance's slot is marked as by `resolve`: drawn where the instance is, as what it was. */
+const GIVEN = Symbol('given');
+const GIVEN_PLACE = Symbol('given place');
+type Given = Node & { [GIVEN]?: true; [GIVEN_PLACE]?: Place };
+
+/** A node of what `resolve` gives, as the renderer draws one: every key a node has, with nothing said where it says nothing. */
+function asNode(raw: Record<string, Json>): Given {
+  const node: Given = {
+    id: String(raw.id ?? ''),
+    kind: raw.kind as Node['kind'],
+    ...(typeof raw.name === 'string' ? { name: raw.name } : {}),
+    props: (raw.props ?? {}) as Record<string, Json>,
+    binds: (raw.binds ?? {}) as Record<string, string>,
+    style: (raw.style ?? {}) as Style,
+    when: (raw.when ?? []) as Node['when'],
+    if: (raw.if ?? {}) as Record<string, Json>,
+    children: ((raw.children ?? []) as Record<string, Json>[]).map((child) => ((child as unknown as Given)[GIVEN] ? (child as unknown as Given) : asNode(child))),
+  };
+  return node;
+}
+
 /** A prop of `node` as it is drawn: the component's prop it binds, else its own. */
 function propOf(node: Node, name: string, props: Record<string, Json>): string | null {
   const bound = node.binds[name];
@@ -81,20 +113,20 @@ function propOf(node: Node, name: string, props: Record<string, Json>): string |
   return value === undefined || value === null ? null : typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, filling: Node[] | null, extra: string[] = []): string {
+function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, place: Place = OWN, root: string | null = null): string {
   if (!matches(node.if, props)) return '';
+  if (node.kind === 'instance') return drawInstance(node, drawing, place);
   const own = `n${(drawing.next += 1)}`;
   const said = declarations(styleFor(node, props));
-  // An instance's own style is laid over what its component's top node says: its rule is the stronger of the two.
-  const selector = node.kind === 'instance' ? `.${own}.${own}` : `.${own}`;
+  // The top node of an instance is drawn with the instance's style laid over its own: its rule is the stronger.
+  const selector = root !== null ? `.${own}.${own}` : `.${own}`;
   if (said.length) drawing.rules.push(`${selector} { ${said.join('; ')}; }`);
-  const classes = [own, ...extra].join(' ');
-  const marks = `class="${classes}" data-node="${escapeAttr(node.id)}"`;
+  const marks = `class="${own}" ${root ?? markOf(node.id, place)}`;
   const attr = (name: string, as: string = name): string => {
     const value = propOf(node, name, props);
     return value === null ? '' : ` ${as}="${escapeAttr(value)}"`;
   };
-  const inside = (nodes: Node[]): string => nodes.map((child) => drawNode(child, props, drawing, filling)).join('');
+  const inside = (nodes: Node[]): string => nodes.map((child) => drawChild(child, props, drawing, place)).join('');
   switch (node.kind) {
     case 'text': {
       const tag = String(node.props.tag ?? 'span');
@@ -104,22 +136,8 @@ function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, fil
       // A picture with nowhere to come from yet is drawn as its box, not as a broken picture.
       return propOf(node, 'src', props) ? `<img ${marks}${attr('src')}${attr('alt')}>` : `<div ${marks} role="img"${attr('alt', 'aria-label')}></div>`;
     case 'slot':
-      // What an instance was given is put in the first slot of what it draws; a slot given nothing draws what it holds.
-      return `<div ${marks} data-slot="${escapeAttr(String(node.props.name ?? ''))}">${filling ? filling.map((child) => drawNode(child, props, drawing, null)).join('') : inside(node.children)}</div>`;
-    case 'instance': {
-      const name = String(node.props.component ?? '');
-      const component = drawing.library.components.get(name);
-      if (!component || drawing.within.includes(name) || drawing.within.length >= DEEPEST_INSTANCE) {
-        const why = !component ? `There is no component called ${name}.` : `${name} is drawn inside itself.`;
-        return `<div ${marks} data-missing="${escapeAttr(name)}" style="border: 1px dashed currentColor; padding: 4px; font: 12px system-ui">${escapeText(why)}</div>`;
-      }
-      const given = node.props.props;
-      const theirs = { ...variantProps(component, null), ...(given && typeof given === 'object' && !Array.isArray(given) ? given : {}) };
-      drawing.within.push(name);
-      const drawn = drawNode(component.root, theirs, drawing, node.children.length ? node.children : null, [own]);
-      drawing.within.pop();
-      return drawn.replace(/^<([a-z0-9]+) /, `<$1 data-instance="${escapeAttr(node.id)}" `);
-    }
+      // A slot drawn by itself (a component on its own page) draws what it holds where it is given nothing.
+      return `<div ${marks} data-slot="${escapeAttr(String(node.props.name ?? ''))}">${inside(node.children)}</div>`;
     case 'frame': {
       const tag = String(node.props.tag ?? 'div');
       const attrs = `${attr('href')}${attr('label', 'aria-label')}${attr('placeholder')}${attr('type')}`;
@@ -127,19 +145,63 @@ function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, fil
       return `<${tag} ${marks}${attrs}>${tag === 'textarea' ? '' : inside(node.children)}</${tag}>`;
     }
   }
+  return '';
+}
+
+/** What marks a node drawn at `place`. */
+const markOf = (id: string, place: Place): string =>
+  place.owner === null ? `data-node="${escapeAttr(id)}"` : `data-of="${escapeAttr(place.owner)}" data-path="${escapeAttr(place.prefix + id)}"`;
+
+/** A child of a node: one given to a slot is drawn where its instance is, as the node it was. */
+function drawChild(child: Given, props: Record<string, Json>, drawing: Drawing, place: Place): string {
+  return child[GIVEN] ? drawNode(child, {}, drawing, child[GIVEN_PLACE] ?? OWN) : drawNode(child, props, drawing, place);
+}
+
+/**
+ * An instance: what `resolve` makes of it, drawn as plain nodes. Its top
+ * element says the instance (`data-instance` and `data-node` where it is
+ * the tree's own); what is inside is marked by the instance and its path;
+ * what was given to its slots is drawn as the nodes they were, where the
+ * instance is. An instance of no component, or of one being drawn
+ * already, is drawn as a sentence in a dashed box instead.
+ */
+function drawInstance(node: Node, drawing: Drawing, place: Place): string {
+  const name = String(node.props.component ?? '');
+  const component = drawing.library.components.get(name);
+  const marks = markOf(node.id, place) + (place.owner === null ? ` data-instance="${escapeAttr(node.id)}"` : '');
+  if (!component || drawing.within.includes(name) || drawing.within.length >= DEEPEST_INSTANCE) {
+    const why = !component ? `There is no component called ${name}.` : `${name} is drawn inside itself.`;
+    return `<div class="n${(drawing.next += 1)}" ${marks} data-missing="${escapeAttr(name)}" style="border: 1px dashed currentColor; padding: 4px; font: 12px system-ui">${escapeText(why)}</div>`;
+  }
+  const given = (child: Record<string, Json>): Record<string, Json> => Object.assign(asNode(child), { [GIVEN]: true as const, [GIVEN_PLACE]: place }) as unknown as Record<string, Json>;
+  const drawn = resolve(node, drawing.library.components, given).root;
+  if (!drawn) return '';
+  const inner: Place = place.owner === null ? { owner: node.id, prefix: '' } : { owner: place.owner, prefix: `${place.prefix}${node.id}/` };
+  drawing.within.push(name);
+  const top = asNode(drawn);
+  const html = drawResolvedTop(top, drawing, inner, marks);
+  drawing.within.pop();
+  return html;
+}
+
+/** The top node of what an instance comes to, marked as the instance, and what is in it marked as inside it. */
+function drawResolvedTop(top: Node, drawing: Drawing, inner: Place, marks: string): string {
+  // A component whose top node is an instance is that instance, drawn inside this one.
+  if (top.kind === 'instance') return drawNode(top, {}, drawing, inner).replace(/^<([a-z0-9]+) /, `<$1 ${marks} `);
+  return drawNode(top, {}, drawing, inner, `${marks} data-component="${escapeAttr(String(drawing.within.at(-1) ?? ''))}"`);
 }
 
 /** `root` drawn where its component's props are `props`. */
 export function drawTree(root: Node, props: Record<string, Json>, library: Library): Drawn {
   const drawing: Drawing = { library, rules: [], next: 0, within: [] };
-  const html = drawNode(root, props, drawing, null);
+  const html = drawNode(root, props, drawing);
   return { html, css: drawing.rules.join('\n') };
 }
 
 /** `component` drawn with `props` (each of its props' defaults where they say nothing). */
 export function drawComponent(component: Component, props: Record<string, Json>, library: Library): Drawn {
   const drawing: Drawing = { library, rules: [], next: 0, within: [component.name] };
-  const html = drawNode(component.root, { ...variantProps(component, null), ...props }, drawing, null);
+  const html = drawNode(component.root, { ...variantProps(component, null), ...props }, drawing);
   return { html, css: drawing.rules.join('\n') };
 }
 
@@ -171,7 +233,7 @@ const SHEET = `body { padding: 16px; background: var(--color-surface, Canvas); c
 export function variantsPage(component: Component, library: Library, theme: 'light' | 'dark'): string {
   const drawing: Drawing = { library, rules: [], next: 0, within: [component.name] };
   const figures = variantsOf(component).map((variant) => {
-    const drawn = drawNode(component.root, { ...variantProps(component, null), ...variant.props }, drawing, null);
+    const drawn = drawNode(component.root, { ...variantProps(component, null), ...variant.props }, drawing);
     return `<figure class="variant" data-variant="${escapeAttr(variant.name)}"><figcaption>${escapeText(variant.name)}</figcaption><div>${drawn}</div></figure>`;
   });
   return page(library.tokens, { html: `<div class="variants">${figures.join('')}</div>`, css: drawing.rules.join('\n') }, theme, SHEET);
@@ -188,6 +250,13 @@ body { background: var(--color-surface, Canvas); color: var(--color-text, Canvas
 /** A screen's tree as the page it is, in `theme`: what a frame of the canvas, and Play, show. */
 export const screenPage = (root: Node, library: Library, theme: 'light' | 'dark'): string => page(library.tokens, drawTree(root, {}, library), theme, SCREEN_SHEET);
 
+/** What a main component's page is laid out by: as large as what it draws, which its frame on the canvas is made. */
+const COMPONENT_SHEET = `body { display: inline-block; vertical-align: top; min-width: 40px; background: var(--color-surface, Canvas); color: var(--color-text, CanvasText); }`;
+
+/** A main component as the page its frame on the canvas shows, with its props' defaults, in `theme`. */
+export const componentPage = (component: Component, library: Library, theme: 'light' | 'dark'): string =>
+  page(library.tokens, drawComponent(component, {}, library), theme, COMPONENT_SHEET);
+
 /**
  * The element a node of a screen's own tree is drawn as in `doc`: an
  * instance by what it drew (`data-instance`), anything else by its
@@ -195,6 +264,9 @@ export const screenPage = (root: Node, library: Library, theme: 'light' | 'dark'
  * are called what they are called in it.
  */
 export function nodeElement(doc: Document, id: string): Element | null {
-  const escaped = id.replace(/["\\]/g, '\\$&');
-  return doc.querySelector(`[data-instance="${escaped}"]`) ?? [...doc.querySelectorAll(`[data-node="${escaped}"]`)].find((one) => !one.closest('[data-instance]')) ?? null;
+  const quoted = (said: string) => said.replace(/["\\]/g, '\\$&');
+  const at = id.indexOf('/');
+  // Inside an instance: by the instance and the path below it.
+  if (at > 0) return doc.querySelector(`[data-of="${quoted(id.slice(0, at))}"][data-path="${quoted(id.slice(at + 1))}"]`);
+  return doc.querySelector(`[data-instance="${quoted(id)}"]`) ?? doc.querySelector(`[data-node="${quoted(id)}"]`);
 }

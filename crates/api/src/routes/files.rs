@@ -221,7 +221,8 @@ async fn written(
     who.require("projects:write")?;
     app.studio.projects.may_read_path(id, path, who).await?;
     // A file of the design library is held to its form as it is written: a component or a screen to the tokens
-    // it names, the tokens to the components that name them, the canvas to the screens there are.
+    // it names and a component to the others it may not come back to itself through, the tokens to the
+    // components that name them, the canvas to the screens and components there are.
     if let Some(file) = design::file_of(path) {
         let text = std::str::from_utf8(content)
             .map_err(|_| Error::invalid(format!("`{path}` is a design file, and is text")))?;
@@ -232,9 +233,20 @@ async fn written(
             }
             design::File::Canvas => {
                 let screens = design_screens(app, id).await;
-                design::checked(path, text, design::Known { tokens: None, screens: Some(&screens) })
+                let components = design_components(app, id).await;
+                let known =
+                    design::Known { tokens: None, screens: Some(&screens), components: Some(&components) };
+                design::checked(path, text, known)
             }
-            _ => design::checked(path, text, design::Known { tokens: tokens.as_deref(), screens: None }),
+            design::File::Component(_) => {
+                let components = design_components(app, id).await;
+                let known =
+                    design::Known { tokens: tokens.as_deref(), screens: None, components: Some(&components) };
+                design::checked(path, text, known)
+            }
+            _ => {
+                design::checked(path, text, design::Known { tokens: tokens.as_deref(), ..Default::default() })
+            }
         }
         .map_err(Error::invalid)?;
     }

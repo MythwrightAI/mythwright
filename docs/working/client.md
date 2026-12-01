@@ -139,8 +139,12 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - **Every action is a command** (`ui/src/commands.ts`, the pure part with its cases; the client's list
   in `commandspecs.ts`; what each does in `commandlist.ts`, by the same id). A command has an id
   (`format.bold`, `tab.next`, `search.everything`), a name, and the context it applies in: `anywhere`,
-  `page`, `side`, `board`, `table`, `card`, `editor` (a box being written in) or `selection` (words
-  chosen in one), from the widest to the narrowest, and Vim mode's four (below). Its `run(on)` acts on what has the keyboard (`On`:
+  `page`, `side`, `board`, `table`, `canvas` (a design canvas, where the keyboard is on it and not in
+  a box or on a button of it), `card`, `editor` (a box being written in) or `selection` (words chosen
+  in one), from the widest to the narrowest, and Vim mode's four (below). A design canvas's commands are its own list
+  (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
+  in `canvas`: the canvas does each by its name (`actsOn`, `actOn`), and a key pressed on it is heard
+  by the keymap like any other, so that each is in the palette and rebound in Settings › Keys. Its `run(on)` acts on what has the keyboard (`On`:
   the element, and the contexts that applied there) and says whether it did anything; where it did
   not, the key goes on to whatever else hears it. Something new the client does by a key or a button
   is a command first; a button that does what one does runs it by its id (`runCommand`), as the
