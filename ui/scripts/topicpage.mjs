@@ -253,7 +253,8 @@ try {
   await titledAs(hersPage, TITLE, "the topic opened by its address on Nell's page");
   await threaded(theirs, question, "the question on Nell's page");
 
-  // ── Its summary and its post, written as blocks: the summary's band is there from the start, ready to write in ──
+  // ── Its summary and its post, written as blocks ─────────────────────────
+  await ours.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${question}"] .topic-summary .ProseMirror`, "the question's summary");
   await page.keyboard.type('It is the linker, on Windows alone.');
   await page.screenshot({ path: `${out}/topicpage-01-writing.png` });
@@ -274,7 +275,7 @@ try {
   expect(`the terminal to read the summary and the post as saved, got ${kept}`, kept.includes('It is the linker, on Windows alone.') && kept.includes('The linker is the one that ships.') && kept.includes('two here'));
   await shown(theirs, hersPage.locator('.topic-summary', { hasText: 'It is the linker, on Windows alone.' }), "the summary on Nell's page, never read again");
   await shown(theirs, hersPage.locator('.topic-post', { hasText: 'The linker is the one that ships.' }), "the post on Nell's page");
-  expect('no Add summary offered: the band is always there', !(await offered(ours, 'Add summary')));
+  expect('Add summary offered no more once it says something', !(await offered(ours, 'Add summary')));
   expect(`the thread's parts, got ${await partsIn(ours)}`, (await partsIn(ours)) === 'Summary | Post | Replies');
 
   // ── Replies two deep, and one from a terminal, on the thread ────────────
@@ -389,6 +390,7 @@ try {
   await titledAs(hersArt, ARTICLE, "the article opened by its address on Nell's page");
   await articled(hersArt, "the article on Nell's page");
 
+  await art.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
   await pressIn(page, `.topic-page[data-topic="${article}"] .topic-summary .ProseMirror`, "the article's summary");
   await page.keyboard.type('Signing is the slow part.');
   await savedOn(page, "the article's summary saved by itself");

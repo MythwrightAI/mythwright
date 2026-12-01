@@ -39,7 +39,7 @@
 // title and brings Mark as the answer, and Not tracked, chosen in Details
 // opened by the status by the title, takes both away again, its line in
 // the panel saying nothing of it. It is a thread, its reply drawn on the
-// page with no tabs; its summary band, there from the start, written
+// page with no tabs; Add summary at its head brings a band that, written
 // and then emptied, goes; Write an article makes it the article alone,
 // its reply in its drawer's Comments, counted, and what is written is an
 // article still once the page is read again, the drawer at Comments by the
@@ -337,21 +337,23 @@ try {
 
   // ── A thread: no article, its replies drawn directly; a summary added and emptied; an article written ──────────
   expect('a wiki made with nothing in it a thread: no tabs, its reply drawn on the page', (await wiki.getAttribute('data-shows')) === 'thread' && (await wiki.getByRole('tablist').count()) === 0);
-  expect('a summary band ready to write in, none of its post, and no Add summary', (await wiki.locator('.topic-summary').count()) === 1 && (await wiki.locator('.topic-post').count()) === 0 && (await wiki.getByRole('button', { name: 'Add summary', exact: true }).count()) === 0);
+  expect('no summary drawn, and none of its post', (await wiki.locator('.topic-summary, .topic-post').count()) === 0);
+  await wiki.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).click();
   const band = wiki.locator('.topic-summary');
-  await shown(page, band.locator('.ProseMirror'), 'the summary band there from the start, to write in');
+  await shown(page, band.locator('.ProseMirror'), 'Add summary bringing a summary band to write in');
   await band.locator('.ProseMirror').click();
   await page.keyboard.type('Only partial refunds cost a fee.');
   await page.keyboard.press('Control+s');
   await band.locator('.topic-doc.unsaved').waitFor({ state: 'detached' });
   await shown(page, band.locator('.ProseMirror', { hasText: 'Only partial refunds cost a fee.' }), 'the summary as it was saved');
+  expect('Add summary offered no more', (await wiki.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).count()) === 0);
   await page.screenshot({ path: `${out}/topics-09-summary.png` });
   await band.locator('.ProseMirror').click();
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Control+s');
-  await band.locator('.topic-doc.unsaved').waitFor({ state: 'detached' });
-  expect('the band still there, empty, to write in again', (await band.count()) === 1);
+  await band.waitFor({ state: 'detached' });
+  await wiki.locator('.topic-top').getByRole('button', { name: 'Add summary', exact: true }).waitFor();
   const summed = JSON.parse((await cli('topic', 'show', 'Card fees on refunds', '--json')).stdout).topic.data?.summary;
   expect(`the terminal to read no summary, got ${JSON.stringify(summed)}`, !summed);
   await wiki.locator('.topic-top').getByRole('button', { name: 'Write an article', exact: true }).click();
