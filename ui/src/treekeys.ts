@@ -1,7 +1,7 @@
 // The side panel's trees by keys alone, as the WAI-ARIA tree pattern has
 // a tree: one line has the keyboard where the panel is tabbed into (a
 // roving tabindex), each line says how deep it is (`aria-level`) and
-// whether it is unfolded (`aria-expanded`), and the keys of the `tree`
+// whether it is unfolded (`aria-expanded`, its toggle's where it has one), and the keys of the `tree`
 // context (`commandspecs.ts`) move along the lines, fold and unfold them,
 // open what one names, beside the page too. Letters that no key of the
 // tree is bound to jump to the next line whose name they begin, and while
@@ -75,10 +75,9 @@ function tidy(tree: HTMLElement): void {
     if (line.getAttribute('tabindex') !== tabbed) line.setAttribute('tabindex', tabbed);
     const level = String(levelOf(line, tree));
     if (line.getAttribute('aria-level') !== level) line.setAttribute('aria-level', level);
-    const open = openOf(line);
+    // A name beside its toggle leaves saying whether it is unfolded to the toggle, which says it already: said on both,
+    // it is read out twice. The toggle is passed by Tab, the name going in and out of it by keys (`treeMoved`).
     const toggle = toggleOf(line);
-    // A name beside its toggle says what the toggle says: it is what has the keyboard.
-    if (toggle && toggle !== line && line.getAttribute('aria-expanded') !== String(open)) line.setAttribute('aria-expanded', String(open));
     if (toggle && toggle !== line && toggle.getAttribute('tabindex') !== '-1') toggle.setAttribute('tabindex', '-1');
   }
 }

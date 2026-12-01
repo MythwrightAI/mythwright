@@ -225,7 +225,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   to where it was in it last, or to its own place. Escape that closes the drawer from inside it gives the keyboard back
   to the page. Ctrl and Page Down or Up turn the drawer's tabs while it has the keyboard (the `drawer` context).
 - **Trees** of the side panel (`treekeys.ts`, the `tree` context): the WAI-ARIA tree's roving tabindex, `aria-level`
-  and `aria-expanded`, said on the lines as they change (they stay buttons: everything finds them as buttons). j, k and
+  and `aria-expanded`, said on the lines as they change (they stay buttons: everything finds them as buttons; a line
+  with a toggle leaves `aria-expanded` to it, so it is read once). j, k and
   the arrows; l or Right unfolds, goes in, or opens a line nothing folds under; h or Left folds or goes up; Enter
   presses; `o` opens beside (a split in the window, a tab of the browser's own in one); Home, End, `g g`, G; Shift and
   F10 the line's menu. Letters no key of the tree is bound to begin a name and go to the line it begins; while one is
