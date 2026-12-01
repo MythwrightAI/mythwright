@@ -9,6 +9,12 @@
 // holds how many rows each has waits for the thing on the page that the
 // rows put there, or asks `tablesRead`, which opens the menu as a person
 // would who found it too soon: again.
+//
+// A line pressed whose menu is not put away in time says what the page held
+// then: its menus, what had the keyboard, each press and menu that came or
+// went, and each time the page's thread was held. That the menu "never
+// closed" was once a page that answered nothing for twenty seconds once the
+// line was pressed (a column's width rounded up into itself, `windowed.tsx`).
 
 /** The gear of the page's head. A table in the drawer has none. */
 export const gearOf = (page) => page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).first();
@@ -64,8 +70,50 @@ export async function tablesRead(page, how = 'click') {
 /** Presses a line of the gear's menu, found by its name, and waits for the menu to be put away. */
 export async function gearLine(page, name, how = 'click') {
   const menu = await openGear(page, how);
-  await menu.getByRole('menuitem', { name })[how]();
-  await menu.waitFor({ state: 'detached' });
+  await page.evaluate(heard);
+  try {
+    await menu.getByRole('menuitem', { name })[how]();
+    await menu.waitFor({ state: 'detached' });
+  } catch (error) {
+    if (error?.name !== 'TimeoutError') throw error;
+    const held = await page.evaluate(said).catch((why) => `the page could not be asked: ${why.message}`);
+    throw new Error(`expected ${name} to be pressed and the gear's menu put away: ${error.message.split('\n')[0]}; ${held}`);
+  }
+}
+
+/** Has the page note each press, each menu that comes or goes and each time its thread was held, from now, for `said` to tell. */
+function heard() {
+  window.gearSince = performance.now();
+  // What notes is put on the page once, and begins again each time.
+  if (window.gearHeard) return void (window.gearHeard.length = 0);
+  const notes = (window.gearHeard = []);
+  const at = () => window.gearSince;
+  const of = (one) => (one instanceof Element ? `${one.tagName.toLowerCase()}${one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).join('.')}` : ''}${one.getAttribute('aria-label') ? `[${one.getAttribute('aria-label')}]` : ''} "${(one.textContent ?? '').trim().slice(0, 40)}"` : String(one));
+  const note = (what) => notes.push(`${Math.round(performance.now() - at())}ms ${what}`);
+  for (const kind of ['pointerdown', 'click']) window.addEventListener(kind, (event) => note(`${kind} on ${of(event.target)} at ${Math.round(event.clientX)},${Math.round(event.clientY)}`), true);
+  new MutationObserver((changes) => {
+    for (const change of changes) {
+      for (const one of change.addedNodes) if (one instanceof Element && one.matches('.row-menu')) note(`a menu came: ${of(one)}`);
+      for (const one of change.removedNodes) if (one instanceof Element && one.matches('.row-menu')) note(`a menu went: ${of(one)}`);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  // A page whose thread is held answers nothing, the browser's own questions included.
+  try {
+    new PerformanceObserver((list) => list.getEntries().forEach((one) => note(`the page was busy ${Math.round(one.duration)}ms from ${Math.round(one.startTime - at())}ms`))).observe({ type: 'longtask' });
+  } catch {
+    // A browser that says nothing of long tasks.
+  }
+}
+
+/** What the page holds once the gear's menu was not put away: the menus, what has the keyboard, and what it heard since `heard`. */
+function said() {
+  const box = (one) => {
+    const { left, top, right, bottom } = one.getBoundingClientRect();
+    return `${Math.round(left)},${Math.round(top)} to ${Math.round(right)},${Math.round(bottom)}`;
+  };
+  const menus = [...document.querySelectorAll('.row-menu')].map((one) => `[${one.getAttribute('aria-label')} at ${box(one)}: ${[...one.children].map((line) => `${line.textContent.replace(/\s+/g, ' ').trim()} (${box(line)})`).join(' | ')}]`);
+  const focused = document.activeElement;
+  return `the page holds ${menus.length} menu(s) ${menus.join(' ')}; the keyboard is on ${focused?.tagName} "${(focused?.getAttribute('aria-label') ?? focused?.textContent ?? '').trim().slice(0, 40)}"; heard since the menu was open: ${(window.gearHeard ?? []).join('; ') || 'nothing'}`;
 }
 
 /** The buttons of the page's head, each by what it is called: none of them is for its tables or, on a board, its tools. */

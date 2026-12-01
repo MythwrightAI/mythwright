@@ -45,6 +45,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { gearLine } from './gear.mjs';
+import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -110,7 +111,7 @@ try {
   const opened = async (context, email = 'ada@example.com', touch = false) => {
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
-    page.on('pageerror', (err) => problems.push(err.message));
+    pageErrors(page, problems);
     const counted = { saves: 0, answered: 0, asked: [] };
     // A change to a view: saved, or, of a view everybody sees, kept as the reader's own until saved for everybody (`drafts.ts`).
     const saving = (request) => (request.method() === 'POST' && request.url().endsWith('/views')) || (['PUT', 'DELETE'].includes(request.method()) && request.url().endsWith('/draft'));
@@ -202,9 +203,19 @@ try {
   const standing = (page) =>
     page.evaluate(() => {
       const all = [...document.querySelectorAll('.view-head h1, .view-head button, table.grid th, table.grid td, .grid-new, .tab, .rail-button')];
-      const scrolls = [...document.querySelectorAll('.grid-scroll')].flatMap((one) => [one.scrollLeft, one.scrollTop]);
-      return JSON.stringify([window.scrollX, window.scrollY, ...scrolls, ...all.map((one) => Object.values(one.getBoundingClientRect().toJSON()).map((n) => Math.round(n * 10)))]);
+      const scrolls = [...document.querySelectorAll('.grid-scroll')].map((one) => `scrolled ${one.scrollLeft},${one.scrollTop}`);
+      const called = (one) => `${one.tagName.toLowerCase()}${one.dataset.column ? `[${one.dataset.column}]` : ''}${one.closest('tr[data-row]') ? ` of ${one.closest('tr[data-row]').dataset.row}` : ''} "${(one.getAttribute('aria-label') ?? one.textContent ?? '').trim().slice(0, 24)}"`;
+      return JSON.stringify([`window ${window.scrollX},${window.scrollY}`, ...scrolls, ...all.map((one) => `${called(one)} ${Object.values(one.getBoundingClientRect().toJSON()).map((n) => Math.round(n * 10)).join(',')}`)]);
     });
+  /** Whether the page stands as it stood (`standing`), and where it does not, what moved, came or went. */
+  const stoodStill = async (page, before, what, more = async () => '') => {
+    const now = await standing(page);
+    if (now === before) return;
+    const [was, is] = [JSON.parse(before), JSON.parse(now)];
+    const moved = was.flatMap((one, at) => (one === is[at] ? [] : [`${one} -> ${is[at] ?? 'gone'}`])).slice(0, 12);
+    const came = is.slice(was.length).slice(0, 6);
+    expect(`${what}; ${was.length} things stood and ${is.length} stand, and these differ: ${moved.join(' | ')}${came.length ? `; came: ${came.join(' | ')}` : ''}${await more()}`, false);
+  };
   /** The menu by its boxes: all of it in the window, each line inside it and none over another, and the page no wider for it. */
   const laidOut = async (page, where) => {
     const at = await page.evaluate(() => {
@@ -305,7 +316,7 @@ try {
   expect('no menu to be on the page until a head is pressed', (await menu(page).count()) === 0);
   const before = await standing(page);
   await open(page, 'Points');
-  expect('nothing on the page to move as the menu opens', (await standing(page)) === before);
+  await stoodStill(page, before, 'nothing on the page to move as the menu opens');
   const whole = await laidOut(page, 'opened');
   const opener = await boxOf(pressed(page, 'Points'));
   expect(`the menu to be under the head that opened it, and it is at ${JSON.stringify(whole.panel)} under ${JSON.stringify(opener)}`, Math.abs(whole.panel.left - opener.x) <= 0.5 && whole.panel.top >= opener.y + opener.height && whole.panel.top <= opener.y + opener.height + 8);
@@ -334,7 +345,7 @@ try {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   expect(`the arrow up to go back a line, got ${await at()}`, (await at()).startsWith('What filling it takes'));
-  expect('nothing on the page to move as the caret goes among the lines', (await standing(page)) === before);
+  await stoodStill(page, before, 'nothing on the page to move as the caret goes among the lines');
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
   expect('the caret to be back on the head after Escape', await page.evaluate(() => document.activeElement?.classList.contains('grid-head') && document.activeElement.textContent.trim() === 'Points'));
@@ -553,10 +564,16 @@ try {
   await page.screenshot({ path: `${out}/headed-06-frozen-and-scrolled.png` });
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('table.grid thead th.frozen').length === 2);
+  // The heads are drawn from the view before the rows are read, which on a busy machine came most of a second
+  // later: read as standing before them, the page had rows come in while a column was carried. So the page is
+  // read once its rows and their count are there, as a person would see it at rest.
+  await page.locator('tr[data-row="shop-stock-30"]').waitFor();
+  await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
 
   // ---- a column carried by its head
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = 0));
   const saves = counted.saves;
+  const stillSince = Date.now();
   const still = await standing(page);
   const due = await boxOf(pressed(page, 'Due'));
   const labels = await boxOf(pressed(page, 'Labels'));
@@ -564,7 +581,7 @@ try {
   await carry(page, 'Due', labels.x + 20);
   const mark = await dropLine(page);
   expect(`the line to be between the two heads it would land between, at ${labels.x}, and it is at ${JSON.stringify(mark)}`, Math.abs(mark.x + mark.width / 2 - labels.x) <= 1.5 && mark.width <= 3 && mark.height > 100);
-  expect('nothing on the page to move while a column is carried', (await standing(page)) === still);
+  await stoodStill(page, still, 'nothing on the page to move while a column is carried', async () => `\nthe page and what it asked since it was read as standing: ${await seen(page, counted, stillSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
   expect('no menu to open for a head that is carried', (await menu(page).count()) === 0);
   await page.screenshot({ path: `${out}/headed-07-carried.png` });
   await page.mouse.up();
@@ -692,7 +709,10 @@ try {
   await page.screenshot({ path: `${out}/headed-11-the-board.png` });
 
   // ---- the agents' table, which says its columns in groups: in the drawer beside the board, and as a tab
-  await gearLine(page, /^Agents/);
+  const gearSince = Date.now();
+  await gearLine(page, /^Agents/).catch(async (err) => {
+    throw new Error(`${err.message}\nthe page and what it asked since the gear was pressed: ${await seen(page, counted, gearSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
+  });
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();
   await open(page, 'Count', { within: DRAWER });
@@ -811,7 +831,7 @@ try {
   await pressed(held, 'Due').scrollIntoViewIfNeeded();
   const small = await standing(held);
   await open(held, 'Due', { touch: true });
-  expect('nothing on a phone\'s page to move as the menu opens', (await standing(held)) === small);
+  await stoodStill(held, small, 'nothing on a phone\'s page to move as the menu opens');
   const fits = await laidOut(held, 'on a phone');
   expect(`the menu to fit a phone's screen, and it is ${fits.panel.right - fits.panel.left} wide`, fits.panel.right - fits.panel.left <= 374);
   const finger = await boxOf(line(held, 'Hide'));
