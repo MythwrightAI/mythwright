@@ -33,6 +33,7 @@ import { projectMenu } from './spaces.tsx';
 import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
 import { asOpened } from '../tab.ts';
+import { refreshCollections, tablesUnread } from '../tablesread.ts';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
@@ -57,8 +58,10 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
   // Less what its reader hid from it, which is theirs alone (`arranged.ts`).
   const hidden = hiddenNow(id);
   const laid = laidOut(keysOf(listing).filter((thing) => !hidden.has(thing)), outlineOf(id));
+  // Whether its tables could not be read (`tablesread.ts`): said under it, with a way to ask again, until they are.
+  const unread = id in tablesUnread.value;
   // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and says so unfolded.
-  const any = laid.length > 0;
+  const any = laid.length > 0 || unread;
   // Its name opens its page and unfolds it, so that what it has is in view under it: the row stays where it is and
   // what it has comes below it. Its toggle is what folds it again. One with nothing under it is only opened.
   const opened = () => {
@@ -84,7 +87,20 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       {/* Nothing here is gathered under a word for what the project is: one may be a shop's code or the research
           for a book, and its board is of its work whichever it is. */}
       <Laids project={project} laid={laid} />
+      {unread && <TablesUnread project={id} />}
     </Line>
+  );
+}
+
+/** Said under a project whose tables could not be read: what it lists may lack them, and they can be asked for again. */
+function TablesUnread({ project }: { project: string }) {
+  return (
+    <span class="nav-note inside tables-unread" role="status" data-tables-unread={project}>
+      Its tables could not be read.{' '}
+      <button type="button" class="link" onClick={() => void refreshCollections(project)}>
+        Try again
+      </button>
+    </span>
   );
 }
 

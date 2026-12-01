@@ -49,6 +49,8 @@
 .nav-item .project-name { font-weight: 600; color: var(--text); }
 /* What a line unfolded with nothing in it says, quietly, where the mark of something in it would stand. */
 .tree > .nav-note.inside { padding-left: calc(var(--mark-in, 8px) * 1.625 + 14px); }
+/* A project whose tables could not be read says so under what it lists, with a way to ask again (`views/projecttree.tsx`). */
+.nav-note.tables-unread button.link { height: auto; font-size: inherit; }
 
 /* A line of a tree carried to another place (`views/treedrag.tsx`, a project's by `views/outlinedrag.tsx`): drawn fainter where it stands,
    with what is under it, and nothing of the tree moved; what says where it would land lies over the page, out of

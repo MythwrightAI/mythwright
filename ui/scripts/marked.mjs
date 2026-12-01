@@ -23,6 +23,13 @@
 // folded. At a phone's width
 // the same holds and nothing lies over anything or scrolls sideways.
 //
+// A reading of Shop's tables that fails is asked again (card 689): failed
+// once, its tables come in by themselves; failed every time, Shop says its
+// tables could not be read, and they come in at the next event once the
+// reading answers, or by Try again. Every page's reads of the API are
+// recorded, and a failed check names the reads of tables and those that
+// failed or were never answered.
+//
 // The environment variables are those of walkthrough.mjs; SHOTS names a
 // folder the picture of the panel unfolded is put in too.
 import { execFile, spawn } from 'node:child_process';
@@ -102,10 +109,34 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
-  const signedIn = async (how = { viewport: { width: 1280, height: 900 } }) => {
+  // Every read of the API each page asked, with what came of it: said where the check fails, so that a line that never
+  // came names the reading it lacked.
+  const reads = [];
+  const recorded = (page, label) => {
+    const of = new Map();
+    page.on('request', (asked) => {
+      const at = new URL(asked.url());
+      if (!at.pathname.startsWith('/api/') || at.pathname === '/api/events') return;
+      const one = { page: label, what: `${asked.method()} ${at.pathname}${at.search}`, came: 'never answered' };
+      of.set(asked, one);
+      reads.push(one);
+    });
+    page.on('requestfinished', async (asked) => {
+      const one = of.get(asked);
+      if (one) one.came = String((await asked.response().catch(() => null))?.status() ?? 'answered');
+    });
+    page.on('requestfailed', (asked) => {
+      const one = of.get(asked);
+      if (one) one.came = `failed (${asked.failure()?.errorText ?? 'no reason'})`;
+    });
+  };
+  let pages = 0;
+  const signedIn = async (how = { viewport: { width: 1280, height: 900 } }, before = async () => {}) => {
     const context = await browser.newContext({ ...how, colorScheme: scheme });
     const page = await context.newPage();
     page.on('pageerror', (err) => problems.push(err.message));
+    recorded(page, `page ${++pages}`);
+    await before(page);
     await page.goto(url);
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
@@ -276,9 +307,58 @@ try {
   expect(`nothing to scroll sideways at a phone's width, got ${sideways}px`, sideways <= 0);
   await phone.screenshot({ path: `${out}/marked-2-phone.png` });
 
+  // ── A reading of Shop's tables that failed ────────────────────────────
+  const shopTables = (asked) => asked.pathname === '/api/collections' && asked.searchParams.get('project') === 'shop';
+  const unreadNote = (page) => shop(page).locator('[data-tables-unread="shop"]');
+  // Failed once: asked again by itself, and its tables come in with nothing said.
+  let failedOnce = 0;
+  const once = await signedIn(undefined, (page) =>
+    page.route(shopTables, (route) => (failedOnce++ === 0 ? route.abort('connectionreset') : route.continue())),
+  );
+  await unfold(once, 'Shop');
+  for (const name of ['Insights', 'Board', 'Ideas', 'Docs']) await line(once, name).waitFor();
+  expect(`Shop's tables read again after one failed, got ${failedOnce} readings`, failedOnce >= 2);
+  expect('nothing said of tables that came in', (await unreadNote(once).count()) === 0);
+  // Failed every time: said under Shop, asked again by itself a few times and then at the next event.
+  let failing = true;
+  let failures = 0;
+  let spent = null;
+  const allSpent = new Promise((done) => (spent = done));
+  const every = await signedIn(undefined, (page) =>
+    page.route(shopTables, (route) => {
+      if (!failing) return route.continue();
+      // The first reading and the three it asks again by itself (`TABLE_TRIES`).
+      if (++failures >= 4) spent();
+      return route.abort('connectionreset');
+    }),
+  );
+  await unfold(every, 'Shop');
+  await unreadNote(every).waitFor();
+  await allSpent;
+  expect("Ideas not listed while Shop's tables could not be read", (await line(every, 'Ideas').count()) === 0);
+  // The reading answers again, and the next event asks: a row added to a table.
+  failing = false;
+  await cli('record', 'add', 'shop', 'ab-attempts', 'title=Red button');
+  for (const name of ['Insights', 'Ideas', 'Docs']) await line(every, name).waitFor();
+  await unreadNote(every).waitFor({ state: 'detached' });
+  // Failed again until it stops trying by itself, and asked for by Try again once it answers.
+  failing = true;
+  failures = 0;
+  const spentAgain = new Promise((done) => (spent = done));
+  await every.reload();
+  await resourcesOf(every).waitFor();
+  await unreadNote(every).waitFor();
+  await spentAgain;
+  failing = false;
+  await unreadNote(every).getByRole('button', { name: 'Try again', exact: true }).click();
+  await line(every, 'Ideas').waitFor();
+  await unreadNote(every).waitFor({ state: 'detached' });
+
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;
+  const said = reads.filter((one) => one.what.startsWith('GET /api/collections') || one.came !== '200');
+  if (said.length > 0) console.error(`reads of tables, and reads that failed or were never answered:\n${said.map((one) => `  ${one.page}: ${one.what}: ${one.came}`).join('\n')}`);
 } finally {
   await browser?.close();
   daemon.kill('SIGTERM');
