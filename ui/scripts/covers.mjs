@@ -294,6 +294,13 @@ try {
   await page.evaluate(() => {
     for (let up = document.querySelector('.topic-post'); up; up = up.parentElement) if (up.scrollHeight > up.clientHeight + 1 && getComputedStyle(up).overflowY !== 'visible') up.scrollTop = 600;
   });
+  // The Contents column keeps below the held head by the height the page says of it (`--held-head`), said once the
+  // head is measured, a frame after it is held: what is checked is how it stands once that is said.
+  await page.waitForFunction(() => {
+    const head = document.querySelector('.topic-page-head').getBoundingClientRect();
+    const contents = document.querySelector('nav.contents')?.getBoundingClientRect();
+    return !contents || contents.top - head.bottom >= -1;
+  }, null, { timeout: 5000 }).catch(() => {});
   const held = await page.evaluate(() => {
     const head = document.querySelector('.topic-page-head').getBoundingClientRect();
     const cover = document.querySelector('.topic-cover').getBoundingClientRect();
