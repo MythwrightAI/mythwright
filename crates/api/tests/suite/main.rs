@@ -95,6 +95,7 @@ mod deputised;
 mod designagent;
 mod designlib;
 mod designsite;
+mod designtogether;
 mod devices;
 mod differed;
 mod discussed;

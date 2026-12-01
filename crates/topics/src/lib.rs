@@ -28,6 +28,7 @@
 //! view one (its access, groups) is still to be built.
 
 pub mod context;
+pub mod designs;
 pub mod events;
 mod linked;
 pub mod live;
@@ -528,6 +529,7 @@ impl Topics {
                     at: self.journal.now_ms(),
                     agent: by.kind == PrincipalKind::Agent,
                     writes: by.can("records:write") && table.may_change(by).is_ok(),
+                    canvas: None,
                 };
                 for (key, value) in rooms.here(&record.id, now).as_object().into_iter().flatten() {
                     said[key] = value.clone();

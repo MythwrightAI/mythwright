@@ -198,7 +198,7 @@ const SIDE = 320;
 const BETWEEN = 12;
 
 /** One side of a file, `side` wide at most: its page drawn small, the nodes changed outlined; or why it is not drawn. */
-function Side({ path, text, library, nodes, label, side }: { path: string; text: string | null; library: Library; nodes: readonly string[]; label: string; side: number }) {
+export function Side({ path, text, library, nodes, label, side }: { path: string; text: string | null; library: Library; nodes: readonly string[]; label: string; side: number }) {
   const frame = frameOfFile(path);
   if (text === null) return <figure class="design-side design-side-none"><figcaption>{label}</figcaption><p class="faint">Not there yet.</p></figure>;
   const component = frame === null ? null : componentOfKey(frame);

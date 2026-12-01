@@ -27,7 +27,7 @@ import { keysShown } from '../commands.ts';
 import { keymap, mac } from '../keymapkept.ts';
 import type { Point, Rect, View } from '../canvasview.ts';
 import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, toBoard, zoomAt, zoomTo } from '../canvasview.ts';
-import { CANVAS, newScreen, SCREENS, unused } from '../designlib.ts';
+import { CANVAS, COMPONENTS, newScreen, SCREENS, unused } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
 import { componentPage, screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
@@ -51,6 +51,15 @@ import { DESIGNS } from '../designagent.ts';
 import type { Ask } from '../designagent.ts';
 import { AskDesigner, AsksStrip, MakingMarks, useAsks } from './designagent.tsx';
 import { openRow } from './records.tsx';
+import { canvasFaces, following as followView, lookingAt } from '../designtogether.ts';
+import { inksOf } from '../topiclive.ts';
+import { me } from '../store.ts';
+import { useEvents } from '../ui.tsx';
+import { TheirPointers, TheirSelections, useCanvasLive } from './designlive.tsx';
+import { LiveFaces } from './topiclive.tsx';
+import type { Pin } from './designpins.tsx';
+import { CommentsPanel, NewPin, PinMark, PinThread, placeOf, usePins } from './designpins.tsx';
+import { VersionsPanel } from './designversions.tsx';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -69,6 +78,10 @@ export interface CanvasProps {
   writes: boolean;
   /** The site's file, where the project has one: the routes a prototype's taps may name. */
   site?: string | null;
+  /** Opens a version of the design to look at (D8). */
+  onVersion?: (name: string) => void;
+  /** The version shown, read-only, where it is one: nobody is told this page is here. */
+  version?: string;
 }
 
 /** The screen each route of a site draws, where its file reads. */
@@ -84,7 +97,7 @@ const UNMEASURED = { width: 320, height: 160 };
 /** How wide a component may be drawn on its own. */
 const WIDEST = 1440;
 
-export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes, site }: CanvasProps) {
+export function CanvasView({ project, library, text, texts: screenTexts, componentTexts, writes, site, onVersion, version }: CanvasProps) {
   // Screens by their names and components by `component:<name>`: what a frame is known by (`componentKey`).
   const saved: Record<string, string> = { ...screenTexts, ...Object.fromEntries(Object.entries(componentTexts).map(([name, one]) => [componentKey(name), one])) };
   // How large each component's frame is: what it draws, measured as it is drawn.
@@ -169,6 +182,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     writes,
     texts: () => textsNow.current,
     setText: (screen, one) => {
+      edited.current = { screen: fileKeyOf(screen), at: Date.now() };
       // What the daemon said before this was changed here is no news either, said again later.
       const before = savedNow.current[screen];
       if (before !== undefined) ours.current.set(screen, [...(ours.current.get(screen) ?? []), before].slice(-50));
@@ -189,6 +203,31 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     view: () => view.current,
   });
   const chosen = editor.selection.value;
+
+  // ---- Together (D8): who else is here, following them, comments pinned to a spot ----------------
+  // A file somebody else saved: what was written of it here is no longer an echo (their text may be one this page wrote
+  // before: an undo of theirs, a version restored), so the next text read of it is drawn.
+  useEvents(
+    'project.file.changed',
+    (event) => {
+      const path = String(event.data?.path ?? '');
+      if (event.data?.project !== project || event.source?.actor === me.value?.actor || !path.endsWith('.json')) return;
+      const key = path.startsWith(SCREENS) ? path.slice(SCREENS.length, -5) : path.startsWith(COMPONENTS) ? componentKey(path.slice(COMPONENTS.length, -5)) : null;
+      if (key) ours.current.delete(key);
+    },
+    [project],
+  );
+  const live = useCanvasLive(project, version === undefined);
+  const pins = usePins(project);
+  const edited = useRef<{ screen: string; at: number } | null>(null);
+  const [follow, setFollow] = useState<string | null>(null);
+  const followNow = useRef(follow);
+  followNow.current = follow;
+  const [commenting, setCommenting] = useState(false);
+  const [draft, setDraft] = useState<{ frame: string; node: string; x: number; y: number; px: number; py: number; at: Point } | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'comments' | 'versions' | null>(null);
+  const [resolvedShown, setResolvedShown] = useState(false);
 
   /** Puts the view on the board, the minimap and the zoom's words, and nothing else. */
   const paint = () => {
@@ -219,9 +258,12 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
   // What the pages are now, for what is done after a save of another file has come back.
   const pagesNow = useRef<Page[]>(pages);
   pagesNow.current = pages;
-  const go = (next: View) => {
+  /** Moves the view: by hand, which stops following anybody, or following them (`theirs`). */
+  const go = (next: View, theirs = false) => {
     view.current = next;
     paint();
+    if (!theirs && followNow.current) setFollow(null);
+    live.say({ view: lookingAt(next, boardSize()) }, true);
   };
   // A page is first shown fitted.
   const fitted = useRef<string | null>(null);
@@ -356,6 +398,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
       case 'canvas.previous-frame':
         return step(-1);
       case 'canvas.deselect':
+        setCommenting(false);
         return setSelected(null);
       case 'canvas.remove':
         // Asked first: whether its screen goes too.
@@ -410,6 +453,16 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
           (way) => window.open(way.path, '_blank', 'noopener'),
           (error: unknown) => toast(error instanceof ApiError ? error.message : String(error), true),
         );
+      case 'design.comment':
+        return writes && (setCommenting((was) => !was), setDraft(null));
+      case 'canvas.toggle-comments':
+        return setPanel((was) => (was === 'comments' ? null : 'comments'));
+      case 'canvas.toggle-versions':
+        return onVersion && setPanel((was) => (was === 'versions' ? null : 'versions'));
+      case 'design.name-version':
+        if (!onVersion || !writes) return;
+        setPanel('versions');
+        return requestAnimationFrame(() => board.current?.closest('.canvas')?.querySelector<HTMLInputElement>('.canvas-version-name input')?.focus());
       case 'design.publish':
         return writes && void api.publishSite(project).then(
           (done) => toast(`Published ${done.files.length} files to ${done.folder}/.${done.notes.length ? ` ${done.notes.join(' ')}` : ''}`),
@@ -417,6 +470,83 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
         );
     }
   };
+  /** A comment begun on the spot `at` of the frame `screen`: on the node under it, by where on that node. */
+  const comment = (screen: string, at: Point) => {
+    const frame = frameRect(screen);
+    if (!frame) return;
+    const node = editor.nodeAt(screen, at) ?? '';
+    const rect = node ? editor.rectOf(screen, node) : null;
+    const on = rect ?? frame;
+    const round = Math.round;
+    setCommenting(false);
+    setOpened(null);
+    setDraft({ frame: screen, node: rect ? node : '', x: round(at.x - on.x), y: round(at.y - on.y), px: round(at.x - frame.x), py: round(at.y - frame.y), at });
+  };
+  /** Shows a pin: its page, its frame in view, and its thread open. */
+  const showPin = (pin: Pin) => {
+    const on = pages.find((one) => one.frames.some((frame) => frame.screen === pin.frame));
+    if (on) setPageId(on.id);
+    const frame = on?.frames.find((one) => one.screen === pin.frame);
+    // Its spot where the thread opened beside it is clear of the panel: left of it, or above it on a narrow board.
+    const size = boardSize();
+    const narrow = size.width < 640;
+    const zoom = Math.max(view.current.zoom, 0.5);
+    const spot = { x: narrow ? 16 : Math.max(16, (size.width - 316) / 2 - 150), y: narrow ? 40 : size.height / 3 };
+    if (frame) go({ x: spot.x - (frame.x + pin.px) * zoom, y: spot.y - (frame.y + pin.py) * zoom, zoom });
+    setOpened(pin.id);
+  };
+  // Where this page is, said as it changes: its page and what it has selected (the view and pointer as they move).
+  useEffect(() => live.say({ page: page?.id ?? undefined, selection: chosen ? { screen: chosen.screen, nodes: chosen.nodes } : null }), [page?.id, chosen]);
+  // Following somebody: the view goes where theirs goes, until it is moved by hand (`go`), or they go.
+  const leader = live.others.find((one) => one.client === follow);
+  useEffect(() => {
+    if (!follow) return;
+    if (!leader) return setFollow(null);
+    if (leader.canvas.page && leader.canvas.page !== page?.id && pages.some((one) => one.id === leader.canvas.page)) setPageId(leader.canvas.page);
+    if (leader.canvas.view) go(followView(leader.canvas.view, boardSize()), true);
+  }, [follow, leader?.canvas.view, leader?.canvas.page]);
+  useEffect(() => live.say({ following: follow }), [follow]);
+  /**
+   * Where each pin is drawn now; a pin on a frame edited here a moment ago whose node moved keeps where it is now as its
+   * last place, so that it stays there should its node be taken away.
+   */
+  const pinsHere = (page?.frames ?? []).flatMap((frame) =>
+    pins
+      .filter((pin) => pin.frame === frame.screen && (resolvedShown || !pin.resolved || pin.id === opened))
+      .map((pin) => {
+        let tree: unknown = null;
+        try {
+          tree = JSON.parse(texts[fileKeyOf(frame.screen)] ?? '');
+        } catch {
+          tree = null;
+        }
+        return { pin, at: placeOf(pin, tree, frame, editor.rectOf) };
+      }),
+  );
+  useEffect(() => {
+    const now = edited.current;
+    if (!writes || !now || Date.now() - now.at > 5000) return;
+    for (const { pin, at } of pinsHere) {
+      const frame = frameRect(pin.frame);
+      if (at.gone || !frame || fileKeyOf(pin.frame) !== now.screen) continue;
+      const [px, py] = [Math.round(at.x - frame.x), Math.round(at.y - frame.y)];
+      if (Math.abs(px - pin.px) > 2 || Math.abs(py - pin.py) > 2) void api.setRecord(pin.id, { px, py }).catch(() => undefined);
+    }
+  }, [loads, pins]);
+  const making = asks.filter((ask) => ask.status === 'making').map((ask) => ({ agent: ask.agent || 'designer', frames: ask.screens }));
+  const mine = me.value?.actor ?? '';
+  const inks = inksOf([mine, ...live.others.map((one) => one.by), ...making.map((one) => `agent:${one.agent}`)]);
+  const faces = canvasFaces(
+    live.others.map((one) => ({ ...one, selection: one.canvas.selection ?? null, frame: one.canvas.pointer?.frame ?? null })),
+    mine,
+    making,
+  ).map((face) => ({ ...face, ink: inks.get(face.by)! }));
+  const pressFace = (face: (typeof faces)[number]) => {
+    if (face.client) return setFollow((was) => (was === face.client ? null : face.client));
+    const frame = face.frames.map(frameRect).find(Boolean);
+    if (frame) go(fit(frame, boardSize(), 2));
+  };
+
   /**
    * The selected screen framed again at each breakpoint it is not drawn at
    * yet, side by side after it: each frame as wide as its breakpoint, its
@@ -505,6 +635,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
       return;
     }
     const frame = (event.target as HTMLElement).closest<HTMLElement>('[data-frame]');
+    if (commenting && event.button === 0 && frame) return comment(frame.dataset.frame!, onBoard(event));
     if (event.button === 0 && !space.current && frame) {
       const screen = frame.dataset.frame!;
       setSelected(screen);
@@ -526,6 +657,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     }
   };
   const move = (event: PointerEvent) => {
+    const point = onBoard(event);
+    live.say({ pointer: { x: Math.round(point.x), y: Math.round(point.y), frame: (event.target as Element).closest<HTMLElement>('[data-frame]')?.dataset.frame } }, true);
     if (editor.dragging()) return editor.drag(onBoard(event));
     if (!pointers.current.has(event.pointerId)) {
       // Nothing pressed: what a press would select is outlined, with its name.
@@ -644,8 +777,10 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
           </button>
         ))}
         {writes && button('canvas.add-page', '+')}
+        <span class="grow" />
+        <LiveFaces faces={faces} onFace={(face) => pressFace(faces.find((one) => one.by === face.by)!)} pressed={live.others.find((one) => one.client === follow)?.by ?? null} />
       </div>
-      <div class="canvas-main">
+      <div class={`canvas-main${commenting ? ' commenting' : ''}`}>
         <Layers
           pages={pages}
           page={page}
@@ -674,6 +809,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
+          onPointerLeave={() => live.say({ pointer: null })}
           onKeyDown={key}
           onKeyUp={key}
           onDblClick={(event) => {
@@ -725,6 +861,27 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             <EditLayer editor={editor} writes={writes} />
             {mode === 'prototype' && <Links page={page} links={links} writes={writes} toBoard={onBoard} rectOf={frameRect} onRetarget={retarget} />}
             <MakingMarks asks={asks} frames={(page?.frames ?? []).map((frame) => ({ screen: frame.screen, rect: frameRect(frame.screen)! }))} onOpen={openAsk} />
+            <TheirSelections others={live.others.filter((one) => !one.canvas.page || one.canvas.page === page?.id)} rectOf={editor.rectOf} frames={new Set(page?.frames.map((frame) => frame.screen) ?? [])} />
+            {pinsHere.map(({ pin, at }) => (
+              <PinMark key={pin.id} pin={pin} at={at} open={opened === pin.id} onOpen={(one) => (setDraft(null), setOpened(opened === one.id ? null : one.id))} />
+            ))}
+            {pinsHere
+              .filter(({ pin }) => pin.id === opened)
+              .map(({ pin, at }) => (
+                <PinThread key={pin.id} pin={pin} at={at} writes={writes} onClose={() => (setOpened(null), board.current?.focus())} />
+              ))}
+            {draft && (
+              <NewPin
+                project={project}
+                draft={draft}
+                onDone={(id) => {
+                  setDraft(null);
+                  setOpened(id);
+                  if (!id) board.current?.focus();
+                }}
+              />
+            )}
+            <TheirPointers others={live.others} page={page?.id ?? null} />
           </div>
           <AsksStrip asks={asks} onOpen={openAsk} />
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
@@ -744,7 +901,21 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {button('canvas.toggle-minimap', 'Map')}
             {writes && button('design.ask', 'Ask designer')}
             {writes && chosen && chosen.nodes.length > 0 && button('design.change-selection', 'Change with designer')}
+            {writes && (
+              <button type="button" class="canvas-tool" title={said('design.comment')} aria-label="Comment" aria-pressed={commenting} onClick={() => act('design.comment')}>
+                Comment
+              </button>
+            )}
+            {button('canvas.toggle-comments', 'Comments')}
+            {onVersion && button('canvas.toggle-versions', 'Versions')}
           </div>
+          {follow && leader && (
+            <p class="canvas-following" role="status">
+              Following {leader.name}: move the board to stop.
+            </p>
+          )}
+          {panel === 'comments' && <CommentsPanel pins={pins} shown={resolvedShown} onShown={setResolvedShown} onOpen={(pin) => ((pin.resolved && setResolvedShown(true)), showPin(pin))} onClose={() => setPanel(null)} />}
+          {panel === 'versions' && onVersion && <VersionsPanel project={project} writes={writes} onOpen={onVersion} onClose={() => setPanel(null)} />}
           {minimap && (
             <div
               ref={map}

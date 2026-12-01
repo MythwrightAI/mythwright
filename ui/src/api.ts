@@ -749,8 +749,9 @@ export const api = {
     call<{ content: string }>('GET', `/projects/${id(project)}/file${query({ path })}`).then((r) => r.content),
   /** Whether a path is a file of a project the reader may read, as its entry, with nothing of it read: refused as reading it would be. */
   fileThere: (project: string, path: string) => call<Entry>('GET', `/projects/${id(project)}/file${query({ path, head: true })}`),
-  writeFile: (project: string, path: string, content: string) =>
-    call<unknown>('PUT', `/projects/${id(project)}/file`, { path, content }),
+  /** `base`: what the file was when it was changed here, so that what was saved of it meanwhile is merged with it (a design file's, `merged`). */
+  writeFile: (project: string, path: string, content: string, base?: string) =>
+    call<{ merged?: string }>('PUT', `/projects/${id(project)}/file`, base === undefined ? { path, content } : { path, content, base }),
   /** A file that is not there yet; refused where anything is there under its name. */
   newFile: (project: string, path: string, content: string) => call<Entry>('PUT', `/projects/${id(project)}/file`, { path, content, new: true }),
   /** An empty folder, with the folders it is in; refused where anything is there under its name. */

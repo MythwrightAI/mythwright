@@ -336,6 +336,9 @@ page events/collection.indexed.md
 page events/collection.titled.md
 page events/collection.viewed.md
 page events/collection.views.md
+page events/design.live.here.md
+page events/design.restored.md
+page events/design.versioned.md
 page events/device.added.md
 page events/device.changed.md
 page events/device.connected.md

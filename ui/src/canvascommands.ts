@@ -78,6 +78,11 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   // The site made of the screens (D7): drawn live by the factory, and published as plain files.
   c('design.preview-site', 'Open the live preview of the site', 'mod+alt+o'),
   c('design.publish', "Publish the site into the project's site folder", 'mod+alt+p'),
+  // Designing together (D8), with Figma's keys where it has them: C comments, Shift+C shows the comments.
+  c('design.comment', 'Comment: pin a comment to a spot of a frame', 'c'),
+  c('canvas.toggle-comments', 'Show or hide the comments of the design', 'shift+c'),
+  c('canvas.toggle-versions', "Show the design's history and versions", 'mod+alt+h'),
+  c('design.name-version', 'Name the design as it is a version…', 'mod+alt+s'),
 ];
 
 /**

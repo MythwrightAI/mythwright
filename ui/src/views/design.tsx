@@ -32,6 +32,8 @@ import { headWord, ThingWas } from './thingwas.tsx';
 import { TokensPanel } from './designtokens.tsx';
 import { SitePanel } from './designsite.tsx';
 import { SITE_FILE } from '../designsite.ts';
+import { designApi } from '../designread.ts';
+import { CompareVersion, libraryOf } from './designversions.tsx';
 
 const holds = (scope: string): boolean => covers(me.value?.principal.scopes ?? [], scope);
 
@@ -130,6 +132,24 @@ export function DesignView({ project }: { project: string }) {
   }, [project, hasSite, siteRead]);
   // Where a project has a canvas, it is what is shown first.
   const [part, setPart] = useState<'library' | 'canvas' | 'site' | null>(null);
+  // A version opened on the canvas to look at, read-only (D8), and whether it is being compared with now.
+  const [viewing, setViewing] = useState<{ name: string; files: Record<string, string> } | null>(null);
+  const [comparing, setComparing] = useState(false);
+  useEffect(() => setViewing(null), [project]);
+  const openVersion = (name: string) =>
+    void designApi.version(project, name).then(
+      (version) => (setViewing(version), setComparing(false)),
+      (error: unknown) => toast(error instanceof ApiError ? error.message : String(error), true),
+    );
+  const restore = async (name: string) => {
+    try {
+      const done = await designApi.restore(project, name);
+      setViewing(null);
+      toast(`The design is as “${name}” had it. What it was is kept as “${done.before}”.`);
+    } catch (error) {
+      toast(error instanceof ApiError ? error.message : String(error), true);
+    }
+  };
   const showing = part ?? (hasCanvas ? 'canvas' : 'library');
 
   const raw = draft ?? parsed(saved);
@@ -209,6 +229,21 @@ export function DesignView({ project }: { project: string }) {
             </div>
             {showing === 'site' ? (
               <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} writes={writes} />
+            ) : showing === 'canvas' && viewing ? (
+              <VersionShown
+                project={project}
+                viewing={viewing}
+                comparing={comparing}
+                now={{
+                  ...Object.fromEntries(Object.entries(screenTexts).map(([one, text]) => [`${SCREENS}${one}.json`, text])),
+                  ...Object.fromEntries(Object.entries(texts).map(([one, text]) => [`${COMPONENTS}${one}.json`, text])),
+                }}
+                library={library}
+                writes={writes}
+                onCompare={() => setComparing((was) => !was)}
+                onRestore={() => void restore(viewing.name)}
+                onBack={() => setViewing(null)}
+              />
             ) : showing === 'canvas' ? (
               <CanvasView
                 project={project}
@@ -218,6 +253,7 @@ export function DesignView({ project }: { project: string }) {
                 componentTexts={texts}
                 writes={writes}
                 site={hasSite ? site : null}
+                onVersion={openVersion}
               />
             ) : (
           <>
@@ -254,6 +290,59 @@ export function DesignView({ project }: { project: string }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** The files of a design whose path is in `folder`, by their names. */
+const named = (files: Record<string, string>, folder: string) =>
+  Object.fromEntries(Object.entries(files).filter(([path]) => path.startsWith(folder) && path.endsWith('.json')).map(([path, text]) => [path.slice(folder.length, -'.json'.length), text]));
+
+/** A version opened on the canvas, read-only: what it is, Compare with now, Restore and Back to now over it. */
+function VersionShown(props: {
+  project: string;
+  viewing: { name: string; files: Record<string, string> };
+  comparing: boolean;
+  now: Record<string, string>;
+  library: Library;
+  writes: boolean;
+  onCompare: () => void;
+  onRestore: () => void;
+  onBack: () => void;
+}) {
+  const { viewing, comparing } = props;
+  const library = useMemo(() => libraryOf(viewing.files), [viewing]);
+  return (
+    <>
+      <div class="design-version-bar row" role="status" data-version={viewing.name}>
+        <strong class="grow">Viewing “{viewing.name}”, read-only</strong>
+        <button type="button" aria-pressed={comparing} onClick={props.onCompare}>
+          Compare with now
+        </button>
+        {props.writes && (
+          <button type="button" class="primary" onClick={props.onRestore}>
+            Restore
+          </button>
+        )}
+        <button type="button" onClick={props.onBack}>
+          Back to now
+        </button>
+      </div>
+      {comparing ? (
+        <CompareVersion name={viewing.name} files={viewing.files} now={props.now} library={props.library} />
+      ) : (
+        <CanvasView
+          key={viewing.name}
+          project={props.project}
+          library={library}
+          text={viewing.files[CANVAS] ?? null}
+          texts={named(viewing.files, SCREENS)}
+          componentTexts={named(viewing.files, COMPONENTS)}
+          writes={false}
+          site={viewing.files[SITE_FILE] ?? null}
+          version={viewing.name}
+        />
+      )}
+    </>
   );
 }
 

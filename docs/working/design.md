@@ -234,7 +234,7 @@ a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
   (`actOn`, done by name by the canvas's `act`); each is in the palette
   (Ctrl+Shift+P) and in Settings › Keys to be bound again, and the buttons
   say the keys bound now. Space held to pan is the board's own. A letter by
-  itself does nothing.
+  itself does nothing, but C (Comment, *Designing together*).
 
 ## The visual editor
 
@@ -280,9 +280,11 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   a save is under way the screen is drawn as it was changed here; once
   every save is in, as the daemon says it is, so that what an agent writes
   meanwhile is drawn and what is selected (by id) stays selected.
-- **Undo and redo** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) put back the file's
-  text exactly as it was before or after an edit (`History`, kept per
-  screen on the page, the last 200). Copy, cut, paste and duplicate
+- **Undo and redo** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) take back or make
+  again one's own edit of a screen, over whatever others did to it since
+  (`Undoing`, kept per screen on the page, the last 200: *Designing
+  together*); with nobody else's edit since, the file's text is exactly as
+  it was before or after. Copy, cut, paste and duplicate
   (Ctrl+C, X, V, D) put in what was copied with fresh ids.
 - While something is dragged nothing is drawn again: the element in its
   frame and the marks move, and the edit is made once, as it is let go.
@@ -731,6 +733,102 @@ page needs (a form, a tap kept). What is not right is said, not refused:
 a heading that skips a level, a picture with no `alt` (written `alt=""`),
 a form with no `url`, a record whose field is no part of an address.
 
+## Designing together
+
+A design is worked on by several people and agents at once (D8), as Figma
+has it: who is on the canvas and where, edits merged, one's own undo,
+comments pinned to a spot, and a history with named versions. The rules
+that are plain values are `design::merged` (`TOGETHER`, `UNDOING`) and
+`design::pinned`, and `ui/src/designtogether.ts`, held to
+`ui/src/designtogethercases.json` case for case; the daemon's side is
+`topics::designs`, the routes `/api/projects/<id>/design/…`
+(`docs/api/routes.md`), the client's `views/designlive.tsx`,
+`designpins.tsx` and `designversions.tsx`.
+
+**Who is here.** The canvas's page goes through the rooms of
+`topics::live` (card 648), one room for the design of each project
+(`design:<project>`), never a room of its own kind: each page says its
+page of the canvas, its pointer in the board's coordinates (and the frame
+it is over), what it has selected, the middle of what it sees and its
+zoom, and whom it follows (`canvas`), passed on as `design.live.here` to
+whoever may read the design and never kept; a page unheard from for a
+minute is gone. The pointer and the view are said a few times a second at
+most (`POINTER_EVERY_MS`, the last always said), the rest as it changes.
+Each other person is a face at the canvas's head (`LiveFaces`, as on a
+topic's page, each in their colour by `inksOf`); their pointer is drawn
+on the board with their name and their selection outlined in their
+colour, both in the board's coordinates so that they follow the pan and
+the zoom. An agent making frames (a card of `designs` being made) is a
+face too, and its frames are marked as D6 marks them. A face pressed
+follows them (`following`): the view goes to the middle and zoom they
+look at, until the board is moved here.
+
+**Editing together.** A save of a design file says what the file was when
+it was changed here (`base` on `PUT /api/projects/<id>/file`). Where
+somebody else saved it meanwhile, the daemon merges the two
+(`design::merged::together`): a tree by node id, a node only one changed
+taken from that one, a node both changed field by field and its style
+property by property, the later save's where both changed one property;
+one changed by the later save comes back though the other took it away,
+one the later save took away is gone. One save of a design file at a time
+is merged and written (`api` `routes/files.rs`). What it came to is said
+back (`merged`), and every page draws it as any outside edit, each
+keeping what it has selected by id. A page's own echo is only the last
+text it wrote once its saves are all in, so that an older text said again
+(another's undo, a version restored) is drawn.
+
+**Undo is one's own.** Each screen's history on a page is its own edits,
+each what the file was before and after (`Undoing`). Undo takes the last
+back over the file as it is now (`undoneOver`, the daemon's `undone`):
+the merge from what it made to what was before, what is there now kept
+where anybody changed it since; one that comes to nothing (another put it
+back already) is passed over for the one before. Redo is the same the
+other way.
+
+**Comments pinned to a spot.** Comment (`design.comment`, C) and a press on
+a frame pins a comment there, on the node under the pointer (a node of
+the frame's own tree, an instance as itself), kept by the node's path and
+where on the node (`x`, `y`), and where on the frame that was (`px`,
+`py`). Each is a record of the project's `design-comments` table (made as
+the first is pinned, `POST /api/projects/<id>/design/pins`), its first
+comment what was said; its thread is the record's comments, drawn by the
+comments of the rest of the factory (`comments.tsx`: @ names, replies,
+Markdown), with Resolve (`resolved`). A pin is drawn with how many comments
+it has on its node at its offset, held inside the node where it grew
+smaller (`placedOn`), so that it follows the node wherever it moves; a
+pin whose node is gone (`pinned`: `Gone`) stays where it was last seen
+on its frame and says so. The page that moved a pinned node keeps where
+the pin is now as its last place. The Comments panel
+(`canvas.toggle-comments`, Shift+C) lists every pin, the resolved shown
+or not, a press going to one and opening it. All are commands of the
+`canvas` context, so in the palette, bound again in Settings › Keys, and
+heard with Vim mode on as any canvas key is.
+
+**History and versions.** The project's files are on the disk and in its
+git as they always were; what the factory keeps beside them
+(`design::history`, in the factory's journal beside a topic's revisions:
+`kernel::topics::STEPS`, its third step) is each change of a design file
+saved through it, whole: the file route's writes, a designer's card
+accepted (`design.land`, through the blueprint's instance, so that the
+history names the card and its agent), `design.init`, and a restore. One
+person's saves of one file within a minute of each other, nobody else's
+between, are one change. What another program writes into the folder is
+not in it: nobody knows who did it. `mw design history <project>` and the
+Versions panel (`canvas.toggle-versions`, Ctrl+Alt+H) list it.
+
+A version (`mw design version <project> <name>`, the panel's Name version,
+`design.name-version`) keeps every file of the design whole as it is, so
+that it stands whatever the history does since (`design.versioned`). It is
+opened on the canvas read-only (the Design page draws its files in place
+of the project's, nothing offered to change), compared with now (each
+screen and component that differs, the version's beside now's, the nodes
+changed outlined by D6's `Side` and `changedNodes`), and restored (`mw
+design restore <project> <name>`, the bar's Restore): the design as it is
+named `Before restoring “…”` first, each file the version has written back
+and checked together as any write is, each design file it has not put in
+the Trash, and what that comes to named `“…” restored`
+(`design.restored`). Nothing is lost.
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
@@ -739,4 +837,4 @@ a form with no `url`, a record whose field is no part of an address.
 - **D5, prototypes**: built (*Prototypes*, above).
 - **D6, agents**: built (*Agents*, above).
 - **D7, websites**: built (*Websites*, above).
-- **D8, together**: the files go through the collaboration of card 648.
+- **D8, together**: built (*Designing together*, above).

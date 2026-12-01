@@ -10,6 +10,10 @@
 //! design changes <card> <words...>            ask the designer for changes to them
 //! design reject <card>                        write nothing of them
 //! design publish <project> [--to <folder>]     write its site out: into its `site/`, or a folder here
+//! design history <project> [--path <file>]    every change of it, who made it and when
+//! design versions <project>                   its named versions
+//! design version <project> <name>             name it as it is now a version
+//! design restore <project> <name>             put it back as a version has it, nothing lost
 //! ```
 //!
 //! Each of the designer's is the blueprint `std/design` applied and waited
@@ -27,9 +31,53 @@ const LIBRARY: &str = "std/design-library";
 const DESIGNER: &str = "std/design";
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    match args.need(1, "what to do: init, ask, accept, changes, reject or publish")? {
+    match args.need(
+        1,
+        "what to do: init, ask, accept, changes, reject, publish, history, versions, version or restore",
+    )? {
         "init" => init(client, args).await,
         "publish" => publish(client, args).await,
+        "history" => history(client, args).await,
+        "versions" => versions(client, args).await,
+        "version" => {
+            let project = args.need(2, "the project")?;
+            let name = args.rest(3);
+            if name.trim().is_empty() {
+                return Err("say what the version is called: `design version <project> <name>`".into());
+            }
+            let route = format!("/api/projects/{}/design/versions", crate::client::encode(project));
+            let named = client.post(&route, json!({ "name": name })).await?;
+            println!(
+                "`{project}`'s design is the version “{}” now: {} files kept as they are.",
+                named["name"].as_str().unwrap_or_default(),
+                named["files"]
+            );
+            Ok(())
+        }
+        "restore" => {
+            let project = args.need(2, "the project")?;
+            let name = args.rest(3);
+            if name.trim().is_empty() {
+                return Err("say which version: `design restore <project> <name>`".into());
+            }
+            let route = format!(
+                "/api/projects/{}/design/versions/{}/restore",
+                crate::client::encode(project),
+                crate::client::encode(name.trim())
+            );
+            let done = client.post(&route, json!({})).await?;
+            let count = |key: &str| done[key].as_array().map_or(0, Vec::len);
+            println!(
+                "`{project}`'s design is as “{}” had it: {} files written back, {} put in the Trash. What it was is the \
+                 version “{}”, and what it is now “{}”.",
+                name.trim(),
+                count("written"),
+                count("removed"),
+                done["before"].as_str().unwrap_or_default(),
+                done["version"].as_str().unwrap_or_default()
+            );
+            Ok(())
+        }
         "ask" => {
             let project = args.need(2, "the project")?.to_string();
             let selection: Vec<String> = args.values("select").into_iter().map(str::to_string).collect();
@@ -113,6 +161,67 @@ async fn said(client: &Client, finished: &Value, project: &str, card: Option<Str
             Ok(())
         }
     }
+}
+
+/// When something was, as the command line says a time.
+fn when(at: &Value) -> String {
+    at.as_i64().map(|then| crate::client::ago(crate::client::now_ms(), then)).unwrap_or_default()
+}
+
+/// Every change of a project's design, the newest first.
+async fn history(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let mut route = format!("/api/projects/{}/design/history", crate::client::encode(project));
+    if let Some(path) = args.value("path") {
+        route.push_str(&format!("?path={}", crate::client::encode(path)));
+    }
+    let said = client.get(&route).await?;
+    let changes = said["changes"].as_array().cloned().unwrap_or_default();
+    if changes.is_empty() {
+        println!("Nothing of `{project}`'s design was saved through the factory yet.");
+    }
+    for change in changes {
+        let made = match (change["card"].as_str(), change["agent"].as_str()) {
+            (Some(card), Some(agent)) if !agent.is_empty() => {
+                format!("{agent}'s {card}, accepted by {}", change["who"].as_str().unwrap_or_default())
+            }
+            (Some(card), _) => format!("{card}, accepted by {}", change["who"].as_str().unwrap_or_default()),
+            _ => change["who"].as_str().unwrap_or_default().to_string(),
+        };
+        let gone = if change["removed"] == true { " (taken away)" } else { "" };
+        println!(
+            "{:>5}  {}  {}{gone}  {made}",
+            change["nth"],
+            when(&change["at"]),
+            change["path"].as_str().unwrap_or_default()
+        );
+    }
+    Ok(())
+}
+
+/// A project's named versions, the newest first.
+async fn versions(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let said =
+        client.get(&format!("/api/projects/{}/design/versions", crate::client::encode(project))).await?;
+    let versions = said["versions"].as_array().cloned().unwrap_or_default();
+    if versions.is_empty() {
+        println!(
+            "`{project}`'s design has no versions: `{} design version {project} <name>` names one.",
+            brand::CLI
+        );
+    }
+    for version in versions {
+        let files = version["paths"].as_array().map_or(0, Vec::len);
+        let from =
+            version["restored"].as_str().map(|from| format!(", restored from “{from}”")).unwrap_or_default();
+        println!(
+            "{}  {}  {files} files{from}",
+            when(&version["at"]),
+            version["name"].as_str().unwrap_or_default()
+        );
+    }
+    Ok(())
 }
 
 /// Publishes a project's site: the daemon writes it into the project's

@@ -463,6 +463,20 @@ part of itself; that one is not run alone.
   published `index.html` opened from the folder: no script errors, headings in order, `lang` said,
   no script; the published contact page's form refusing in its sentence. The Site tab in the other
   scheme; nothing crowded at 390 wide.
+- `designtogether.mjs`: designing together (`docs/working/design.md`, *Designing together*), Ada
+  in the dark and Nell in the light, each in a browser of their own: each sees the other's face at
+  the canvas's head; Nell's pointer over her heading drawn over Ada's heading at Ada's zoom, and
+  still after Ada zooms and pans; Nell's selection outlined on Ada's board in her colour, over Ada's
+  heading. Ada writes the link's words, Nell the heading's while Ada has the link selected: both
+  in the file, Ada's selection kept; Ada's undo takes back her words alone. C and a press pin a
+  comment to the heading, kept by its node; Nell opens it and answers with @Ada chosen from those
+  offered, the pin counting two on Ada's board; the heading moved after the lead by the arrow, the
+  pin on it on both boards. The history naming both; a version named, the heading changed, the
+  version opened read-only (nothing to add with), compared with now (both sides, the change
+  outlined), restored, and the versions before and after the restore listed by `design versions`.
+  Nell follows Ada by her face to Ada's zoom, and her own key stops it; the Comments panel lists the
+  pin, Resolve hides it, Show resolved shows it again. At 390 wide in the dark and the light, the
+  Comments panel open, nothing crowded.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its

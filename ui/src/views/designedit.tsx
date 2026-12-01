@@ -21,8 +21,10 @@ import { signal } from '@preact/signals';
 import { useMemo, useRef } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { View } from '../canvasview.ts';
-import type { History, Written } from '../designedit.ts';
-import { BLANKS, edited, inserted, moved, pathTo, placeOf, redone, removed, undone, whereToPut, withStyle, written } from '../designedit.ts';
+import type { Written } from '../designedit.ts';
+import { BLANKS, inserted, moved, pathTo, placeOf, removed, whereToPut, withStyle, written } from '../designedit.ts';
+import type { Undoing } from '../designtogether.ts';
+import { editedBy, redoMine, undoMine } from '../designtogether.ts';
 import { componentAct, isInner, nodeAt } from '../designcomponents.ts';
 import { COMPONENTS, SCREENS } from '../designlib.ts';
 import { nodeElement } from '../designrender.ts';
@@ -117,6 +119,10 @@ export interface Editor {
   mark: () => void;
   /** Changes the screen of the selection, checked, drawn and saved: what was refused where it is not. */
   apply: (screen: string, change: (was: Written) => Written, select?: string[]) => string | null;
+  /** Where a node of a frame is drawn, in the board's pixels. */
+  rectOf: (screen: string, id: string) => Box | null;
+  /** The node of a frame under a point of the board (inside an instance by its path), where there is one. */
+  nodeAt: (screen: string, at: { x: number; y: number }) => string | null;
   act: (id: string, more: boolean) => boolean;
   write: () => void;
   wrote: (text: string | null) => void;
@@ -127,7 +133,8 @@ export interface Editor {
 export function useEditor(host: EditHost): Editor {
   const self = useRef(host);
   self.current = host;
-  const histories = useRef(new Map<string, History>());
+  // Each screen's edits made here, to undo: one's own only, over whatever others did since (`designtogether.ts`).
+  const histories = useRef(new Map<string, Undoing>());
   const saving = useRef(new Map<string, Promise<unknown>>());
   const dragNow = useRef<Drag | null>(null);
   return useMemo(() => {
@@ -368,7 +375,8 @@ export function useEditor(host: EditHost): Editor {
       const before = saving.current.get(screen) ?? Promise.resolve();
       h().saving(screen, true, text);
       const next = before
-        .then(() => api.writeFile(h().project, pathOfKey(screen), text))
+        // Saved from what it was, so that what somebody else saved meanwhile is merged with it by the daemon.
+        .then(() => api.writeFile(h().project, pathOfKey(screen), text, was))
         .catch((error: unknown) => {
           // Refused by the daemon after all: what was there is drawn again.
           h().setText(screen, was);
@@ -401,7 +409,7 @@ export function useEditor(host: EditHost): Editor {
         return wrong;
       }
       refused.value = null;
-      histories.current.set(screen, edited(histories.current.get(screen) ?? { past: [], future: [] }, text));
+      histories.current.set(screen, editedBy(histories.current.get(screen) ?? { past: [], future: [] }, text, out));
       h().setText(screen, out);
       save(screen, out, text);
       if (select_) selection.value = { screen: frame, nodes: select_ };
@@ -414,7 +422,7 @@ export function useEditor(host: EditHost): Editor {
       const text = h().texts()[screen];
       const history = histories.current.get(screen);
       if (!history || text === undefined) return;
-      const went = back ? undone(history, text) : redone(history, text);
+      const went = back ? undoMine(pathOfKey(screen), history, text) : redoMine(pathOfKey(screen), history, text);
       if (!went) return;
       histories.current.set(screen, went.history);
       h().setText(screen, went.text);
@@ -584,6 +592,8 @@ export function useEditor(host: EditHost): Editor {
       selection,
       marks,
       refused,
+      rectOf,
+      nodeAt: (screen, at) => innerAt(screen, at) ?? chainAt(screen, at)?.at(-1) ?? null,
       press,
       deeper,
       hoverAt,

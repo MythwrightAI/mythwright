@@ -32,6 +32,7 @@ mod collab;
 mod compared;
 mod conversed;
 mod deploys;
+mod designed;
 mod devices;
 mod environments;
 mod examples;
@@ -107,6 +108,7 @@ pub fn router(app: App) -> Router {
         .merge(examples::routes())
         .merge(work::routes())
         .merge(files::routes())
+        .merge(designed::routes())
         .merge(collab::routes())
         .merge(routed::routes())
         .merge(talked::routes())

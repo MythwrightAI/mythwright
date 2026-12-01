@@ -178,7 +178,9 @@ async fn file_write(
     let path = required(&body, "path")?;
     // A file that is to be new is refused where anything is there under its name, and never written over.
     let new = body.get("new").and_then(Value::as_bool).unwrap_or(false);
-    Ok(Json(written(&app, &id, path, content.as_bytes(), new, &who).await?))
+    // A design file saved from what it was (`base`) while somebody else saved it meanwhile is merged with theirs.
+    let base = body.get("base").and_then(Value::as_str);
+    Ok(Json(written(&app, &id, path, (content.as_bytes(), base), new, &who).await?))
 }
 
 /// An empty folder of a project, made with the folders it is in, for
@@ -206,20 +208,43 @@ async fn file_put(
     Query(query): Query<FileQuery>,
     bytes: Bytes,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(written(&app, &id, &query.path, &bytes, false, &who).await?))
+    Ok(Json(written(&app, &id, &query.path, (&bytes, None), false, &who).await?))
 }
 
-/// What either way of writing a file does, and answers.
+/// One save of a design file at a time, so that what a save is merged with is what is there as it is written.
+static SAVING: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// What either way of writing a file does, and answers. A design file written from what it was (`base`) is merged by
+/// node id with what anybody else saved of it since (`design::merged::together`), and kept in the design's history.
 async fn written(
     app: &App,
     id: &str,
     path: &str,
-    content: &[u8],
+    (content, base): (&[u8], Option<&str>),
     new: bool,
     who: &kernel::Principal,
 ) -> kernel::Result<Value> {
     who.require("projects:write")?;
     app.studio.projects.may_read_path(id, path, who).await?;
+    let designed = design::file_of(path).is_some();
+    let turn = designed.then(|| {
+        let mut all = SAVING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        all.entry(format!("{id}\u{0}{path}")).or_default().clone()
+    });
+    let _held = match &turn {
+        Some(turn) => Some(turn.lock().await),
+        None => None,
+    };
+    let mut merged = None;
+    if let (true, Some(base), Ok(text)) = (designed, base, std::str::from_utf8(content)) {
+        let now = app.studio.projects.read(id, path).await.ok();
+        if now.as_deref() != Some(base) && now.as_deref() != Some(text) {
+            merged = design::merged::together(path, Some(base), now.as_deref(), text).text;
+        }
+    }
+    let content = merged.as_ref().map_or(content, |text| text.as_bytes());
     // A file of the design library is held to its form as it is written: a component or a screen to the tokens
     // it names and to what its interactions name, a component to the others it may not come back to itself through, the tokens to the
     // components that name them, the canvas to the screens and components there are.
@@ -245,7 +270,15 @@ async fn written(
     if let (true, Some(text)) = (library, text) {
         app.studio.records.file_written(id, &written.path, was.as_deref(), text, who).await;
     }
-    Ok(json!(written))
+    if designed {
+        let source = kernel::Source::actor(who.actor());
+        design::history::keep(app.studio.projects.journal(), id, &written.path, text, &source).await?;
+    }
+    let mut answer = json!(written);
+    if let Some(merged) = merged {
+        answer["merged"] = json!(merged);
+    }
+    Ok(answer)
 }
 
 async fn file_remove(
@@ -266,6 +299,10 @@ async fn file_remove(
     }
     if let Some(file) = file {
         app.studio.records.file_removed(&id, &file.path, &who).await;
+        if design::file_of(&file.path).is_some() {
+            let source = kernel::Source::actor(who.actor());
+            design::history::keep(app.studio.projects.journal(), &id, &file.path, None, &source).await?;
+        }
     }
     Ok(Json(crate::trash::moved(&app, trash).await))
 }
