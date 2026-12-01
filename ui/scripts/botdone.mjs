@@ -109,7 +109,7 @@ try {
   // The bot read about, from its picture beside what it said in `general`: the panel and what it did lately.
   const readAbout = async (page, tap = false, words = 'The ledger is ready.') => {
     const nav = page.getByRole('navigation', { name: 'Channels' });
-    if (tap) await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+    if (tap) await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(page);
     await nav.locator('.nav-item .truncate', { hasText: /^general$/ }).first()[tap ? 'tap' : 'click']();
     const said = page.locator('.message', { hasText: words });

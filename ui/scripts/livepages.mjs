@@ -236,7 +236,7 @@ try {
   // A link in a sentence is a link.
   expect('the link in a sentence to stay a link', (await article.locator('a', { hasText: 'open it by itself' }).count()) === 1);
   // On a phone it is as wide as the screen: the side panel put away first, as a phone has it.
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await shown.waitFor();

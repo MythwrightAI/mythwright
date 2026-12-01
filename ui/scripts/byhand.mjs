@@ -162,7 +162,7 @@ try {
   /** Shows one of the project's tables, from the side panel. */
   const show = async (page, table, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);

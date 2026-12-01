@@ -506,7 +506,7 @@ try {
   const one = () => page.locator('.tabs .tab').evaluateAll((all) => all.map((tab) => `${tab.querySelector('.truncate').textContent}${tab.getAttribute('aria-selected') === 'true' ? '*' : ''}`).join(','));
   await listed(one, 'Start,Shed,Shop,shop-talk,Shop blueprints*', 'the first workspace\'s tabs in one row at a phone\'s width');
   await narrow();
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await side('Resources');

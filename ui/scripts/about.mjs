@@ -241,7 +241,7 @@ try {
   // ---- a phone: the mark on the rail by touch, and each tab -----------------------------------------------------------
   const phone = await opened({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await signIn(phone, 'ada@example.com');
-  const opener = phone.getByRole('button', { name: 'Expand the side panel' });
+  const opener = phone.getByRole('button', { name: 'Expand the side panel', exact: true });
   await opener.tap();
   await sideSettled(phone);
   const onPhone = phone.locator('.rail').getByRole('button', { name: `About ${NAME}`, exact: true });

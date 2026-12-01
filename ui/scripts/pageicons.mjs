@@ -348,7 +348,7 @@ try {
 
   // At a phone's width, touched: the box and the icon are what a page that holds pages shows, and nothing lies over anything.
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toPanel(phone, true);
   const small = phone.getByRole('navigation', { name: 'Topics', exact: true });

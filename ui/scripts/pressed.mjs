@@ -92,7 +92,7 @@ try {
   };
   const toBoard = async (page, tap = false) => {
     const press = (one) => (tap ? one.tap() : one.click());
-    if (tap) await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+    if (tap) await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(page);
     // The side panel comes back showing what it last showed: pressing that on the rail would put it away again.
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });

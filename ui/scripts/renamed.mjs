@@ -202,7 +202,7 @@ try {
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   const small = phone.getByRole('navigation', { name: 'Channels' });
   await row(small, 'lobby').waitFor();

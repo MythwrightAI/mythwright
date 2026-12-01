@@ -270,7 +270,7 @@ try {
 
   // ── At a phone's width, touched: the buttons shown at rest, in the row's own room ──
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   const small = await toPanel(phone, 'Resources', true);
   const smallRow = small.locator('.nav > .tree > [data-project]').filter({ hasText: PROJECT }).first().locator(':scope > .nav-row');

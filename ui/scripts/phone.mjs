@@ -196,7 +196,7 @@ async function walk(browser, url, width, whole, problems) {
 
   // ---- the frame: the side panel lies over the page, and gets out of the way --
   const panel = page.locator('.sidebar');
-  const opener = page.getByRole('button', { name: 'Expand the side panel' });
+  const opener = page.getByRole('button', { name: 'Expand the side panel', exact: true });
   expect('the side panel to start put away', (await panel.count()) === 0 && !(await page.locator('.rail').isVisible()));
   await touchable(opener, 'what brings the side panel');
   await seen('start');
@@ -213,7 +213,7 @@ async function walk(browser, url, width, whole, problems) {
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
   for (const name of ['Channels', 'Resources', 'Packages', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
-  await touchable(page.getByRole('button', { name: 'Collapse the side panel' }), 'what puts the side panel away');
+  await touchable(page.getByRole('button', { name: 'Collapse the side panel', exact: true }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.
   await page.touchscreen.tap(width - 16, 400);
@@ -225,7 +225,7 @@ async function walk(browser, url, width, whole, problems) {
   await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
   await page.getByRole('navigation', { name: 'Packages' }).waitFor();
   await seen('side-panel-extensions');
-  await page.getByRole('button', { name: 'Collapse the side panel' }).tap();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
   await sideSettled(page);
   await panel.waitFor({ state: 'detached' });
   await opener.tap();
@@ -760,7 +760,7 @@ async function walk(browser, url, width, whole, problems) {
     if (asked.length > 0) {
       console.log(`${width}  no package's page opened: ${asked.join(', ')} is installed here with its program, which the page would ask for its models`);
       await seen('extensions-listed');
-      await page.getByRole('button', { name: 'Collapse the side panel' }).tap();
+      await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
       await sideSettled(page);
     } else {
       await page.locator('.ext-open').first().tap();

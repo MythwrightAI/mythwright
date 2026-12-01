@@ -94,7 +94,7 @@ export const themeCrowded = (page) =>
 export async function agentsPage(on, out, press = 'click') {
   const stood = async () => ({ tabs: await on.locator('.tabs .tab').allInnerTexts(), workspaceSaid: (await on.locator('.space-foot .space-said').count()) > 0 });
   const before = await stood();
-  if (!(await on.locator('.rail').isVisible())) await on.getByRole('button', { name: 'Expand the side panel' })[press]();
+  if (!(await on.locator('.rail').isVisible())) await on.getByRole('button', { name: 'Expand the side panel', exact: true })[press]();
   await sideSettled(on);
   const railed = on.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await railed.getAttribute('aria-pressed')) !== 'true') await railed[press]();
@@ -126,7 +126,7 @@ export const membersTab = (on, name) => on.locator('.members-tabs').getByRole('t
 
 /** Settings' Theme panel by its boxes, Settings opened from the rail, and the Members tab shown again after. */
 export async function themeHeld(on, what, expect, press = 'click') {
-  if (!(await on.locator('.rail').isVisible())) await on.getByRole('button', { name: 'Expand the side panel' })[press]();
+  if (!(await on.locator('.rail').isVisible())) await on.getByRole('button', { name: 'Expand the side panel', exact: true })[press]();
   await sideSettled(on);
   await on.locator('.rail').getByRole('button', { name: 'Settings', exact: true })[press]();
   await on.getByRole('heading', { name: 'Theme', level: 2 }).waitFor();

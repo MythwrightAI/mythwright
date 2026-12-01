@@ -114,7 +114,7 @@ try {
   // The page of the line that tells of the run of `name`, opened from the box.
   const opened = async (page, name, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await page.locator('.rail .rail-inbox').first().tap();
     } else if (!(await page.getByRole('navigation', { name: 'Inbox' }).isVisible())) await page.locator('.rail .rail-inbox').first().click();
     const box = page.getByRole('navigation', { name: 'Inbox' });

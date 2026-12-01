@@ -149,7 +149,7 @@ try {
     await page.setViewportSize({ width, height });
     if ((await panel.count()) === 0) await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     if ((await panel.count()) === 0) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).click();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
       await sideSettled(page);
       await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     }

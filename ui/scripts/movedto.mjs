@@ -60,7 +60,7 @@ async function another(browser, url, problems, scopes = null, phone = false) {
   await other.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await other.locator('.rail').waitFor({ state: 'attached' });
   // At a phone's width the side panel is brought in first.
-  const opener = other.getByRole('button', { name: 'Expand the side panel' });
+  const opener = other.getByRole('button', { name: 'Expand the side panel', exact: true });
   if (phone && (await opener.count())) await opener.tap();
   await sideSettled(other);
   await other.locator('.rail').waitFor();

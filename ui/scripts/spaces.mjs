@@ -863,7 +863,7 @@ try {
   // ---- at a phone's width
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  const opener = page.getByRole('button', { name: 'Expand the side panel' });
+  const opener = page.getByRole('button', { name: 'Expand the side panel', exact: true });
   await opener.click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();

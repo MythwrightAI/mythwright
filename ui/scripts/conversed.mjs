@@ -329,7 +329,7 @@ try {
   await cli('to', '@nell', '--subject', 'The gate', 'who', 'hangs', 'it,', 'and', 'when', 'is', 'the', 'latch', 'to', 'be', 'put', 'on', 'the', 'garden', 'side?');
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   // The side panel starts put away there, and lies over the page once it is brought.
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.getByRole('navigation', { name: 'Channels' }).waitFor();
   await waits(phone, 1, 'on a phone');

@@ -575,7 +575,7 @@ try {
 
   // ── A phone's width, by touch ───────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toResources(phone, 'tap');
   if ((await membersLine(phone).getAttribute('aria-expanded')) !== 'true') await membersLine(phone).tap();
@@ -588,7 +588,7 @@ try {
   await phone.locator('.channel .view-head').getByRole('img', { name: 'Conversation' }).waitFor();
   await phone.screenshot({ path: `${out}/members-12-phone-open.png` });
   // The Members page on her phone, by touch: People and Agents, nothing over anything else and nothing sideways.
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toResources(phone, 'tap');
   await pageOfMembers(phone, { people: 'Nell (you) | Ada', invites: false, shots: 'members-16-phone' }, 'tap');

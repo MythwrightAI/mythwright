@@ -454,7 +454,7 @@ try {
   // ---- at a phone's width
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await side('Resources');

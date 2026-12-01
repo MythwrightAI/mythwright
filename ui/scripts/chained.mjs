@@ -220,7 +220,7 @@ try {
 
   // ── On a phone: the box has the screen, a line tapped opens its page, and that the card ──
   const phone = await signedIn('grace@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.locator('.rail').getByRole('button', { name: 'Inbox', exact: true }).tap();
   const small = line(boxOf(phone), WAITS);

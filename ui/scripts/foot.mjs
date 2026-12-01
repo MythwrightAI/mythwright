@@ -481,7 +481,7 @@ try {
   await listed(async () => String(Math.round((await panel.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
   await page.setViewportSize({ width: 390, height: 844 });
   await again();
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await side('Resources');
