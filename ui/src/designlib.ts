@@ -82,8 +82,8 @@ export function resolved(tokens: Tokens, path: string, mode: string): Json | nul
 }
 
 /** What the Tokens panel shows a token under. */
-export type Section = 'Colours' | 'Type' | 'Spacing and radii' | 'Shadows' | 'Breakpoints' | 'Other';
-export const SECTIONS: Section[] = ['Colours', 'Type', 'Spacing and radii', 'Shadows', 'Breakpoints', 'Other'];
+export type Section = 'Colours' | 'Type' | 'Spacing and radii' | 'Shadows' | 'Breakpoints' | 'Motion' | 'Other';
+export const SECTIONS: Section[] = ['Colours', 'Type', 'Spacing and radii', 'Shadows', 'Breakpoints', 'Motion', 'Other'];
 
 /** The section a token is shown in, by its type and the group it is in. */
 export function sectionOf(token: Token): Section {
@@ -93,6 +93,8 @@ export function sectionOf(token: Token): Section {
   if (token.type === 'shadow') return 'Shadows';
   if (token.type === 'dimension' && /^(breakpoint|screen)/.test(top)) return 'Breakpoints';
   if (token.type === 'dimension') return 'Spacing and radii';
+  // How long a prototype's transitions take and how they ease.
+  if (token.type === 'duration' || token.type === 'cubicBezier') return 'Motion';
   return 'Other';
 }
 

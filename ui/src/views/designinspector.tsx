@@ -26,6 +26,8 @@ import type { Json, TokenType } from '../designvalues.ts';
 import { isMapping, reference } from '../designvalues.ts';
 import type { Editor } from './designedit.tsx';
 import { InstancePanel, Overridden, SlotField } from './designinstance.tsx';
+import { PrototypePanel } from './designprotopanel.tsx';
+import type { Flow, Page } from '../designscreen.ts';
 
 /** The inspector's parts, each its title and the properties it sets, in order. */
 const PARTS: [string, string[]][] = [
@@ -204,10 +206,16 @@ export interface SideProps {
   texts: Record<string, string>;
   library: Library;
   writes: boolean;
+  /** Which tab is shown: what a node looks like, or what it does as the design is played. */
+  mode: 'design' | 'prototype';
+  onMode: (mode: 'design' | 'prototype') => void;
+  page: Page | null;
+  onFlows: (flows: Flow[]) => void;
+  onPlay: (flow: string) => void;
 }
 
 /** What can be put in, and the inspector of what is selected. */
-export function CanvasSide({ editor, texts, library, writes }: SideProps) {
+export function CanvasSide({ editor, texts, library, writes, mode, onMode, page, onFlows, onPlay }: SideProps) {
   const chosen = editor.selection.value;
   const refused = editor.refused.value;
   let screen: Written | null = null;
@@ -237,7 +245,15 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
           ))}
         </datalist>
       ))}
-      {writes && (
+      <div class="view-tabs-list canvas-side-tabs" role="tablist" aria-label="Inspect">
+        {(['design', 'prototype'] as const).map((one) => (
+          <button key={one} type="button" role="tab" class="view-tab" aria-selected={mode === one} title={one === 'prototype' ? 'Show the prototype (Alt+P)' : undefined} onClick={() => onMode(one)}>
+            {one === 'design' ? 'Design' : 'Prototype'}
+          </button>
+        ))}
+      </div>
+      {mode === 'prototype' && <PrototypePanel editor={editor} texts={texts} library={library} writes={writes} page={page} onFlows={onFlows} onPlay={onPlay} />}
+      {mode === 'design' && writes && (
         <section class="canvas-insert" aria-label="Insert">
           <h3>Insert</h3>
           <div class="canvas-insert-list">
@@ -258,7 +274,7 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
           </div>
         </section>
       )}
-      <section class="canvas-inspector" aria-label="Inspector">
+      {mode === 'design' && <section class="canvas-inspector" aria-label="Inspector">
         <h3>{node ? (typeof node.name === 'string' ? node.name : String(node.id)) : chosen ? `${chosen.nodes.length} selected` : 'Nothing selected'}</h3>
         {refused && (
           <p class="inspect-wrong" role="alert">
@@ -299,7 +315,7 @@ export function CanvasSide({ editor, texts, library, writes }: SideProps) {
             ))}
           </>
         )}
-      </section>
+      </section>}
     </aside>
   );
 }

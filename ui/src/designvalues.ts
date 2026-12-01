@@ -4,7 +4,7 @@
 // anything is sent.
 
 /** The types a token may be of, as the design-tokens form writes them. */
-export const TYPES = ['color', 'dimension', 'fontFamily', 'fontWeight', 'number', 'duration', 'shadow', 'typography'] as const;
+export const TYPES = ['color', 'dimension', 'fontFamily', 'fontWeight', 'number', 'duration', 'cubicBezier', 'shadow', 'typography'] as const;
 export type TokenType = (typeof TYPES)[number];
 
 export const isType = (word: string): word is TokenType => (TYPES as readonly string[]).includes(word);
@@ -77,6 +77,10 @@ export const isDimension = (value: unknown): boolean => value === '0' || measure
 
 /** Whether `value` is a duration: `200ms`, `0.2s`, or the form's mapping. */
 export const isDuration = (value: unknown): boolean => measure(value, ['ms', 's']);
+
+/** Whether `value` is a cubic Bézier curve as the form writes one: `[x1, y1, x2, y2]`, the two `x` from 0 to 1 (time only goes forward). */
+export const isCubicBezier = (value: unknown): boolean =>
+  Array.isArray(value) && value.length === 4 && value.every((one) => typeof one === 'number' && Number.isFinite(one)) && (value[0] as number) >= 0 && (value[0] as number) <= 1 && (value[2] as number) >= 0 && (value[2] as number) <= 1;
 
 const isFont = (text: string): boolean => text.trim() !== '' && !hasForbidden(text) && !text.includes('"');
 

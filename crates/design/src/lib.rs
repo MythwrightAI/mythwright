@@ -9,7 +9,8 @@
 //! as HTML and CSS is the client's (`ui/src/designrender.ts`); what is
 //! here is what holds a file to its form as it is written
 //! ([`checked`]), the library a project starts with ([`starter`]) and
-//! the action that writes it ([`actions`], `design.init`).
+//! the action that writes it ([`actions`], `design.init`). What a node does
+//! as the design is played, and where a flow starts, is [`prototype`].
 //!
 //! The rules are the client's too, sentence for sentence, held to one
 //! table of cases (`ui/src/designcases.json`) read by both suites.
@@ -18,6 +19,7 @@ pub mod actions;
 pub mod canvas;
 pub mod component;
 pub mod instance;
+pub mod prototype;
 pub mod screen;
 pub mod starter;
 pub mod tokens;
@@ -84,8 +86,9 @@ pub struct Known<'a> {
 
 /// Whether `text` may be written at `path`: a file of the design library
 /// that reads and checks, or anything else. A component and a screen are
-/// checked against the tokens, where they read; the canvas against the
-/// screens there are, where they are known.
+/// checked against the tokens, where they read, and what their interactions
+/// name against the screens and components there are; the canvas against
+/// the screens there are, where they are known.
 pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
     let tokens = || known.tokens.and_then(|text| tokens::read(text).ok());
     let named = |name: &str, what: &str| -> Result<(), String> {
@@ -97,27 +100,31 @@ pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
             )),
         }
     };
+    // The components, read, where they are known: what an instance may not come back to itself through, and
+    // what a variant swapped to is one of.
+    let others: Option<Vec<(String, serde_json::Value)>> = known.components.map(|all| {
+        all.iter().filter_map(|(name, text)| Some((name.clone(), serde_json::from_str(text).ok()?))).collect()
+    });
+    let reach = prototype::Reach { screens: known.screens, components: others.as_deref() };
     match file_of(path) {
         None => Ok(()),
         Some(File::Tokens) => tokens::read(text).map(|_| ()),
         Some(File::Component(name)) => {
             named(&name, "component")?;
             component::read(&name, text, tokens().as_ref())?;
-            match known.components {
-                None => Ok(()),
-                Some(others) => {
-                    let value: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
-                    let others: Vec<(String, serde_json::Value)> = others
-                        .iter()
-                        .filter_map(|(name, text)| Some((name.clone(), serde_json::from_str(text).ok()?)))
-                        .collect();
-                    instance::loops(&name, &value, &others)
-                }
+            let value: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
+            if let Some(others) = reach.components {
+                instance::loops(&name, &value, others)?;
             }
+            let root = value.get("root").cloned().unwrap_or_default();
+            prototype::reaches(&name, &root, prototype::Of::Component(&value), reach)
         }
         Some(File::Screen(name)) => {
             named(&name, "screen")?;
-            screen::read(&name, text, tokens().as_ref()).map(|_| ())
+            screen::read(&name, text, tokens().as_ref())?;
+            let value: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
+            let root = value.get("root").cloned().unwrap_or_default();
+            prototype::reaches(&name, &root, prototype::Of::Screen, reach)
         }
         Some(File::Canvas) => {
             let names: Option<Vec<String>> =

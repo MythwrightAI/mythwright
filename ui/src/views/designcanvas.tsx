@@ -38,6 +38,13 @@ import { toast } from '../store.ts';
 import { CanvasSide } from './designinspector.tsx';
 import { EditLayer, useEditor } from './designedit.tsx';
 import { Layers } from './designlayers.tsx';
+import type { Link } from './designlinks.tsx';
+import { Links, linksOf } from './designlinks.tsx';
+import { Player } from './designplayer.tsx';
+import { takePlayAsked } from '../playasked.ts';
+import { unusedFlow } from './designprotopanel.tsx';
+import type { Flow } from '../designscreen.ts';
+import { changed as interactionChanged, interactionsAt, withInteractions } from '../designinteract.ts';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -105,6 +112,13 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
   const [removing, setRemoving] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [minimap, setMinimap] = useState(true);
+  // The prototype: its connections drawn and the inspector's Prototype tab; and the flow being played, where one is.
+  const [mode, setMode] = useState<'design' | 'prototype'>('design');
+  const [playing, setPlaying] = useState<{ flow: string; alone: boolean } | null>(() => {
+    const asked = takePlayAsked();
+    return asked !== null ? { flow: asked, alone: true } : null;
+  });
+  const [loads, setLoads] = useState(0);
   const rects = (one: Page | null): Rect[] => (one?.frames ?? []).map((frame) => ({ x: frame.x, y: frame.y, ...sizeOf(frame.screen, screens.get(frame.screen)) }));
 
   const view = useRef<View>({ x: 48, y: 48, zoom: 0.5 });
@@ -341,7 +355,50 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
         return setTheme((was) => (was === 'light' ? 'dark' : 'light'));
       case 'canvas.focus-layers':
         return board.current?.closest('.canvas')?.querySelector<HTMLElement>('.canvas-layers button')?.focus();
+      case 'canvas.toggle-prototype':
+        return setMode((was) => (was === 'prototype' ? 'design' : 'prototype'));
+      case 'design.add-interaction':
+        return addInteraction();
+      case 'canvas.add-flow': {
+        const start = selected && componentOfKey(selected) === null ? selected : page?.frames.find((frame) => componentOfKey(frame.screen) === null)?.screen;
+        if (!writes || !start || !page) return;
+        setMode('prototype');
+        return void setFlows([...(page.flows ?? []), { name: unusedFlow(page.flows ?? []), start }]);
+      }
+      case 'canvas.play':
+        return play(null);
     }
+  };
+  /** The flows of the page shown, as the Prototype tab changes them. */
+  const setFlows = (flows: Flow[]) => withPage((one) => ({ ...one, flows }));
+  /** Plays `flow`, or the flow of the selected frame, or the page's first; where the page has none, from the frame selected or the first. */
+  const play = (flow: string | null) => {
+    const flows = page?.flows ?? [];
+    const chosen = flow ?? flows.find((one) => one.start === selected)?.name ?? flows[0]?.name;
+    if (chosen) return setPlaying({ flow: chosen, alone: false });
+    const start = selected && componentOfKey(selected) === null ? selected : page?.frames.find((frame) => componentOfKey(frame.screen) === null)?.screen;
+    if (start) setPlaying({ flow: `\u0000${start}`, alone: false });
+  };
+  /** A tap that goes to another screen given to the selected node, where one is: the first other frame of the page, with a dissolve. */
+  const addInteraction = () => {
+    const now = editor.selection.value;
+    const id = now?.nodes.length === 1 ? now.nodes[0]! : null;
+    let tree: Record<string, unknown> | null = null;
+    try {
+      tree = now ? (JSON.parse(texts[now.screen] ?? '') as Record<string, unknown>) : null;
+    } catch {
+      tree = null;
+    }
+    if (!now || !id || !tree || !writes) return;
+    setMode('prototype');
+    const to = page?.frames.map((frame) => frame.screen).find((one) => one !== now.screen && componentOfKey(one) === null) ?? now.screen;
+    const list = interactionsAt(tree as never, id);
+    const fresh = interactionChanged({ on: 'tap', do: 'back' }, 'do', 'navigate', { screen: componentOfKey(to) === null ? to : null, node: null, variant: null });
+    editor.apply(now.screen, (was) => withInteractions(was, id, [...list, fresh]), [id]);
+  };
+  /** A connection's end dragged onto another frame: the interaction goes there instead. */
+  const retarget = (link: Link, to: string) => {
+    editor.apply(link.screen, (was) => withInteractions(was, link.key, interactionsAt(was, link.key).map((one, at) => (at === link.index ? { ...one, to } : one))));
   };
 
   // ---- The pointer and the wheel -------------------------------------------------
@@ -489,6 +546,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
   // Where what is selected is drawn is read again whenever a frame is drawn again.
   useEffect(() => editor.mark(), [drawnKey]);
 
+  // The connections, read from where each node is drawn in its frame: again as a frame is drawn, or the page changes.
+  const links = mode === 'prototype' && loads >= 0 ? linksOf(page, texts, library, frameRect, (one) => board.current?.querySelector<HTMLIFrameElement>(`iframe[data-screen="${CSS.escape(one)}"]`) ?? null) : [];
   if (wrong) return <p class="design-wrong" role="alert">{wrong}</p>;
   // What a button says of its keys is what the keymap binds now, the person's own included.
   const bound = keymap.value.bindings.filter((one) => one.context === 'canvas');
@@ -580,6 +639,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
                       onLoad={(event) => {
                         if (component !== null) measure(frame.screen, event.currentTarget);
                         editor.mark();
+                        setLoads((was) => was + 1);
                       }}
                     />
                   ) : (
@@ -589,6 +649,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
               );
             })}
             <EditLayer editor={editor} writes={writes} />
+            {mode === 'prototype' && <Links page={page} links={links} writes={writes} toBoard={onBoard} rectOf={frameRect} onRetarget={retarget} />}
           </div>
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
           <div class="canvas-tools" onPointerDown={(event) => event.stopPropagation()}>
@@ -601,6 +662,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {writes && button('canvas.add-tablet', '+ Tablet')}
             {writes && button('canvas.add-desktop', '+ Desktop')}
             {button('canvas.toggle-theme', theme === 'light' ? 'Dark' : 'Light')}
+            {button('canvas.toggle-prototype', mode === 'prototype' ? 'Design' : 'Prototype')}
+            {button('canvas.play', '▶ Play')}
             {button('canvas.toggle-minimap', 'Map')}
           </div>
           {minimap && (
@@ -640,8 +703,23 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             </div>
           )}
         </div>
-        <CanvasSide editor={editor} texts={texts} library={library} writes={writes} />
+        <CanvasSide editor={editor} texts={texts} library={library} writes={writes} mode={mode} onMode={setMode} page={page} onFlows={setFlows} onPlay={play} />
       </div>
+      {playing && (
+        <Player
+          library={library}
+          texts={texts}
+          flows={playing.flow.startsWith('\u0000') ? [{ name: playing.flow.slice(1), start: playing.flow.slice(1) }] : (pages.find((one) => one.flows?.some((flow) => flow.name === playing.flow)) ?? page)?.flows ?? []}
+          flow={playing.flow.startsWith('\u0000') ? playing.flow.slice(1) : playing.flow}
+          alone={playing.alone}
+          theme={theme}
+          onFlow={(flow) => setPlaying({ ...playing, flow })}
+          onClose={() => {
+            setPlaying(null);
+            board.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -399,6 +399,17 @@ part of itself; that one is not run alone.
   gone to (Alt+G) and changed there, its instance following; a component given an instance of itself
   refused in its sentence with nothing written; a canvas command run from the palette; the other
   scheme; nothing crowded at 390 wide.
+- `designprototype.mjs`: a design as a prototype (`docs/working/design.md`, *Prototypes*), by the
+  files and by the boxes: on the Prototype tab (Alt+P), a tap from the sign-in button to a second
+  screen with a dissolve, a hover swapping the button to another variant, an overlay opened from a
+  link and closed from a button in it, a flow named; a destination that is no screen refused in its
+  sentence by the client and by the daemon, nothing written; the connection drawn, its end dragged
+  onto another frame and that undone. Then the flow played at a phone's size: the button hovered
+  (drawn as the other variant, and back as it is left) and tapped through to the second screen, back
+  by Backspace, the overlay closed from inside it and from its backdrop; a node matched by its id
+  tweened by smart animate, its box measured half way between where it was and where it goes; the
+  tablet's size from the palette. The player in a tab of its own in the other scheme; nothing crowded
+  at 390 wide, the phone drawn smaller to fit.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again

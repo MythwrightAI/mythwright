@@ -6,8 +6,17 @@
 use serde_json::Value;
 
 /// The types a token may be of, as the design-tokens form writes them.
-pub const TYPES: &[&str] =
-    &["color", "dimension", "fontFamily", "fontWeight", "number", "duration", "shadow", "typography"];
+pub const TYPES: &[&str] = &[
+    "color",
+    "dimension",
+    "fontFamily",
+    "fontWeight",
+    "number",
+    "duration",
+    "cubicBezier",
+    "shadow",
+    "typography",
+];
 
 /// What a token is: the kind of value it stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,6 +27,8 @@ pub enum Type {
     FontWeight,
     Number,
     Duration,
+    /// An easing: the four numbers of a cubic Bézier curve, `[x1, y1, x2, y2]`.
+    CubicBezier,
     Shadow,
     Typography,
 }
@@ -32,6 +43,7 @@ impl Type {
             Type::FontWeight => "fontWeight",
             Type::Number => "number",
             Type::Duration => "duration",
+            Type::CubicBezier => "cubicBezier",
             Type::Shadow => "shadow",
             Type::Typography => "typography",
         }
@@ -46,6 +58,7 @@ impl Type {
             "fontWeight" => Type::FontWeight,
             "number" => Type::Number,
             "duration" => Type::Duration,
+            "cubicBezier" => Type::CubicBezier,
             "shadow" => Type::Shadow,
             "typography" => Type::Typography,
             _ => return None,
@@ -161,6 +174,18 @@ pub fn is_dimension(value: &Value) -> bool {
 /// Whether `value` is a duration: `200ms`, `0.2s`, or the form's mapping.
 pub fn is_duration(value: &Value) -> bool {
     measure(value, &["ms", "s"])
+}
+
+/// Whether `value` is a cubic Bézier curve as the form writes one: four
+/// numbers, `[x1, y1, x2, y2]`, the two `x` from 0 to 1 (so that time only
+/// goes forward), the two `y` anything.
+pub fn is_cubic_bezier(value: &Value) -> bool {
+    let Some(list) = value.as_array() else { return false };
+    let numbers: Vec<f64> = list.iter().filter_map(Value::as_f64).collect();
+    numbers.len() == 4
+        && list.len() == 4
+        && (0.0..=1.0).contains(&numbers[0])
+        && (0.0..=1.0).contains(&numbers[2])
 }
 
 /// Whether `text` can be the name of a font as CSS writes it.

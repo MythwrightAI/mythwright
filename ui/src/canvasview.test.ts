@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bounds, centredOn, fit, mapped, MAX_ZOOM, MIN_ZOOM, onMap, placeNew, seen, stepped, toBoard, toScreen, zoomAt, zoomTo } from './canvasview.ts';
-import { CANVAS_COMMANDS } from './canvascommands.ts';
+import { CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { Context } from './commands.ts';
 import { checkedKeymap, clashes, keysKept, layered, pressOf, resolve } from './commands.ts';
 import { CLIENT_KEYS, COMMANDS } from './commandspecs.ts';
@@ -100,4 +100,28 @@ test('every canvas action is a command of the registry with keys, each keys one 
   assert.equal(press('ArrowDown', 'ArrowDown', { altKey: true }), 'design.next-sibling');
   assert.equal(press('b', 'KeyB', { ctrlKey: true, altKey: true }), 'design.detach');
   assert.equal(press('k', 'KeyK', { ctrlKey: true, altKey: true }), 'design.create-component');
+});
+
+test("every player's action is a command of the registry with keys, heard in the player and not the canvas's there", () => {
+  const ids = PLAYER_COMMANDS.map((one) => one.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every((id) => id.startsWith('player.')));
+  for (const id of ['player.restart', 'player.back', 'player.phone', 'player.tablet', 'player.desktop', 'player.close']) assert.ok(ids.includes(id), id);
+  for (const command of PLAYER_COMMANDS) {
+    assert.equal(COMMANDS.find((one) => one.id === command.id)?.context, 'player', command.id);
+    assert.ok(command.keys.length > 0, `${command.id} has keys`);
+  }
+  for (const id of ['canvas.toggle-prototype', 'canvas.play', 'canvas.add-flow', 'design.add-interaction']) assert.ok(CANVAS_COMMANDS.some((one) => one.id === id), id);
+  assert.ok('keymap' in checkedKeymap([{ context: 'player', bindings: Object.fromEntries(PLAYER_COMMANDS.map((one) => [one.keys[0]!, one.id])) }]));
+  assert.deepEqual(clashes(CLIENT_KEYS).filter((one) => one.context === 'player'), []);
+  const { bindings } = layered([CLIENT_KEYS]);
+  const press = (here: Context[], key: string, code: string, more: Partial<{ shiftKey: boolean; altKey: boolean; ctrlKey: boolean }> = {}) =>
+    resolve(bindings, [pressOf({ key, code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...more })!], new Set<Context>(here), { mac: false, typing: false }).exact[0]?.command ?? null;
+  const playing: Context[] = ['anywhere', 'page', 'player'];
+  assert.equal(press(playing, 'Backspace', 'Backspace'), 'player.back', 'Backspace goes back, and takes nothing away');
+  assert.equal(press(playing, '¡', 'Digit1', { altKey: true }), 'player.phone');
+  assert.equal(press(playing, 'r', 'KeyR', { altKey: true }), 'player.restart');
+  assert.equal(press(playing, 'Delete', 'Delete'), null, "the canvas's Delete is not heard while a flow is played");
+  assert.equal(press(['anywhere', 'page', 'canvas'], 'Enter', 'Enter', { ctrlKey: true, altKey: true }), 'canvas.play');
+  assert.equal(press(['anywhere', 'page', 'canvas'], 'p', 'KeyP', { altKey: true }), 'canvas.toggle-prototype');
 });

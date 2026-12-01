@@ -37,12 +37,25 @@ pub struct Frame {
     pub y: f64,
 }
 
+/// A flow of a prototype: a named starting point, a screen of its page that Play begins at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flow {
+    pub name: String,
+    /// The screen it starts at, by name: one framed on its page.
+    pub start: String,
+    pub description: Option<String>,
+}
+
+/// The most flows a page has.
+pub const MOST_FLOWS: usize = 50;
+
 /// One page of the canvas.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
     pub id: String,
     pub name: String,
     pub frames: Vec<Frame>,
+    pub flows: Vec<Flow>,
 }
 
 /// The canvas `text` holds, or why it cannot be read; each frame's screen
@@ -91,9 +104,11 @@ pub fn checked(
         }
         let mut keys: Vec<&String> = page.keys().collect();
         keys.sort();
-        if let Some(other) = keys.iter().find(|key| !["id", "name", "frames"].contains(&key.as_str())) {
+        if let Some(other) =
+            keys.iter().find(|key| !["id", "name", "frames", "flows"].contains(&key.as_str()))
+        {
             return Err(format!(
-                "The page `{id}` says `{other}`, which a page does not: it says `id`, `name` and `frames`."
+                "The page `{id}` says `{other}`, which a page does not: it says `id`, `name`, `frames` and `flows`."
             ));
         }
         let name = page.get("name").and_then(Value::as_str).map(str::trim).filter(|name| {
@@ -111,7 +126,8 @@ pub fn checked(
                 return Err(format!("The page `{id}`'s `frames` is a list, each a screen and where it is."));
             }
         };
-        pages.push(Page { id: id.to_string(), name: name.to_string(), frames });
+        let flows = flows_of(id, page.get("flows"), &frames)?;
+        pages.push(Page { id: id.to_string(), name: name.to_string(), frames, flows });
     }
     Ok(pages)
 }
@@ -189,4 +205,56 @@ fn frames_of(
         frames.push(Frame { of, x: place[0], y: place[1] });
     }
     Ok(frames)
+}
+
+/// The flows a page says, each a name of its own and a screen framed on the page to start at.
+fn flows_of(id: &str, said: Option<&Value>, frames: &[Frame]) -> Result<Vec<Flow>, String> {
+    let list = match said {
+        None => return Ok(Vec::new()),
+        Some(Value::Array(list)) => list,
+        Some(_) => {
+            return Err(format!("The page `{id}`'s `flows` is a list, each with its `name` and `start`."));
+        }
+    };
+    if list.len() > MOST_FLOWS {
+        return Err(format!("The page `{id}` has more than {MOST_FLOWS} flows."));
+    }
+    let mut flows: Vec<Flow> = Vec::new();
+    for one in list {
+        let Some(flow) = one.as_object() else {
+            return Err(format!("The page `{id}`'s `flows` is a list, each with its `name` and `start`."));
+        };
+        let name = flow.get("name").and_then(Value::as_str).map(str::trim).filter(|name| {
+            !name.is_empty() && name.chars().count() <= LONGEST_NAME && !name.chars().any(char::is_control)
+        });
+        let Some(name) = name else {
+            return Err(format!(
+                "A flow of the page `{id}` has no `name`: say what it is called, in {LONGEST_NAME} letters at most."
+            ));
+        };
+        let mut keys: Vec<&String> = flow.keys().collect();
+        keys.sort();
+        if let Some(other) = keys.iter().find(|key| !["name", "start", "description"].contains(&key.as_str()))
+        {
+            return Err(format!(
+                "The flow `{name}` says `{other}`, which a flow does not: it says `name`, `start` and `description`."
+            ));
+        }
+        if flows.iter().any(|was| was.name == name) {
+            return Err(format!("Two flows of the page `{id}` are called `{name}`."));
+        }
+        let start = flow.get("start").map(values::shown).unwrap_or_default();
+        if !frames.iter().any(|frame| frame.of == Placed::Screen(start.clone())) {
+            return Err(format!(
+                "The flow `{name}` starts at `{start}`, which is no screen on the page `{id}`."
+            ));
+        }
+        let description = match flow.get("description") {
+            None => None,
+            Some(Value::String(text)) => Some(text.clone()),
+            Some(_) => return Err(format!("The flow `{name}`'s `description` is text.")),
+        };
+        flows.push(Flow { name: name.to_string(), start, description });
+    }
+    Ok(flows)
 }

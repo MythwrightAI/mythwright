@@ -61,7 +61,10 @@ export function contextsAt(element: Element | null): Set<Context> {
     if (pane?.querySelector('.table-main')) here.add('table');
     // A design canvas's keys are its own where the keyboard is on it; a box in it (a field of its inspector) and a button
     // (a layer, a tab) answer their own keys.
-    if (at?.closest('.canvas') && !typingIn(at) && !at.closest('button, a, summary, [role="tab"]')) here.add('canvas');
+    // A prototype being played is the player's, in the canvas or not: the canvas's keys are not heard over it.
+    if (at?.closest('.player')) {
+      if (!typingIn(at) && !at.closest('select, input, textarea')) here.add('player');
+    } else if (at?.closest('.canvas') && !typingIn(at) && !at.closest('button, a, summary, [role="tab"]')) here.add('canvas');
     if (at?.closest('[data-card]')) here.add('card');
   }
   if (at && writtenIn(at)) {

@@ -140,3 +140,45 @@
 .inspect-reset-all { margin: 6px 0; }
 .inspect-inside { margin: 2px 0 6px; color: var(--dim); }
 .inspect-field label > input[type='checkbox']:last-child { width: auto; justify-self: start; }
+
+/* Prototypes (D5): the inspector's tabs, an interaction's fields, the connections on the canvas, and the player. */
+.canvas-side-tabs { display: flex; gap: 2px; }
+.proto-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.proto-one, .proto-flow { padding: 6px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+.proto-one .inspect-field label, .proto-flow .inspect-field label { grid-template-columns: minmax(5.5rem, 0.9fr) minmax(0, 1.4fr); }
+.proto-one .inspect-field label > :last-child, .proto-flow .inspect-field label > :last-child { grid-column: 2; }
+.proto-one input[type='checkbox'] { justify-self: start; width: auto; }
+.proto-remove, .proto-add { margin-top: 4px; padding: 2px 8px; font-size: calc(12px * var(--size)); }
+.proto-flow-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.proto-flow-acts button { padding: 2px 8px; font-size: calc(12px * var(--size)); }
+.canvas-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 3; }
+.canvas-link path { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.canvas-link[data-own='false'] path { stroke-dasharray: 6 4; }
+.canvas-link marker path, #canvas-link-head path { fill: var(--accent); stroke: none; }
+.canvas-link-start { fill: var(--accent); }
+.canvas-link-end { fill: var(--accent); fill-opacity: 0.35; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: all; cursor: grab; }
+.canvas-flow-start { position: absolute; z-index: 3; transform: scale(calc(1 / var(--zoom, 1))); transform-origin: 0 0; margin-top: 4px; padding: 1px 6px; white-space: nowrap; background: var(--accent); color: var(--bg); border-radius: calc(6px * var(--round)); font-size: calc(12px * var(--size)); pointer-events: none; }
+.canvas { position: relative; }
+.player { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); min-width: 0; }
+.player:focus-visible { outline: 2px solid var(--dim); outline-offset: -2px; }
+.player-alone { position: fixed; inset: 0; border-radius: 0; z-index: 1000; }
+.player-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.player-flow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.player-flow select { min-width: 0; max-width: 14rem; }
+.player-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.player-tools [aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+.player-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: 8px; }
+.player-screens { overflow: auto; min-width: 0; font-size: calc(12px * var(--size)); }
+.player-screens ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.player-screens button { width: 100%; text-align: left; padding: 3px 8px; border: 0; background: none; color: var(--text); border-radius: calc(5px * var(--round)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-screens button[aria-current='page'] { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
+.player-stage { min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding: 8px; background: var(--bg0, var(--bg)); border-radius: calc(8px * var(--round)); }
+.player-device { position: relative; flex: none; box-shadow: 0 0 0 1px var(--line-strong), 0 8px 24px rgb(0 0 0 / 0.2); overflow: hidden; }
+.player-holder { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; background: #fff; touch-action: none; }
+.player-frame { position: absolute; border: 0; pointer-events: none; background: transparent; }
+.player-backdrop { position: absolute; inset: 0; pointer-events: none; }
+@media (max-width: 640px) {
+  .player-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .player-screens ol { flex-direction: row; overflow-x: auto; }
+  .player-screens button { width: auto; }
+}

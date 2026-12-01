@@ -5,7 +5,8 @@
 //! together), what changes of its style with the component's props
 //! (`when`), whether it is drawn at all (`if`), which of its props are the
 //! component's (`binds`), which slot of an instance it is given to
-//! (`slot`), and its `children`. An instance's `variant` and `overrides`
+//! (`slot`), what it does as a prototype is played (`interactions`,
+//! [`crate::prototype`]), and its `children`. An instance's `variant` and `overrides`
 //! are checked as [`crate::instance`] says.
 //!
 //! [`checked`] reads a tree and refuses it with one sentence naming the
@@ -88,7 +89,7 @@ pub const INPUT_TYPES: &[&str] = &["text", "email", "password", "search", "numbe
 
 /// What a node may say.
 pub const SAID: &[&str] =
-    &["id", "kind", "name", "props", "binds", "style", "when", "if", "slot", "children"];
+    &["id", "kind", "name", "props", "binds", "style", "when", "if", "slot", "interactions", "children"];
 
 /// What a style property takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -238,6 +239,8 @@ pub struct Node {
     pub shown_if: Map<String, Value>,
     /// Which slot of the component it is given to, where it is a child of an instance and says.
     pub slot: Option<String>,
+    /// What it does as a prototype is played, as it is written ([`crate::prototype`]).
+    pub interactions: Vec<Value>,
     pub children: Vec<Node>,
 }
 
@@ -344,6 +347,8 @@ fn node(
     if slot.is_some() && parent != Some(Kind::Instance) {
         return Err(format!("`{id}` says which slot it goes in, and is no child of an instance."));
     }
+    crate::prototype::interactions_checked(&id, map.get("interactions"), against)?;
+    let interactions = map.get("interactions").and_then(Value::as_array).cloned().unwrap_or_default();
     let list = match map.get("children") {
         None => Vec::new(),
         Some(Value::Array(list)) => list.clone(),
@@ -370,7 +375,7 @@ fn node(
             seen,
         )?);
     }
-    Ok(Node { id, kind, name, props, binds, style, when, shown_if, slot, children })
+    Ok(Node { id, kind, name, props, binds, style, when, shown_if, slot, interactions, children })
 }
 
 fn props_of(

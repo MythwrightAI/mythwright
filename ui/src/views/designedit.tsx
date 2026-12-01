@@ -34,6 +34,7 @@ import { checkedComponent } from '../designtree.ts';
 import type { Tokens } from '../designtokens.ts';
 import type { Json } from '../designvalues.ts';
 import { isMapping } from '../designvalues.ts';
+import { reachesWrong } from '../designprototype.ts';
 import type { Box, Gap, Guide } from '../snapping.ts';
 import { gaps, placeAmong, snapped } from '../snapping.ts';
 import { toast } from '../store.ts';
@@ -388,7 +389,10 @@ export function useEditor(host: EditHost): Editor {
       // Checked as the daemon checks what it is: a screen, or a component, which may not come back to itself.
       const component = componentOfKey(screen);
       const checked = component === null ? checkedScreen(screen, next, h().tokens()) : checkedComponent(component, next, h().tokens());
-      const wrong = 'wrong' in checked ? checked.wrong : component !== null ? loops(component, next, [...h().components()]) : null;
+      const screens = Object.keys(h().texts()).filter((one) => componentOfKey(one) === null);
+      // And what its interactions name, against the screens and components there are (`designprototype.ts`).
+      const reach = { screens: screens.includes(screen) || component !== null ? screens : [...screens, screen], components: h().components() };
+      const wrong = 'wrong' in checked ? checked.wrong : ((component !== null ? loops(component, next, [...h().components()]) : null) ?? reachesWrong(component ?? screen, next.root, component !== null ? next : null, reach));
       if (wrong !== null) {
         refused.value = wrong;
         toast(wrong, true);

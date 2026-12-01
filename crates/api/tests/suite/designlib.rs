@@ -256,3 +256,48 @@ async fn a_component_that_would_hold_itself_through_others_is_refused_naming_the
         "The page `p` places the component `chip`, which is no component of the project."
     );
 }
+
+#[tokio::test]
+async fn what_an_interaction_goes_to_is_held_to_the_screens_there_are_and_a_flow_starts_on_its_page() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    put(&rig, "design/tokens.json", TOKENS).await;
+    let screen = |name: &str, acts: Value| {
+        json!({ "name": name, "device": "phone", "root": { "id": "root", "kind": "frame", "children": [
+            { "id": "go", "kind": "frame", "props": { "tag": "button" }, "interactions": acts }
+        ] } })
+        .to_string()
+    };
+    let tap = |to: &str| json!([{ "on": "tap", "do": "navigate", "to": to, "transition": { "type": "dissolve", "duration": 300 } }]);
+    // A screen going to itself as it is first written is let through; to one the project has not, refused naming it.
+    let (status, body) = put(&rig, "design/screens/home.json", &screen("home", tap("home"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = put(&rig, "design/screens/home.json", &screen("home", tap("pricing"))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "`go`'s interaction 1 goes to `pricing`, which is no screen of the project.");
+    let (status, body) = put(&rig, "design/screens/pricing.json", &screen("pricing", tap("home"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = put(&rig, "design/screens/home.json", &screen("home", tap("pricing"))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // Its form is held as a node's is: a transition that is none is refused in its sentence.
+    let mut odd = tap("pricing");
+    odd[0]["transition"]["type"] = json!("fade");
+    let (status, body) = put(&rig, "design/screens/home.json", &screen("home", odd)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert!(
+        said(&body).starts_with("`go`'s interaction 1's transition is `fade`, which is none here"),
+        "{body}"
+    );
+
+    // A flow starts at a screen framed on its page.
+    let canvas = json!({ "pages": [{ "id": "p", "name": "Page", "frames": [
+        { "screen": "home", "x": 0, "y": 0 }, { "screen": "pricing", "x": 500, "y": 0 }
+    ], "flows": [{ "name": "Buying", "start": "home" }] }] });
+    let (status, body) = put(&rig, "design/canvas.json", &canvas.to_string()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mut elsewhere = canvas.clone();
+    elsewhere["pages"][0]["frames"] = json!([{ "screen": "pricing", "x": 0, "y": 0 }]);
+    let (status, body) = put(&rig, "design/canvas.json", &elsewhere.to_string()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(said(&body), "The flow `Buying` starts at `home`, which is no screen on the page `p`.");
+}
