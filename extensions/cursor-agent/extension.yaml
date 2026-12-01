@@ -1,0 +1,123 @@
+# Cursor's command line (Cursor Agent) as an agent.
+#
+# Nothing in the application knows this program. Everything about it is in
+# this file: how a turn is started and how what it prints is read.
+#
+# WRITTEN FROM THE DOCUMENTATION ON 2026-12-01, AND NOT YET RUN AGAINST THE
+# REAL PROGRAM. Cursor's own pages for its command line now send a reader on
+# to xAI's pages for Grok Build, so this was written from what could still be
+# read: Cursor's installer itself (https://cursor.com/install), what search
+# keeps of Cursor's pages (cursor.com/docs/cli/headless, .../reference/
+# output-format, .../reference/parameters), and from others who run it (see
+# the README beside this file, which says which fact came from where). Each
+# guess below says so. To be checked by installing the program, signing it
+# in, and asking an agent on it something in a channel.
+#
+# Its installer puts two names on the path for the same program, `agent`
+# and `cursor-agent`. This file runs it as `cursor-agent`: Grok Build's
+# installer also puts a program called `agent` on the path, and whichever
+# was installed last is the one that name runs.
+extension: cursor-agent
+title: Cursor Agent
+description: Agents that run on Cursor's command line (cursor-agent), signed in as whoever runs the daemon.
+
+install: Install Cursor's command line as its makers say (curl https://cursor.com/install -fsS | bash), then sign it in with `cursor-agent login`. This package runs it as `cursor-agent`, the second name its installer gives it.
+
+agent:
+  program: cursor-agent
+
+  # Run with `--force` it runs every command and makes every change unless
+  # its own settings deny it. Run in its mode `ask` it explores the code and
+  # changes nothing. Nothing said for one turn holds it to changing files
+  # only: without `--force`, run for one request, a change it would make is
+  # not made. So `edit` is not offered. Whether, held to `ask`, it may run
+  # the factory's own command to look at its board is not known here for
+  # certain: an allowance for one command is said only in its settings
+  # file, never for one turn.
+  permissions: [read, full]
+
+  # How one turn is started. `turn` is what the slot asks for.
+  args:
+    # `-p` is its mode for one request; `--trust` trusts the folder it is
+    # run in without asking, which run for one request it has nobody to ask.
+    - ["-p", "--output-format", "stream-json", "--trust"]
+    - when: ${ turn.permission == "read" }
+      args: ["--mode", "ask"]
+    # Its own sandbox for the commands it runs is set aside: the agent is
+    # held by its wall, as anything the factory starts is, and a second
+    # sandbox inside the wall may not start at all (written from how
+    # others run it, and not tried here).
+    - when: ${ turn.permission == "full" }
+      args: ["--force", "--sandbox", "disabled"]
+    - when: ${ turn.model != null }
+      args: ["--model", "${ turn.model }"]
+    - when: ${ turn.session != null }
+      args: ["--resume", "${ turn.session }"]
+    # It takes what it is asked as its last argument; reading it from
+    # standard input is not said in what was read. It has no separate place
+    # for standing instructions in one turn, so a conversation opens with
+    # them, and a turn that carries one on does not repeat them.
+    - ['${ turn.session == null ? turn.system + "\n\n" + turn.prompt : turn.prompt }']
+
+  # What it prints: one JSON value a line, each called `event` here. Every
+  # line carries the conversation's `session_id`.
+  output:
+    - when: ${ event.session_id != null }
+      session: ${ event.session_id }
+    # It says which model it is using as it starts, by the name it shows.
+    - when: ${ event.type == "system" && event.subtype == "init" && event.model != null }
+      model: ${ event.model }
+    # Text as it is written, a part at a time between its tools.
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      show: '${ item.type == "text" ? item.text : null }'
+    # Each tool as it is reached for. Its call is under a key that says
+    # which tool (`readToolCall`, `writeToolCall`, `shellToolCall`, ...),
+    # and a tool that has no such key is a `function` with its name.
+    - when: ${ event.type == "tool_call" && event.subtype == "started" }
+      show: '${ "[" + (event.tool_call.function.name ?? replace(keys(event.tool_call)[0], "ToolCall", "")) + "]" }'
+    # Its last line says how the turn ended, and holds the whole answer.
+    # What a turn used is not said in what was read; it is left unreported.
+    - when: ${ event.type == "result" }
+      reply: ${ event.result ?? "" }
+      failed: ${ event.is_error == true }
+      error: ${ event.result ?? event.subtype }
+
+  # How it is handed a sign-in the factory holds, for an agent that is told
+  # to draw one: a key for its API, in the variable its documentation names
+  # for scripts. Written from that documentation and NOT tried against the
+  # program. Whether a sign-in kept by `cursor-agent login` would be used
+  # before the key is not known here for certain; behind a wall, an agent
+  # handed a key is shown none of what it keeps, so there it has only the
+  # key. There is no `token`, `folder` or `home`: which folder holds its
+  # sign-in is not known here for certain.
+  signin:
+    key: CURSOR_API_KEY
+
+  # What its program must be shown behind a wall, besides what any is.
+  # What is on the path is a link to a file in a folder of the version
+  # installed (`.local/share/cursor-agent/versions/<version>/`), and that
+  # file runs what is beside it: `beside` shows the versions read-only,
+  # from where that file is. Written from Cursor's installer (2026-12-01).
+  #
+  # In the home of whoever runs it, it keeps what it is set up with in
+  # `.cursor` (or in `cursor` under `$XDG_CONFIG_HOME`, `.config/cursor`
+  # where that is not set, as its installer looks for it). Which of what it
+  # keeps there is its sign-in and nothing it was asked is not known here
+  # for certain, so this file names none (`signin` is left out): an agent
+  # on it that signs in as whoever runs the daemon is shown all of both,
+  # where they are, has no home of its own, and is in no private channel.
+  #
+  # It says no `instructions`: which file in its home it reads as standing
+  # instructions in every project is not known here for certain. So an
+  # agent on it is told what it is and how it stands ahead of what it is
+  # asked. It also reads the project's own (`AGENTS.md`, `.cursor/rules`),
+  # which are the project's to write.
+  wall:
+    beside: [".."]
+    keeps: [".cursor", ".config/cursor"]
+
+  # It lists its models (`cursor-agent models`), but in what was read only
+  # as text whose lines are not said, and the factory asks a program for
+  # them as JSON. So none is listed here: a model is typed by hand, and
+  # the program's own choice is used where none is.

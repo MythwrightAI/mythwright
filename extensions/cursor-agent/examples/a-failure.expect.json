@@ -1,0 +1,10 @@
+{
+  "reply": "Usage limit reached for this model.",
+  "session": "c6b62c6f-0000-4000-8000-000000000002",
+  "model": "Example Model",
+  "shown": [],
+  "cost_usd": null,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "failure": "Usage limit reached for this model."
+}
