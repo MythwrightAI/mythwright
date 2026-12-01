@@ -347,10 +347,10 @@ part of itself; that one is not run alone.
   newest first, held to a person and to a kind and back, a move made from the terminal coming in
   at the top as it happens, a line opening its card in the drawer; nothing over anything else on a
   desk and at a phone's width; Settings' Views with one's own switch and the factory's.
-- `stamps.mjs`: Created and Last edited: an existing view offered them and shown them as columns,
-  read and not written; sorted by Last edited, held to edited by me and in the last day; the
-  board offered them, No thanks remembered, Last edited turned on and off on its card's face; a
-  card's form saying them under Details.
+- `stamps.mjs`: Created and Last edited: an existing view offered nothing of them, turned on under
+  Columns shown as columns, read and not written; sorted by Last edited, held to edited by me and in
+  the last day; the board offered nothing of them, Last edited turned on and off on its card's face;
+  a card's form saying them under Details.
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, searched, live-updated.
 - `boardrows.mjs`: the board's table with three thousand cards, drawn a window at a time: the

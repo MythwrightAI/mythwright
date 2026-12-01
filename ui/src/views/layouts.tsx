@@ -19,8 +19,6 @@ import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
 import { useMenuKeys } from './menukeys.ts';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
-import { OfferLine } from './stamped.tsx';
-import type { StampsOffer } from './stamped.tsx';
 
 /** The views saved of a table, a tab each, and a way to save another. */
 export function ViewTabs({
@@ -274,8 +272,6 @@ export interface LayoutMenuProps {
   onRename: (name: string) => void;
   /** Takes the view away. Not given for the only one there is. */
   onRemove?: () => void;
-  /** What a view made before it could say when its rows were made and last edited is offered, once (`stamped.tsx`). */
-  offer?: StampsOffer;
   /** For a board: what every row has that its cards can say, each with whether they say it, and what turns one (`stamps.ts`). */
   properties?: { field: Field; shown: boolean }[];
   onProperty?: (name: string, shown: boolean) => void;
@@ -296,7 +292,7 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it.
  */
-export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, offer, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
+export function LayoutPanel({ layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, holdings, only, onOnly, named, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
@@ -335,7 +331,6 @@ export function LayoutPanel({ layouts, layout, onLayout, options, columns, onCol
           </button>
         ))}
       </div>
-      {offer && (now.kind === 'table' || now.kind === 'board') && <OfferLine offer={offer} />}
       {now.kind === 'table' &&
         options.map(([name, on, turn]) => (
           <label key={name} class="layout-option">

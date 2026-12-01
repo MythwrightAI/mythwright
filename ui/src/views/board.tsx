@@ -65,8 +65,8 @@ import type { Lines as MenuLines } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
-import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
-import { isStamped, stampsOffer } from './stamped.tsx';
+import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
+import { isStamped } from './stamped.tsx';
 import { useKept } from './returned.tsx';
 import { aboutOf, CardForm, rowOf, useOthers } from './cardform.tsx';
 import type { About } from './cardform.tsx';
@@ -440,7 +440,6 @@ export function BoardView({ project }: { project: string }) {
     columns: listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped)),
     onMove: (name, by) => save(steps(table.groups, name, by, true)),
     onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
-    offer: stampsOffered(view, table.fields) ? stampsOffer(save, 'cards') : undefined,
     properties: stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) })),
     onProperty: (name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) })),
     groups: groupsOf,
