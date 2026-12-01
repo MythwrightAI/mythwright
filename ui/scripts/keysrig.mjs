@@ -7,8 +7,8 @@
 // step that needed it (`keysOnly`). Every step is named (`step`), so that
 // a failure says which. Where the keyboard is, is asked of the page
 // (`where`): the pane it is in and what it is, and the ring it wears is
-// read from its computed style and held to the theme's accent, at least
-// two pixels and solid (`ringed`).
+// read from its computed style and held to the one ring (`--ring`, a
+// strong neutral), at least two pixels and solid (`ringed`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -123,9 +123,9 @@ export const where = (page) =>
     const pane = at.closest('.rail') ? 'rail' : at.closest('.sidebar') ? 'side' : at.closest('.panes > .tabs') ? 'tabs' : at.closest('.main > .drawer') ? 'drawer' : at.closest('.panes > .view') ? 'page' : at.closest('.row-menu') ? 'menu' : at.closest('[role="dialog"]') ? 'dialog' : 'elsewhere';
     const style = getComputedStyle(at);
     const probe = document.createElement('span');
-    probe.style.color = 'var(--accent)';
+    probe.style.color = 'var(--ring)';
     document.body.append(probe);
-    const accent = getComputedStyle(probe).color;
+    const ring = getComputedStyle(probe).color;
     probe.remove();
     return {
       pane,
@@ -135,17 +135,17 @@ export const where = (page) =>
       name: (at.querySelector('.truncate, strong')?.textContent ?? at.textContent ?? '').trim().slice(0, 60),
       card: at.closest('[data-card]')?.getAttribute('data-card') ?? null,
       editable: at.isContentEditable,
-      ring: { style: style.outlineStyle, width: parseFloat(style.outlineWidth), color: style.outlineColor, accent, visible: at.matches(':focus-visible') },
+      ring: { style: style.outlineStyle, width: parseFloat(style.outlineWidth), color: style.outlineColor, wanted: ring, visible: at.matches(':focus-visible') },
     };
   });
 
-/** Holds where the keyboard is to wearing the one ring: the accent, solid, two pixels at least, and only by keys. */
+/** Holds where the keyboard is to wearing the one ring: the strong neutral (`--ring`), solid, two pixels at least, and only by keys. */
 export function ringed(now, step) {
   expect(`${step}: the keyboard somewhere, got ${now.what}`, now.pane !== null);
   // A box written in is marked by its own edge, as it is whether a key or the pointer put the caret there.
   if (/^(input|textarea|select)\b/.test(now.what) || now.editable) return;
   const ring = now.ring;
-  expect(`${step}: ${now.what} to wear the accent's ring (${ring.accent}), got ${ring.style} ${ring.width}px ${ring.color}${ring.visible ? '' : ', not :focus-visible'}`, ring.visible && ring.style === 'solid' && ring.width >= 2 && ring.color === ring.accent);
+  expect(`${step}: ${now.what} to wear the ring (${ring.wanted}), got ${ring.style} ${ring.width}px ${ring.color}${ring.visible ? '' : ', not :focus-visible'}`, ring.visible && ring.style === 'solid' && ring.width >= 2 && ring.color === ring.wanted);
 }
 
 /** Presses `key` until `ok` holds of where the keyboard is, at most `most` times: by keys alone, so reached or failed. */

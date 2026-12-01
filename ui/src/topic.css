@@ -16,5 +16,5 @@
   background: none; white-space: normal; text-align: left; cursor: pointer;
 }
 .channel > .split > .view-head > button.channel-topic:hover { background: none; color: var(--dim); }
-.channel > .split > .view-head > button.channel-topic:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.channel > .split > .view-head > button.channel-topic:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .channel > .split > .view-head > button.channel-topic[data-open] > .topic-words { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }

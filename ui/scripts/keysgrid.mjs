@@ -6,7 +6,7 @@
 // With the pointer never used (any press, movement or wheel of it fails the
 // step): the table is opened from the side panel's tree, Tab stops once at
 // it, and the arrows and h, j, k and l go cell by cell, each wearing the
-// accent's ring; Tab and Shift and Tab go on to the next cell and back,
+// ring; Tab and Shift and Tab go on to the next cell and back,
 // round to the next row. Enter changes a cell and Escape leaves it with the
 // keyboard back on it, nothing changed; F2 changes one and Enter keeps
 // what was written; Tab from a cell being changed keeps it and goes on to

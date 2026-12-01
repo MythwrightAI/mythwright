@@ -56,7 +56,7 @@
 .canvas-layer[aria-pressed='true'], .canvas-layer[aria-current='page'] { background: var(--accent-soft); color: var(--text); }
 .canvas-layer-mark { flex: none; width: 1.2em; color: var(--dim); text-align: center; }
 .canvas-board { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; min-width: 0; background: var(--bg0, var(--bg)); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); touch-action: none; cursor: default; contain: strict; }
-.canvas-board:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.canvas-board:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .canvas-board.panning { cursor: grab; }
 .canvas-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .canvas-frame { position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--line-strong); }
