@@ -11,6 +11,11 @@
 //! comment one on the whole document that says what it was about: it is
 //! never dropped.
 //!
+//! Words of a page that are not in its article's text (its References, a
+//! table or an info box drawn from it, its summary, a diagram's labels)
+//! say which part of the page they are in (`part`), so that they are looked
+//! for there, and marked there.
+//!
 //! Each part is checked where it is written, and bounded: whoever says
 //! something on a record writes what is kept for good in its history, and
 //! a quote is a few words of a line, not a copy of the document.
@@ -28,9 +33,11 @@ pub const MOST_BESIDE: usize = 40;
 pub const MOST_HEADINGS: usize = 6;
 /// The most characters of one heading.
 pub const MOST_HEADING: usize = 200;
+/// The most characters of the part of a page words are in.
+pub const MOST_PART: usize = 80;
 
 /// The keys an anchor is written with, in the order they are described.
-pub const KEYS: [&str; 4] = ["quote", "before", "after", "under"];
+pub const KEYS: [&str; 5] = ["quote", "before", "after", "under", "part"];
 
 /// What is written inside an anchor, as an action says what is written
 /// inside one of its arguments (`ActionSpec::within`).
@@ -46,6 +53,11 @@ pub const WITHIN: &[(&str, &str, &str)] = &[
         "under",
         "list",
         "the headings the block stands under, outermost first, so that words that moved are looked for there first",
+    ),
+    (
+        "part",
+        "string",
+        "the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text",
     ),
 ];
 
@@ -63,6 +75,16 @@ pub struct Anchor {
     /// The headings the block stands under, outermost first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub under: Vec<String>,
+    /// The part of a page the words are in, where it is not the page's text (`references`, `table:2`); nothing for its text.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub part: String,
+}
+
+/// Whether what names a part of a page may: small letters first, then small letters, digits, `-` and `:`.
+fn part_said(part: &str) -> bool {
+    let mut chars = part.chars();
+    chars.next().is_some_and(|first| first.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == ':')
 }
 
 /// One part of an anchor as text: on one line, and no longer than it may be.
@@ -102,7 +124,7 @@ pub fn read(value: Option<&Value>) -> Result<Option<Anchor>> {
     };
     if let Some(other) = written.keys().find(|key| !KEYS.contains(&key.as_str())) {
         return Err(Error::invalid(format!(
-            "`anchor` takes `quote`, `before`, `after` and `under`, and not `{other}`"
+            "`anchor` takes `quote`, `before`, `after`, `under` and `part`, and not `{other}`"
         )));
     }
     let quote = line("quote", written.get("quote").unwrap_or(&Value::Null), MOST_QUOTED)?;
@@ -141,5 +163,18 @@ pub fn read(value: Option<&Value>) -> Result<Option<Anchor>> {
             )));
         }
     };
-    Ok(Some(Anchor { quote, before, after, under }))
+    let part = match written.get("part") {
+        None | Some(Value::Null) => String::new(),
+        Some(value) => {
+            let part = line("part", value, MOST_PART)?;
+            if !part.is_empty() && !part_said(&part) {
+                return Err(Error::invalid(format!(
+                    "`anchor.part` names a part of a page in small letters, digits, `-` and `:` (`references`, \
+                     `table:2`); it is `{part}`"
+                )));
+            }
+            part
+        }
+    };
+    Ok(Some(Anchor { quote, before, after, under, part }))
 }

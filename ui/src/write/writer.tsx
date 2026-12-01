@@ -80,6 +80,8 @@ export function Writer(props: {
   onMargined?: (margined: boolean) => void;
   /** Whether the page round it lays out its comments' cards itself (a topic's article, `topicmargin.tsx`): it then makes no room of its own. */
   pageMargin?: boolean;
+  /** The part of the page it is, where it is not the page's text (a topic's summary): comments begun on its words say so. */
+  part?: string;
   /** Whether the page round it draws its boxes apart (a topic's article, `BoxesApart`): there, a box is a line saying where it is drawn. */
   boxesApart?: boolean;
   /** Where the document takes pictures pasted, dropped or chosen (a topic's): what they are attached to, and how. */
@@ -147,7 +149,8 @@ export function Writer(props: {
       };
       const commenting: Commenting = {
         takes: () => latest.current.onBegin !== undefined,
-        begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(anchor, where)),
+        // Words of a part of the page that is not its text (a topic's summary) say so.
+        begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(latest.current.part ? { ...anchor, part: latest.current.part } : anchor, where)),
         open: (seqs, anchor, at) => placed(at, (where) => latest.current.onOpen?.(seqs, anchor, where)),
       };
       writer = createWriter({

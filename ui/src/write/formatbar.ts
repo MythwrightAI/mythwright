@@ -123,6 +123,9 @@ function runTool(view: EditorView, tool: Tool): void {
   runCommand(`format.${tool}`, { el: view.dom, here: contextsAt(view.dom) });
 }
 
+/** What the bar says over a picture chosen, which takes no comment. */
+const PICTURE = 'A picture takes no comment: choose words beside it to comment on them.';
+
 /** The bar over words chosen in the editor whose box is `host`. */
 export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
   // Whether the pointer is held: nothing is drawn under it while a selection is dragged out.
@@ -164,6 +167,14 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
     if (!view) return;
     const { state } = view;
     if (away !== null && away !== keyOf(state)) away = null;
+    // A picture chosen takes no comment, where the page takes them: said, rather than nothing shown.
+    const { selection } = state;
+    if (!held && commenting.takes() && view.hasFocus() && selection instanceof NodeSelection && selection.node.type.name === 'image') {
+      bar.show({ ...shownOf(state, false), said: PICTURE });
+      const drawn = view.nodeDOM(selection.from);
+      if (drawn instanceof Element) placeBar(bar.el, host, drawn.getBoundingClientRect());
+      return;
+    }
     const showing = !held && away === null && wordsChosen(state) && (view.hasFocus() || bar.holds());
     if (!showing) return bar.hide();
     const comment = commenting.takes() && chosen(view) !== null;

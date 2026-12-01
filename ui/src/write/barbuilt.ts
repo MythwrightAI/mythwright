@@ -31,6 +31,10 @@ export interface Shown {
   line: Tool | null;
   /** Whether Comment is offered. */
   comment: boolean;
+  /** Words that are not written here (a page's References, a table drawn, an info box): Comment alone is offered. */
+  onlyComment?: boolean;
+  /** What is chosen takes no comment and nothing else (a picture): said in place of the bar's buttons. */
+  said?: string;
 }
 
 /** Where something is on the screen. */
@@ -120,6 +124,9 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
   const commentRule = make('span', { class: 'format-rule', 'aria-hidden': 'true' });
   const comment = pressable({ class: 'ghost', 'data-act': 'comment' }, 'Comment', () => onAct({ comment: true }));
   el.append(commentRule, comment);
+  const said = make('span', { class: 'bar-said', role: 'status' });
+  said.hidden = true;
+  el.append(said);
   const link = make('form', { class: 'select-link' });
   link.hidden = true;
   const address = make('input', { type: 'text', 'aria-label': 'Link address', placeholder: 'Paste or type a link', autocomplete: 'off', spellcheck: 'false' });
@@ -190,8 +197,16 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
       for (const [tool, button] of marks) button.setAttribute('aria-pressed', String(shown.pressed[tool] === true));
       drawInk(color, 'text', shown.color);
       drawInk(bg, 'ground', shown.bg);
-      comment.hidden = !shown.comment;
-      commentRule.hidden = !shown.comment;
+      comment.hidden = !shown.comment || Boolean(shown.said);
+      commentRule.hidden = !shown.comment || Boolean(shown.onlyComment) || Boolean(shown.said);
+      // Only what may be done to what is chosen: Comment alone, or why nothing may.
+      const tools = Boolean(shown.onlyComment) || Boolean(shown.said);
+      for (const one of el.children) {
+        if (one === comment || one === said || one === commentRule || one === link) continue;
+        (one as HTMLElement).hidden = tools;
+      }
+      said.textContent = shown.said ?? '';
+      said.hidden = !shown.said;
       el.hidden = false;
     },
     hide() {

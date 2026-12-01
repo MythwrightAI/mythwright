@@ -40,3 +40,4 @@
   .format-bar button { height: calc(36px * var(--tall)); }
   .format-bar button.icon { width: calc(34px * var(--tall)); }
 }
+.format-bar .bar-said { padding: 0 8px; font-size: calc(12.5px * var(--size)); color: var(--dim); white-space: nowrap; }

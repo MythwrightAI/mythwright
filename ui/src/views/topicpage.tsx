@@ -106,6 +106,7 @@ import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 import { TopicMargin } from './topicmargin.tsx';
+import { usePageWords } from './pagewords.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -389,6 +390,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   };
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
+  // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
+  usePageWords(topic?.id ?? null, mayChange ? onWords.words : null);
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
   // Taken as it is asked when this is run, not as it was when the page was drawn: an address that changed between the two (an
   // article read, then `#history/1`) asked again, and the ask the page was drawn with would put away the newer one unseen.

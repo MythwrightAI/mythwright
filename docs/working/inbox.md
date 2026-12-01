@@ -341,6 +341,19 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with cases): nothing said before is changed, and a resolved comment stays
   in Comments. Only an article's words take comments, and only from whoever
   may change the topic. `wordcomments.mjs` checks it.
+- **Words anywhere on the page take comments** (`views/pagewords.tsx`): its
+  References, a table, a diagram or a box drawn in the article, its info
+  box and series, its note at the top, its summary. Each such part says
+  what it is (`data-part`); words chosen in one have the same bar with
+  Comment alone, and Ctrl or Cmd, Alt and M. The comment is anchored as an
+  article's is, with the part it is in (`part` of `kernel::anchor`, with
+  cases), found again there as the page changes, and marked by the
+  browser's highlights (`CSS.highlights`, nothing of the page changed); a
+  press on a mark opens its card, which stands beside its words in the
+  margin as an article's does (`elsewhere`), in the drawer where there is
+  no room. The summary's editor tags its comments `summary`. A picture,
+  chosen or pressed, says it takes no comment. Only whoever may change the
+  topic may comment, as anywhere on it. `pagewords.mjs` checks it.
 - **Naming somebody in a comment.** Every box a comment or a reply is
   written in (a new comment on words, a card's answer, a library
   document's, a record's in its drawer) is the composer's `TagBox`

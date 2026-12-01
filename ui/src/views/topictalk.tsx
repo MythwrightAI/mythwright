@@ -42,8 +42,10 @@ export function Talk(props: Props) {
   const answer = answerOf(replies, answered);
   // What was said on a few words of its article quotes them: pressed, the page is brought to them (`topicwords.tsx`).
   const blocks = useMemo(() => blocksOfMarkdown(topic.body), [topic.body]);
+  const summed = useMemo(() => blocksOfMarkdown(topic.summaryWhole), [topic.summaryWhole]);
   const words: OnWordsSaid = {
-    found: (anchor) => found(anchor, blocks) !== null,
+    // A summary's words are looked for in it; any other part's (References, a table, a box) are written in the article.
+    found: (anchor) => found(anchor, anchor.part === 'summary' ? summed : blocks) !== null,
     resolved: resolvedChains(replies),
     to: (anchor) => toWords(topic.id, anchor),
     about: (anchor) => aboutOf(anchor, 120),
