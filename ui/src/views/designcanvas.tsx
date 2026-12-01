@@ -45,6 +45,10 @@ import { takePlayAsked } from '../playasked.ts';
 import { unusedFlow } from './designprotopanel.tsx';
 import type { Flow } from '../designscreen.ts';
 import { changed as interactionChanged, interactionsAt, withInteractions } from '../designinteract.ts';
+import { DESIGNS } from '../designagent.ts';
+import type { Ask } from '../designagent.ts';
+import { AskDesigner, AsksStrip, MakingMarks, useAsks } from './designagent.tsx';
+import { openRow } from './records.tsx';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -119,6 +123,10 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
     return asked !== null ? { flow: asked, alone: true } : null;
   });
   const [loads, setLoads] = useState(0);
+  // The project's designer: what it is being asked here, and its cards (`designagent.tsx`).
+  const [asking, setAsking] = useState<'new' | 'selection' | null>(null);
+  const asks = useAsks(project);
+  const openAsk = (ask: Ask) => void api.record(ask.id).then((row) => openRow(project, DESIGNS, row as never), () => undefined);
   const rects = (one: Page | null): Rect[] => (one?.frames ?? []).map((frame) => ({ x: frame.x, y: frame.y, ...sizeOf(frame.screen, screens.get(frame.screen)) }));
 
   const view = useRef<View>({ x: 48, y: 48, zoom: 0.5 });
@@ -367,6 +375,10 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
       }
       case 'canvas.play':
         return play(null);
+      case 'design.ask':
+        return writes && setAsking('new');
+      case 'design.change-selection':
+        return writes && (editor.selection.value?.nodes.length ?? 0) > 0 && setAsking('selection');
     }
   };
   /** The flows of the page shown, as the Prototype tab changes them. */
@@ -650,7 +662,9 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             })}
             <EditLayer editor={editor} writes={writes} />
             {mode === 'prototype' && <Links page={page} links={links} writes={writes} toBoard={onBoard} rectOf={frameRect} onRetarget={retarget} />}
+            <MakingMarks asks={asks} frames={(page?.frames ?? []).map((frame) => ({ screen: frame.screen, rect: frameRect(frame.screen)! }))} onOpen={openAsk} />
           </div>
+          <AsksStrip asks={asks} onOpen={openAsk} />
           {page && page.frames.length === 0 && <p class="canvas-empty muted">No frames on this page. {writes ? 'Add a screen: Alt+1 a phone, Alt+2 a tablet, Alt+3 a desktop.' : ''}</p>}
           <div class="canvas-tools" onPointerDown={(event) => event.stopPropagation()}>
             {button('canvas.zoom-out', '−')}
@@ -665,6 +679,8 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {button('canvas.toggle-prototype', mode === 'prototype' ? 'Design' : 'Prototype')}
             {button('canvas.play', '▶ Play')}
             {button('canvas.toggle-minimap', 'Map')}
+            {writes && button('design.ask', 'Ask designer')}
+            {writes && chosen && chosen.nodes.length > 0 && button('design.change-selection', 'Change with designer')}
           </div>
           {minimap && (
             <div
@@ -685,6 +701,16 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
               ))}
               <span class="canvas-map-seen" data-map-seen />
             </div>
+          )}
+          {asking && (
+            <AskDesigner
+              project={project}
+              selection={asking === 'selection' ? editor.selection.value : null}
+              onClose={() => {
+                setAsking(null);
+                board.current?.focus();
+              }}
+            />
           )}
           {removing && (
             <div class="canvas-ask" role="dialog" aria-label={`Take ${removing} away`} onPointerDown={(event) => event.stopPropagation()}>

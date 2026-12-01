@@ -71,6 +71,9 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   c('design.add-interaction', 'Add an interaction to the selected node', 'alt+a'),
   c('canvas.add-flow', 'Make the selected frame the start of a flow', 'alt+s'),
   c('canvas.play', 'Play the flow of the selected frame, or the first', 'mod+alt+enter'),
+  // The project's designer (D6, `std/design`): asked for screens, or for a change to what is selected.
+  c('design.ask', 'Ask the designer…', 'alt+shift+a'),
+  c('design.change-selection', 'Change selection with the designer…', 'alt+shift+c'),
 ];
 
 /**

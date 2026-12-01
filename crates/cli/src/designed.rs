@@ -3,10 +3,18 @@
 //! words a person types:
 //!
 //! ```text
-//! design init <project>      give it the library that ships, where it has not got it
+//! design init <project>                       give it the library that ships, where it has not got it
+//! design ask <project> <words...> [--select <file>#<path>]... [--agent A] [--role R]
+//!                                             ask its designer for screens, or for a change to the nodes selected
+//! design accept <card>                        land the files of a designer's card
+//! design changes <card> <words...>            ask the designer for changes to them
+//! design reject <card>                        write nothing of them
 //! ```
+//!
+//! Each of the designer's is the blueprint `std/design` applied and waited
+//! for, as the canvas and the card's buttons apply it.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::Client;
@@ -14,38 +22,120 @@ use crate::work::show;
 
 /// What gives a project the library that ships.
 const LIBRARY: &str = "std/design-library";
+/// What asks a project's designer, and lands or rejects what it made.
+const DESIGNER: &str = "std/design";
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    match args.need(1, "what to do: init")? {
-        "init" => {
-            let project = args.need(2, "the project")?;
-            let asked = json!({ "blueprint": LIBRARY, "project": project, "wait": true });
-            let applied = client.post("/api/apply", asked).await?;
-            let finished = &applied["finished"];
-            if finished["status"] != "ok" {
-                let why = finished["error"].as_str().unwrap_or("it did not finish");
-                return Err(format!("`{project}` was not given a design library: {why}"));
+    match args.need(1, "what to do: init, ask, accept, changes or reject")? {
+        "init" => init(client, args).await,
+        "ask" => {
+            let project = args.need(2, "the project")?.to_string();
+            let selection: Vec<String> = args.values("select").into_iter().map(str::to_string).collect();
+            let (agent, role) = (args.value("agent").unwrap_or(""), args.value("role").unwrap_or(""));
+            let words = args.rest(3);
+            if words.trim().is_empty() {
+                return Err("say what the designer is asked for: `design ask <project> <words...>`".into());
             }
-            let (written, kept) =
-                (finished["outputs"]["written"].as_u64(), finished["outputs"]["kept"].as_u64());
-            show(client, &applied, || {
-                let kept = match kept.unwrap_or(0) {
-                    0 => String::new(),
-                    1 => ", and left the one that was there as it was".to_string(),
-                    n => format!(", and left the {n} that were there as they were"),
-                };
-                let files = match written.unwrap_or(0) {
-                    1 => "one file".to_string(),
-                    n => format!("{n} files"),
-                };
-                format!(
-                    "`{project}` has a design library: {files} written{kept}. Its tokens are `design/tokens.json`, its \
-                     components `design/components/`, its screens `design/screens/` and where they are laid out \
-                     `design/canvas.json`, shown on its Design page."
-                )
-            });
-            Ok(())
+            let mut params = json!({ "words": words, "selection": selection, "agent": agent });
+            if !role.is_empty() {
+                params["role"] = json!(role);
+            }
+            let finished = designer(client, &project, params).await?;
+            said(client, &finished, &project, None).await
+        }
+        verdict @ ("accept" | "changes" | "reject") => {
+            let card = args.need(2, "the designer's card, by its id (`shop-designs-1`)")?.to_string();
+            let words = args.rest(3);
+            if verdict == "changes" && words.trim().is_empty() {
+                return Err("say what to change: `design changes <card> <words...>`".into());
+            }
+            let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
+            let project = record["project"].as_str().unwrap_or_default().to_string();
+            let params = json!({ "ask": card, "verdict": verdict, "words": words });
+            let finished = designer(client, &project, params).await?;
+            said(client, &finished, &project, Some(card)).await
         }
         other => Err(format!("`design {other}` is nothing to do: `{} help design`", brand::CLI)),
     }
+}
+
+/// Applies the designer's blueprint and waits for it: what it finished as.
+async fn designer(client: &Client, project: &str, params: Value) -> Result<Value, String> {
+    // Each asking an instance of its own, as the canvas's are.
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_millis());
+    let asked = json!({ "blueprint": DESIGNER, "project": project, "key": format!("design-{at}"), "params": params, "wait": true });
+    let applied = client.post("/api/apply", asked).await?;
+    let finished = applied["finished"].clone();
+    if finished["status"] != "ok" {
+        let why = finished["error"].as_str().unwrap_or("it did not finish");
+        return Err(format!("the designer could not be asked: {why}"));
+    }
+    Ok(finished)
+}
+
+/// What the card it ended on says: where it stands, and why.
+async fn said(client: &Client, finished: &Value, project: &str, card: Option<String>) -> Result<(), String> {
+    let outputs = &finished["outputs"];
+    if let Some(why) = outputs["why"].as_str() {
+        return Err(why.to_string());
+    }
+    let Some(card) = card.or_else(|| outputs["card"].as_str().map(str::to_string)) else {
+        println!("Asked. `{} table {project} designs` lists the designer's cards.", brand::CLI);
+        return Ok(());
+    };
+    let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
+    let data = &record["data"];
+    let status = data["status"].as_str().unwrap_or_default();
+    let why = data["why"].as_str().filter(|why| !why.is_empty());
+    match (status, why) {
+        ("failed", why) => Err(format!("{card} failed: {}", why.unwrap_or("the designer made nothing"))),
+        (_, Some(why)) => Err(format!("{card} is {status}: {why}")),
+        ("review", None) => {
+            println!(
+                "{card} is waiting for review: {}. `{cli} design accept {card}`, `{cli} design changes {card} <words>` or \
+                 `{cli} design reject {card}`.",
+                data["title"].as_str().unwrap_or_default(),
+                cli = brand::CLI
+            );
+            Ok(())
+        }
+        (status, None) => {
+            let more = data["said"]
+                .as_str()
+                .filter(|said| !said.is_empty())
+                .map(|said| format!(" {said}"))
+                .unwrap_or_default();
+            println!("{card} is {status}.{more}");
+            Ok(())
+        }
+    }
+}
+
+async fn init(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let asked = json!({ "blueprint": LIBRARY, "project": project, "wait": true });
+    let applied = client.post("/api/apply", asked).await?;
+    let finished = &applied["finished"];
+    if finished["status"] != "ok" {
+        let why = finished["error"].as_str().unwrap_or("it did not finish");
+        return Err(format!("`{project}` was not given a design library: {why}"));
+    }
+    let (written, kept) = (finished["outputs"]["written"].as_u64(), finished["outputs"]["kept"].as_u64());
+    show(client, &applied, || {
+        let kept = match kept.unwrap_or(0) {
+            0 => String::new(),
+            1 => ", and left the one that was there as it was".to_string(),
+            n => format!(", and left the {n} that were there as they were"),
+        };
+        let files = match written.unwrap_or(0) {
+            1 => "one file".to_string(),
+            n => format!("{n} files"),
+        };
+        format!(
+            "`{project}` has a design library: {files} written{kept}. Its tokens are `design/tokens.json`, its \
+             components `design/components/`, its screens `design/screens/` and where they are laid out \
+             `design/canvas.json`, shown on its Design page."
+        )
+    });
+    Ok(())
 }

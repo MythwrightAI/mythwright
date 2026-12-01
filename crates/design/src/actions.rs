@@ -13,8 +13,9 @@ use serde_json::{Value, json};
 /// What it is asked as.
 pub const INIT: &str = "design.init";
 
-/// Adds `design.init`.
+/// Adds `design.init`, and what a designer's blueprint asks ([`crate::designer`]).
 pub fn register(registry: &mut Registry, projects: Projects) {
+    crate::designer::register(registry, projects.clone());
     registry.add_fn(
         ActionSpec::new(
             INIT,

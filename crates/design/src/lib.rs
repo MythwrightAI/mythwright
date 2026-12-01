@@ -16,9 +16,13 @@
 //! table of cases (`ui/src/designcases.json`) read by both suites.
 
 pub mod actions;
+pub mod asked;
 pub mod canvas;
 pub mod component;
+pub mod designer;
 pub mod instance;
+pub mod library;
+pub mod merged;
 pub mod prototype;
 pub mod screen;
 pub mod starter;

@@ -414,6 +414,17 @@ part of itself; that one is not run alone.
   tweened by smart animate, its box measured half way between where it was and where it goes; the
   tablet's size from the palette. The player in a tab of its own in the other scheme; nothing crowded
   at 390 wide, the phone drawn smaller to fit.
+- `designagent.mjs`: the project's designer (`docs/working/design.md`, *Agents*), the stand-in
+  (`cli-standin`) as the designer, each turn held until the check lets it go and answered with what
+  the check last wrote: Ask the designer run from the palette, a frame of its own saying who is
+  making it and where it stands while the turn is held; the card in review drawing the new screen,
+  saying the canvas places it, and Accept putting it on the canvas. The sign-in heading selected,
+  Alt+Shift+C changing it by request: the sign-in frame marked while it is made, the card drawing
+  the screen before and after with the heading outlined and nothing else, Accept redrawing the
+  frame with the heading still selected. An answer naming a token there is not refused, the
+  sentence on the canvas while the designer is asked again, and on the card once it has failed
+  after three turns, nothing written. Dark at 1440 wide, then light at 390, nothing wider than the
+  phone and nothing crowded. Needs `STANDIN` (`cargo test -p cli --no-run` builds it).
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again

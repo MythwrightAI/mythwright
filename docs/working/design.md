@@ -162,7 +162,7 @@ ships (`crates/design/starter/`: tokens with light and dark, a button with
 primary, secondary and destructive tones and three sizes, an input, a card
 with a slot holding a button, a nav bar), each file only where it is not
 there: the action `design.init` (`design::actions`), decided by the
-blueprint `std/design-library`. D6's `std/design` will be the agents'.
+blueprint `std/design-library`. The agents' is `std/design` (*Agents*, below).
 
 The Design page (`ui/src/views/design.tsx`, a project's line `design` in
 the side panel where it has `design/tokens.json`; address `/<project>/design`):
@@ -542,14 +542,90 @@ Every control is a command of the `player` context (`PLAYER_COMMANDS`,
 (Alt+D), `player.focus-screens` (Alt+L), `player.new-tab` (Alt+O). A key
 an interaction is on is the prototype's before it is the player's.
 
+## Agents
+
+The project's designer makes screens and flows from a request, with the
+project's own library, and changes what a person selected as they ask
+(D6). It is the JavaScript blueprint `std/design`
+(`behaviours/std/design.js`, its cases in its meta), in the words of
+`behaviours/std/prompts/design.md` and the parts under `design/`.
+
+**Asking.** A request is `words`, and for a change `selection`: each node
+by its file and path, `design/screens/sign-in.json#submit` (inside an
+instance, `#cta/label`). It comes from the canvas (*Ask the designer…*,
+`design.ask`, Alt+Shift+A; with nodes selected *Change selection with the
+designer…*, `design.change-selection`, Alt+Shift+C: both commands of the
+canvas list, so in the palette and bound again in Settings › Keys), from
+the command line (`mw design ask <project> <words> [--select …]`) or from
+anything that applies the blueprint. The agent asked is the project's in
+the role `designer` (`role`, a setting of the blueprint with that default),
+or the one named (`agent`). It is shown (`design.brief`, `design::asked`)
+each component with its props, variants and slots, the tokens, the screens
+by name, title and device, the canvas, the files the request is about
+whole, each node selected whole, and the file formats
+(`prompts/design/formats.md`).
+
+**Its answer is files**, each in a block of code marked `json` and its path.
+They are checked together (`design.check`, `design::library::Library::
+check_all`): each laid over the library first, then each in the order it
+would be written (components, screens, the canvas) by `Library::check`,
+which is what the file route holds every write to: the tree and the tokens
+(`checkedScreen`'s rules), what interactions name, a component that would
+hold itself. Only screens, components and the canvas are taken. A refusal
+is said in its output, not as a failure of the step: the blueprint sends
+the sentence back to the agent (`prompts/design/refused.md`) for another
+turn, twice at most, and then the card fails with the sentence.
+
+**A card to review, as a held change.** The request is a card of the
+project's `designs` table (declared by the blueprint, written only by it,
+on a board by `status`: making, review, accepted, rejected, failed). What
+checks is held on the card beside what each file was when it was asked
+(`files`: each `path`, `before`, `after`), and nothing is written until it
+is accepted. A branch was not chosen: what lands has to be merged by node
+id (below), which a merge of git's lines does not do, and the project's
+board's `review` column is the fleet's, where a card is reviewed by
+agents and merged as a branch. The card says how it stands as it is made
+(`stage`, `turns`, and while it is asked again the refusal in `why`), who
+is making it (`agent`), and the frames it makes (`screens`).
+
+Applied again on the card (`ask`) with a `verdict`, which is what the
+card's buttons and `mw design accept|changes|reject` do:
+
+- `accept`: each file merged and landed (`design.land`), as whoever
+  accepts. The merge (`design::merged`) is three-way, from `before`, the
+  file now (the person's) and the designer's `after`: a tree **by node
+  id**, a node only one side changed taken from that side, one both changed
+  the person's (said on the card: `You and the designer both changed
+  `heading` in design/screens/sign-in.json: your change was kept.`), one a
+  side added kept, one a side took away gone unless the other changed it;
+  the fields beside the tree one by one; the canvas by its pages, frames
+  and flows. What it comes to is checked again together, and a landing
+  refused leaves the card in review saying why.
+- `changes`: the agent asked again with the person's words and what it
+  answered (`prompts/design/changes.md`); `before` stays what it was when
+  first asked, so a person's edit since is still theirs as it lands.
+- `reject`: nothing is written.
+
+**On the canvas** (`views/designagent.tsx`, `designagent.ts` with its
+cases): the cards being made mark their frames (`.canvas-making`: who is
+making it and where it stands), and a request for new screens has a frame
+of its own after the last until it is answered; the latest cards are listed
+over the board's corner, a refusal in its sentence, each opening the card.
+A card of `designs` in the drawer (`DesignReview`, above its fields) draws
+each screen or component changed before and after by `screenPage`, the
+nodes changed outlined (`changedNodes`, `outlined`: a node new or saying
+something else, its children aside), says what the canvas places or moves,
+and offers Accept, Ask for changes and Reject while it is in review. An
+accepted change is drawn on the canvas as any outside edit is, and what is
+selected, by id, stays selected.
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
 - **D3, the visual editor**: built (above).
 - **D4, instances**: built (*Components and instances*, above).
 - **D5, prototypes**: built (*Prototypes*, above).
-- **D6, agents**: the files and their sentences are what an agent writes
-  and is told; `std/design` is theirs.
+- **D6, agents**: built (*Agents*, above).
 - **D7, websites**: breakpoints are tokens already; publishing writes
   `page()` of each screen to `site/`.
 - **D8, together**: the files go through the collaboration of card 648.

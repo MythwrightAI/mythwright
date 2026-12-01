@@ -18,6 +18,7 @@
 import { StampsDetails } from './stamped.tsx';
 import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
@@ -52,6 +53,8 @@ import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
 import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
+import { DESIGNS } from '../designagent.ts';
+import { DesignReview } from './designagent.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -135,7 +138,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} />
+      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined} />
     </>
   );
 }
@@ -270,6 +273,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             named={named}
             what={what}
             kept={closedWhy(table)}
+            review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined}
             onDone={() => {
               drawer.value = null;
               reading.mine(row.id);
@@ -395,7 +399,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * table, and would follow every letter. What is shown once it is saved
  * or taken away is whoever opened it to say (`onDone`).
  */
-function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number }) {
+function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
   // here, and it is still taken away by whoever may: that is tidying, not writing.
@@ -438,6 +442,8 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
     // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
     // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
     <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
+      {/* A card of the project's designer is reviewed before what it keeps: its files before and after, and what is done with them. */}
+      {props.review}
       <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>
         {/* What its table says is kept on a record for whatever looks after it is nobody's to fill in. Where the
             table says its columns in groups, the form has a section under each heading, in the same order. */}
