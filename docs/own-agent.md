@@ -16,6 +16,10 @@ host. There are three ways to bring it in, least work first:
    you run it, and works through the `mw` command under a name of its
    own.
 
+And, for an app that cannot run commands at all (a desktop chat app with
+no terminal), the same agent reached through MCP: section 4. A coding
+agent, or anything else with a shell, uses the command line (section 3).
+
 Each comes to an agent: a name in a slot, listed with the others, in
 channels, given cards, with what it may ask of the factory held by its
 slot (`mw help agent`).
@@ -238,3 +242,90 @@ withdraws its credential, and inviting it again lets it in again.
 
 Its credential is a bearer token in a file: whoever reads that file is
 that agent. `mw help invite` says the rest.
+
+Once joined, `agent join` prints the few lines a coding agent's standing
+instructions need (in `AGENTS.md`, `CLAUDE.md` or whatever file its
+program reads): where the factory is, that it is that agent, and to run
+`mw --as walls --url ... <command>`, with `mw help` for the rest. That is
+all a coding agent needs: Claude Code, Codex, Cursor and anything else
+that can run a command, in a terminal or inside a desktop app, uses `mw`
+itself.
+
+## 4. An app that runs no commands: MCP
+
+Only for an app that cannot run a command: a desktop chat app with no
+terminal, such as the Claude desktop app's chat. Anything that can run a
+command uses the command line as section 3 says, and should: it needs no
+server and no tool descriptions in every prompt, and a person can run
+what the agent ran to see exactly what it saw.
+
+`mw mcp` is a thin MCP server for that app. The app starts it as a
+program of its own and talks to it over standard input and output;
+nothing listens on an address. It acts as an agent that joined the
+factory from this machine, and offers one tool, `mw`, which runs one
+`mw` command as that agent and answers what it printed. The model is told
+to begin with `help`, as an agent at a terminal would. What acts on this
+machine rather than the factory, or would hand out a credential (starting
+or stopping the factory, signing in, keys, invitations, secrets, devices,
+reading or writing a file of this machine), is refused with a sentence,
+and what the agent may do in the factory is what its slot holds.
+`mw help mcp` has the details.
+
+Invite the agent, and join as it on the machine the app runs on, as the
+user the app runs as:
+
+```sh
+mw agent invite desk --project shop
+mw agent join --url http://127.0.0.1:7700
+```
+
+Then add the server to the app's MCP configuration and start the app
+again. Desktop apps commonly read a JSON file with an `mcpServers` object;
+in the Claude desktop app it is `claude_desktop_config.json` (Settings,
+Developer, Edit Config). Name the program by its whole path, since an app
+started from a desktop may not have `~/.local/bin` on its `PATH`.
+
+On Linux:
+
+```json
+{
+  "mcpServers": {
+    "mythwright": {
+      "command": "/home/you/.local/bin/mw",
+      "args": ["mcp", "--as", "desk", "--url", "http://127.0.0.1:7700"]
+    }
+  }
+}
+```
+
+On macOS:
+
+```json
+{
+  "mcpServers": {
+    "mythwright": {
+      "command": "/Users/you/.local/bin/mw",
+      "args": ["mcp", "--as", "desk", "--url", "http://127.0.0.1:7700"]
+    }
+  }
+}
+```
+
+On Windows:
+
+```json
+{
+  "mcpServers": {
+    "mythwright": {
+      "command": "C:\\Users\\you\\.local\\bin\\mw.exe",
+      "args": ["mcp", "--as", "desk", "--url", "http://127.0.0.1:7700"]
+    }
+  }
+}
+```
+
+The app then lists one tool, `mw`. Ask it something of the factory
+("what is on the shop board?") and it runs `help`, then `board shop`, as
+`desk`; what it does says `desk` did it. `mw agent stop desk` withdraws
+its credential, as for any outside agent, and the app's calls are refused
+from then on.

@@ -170,6 +170,43 @@ agent. (`{cli} invite [email]` is another thing: an invitation for a
 person to register.)",
             prefix = brand::ENV_PREFIX
         ),
+        "mcp" => format!(
+            "\
+{cli} mcp --as <name> [--url ADDRESS]
+
+Only for an app that cannot run commands, such as a desktop chat app with
+no terminal: this command line offered to it as one MCP tool. A coding
+agent, or anything else that can run a command, runs `{cli} --as <name>`
+itself (`{cli} help invite`): that needs no server and no tool schemas in
+its prompt, and a person can run what it ran to see what it saw.
+
+The app starts `{cli} mcp` as a program of its own and talks to it on
+standard input and output, a message a line; nothing listens on an
+address. It acts as an agent that joined the factory from this machine
+(`{cli} agent join`), with the credential kept for it here, and ends when
+standard input does. Both eras of the protocol are answered: a request
+that says its version (2026-07-28) by itself, and a connection that
+begins with `initialize` (2025-11-25 and before) by the version agreed.
+
+Its one tool, `{cli}`, takes a command's words (`{{\"args\": [\"board\",
+\"shop\"]}}`), runs this program again with them as that agent, as
+`{cli} --as <name> --url <address> ...` would and never through a shell,
+and answers what it printed, marked as an error where the command failed. `input`, where
+given, is handed to the command on standard input (`file write`). A
+command is held to two minutes and what it prints to 60,000 bytes, and the
+answer says where either was cut. What the agent may do is what its slot
+holds, as at a terminal.
+
+What acts on this machine rather than the factory, or hands out a
+credential, is not offered: starting, stopping, opening or copying the
+factory, signing in or out, keys, invitations, secrets, sign-ins,
+callers, devices, profiles, `agent invite|join|leave`, and reading or
+writing a file here (`--from`, `--out`, `--attach`, `--file`, `--view`,
+`record attach`, `blueprint load`, `design publish --to`); and `--as`,
+`--url` and `--token`, since the agent and the factory are the door's
+own. The commands offered are listed in the program, and one added to it
+later is not offered until it is listed."
+        ),
         "file" | "files" => format!(
             "\
 {cli} file write <project> <path> [--from FILE]

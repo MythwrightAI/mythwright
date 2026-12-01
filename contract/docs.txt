@@ -233,6 +233,7 @@ page commands/keys.md
 page commands/login.md
 page commands/logout.md
 page commands/logs.md
+page commands/mcp.md
 page commands/metrics.md
 page commands/names.md
 page commands/open.md
@@ -591,6 +592,7 @@ page help/key.md
 page help/keymap.md
 page help/kinds.md
 page help/logs.md
+page help/mcp.md
 page help/metrics.md
 page help/names.md
 page help/open.md

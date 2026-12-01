@@ -40,8 +40,10 @@ mod inbox;
 mod joined;
 mod keymapped;
 mod kinded;
+mod mcp;
 mod membered;
 mod moved;
+mod offered;
 mod opened;
 mod outlined;
 mod owned;
@@ -284,6 +286,7 @@ async fn act(args: &Args) -> ExitCode {
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
         "code" => coded::run(&client, args).await,
+        "mcp" => mcp::serve(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

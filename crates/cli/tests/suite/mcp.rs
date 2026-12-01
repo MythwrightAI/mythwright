@@ -1,0 +1,230 @@
+//! The MCP door, with the real program: an outside agent joins, an app
+//! starts `mcp` as it and talks to it on standard input and output, both
+//! eras of the protocol are answered, its one tool runs commands as that
+//! agent and refuses what acts on this machine, and it ends when its
+//! standard input does.
+
+use std::path::Path;
+use std::process::Stdio;
+
+use serde_json::{Value, json};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
+use tokio::process::{Child, ChildStdin, ChildStdout};
+
+use crate::external::{handed, invitation};
+use crate::{Rig, command_in, run_in, scratch, soon};
+
+/// `mcp` started as an app starts it, with its standard streams to talk on.
+struct Door {
+    child: Child,
+    input: Option<ChildStdin>,
+    lines: Lines<BufReader<ChildStdout>>,
+    asked: i64,
+}
+
+impl Door {
+    async fn start(home: &Path, url: &str, agent: &str) -> Door {
+        let mut command = command_in(home, url, &["mcp", "--as", agent, "--url", url]);
+        // Started in the home, so that whatever is left of it is ended
+        // with the home's (`Ended`); and ended with the test however it ends.
+        command
+            .current_dir(home)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+        let mut child = command.spawn().unwrap();
+        let input = child.stdin.take();
+        let lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        Door { child, input, lines, asked: 0 }
+    }
+
+    async fn send(&mut self, message: Value) {
+        let input = self.input.as_mut().expect("standard input is still open");
+        input.write_all(format!("{message}\n").as_bytes()).await.unwrap();
+        input.flush().await.unwrap();
+    }
+
+    /// The next message it writes, which is one line of JSON.
+    async fn read(&mut self) -> Value {
+        let line = soon("a message from the door", self.lines.next_line()).await.unwrap();
+        let line = line.expect("the door wrote a message before it ended");
+        serde_json::from_str(&line).unwrap_or_else(|err| panic!("not one JSON message ({err}): {line}"))
+    }
+
+    /// A request, and what answers it.
+    async fn ask(&mut self, method: &str, params: Value) -> Value {
+        self.asked += 1;
+        let id = self.asked;
+        self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })).await;
+        let answer = self.read().await;
+        assert_eq!(answer["id"], id, "{answer}");
+        assert_eq!(answer["jsonrpc"], "2.0", "{answer}");
+        answer
+    }
+
+    /// The tool called with `args`: the text it answered, and whether it
+    /// is marked as an error.
+    async fn call(&mut self, args: &[&str]) -> (String, bool) {
+        let answer =
+            self.ask("tools/call", json!({ "name": brand::CLI, "arguments": { "args": args } })).await;
+        let result = &answer["result"];
+        assert_eq!(result["content"][0]["type"], "text", "{answer}");
+        (result["content"][0]["text"].as_str().unwrap().to_string(), result["isError"] == true)
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_nothing_of_the_machine() {
+    let rig = Rig::signed_in().await;
+    let (cli, product) = (brand::CLI, brand::DISPLAY);
+    rig.run(&["project", "create", "shop", "--bare"]).await.ok();
+    rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
+    let printed = rig.run(&["agent", "invite", "walls", "--project", "shop"]).await.ok();
+    let home = scratch("mcp");
+    #[cfg(unix)]
+    let _ended = crate::Ended(&home);
+
+    // Joined, it is told the lines a coding agent's instructions need,
+    // and what an app with no terminal is given instead.
+    let joined = handed(&home, &rig.url, &["agent", "join"], &invitation(&printed)).await;
+    assert_eq!(joined.code, 0, "{}{}", joined.out, joined.err);
+    for line in [
+        format!("  A {product} factory is at {}, and you are its agent `walls`.", rig.url),
+        format!(
+            "  Act on it with its command line, as that agent: `{cli} --as walls --url {} <command>`.",
+            rig.url
+        ),
+        format!("`{cli} mcp --as walls --url {}`", rig.url),
+    ] {
+        assert!(joined.out.contains(&line), "`{line}` is not said:\n{}", joined.out);
+    }
+
+    let mut door = Door::start(&home, &rig.url, "walls").await;
+
+    // Asked before it is told which version, it says how to tell it.
+    let early = door.ask("tools/list", json!({})).await;
+    assert_eq!(early["error"]["code"], -32602, "{early}");
+    assert!(early["error"]["message"].as_str().unwrap().contains("initialize"), "{early}");
+
+    // The handshake of 2025-11-25 and before: the version asked is agreed.
+    let begun = door
+        .ask(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": { "name": "a chat app", "version": "1" },
+            }),
+        )
+        .await;
+    let result = &begun["result"];
+    assert_eq!(result["protocolVersion"], "2025-11-25", "{begun}");
+    assert!(result["capabilities"]["tools"].is_object(), "{begun}");
+    assert!(
+        result["capabilities"].get("resources").is_none() && result["capabilities"].get("prompts").is_none()
+    );
+    assert_eq!(result["serverInfo"]["name"], cli, "{begun}");
+    assert!(result["instructions"].as_str().unwrap().contains("its agent `walls`"), "{begun}");
+    door.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;
+    assert_eq!(door.ask("ping", json!({})).await["result"], json!({}));
+
+    // One tool, which teaches the model to begin with its help.
+    let listed = door.ask("tools/list", json!({})).await;
+    let tools = listed["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 1, "{listed}");
+    assert_eq!(tools[0]["name"], cli);
+    assert_eq!(tools[0]["inputSchema"]["required"], json!(["args"]));
+    let description = tools[0]["description"].as_str().unwrap();
+    assert!(
+        description.contains("Start with [\"help\"]") && description.contains("`walls`"),
+        "{description}"
+    );
+
+    let (help, failed) = door.call(&["help"]).await;
+    assert!(!failed && help.starts_with(&format!("{product}: a software factory")), "{help}");
+
+    // What it does is done as the agent, in the factory.
+    let (who, failed) = door.call(&["whoami"]).await;
+    assert!(!failed && who.starts_with("walls (agent:walls)"), "{who}");
+    let (made, failed) = door.call(&["board", "add", "shop", "Oil", "the", "hinges"]).await;
+    assert!(!failed, "{made}");
+    let card = made.split_whitespace().nth(1).unwrap().to_string();
+    let (board, failed) = door.call(&["board", "shop"]).await;
+    assert!(!failed && board.contains(&format!("{card}  Oil the hinges")), "{board}");
+    let history = rig.run(&["board", "history", &card]).await.ok();
+    assert!(history.lines().next().unwrap_or_default().contains("walls"), "{history}");
+    // What it is given to write goes in on standard input.
+    let written = door
+        .ask(
+            "tools/call",
+            json!({ "name": cli, "arguments": { "args": ["file", "write", "shop", "notes.md"], "input": "# Notes\n" } }),
+        )
+        .await;
+    assert_eq!(written["result"]["isError"], false, "{written}");
+    assert_eq!(door.call(&["file", "read", "shop", "notes.md"]).await, ("# Notes".to_string(), false));
+
+    // A command that fails says so, with its error and how it ended.
+    let (failure, failed) = door.call(&["board", "move", "shop-999", "doing"]).await;
+    assert!(failed && failure.contains("error:") && failure.contains("exit status 1"), "{failure}");
+
+    // What acts on this machine, or would act as another, is refused
+    // with a sentence, and nothing is run.
+    for (args, said) in [
+        (vec!["up"], "is not run through this door"),
+        (vec!["key", "ci"], "hands out credentials"),
+        (vec!["agent", "invite", "other"], "credential"),
+        (vec!["post", "shop", "hi", "--attach", "/etc/hostname"], "names a file of this machine"),
+        (vec!["--as", "other", "whoami"], "is not given here"),
+        (vec!["record", "attach", card.as_str(), "/etc/hostname"], "reads files of this machine"),
+        (vec!["frobnicate"], "no command offered through this door"),
+    ] {
+        let (text, failed) = door.call(&args).await;
+        assert!(failed && text.contains(said), "{args:?}: {text}");
+    }
+    let (said, failed) = door.call(&[]).await;
+    assert!(failed && said.contains("[\"help\"]"), "{said}");
+
+    // Protocol errors: a method that is not one, a tool that is not one.
+    let unknown = door.ask("resources/list", json!({})).await;
+    assert_eq!(unknown["error"]["code"], -32601, "{unknown}");
+    let no_tool = door.ask("tools/call", json!({ "name": "shell", "arguments": {} })).await;
+    assert_eq!(no_tool["error"]["code"], -32602, "{no_tool}");
+    door.send(json!({ "jsonrpc": "2.0", "method": "notifications/whatever" })).await;
+    door.send(Value::String("not a request".into())).await;
+    assert_eq!(door.read().await["error"]["code"], -32600);
+
+    // A request that says its version by itself is answered by it.
+    let meta = |version: &str| {
+        json!({ "_meta": {
+            "io.modelcontextprotocol/protocolVersion": version,
+            "io.modelcontextprotocol/clientCapabilities": {},
+        } })
+    };
+    let modern = door.ask("tools/list", meta("2026-07-28")).await;
+    assert_eq!(modern["result"]["resultType"], "complete", "{modern}");
+    assert_eq!(modern["result"]["tools"][0]["name"], cli, "{modern}");
+    let discovered = door.ask("server/discover", meta("2026-07-28")).await;
+    assert_eq!(discovered["result"]["supportedVersions"], json!(["2026-07-28"]), "{discovered}");
+    let unsupported = door.ask("tools/list", meta("1900-01-01")).await;
+    assert_eq!(unsupported["error"]["code"], -32022, "{unsupported}");
+    assert_eq!(unsupported["error"]["data"]["requested"], "1900-01-01", "{unsupported}");
+
+    // Its standard input closed, it ends, and well.
+    drop(door.input.take());
+    let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
+    assert!(ended.success(), "{ended}");
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[tokio::test]
+async fn the_door_says_which_agent_it_acts_as_or_does_not_start() {
+    let home = scratch("mcp-nobody");
+    let ran = run_in(&home, "http://127.0.0.1:1", &[], &["mcp"]).await;
+    assert_ne!(ran.code, 0, "{}", ran.out);
+    assert!(ran.err.contains("acts as an agent that joined"), "{}", ran.err);
+    assert!(ran.out.is_empty(), "nothing is written where messages go: {}", ran.out);
+    let unjoined = run_in(&home, "http://127.0.0.1:1", &[], &["mcp", "--as", "walls"]).await;
+    assert!(unjoined.code != 0 && unjoined.err.contains("no credential is kept"), "{}", unjoined.err);
+    let _ = std::fs::remove_dir_all(home);
+}

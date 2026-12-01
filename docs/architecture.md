@@ -3368,8 +3368,20 @@ in an environment variable or on a command line.
   schemas in the prompt (on the old system the tool descriptions alone were a
   noticeable share of every turn), has no second API to keep in step, and is
   something a person can run to see exactly what the agent saw. `mw help` is
-  kept short on purpose. An MCP server can be added as a thin wrapper over the
-  same API if a harness needs one; nothing here prevents it.
+  kept short on purpose. Every coding agent has a shell, in a terminal or
+  inside a desktop app, and is steered to `mw` (`agent join` prints the lines
+  its instructions file needs). For an app that has no shell at all, a
+  desktop chat app, `mw mcp` is an MCP server over standard input and output
+  (no address is listened on) that is kept thin on purpose: one tool, `mw`,
+  which runs one command of this same program as an outside agent that
+  joined from the machine and answers what it printed. So it has no schemas
+  of its own to keep in step with the API, it is the command line's help
+  that teaches the model, what the agent did is what `mw --as <name>` would
+  have done, and it is held to that agent's slot. Commands that act on the
+  machine rather than the factory, or hand out credentials, are refused
+  there by a list of what is offered (`crates/cli/src/offered.rs`), so a
+  command added later is not offered until somebody says it is the
+  factory's ([own-agent.md](own-agent.md), section 4).
 - **An agent is briefed, and asked.** What it is and how it stands (its
   name, its project and working folder, the factory's command, what its
   wall shows it, the variables its keys are under, what its slot lets
@@ -5220,4 +5232,7 @@ Stated plainly, so nobody finds out by trying.
   `profile` holds its name and plain variables and nothing else; and the line between two
   factories under one user is not enforced against what they run
   ([profiles.md](profiles.md)).
-- **No MCP server.** See *Agents* above.
+- **MCP only as a thin door**, for an app that cannot run commands: one tool
+  over standard input and output, which runs the command line as an
+  outside agent. No resources, prompts, or tool per command, and no MCP
+  over the network. See *Agents* above.

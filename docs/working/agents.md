@@ -440,7 +440,22 @@ external agent is in a kept channel as a person is.
 - The command line keeps its token in the user's settings, one file per agent
   name and factory address (`crates/cli/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
-  precedence.
+  precedence. `agent join` also prints the lines a coding agent's instructions
+  file needs (`external::instructions`), which steer it to `mw --as`.
+- The MCP door (`crates/cli/src/mcp.rs`, `mw mcp --as <name>`) is only for an
+  app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
+  `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
+  `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
+  program again (`current_exe`, never a shell) with `--as <name> --url <url>`
+  and the words, held to two minutes and 60,000 bytes of output, each cut
+  said. What it runs is an allow-list (`crates/cli/src/offered.rs`): commands
+  that act on the factory; refused with a sentence are the machine's own
+  (up, down, open, profiles, docs, ...), credentials (key, invite, secret,
+  signin, caller, device, `agent invite|join|leave`), flags that name a local
+  file (`--from`, `--out`, `--attach`, `--file`, `--view`, `record attach`,
+  `blueprint load`, `design publish --to`) or say who and where (`--as`,
+  `--url`, `--token`, `--profile`). A new command is not offered until it is
+  listed there. Played by the CLI suite's `mcp.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external`; what it is doing is the cards given to it that are in hand
