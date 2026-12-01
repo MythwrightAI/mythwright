@@ -550,7 +550,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
                 <AddCover topic={topic} onSet={set} />
                 {/* Hidden until it is written: offered with Add icon and Add cover, over the title, as they are. */}
                 {parts.addSummary && (
-                  <button type="button" class="ghost topic-add-cover topic-add-summary" onClick={addSummary}>
+                  <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M4 6h16M4 12h10M4 18h7" />
                     </svg>

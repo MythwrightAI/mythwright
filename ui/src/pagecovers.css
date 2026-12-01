@@ -38,13 +38,13 @@
 /* The icon overlaps the cover's foot by half of it; Add icon and Add cover, where there is no icon, stand under it. */
 .topic-icon-row.has-icon.is-covered { position: relative; z-index: 1; margin-top: calc(-32px - 12px * var(--density)); }
 .topic-icon-row { gap: 4px; }
-.topic-icon-row.has-icon .topic-add-cover { align-self: flex-end; margin-left: 4px; }
-.topic-add-cover { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(13px * var(--size)); opacity: 0; }
+.topic-icon-row.has-icon :is(.topic-add-cover, .topic-add-summary) { align-self: flex-end; margin-left: 4px; }
+:is(.topic-add-cover, .topic-add-summary) { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(13px * var(--size)); opacity: 0; }
 .topic-add-icon + .topic-add-cover { margin-left: 0; }
-.topic-icon-row:hover .topic-add-cover, .topic-page:has(> .topic-page-head:hover) .topic-add-cover,
-.topic-add-cover:focus-visible, .topic-add-cover[aria-expanded="true"] { opacity: 1; }
+.topic-icon-row:hover :is(.topic-add-cover, .topic-add-summary), .topic-page:has(> .topic-page-head:hover) :is(.topic-add-cover, .topic-add-summary),
+:is(.topic-add-cover, .topic-add-summary):focus-visible, .topic-add-cover[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) {
-  .topic-add-cover { opacity: 1; }
+  :is(.topic-add-cover, .topic-add-summary) { opacity: 1; }
 }
 
 /* The picker (`CoverPicker`): its tabs as the icon picker's, the gallery in swatches, Upload a place to drop a picture,
