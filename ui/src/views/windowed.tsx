@@ -51,6 +51,7 @@ import { Editing, Shown } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
 import { valueOf } from '../stamps.ts';
+import { Twist } from '../ui.tsx';
 
 /** How the page reads the table a window at a time: what it has read, and the reader's sort, which it reads by. */
 export interface Reads {
@@ -223,7 +224,7 @@ export function TableLayout(props: TableProps) {
                     title="What names this, in the other tables"
                     onClick={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])}
                   >
-                    {isOpen ? '▾' : '▸'}
+                    <Twist open={isOpen} />
                   </button>
                 )}
                 {field.kind === 'flag' ? (

@@ -36,7 +36,7 @@ import { TRIGGERS_TABLE, marksOf, pipelineAsked, pipelineNames } from '../pipeli
 import type { Marks } from '../pipelinesheld.ts';
 import { attempt, drawer, learnUsed, me, openTab, projects, toast, used } from '../store.ts';
 import type { Drawer } from '../store.ts';
-import { Badge, Empty, useEvents } from '../ui.tsx';
+import { Badge, Empty, Twist, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { PageActs } from './pagehead.tsx';
@@ -144,7 +144,7 @@ export function PipelinesView({ project }: { project: string }) {
         {others.length > 0 && (
           <div class="panel pipelines-others">
             <button type="button" class="pipelines-fold" aria-expanded={othersOpen} onClick={() => setOthersOpen(!othersOpen)}>
-              <span aria-hidden="true">{othersOpen ? '▾' : '▸'}</span> Everything else that runs here <span class="faint">({others.length})</span>
+              <Twist open={othersOpen} /> Everything else that runs here <span class="faint">({others.length})</span>
             </button>
             {othersOpen && (
               <ul class="pipelines-list">
