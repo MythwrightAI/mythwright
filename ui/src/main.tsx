@@ -33,6 +33,7 @@ import './graph.css';
 import './talked.css';
 import './external.css';
 import './projectenvs.css';
+import './branchpick.css';
 import './flags.css';
 import './gitpage.css';
 import './about.css';
