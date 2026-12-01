@@ -61,7 +61,8 @@ export function ProjectEnvironments({ project }: { project: string }) {
           {name} {headWord(project, 'environments', 'environments')}
           <ThingWas project={project} thing="environments" />
         </h1>
-        <PageActs tab={{ kind: 'environments', project }} last={!may.change} />
+        {/* Its gear holds its own lines alone, and it has none: the link is the button beside it (the owner's word). */}
+        <PageActs own tab={{ kind: 'environments', project }} last={!may.change} />
         {may.change && (
           <button class="primary" onClick={() => setAdding(true)}>
             Add an environment
