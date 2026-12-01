@@ -339,8 +339,12 @@ async fn with_several_agents_only_the_one_addressed_answers() {
     rig.fake.will_say("@builder the cart has no tests.");
     rig.fake.will_say("Adding them.");
     rig.say("@reviewer and tell the builder what you find.").await;
+    // The reviewer's answer is said in the channel before its turn is said to
+    // have ended, so the builder's turn, set off by that answer, may end first.
     let finished = rig.turns_finished(3).await;
-    assert_eq!(finished[2].data["slot"], "builder");
+    let mut slots: Vec<&str> = finished[1..].iter().filter_map(|event| event.data["slot"].as_str()).collect();
+    slots.sort_unstable();
+    assert_eq!(slots, ["builder", "reviewer"], "{finished:?}");
     assert_eq!(
         rig.transcript().await[3..],
         [
