@@ -71,6 +71,7 @@ in the drawer beside the table:
   replaced in a field that hides what you type, and is never shown again.
   Each can be marked with the variable an agent is handed it as, and
   removed behind a question that says what uses it;
+- its **Members**: who it is kept to (below, *Members*);
 - at the foot, **Remove this environment…**, which says what runs under
   it where something does, and is then closed.
 
@@ -84,6 +85,51 @@ again over something that already runs keeps the environment it runs
 under, and asks nothing. Activity and an
 instance's page show which environment something runs under, or
 *under no environment* where its project has some.
+
+## Members
+
+Open by default: whoever may read the project sees its Environments page
+and every environment, and may run what their scopes let them. Members
+keep them to people and agents you name, at two levels:
+
+- **The page**, the project's environments as a whole: **Members** in the
+  page's head opens who they are kept to in the drawer. Once anybody is
+  named, only they see the page and its environments; for anybody else
+  the project has no Environments line in the side panel, and the page
+  and the API say, in a sentence, that they are kept to their members.
+- **One environment**: the **Members** part of its drawer. Once anybody
+  is named, only they see its variables, use its secrets and run it; for
+  anybody else it is not there at all, missing from the table and the
+  lists. A member of the page who is not a member of an environment does
+  not see that environment.
+
+A small lock marks the page's head, and an environment's row, that is
+kept to members. **+ Add member** finds a person or an agent of the
+factory by typing part of their name (Enter takes the first); **Remove**
+takes one out. With nobody named it is open again.
+
+An agent that is not a member of an environment is handed nothing of it:
+its turn under that environment does not start (its program would be
+handed the environment's variables and secrets), and nothing it applies
+is started under it. An agent member is handed what is marked for agents,
+as any agent is.
+
+Whoever may change environments' secrets (`environments:secrets`, which
+the factory's owner holds by their role) **manages** them: sees every
+environment, member or not, and says who the members are. Membership only
+ever keeps something from somebody and gives nobody more than their
+scopes, so saying who is a member asks no elevated access.
+
+```
+mw project environment shop members                    # who the page is kept to
+mw project environment shop members add grace scout    # people by name or email, agents by name
+mw project environment shop prod members add grace
+mw project environment shop prod members remove grace
+mw project environment shop members --none             # open again
+```
+
+`members` is a word of these commands, and so no environment is called
+that.
 
 ## Loaded from a branch
 
@@ -490,6 +536,7 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 | See an environment's secrets by name | `secrets:use` as well as reading the project; an agent sees those marked for it |
 | Choose its builder | what changing it needs |
 | Make a builder with New | `blueprints:run`, and what the builder holds (`shell`, `projects:write`; `fleet` for a service or a site); choosing it for the environment as it is made, what changing it needs |
+| Say who the page, or one environment, is kept to | `environments:secrets` |
 | Set who approves what runs under it, and which branches it runs | `environments:secrets` |
 | See the project's branches | `projects:read` |
 | Fetch them from its remotes | `projects:write` and `shell`: git starts whatever the repository's settings name to reach a remote |
@@ -515,8 +562,13 @@ so it goes with the project:
 
 Every change is reported by name, never by value:
 `project.environment.made`, `.changed` (variables and secrets set,
-changed, removed or marked, and the blueprint it is loaded by), `.ran`
-and `.removed`, heard by whoever may read the project.
+changed, removed or marked, the blueprint it is loaded by, and who it is
+kept to), `.members` (who the page is kept to), `.ran` and `.removed`,
+heard by whoever may read the project. Who the page is kept to is kept
+beside the environments, by the project
+(`runs::beside::PROJECT_ENVIRONMENTS_MEMBERS`), and goes where they go.
+An event names an environment kept to members to whoever may read the
+project, never with a value.
 
 Variables are not for secrets: they are shown to whoever may read the
 project, stored as they are, and may be printed by whatever reads them.

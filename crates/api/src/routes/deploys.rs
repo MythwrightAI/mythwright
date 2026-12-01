@@ -90,6 +90,7 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     environments::asked::may_change(&who)?;
     app.studio.projects.get(&id).await?;
+    super::environments::seen(&app, &who, &id, &name).await?;
     let behaviour = match body.get("blueprint") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
@@ -131,11 +132,7 @@ async fn run(
     who.require("blueprints:run")?;
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
-    let environment = app
-        .engine
-        .environment_of(&id, &name)
-        .await?
-        .ok_or_else(|| environments::asked::missing(&id, &name))?;
+    let environment = super::environments::seen(&app, &who, &id, &name).await?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
             "`{name}` has no builder chosen, so there is nothing to run: `{} project environment {id} {name} \

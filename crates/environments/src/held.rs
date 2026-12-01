@@ -45,6 +45,9 @@ pub const ENV_VAR: &str = "FACTORY_ENVIRONMENT";
 #[derive(Default)]
 pub struct Held {
     by: RwLock<BTreeMap<String, Environment>>,
+    /// Who each project's environments as a whole are kept to, by the
+    /// project: none listed for open (`crate::members`).
+    pages: RwLock<BTreeMap<String, Vec<String>>>,
     /// One change of a project's environments at a time, so that what is
     /// kept and what is held agree; and an instance made under one holds
     /// it as it is written, so that nothing takes the environment away
@@ -132,6 +135,9 @@ impl Held {
         let turn = self.changing().await;
         let held = self.of(project, environment).ok_or_else(|| crate::kept::missing(project, environment))?;
         let Some(entering) = entering else { return Ok(Some(turn)) };
+        if !entering.manages && !self.admits(project, environment, entering.by) {
+            return Err(kernel::Error::denied(crate::rules::not_a_member(project, environment)));
+        }
         let by = match held.rules.comes(project, environment, &entering) {
             Comes::Goes => return Ok(Some(turn)),
             Comes::Refused(why) => return Err(kernel::Error::denied(why)),
@@ -165,15 +171,41 @@ impl Held {
     }
 
     /// Lets go of `project`'s environment `name`, which was just taken
-    /// away; or of every one of `project`'s, where `name` is none.
+    /// away; or of every one of `project`'s, and who they are kept to,
+    /// where `name` is none.
     pub fn forget(&self, project: &str, name: Option<&str>) {
         let mut by = self.by.write().expect("environments held");
         match name {
             Some(name) => {
                 by.remove(&key(project, name));
             }
-            None => by.retain(|at, _| named(at, project).is_none()),
+            None => {
+                by.retain(|at, _| named(at, project).is_none());
+                self.pages.write().expect("environments held").remove(project);
+            }
         }
+    }
+
+    /// Holds who `project`'s environments as a whole are kept to, as it was just kept.
+    pub fn put_page(&self, project: &str, members: &[String]) {
+        let mut pages = self.pages.write().expect("environments held");
+        match members.is_empty() {
+            true => pages.remove(project),
+            false => pages.insert(project.to_string(), members.to_vec()),
+        };
+    }
+
+    /// Who `project`'s environments as a whole are kept to, as it is held.
+    pub fn page(&self, project: &str) -> Vec<String> {
+        self.pages.read().expect("environments held").get(project).cloned().unwrap_or_default()
+    }
+
+    /// Whether `actor` is let into `project`'s environment `name` by who it,
+    /// and the project's environments as a whole, are kept to: what an
+    /// agent is handed of it and what is started under it go by this.
+    pub fn admits(&self, project: &str, name: &str, actor: &str) -> bool {
+        let one = self.of(project, name).map(|held| held.members).unwrap_or_default();
+        crate::members::admits(&self.page(project), actor) && crate::members::admits(&one, actor)
     }
 
     /// The names of `project`'s environments, in order.

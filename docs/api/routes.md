@@ -293,11 +293,13 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects/{id}/environments` | `projects:read` (an agent sees what is marked for agents) | A project's environments. |
+| `GET /api/projects/{id}/environments` | `projects:read` (an agent sees what is marked for agents); refused where they are kept to members and whoever asks is not one | A project's environments that whoever asks may see, with who they are kept to as a whole (`members`) and whether whoever asks manages them (`manages`). |
+| `PUT /api/projects/{id}/environments/members` | `environments:secrets` | Who the project's environments as a whole are kept to: `members` (everybody; empty for open) or `add` and `remove`, each a person by name, email or id, or an agent by its name. |
+| `PUT /api/projects/{id}/environments/{environment}/members` | `environments:secrets` | The same, of one environment. |
 | `GET /api/projects/{id}/builders` | `projects:read` | The project's blueprints that take a `branch` (its own, then the factory's), each with its `description`, and the `shapes` New makes. |
 | `POST /api/projects/{id}/builders` | `blueprints:run`; with `environment`, `projects:write`, `shell`, `secrets:use` | New: writes a builder of `shape` (`command`, `service`, `site`, `image`) called `name` with its `fields` as a blueprint of the project's own, loads it, and chooses it for `environment` where one is named. |
 | `POST /api/projects/{id}/environments` | `projects:write`, `shell`, `secrets:use` | Makes an environment: `name`. |
-| `GET /api/projects/{id}/environments/{environment}` | `projects:read` | One environment, its variables and its last deploy. |
+| `GET /api/projects/{id}/environments/{environment}` | `projects:read`; not there for whoever it is kept from | One environment, its variables, who it is kept to (`members`) and its last deploy. |
 | `GET /api/projects/{id}/environments/{environment}/remove` | `projects:write`, `shell`, `secrets:use` | What removing it would take, and what stands in the way. |
 | `DELETE /api/projects/{id}/environments/{environment}` | `projects:write`, `shell`, `secrets:use`; `environments:secrets` where it has secrets | Removes an environment, with its variables and secrets. |
 | `PUT /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Sets a variable's `value`, and whether agents get it (`agents`). |

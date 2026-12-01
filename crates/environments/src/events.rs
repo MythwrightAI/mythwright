@@ -43,8 +43,18 @@ pub fn events() -> Vec<EventSpec> {
         .field("secrets_marked", List, "the secrets now handed to agents as another variable, or no longer")
         .field("deploy", Bool, "whether the blueprint it is loaded by, for a branch, was said, changed or taken away")
         .field("rules", Bool, "whether what it holds to (who approves what goes under it) was said, changed or taken away")
+        .field("members", Bool, "whether who it is kept to was said, changed or taken away")
         .field("by", String, "who changed them, as an actor")
         .field("by_name", String, "who changed them, by name"),
+        EventSpec::new(
+            "project.environment.members",
+            "Who a project's environments as a whole are kept to was changed: once there is anybody, only they, \
+             and whoever may change environments' secrets, see the project's environments.",
+        )
+        .field("project", String, "the project whose environments they are")
+        .field("members", List, "who they are kept to now, as actors; none for open to whoever may read the project")
+        .field("by", String, "who changed it, as an actor")
+        .field("by_name", String, "who changed it, by name"),
         EventSpec::new(
             "project.environment.ran",
             "A project's environment was loaded from a branch: the blueprint it says it is loaded by was \

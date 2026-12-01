@@ -76,10 +76,7 @@ async fn made(
         .into());
     }
     if let Some(environment) = environment {
-        app.engine
-            .environment_of(&id, environment)
-            .await?
-            .ok_or_else(|| environments::asked::missing(&id, environment))?;
+        super::environments::seen(&app, &who, &id, environment).await?;
     }
     let vouch = super::behaved::vouch_as(&app.engine, &who);
     let words = BTreeMap::new();

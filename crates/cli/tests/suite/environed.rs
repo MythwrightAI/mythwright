@@ -134,3 +134,52 @@ async fn an_environment_says_from_the_terminal_the_blueprint_it_is_loaded_by_and
     let nothing = rig.run(&["project", "environment", "shop", "dev", "run", "main"]).await;
     assert!(nothing.err.contains("has no builder chosen"), "{}", nothing.err);
 }
+
+#[tokio::test]
+async fn who_an_environment_is_kept_to_and_how_it_is_built_are_said_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["project", "environment", "shop", "prod", "add"]).await.ok();
+    rig.run(&["agent", "add", "scout", "--project", "shop", "--environment", "prod"]).await.ok();
+
+    // Open, then the page kept to the agent, then one environment kept to it, and open again.
+    let open = rig.run(&["project", "environment", "shop", "members"]).await.ok();
+    assert!(open.contains("are open to whoever may read the project"), "{open}");
+    let kept = rig.run(&["project", "environment", "shop", "members", "add", "scout"]).await.ok();
+    assert!(kept.contains("kept to agent:scout"), "{kept}");
+    let one = rig.run(&["project", "environment", "shop", "prod", "members", "add", "scout"]).await.ok();
+    assert!(one.contains("`prod`: kept to agent:scout"), "{one}");
+    let said = rig.run(&["project", "environment", "shop", "prod"]).await.ok();
+    assert!(said.contains("kept to agent:scout"), "{said}");
+    let nobody = rig.run(&["project", "environment", "shop", "members", "add", "nobody"]).await;
+    assert!(nobody.err.contains("nobody here is `nobody`"), "{}", nobody.err);
+    let reopened = rig.run(&["project", "environment", "shop", "members", "--none"]).await.ok();
+    assert!(reopened.contains("open to whoever may read the project"), "{reopened}");
+    let named = rig.run(&["project", "environment", "shop", "members", "add"]).await;
+    assert!(named.err.contains("say whom to add"), "{}", named.err);
+
+    // The builders there are (none yet) and the shapes; one made from a shape is how it is built.
+    let builders = rig.run(&["project", "environment", "shop", "prod", "builder"]).await.ok();
+    assert!(builders.contains("new command") && builders.contains("A static site"), "{builders}");
+    let made = rig
+        .run(&[
+            "project",
+            "environment",
+            "shop",
+            "prod",
+            "builder",
+            "new",
+            "command",
+            "tests",
+            "command=make test",
+        ])
+        .await
+        .ok();
+    assert!(made.contains("`tests` is made, and is how `prod` is built and run"), "{made}");
+    let said = rig.run(&["project", "environment", "shop", "prod"]).await.ok();
+    assert!(said.contains("built by tests"), "{said}");
+    let builders = rig.run(&["project", "environment", "shop", "prod", "builder"]).await.ok();
+    assert!(builders.contains("Runs `make test` in the branch."), "{builders}");
+    let none = rig.run(&["project", "environment", "shop", "prod", "builder", "--none"]).await.ok();
+    assert!(!none.contains("built by"), "{none}");
+}

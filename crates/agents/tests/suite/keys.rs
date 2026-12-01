@@ -260,6 +260,23 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     assert!(walled.env().lines().any(|line| line == format!("REMOTE_TOKEN={THEIRS}")));
     assert!(!walled.env().contains(KEY));
 
+    // Kept to its members, and the agent not one: its program is handed
+    // nothing of it, and its turn does not start; a member, it does.
+    let kept = |held: &mut conductor::environs::Environment| held.say_members(&["user:grace".to_string()]);
+    rig.engine.change_environment("shop", "prod", kept, &ada(), said()).await.unwrap();
+    std::fs::remove_file(walled.here.join("env")).unwrap();
+    let turn = walled.does("deployer", "echo done", None).await;
+    assert_eq!(turn.status, "failed");
+    let why = turn.error.unwrap();
+    assert!(why.contains("which is kept to its members, and it is not one"), "{why}");
+    assert!(!walled.here.join("env").exists(), "its program was not started");
+    let member = |held: &mut conductor::environs::Environment| {
+        held.say_members(&["user:grace".to_string(), "agent:deployer".to_string()])
+    };
+    rig.engine.change_environment("shop", "prod", member, &ada(), said()).await.unwrap();
+    let turn = walled.does("deployer", "echo \"$REMOTE_TOKEN\"", None).await;
+    assert_eq!(turn.reply, "[the secret `remote-bot` of the `prod` environment]", "{:?}", turn.error);
+
     // It is not taken away from under an agent that works under it.
     let under = async {
         let slots = rig.agents.slots().await?.into_iter();

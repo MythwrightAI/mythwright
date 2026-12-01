@@ -426,6 +426,7 @@ page events/project.environment.changed.md
 page events/project.environment.down.md
 page events/project.environment.failed.md
 page events/project.environment.made.md
+page events/project.environment.members.md
 page events/project.environment.ran.md
 page events/project.environment.ready.md
 page events/project.environment.removed.md
