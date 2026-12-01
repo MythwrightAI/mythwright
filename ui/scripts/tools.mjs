@@ -29,7 +29,8 @@ import { toolsCard } from './toolscard.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Channels with every branch unfolded, as each starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Channels') await unfoldChannels(page);
 }

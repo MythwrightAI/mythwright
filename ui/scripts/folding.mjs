@@ -402,13 +402,13 @@ try {
   await untipped(channelsPanel, 'More for #design', "a channel's row");
   await rowOf('general').click({ button: 'right' });
   await choose('Pin to the top');
-  await until(listed, `+ Pinned + Shop(${waiting}) − Work + design + Archived[1]`, 'what is pinned a branch of its own, folded');
+  await until(listed, `− Pinned + general + Shop(${waiting}) − Work + design + Archived[1]`, 'what is pinned a branch of its own, unfolded');
   // Who is in a channel folds under it as it always did.
   await inChannels('Unfold design').click();
   await channelsPanel.getByRole('button', { name: 'People', exact: true }).waitFor();
   // Who is in it is unfolded as a channel is first unfolded, and is folded here by hand, for Expand all to unfold again.
   await inChannels('People').click();
-  await until(listed, `+ Pinned + Shop(${waiting}) − Work − design +People −Agents + Archived[1]`, 'who is in a channel folded by hand');
+  await until(listed, `− Pinned + general + Shop(${waiting}) − Work − design +People −Agents + Archived[1]`, 'who is in a channel folded by hand');
 
   // ---- Collapse all and Expand all of the Channels panel
   await stays(channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }), () => channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }).click(), 'Collapse all is pressed');
