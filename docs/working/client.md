@@ -909,7 +909,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Its tabs are its own, kept with the account, then the channel's pins and the reader's (*Tabs pinned
   to the Tools panel* in channels.md); the + at the end of its row is always there.
 - The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
-  panel beside a table* in client-tables.md) comes and goes the same way, beside the page's body.
+  panel beside a table* in client-tables.md) comes and goes the same way, beside the whole page
+  from the top of its area, its head narrowing beside it.
   A document has none: its comments, details and history are in the drawer, as a topic's are
   (*A page's top row* in client-panels.md).
 - **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the

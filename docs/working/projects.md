@@ -315,7 +315,7 @@ environment holds.
   switch for each. Each row says where it is offered (`offered`): `adding`, in
   the dialog that adds a project (`offeredAt` in `ui/src/starts.ts`), or the
   name of something it needs, on whose page it is offered (A/B testing: `board`,
-  a gear menu line on the board's page, `startLines` in
+  first in the Details of the Tools panel beside the board, `startDetails` in
   `ui/src/views/starts.tsx`).
 - `offered` only decides where a switch is drawn. By name, any row can be
   given while adding (`--with ab`, `set_up`) or to an existing project
@@ -331,10 +331,10 @@ environment holds.
 - While a start is being given it is asked for once (`giving` in
   `starts.tsx`); on, it is closed; lacking what it needs, closed with why; for
   somebody who may not apply, no line while off and a sentence while on.
-  Checked by `ui/scripts/gearswitch.mjs`.
+  Checked by `ui/scripts/detailswitch.mjs`.
 - Something new a project starts with is a row of `std/project` and nothing in
-  the client; something new offered on a page is that page handing its head
-  `startLines`.
+  the client; something new offered on a page is that page handing its
+  Details `startDetails` (the `lead` of `TableDetails`).
 - The design row (`std/design-library`, `--with design`, `mw design init`) writes
   the design library that ships into the project's `design` folder where its
   files are not there (`design.init`; [design.md](design.md)).

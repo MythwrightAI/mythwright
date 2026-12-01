@@ -276,8 +276,8 @@ the bot, or the client's channel views. How agents behave in channels is in
   workbench's tab does (`views/drawtab.ts`), a board in the Board tab's compact form; a design and a
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
   everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
-  manager unpins one for everybody from its body or its menu. A workbench tab's menu and a page's gear
-  offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
+  table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
 
 ## The Channel tab of the Tools panel
