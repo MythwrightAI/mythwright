@@ -305,7 +305,9 @@ ceilings, one test binary per crate) are at the end.
   `identity.views`). Something new read from what history keeps of a
   whole table goes here.
 - **`topics`**: the keeper of a forum's topics (revisions, replies, the
-  context an agent is given).
+  context an agent is given), and a workspace's graph: its pages,
+  documents, cards and records and what links them, as the reader may read
+  them (`graph`; what it comes to as plain values is `kernel::graph`).
 - **`extensions`**: what a package says and how one turn of its program
   runs: the manifest (`Extension`), declared actions (`declared`,
   `program`, `performed::once`), behaviours and words it brings
