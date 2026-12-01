@@ -42,6 +42,7 @@ import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
 import { addresses } from './headaddress.mjs';
 import { whileChanging } from './opening.mjs';
+import { pageErrors } from './networked.mjs';
 import { boardGear, boardGearAt, boardGearOnPhone } from './headgear.mjs';
 import { saysWhere } from './where.ts';
 
@@ -133,7 +134,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark', permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true });
   const page = await context.newPage();
   const problems = [];
-  page.on('pageerror', (err) => problems.push(err.message));
+  pageErrors(page, problems);
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
@@ -686,7 +687,7 @@ try {
   // Somebody who may not write the project's files is offered neither a copy nor to delete, and is not theirs to mark.
   const reader = await browser.newContext({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const lesser = await reader.newPage();
-  lesser.on('pageerror', (err) => problems.push(err.message));
+  pageErrors(lesser, problems);
   // What they hold, as the daemon says it, without what writes a project's files and its records.
   await lesser.route('**/api/me', async (route) => {
     const answer = await route.fetch();
@@ -808,7 +809,7 @@ try {
   await menu.waitFor({ state: 'detached' });
   const looker = await browser.newContext({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const looks = await looker.newPage();
-  looks.on('pageerror', (err) => problems.push(err.message));
+  pageErrors(looks, problems);
   await looks.route('**/api/me', async (route) => {
     const answer = await route.fetch();
     const who = await answer.json();
@@ -867,7 +868,7 @@ try {
   // ---- a phone
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'dark' });
   const small = await phone.newPage();
-  small.on('pageerror', (err) => problems.push(err.message));
+  pageErrors(small, problems);
   await small.goto(`${url}/#/table/shop/tickets`);
   await small.getByLabel('Email').fill('ada@example.com');
   await small.getByLabel('Password').fill('correct horse');
