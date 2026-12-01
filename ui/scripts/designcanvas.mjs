@@ -145,11 +145,13 @@ try {
   // A frame dragged moves by as much and is kept where it was left; an arrow with Shift moves it ten more.
   await page.keyboard.press('Shift+Digit1');
   const canvasBefore = (await canvasNow()).pages[0].frames[0];
+  // By its name: a press on what it shows is the editor's.
   const grip = await box(frameOf('sign-in'));
+  const label = await box(frameOf('sign-in').locator('[data-frame-label]'));
   const zoom = Number((await page.locator('.canvas-zoom').textContent()).replace('%', '')) / 100;
-  await page.mouse.move(grip.x + 40, grip.y + 40);
+  await page.mouse.move(label.x + 10, label.y + label.height / 2);
   await page.mouse.down();
-  await page.mouse.move(grip.x + 40 + 120, grip.y + 40 + 60, { steps: 8 });
+  await page.mouse.move(label.x + 10 + 120, label.y + label.height / 2 + 60, { steps: 8 });
   await page.mouse.up();
   const dropped = await box(frameOf('sign-in'));
   expect(`the frame moved by 120, 60 (${dropped.x - grip.x}, ${dropped.y - grip.y})`, near(dropped.x - grip.x, 120, 2) && near(dropped.y - grip.y, 60, 2));
@@ -167,35 +169,35 @@ try {
   await page.keyboard.press('Shift+ArrowRight');
   await kept((frame) => frame.x === movedTo.x + 10);
 
-  // A node chosen in the layers is the one outlined in its frame.
+  // A node chosen in the layers is the one selected, its outline over where its frame draws it.
   const layers = page.getByRole('navigation', { name: 'Layers' });
-  // Read from the page, through the frame's document: the frame is drawn again as its page changes.
-  const pickedIn = () =>
-    page.evaluate(() => {
-      const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
-      const one = [...(doc?.querySelectorAll('[data-picked]') ?? [])];
-      const style = one[0] ? getComputedStyle(one[0]) : null;
-      return { count: one.length, instance: one[0]?.dataset.instance ?? null, node: one[0]?.dataset.node ?? null, outline: style ? `${style.outlineStyle} ${style.outlineWidth}` : null };
-    });
+  /** Where a node of the sign-in screen is drawn on the page: its element in the frame, as the frame is scaled. */
+  const drawnAt = (node) =>
+    page.evaluate((node) => {
+      const frame = document.querySelector('iframe[title="Sign in frame"]');
+      const doc = frame.contentDocument;
+      const element = doc.querySelector(`[data-instance="${node}"]`) ?? [...doc.querySelectorAll(`[data-node="${node}"]`)].find((one) => !one.closest('[data-instance]'));
+      const outer = frame.getBoundingClientRect();
+      const scale = outer.width / frame.offsetWidth;
+      const inner = element.getBoundingClientRect();
+      return { x: outer.x + inner.x * scale, y: outer.y + inner.y * scale, width: inner.width * scale, height: inner.height * scale };
+    }, node);
   const marked = () => page.evaluate(() => [...document.querySelectorAll('iframe.canvas-drawn')].map((one) => one.contentDocument?.documentElement?.dataset.mark ?? 'none'));
   await page.evaluate(() => document.querySelectorAll('iframe.canvas-drawn').forEach((one) => one.contentDocument?.documentElement?.setAttribute('data-mark', 'kept')));
-  for (const [node, as] of [['submit', 'instance'], ['heading', 'node']]) {
+  for (const node of ['submit', 'heading']) {
     await layers.locator(`[data-node-layer="${node}"]`).click();
-    await page.waitForFunction(
-      ([node, as]) => {
-        const picked = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-picked]');
-        return as === 'instance' ? picked?.dataset.instance === node : picked?.dataset.node === node && !picked.dataset.instance;
-      },
-      [node, as],
-    );
-    const picked = await pickedIn();
-    expect(`${node} alone outlined (${JSON.stringify(picked)})`, picked.count === 1 && picked.outline === 'solid 2px');
+    const outline = page.locator(`.edit-selected[data-selected-node="${node}"]`);
+    await outline.waitFor();
+    expect(`${node} alone selected`, (await page.locator('.edit-selected').count()) === 1);
+    const [drawn, marked_] = [await drawnAt(node), await box(outline)];
+    expect(`${node}'s outline over it (${JSON.stringify(drawn)} / ${JSON.stringify(marked_)})`, ['x', 'y', 'width', 'height'].every((side) => near(drawn[side], marked_[side])));
   }
   expect(`no frame drawn again by what is chosen in the layers (${await marked()})`, (await marked()).every((one) => one === 'kept'));
   await page.screenshot({ path: join(out, `designcanvas-${scheme}.png`) });
 
   // Keys: a phone screen added, and everything fitted in sight.
   await board.focus();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Alt+Digit1');
   await frameOf('phone-1').waitFor();
   await page.locator('iframe[title="Phone 1 frame"]').waitFor();

@@ -432,6 +432,12 @@ fn binds_of(
         let to = &binds[key.as_str()];
         let named = to.as_str().filter(|to| against.props.iter().any(|prop| prop.name == *to));
         let Some(to) = named else {
+            if against.props.is_empty() {
+                return Err(format!(
+                    "`{id}` shows `{}` as its `{key}`, and there are no props here to show: `binds` are a component's.",
+                    values::shown(to)
+                ));
+            }
             return Err(format!(
                 "`{id}` shows `{}` as its `{key}`, which is none of the component's props.",
                 values::shown(to)
@@ -454,6 +460,11 @@ fn if_of(id: &str, said: Option<&Value>, against: Against) -> Result<Map<String,
     keys.sort();
     for key in keys {
         let Some(prop) = against.props.iter().find(|prop| prop.name == *key) else {
+            if against.props.is_empty() {
+                return Err(format!(
+                    "`{id}` asks after `{key}`, and there are no props here to ask after: `if` and `when` are a component's."
+                ));
+            }
             return Err(format!("`{id}` asks after `{key}`, which is none of the component's props."));
         };
         let value = &asked[key.as_str()];

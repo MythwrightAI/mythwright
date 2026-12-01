@@ -101,7 +101,8 @@ function drawNode(node: Node, props: Record<string, Json>, drawing: Drawing, fil
       return `<${tag} ${marks}${tag === 'a' ? attr('href') : ''}>${escapeText(propOf(node, 'text', props) ?? '')}</${tag}>`;
     }
     case 'image':
-      return `<img ${marks}${attr('src')}${attr('alt')}>`;
+      // A picture with nowhere to come from yet is drawn as its box, not as a broken picture.
+      return propOf(node, 'src', props) ? `<img ${marks}${attr('src')}${attr('alt')}>` : `<div ${marks} role="img"${attr('alt', 'aria-label')}></div>`;
     case 'slot':
       // What an instance was given is put in the first slot of what it draws; a slot given nothing draws what it holds.
       return `<div ${marks} data-slot="${escapeAttr(String(node.props.name ?? ''))}">${filling ? filling.map((child) => drawNode(child, props, drawing, null)).join('') : inside(node.children)}</div>`;
@@ -180,10 +181,9 @@ export function variantsPage(component: Component, library: Library, theme: 'lig
 export const propLine = (prop: Prop): string =>
   `${prop.name}: ${prop.type === 'choice' ? prop.of.join(' | ') : prop.type} = ${JSON.stringify(prop.default)}`;
 
-/** What a screen's page is laid out by beside the tokens: as tall as its device, on its surface; a node picked from the layers outlined. */
+/** What a screen's page is laid out by beside the tokens: as tall as its device, on its surface. */
 const SCREEN_SHEET = `html, body { height: 100%; }
-body { background: var(--color-surface, Canvas); color: var(--color-text, CanvasText); }
-[data-picked] { outline: 2px solid #0d99ff !important; outline-offset: -2px; }`;
+body { background: var(--color-surface, Canvas); color: var(--color-text, CanvasText); }`;
 
 /** A screen's tree as the page it is, in `theme`: what a frame of the canvas, and Play, show. */
 export const screenPage = (root: Node, library: Library, theme: 'light' | 'dark'): string => page(library.tokens, drawTree(root, {}, library), theme, SCREEN_SHEET);

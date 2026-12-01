@@ -61,7 +61,7 @@ test('the minimap holds the frames and what is seen, and a point pressed on it i
 test('every canvas action is a command with keys, each keys one command', () => {
   const ids = CANVAS_COMMANDS.map((one) => one.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.every((id) => id.startsWith('canvas.')));
+  assert.ok(ids.every((id) => id.startsWith('canvas.') || id.startsWith('design.')));
   for (const id of ['canvas.zoomIn', 'canvas.zoomOut', 'canvas.zoomFit', 'canvas.zoomSelection', 'canvas.addPhone', 'canvas.removeFrame', 'canvas.nextPage']) assert.ok(ids.includes(id), id);
   const press = (key: string, code: string, more: Partial<{ shiftKey: boolean; altKey: boolean; ctrlKey: boolean }> = {}) =>
     commandOf({ key, code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...more });
@@ -74,4 +74,11 @@ test('every canvas action is a command with keys, each keys one command', () => 
   assert.deepEqual(press('¡', 'Digit1', { altKey: true }), { id: 'canvas.addPhone', more: false });
   assert.equal(press('a', 'KeyA'), null, 'a letter by itself does nothing');
   assert.equal(press('=', 'Equal', { ctrlKey: true }), null, "the browser's own zoom is left to it");
+  assert.deepEqual(press('z', 'KeyZ', { ctrlKey: true }), { id: 'design.undo', more: false });
+  assert.deepEqual(press('Z', 'KeyZ', { ctrlKey: true, shiftKey: true }), { id: 'design.redo', more: false });
+  assert.deepEqual(press('Enter', 'Enter', { shiftKey: true }), { id: 'design.selectParent', more: false });
+  assert.deepEqual(press('ArrowDown', 'ArrowDown', { altKey: true }), { id: 'design.nextSibling', more: false });
+  // Every keys are one command's.
+  const said = CANVAS_COMMANDS.flatMap((one) => one.keys.map((keys) => keys.said));
+  assert.equal(new Set(said).size, said.length, said.join(' '));
 });

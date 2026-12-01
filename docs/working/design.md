@@ -213,16 +213,76 @@ a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
   command registry (card 663) takes the list up as it is. A letter by
   itself does nothing.
 
+## The visual editor
+
+What is selected on a frame and what is done to it (`views/designedit.tsx`,
+`views/designinspector.tsx`, `designedit.ts`, `snapping.ts`):
+
+- **Selecting.** A press on what a frame shows selects the node under the
+  pointer at the level of what is selected: the root's children first,
+  then the siblings of what is selected. A double press, or Enter, goes
+  one deeper; Shift+Enter to the parent; Alt+↓ and Alt+↑ to the siblings;
+  Shift and a press adds to the selection. What a press would select is
+  outlined as the pointer passes, with its name. The node under the
+  pointer is found in the frame's own document (it is same-origin):
+  `elementFromPoint` at the board point less the frame's place, then the
+  outermost `data-instance` (what an instance drew is the instance), else
+  `data-node`. A frame is selected and dragged by its name above it.
+- **Moving.** A node is dragged among its siblings where its parent lays
+  them out (a flex row across, anything else down: `placeAmong`), a line
+  where it will go; to a place of its own (`left`, `top`) where it is
+  placed absolutely, brought onto its siblings' and parent's edges and
+  middles. The arrows move it one place among its siblings, or one pixel
+  (Shift: ten) where it is placed absolutely.
+- **Resizing.** Eight handles; the side dragged is brought onto what is
+  near (`snapped`, six pixels of the screen), with a guide where the edges
+  meet and the room to the nearest neighbour on each side said in pixels
+  (`gaps`). What it comes to is `width` and `height` in pixels.
+- **Text** is written in place: Enter, F2 or a double press on a selected
+  text puts a field over it in its own type; Enter keeps, Escape leaves.
+- **The inspector** (right) is built from `PROPERTIES`: size (Hug, Fill,
+  Fixed), layout, spacing, position, type (a typography token), fill,
+  border, effects; an instance's props as its component says them. A field
+  offers the tokens of its type (a `datalist` of `{path}`), and a value is
+  checked by `styleWrong` before anything is written: refused, the field
+  says the daemon's sentence. A colour of its own is let through with a
+  word that a token would keep it the same everywhere.
+- **Insert** puts a frame, a text, an image or any component of the
+  library (as an instance) into what is selected where it holds others,
+  else after it.
+- **Every edit is the screen's file changed** (`designedit.ts`: `withStyle`,
+  `withProp`, `moved`, `inserted`, `removed`, each with its cases), checked
+  as the daemon checks it (`checkedScreen`), drawn at once and saved at
+  once through the file route, one save of a screen after another. While
+  a save is under way the screen is drawn as it was changed here; once
+  every save is in, as the daemon says it is, so that what an agent writes
+  meanwhile is drawn and what is selected (by id) stays selected.
+- **Undo and redo** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) put back the file's
+  text exactly as it was before or after an edit (`History`, kept per
+  screen on the page, the last 200). Copy, cut, paste and duplicate
+  (Ctrl+C, X, V, D) put in what was copied with fresh ids.
+- While something is dragged nothing is drawn again: the element in its
+  frame and the marks move, and the edit is made once, as it is let go.
+- **Taking a frame away** (Delete, with no node selected) asks whether its
+  screen goes too: its frame off every page, then its file into the Trash.
+
+Every action is a command of the same list as the canvas's
+(`CANVAS_COMMANDS`, the `design.*` ones): `design.undo`, `design.redo`,
+`design.copy`, `design.cut`, `design.paste`, `design.duplicate`,
+`design.selectChild`, `design.selectParent`, `design.nextSibling`,
+`design.previousSibling`, `design.editText`, `design.insertFrame` (Alt+F),
+`design.insertText` (Alt+T), `design.insertImage` (Alt+I),
+`design.focusInsert` (Alt+C), `design.focusInspector` (Alt+E); and the
+canvas's own arrows and Delete act on the selected nodes first. The
+canvas's light and dark moved to Alt+D.
+
+The Tokens panel edits a shadow and a typography as their fields, each
+offering the tokens of its type, where they were one line of JSON.
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
-- **D3, the visual editor**: the board takes every press, so the node under
-  the pointer is `elementFromPoint` in the frame's document at the board
-  point `toBoard(view, p)` less the frame's place, then its `data-node`;
-  the inspector is `PROPERTIES` (what each property takes, so a field offers
-  tokens of the right type); `styleWrong` says why a value is refused before
-  it is written. An edit is a change to the file, so undo and redo are edits of it
-  that the page keeps.
+- **D3, the visual editor**: built (above).
 - **D4, instances**: `instance` nodes and `slot`s draw now; overrides per
   instance and which slot an instance's children go in come next.
 - **D5, prototypes**: interactions are a key of a node more; Play is

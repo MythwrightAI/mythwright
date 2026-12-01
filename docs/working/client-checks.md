@@ -380,6 +380,15 @@ part of itself; that one is not run alone.
   Shift+1 fits all in sight, twenty frames dragged and wheeled across keep to the screen's pace
   (the middle frame at most 25 ms, the slowest 150), the pages are tabs, and nothing crowded at
   390 wide; pictures in the scheme it runs in.
+- `designedit.mjs`: the design canvas's visual editor (`docs/working/design.md`, *The visual
+  editor*), by the boxes and by the screen's file: a press selects and a double press goes inside, a
+  hover says the name, a node dragged among its flex siblings is put where it was dropped, undo and
+  redo put back the file's text exactly, an arrow moves a node one place, a library component and a
+  picture put in, a picture resized onto a sibling's edge with a guide (its frame times held as
+  `designcanvas.mjs` holds them), a text written in place, a colour set from a token and a value that
+  does not fit refused in its sentence with nothing written, another program's edit drawn with the
+  selection kept, nothing crowded at 390 wide, and a frame taken away with its screen; pictures in the
+  scheme it runs in.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again
