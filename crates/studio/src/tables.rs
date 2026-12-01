@@ -284,6 +284,19 @@ pub(crate) const COLLECTIONS: &[&str] = &[
         SELECT json_group_array(json_set(value, '$.visibility', 'shared')) FROM json_each(collections.views)
     ) WHERE json_valid(views) AND json_array_length(views) > 0;
 ",
+    "
+    -- What a record's field of words held before a change, kept in the
+    -- write of the change under the number of the event that said it,
+    -- which the line of its history has too (`crate::earlier`).
+    CREATE TABLE record_earlier (
+        record TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        was TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (record, seq, field)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

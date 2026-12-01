@@ -29,7 +29,9 @@ import { knownBy, said as cellSaid } from '../table.ts';
 import type { Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { actorKind, classes, initials, when } from '../util.ts';
+import { earlierOf } from '../earlier.ts';
 import { WithCode } from './codeblock.tsx';
+import { openEarlier } from './earlier.tsx';
 import { PathsIn } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
@@ -161,6 +163,12 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
         <WithCode text={saidNow(line, bot)} words={(words) => paragraphsOf(words).map((one, at) => <span class="journey-para" key={at}>{one}</span>)} />
         {/* The blueprint that did it is detail, never who did it: that is the factory's bot. */}
         {viaOf(line) && <span class="journey-via faint"> · via {viaOf(line)}</span>}
+        {/* A long field that changed: what it said before, a press away, as a wiki page's revisions are. */}
+        {typeof line.data?.id === 'string' && earlierOf(line).length > 0 && (
+          <button type="button" class="ghost link journey-earlier" data-seq={line.seq} onClick={() => openEarlier(String(line.data?.id), line.seq, `${saidNow(line, bot)} · ${when(line.ts)}`)}>
+            Earlier text
+          </button>
+        )}
       </span>
     </li>
   );

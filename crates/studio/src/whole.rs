@@ -97,13 +97,14 @@ impl Collections {
                 let row = record.clone();
                 let counting = self.counted.writing(&collection.project, &collection.name);
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
+                let table = collection.clone();
                 let written = self.rows(&collection.project).write(move |writing| {
                     if let Some(also) = also {
                         also(writing)?;
                     }
-                    let before = match model {
-                        Some(_) => crate::factory::before(writing, &row.id)?,
-                        None => None,
+                    let before = match model.is_some() || crate::earlier::asks(&say) {
+                        true => crate::factory::before(writing, &row.id)?,
+                        false => None,
                     };
                     // A row written over one that was there adds none.
                     let was: i64 = writing.transaction().query_row(
@@ -112,9 +113,7 @@ impl Collections {
                         |found| found.get(0),
                     )?;
                     ::windowed::put_record(writing.transaction(), &row, true)?;
-                    for Say { topic, source, data } in say {
-                        writing.say(&topic, source, data)?;
-                    }
+                    crate::earlier::said(writing, &table, &row, before.as_ref(), say)?;
                     if let Some(model) = model {
                         model(writing, &row, before)?;
                     }
@@ -177,14 +176,14 @@ impl Collections {
         }
         let models: Vec<_> =
             said.iter().map(|says| self.also_for(collection, says.first().map(|one| &one.source))).collect();
-        let rows = written.clone();
+        let (rows, table) = (written.clone(), collection.clone());
         let counting = self.counted.writing(&collection.project, &collection.name);
         let kept = self.rows(&collection.project).write(move |writing| {
             let mut added = 0;
             for ((row, says), model) in rows.into_iter().zip(said).zip(models) {
-                let before = match model {
-                    Some(_) => crate::factory::before(writing, &row.id)?,
-                    None => None,
+                let before = match model.is_some() || crate::earlier::asks(&says) {
+                    true => crate::factory::before(writing, &row.id)?,
+                    false => None,
                 };
                 // A row written over one that was there adds none.
                 added += 1 - writing.transaction().query_row(
@@ -193,9 +192,7 @@ impl Collections {
                     |found| found.get::<_, i64>(0),
                 )?;
                 ::windowed::put_record(writing.transaction(), &row, true)?;
-                for Say { topic, source, data } in says {
-                    writing.say(&topic, source, data)?;
-                }
+                crate::earlier::said(writing, &table, &row, before.as_ref(), says)?;
                 if let Some(model) = model {
                     model(writing, &row, before)?;
                 }

@@ -99,6 +99,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("records", Told::Says("project")),
     // A line of history is its record's.
     ("record_history", Told::Reads(OF_ITS_RECORD)),
+    // What a record's words were before a change is its record's, as its line is.
+    ("record_earlier", Told::Reads(OF_ITS_RECORD)),
     // Cards from before a board was a table: read once, never written.
     ("board_items", Told::Says("project")),
     // What groups projects and channels: the factory's own, whatever
@@ -129,6 +131,7 @@ pub const TABLES: &[(&str, Told)] = &[
 /// it goes before either.
 pub const KEPT_APART: &[(&str, i64)] = &[
     ("record_history", journal::keeps::RECORDS),
+    ("record_earlier", journal::keeps::RECORDS),
     ("records", journal::keeps::RECORDS),
     ("collections", journal::keeps::RECORDS),
     ("project_files", journal::keeps::RECORDS),

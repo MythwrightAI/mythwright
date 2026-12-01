@@ -77,6 +77,11 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
     let attach = format!("{}/api/records/{id}/attachments?name=tests.log", rig.url);
     let sent = rig.client.post(attach).bearer_auth(&rig.token).body("12 passed").send().await.unwrap();
     assert_eq!(sent.status(), reqwest::StatusCode::OK);
+    // Its body written again, whose earlier text is kept beside its records.
+    let body = Some(json!({ "body": "Customers carry what they buy in it." }));
+    let (status, _) =
+        rig.call(reqwest::Method::PATCH, &format!("/api/board/items/{id}"), Some(&rig.token), body).await;
+    assert_eq!(status, reqwest::StatusCode::OK);
     // And one added and deleted, which is kept in the Trash.
     let gone = add(&rig, "Not this one", &[]).await;
     let path = format!("/api/board/items/{gone}");

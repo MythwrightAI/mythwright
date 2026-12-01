@@ -70,7 +70,7 @@ const exactly = (at: number) => `${dateIn(at, worn.value.zone)}, ${clock(at)}`;
 const restoredSaid = (restored: Revision) => `Restored from revision ${restored.nth}, ${exactly(restored.at)}`;
 
 /** What changed, with what was added and removed marked, and said as such to whoever hears the page. */
-function Pieces({ pieces }: { pieces: Piece[] }) {
+export function Pieces({ pieces }: { pieces: Piece[] }) {
   return (
     <div class="topic-diff">
       {pieces.map((piece, at) =>

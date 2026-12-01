@@ -155,7 +155,7 @@ impl Collections {
     /// `shop-2-5` may be `shop`'s or `shop-2`'s: only what is kept says
     /// which, and a line of history is kept by its record whether or not
     /// the record still is.
-    fn may_keep(&self, id: &str) -> Vec<Journal> {
+    pub(crate) fn may_keep(&self, id: &str) -> Vec<Journal> {
         let mut asked: Vec<Journal> = Vec::new();
         let dashes = id.match_indices('-').map(|(at, _)| at);
         for project in dashes.map(|at| &id[..at]).chain(std::iter::once("")) {
