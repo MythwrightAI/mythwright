@@ -232,7 +232,9 @@ try {
   const ours = page.locator(`.topic-page[data-topic="${question}"]`);
   await titledAs(ours, TITLE, 'the topic opened from its line, headed by its title, written in place');
   await threaded(page, question, 'a question tracked as open, whose post says something');
-  expect('a summary band there from the start, ready to write in, for whoever may change it', (await ours.locator('.topic-summary').count()) === 1);
+  // Its summary's band stands at its start for whoever may change it, saying nothing yet, ready to write in.
+  await shown(page, ours.locator('.topic-summary'), "the summary's band, there from the start for whoever may change it");
+  expect("the summary's band saying nothing yet", (await ours.locator('.topic-summary').innerText()).trim() === '' || (await ours.locator('.topic-summary .ProseMirror').innerText()).trim() === '');
   expect('its head to say how it stands, and no more where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').count()) === 0);
   // How it stands, pressed, opens its drawer at Details, which says where it is; a thread's drawer has no Comments.
   await ours.locator('.topic-page-head .topic-status').click();
@@ -368,7 +370,8 @@ try {
     throw new Error('expected Add post offered no more once the post says something');
   });
   await threaded(page, bare, 'the question still a thread once its post is saved');
-  expect(`the thread's parts with its post, got ${await partsIn(asked)}`, (await partsIn(asked)) === 'Post | Replies');
+  // Its summary's band over it, as it stands for whoever may change it.
+  expect(`the thread's parts with its post, got ${await partsIn(asked)}`, (await partsIn(asked)) === 'Summary | Post | Replies');
   expect('the terminal to read the post', (await cli('record', 'show', bare)).stdout.includes('Measured on the release build.'));
 
   // ── The article: no status, and a post that says something ──────────────
