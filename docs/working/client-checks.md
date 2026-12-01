@@ -131,6 +131,10 @@ part of itself; that one is not run alone.
   sign-out.
 - `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
   parts); `TRIAL=1`, `ONLY=board`.
+- `clicktype.mjs`: pressed at the end of a paragraph of a long article and Enter and words at once,
+  as it opens, once its tab is shown again, and after a comment's card is put away with Escape: the
+  words land where she pressed every time and words chosen before are not typed over. Run it crowded
+  (`crowd-ui.sh … clicktype 2 8`): before `write/pressed.ts` it failed 16 of 16 so.
 - `keptbytes.mjs`: a page open in the editor, nothing typed, changed from a terminal: the change comes in,
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
