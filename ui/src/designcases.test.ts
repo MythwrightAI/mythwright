@@ -5,6 +5,7 @@ import { checkedTokens } from './designtokens.ts';
 import type { Tokens } from './designtokens.ts';
 import { checkedComponent, checkedTree, leaves } from './designtree.ts';
 import { checkedCanvas, checkedScreen } from './designscreen.ts';
+import { reachesWrong } from './designprototype.ts';
 
 // The table the daemon's suite reads too (`crates/design/tests/suite/cases.rs`): each case kept or refused in the same sentence.
 const table = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
@@ -53,4 +54,19 @@ test('a screen and the canvas are kept or refused in their sentence, case for ca
   };
   held('screens', all.screens.map(([name, value, meant]) => [value, wrongOf(checkedScreen(name, value, against)), meant]));
   held('canvas', all.canvas.map(([value, screens, meant, components]) => [value, wrongOf(checkedCanvas(value, screens, components ?? null)), meant]));
+});
+
+test('what an interaction names is there or refused in its sentence, case for case with the daemon', () => {
+  const all = JSON.parse(readFileSync(new URL('./designcases.json', import.meta.url), 'utf8')) as {
+    prototypes: ['screen' | 'component', string, Record<string, unknown>, { screens: string[] | null; components: Record<string, unknown> | null }, string | null][];
+  };
+  held(
+    'prototypes',
+    all.prototypes.map(([kind, name, value, reach, meant]) => {
+      const checked = kind === 'component' ? checkedComponent(name, value, against) : checkedScreen(name, value, against);
+      const known = { screens: reach.screens, components: reach.components ? new Map(Object.entries(reach.components)) : null };
+      const wrong = wrongOf(checked) ?? reachesWrong(name, value.root, kind === 'component' ? value : null, known);
+      return [value, wrong, meant];
+    }),
+  );
 });

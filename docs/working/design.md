@@ -30,7 +30,9 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   (`{ "dark": "#818cf8" }`). The first mode is light. A value may be a
   reference to another token, `{color.accent}`, of the same type. The
   types are `color`, `dimension` (space, radii, sizes, breakpoints),
-  `fontFamily`, `fontWeight`, `number`, `duration`, `shadow` (a mapping of
+  `fontFamily`, `fontWeight`, `number`, `duration` (`300ms`, `0.3s`),
+  `cubicBezier` (an easing, `[x1, y1, x2, y2]`, each `x` from 0 to 1),
+  `shadow` (a mapping of
   `color`, `offsetX`, `offsetY`, `blur`, `spread`, `inset`, or a list of
   them) and `typography` (`fontFamily`, `fontSize`, `fontWeight`,
   `lineHeight`, `letterSpacing`). A name is letters, digits, `-` and `_`,
@@ -50,6 +52,7 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   main component (`{ "component": "card", "x", "y" }`, once a page), where
   it is edited and every instance of it follows. What a frame looks like
   is its screen's or its component's; the canvas says only where it is.
+  A page may also say its `flows` (*Prototypes*, below).
 - Later: `site/` (D7, written, never edited).
 
 ## The tree of nodes
@@ -82,6 +85,8 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
 - `name`: what a list of layers calls it (D2's layers panel).
 - `slot`: on a child of an instance only, the name of the slot of the
   instance's component it goes in; one that says none goes in the first.
+- `interactions`: what it does as the design is played (*Prototypes*,
+  below).
 
 ## Checking
 
@@ -417,13 +422,132 @@ A component as an agent writes it, with two named slots:
 }
 ```
 
+## Prototypes
+
+A design is played as the prototype it is (D5, as Figma's prototyping):
+what a node does as it is tapped, hovered, pressed, waited on or keyed,
+how one screen gives way to another, and where a flow starts. All of it
+is in the files: a node's `interactions` in its screen's or component's
+file, a page's `flows` in `design/canvas.json`. The rules are
+`design::prototype` and `ui/src/designprototype.ts`, held to the same
+cases (`designcases.json`: the trees, `prototypes`, and the canvas).
+
+**An interaction** is a mapping on a node's `interactions` list:
+
+- `on`: `tap` (a tap or a click), `hover` (while the pointer is on it),
+  `press` (while it is pressed), `after` (with `delay`: milliseconds, a
+  duration like `800ms`, or a duration token, after the screen is shown)
+  or `key` (with `key`: one letter, figure or sign, or `Escape`, `Enter`,
+  `Tab`, `Space`, `Backspace`, `Delete`, the arrows, `Home`, `End`,
+  `PageUp`, `PageDown`).
+- `do`, and what each takes:
+  - `navigate` to the screen `to`, with a `transition`;
+  - `overlay`: the screen `to` opened over this one, at its own device's
+    size, `position` `centre` (the default) or `anchored` (under the node),
+    on a `backdrop` (a colour, a colour token, or `none`) that closes it
+    when pressed unless `closeOutside` is `false`, with a `transition`;
+  - `close` the overlay on top, `back` (the overlay on top, else the screen
+    before, through the transition it came by played backwards), each with
+    a `transition`;
+  - `scroll` to the node `to` of the same file;
+  - `swap` to the `variant` named: on an instance of a screen, its own
+    variant; on a node of a component, the variant of the instance it is
+    drawn in. With `hover` and `press` the swap lasts while the pointer is
+    on it or it is pressed, which is how a hover state is made;
+  - `link`: the address `url` (`https://`, `http://`, `mailto:`) opened in
+    a tab of its own.
+- `transition`: `type` `instant`, `dissolve`, `move-in`, `move-out`,
+  `push`, `slide-in`, `slide-out` or `smart` (smart animate: each node of
+  the new screen with the id of one on the old is moved and sized from
+  where it was, its opacity and colours with it; what only the new one has
+  fades in); `direction` (`left`, `right`, `up`, `down`: which way it
+  moves) for those that move; `duration` (milliseconds, `300ms`, or a
+  `duration` token; 300 where it says none) and `easing` (`linear`,
+  `ease`, `ease-in`, `ease-out`, `ease-in-out`, four numbers, or a
+  `cubicBezier` token; `ease-out` where it says none). The library that
+  ships has `motion.duration.*` and `motion.easing.*`, and `color.scrim`
+  for a backdrop.
+
+An interaction on a node **inside an instance** is said as an override of
+it (`overrides.<path>.interactions`), and replaces what its component says
+there; one on a **component's** node is every instance's (an instance's
+own `interactions` replace its component's top node's). `resolve` carries
+them, so a detached instance keeps them.
+
+**Checked** as everything else is: its form with the tree, each refusal
+naming the node and which interaction (`` `submit`'s interaction 2 says
+`url`, which an interaction that does `navigate` does not. ``); and what
+it names against the project as the file is written: a screen gone to or
+opened that the project has not (`` `submit`'s interaction 1 goes to
+`nowhere`, which is no screen of the project. ``), a node scrolled to that
+the file has not, a variant its component has not, a swap on a node of a
+screen that is no instance. A screen written for the first time may name
+itself. Two screens that go to each other are written one, then the other
+with its interaction, then the first again with its own.
+
+**Flows** are a page's named starting points: `"flows": [{ "name": "Sign
+up", "start": "sign-in", "description": "…" }]`, each `start` a screen
+framed on that page, each name the page's once.
+
+An agent's flow, whole: the sign-in screen's button goes to a welcome
+screen by smart animate, its link opens a menu over it, and the menu's
+button closes it.
+
+```json
+{ "id": "submit", "kind": "instance", "props": { "component": "button", "variant": "Primary" },
+  "interactions": [
+    { "on": "tap", "do": "navigate", "to": "welcome",
+      "transition": { "type": "smart", "duration": "{motion.duration.normal}", "easing": "{motion.easing.standard}" } },
+    { "on": "hover", "do": "swap", "variant": "Secondary" }
+  ] }
+{ "id": "forgot", "kind": "text", "props": { "text": "Forgot your password?" },
+  "interactions": [{ "on": "tap", "do": "overlay", "to": "menu", "position": "anchored", "backdrop": "{color.scrim}",
+                     "transition": { "type": "move-in", "direction": "up" } }] }
+```
+
+with `design/screens/menu.json`'s button `{ "on": "tap", "do": "close" }`,
+`{ "on": "key", "key": "Escape", "do": "close" }` beside it, and in
+`design/canvas.json` the page's `"flows": [{ "name": "Sign in", "start": "sign-in" }]`.
+
+**On the canvas** (`views/designlinks.tsx`, `views/designprotopanel.tsx`):
+the inspector has two tabs, Design and Prototype (`canvas.toggle-prototype`,
+Alt+P). With Prototype on, each node that goes to or opens a screen of the
+page is drawn with an arrow to that frame, and each flow's start is marked
+on its frame; an arrow said in the frame's own file ends in a handle that
+is dragged onto another frame to go there instead (one a component gives
+is dashed, and changed on the component's frame). The tab lists the
+selected node's interactions, each its trigger, action, destination,
+transition, duration and easing (the tokens of their types offered),
+added (`design.add-interaction`, Alt+A), changed and removed there, each
+an edit of the file checked as the daemon checks it before it is written;
+and the page's flows, named, their start chosen, added from the selected
+frame (`canvas.add-flow`, Alt+S), played or removed.
+
+**Play** (`views/designplayer.tsx`; the pure part `designplay.ts`, with its
+cases): `canvas.play` (Ctrl+Alt+Enter) or a flow's ▶ plays it over the
+canvas, or in a tab of its own (`?play=<flow>` on the Design page's
+address, `player.new-tab`). The flow's first screen is drawn at a phone's,
+a tablet's or a desktop's size (its own device's first), smaller where the
+window is, beside the screens it reaches; each screen and overlay is the
+renderer's page in a frame that runs nothing, and a layer over them takes
+every press, hover and wheel, finds the node under it in that frame's
+document, and does what it says (`boundIn`: each drawn element's key, its
+interactions, and the instance a swap of it swaps). Transitions animate the
+frames (`layered`); smart animate tweens each matched node (`tweened`).
+Every control is a command of the `player` context (`PLAYER_COMMANDS`,
+`people::keymap::CONTEXTS`): `player.restart` (Alt+R), `player.back`
+(Backspace), `player.close` (Escape), `player.phone`/`tablet`/`desktop`
+(Alt+1, 2, 3), `player.next-screen`/`previous-screen` (PageDown, PageUp),
+`player.next-flow`/`previous-flow` (Alt+↓, Alt+↑), `player.toggle-theme`
+(Alt+D), `player.focus-screens` (Alt+L), `player.new-tab` (Alt+O). A key
+an interaction is on is the prototype's before it is the player's.
+
 ## What D2 to D8 build on
 
 - **D2, the canvas**: built (above).
 - **D3, the visual editor**: built (above).
 - **D4, instances**: built (*Components and instances*, above).
-- **D5, prototypes**: interactions are a key of a node more; Play is
-  `page()` in a frame at a device's size.
+- **D5, prototypes**: built (*Prototypes*, above).
 - **D6, agents**: the files and their sentences are what an agent writes
   and is told; `std/design` is theirs.
 - **D7, websites**: breakpoints are tokens already; publishing writes

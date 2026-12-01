@@ -4,6 +4,7 @@
 // screen later are each one such tree: what the library page, the canvas
 // and Play draw (`designrender.ts`), and what a person and an agent edit.
 
+import { interactionsWrong } from './designprototype.ts';
 import type { Tokens } from './designtokens.ts';
 import { missing } from './designtokens.ts';
 import type { Json, TokenType } from './designvalues.ts';
@@ -34,7 +35,7 @@ export const TAGS: Record<NodeKind, string[]> = {
 };
 
 export const INPUT_TYPES = ['text', 'email', 'password', 'search', 'number', 'tel', 'url'];
-export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'when', 'if', 'slot', 'children'];
+export const SAID = ['id', 'kind', 'name', 'props', 'binds', 'style', 'when', 'if', 'slot', 'interactions', 'children'];
 
 /** What a style property takes: tokens of these types (or literals), one of these words, literal CSS, or one typography token. */
 export type Takes = { tokens: TokenType[] } | { words: string[] } | { free: true } | { typography: true };
@@ -109,6 +110,8 @@ export interface Node {
   if: Record<string, Json>;
   /** Which slot of the component it is given to, where it is a child of an instance and says. */
   slot?: string;
+  /** What it does as a prototype is played, as it is written (`designprototype.ts`). */
+  interactions?: Json[];
   children: Node[];
 }
 
@@ -216,6 +219,8 @@ function node(value: unknown, called: string, depth: number, parent: NodeKind | 
   const shownIf = ifOf(me, map.if, against);
   if (map.slot !== undefined && (typeof map.slot !== 'string' || !isName(map.slot))) refuse(`\`${me}\`'s \`slot\` is the name of a slot of the component it is given to.`);
   if (map.slot !== undefined && parent !== 'instance') refuse(`\`${me}\` says which slot it goes in, and is no child of an instance.`);
+  const acts = interactionsWrong(me, map.interactions, against);
+  if (acts !== null) refuse(acts);
   if (map.children !== undefined && !Array.isArray(map.children)) refuse(`\`${me}\`'s \`children\` is a list of nodes.`);
   const list = (map.children ?? []) as Json[];
   if (list.length > 0) {
@@ -224,7 +229,7 @@ function node(value: unknown, called: string, depth: number, parent: NodeKind | 
     if (tag === 'input' || tag === 'textarea') refuse(`\`${me}\` is drawn as \`${tag}\`, which holds no other nodes.`);
   }
   const children = list.map((child, at) => node(child, `Node ${at + 1} of \`${me}\``, depth + 1, kind, against, seen));
-  return { id: me, kind, ...(typeof map.name === 'string' ? { name: map.name } : {}), props, binds, style, when, if: shownIf, ...(typeof map.slot === 'string' ? { slot: map.slot } : {}), children };
+  return { id: me, kind, ...(typeof map.name === 'string' ? { name: map.name } : {}), props, binds, style, when, if: shownIf, ...(typeof map.slot === 'string' ? { slot: map.slot } : {}), ...(Array.isArray(map.interactions) ? { interactions: map.interactions } : {}), children };
 }
 
 const takesNo = (id: string, kind: NodeKind, key: string): string => `\`${id}\` is a ${kind}, which takes no \`${key}\`: a ${kind} takes ${listed(PROPS[kind], 'and')}.`;
@@ -339,7 +344,7 @@ function styled(id: string, property: string, value: Json, against: Against): vo
 }
 
 /** What an override of a node inside an instance may change, in the order a sentence says them. */
-export const OVERRIDDEN = ['text', 'src', 'alt', 'href', 'style', 'props', 'variant'];
+export const OVERRIDDEN = ['text', 'src', 'alt', 'href', 'style', 'props', 'variant', 'interactions'];
 /** How many components deep a path or a drawing goes inside others. */
 export const DEEPEST_INSTANCE = 8;
 
@@ -364,6 +369,9 @@ function overridesChecked(id: string, said: Json, against: Against): void {
         for (const property of sortedKeys(value as object)) styled(`${id}/${path}`, property, (value as Record<string, Json>)[property] as Json, against);
       } else if (key === 'props') {
         if (!isMapping(value)) refuse(`\`${id}\`'s override of \`${path}\` sets \`props\`, which is a mapping of a component's props to their values.`);
+      } else if (key === 'interactions') {
+        const acts = interactionsWrong(`${id}/${path}`, value, against);
+        if (acts !== null) refuse(acts);
       } else if (OVERRIDDEN.includes(key)) {
         if (typeof value !== 'string') refuse(`\`${id}\`'s override of \`${path}\` sets \`${key}\` to something that is not text.`);
       } else refuse(`\`${id}\`'s override of \`${path}\` says \`${key}\`, which an override does not: it says ${listed(OVERRIDDEN, 'and')}.`);

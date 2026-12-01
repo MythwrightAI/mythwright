@@ -150,6 +150,9 @@ function flat(node: unknown, w: Flattening): Raw | null {
   if (kind !== 'slot' && Object.keys(props).length) out.props = props;
   if (Object.keys(style).length) out.style = style;
   if (typeof node.slot === 'string') out.slot = node.slot;
+  // What a node does as a prototype is played: an override's, else its own.
+  const acts = isMapping(change) && 'interactions' in change ? change.interactions : node.interactions;
+  if (Array.isArray(acts)) out.interactions = acts;
   if (children.length) out.children = children;
   return out;
 }
@@ -205,6 +208,8 @@ export function resolve(instance: unknown, components: Components, given: (child
     if (Object.keys(style).length) drawn.style = style;
     if (typeof node.slot === 'string') drawn.slot = node.slot;
     else delete drawn.slot;
+    // An instance's own interactions are what it does; else its component's top node's.
+    if (Array.isArray(node.interactions)) drawn.interactions = node.interactions;
   }
   return { root: drawn, unused, unplaced };
 }

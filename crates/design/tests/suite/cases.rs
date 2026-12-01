@@ -187,3 +187,37 @@ fn a_component_that_would_hold_itself_is_refused_naming_the_loop_case_for_case()
         .collect();
     assert!(wrong.is_empty(), "{} of the loops came to something else:\n{}", wrong.len(), wrong.join("\n"));
 }
+
+#[test]
+fn what_an_interaction_names_is_there_or_refused_in_its_sentence_case_for_case() {
+    let table = table();
+    let against = tokens::checked(&table["against"]).expect("the tokens prototypes are checked against");
+    let came = table["prototypes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|case| {
+            let (kind, name, value, reach) =
+                (case[0].as_str().unwrap(), case[1].as_str().unwrap(), &case[2], &case[3]);
+            let screens: Option<Vec<String>> = reach["screens"]
+                .as_array()
+                .map(|names| names.iter().map(|name| name.as_str().unwrap().to_string()).collect());
+            let components: Option<Vec<(String, Value)>> = reach["components"]
+                .as_object()
+                .map(|all| all.iter().map(|(name, value)| (name.clone(), value.clone())).collect());
+            let reach =
+                design::prototype::Reach { screens: screens.as_deref(), components: components.as_deref() };
+            let of = match kind {
+                "component" => design::prototype::Of::Component(value),
+                _ => design::prototype::Of::Screen,
+            };
+            let checked = match kind {
+                "component" => component::checked(name, value, Some(&against)).map(|_| ()),
+                _ => design::screen::checked(name, value, Some(&against)).map(|_| ()),
+            }
+            .and_then(|()| design::prototype::reaches(name, &value["root"], of, reach));
+            (value.to_string(), checked.err(), case[4].clone())
+        })
+        .collect();
+    held("prototypes", came);
+}

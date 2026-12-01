@@ -30,7 +30,7 @@ use crate::tree::{self, Against, Kind};
 use crate::values;
 
 /// What an override of a node may change, in the order a sentence says them.
-pub const OVERRIDDEN: &[&str] = &["text", "src", "alt", "href", "style", "props", "variant"];
+pub const OVERRIDDEN: &[&str] = &["text", "src", "alt", "href", "style", "props", "variant", "interactions"];
 /// The props of a node an override sets as they are said, where its kind takes them.
 pub const TEXTS: &[&str] = &["text", "src", "alt", "href"];
 /// How many components deep a path or a drawing goes inside others.
@@ -87,6 +87,9 @@ pub(crate) fn overrides_checked(id: &str, said: &Value, against: Against) -> Res
                     ));
                 }
                 "props" => {}
+                "interactions" => {
+                    crate::prototype::interactions_checked(&format!("{id}/{path}"), Some(value), against)?
+                }
                 word if OVERRIDDEN.contains(&word) => {
                     if !value.is_string() {
                         return Err(format!(
@@ -349,6 +352,11 @@ fn flat(node: &Value, with: &Flattening) -> Option<Value> {
     if let Some(slot) = map.get("slot").filter(|slot| slot.is_string()) {
         out.insert("slot".into(), slot.clone());
     }
+    // What a node does as a prototype is played: an override's, else its own.
+    let overridden = with.overrides.get(id).and_then(|change| change.get("interactions"));
+    if let Some(interactions) = overridden.or(map.get("interactions")).filter(|said| said.is_array()) {
+        out.insert("interactions".into(), interactions.clone());
+    }
     if !children.is_empty() {
         out.insert("children".into(), Value::Array(children));
     }
@@ -419,6 +427,10 @@ pub fn resolve(instance: &Value, components: &BTreeMap<String, Value>) -> Resolv
                 Some(slot) => out.insert("slot".into(), slot.clone()),
                 None => out.remove("slot"),
             };
+            // An instance's own interactions are what it does; else its component's top node's.
+            if let Some(own) = instance.get("interactions").filter(|said| said.is_array()) {
+                out.insert("interactions".into(), own.clone());
+            }
         }
         drawn
     });

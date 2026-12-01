@@ -66,18 +66,52 @@ export const CANVAS_COMMANDS: CanvasCommand[] = [
   c('design.detach', 'Detach the instance into plain nodes', 'mod+alt+b'),
   c('design.go-to-main', 'Go to the main component', 'alt+g'),
   c('design.reset-overrides', 'Reset every override of the instance', 'alt+r'),
+  // Prototypes (D5): what a node does as the design is played, flows, and Play, with Figma's keys where it has them.
+  c('canvas.toggle-prototype', "Show the prototype: its connections on the canvas, and the inspector's Prototype tab", 'alt+p'),
+  c('design.add-interaction', 'Add an interaction to the selected node', 'alt+a'),
+  c('canvas.add-flow', 'Make the selected frame the start of a flow', 'alt+s'),
+  c('canvas.play', 'Play the flow of the selected frame, or the first', 'mod+alt+enter'),
 ];
 
-/** A command by its name. */
-export const commandNamed = (id: string): CanvasCommand | undefined => CANVAS_COMMANDS.find((command) => command.id === id);
+/**
+ * Every action of the player a flow is played in (`views/designplayer.tsx`),
+ * taken up whole in the `player` context, as the canvas's are in `canvas`:
+ * heard where the keyboard is on the player, after what the prototype's own
+ * keys do (an interaction on Escape is the prototype's first).
+ */
+export const PLAYER_COMMANDS: CanvasCommand[] = [
+  c('player.restart', 'Start the flow again', 'alt+r'),
+  c('player.back', 'Back: close the overlay, or go to the screen before', 'backspace'),
+  c('player.close', 'Stop playing, back to the canvas', 'escape'),
+  c('player.phone', "Play at a phone's size", 'alt+1'),
+  c('player.tablet', "Play at a tablet's size", 'alt+2'),
+  c('player.desktop', "Play at a desktop's size", 'alt+3'),
+  c('player.next-screen', 'Go to the next screen of the flow', 'pagedown'),
+  c('player.previous-screen', 'Go to the screen of the flow before', 'pageup'),
+  c('player.next-flow', 'Play the next flow', 'alt+down'),
+  c('player.previous-flow', 'Play the flow before', 'alt+up'),
+  c('player.toggle-theme', 'Play in light or dark', 'alt+d'),
+  c('player.focus-screens', "Go to the list of the flow's screens", 'alt+l'),
+  c('player.new-tab', 'Play the flow in a tab of its own', 'alt+o'),
+];
+
+/** A command by its name: the canvas's or the player's. */
+export const commandNamed = (id: string): CanvasCommand | undefined => CANVAS_COMMANDS.find((command) => command.id === id) ?? PLAYER_COMMANDS.find((command) => command.id === id);
 
 /** What a canvas on the page does with a command, found by its element: whether it did anything. */
 const acting = new WeakMap<Element, (id: string) => boolean>();
 
-/** Has the canvas `element` do the canvas's commands, until the function this hands back is called. */
+/** Has the canvas (or the player) `element` do its commands, until the function this hands back is called. */
 export function actsOn(element: Element, act: (id: string) => boolean): () => void {
   acting.set(element, act);
   return () => acting.delete(element);
+}
+
+/** Does the command `id` on the player the keyboard is in, or the one shown: whether it did anything. */
+export function actOnPlayer(element: Element | null, id: string): boolean {
+  const player = element?.closest('.player') ?? document.querySelector('.view[data-focused="true"] .player') ?? document.querySelector('.player');
+  const act = player ? acting.get(player) : undefined;
+  return act ? act(id) : false;
 }
 
 /** Does the command `id` on the canvas the keyboard is in (or, where it is in none, the one in the pane that has it): whether it did anything. */

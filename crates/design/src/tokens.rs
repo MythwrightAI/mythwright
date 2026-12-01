@@ -376,6 +376,9 @@ fn wanted(kind: Type) -> &'static str {
         }
         Type::Number => "is a number, and {} is not one.",
         Type::Duration => "is a duration, and {} is not one: write a number with `ms` or `s`.",
+        Type::CubicBezier => {
+            "is a cubic Bézier, and {} is not one: write its four numbers, `[x1, y1, x2, y2]`, each `x` from 0 to 1."
+        }
         Type::Shadow => {
             "is a shadow, and a shadow is a mapping of `color`, `offsetX`, `offsetY`, `blur` and `spread`, or a list of them."
         }
@@ -430,6 +433,7 @@ fn fits(tokens: &Tokens, what: &str, kind: Type, value: &Value) -> Result<(), St
         Type::FontWeight => values::is_font_weight(value),
         Type::Number => value.is_number(),
         Type::Duration => values::is_duration(value),
+        Type::CubicBezier => values::is_cubic_bezier(value),
         Type::Shadow => match value {
             Value::Array(list) if !list.is_empty() => {
                 for one in list {

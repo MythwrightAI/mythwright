@@ -10,6 +10,7 @@ import type { Json, TokenType } from './designvalues.ts';
 import {
   isColour,
   isDimension,
+  isCubicBezier,
   isDuration,
   isFontFamily,
   isFontWeight,
@@ -225,6 +226,7 @@ const WANTED: Record<TokenType, string> = {
   fontWeight: 'is a font weight, and {} is not one: write a number from 1 to 1000, or `normal`, `bold` and the like.',
   number: 'is a number, and {} is not one.',
   duration: 'is a duration, and {} is not one: write a number with `ms` or `s`.',
+  cubicBezier: 'is a cubic Bézier, and {} is not one: write its four numbers, `[x1, y1, x2, y2]`, each `x` from 0 to 1.',
   shadow: 'is a shadow, and a shadow is a mapping of `color`, `offsetX`, `offsetY`, `blur` and `spread`, or a list of them.',
   typography: 'is a typography, and a typography is a mapping of `fontFamily`, `fontSize`, `fontWeight`, `lineHeight` and `letterSpacing`.',
 };
@@ -275,6 +277,9 @@ function fits(tokens: Tokens, what: string, type: TokenType, value: Json): void 
       break;
     case 'duration':
       fine = isDuration(value);
+      break;
+    case 'cubicBezier':
+      fine = isCubicBezier(value);
       break;
     case 'shadow':
       if (Array.isArray(value) && value.length > 0) {
@@ -343,6 +348,8 @@ export function cssOf(type: TokenType, value: Json, prefix = '--'): string {
       return (Array.isArray(value) ? value : [value]).map((name) => (/^[A-Za-z-]+$/.test(String(name)) ? String(name) : `"${String(name)}"`)).join(', ');
     case 'fontWeight':
       return typeof value === 'string' ? String(WEIGHT_NUMBERS[value] ?? 400) : String(value);
+    case 'cubicBezier':
+      return Array.isArray(value) ? `cubic-bezier(${value.join(', ')})` : String(value);
     case 'shadow': {
       const one = (shadow: Json): string => {
         const map = shadow as Record<string, Json>;

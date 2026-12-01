@@ -123,10 +123,21 @@ export const componentKey = (name: string): string => `component:${name}`;
 /** The component a frame's key shows, where it shows one. */
 export const componentOfKey = (key: string): string | null => (key.startsWith('component:') ? key.slice('component:'.length) : null);
 
+/** A flow of a prototype: a named starting point, a screen framed on its page that Play begins at. */
+export interface Flow {
+  name: string;
+  start: string;
+  description?: string;
+}
+
+export const MOST_FLOWS = 50;
+
 export interface Page {
   id: string;
   name: string;
   frames: Frame[];
+  /** Its flows, where it has any. */
+  flows?: Flow[];
 }
 
 /** The canvas `text` holds, each frame's screen one of `screens` (and its component one of `components`) where they are known, or why it cannot be read. */
@@ -159,14 +170,16 @@ export const checkedCanvas = (value: unknown, screens: string[] | null, componen
       const id = page.id;
       if (typeof id !== 'string' || !isName(id)) refuse(`Page ${n} of the canvas has no \`id\` of letters, digits, \`-\` and \`_\`.`);
       if (pages.some((was) => was.id === id)) refuse(`Two pages of the canvas are \`${id}\`.`);
-      const extra = sortedKeys(page).find((key) => !['id', 'name', 'frames'].includes(key));
-      if (extra !== undefined) refuse(`The page \`${id}\` says \`${extra}\`, which a page does not: it says \`id\`, \`name\` and \`frames\`.`);
+      const extra = sortedKeys(page).find((key) => !['id', 'name', 'frames', 'flows'].includes(key));
+      if (extra !== undefined) refuse(`The page \`${id}\` says \`${extra}\`, which a page does not: it says \`id\`, \`name\`, \`frames\` and \`flows\`.`);
       const name = typeof page.name === 'string' ? page.name.trim() : '';
       // eslint-disable-next-line no-control-regex
       if (name === '' || [...name].length > LONGEST_PAGE_NAME || /[\u0000-\u001f\u007f-\u009f]/.test(name))
         refuse(`The page \`${id}\` has no \`name\`: say what it is called, in ${LONGEST_PAGE_NAME} letters at most.`);
       if (page.frames !== undefined && !Array.isArray(page.frames)) refuse(`The page \`${id}\`'s \`frames\` is a list, each a screen and where it is.`);
-      pages.push({ id: id as string, name, frames: framesOf(id as string, (page.frames ?? []) as Json[], screens, components) });
+      const frames = framesOf(id as string, (page.frames ?? []) as Json[], screens, components);
+      const flows = flowsOf(id as string, page.flows, frames);
+      pages.push({ id: id as string, name, frames, ...(flows.length ? { flows } : {}) });
     });
     return pages;
   });
@@ -203,6 +216,32 @@ function framesOf(id: string, list: Json[], screens: string[] | null, components
   return frames;
 }
 
+/** The flows a page says, each a name of its own and a screen framed on the page to start at. */
+function flowsOf(id: string, said: Json | undefined, frames: Frame[]): Flow[] {
+  if (said === undefined) return [];
+  const wrong = `The page \`${id}\`'s \`flows\` is a list, each with its \`name\` and \`start\`.`;
+  if (!Array.isArray(said)) refuse(wrong);
+  const list = said as Json[];
+  if (list.length > MOST_FLOWS) refuse(`The page \`${id}\` has more than ${MOST_FLOWS} flows.`);
+  const flows: Flow[] = [];
+  for (const one of list) {
+    if (!isMapping(one)) refuse(wrong);
+    const flow = one as Record<string, Json>;
+    const name = typeof flow.name === 'string' ? flow.name.trim() : '';
+    // eslint-disable-next-line no-control-regex
+    if (name === '' || [...name].length > LONGEST_PAGE_NAME || /[\u0000-\u001f\u007f-\u009f]/.test(name))
+      refuse(`A flow of the page \`${id}\` has no \`name\`: say what it is called, in ${LONGEST_PAGE_NAME} letters at most.`);
+    const other = sortedKeys(flow).find((key) => !['name', 'start', 'description'].includes(key));
+    if (other !== undefined) refuse(`The flow \`${name}\` says \`${other}\`, which a flow does not: it says \`name\`, \`start\` and \`description\`.`);
+    if (flows.some((was) => was.name === name)) refuse(`Two flows of the page \`${id}\` are called \`${name}\`.`);
+    const start = flow.start === undefined ? '' : shown(flow.start);
+    if (componentOfKey(start) !== null || !frames.some((frame) => frame.screen === start)) refuse(`The flow \`${name}\` starts at \`${start}\`, which is no screen on the page \`${id}\`.`);
+    if (flow.description !== undefined && typeof flow.description !== 'string') refuse(`The flow \`${name}\`'s \`description\` is text.`);
+    flows.push({ name, start, ...(typeof flow.description === 'string' ? { description: flow.description } : {}) });
+  }
+  return flows;
+}
+
 /** The canvas as it is written: what a page changed here saves. */
 export const canvasText = (pages: Page[]): string =>
-  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ ...(componentOfKey(screen) === null ? { screen } : { component: componentOfKey(screen) }), x: Math.round(x), y: Math.round(y) })) })) }, null, 2)}\n`;
+  `${JSON.stringify({ pages: pages.map((page) => ({ id: page.id, name: page.name, frames: page.frames.map(({ screen, x, y }) => ({ ...(componentOfKey(screen) === null ? { screen } : { component: componentOfKey(screen) }), x: Math.round(x), y: Math.round(y) })), ...(page.flows?.length ? { flows: page.flows } : {}) })) }, null, 2)}\n`;

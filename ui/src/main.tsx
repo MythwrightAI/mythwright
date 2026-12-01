@@ -4,6 +4,8 @@ import { framed } from './desktop.ts';
 import { boot } from './store.ts';
 // What keeps the open tabs, a set for each workspace, says so to the store before anybody enters.
 import './tabsof.ts';
+// A flow asked to be played in a tab of its own, read before the address bar follows the tab shown.
+import './playasked.ts';
 // What reads and follows the themes of whoever signs in, which are kept with their account.
 import './themed.ts';
 // What reads and follows how a time is written for whoever signs in, which is kept with their account.

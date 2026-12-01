@@ -221,7 +221,7 @@ async fn written(
     who.require("projects:write")?;
     app.studio.projects.may_read_path(id, path, who).await?;
     // A file of the design library is held to its form as it is written: a component or a screen to the tokens
-    // it names and a component to the others it may not come back to itself through, the tokens to the
+    // it names and to what its interactions name, a component to the others it may not come back to itself through, the tokens to the
     // components that name them, the canvas to the screens and components there are.
     if let Some(file) = design::file_of(path) {
         let text = std::str::from_utf8(content)
@@ -238,14 +238,22 @@ async fn written(
                     design::Known { tokens: None, screens: Some(&screens), components: Some(&components) };
                 design::checked(path, text, known)
             }
-            design::File::Component(_) => {
+            // A component or a screen also to the screens and components its interactions name.
+            design::File::Component(_) | design::File::Screen(_) => {
+                let mut screens = design_screens(app, id).await;
+                // A screen written for the first time may go to itself.
+                if let Some(design::File::Screen(name)) = design::file_of(path)
+                    && !screens.contains(&name)
+                {
+                    screens.push(name);
+                }
                 let components = design_components(app, id).await;
-                let known =
-                    design::Known { tokens: tokens.as_deref(), screens: None, components: Some(&components) };
+                let known = design::Known {
+                    tokens: tokens.as_deref(),
+                    screens: Some(&screens),
+                    components: Some(&components),
+                };
                 design::checked(path, text, known)
-            }
-            _ => {
-                design::checked(path, text, design::Known { tokens: tokens.as_deref(), ..Default::default() })
             }
         }
         .map_err(Error::invalid)?;

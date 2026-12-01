@@ -56,4 +56,6 @@ test('a token is followed to a value in a mode, and shown under what it is', () 
   assert.equal(resolved(tokens, 'nothing', 'light'), null);
   const at = (path: string) => sectionOf(tokens.tokens.get(path)!);
   assert.deepEqual(['color.accent', 'space.2', 'breakpoint.md', 'radius.md', 'font.weight.bold'].map(at), ['Colours', 'Spacing and radii', 'Breakpoints', 'Spacing and radii', 'Type']);
+  const motion = checkedTokens({ motion: { fast: { $type: 'duration', $value: '150ms' }, ease: { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] } } }) as Tokens;
+  assert.deepEqual(['motion.fast', 'motion.ease'].map((path) => sectionOf(motion.tokens.get(path)!)), ['Motion', 'Motion']);
 });

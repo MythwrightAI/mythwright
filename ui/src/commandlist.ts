@@ -9,7 +9,7 @@
 import { signal } from '@preact/signals';
 import { answerOf } from './answering.ts';
 import { changed } from './appearance.ts';
-import { actOn, CANVAS_COMMANDS } from './canvascommands.ts';
+import { actOn, actOnPlayer, CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { AppearanceSetting } from './appearance.ts';
 import { appearance, keepAppearance } from './appearancekept.ts';
 import type { CommandSpec, Context } from './commands.ts';
@@ -198,6 +198,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   },
   // Each done by the canvas the keyboard is in, by its name.
   ...Object.fromEntries(CANVAS_COMMANDS.map((command) => [command.id, { run: (on: On) => actOn(on.el, command.id) }])),
+  // Each done by the player the keyboard is in.
+  ...Object.fromEntries(PLAYER_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnPlayer(on.el, command.id) }])),
 };
 
 /** Every command of the client, as it is run. */
