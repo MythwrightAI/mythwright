@@ -140,7 +140,8 @@ interface Props {
 }
 
 export function TableTools({ tools, layout, filter, sort, chart, what }: Props) {
-  const tabs = tabsOf(tools.chart && chart !== undefined);
+  // Where the page sets more of itself than its layout (a board's card types), its first tab is its Settings.
+  const tabs = tabsOf(tools.chart && chart !== undefined).map((one) => (one.id === 'layout' && layout.settings ? { ...one, name: 'Settings' } : one));
   const tab = tabs.some((one) => one.id === tools.tab) ? tools.tab : 'layout';
   const named = tabs.find((one) => one.id === tab)?.name ?? 'Layout';
   return (

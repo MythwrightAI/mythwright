@@ -862,7 +862,7 @@ try {
     const theirs = await gearLines(page);
     // Every board keeps the kinds of its cards beside it, so that is the one table its gear names.
     const besideIt = (await tablesOf(page)).map((one) => one.split(' ')[0]);
-    expect(`the gear of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog') && theirs.includes('Layout Board'));
+    expect(`the gear of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog') && theirs.includes('Settings Board'));
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached' });
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));

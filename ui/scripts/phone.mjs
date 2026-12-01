@@ -573,11 +573,11 @@ async function walk(browser, url, width, whole, problems) {
   await page.locator('.view-head h1').tap();
   await menuOf(page).waitFor({ state: 'detached' });
   if (whole) {
-    await gearLine(page, /^Layout/, 'tap');
-    await onScreen(page.getByRole('dialog', { name: 'Layout' }), 'the menu of layouts');
+    await gearLine(page, /^Settings/, 'tap');
+    await onScreen(page.getByRole('dialog', { name: 'Settings' }), 'the board\'s settings');
     await seen('board-layout-menu');
     await page.locator('.view-head h1').tap();
-    await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
+    await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
   }
 
   // The same cards laid out other ways: each read, each scrolling within itself.

@@ -57,6 +57,7 @@ import './spacesettings.css';
 import './secrets.css';
 import './comparing.css';
 import './ordered.css';
+import './cardtypes.css';
 import './holds.css';
 import './sits.css';
 import './groups.css';

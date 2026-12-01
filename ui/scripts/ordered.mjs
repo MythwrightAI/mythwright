@@ -154,10 +154,10 @@ try {
   const lane = (within, name) => within.locator('.ordered-lane').filter({ has: page.locator('.column-head', { hasText: name }) });
   const inLane = async (within, name) => (await lane(within, name).locator('.card > .card-name').allInnerTexts()).map((one) => one.trim());
   const band = (name) => page.getByRole('region', { name, exact: true });
-  // How the board's view is laid out is a line of the gear of its head, and hangs under the gear.
+  // How the board's view is laid out is in its Settings, a line of the gear of its head, which hangs under the gear.
   const layoutPanel = async () => {
-    await gearLine(page, /^Layout/);
-    return page.getByRole('dialog', { name: 'Layout' });
+    await gearLine(page, /^Settings/);
+    return page.getByRole('dialog', { name: 'Settings' });
   };
   const groupBy = async (label) => {
     const panel = await layoutPanel();

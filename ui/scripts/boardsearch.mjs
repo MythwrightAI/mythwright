@@ -199,8 +199,8 @@ try {
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).click();
   await chips.waitFor({ state: 'detached' });
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).click();
-  await menu.getByRole('menuitem', { name: /^Layout/ }).click();
-  const layout = page.getByRole('dialog', { name: 'Layout' });
+  await menu.getByRole('menuitem', { name: /^Settings/ }).click();
+  const layout = page.getByRole('dialog', { name: 'Settings' });
   await layout.getByLabel('Group by').selectOption('labels');
   await page.keyboard.press('Escape');
   await layout.waitFor({ state: 'detached' });

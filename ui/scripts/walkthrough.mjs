@@ -440,7 +440,7 @@ const addView = async (name) => {
 };
 const closeLayout = async () => {
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
+  await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
 };
 await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
@@ -449,7 +449,7 @@ const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()
 const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
-await tool(/^Layout/);
+await tool(/^Settings/);
 const lined = () => page.locator('.grid').evaluate((grid) => grid.classList.contains('lined'));
 if (!(await lined())) problems.push('a table starts without its vertical lines');
 await page.getByRole('switch', { name: 'Show vertical lines' }).click();
@@ -471,7 +471,7 @@ await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
-await tool(/^Layout/);
+await tool(/^Settings/);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
 // to the first save is held until the second switch has been pressed.
@@ -534,7 +534,7 @@ await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a sh
 if ((await page.locator('.cal-nowhere .cal-card', { hasText: 'Write the returns policy' }).count()) !== 1) problems.push('a card with no day is not under the calendar');
 await shot('board-as-calendar');
 // A view is called what whoever saved it likes.
-await tool(/^Layout/);
+await tool(/^Settings/);
 await page.getByLabel('What this view is called').fill('When');
 await page.keyboard.press('Enter');
 await views.getByRole('tab', { name: 'When', exact: true, selected: true }).waitFor();
@@ -548,7 +548,7 @@ await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a sh
 await addView('Gallery');
 await page.locator('.rows-card', { hasText: 'Add a shopping cart' }).locator('.tag', { hasText: 'shop' }).waitFor();
 await shot('board-as-gallery');
-await tool(/^Layout/);
+await tool(/^Settings/);
 await page.getByRole('button', { name: 'Remove this view' }).click();
 await views.getByRole('tab', { name: 'Gallery' }).waitFor({ state: 'detached' });
 // What was changed in the table is changed on the board: they are the same cards.

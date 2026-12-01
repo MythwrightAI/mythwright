@@ -624,12 +624,13 @@ checks in `client-checks.md`.
   is a gear line before it is a button. Tables that sit beside a table are lines under a
   non-pressable heading (Its tables), each with its side panel mark and its row count as `hint`,
   opened in the drawer; `TableActs` adds them for every table-backed page. Board actions follow
-  (`tools` of `TableActs`: add card, add column, arrange columns, Layout); the board's head has no
+  (`tools` of `TableActs`: add card, add column, arrange columns, Settings); the board's head has no
   Tools or Its tables buttons.
 - Which lines exist and their words are plain functions with cases (`besideLines`, `boardLines` in
   `ui/src/gear.ts`): a line's explanation is its `hint` where it fits at the menu's width, else a
   `note` under it. They stand under the gear's own lines and over "last changed", which stays last.
-- What a line opens that is more than a line (a view's layout) hangs under the gear (`hung` of
+- What a line opens that is more than a line (a board's Settings: its card types, then the view's
+  layout under a heading; `settings` of `LayoutPanel`) hangs under the gear (`hung` of
   `PageActs`, drawn in the break; `HungLayout` in `views/layouts.tsx`): it closes anything else open
   first (`pressOutside`), is no taller than the room below, and closes on an outside press, the
   gear, or Escape (then the panel's alone; it returns focus to the gear).

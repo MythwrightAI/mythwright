@@ -75,22 +75,22 @@ export interface Offer {
 const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /**
- * The lines that offer the board kinds: one for those this version adds ("This version adds a kind, Epic. Add it?"),
+ * The lines that offer the board kinds, said as card types: one for those this version adds ("This version adds a
+ * card type, Epic. Add it?"),
  * and one for each it was given and took away ("Bug was a default and you removed it. Restore?").
  */
 export function offers(offered: Offered | null | undefined): Offer[] {
   if (!offered) return [];
   const lines: Offer[] = [];
   const added = offered.new.map((one) => one.title);
-  if (added.length === 1) lines.push({ says: `This version adds a kind, ${added[0]}. Add it?`, press: 'Add', takes: offered.new.map((one) => one.shipped) });
-  if (added.length > 1) lines.push({ says: `This version adds kinds: ${listed(added)}. Add them?`, press: 'Add them', takes: offered.new.map((one) => one.shipped) });
+  if (added.length === 1) lines.push({ says: `This version adds a card type, ${added[0]}. Add it?`, press: 'Add', takes: offered.new.map((one) => one.shipped) });
+  if (added.length > 1) lines.push({ says: `This version adds card types: ${listed(added)}. Add them?`, press: 'Add them', takes: offered.new.map((one) => one.shipped) });
   for (const one of offered.back) lines.push({ says: `${one.title} was a default and you removed it. Restore?`, press: 'Restore', takes: [one.shipped] });
   return lines;
 }
 
-/** What the gear's line for the kinds says at its end: how many there are, and that some are offered. */
-export function kindsHint(count: number, offered: Offered | null | undefined): string {
-  const many = count === 1 ? '1 kind' : `${count} kinds`;
+/** What the gear's Settings line says of the types that ship offered to the board: how many, and nothing where none is. */
+export function typesHint(offered: Offered | null | undefined): string | undefined {
   const more = (offered?.new.length ?? 0) + (offered?.back.length ?? 0);
-  return more > 0 ? `${many}, ${more} offered` : many;
+  return more === 0 ? undefined : more === 1 ? '1 type offered' : `${more} types offered`;
 }

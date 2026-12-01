@@ -1,0 +1,37 @@
+/* A board's card types in its Settings (`views/cardtypes.tsx`), listed as a code host lists issue types: a box of
+   rows, each its mark in the type's colour, its name and what it is for, and a ⋯ at its end. Neutral, but for each
+   type's own colour. */
+.layout-menu.settings-panel { width: min(360px, calc(100vw - 16px)); }
+/* Where what floats is as wide as the screen (`phone.css`), so is this. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .layout-menu.settings-panel { width: auto; }
+}
+.settings-layout { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.card-types { display: grid; gap: 8px; min-width: 0; margin-bottom: 4px; }
+.card-types-head { align-items: flex-start; gap: 10px; }
+.card-types-head .layout-heading { padding-bottom: 0; }
+.card-types-says { margin: 2px 2px 0; font-size: calc(12px * var(--size)); }
+.type-new { flex: none; }
+.type-mark { display: inline-flex; flex: none; color: var(--tag); }
+.type-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); }
+.type-list > li + li { border-top: 1px solid var(--line); }
+.type-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px 6px 8px 10px; }
+.type-row .type-mark { margin-top: 2px; }
+.type-said { display: grid; gap: 1px; min-width: 0; }
+.type-name { font-weight: 600; }
+.type-description { font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+.type-none { padding: 10px; }
+.type-more { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; line-height: 1; }
+.menu.type-menu { width: 140px; }
+.type-menu .type-delete { color: var(--bad, var(--text)); }
+.type-writing { padding: 2px; }
+.type-form { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); }
+.type-list .type-form { border: 0; }
+.type-field { display: grid; gap: 4px; font-weight: 600; font-size: calc(12.5px * var(--size)); }
+.type-field input { width: 100%; min-width: 0; font-weight: 400; }
+.type-named { gap: 8px; align-items: center; }
+.type-colours { display: flex; flex-wrap: wrap; gap: 6px; }
+.type-colour { width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--tag); background-clip: padding-box; box-shadow: 0 0 0 1px var(--line-strong); }
+.type-colour[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg1), 0 0 0 4px var(--text); }
+.type-form-acts { gap: 8px; }
+.type-offer { gap: 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); flex-wrap: wrap; }

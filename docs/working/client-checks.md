@@ -296,8 +296,16 @@ part of itself; that one is not run alone.
 - `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
   kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
   "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying
-  what it is part of; the board held to a kind and gathered by what cards are part of; the board's kinds
-  from its gear, a default taken away offered back and restored with the card of it.
+  what it is part of; the board held to a kind (from its Settings) and gathered by what cards are part of; no
+  line of the kinds' own on the gear, and in its Settings a card type taken away offered back and restored with the
+  card of it.
+- `cardtypes.mjs`: a board's card types in its Settings (the gear's line that was Layout), as GitHub lists issue
+  types: the four that ship in order, each with its mark in a colour of its own, its name and its description, over
+  the view's layout under its own heading; New type's form (name with the keyboard, description, colour) makes Epic,
+  the last row, kept with its description and colour; a row's ⋯ (inside the panel) has Edit and Delete: Edit in the
+  row's place, saved; Bug deleted is in the Trash and offered back, its card no longer of it, and restored with it;
+  Open in the panel shows the same in the Tools panel's first tab, Settings; on the screen at a phone's width with
+  nothing sideways (`cardtypes-*.png`).
 ### Blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
