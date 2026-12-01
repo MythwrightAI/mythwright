@@ -188,6 +188,7 @@ mod passedwhole;
 mod pathed;
 mod permitted;
 mod pieces;
+mod pinnedtabs;
 mod pipelined;
 mod pipelines;
 mod planned;

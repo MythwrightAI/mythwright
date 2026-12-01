@@ -88,6 +88,7 @@ pub const TABLES: &[(&str, Told)] = &[
     ("channel_members", Told::Factory),
     // What a channel keeps to hand: the channel's, whatever project it names.
     ("channel_docs", Told::Factory),
+    ("channel_pins", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.
     ("discussing", Told::Factory),
     ("discussions", Told::Factory),

@@ -113,6 +113,18 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what the channel is called, where it is kept to its members")
         .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
+            "channel.pins",
+            "A tab was pinned to a channel's Tools panel for everybody in it, or unpinned, by one of its managers. \
+             What it shows is not said: whoever reads the channel reads its pins again, each as they may read it.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("did", String, "`pinned` or `unpinned`")
+        .field("by", String, "who did it, as an actor")
+        .field("by_name", String, "who did it, by name")
+        .maybe("title", String, "what the channel is called, where it is kept to its members")
+        .maybe("project", String, "the project the channel belongs to"),
+        EventSpec::new(
             "channel.attachment.placed",
             "Something attached to a message as a copy was written among a project's files, and the message names \
              that file from then on.",

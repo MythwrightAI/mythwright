@@ -1,0 +1,30 @@
+{
+ "about": "What a tab pinned to a channel's Tools panel shows, case by case: the line it is known by (kernel::pinned::Pinned::key, the client's pinKey) or the sentence it is refused in (kernel::pinned::checked, the client's pinChecked).",
+ "longest": 512,
+ "cases": [
+  [{"kind": "activity"}, "activity", null],
+  [{"kind": "metrics"}, "metrics", null],
+  [{"kind": "api"}, "api", null],
+  [{"kind": "board", "project": "shop"}, "board:shop", null],
+  [{"kind": "board", "project": "shop", "view": "Mine"}, "board:shop#Mine", null],
+  [{"kind": "table", "project": "shop", "name": "tickets"}, "table:shop:tickets", null],
+  [{"kind": "table", "project": "shop", "name": "tickets", "view": "newest"}, "table:shop:tickets#newest", null],
+  [{"kind": "table", "project": "shop", "name": "tickets", "view": null}, "table:shop:tickets", null],
+  [{"kind": "analytics", "project": "shop", "name": "board"}, "analytics:shop:board", null],
+  [{"kind": "file", "project": "shop", "path": "docs/a: b#1.md"}, "file:shop:docs/a: b#1.md", null],
+  [{"kind": "project", "id": "shop"}, "project:shop", null],
+  [{"kind": "topic", "id": "factory-topics-3", "title": "How it began", "wiki": "Handbook"}, "topic:factory-topics-3", null],
+  [{"kind": "run", "id": "r-1"}, "run:r-1", null],
+  [[], null, "A tab is said as a mapping of its `kind` and the words that name it."],
+  [{"project": "shop"}, null, "A tab says its `kind`: the page it shows, as `activity` or `board`."],
+  [{"kind": "settings"}, null, "`settings` is no page a pinned tab shows: it is one of activity, metrics, api, project, board, table, library, mockups, analytics, file, page, repo, git, environments, pipelines, design, blueprints, run, topic."],
+  [{"kind": "board"}, null, "A tab of `board` says its `project`."],
+  [{"kind": "table", "project": "shop"}, null, "A tab of `table` says its `name`."],
+  [{"kind": "activity", "project": "shop"}, null, "`project` is nothing a tab of `activity` says: it says its kind alone."],
+  [{"kind": "file", "project": "shop", "path": "a.md", "view": "x"}, null, "`view` is nothing a tab of `file` says: it says `project`, `path`."],
+  [{"kind": "board", "project": ""}, null, "`project` of a tab is words on one line, 512 letters at most."],
+  [{"kind": "board", "project": 7}, null, "`project` of a tab is words on one line, 512 letters at most."],
+  [{"kind": "board", "project": "shop\nmill"}, null, "`project` of a tab is words on one line, 512 letters at most."],
+  [{"kind": "table", "project": "sh:op", "name": "tickets"}, null, "`project` of a tab has no `:` in it."]
+ ]
+}

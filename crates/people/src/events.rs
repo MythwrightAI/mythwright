@@ -167,14 +167,15 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "arranged.kept",
             "Somebody changed how they arranged the side panel (their groups of channels, the channels pinned to \
-             the top, what is pinned in Resources): heard by them alone.",
+             the top, what is pinned in Resources) or a channel's Tools panel (its own tabs they keep, the tabs \
+             they pinned there, a channel's they hid): heard by them alone.",
         )
         .field("owner", String, "whose arrangement it is, as an actor")
         .field(
             "arrangement",
             Object,
             "the arrangement as it now is: its groups, each an id, a name and its channels; the channels pinned; \
-             and the addresses of the things pinned",
+             the addresses of the things pinned; and, where said, the Tools panel's tabs kept, pinned and hidden",
         )
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(

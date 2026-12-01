@@ -386,6 +386,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, those one may read. |
 | `POST /api/channels/{id}/docs` | `channels:read`, `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
 | `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`. |
+| `GET /api/channels/{id}/pins` | `channels:read`, members | The tabs a channel pins to its Tools panel for everybody in it, those one may read what each shows of: `key`, `tab`, `by`, `by_name`, `added`. |
+| `POST /api/channels/{id}/pins` | `channels:write`, managers, reading what is pinned | Pins a tab for everybody in it: `tab`, its `kind` and what names it (`{"kind": "board", "project": "shop"}`). |
+| `DELETE /api/channels/{id}/pins` | `channels:write`, managers | Unpins one for everybody: `key`, as it is listed. |
 | `GET /api/people` | `channels:read` | Everybody who can be brought into a channel: `actor`, `name`. |
 | `GET /api/system/speaker` | `channels:read` | The factory's bot: its name, its commands, what it may do. |
 | `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |
@@ -503,8 +506,8 @@ Each of these is the person's own, and follows them to any browser.
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
 | `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |
-| `GET /api/arranged` | person, `arranged:read` | How one arranged the side panel. |
-| `PUT /api/arranged` | person, `arranged:write` | Sets that: `groups`, `pinned`, `things`. |
+| `GET /api/arranged` | person, `arranged:read` | How one arranged the side panel, and a channel's Tools panel. |
+| `PUT /api/arranged` | person, `arranged:write` | Sets that: `groups`, `pinned`, `things`, `hidden`; `tools`, `tabs` (pinned for oneself, each a `channel` and its `tab`) and `unseen` (a channel's pins hidden from oneself). |
 | `POST /api/arranged/first` | person, `arranged:write` | Sets that only where nothing is set yet. |
 | `GET /api/clock` | person, `clock:read` | How a time is written for one: `zone`, `hours`. |
 | `PUT /api/clock` | person, `clock:write` | Sets that. |

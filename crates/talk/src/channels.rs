@@ -8,8 +8,9 @@
 //! with no model behind it. What a behaviour says without naming a bot is
 //! said by one bot, the factory's own ([`crate::speaker`]).
 //!
-//! The tables here (`channels`, `channel_members`, `messages`, and the
-//! documents a channel keeps to hand, `channel_docs`) are made
+//! The tables here (`channels`, `channel_members`, `messages`, the
+//! documents a channel keeps to hand, `channel_docs`, and the tabs it
+//! pins, `channel_pins`) are made
 //! by this crate, and written by it, but for one column: which project a
 //! channel says (`channels.project`) is written after the channel is
 //! made by `studio::workspaces` and by nothing else, with statements of
@@ -559,6 +560,7 @@ impl Channels {
             let messages = transaction.execute("DELETE FROM messages WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_members WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;

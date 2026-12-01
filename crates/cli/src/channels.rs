@@ -1,7 +1,7 @@
 //! Commands about channels: listing and making them, the door of one
 //! kept to its members, what one is called, says it is for and belongs to,
 //! who manages it, the documents
-//! it keeps to hand, taking one away, what the
+//! it keeps to hand, the tabs pinned to its Tools panel, taking one away, what the
 //! factory's behaviours speak as there, and reading and saying things
 //! in one.
 
@@ -99,6 +99,12 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("docs") => return docs(client, args).await,
+        Some("pins" | "pin" | "unpin") => {
+            // Every flag is read before anything is sent.
+            let everyone = args.has("everyone");
+            let channel = which(client, args.need(2, "the channel")?).await?;
+            return crate::pinned::pinned(client, args, &channel, everyone).await;
+        }
         Some("end") => {
             let channel = which(client, args.need(2, "the channel")?).await?;
             let root = args.need(3, "the message the discussion's thread hangs from")?;

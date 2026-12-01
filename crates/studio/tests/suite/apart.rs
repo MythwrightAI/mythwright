@@ -26,8 +26,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // Whoever makes a channel is in it under their own name: a row
         // of who is in one is named after its channel.
         "channel_members" => "(SELECT name FROM channels WHERE id = kept.channel)",
-        // So is what a channel keeps to hand.
-        "channel_docs" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        // So is what a channel keeps to hand, and the tabs it pins.
+        "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // So are its discussions, and what it offers of them.
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",

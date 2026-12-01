@@ -43,10 +43,11 @@ use kernel::principal::MEMBER;
 /// What a channel is in the Trash: each table that holds something of
 /// one, with the column that says which channel, in the order its rows
 /// are taken out and written again.
-const HELD: [(&str, &str); 8] = [
+const HELD: [(&str, &str); 9] = [
     ("channels", "id"),
     ("channel_members", "channel"),
     ("channel_docs", "channel"),
+    ("channel_pins", "channel"),
     ("discussing", "channel"),
     ("discussions", "channel"),
     ("messages", "channel"),

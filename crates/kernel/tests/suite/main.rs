@@ -22,6 +22,7 @@ mod merged;
 mod outline;
 mod parts;
 mod partsread;
+mod pinned;
 mod pressed;
 mod ranked;
 mod repository;

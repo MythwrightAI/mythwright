@@ -13,6 +13,7 @@ mod help_copies;
 mod help_elevated;
 mod help_first;
 mod help_more;
+mod help_pins;
 mod help_who;
 
 pub mod commands;

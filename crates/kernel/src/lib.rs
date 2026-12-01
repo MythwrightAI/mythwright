@@ -43,6 +43,7 @@ pub mod named;
 pub mod outline;
 pub mod parts;
 pub mod paths;
+pub mod pinned;
 pub mod place;
 pub mod pool;
 pub mod pressed;

@@ -61,6 +61,7 @@ mod own;
 mod path;
 pub mod performed;
 mod picking;
+pub mod pins;
 pub mod present;
 pub mod real;
 mod remembered;
