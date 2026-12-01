@@ -364,20 +364,24 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .tabs {
   position: absolute; height: var(--strip); box-sizing: border-box;
   display: flex; align-items: stretch; background: var(--bg1); overflow-x: auto; scrollbar-width: none;
+  /* A little room between the panel's edge and the first tab. */
+  padding-left: 6px;
 }
+/* Where the side panel is put away, what brings it back stands at the start of the row, as a tab's place does. */
+.tabs:has(> .tabs-side) { padding-left: 0; }
 .tab {
   display: flex; align-items: center; gap: 7px; flex: 0 1 168px; min-width: 76px; height: auto; padding: 0 6px 0 12px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim);
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
-/* The tab showing in each group is marked; the group in use, in colour. */
+/* The tab showing in each group is marked; the group in use, more strongly (in grey: no accent, the owner's word). */
 /* Every tab is as wide as every other, whatever it is called: as wide as
    is comfortable while there is room, and narrower together as more are
    opened, down to where the row scrolls instead. Its name takes what the
    tab has, so the cross that closes it is always at its end. */
 .tab > .truncate { flex: 1; min-width: 0; text-align: left; }
 .tab[aria-selected="true"] { background: var(--bg0); color: var(--text); box-shadow: inset 0 2px 0 var(--line-strong); }
-.tabs.focused .tab[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--accent); }
+.tabs.focused .tab[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--dim); }
 /* What brings the side panel back: a tab's place and size, without being one. */
 .tabs-side { flex: none; width: 38px; height: auto; padding: 0; display: grid; place-items: center; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--faint); }
 .tabs-side:hover { background: var(--bg2); color: var(--text); }
