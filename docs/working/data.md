@@ -169,6 +169,9 @@ record, or anything that deletes.
   window 0.05 to 0.21 ms whole, by who, by kind, over a span or further
   on, who did what over all of it 387 ms and over its last tenth 36 ms
   (counts read every line of their span, which is what counting is).
+- The page is tabs (`views/analytics.tsx`, the tab kept with the page's
+  tab): Views (who looked, by day), Members (who did what), Card times (a
+  board's alone) and History (every line, held as asked).
 - Who did what is counted per actor a line is credited to (made, moved,
   finished: moved into the board's last column, changed, commented, all
   lines), in the order of who did anything last, never scored or ranked.

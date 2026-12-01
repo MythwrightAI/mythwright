@@ -25,6 +25,8 @@ import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
 import { headWord } from './thingwas.tsx';
 import { openToldCard } from './toldcard.tsx';
+import { useKept } from './returned.tsx';
+import { reveal, sideways } from './sideways.ts';
 
 /** What a table is called on its Analytics: the project's name, then the table's as people know it. */
 export function analysedTitle(project: string, name: string): string {
@@ -40,8 +42,20 @@ function openRecord(project: string, name: string, id: string): void {
   void api.record(id).then((row) => openRow(project, name, row), () => {});
 }
 
+/** The tabs of a table's Analytics, each a part of what it shows; Card times only for a board. */
+type AnalyticsTab = 'views' | 'members' | 'times' | 'history';
+const TABS: [AnalyticsTab, string][] = [
+  ['views', 'Views'],
+  ['members', 'Members'],
+  ['times', 'Card times'],
+  ['history', 'History'],
+];
+
 export function AnalyticsView({ project, name }: { project: string; name: string }) {
   const [span, setSpan] = useState('30d');
+  // Which part is shown, kept with the page's tab as it was left.
+  const [tab, setTab] = useKept<AnalyticsTab>('analytics.tab', 'views');
+  const row = useRef<HTMLDivElement>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -84,11 +98,23 @@ export function AnalyticsView({ project, name }: { project: string; name: string
 
   const title = analysedTitle(project, name);
   const board = name === 'board';
+  const tabs = TABS.filter(([one]) => one !== 'times' || board);
+  const showing = tabs.some(([one]) => one === tab) ? tab : 'views';
+  useEffect(() => reveal(row.current), [showing]);
   return (
     <div class="analytics-page">
       <div class="view-head">
         <h1 class="grow truncate">{title} analytics</h1>
         <Pills value={span} options={SPANS.map(([word, said]) => [word, said] as [string, string])} onChange={setSpan} />
+        <div class="view-tabs tabs-ruled analytics-tabs">
+          <div class="view-tabs-list" role="tablist" aria-label={`${title} analytics`} ref={row} onWheel={sideways}>
+            {tabs.map(([one, called]) => (
+              <button key={one} type="button" role="tab" class="view-tab analytics-tab" data-analytics-tab={one} aria-selected={one === showing} aria-controls={`analytics-panel-${one}`} onClick={() => setTab(one)}>
+                {called}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div class="view-body stack analytics-body">
         {failed && (
@@ -96,18 +122,22 @@ export function AnalyticsView({ project, name }: { project: string; name: string
             {failed}
           </p>
         )}
-        <Views summary={summary} board={board} />
-        <Counts summary={summary} board={board} />
-        {board && <BoardTimes project={project} open={(id) => openRecord(project, name, id)} />}
-        <Happened
-          feed={feed}
-          counts={summary?.counts ?? []}
-          held={held}
-          onHeld={setHeld}
-          onMore={more}
-          open={(id) => openRecord(project, name, id)}
-          board={board}
-        />
+        <div role="tabpanel" id={`analytics-panel-${showing}`} aria-label={tabs.find(([one]) => one === showing)?.[1]} class="stack analytics-panel" data-analytics-tab={showing}>
+          {showing === 'views' && <Views summary={summary} board={board} />}
+          {showing === 'members' && <Counts summary={summary} board={board} />}
+          {showing === 'times' && <BoardTimes project={project} open={(id) => openRecord(project, name, id)} />}
+          {showing === 'history' && (
+            <Happened
+              feed={feed}
+              counts={summary?.counts ?? []}
+              held={held}
+              onHeld={setHeld}
+              onMore={more}
+              open={(id) => openRecord(project, name, id)}
+              board={board}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
