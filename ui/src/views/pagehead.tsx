@@ -164,6 +164,11 @@ interface Props {
   last?: boolean;
   /** A panel the page opens beside itself, by a button just after the gear, at the end of the head's row. */
   tool?: Tool;
+  /**
+   * The gear's menu holds the page's own lines alone: no Copy link (its link is the button beside it) and no Activity
+   * or Measurements of its project; with none of its own there is no gear.
+   */
+  own?: boolean;
 }
 
 /**
@@ -228,7 +233,7 @@ export function PinButton({ tab }: { tab: Tab }) {
   );
 }
 
-export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, last, tool }: Props) {
+export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, last, tool, own }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
   const link = linkTo(tab);
   const said = edited ? saidOf(edited) : null;
@@ -237,9 +242,9 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
   const copyLink = () => copyLinkTo(tab);
   const lines = (): Lines => {
     const all: Lines = [];
-    if (link) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
     all.push(...(menu?.() ?? []));
-    if (project) {
+    if (project && !own) {
       // What is running and what was measured, held to this thing's project as that project's own page holds them.
       const narrowed = (to: Tab) => () => {
         narrowTo(project);
@@ -247,10 +252,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
       };
       // Each by the mark its line of the side panel has.
       // A table's or a library's Analytics leads them, as what is known of the thing itself; a board's is a button of its head.
-      const own = analysed && !analysed.button;
-      if (own) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
+      const itsOwn = analysed && !analysed.button;
+      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
       all.push(
-        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !own && all.length > 0, act: narrowed({ kind: 'activity' }) },
+        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
         { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
       );
     }
@@ -299,9 +304,9 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
         {share && <ShareButton share={share} />}
         <LinkButton tab={tab} />
         <PinButton tab={tab} />
-        <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
+        {(!own || lines().length > 0) && <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
           {signs.gear()}
-        </button>
+        </button>}
         {tool && (
           <button type="button" class={tool.count ? 'ghost icon head-tool counted' : 'ghost icon head-tool'} aria-label={tool.label} aria-pressed={tool.pressed} title={tool.title} onClick={tool.onPress}>
             {tool.mark}
