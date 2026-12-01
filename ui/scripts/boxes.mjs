@@ -324,7 +324,8 @@ try {
   const editor = writer.locator('.topic-post .ProseMirror');
   await editor.waitFor();
   expect('the boxes still drawn beside the editor, from what is saved', await writer.locator('.topic-article-boxes .info-box').isVisible());
-  expect('the code of the boxes in the editor', (await editor.innerText()).includes('title: Frog'));
+  // Drawn in the editor as a line saying the box is beside the page (`write/drawn.ts`), its code kept under the drawing.
+  expect('the code of the boxes in the editor', (await editor.textContent()).includes('title: Frog'));
   await writer.screenshot({ path: shot('5-writing') });
   await crowded(writer, 'for whoever may write');
   // `/info` on a new line puts in an info box to be filled in.

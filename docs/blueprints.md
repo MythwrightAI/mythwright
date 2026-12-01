@@ -577,3 +577,4 @@ How to read the table:
 | `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
 | `record.comment` | `anchor.after` | string | a few words just after them in the same block |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
+| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
