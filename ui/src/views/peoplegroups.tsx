@@ -202,6 +202,7 @@ function GroupLine({ group, groups, known, mine }: { group: PeopleGroup; groups:
       {open && (
         <div class="group-holds">
           <HoldsTable
+            person
             scopes={holds}
             giver={mine}
             onChange={(area, verbs) => void attempt(() => call('PATCH', at, { holds: scopesAfter(holds, areas, area, verbs) }))}

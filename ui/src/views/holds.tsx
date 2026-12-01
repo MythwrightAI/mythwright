@@ -14,10 +14,14 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api, type Slot } from '../api.ts';
 import { type Area, choices, mayChange, mayGive, reads, rowOf, saidApart, saidOf, scopesAfter, tableOf } from '../holds.ts';
 import { attempt, collections, me, meta } from '../store.ts';
+import { heldOnce } from '../elevate.ts';
 import type { Row } from '../table.ts';
 import { coalesce } from '../events.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
+
+/** The area held only while elevated, a person's alone (`people::elevated`). */
+const ELEVATED = 'elevated';
 
 interface TableProps {
   scopes: string[];
@@ -25,14 +29,21 @@ interface TableProps {
   onChange?: (area: string, verbs: string[]) => void;
   /** Whose scopes limit what can be given: nobody gives what they do not hold. */
   giver?: string[];
+  /**
+   * Whether it is a person's: only a person may hold what is held only while elevated (`elevated`), so a table of an
+   * agent's, a bot's or a key's does not offer that area at all.
+   */
+  person?: boolean;
 }
 
 /** The table itself: an area, and what is held there, as words or as a choice. */
-export function HoldsTable({ scopes, onChange, giver }: TableProps) {
-  const areas = meta.value?.scopes ?? [];
+export function HoldsTable({ scopes, onChange, giver, person }: TableProps) {
+  const areas = (meta.value?.scopes ?? []).filter((one) => person || one.area !== ELEVATED);
+  // What the giver holds once they confirm it is them is theirs to give: giving it asks them to confirm (`elevate.ts`).
+  const giving = giver && [...giver, ...(me.value?.principal.held_back ?? [])];
   // A daemon from before lists no areas: the scopes are shown as they are written.
   if (areas.length === 0) return <p class="muted holds-plain">{scopes.join(', ') || 'nothing'}</p>;
-  const rows = tableOf(scopes, areas);
+  const rows = tableOf(scopes, areas).filter((row) => person || row.area !== ELEVATED);
   return (
     <table class="holds-table">
       <tbody>
@@ -60,7 +71,7 @@ export function HoldsTable({ scopes, onChange, giver }: TableProps) {
                   >
                     {offered.map((one, at) => {
                       // Taking away takes nothing; giving takes holding it.
-                      const may = !giver || mayGive(giver, about, one.verbs.filter((verb) => !row.verbs.includes(verb)));
+                      const may = !giving || mayGive(giving, about, one.verbs.filter((verb) => !row.verbs.includes(verb)));
                       return (
                         <option key={at} value={String(at)} disabled={!may} title={may ? undefined : 'You do not hold this yourself, so it is not yours to give.'}>
                           {one.reads}
@@ -141,11 +152,14 @@ function sameList(one: string[], other: string[]): boolean {
 /** A person's own: what they hold here, read only. What another person holds is theirs and the owner's to see. */
 export function PersonHolds({ you }: { you: boolean }) {
   if (!you) return null;
-  const scopes = me.value?.principal.scopes ?? [];
+  // What is held only while elevated is held all the same: it is asked for by confirming it is you (`elevate.ts`).
+  const scopes = heldOnce(me.value?.principal);
+  const back = me.value?.principal.held_back ?? [];
   return (
     <>
       <h3>What you may ask of the factory</h3>
-      <HoldsTable scopes={scopes} />
+      <HoldsTable person scopes={scopes} />
+      {back.length > 0 && <p class="faint holds-back">What is under elevated you hold once you confirm it is you, for a few minutes at a time.</p>}
       <p class="faint holds-where">
         What an account holds is the factory's owner's to say. A key you make for a script holds only what you name: {meta.value?.cli ?? ''} key ci --scope board:read
       </p>

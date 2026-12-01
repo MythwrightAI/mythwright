@@ -100,7 +100,7 @@ function Permissions({ actor, name }: { actor: string; name: string }) {
       </div>
       <p class="muted">{account.email}</p>
       <h3>What they may ask of the factory</h3>
-      <HoldsTable scopes={account.holds ?? []} />
+      <HoldsTable person scopes={account.holds ?? []} />
       <Beyond account={account} changed={setAccount} />
     </div>
   );
