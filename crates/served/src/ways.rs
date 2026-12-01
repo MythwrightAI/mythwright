@@ -226,12 +226,18 @@ pub fn media(path: &str) -> &'static str {
 /// sent nowhere. Then it may fetch from its own way in and from nowhere
 /// else, this daemon's API included. `host` is what the browser asked
 /// this daemon as, taken only when it is plainly an address.
+///
+/// Its own way in is written with its scheme. A page in a sandbox has no
+/// origin of its own to take a scheme from, and WebKit (the desktop
+/// window's engine) then matches a source written without one to nothing,
+/// refusing the page's own scripts and styles; written `http://`, it also
+/// matches the same address over `https`.
 pub fn policy(host: Option<&str>, own: &str) -> String {
     let plain = |host: &&str| {
         !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
     };
     let own = match host.filter(plain) {
-        Some(host) => format!("{host}{own}"),
+        Some(host) => format!("http://{host}{own}"),
         None => String::new(),
     };
     format!(

@@ -242,7 +242,8 @@ async fn a_page_belongs_to_nowhere_and_its_way_in_opens_nothing_of_the_api() {
     sim(&rig).await;
     let page = opened(&rig, "web/index.html").await;
     let name = page.trim_start_matches("/pages/in/").split('/').next().unwrap().to_string();
-    let own = format!("127.0.0.1:{}/pages/in/{name}/", rig.node().addr.port());
+    // Written with its scheme, which WebKit needs where a page in a sandbox has no origin to take one from.
+    let own = format!("http://127.0.0.1:{}/pages/in/{name}/", rig.node().addr.port());
 
     // Every file is sent in a sandbox that is no place of this daemon's, fetching only from its own way in.
     for file in ["web/index.html", "sim/engine.js", "sim/data/servers.json"] {
