@@ -12,13 +12,15 @@ checks in `client-checks.md`.
 - What follows a person is kept with their account: their themes and chosen theme (see `client.md`),
   and how they arranged the side panel (`people::arranged`: channel groups, each an id, a name and
   its channels in order; channels pinned to the top; what is pinned at the top of Resources,
-  each by the address that opens it; and the lines they hid from a project's tree, each
-  `<project>/<key>`). What is per window stays in the browser under the signed-in
+  each by the address that opens it; the lines they hid from a project's tree, each
+  `<project>/<key>`; and of a channel's Tools panel the tabs of its own they keep, the tabs they
+  pinned there for themselves and the channel's they hid, *Tabs pinned to the Tools panel* in
+  channels.md). What is per window stays in the browser under the signed-in
   account: folds, open tabs per workspace, recently opened things.
 - An arrangement is the caller's own and never taken from a request (a key's is its maker's). Read
   with `arranged:read`, changed with `arranged:write`, which people hold and agents and older keys
   do not. Checked where written (`people::arranged::checked`: ids one line and short, names
-  non-empty and short, no duplicates, bounded counts, nothing beyond the four parts), case for case
+  non-empty and short, no duplicates, bounded counts, nothing beyond its seven parts), case for case
   with the client (`ui/src/arrangedcases.json`).
 - Each change is one write that emits `arranged.kept` (on `journal::HERE`, carrying it whole with a
   count `nth`, for `member:own:<actor>` only); a change that alters nothing is no write. Its table

@@ -14,6 +14,7 @@
 import type { Grouping } from './channelgroups.ts';
 import { NO_GROUPS } from './channelgroups.ts';
 import { isThing } from './lately.ts';
+import type { PinTab } from './pinned.ts';
 import type { Tab } from './tab.ts';
 import { fromKept, keptAs, tabKey } from './tab.ts';
 
@@ -26,7 +27,20 @@ export interface Arrangement {
   things: string[];
   /** The lines hidden from projects' trees, each `<project>/<key>` (`hiddenOf`); said only where there are any. */
   hidden?: string[];
+  /** The Tools panel's own tabs kept beside every channel (`context.ts`); nothing where they were never said. */
+  tools?: string[];
+  /** The tabs pinned to a channel's Tools panel for oneself (`pinned.ts`); said only where there are any. */
+  tabs?: PinTab[];
+  /** A channel's pins hidden from oneself; said only where there are any. */
+  unseen?: PinTab[];
 }
+
+/** What an arrangement says of the Tools panel, each part only where it says it. */
+const toolsPart = (arrangement: Arrangement): Pick<Arrangement, 'tools' | 'tabs' | 'unseen'> => ({
+  ...(arrangement.tools ? { tools: arrangement.tools } : {}),
+  ...(arrangement.tabs?.length ? { tabs: arrangement.tabs } : {}),
+  ...(arrangement.unseen?.length ? { unseen: arrangement.unseen } : {}),
+});
 
 export const NOTHING_ARRANGED: Arrangement = { groups: [], pinned: [], things: [] };
 
@@ -68,7 +82,7 @@ export function arrangementOf(grouping: Grouping, things: Tab[]): Arrangement {
 
 /** The same arrangement with its groups and pins of channels changed. */
 export function withGrouping(arrangement: Arrangement, grouping: Grouping): Arrangement {
-  return { ...arrangementOf(grouping, []), things: arrangement.things, ...hiddenPart(arrangement.hidden ?? []) };
+  return { ...arrangementOf(grouping, []), things: arrangement.things, ...hiddenPart(arrangement.hidden ?? []), ...toolsPart(arrangement) };
 }
 
 /** The same arrangement with what is pinned in Resources changed. */
@@ -78,7 +92,7 @@ export function withThings(arrangement: Arrangement, things: Tab[]): Arrangement
 
 /** Whether an arrangement says nothing at all. */
 export function isEmpty(arrangement: Arrangement): boolean {
-  return !arrangement.groups.length && !arrangement.pinned.length && !arrangement.things.length && !arrangement.hidden?.length;
+  return !arrangement.groups.length && !arrangement.pinned.length && !arrangement.things.length && !arrangement.hidden?.length && Object.keys(toolsPart(arrangement)).length === 0;
 }
 
 /** The part that says what is hidden, where anything is: an arrangement that hides nothing says nothing of it, as the daemon hands it. */
@@ -143,6 +157,7 @@ export function copyOf(arrangement: Arrangement, listed: Set<string> | null, gon
       return !tab || !gone(tab);
     }),
     ...hiddenPart(arrangement.hidden ?? []),
+    ...toolsPart(arrangement),
   };
 }
 
@@ -156,7 +171,9 @@ export function copyRead(saved: string | null | undefined): Arrangement | null {
     const groups = (Array.isArray(read.groups) ? read.groups : []).flatMap((group) =>
       group && typeof group.id === 'string' && typeof group.name === 'string' ? [{ id: group.id, name: group.name, channels: texts(group.channels) }] : [],
     );
-    return { groups, pinned: texts(read.pinned), things: texts(read.things), ...hiddenPart(texts(read.hidden)) };
+    const pins = (list: unknown) => (Array.isArray(list) ? list.filter((one): one is PinTab => typeof one?.channel === 'string' && typeof one?.tab?.kind === 'string') : []);
+    const tools = Array.isArray(read.tools) ? texts(read.tools) : undefined;
+    return { groups, pinned: texts(read.pinned), things: texts(read.things), ...hiddenPart(texts(read.hidden)), ...toolsPart({ ...NOTHING_ARRANGED, tools, tabs: pins(read.tabs), unseen: pins(read.unseen) }) };
   } catch {
     return null;
   }

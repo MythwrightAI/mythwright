@@ -453,13 +453,13 @@ async function walk(browser, url, width, whole, problems) {
   await touchable(beside.getByRole('button', { name: 'Back to the board' }), 'the way back from a card in the panel');
   await beside.getByRole('button', { name: 'Back to the board' }).tap();
   if (whole) {
-    // The usual tabs are every tab there is: one taken away is offered again by the `+`.
+    // One of the usual tabs taken away is offered again by the `+`, among the pages that can be pinned there.
     await beside.getByRole('tab', { name: 'Docs' }).scrollIntoViewIfNeeded();
     await beside.getByRole('button', { name: 'Remove the Docs tab' }).tap();
     await beside.getByRole('button', { name: 'Add a tab' }).tap();
-    await onScreen(beside.getByRole('menu'), 'the menu of tabs to add');
+    await onScreen(beside.getByRole('dialog', { name: 'Add a tab' }), 'what the + opens, of tabs to add');
     await seen('context-add-a-tab');
-    await beside.getByRole('menuitem', { name: /Docs/ }).tap();
+    await beside.getByRole('option', { name: /^Docs/ }).tap();
     await beside.getByRole('tab', { name: 'Docs', selected: true }).waitFor();
   }
   await back.tap();
