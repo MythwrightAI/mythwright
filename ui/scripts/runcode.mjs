@@ -91,7 +91,7 @@ try {
     return page;
   };
   const openTopic = async (page, phone = false) => {
-    if (phone) await page.keyboard.press('Alt+5');
+    if (phone) await page.keyboard.press('Alt+2');
     else {
       const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
       if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
