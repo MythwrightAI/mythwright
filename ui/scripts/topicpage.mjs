@@ -232,7 +232,7 @@ try {
   const ours = page.locator(`.topic-page[data-topic="${question}"]`);
   await titledAs(ours, TITLE, 'the topic opened from its line, headed by its title, written in place');
   await threaded(page, question, 'a question tracked as open, whose post says something');
-  expect('no summary drawn before it says something', (await ours.locator('.topic-summary').count()) === 0);
+  expect('a summary band there from the start, ready to write in, for whoever may change it', (await ours.locator('.topic-summary').count()) === 1);
   expect('its head to say how it stands, and no more where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').count()) === 0);
   // How it stands, pressed, opens its drawer at Details, which says where it is; a thread's drawer has no Comments.
   await ours.locator('.topic-page-head .topic-status').click();
