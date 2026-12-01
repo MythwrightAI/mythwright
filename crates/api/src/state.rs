@@ -316,6 +316,12 @@ pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
     if let Some(within) = parts.extensions.get::<crate::commands::Within>() {
         return Ok(within.0.clone());
     }
+    // Elevated for this request alone, as the layer around every route
+    // found it was proved (`routes::elevated::layer`). Nothing sent can
+    // say this either.
+    if let Some(once) = parts.extensions.get::<crate::routes::elevated::Once>() {
+        return Ok(once.0.clone());
+    }
     let bearing = Bearing::of(parts, app).ok_or_else(|| Error::unauthenticated("sign in first"))?;
     bearing.who(app).await
 }

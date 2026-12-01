@@ -67,6 +67,7 @@ pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
             name: "unknown".into(),
             scopes: Vec::new(),
             key: None,
+            held_back: Vec::new(),
         }),
         holds: serde_json::from_str(&row.get::<_, String>(12)?).unwrap_or_default(),
         error: row.get(13)?,

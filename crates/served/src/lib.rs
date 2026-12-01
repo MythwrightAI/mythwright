@@ -32,6 +32,7 @@ pub mod client;
 pub mod drain;
 pub mod events;
 pub mod guard;
+pub mod indexed;
 pub mod library;
 pub mod listening;
 pub mod mockups;

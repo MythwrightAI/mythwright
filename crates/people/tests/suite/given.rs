@@ -61,8 +61,15 @@ async fn nobody_gives_what_they_do_not_hold_or_without_admin_and_only_a_scope_th
     // A member does not manage the factory.
     let refused = identity.give(&grace, "board", &member).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied, "{}", refused.message);
-    // Given `admin`, she gives what she holds and nothing else.
+    // Given `admin` and handing power on, elevated, she gives what she holds and nothing else.
     identity.give(&grace, "admin", &owner).await.unwrap();
+    let member = identity.authenticate(&session).await.unwrap();
+    let refused = identity.give(&grace, "board", &member).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Denied, "{}", refused.message);
+    identity.give(&grace, "elevated:grant", &owner).await.unwrap();
+    let member = identity.authenticate(&session).await.unwrap();
+    assert_eq!(identity.give(&grace, "board", &member).await.unwrap_err().kind, ErrorKind::Elevate);
+    identity.elevate_with_password(&session, "correct horse", None).await.unwrap();
     let member = identity.authenticate(&session).await.unwrap();
     let refused = identity.give(&grace, "private", &member).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied);

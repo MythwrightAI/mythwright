@@ -240,6 +240,7 @@ impl Engine {
 
     /// The same, as `apply_again` does.
     async fn apply_again_taking(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
+        let by = by.for_later();
         // Before anything is said of the instance: it needs what applying needs.
         by.require("blueprints:run")?;
         // Noted before it is read: what is asked is what it has, and it

@@ -272,7 +272,22 @@ pub async fn whoami(client: &Client) -> Result<(), String> {
     let me = client.get("/api/me").await?;
     show(client, &me, || {
         let scopes: Vec<&str> = list(&me["principal"]["scopes"]).iter().filter_map(Value::as_str).collect();
-        format!("{} ({})\nmay: {}", text(&me["principal"], "name"), text(&me, "actor"), scopes.join(", "))
+        let mut said = format!(
+            "{} ({})\nmay: {}",
+            text(&me["principal"], "name"),
+            text(&me, "actor"),
+            scopes.join(", ")
+        );
+        // What is held only while elevated, and whether it is now.
+        let back: Vec<&str> = list(&me["principal"]["held_back"]).iter().filter_map(Value::as_str).collect();
+        match crate::elevated::said(&me) {
+            Some(elevated) => said.push_str(&format!("\n{elevated}")),
+            None if !back.is_empty() => {
+                said.push_str(&format!("\nonce elevated: {} (`{} elevate`)", back.join(", "), brand::CLI))
+            }
+            None => {}
+        }
+        said
     });
     Ok(())
 }

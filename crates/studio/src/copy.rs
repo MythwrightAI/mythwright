@@ -68,6 +68,8 @@ pub const TABLES: &[&str] = &[
     "sessions",
     "credentials",
     "invites",
+    "elevations",
+    "elevated_did",
     "themes",
     "themes_chosen",
     "arranged",

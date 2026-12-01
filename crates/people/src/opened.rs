@@ -125,7 +125,7 @@ impl Identity {
         }
         let account = self.account(&who.id).await?;
         if who.key.is_some() {
-            let theirs = self.principal_of(&account).scopes;
+            let theirs = self.principal_of(&account).at_rest().scopes;
             let lacks: Vec<&String> =
                 theirs.iter().filter(|scope| !kernel::principal::covers(&who.scopes, scope)).collect();
             if !lacks.is_empty() {

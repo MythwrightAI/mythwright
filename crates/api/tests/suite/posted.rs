@@ -207,6 +207,8 @@ async fn a_private_channels_posted_file_is_told_nobody_outside_it_and_is_kept_as
  {
     let shared = Shared::new();
     let rig = shared.factory("prod").await;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(&rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let root = shop(&rig).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);

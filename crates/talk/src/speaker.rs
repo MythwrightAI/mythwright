@@ -137,6 +137,7 @@ impl Speaker {
             if let Some(scope) = scopes.iter().find(|scope| !kernel::principal::named(scope)) {
                 return Err(Error::invalid(format!("`{scope}` is no scope the factory checks")));
             }
+            kernel::principal::refuse_kept(scopes, "the bot")?;
             if let Some(scope) = scopes.iter().find(|scope| !by.can(scope)) {
                 return Err(Error::denied(format!(
                     "{} does not hold `{scope}`, so it is not theirs to let the bot ask",

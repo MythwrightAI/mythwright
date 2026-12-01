@@ -119,6 +119,25 @@ async fn nobody_gives_by_a_group_what_they_do_not_hold_and_an_agent_puts_itself_
         rig.call(Method::PUT, &format!("/api/accounts/{id}/given/admin"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{given}");
     rig.send("/api/groups", json!({ "name": "deploys", "holds": ["environments:secrets"] })).await;
+    // Managing the factory, she changes a group only once given handing power on, and elevated.
+    let asked = json!({ "name": "hers", "holds": ["channels"] });
+    let (status, refused) = rig.call(Method::POST, "/api/groups", Some(&grace.token), Some(asked)).await;
+    assert_eq!(
+        (status, refused["error"]["kind"].as_str()),
+        (StatusCode::FORBIDDEN, Some("denied")),
+        "{refused}"
+    );
+    rig.call(Method::PUT, &format!("/api/accounts/{id}/given/elevated:grant"), Some(&rig.token), None).await;
+    let (status, refused) =
+        rig.call(Method::POST, "/api/groups", Some(&grace.token), Some(json!({ "name": "hers" }))).await;
+    assert_eq!(
+        (status, refused["error"]["kind"].as_str()),
+        (StatusCode::FORBIDDEN, Some("elevate")),
+        "{refused}"
+    );
+    let body = json!({ "password": "correct horse" });
+    let (status, elevated) = rig.call(Method::POST, "/api/me/elevate", Some(&grace.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{elevated}");
     // She manages the factory and does not hold the environments' secrets.
     let asked = json!({ "name": "hers", "holds": ["environments:secrets"] });
     let (status, refused) = rig.call(Method::POST, "/api/groups", Some(&grace.token), Some(asked)).await;
@@ -130,7 +149,8 @@ async fn nobody_gives_by_a_group_what_they_do_not_hold_and_an_agent_puts_itself_
         rig.call(Method::POST, "/api/groups/deploys/members", Some(&grace.token), Some(put)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
 
-    // An agent that manages the factory changes a group it is not in, and never its own place.
+    // An agent that manages the factory changes no group: never its own place, and no other, since
+    // handing power on is a person's, elevated.
     let scopes = ["admin", "agents", "channels", "environments:secrets"];
     rig.send("/api/agents", json!({ "name": "boss", "scopes": scopes })).await;
     let boss = token_of(&rig, "boss");
@@ -140,10 +160,13 @@ async fn nobody_gives_by_a_group_what_they_do_not_hold_and_an_agent_puts_itself_
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("never changes a group it is in"), "{refused}");
     rig.send("/api/agents", json!({ "name": "helper" })).await;
-    let (status, put) = rig
+    let (status, refused) = rig
         .call(Method::POST, "/api/groups/deploys/members", Some(&boss), Some(json!({ "who": "helper" })))
         .await;
-    assert_eq!(status, StatusCode::OK, "{put}");
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(said(&refused).contains("never holds it"), "{refused}");
+    // An agent is put in a group holding nothing held only while elevated by somebody elevated.
+    rig.send("/api/groups/deploys/members", json!({ "who": "helper" })).await;
 
     // Taken away, an agent leaves each group it was in: a later agent of its name is no heir to it.
     let removed = rig.send("/api/agents/helper/remove", json!({})).await;

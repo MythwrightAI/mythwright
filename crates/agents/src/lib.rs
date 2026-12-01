@@ -257,6 +257,7 @@ impl Slot {
             name: self.name.clone(),
             scopes: self.scopes.clone(),
             key: None,
+            held_back: Vec::new(),
         }
     }
 }

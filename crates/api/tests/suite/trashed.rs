@@ -311,6 +311,8 @@ async fn a_private_channel_in_the_trash_is_seen_told_of_and_given_back_by_its_re
     let rig = Rig::with("api-trashed-kept", |_, _| {}).await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     let mut manages: Vec<&str> = kernel::principal::MEMBER_SCOPES.to_vec();

@@ -429,6 +429,17 @@ pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>>
 pub async fn keep_for(journal: &Journal, days: Option<u32>, by: &Principal) -> Result<Keeping> {
     by.require("admin")?;
     let days = kernel::trash::days(days)?;
+    // Kept for fewer days than it was (nought among them, which deletes
+    // at once) is more that cannot be put back: done elevated.
+    let was = keeping(journal).await.days;
+    let fewer = match (days, was) {
+        (None, _) => false,
+        (Some(_), None) => true,
+        (Some(days), Some(was)) => days < was,
+    };
+    if fewer {
+        by.require("elevated:erase")?;
+    }
     let now = Keeping { days, by: Some(by.name.clone()), at: Some(journal.now_ms()) };
     journal.kv_set(KEEPS, KEY, &json!(now)).await?;
     Ok(now)

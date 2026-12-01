@@ -539,6 +539,7 @@ impl Gateway {
             name: linked.device.clone(),
             scopes: linked.scopes.clone(),
             key: None,
+            held_back: Vec::new(),
         }
     }
 

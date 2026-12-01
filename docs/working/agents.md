@@ -231,6 +231,11 @@ the stand-in program (`crates/hosting/standin`).
 - Removing a wall or showing a program more of the device takes `shell`
   (`Agents::wall_of`; `takes` on those cells of a fleet's row, for `off` alone
   on `wall`). New ways of setting `wall`, `reads` or `changes` ask the same.
+  Said at the door a person adds or changes an agent by, it takes
+  `elevated:grant` too, held only while elevated (`setup::byhand::past_its_wall`,
+  `docs/working/security.md`): a program past its wall can read the data
+  folder, and so act as the owner. What brings an agent up again (a fleet's
+  row, `std/agent`) asks `shell` alone of whoever applied it.
 - So does turning on a program outliving the daemon (`Agents::outlives_of`;
   `takes: { on: shell }`), and letting it use the web unasked
   (`Agents::web_of`, the slot's `web`), since a wall does not hold the network.

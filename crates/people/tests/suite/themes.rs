@@ -26,6 +26,7 @@ fn person(id: &str, scopes: &[&str]) -> Principal {
         name: id.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 

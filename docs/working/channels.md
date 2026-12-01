@@ -92,13 +92,16 @@ the bot, or the client's channel views. How agents behave in channels is in
   display name is `title`, and its `name` is its own id).
 - Who reads one is one expression, `reads` in `crates/talk/src/kept.rs`: the
   channels' scope and membership, or the scope and what the factory's owner
-  holds (`private`). A key acts as its maker with its own scopes, so it is a
+  holds while elevated (`elevated:read`, `docs/working/security.md`). A key acts as its maker with its own scopes, so it is a
   member through its maker only where the key holds `channels:read`.
 - Three doors differ only in the scope checked first: `Channels::may_read`,
   `may_write`, and `may_find` (no channel scope; for callers that check their
   own: removing a channel, bringing an agent in, `agent.present`). A kept
   channel answers a non-reader exactly as a missing one (`kept::missing`,
-  `no_message`, `no_attachment`).
+  `no_message`, `no_attachment`), but for somebody who reads it once
+  elevated (the owner, at rest), who is told so instead (kind `elevate`,
+  in `Channels::found`): they would find it once they confirm, so nothing
+  is kept from them by the sentence.
 - A door returns a `Reader` for that one channel. A `Channel` with members, a
   `Message` and an `Attachment` come only from methods that take a `&Reader`
   or that pass a door themselves (`post_at`, `readable`, `attached`, `remove`,

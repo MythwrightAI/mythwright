@@ -116,6 +116,7 @@ impl Rig {
             name: "Ada".into(),
             scopes: vec!["*".into()],
             key: None,
+            held_back: Vec::new(),
         };
         let params = json!({ "version": version, "fault": fault, "build": false, "binary": BINARY });
         let request = Apply {
@@ -449,6 +450,7 @@ async fn a_log_feed_is_a_component_of_its_own_that_changes_without_touching_the_
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     };
     let apply = |to: &str| {
         let params = json!({ "binary": BINARY, "to": to });

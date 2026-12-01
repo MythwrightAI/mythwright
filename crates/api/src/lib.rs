@@ -654,10 +654,11 @@ impl Node {
         let settings_heard = settings::Settings::hear(&journal);
         app.settings.look_everywhere().await;
         // What reads the tables for the index, before it reads anything.
-        searched::install(&studio);
+        served::indexed::install(&studio);
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
         tasks.push(tokio::spawn(housekeeping(journal.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());

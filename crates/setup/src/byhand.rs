@@ -59,6 +59,11 @@ pub async fn add(
         return agents.ensure(spec, who).await;
     }
     agents.may_ensure(spec.clone(), who, false).await?;
+    // Asked once everything else it takes is, so that whoever could not
+    // do it elevated either is told why first.
+    if past_its_wall(&spec, existing.as_ref()) {
+        who.require("elevated:grant")?;
+    }
     let brought = agents.brought_by(&name, engine).await?;
     if let Brought::By(_) = brought {
         return agents.ensure(spec, who).await;
@@ -97,6 +102,21 @@ pub async fn add(
         _ => applied(engine, &name, params, project, environment, who).await?,
     }
     agents.slot(&name).await
+}
+
+/// Whether what is said lets an agent's program further past its wall than
+/// it was: no wall where it had one (or is new), or a place of the device
+/// shown to it that was not. Handing a program the device is handing power
+/// on, which a person does elevated (`elevated:grant`); a fleet's row that
+/// says it was written so (`std/fleet`'s `agents`).
+fn past_its_wall(spec: &SlotSpec, existing: Option<&Slot>) -> bool {
+    let unwalled = spec.wall == Some(false) && existing.is_none_or(|slot| slot.wall);
+    let more = |said: &Option<Vec<String>>, had: Option<&Vec<String>>| {
+        said.as_ref().is_some_and(|said| said.iter().any(|place| !had.is_some_and(|had| had.contains(place))))
+    };
+    unwalled
+        || more(&spec.reads, existing.map(|slot| &slot.reads))
+        || more(&spec.changes, existing.map(|slot| &slot.changes))
 }
 
 /// Changes what an agent holds: by applying its text again where it was

@@ -333,7 +333,7 @@ impl Comparisons {
             ways,
             counts,
             by: by.actor(),
-            held: by.scopes.clone(),
+            held: by.for_later().scopes,
             started,
             ended: None,
             goes: None,

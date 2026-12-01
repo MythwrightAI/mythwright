@@ -659,7 +659,9 @@ async fn credential_issue(
         ))
         .into());
     }
-    let scopes = asked.unwrap_or_else(|| who.scopes.clone());
+    // Told nothing, what its maker holds at rest: a key never holds what
+    // is held only while elevated, made by somebody elevated or not.
+    let scopes = asked.unwrap_or_else(|| who.for_later().scopes);
     let name = text(&body, "name").unwrap_or("key");
     // Made with a key, it is withdrawn with that key (`people::keys`).
     let token = app

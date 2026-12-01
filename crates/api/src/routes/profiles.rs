@@ -34,6 +34,8 @@ pub fn routes() -> Router<App> {
 /// factory, and is what its owner could do from a terminal on this machine.
 async fn reset(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
     who.require("admin")?;
+    // What it had cannot be put back from here: done elevated.
+    who.require("elevated:erase")?;
     let registry = app.place.registry.clone();
     let named = name.clone();
     let listed = match registry {

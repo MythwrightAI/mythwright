@@ -81,6 +81,7 @@ fn member() -> Principal {
         name: "Bo".into(),
         scopes: vec!["agents".into(), "channels".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 

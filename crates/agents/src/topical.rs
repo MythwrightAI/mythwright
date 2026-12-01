@@ -180,6 +180,7 @@ impl Agents {
                         name: name.clone(),
                         scopes: Vec::new(),
                         key: None,
+                        held_back: Vec::new(),
                     },
                 };
                 match self.say_once(&topic, parent, &agent, &answer.reply.text, unless_said).await {

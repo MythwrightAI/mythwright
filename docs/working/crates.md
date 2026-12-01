@@ -378,7 +378,8 @@ ceilings, one test binary per crate) are at the end.
   change anything held while the daemon takes up what it was doing
   (`resuming`), a daemon asked to stop once what it has in hand is done
   (`drain`, handed what of the daemon it waits on as a `drain::Daemon`),
-  and the store program (`store`). Registers `system.answer_as`
+  what the search index reads of the studio's tables, installed by `api`
+  as the studio is opened (`indexed`), and the store program (`store`). Registers `system.answer_as`
   (`served::register`). Offered as `api::ui`, `api::client_file`,
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.

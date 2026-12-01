@@ -65,7 +65,7 @@ async fn what_is_said_of_a_box_is_heard_by_its_owner_holding_the_scope_and_by_no
     // another member; not whoever holds everything, who is the
     // factory's owner or the factory itself; and not an agent called
     // what the account is.
-    assert!(!journal.may_tell(&key_of("mira", &["channels", "admin", "private"]), &event));
+    assert!(!journal.may_tell(&key_of("mira", &["channels", "admin", "elevated:read"]), &event));
     assert!(!journal.may_tell(&who("nell", &["inbox", "channels"]), &event));
     assert!(!journal.may_tell(&who("ada", &["*"]), &event));
     assert!(!journal.may_tell(&Principal::system(), &event));
@@ -210,7 +210,7 @@ async fn a_message_tells_the_people_it_names_who_read_its_channel_in_the_write_t
     let (channels, journal) = (&rig.channels, &rig.journal);
     let (mira, nell, otto) =
         (who("mira", &["channels", "inbox"]), who("nell", &["channels", "inbox"]), who("otto", &["inbox"]));
-    let ada = who("ada", &["channels", "inbox", "private"]);
+    let ada = who("ada", &["channels", "inbox", "elevated:read"]);
     named(&rig, &[mira.clone(), nell.clone(), otto.clone(), ada.clone()]);
     let open = channels.create("general", None, "", &mira).await.unwrap();
     let kept = channels.create_kept("Pay review", None, "", &mira).await.unwrap();

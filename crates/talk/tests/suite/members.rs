@@ -15,6 +15,7 @@ fn nell() -> Principal {
         name: "Nell".into(),
         scopes: vec!["channels".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 
