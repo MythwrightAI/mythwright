@@ -394,6 +394,20 @@ member views. Channels themselves are in `docs/working/channels.md`.
   answers under it as a named agent does. Who was asked last is kept in
   this browser under the account (`askedkept.ts`). `passageask.mjs`
   checks it with a stand-in tutor.
+- **A comment shows an agent working on its answer** (`ui/src/replying.ts`
+  with its cases, `replyingkept.ts`, `views/turnsunder.tsx`): under the
+  last comment of a conversation an agent was asked in, followed from
+  `agent.turn.queued`, `.started` and `.finished` as they come (a turn says
+  its conversation as it is queued or begun: a topic's chain or thread of
+  comments on words `topic:<topic>:<its first>`, a card's comments
+  `card:<card>`, a channel's thread `thread:<its first message>`; its end
+  says only which turn): waiting its turn; answering, with a turning mark
+  and how long so far (the page's own clock, which asks nothing); nothing
+  once it has answered; why it could not, with Try again, which says the
+  last thing a person said there again; and, at once, where everybody named
+  is an agent that is stopped or leaving, that nobody named will answer.
+  In a card in the margin, the drawer's Comments, a card's Comments and a
+  channel's thread. `turnsunder.mjs` checks it with stand-ins.
 - **Threads fold** (`ui/src/threadfold.ts` with its cases,
   `views/threadfolded.tsx`): a thread of more than two comments, or with
   one of about more than eight lines, starts folded to its first comment

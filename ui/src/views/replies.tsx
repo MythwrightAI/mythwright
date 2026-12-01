@@ -28,6 +28,7 @@ import { TagBox } from './tagbox.tsx';
 import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '../threadfold.ts';
 import { isFolded, turnFold } from '../threadfoldkept.ts';
 import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
 /** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
@@ -259,6 +260,17 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
         <button type="button" class="ghost thread-fold" aria-expanded="true" onClick={() => turnFold(chainKey, chainUsual)}>
           Fold
         </button>
+      )}
+      {/* How an agent asked in this chain stands: the chain is its conversation. */}
+      {node.depth === 1 && (
+        <TurnsUnder
+          thread={`topic:${props.topic}:${reply.seq}`}
+          last={chainOf(node).findLast((one) => one.reply.by?.startsWith('user:'))?.reply.body ?? null}
+          again={async (words) => {
+            await attempt(() => topicsApi.reply(props.topic, words, reply.seq));
+            props.onChanged();
+          }}
+        />
       )}
     </li>
   );

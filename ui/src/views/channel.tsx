@@ -42,6 +42,7 @@ import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
 
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
@@ -403,6 +404,13 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
       {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
           what is written does, whose room is there whether or not anybody is. */}
       {!archivedHere && <Typing names={typingUnder(working.value, channel, root.id)} edge />}
+      {!archivedHere && (
+        <TurnsUnder
+          thread={`thread:${root.id}`}
+          last={[root, ...(said ?? [])].findLast((one) => one.author.startsWith('user:'))?.body ?? null}
+          again={(words) => attempt(() => api.post(channel, words, root.id))}
+        />
+      )}
       {archivedHere ? (
         <ArchivedLine channel={archivedHere} />
       ) : (
