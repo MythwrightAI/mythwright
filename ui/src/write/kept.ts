@@ -16,14 +16,18 @@
 // box of text before it showed it, not joined to the next as a page
 // joins them.
 //
+// A document of a library and a topic's article are kept the same way, read
+// and written as documents are (`keptDoc`): a save writes again only the
+// blocks somebody changed.
+//
 // Nothing of the page is in it (`kept.test.ts`).
 
 import type MarkdownIt from 'markdown-it';
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
-import { MarkdownParser, MarkdownSerializer, defaultMarkdownSerializer } from 'prosemirror-markdown';
+import { MarkdownParser, defaultMarkdownSerializer } from 'prosemirror-markdown';
 import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import type { Node } from 'prosemirror-model';
-import { Reader, footnotes, marked, parser, schema, serializer } from './markdown.ts';
+import { Reader, Sparing, footnotes, marked, parser, schema, serializer, written as writtenDoc } from './markdown.ts';
 
 /** A line ended inside a paragraph is a line's end in its text, not a space. */
 function lineEnds(md: MarkdownIt): void {
@@ -45,7 +49,7 @@ type Writing = MarkdownSerializerState & { inAutolink?: boolean; atBlockStart: b
 
 // Each line of a paragraph begins as a block would: what would be read as
 // a list or a heading there is marked as meant, as at a paragraph's start.
-const boxWriter = new MarkdownSerializer(
+const boxWriter = new Sparing(
   {
     ...serializer.nodes,
     text(state, node) {
@@ -99,8 +103,8 @@ const blank = (line: string) => line.trim() === '';
 const apart = (gap: string) => /\n[ \t]*\r?\n/.test(gap);
 
 /** `markdown` cut where the blocks of `doc`, which was read from it, begin and end; nothing where the two do not agree. */
-function piecesOf(markdown: string, doc: Node): Pieces | null {
-  const tops = lined.tokenizer.parse(markdown, {}).filter((token) => token.level === 0 && token.nesting !== -1 && token.map);
+function piecesOf(markdown: string, doc: Node, read: MarkdownParser): Pieces | null {
+  const tops = read.tokenizer.parse(markdown, {}).filter((token) => token.level === 0 && token.nesting !== -1 && token.map);
   if (tops.length === 0 || tops.length !== doc.childCount) return null;
   const starts = [0];
   for (let at = 0; at < markdown.length; at++) if (markdown[at] === '\n') starts.push(at + 1);
@@ -157,9 +161,27 @@ export interface Kept {
   written(doc: Node): string;
 }
 
-export function kept(markdown: string): Kept {
-  const doc = lined.parse(markdown);
-  const pieces = piecesOf(markdown, doc);
+/**
+ * What keeps a text read by `read`: blocks changed or new written by `writeAll`, and the whole by `whole` where the
+ * text's blocks cannot be found again.
+ */
+function keptBy(read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string): (markdown: string) => Kept {
+  return (markdown) => keeping(markdown, read, writeAll, whole);
+}
+
+/** A box's text, as a box reads and writes it (a line ended inside a paragraph kept as one). */
+export const kept = keptBy(lined, writtenAll, (blocks, markdown) => writtenAll(blocks) + (/\n\s*$/.test(markdown) ? '\n' : ''));
+
+/** A document's text, as the block editor reads and writes a document (`markdown.ts`). */
+export const keptDoc = keptBy(
+  parser,
+  (blocks) => serializer.serialize(schema.node('doc', null, blocks)),
+  (blocks) => writtenDoc(schema.node('doc', null, blocks)),
+);
+
+function keeping(markdown: string, read: MarkdownParser, writeAll: (blocks: Node[]) => string, whole: (blocks: Node[], markdown: string) => string): Kept {
+  const doc = read.parse(markdown) ?? schema.node('doc', null, [schema.node('paragraph')]);
+  const pieces = piecesOf(markdown, doc, read);
   const written = (now: Node): string => {
     // An empty line in the editor is nothing in the text: an empty paragraph is not Markdown.
     const blocks: Node[] = [];
@@ -167,7 +189,7 @@ export function kept(markdown: string): Kept {
       if (block.type !== schema.nodes.paragraph || block.content.size > 0) blocks.push(block);
     });
     if (blocks.length === 0) return '';
-    if (!pieces) return writtenAll(blocks) + (/\n\s*$/.test(markdown) ? '\n' : '');
+    if (!pieces) return whole(blocks, markdown);
     const found = matched(blocks, pieces.blocks);
     let out = pieces.lead;
     // The block of the text written last, where it was one as it stood; whether anything is written yet.
@@ -207,7 +229,7 @@ export function kept(markdown: string): Kept {
           used.add(before);
           out += pieces.gaps[before]!;
         } else out += gapAfter(before, null);
-        out += writtenAll(run);
+        out += writeAll(run);
         any = true;
         before = null;
         if (next !== null) {

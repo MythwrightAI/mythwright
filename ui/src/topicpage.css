@@ -142,17 +142,21 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
 .topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
-/* A save put together with a change made elsewhere, both changed the same lines: said over the article until it is seen. */
-.topic-merged { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: calc(var(--column) + 40px); margin: 0 20px calc(10px * var(--density)); padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--card) 50%, var(--line)); border-radius: calc(8px * var(--round)); background: color-mix(in srgb, var(--card) 10%, var(--bg0)); font-size: calc(13px * var(--size)); }
-.topic-merged > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* The drawer lies over the right of the workbench, its head too: while it is open, the head's tools are left in the part
    of it the drawer leaves in sight. */
 @media (min-width: 761px) {
   .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
 }
-@media (max-width: 760px) {
-  .topic-merged { margin: 0 12px calc(10px * var(--density)); }
-}
+/* Where a save and a change made elsewhere changed the same lines differently (views/topicchoose.tsx): over the document,
+   each such place with both sides, a side chosen by a press on it. */
+.topic-choose { display: grid; gap: calc(10px * var(--density)); margin: 0 0 calc(12px * var(--density)); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(13px * var(--size)); }
+.topic-choose-says { margin: 0; overflow-wrap: anywhere; }
+.topic-choose-place { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: 8px; min-width: 0; }
+.topic-choose-side { display: grid; gap: 4px; align-content: start; height: auto; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg0); color: var(--text); text-align: left; white-space: normal; }
+.topic-choose-side[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.topic-choose-side > .faint { font-size: calc(11.5px * var(--size)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.topic-choose-side > pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.topic-choose-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 /* Comment at the end of the tools of what is being written (views/topicheld.tsx): on the words chosen, or on the page. */
 .topic-editing-tools > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
 .topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }

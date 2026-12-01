@@ -19,8 +19,7 @@
 import type MarkdownIt from 'markdown-it';
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs';
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
-import { MarkdownParser, MarkdownSerializer, defaultMarkdownParser, defaultMarkdownSerializer, schema as plain } from 'prosemirror-markdown';
-import type { MarkdownSerializerState } from 'prosemirror-markdown';
+import { MarkdownParser, MarkdownSerializer, MarkdownSerializerState, defaultMarkdownParser, defaultMarkdownSerializer, schema as plain } from 'prosemirror-markdown';
 import { Schema } from 'prosemirror-model';
 import type { Node } from 'prosemirror-model';
 import { tableAt } from '../tables.ts';
@@ -223,11 +222,93 @@ export const parser = new MarkdownParser(schema, new Reader('commonmark', { html
 /** What the library's writer keeps of the block it closed last, which it does not offer by name. */
 type Closing = MarkdownSerializerState & { closed: Node | false; flushClose(size: number): void };
 
+const PUNCTUATION = /[!-/:-@[-`{-~]/;
+const space = (char: string | undefined) => char !== undefined && /\s/.test(char);
+const wordy = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
+
+/**
+ * Words of a text node as they are written in Markdown, a mark put before a
+ * character only where it would otherwise be read as something else: a
+ * `~` beside another (struck through), a `*` or `_` that could open or
+ * close emphasis, a backslash before what it would mark, a `[` with a `]`
+ * after it, a `` ` ``, two `+` that could begin underlined words, what would read
+ * as an entity, an address in `<` and `>`, or a colour's tag; and at the
+ * start of a line, what would begin a list, a heading, a quotation or a
+ * rule. The library's own marks every `~`, `*`, `_`, `[`, `]` and `\`,
+ * which rewrites lines nobody changed. `str` is one text of a block, what
+ * is beside it unknown, so what could matter at either end is marked.
+ */
+export function escaped(str: string, startOfLine = false): string {
+  let out = '';
+  for (let at = 0; at < str.length; at++) {
+    const char = str[at]!;
+    // Either side of it: nothing at an end, where what is beside it is not known, and it is marked if it could matter.
+    const before: string | undefined = str[at - 1];
+    const after: string | undefined = str[at + 1];
+    let mark = false;
+    switch (char) {
+      case '\\':
+        mark = after === undefined || PUNCTUATION.test(after);
+        break;
+      case '`':
+        mark = true;
+        break;
+      case '~':
+        mark = before === '~' || after === '~';
+        break;
+      case '+':
+        // Two that could begin underlined words: with something that is no space and no `+` just after them.
+        mark = before !== '+' && after === '+' && !/^[\s+]/.test(str[at + 2] ?? 'a');
+        break;
+      case '*':
+        mark = !(space(before) && space(after));
+        break;
+      case '_':
+        mark = !(space(before) && space(after)) && !(wordy(before) && wordy(after));
+        break;
+      case '[':
+        mark = str.indexOf(']', at + 1) >= 0;
+        break;
+      case ']':
+        mark = at > 0 && str.lastIndexOf('[', at - 1) >= 0;
+        break;
+      case '&':
+        mark = /^&(#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});/.test(str.slice(at));
+        break;
+      case '<':
+        mark = /^<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*|[^\s<>@]+@[^\s<>]+|\/?(span|mark)\b)/.test(str.slice(at));
+        break;
+    }
+    out += mark ? `\\${char}` : char;
+  }
+  if (!startOfLine) return out;
+  // What would begin a block of its own at the start of a line.
+  if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(out)) return out.replace(/^(\s*)/, '$1\\');
+  return out
+    .replace(/^(\s*)([-+*])(\s|$)/, '$1\\$2$3')
+    .replace(/^(\s*)>/, '$1\\>')
+    .replace(/^(\s*)(#{1,6})(\s|$)/, '$1\\$2$3')
+    .replace(/^(\s*\d{1,9})([.)])(\s|$)/, '$1\\$2$3');
+}
+
+/** The library's writing state, made as its own writer makes it: its constructor is not offered by name. */
+const State = MarkdownSerializerState as unknown as new (nodes: MarkdownSerializer['nodes'], marks: MarkdownSerializer['marks'], options: MarkdownSerializer['options']) => MarkdownSerializerState & { out: string };
+
+/** A writer of Markdown that marks characters only where they would be read otherwise (`escaped`). */
+export class Sparing extends MarkdownSerializer {
+  override serialize(content: Node, options: { tightLists?: boolean } = {}): string {
+    const state = new State(this.nodes, this.marks, { ...this.options, ...options });
+    state.esc = (str: string, startOfLine = false) => escaped(str, startOfLine);
+    state.renderContent(content);
+    return state.out;
+  }
+}
+
 // Lists are written with dashes, as the files here already are; the
 // library's own choice of `*` would rewrite every list it touched. Sources
 // one after another are written on lines one after another, as they are
 // written by hand.
-export const serializer = new MarkdownSerializer(
+export const serializer = new Sparing(
   {
     ...defaultMarkdownSerializer.nodes,
     bullet_list(state, node) {

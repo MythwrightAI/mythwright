@@ -27,7 +27,9 @@ import type { Drawing } from './drawn.ts';
 import { pagesAmong } from './livened.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
-import { parsed, schema, written } from './markdown.ts';
+import { parsed, schema } from './markdown.ts';
+import { keptDoc } from './kept.ts';
+import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
 import { blockHandle } from './handle.ts';
@@ -231,6 +233,8 @@ export interface Writer {
   chooseAt(anchor: number, head: number): void;
   /** What `markdown` would say once read into it and written back: the same text in the editor's own way of writing it. */
   normal(markdown: string): string;
+  /** Where it says what `markdown` says (steps taken from others came to it), it is written back as that text from now on: whether it does. */
+  keepAs(markdown: string): boolean;
   /**
    * Shows `markdown` in place of what it says, changing only the blocks that differ, as one step that undoing does not
    * take back (it is what somebody else wrote, or what a save was put together as): the rest of the document, the
@@ -294,6 +298,10 @@ export function createWriter(options: {
   onSelect?: (anchor: number, head: number) => void;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
+  // What it was given, kept so that what is written back is that text where nobody changed it, byte for byte, and only
+  // the blocks somebody changed written again (`kept.ts`): made again whenever it is given a text whole.
+  let keeping: Kept = keptDoc(body);
+  const writtenNow = (): string => head + keeping.written(view.state.doc);
   const view = new EditorView(options.parent, {
     editable: () => !options.readOnly,
     state: EditorState.create({
@@ -360,7 +368,7 @@ export function createWriter(options: {
       view.updateState(view.state.apply(transaction));
       // Only a change to the document is a change to the file: opening one
       // and moving about in it must not rewrite it.
-      if (transaction.docChanged) options.onChange(head + written(view.state.doc));
+      if (transaction.docChanged) options.onChange(writtenNow());
       if (transaction.docChanged || transaction.selectionSet) options.onSelect?.(view.state.selection.anchor, view.state.selection.head);
     },
   });
@@ -426,7 +434,13 @@ export function createWriter(options: {
       view.dispatch(view.state.tr.insert(place, parsed(markdown).content).scrollIntoView());
     },
     act: (act) => actOn(view, act),
-    written: () => head + written(view.state.doc),
+    written: writtenNow,
+    keepAs: (markdown) => {
+      const text = keptDoc(splitHead(markdown).body);
+      if (!text.doc.eq(view.state.doc)) return false;
+      keeping = text;
+      return true;
+    },
     chosenInPage: () => {
       const chosen = document.getSelection();
       if (!chosen || !chosen.anchorNode || !chosen.focusNode || !view.dom.contains(chosen.anchorNode) || !view.dom.contains(chosen.focusNode)) return null;
@@ -445,10 +459,13 @@ export function createWriter(options: {
     },
     normal: (markdown) => {
       const split = splitHead(markdown);
-      return split.head + written(parsed(split.body));
+      const text = keptDoc(split.body);
+      return split.head + text.written(text.doc);
     },
     replace: (markdown, mine = false) => {
       const next = parsed(splitHead(markdown).body);
+      // What it is written back as is that text from now on, whatever of it changes here.
+      keeping = keptDoc(splitHead(markdown).body);
       const { doc } = view.state;
       const start = doc.content.findDiffStart(next.content);
       if (start === null) return;
@@ -475,12 +492,29 @@ export function createWriter(options: {
     },
     restart: (markdown, version) => {
       const next = parsed(splitHead(markdown).body);
-      view.dispatch(restarted(view.state.tr.replaceWith(0, view.state.doc.content.size, next.content), version));
+      keeping = keptDoc(splitHead(markdown).body);
+      // Only what differs is replaced, so that the cursor stays where it was in what did not change.
+      const { doc } = view.state;
+      const tr = view.state.tr;
+      const start = doc.content.findDiffStart(next.content);
+      if (start !== null) {
+        let { a: endA, b: endB } = doc.content.findDiffEnd(next.content)!;
+        const overlap = start - Math.min(endA, endB);
+        if (overlap > 0) {
+          endA += overlap;
+          endB += overlap;
+        }
+        tr.replace(start, endA, next.slice(start, endB));
+      }
+      view.dispatch(restarted(tr, version));
     },
     version: () => versionOf(view.state),
     shownAt: () => shownAt(view.state),
     unsent: () => unsentOf(view.state),
-    carryOn: (markdown, version) => view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version)),
+    carryOn: (markdown, version) => {
+      keeping = keptDoc(splitHead(markdown).body);
+      view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version));
+    },
     cursors: (all) => view.dispatch(showCursors(view.state, all)),
   };
 }

@@ -54,10 +54,19 @@ export interface Sent {
   save?: boolean;
 }
 
-/** What a save came to: the topic as it is now, and where both it and somebody else changed the same lines of a document, how many such places. */
+/** A place of a document saved while it was changed elsewhere: what both agree it says, or, where both changed it differently, each side and what it said before. */
+export type Place = { agreed: string } | { mine: string; was: string; theirs: string };
+
+/** A document both a save and somebody else changed in the same lines differently: what it says now, and its places, to choose between. */
+export interface Choosing {
+  there: string;
+  places: Place[];
+}
+
+/** What a save came to: the topic as it is now, and each document both it and somebody else changed in the same lines differently, which is not written. */
 export interface Saved {
   topic: Handed;
-  conflicts?: Record<string, number>;
+  conflicts?: Record<string, Choosing>;
 }
 
 /** What the daemon does with topics, as whoever is signed in (`/api/topics`). */
@@ -80,8 +89,8 @@ export const topicsApi = {
   /**
    * Saves what its page says as the page saves itself while it is written: `fields` (its body, summary, title), `base`
    * what the page began from of each document it saves, and the page's `sitting` (`topicsaving.ts`). Where a document
-   * was changed elsewhere meanwhile, what it was put together as is the topic handed back, and `conflicts` says how many
-   * places both changed, both kept, the page's first.
+   * was changed elsewhere meanwhile, what it was put together as is the topic handed back; where both changed the same
+   * lines differently nothing is written, and `conflicts` hands back each such document to choose between.
    */
   save: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body),
   /** The same as the page goes (the window closed, the tab hidden): sent so that it is not dropped with the page. */

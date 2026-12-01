@@ -21,7 +21,7 @@
   --inset: max(0px, min(50% - (var(--column) + 40px) / 2, 100% - var(--column) - 40px - var(--beside-right)) - var(--beside-left));
 }
 .topic-page > :is(.topic-icon-row, .topic-page-head, .topic-article, section) { margin-left: var(--inset); }
-.topic-page > :is(.topic-merged, .topic-page-none) { margin-left: calc(var(--inset) + 20px); }
+.topic-page > .topic-page-none { margin-left: calc(var(--inset) + 20px); }
 @container article (width >= 760px) {
   :root[data-read-page="full"] .topic-article[data-margined]:not(:has(> .topic-article-boxes)) > .topic-article-main { margin-right: 320px; }
 }
