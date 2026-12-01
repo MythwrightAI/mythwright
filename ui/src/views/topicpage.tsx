@@ -105,6 +105,7 @@ import { EditingTools, HeldBy, MergedNotice, SavedMark, useHolding } from './top
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 import { OnWordsOf, useTopicWords } from './topicwords.tsx';
+import { TopicMargin } from './topicmargin.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -543,6 +544,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             contents={sections.headings.length >= CONTENTS_FROM ? <Contents topic={topic.id} headings={sections.headings} onJump={sections.jumpTo} /> : undefined}
             headed={headingMarks(topic.id, sections.jumpTo)}
             boxes={sideBoxes(topic.body, topic.id)}
+            margin={mayChange && onWords.margin ? <TopicMargin of={onWords.margin} covered={open} /> : undefined}
           />
           </OnWordsOf.Provider>
         ) : (

@@ -97,7 +97,14 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-drawer-open { align-self: center; }
 /* The article's column, a reader's width, with room at its left for its contents and at its right for boxes beside it,
    each where the page hands one: on a narrow page those go above and under it. */
-.topic-article { display: flex; flex-wrap: wrap; align-items: flex-start; min-width: 0; }
+.topic-article { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; min-width: 0; }
+/* The cards of what was said on its words, beside their words in the margin at its right (views/topicmargin.tsx): placed
+   by the page, each hidden until it is. */
+.topic-margin { position: absolute; top: 0; left: 0; width: 100%; height: 0; }
+.topic-margin-card { position: absolute; top: 0; z-index: 3; visibility: hidden; }
+.topic-margin-card:not(.active) { cursor: pointer; }
+.topic-margin-card:not(.active) .words-thread { box-shadow: none; }
+.topic-margin-card.active .words-thread { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 .topic-article-main { flex: 1 1 0; min-width: min(100%, 20em); max-width: calc(var(--column) + 40px); }
 .topic-article-contents, .topic-article-boxes { flex: none; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 20px; }
 .topic-doc-remove { height: calc(26px * var(--tall)); padding: 0 8px; color: var(--dim); }

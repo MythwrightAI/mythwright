@@ -88,6 +88,8 @@ interface Props {
   /** A column of what is in it, at its left; and boxes beside it, at its right. */
   contents?: ComponentChildren;
   boxes?: ComponentChildren;
+  /** The cards of what was said on its words, in the page's margin at its right (`topicmargin.tsx`). */
+  margin?: ComponentChildren;
   /** What stands beside each heading of its post, where it is read (`topiccontents.tsx`). */
   headed?: (heading: Heading) => ComponentChildren;
 }
@@ -170,6 +172,7 @@ export function Article(props: Props) {
         <PagesIn pages={pages} mayAdd={mayChange} onAdd={props.onAddPage} />
       </div>
       {props.boxes && <aside class="topic-article-boxes">{props.boxes}</aside>}
+      {props.margin}
     </div>
   );
 }
