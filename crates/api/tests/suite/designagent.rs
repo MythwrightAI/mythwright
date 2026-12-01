@@ -66,7 +66,8 @@ async fn shop(label: &str, answers: Vec<String>) -> Rig {
 async fn design(rig: &Rig, params: Value) -> Value {
     static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let key = format!("design-{}", ASKED.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
-    let body = json!({ "blueprint": "std/design", "project": "shop", "key": key, "params": params, "wait": true });
+    let body =
+        json!({ "blueprint": "std/design", "project": "shop", "key": key, "params": params, "wait": true });
     let applied = rig.send("/api/apply", body).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     applied["finished"].clone()
