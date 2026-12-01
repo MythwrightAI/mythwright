@@ -57,7 +57,17 @@ pub async fn init(
             continue;
         }
         match projects.write_new(project, path, text.as_bytes(), who).await {
-            Ok(_) => written.push(path.to_string()),
+            Ok(_) => {
+                crate::history::keep(
+                    projects.journal(),
+                    project,
+                    path,
+                    Some(text),
+                    &kernel::Source::actor(who.actor()),
+                )
+                .await?;
+                written.push(path.to_string());
+            }
             // Written by somebody else meanwhile: theirs, as one that was there.
             Err(_) if projects.stat(project, path).await.is_ok() => kept.push(path.to_string()),
             Err(err) => return Err(err),

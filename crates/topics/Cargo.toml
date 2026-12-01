@@ -18,6 +18,7 @@ doctest = false
 behaviour = { workspace = true }
 brand = { workspace = true }
 conductor = { workspace = true }
+design = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 rusqlite = { workspace = true }

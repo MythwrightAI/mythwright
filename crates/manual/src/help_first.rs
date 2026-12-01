@@ -203,6 +203,10 @@ words for each. `{cli} project tree <project>` lists what there is."
 {cli} design changes <card> <words...>
 {cli} design reject <card>
 {cli} design publish <project> [--to <folder>]
+{cli} design history <project> [--path <file>]
+{cli} design versions <project>
+{cli} design version <project> <name>
+{cli} design restore <project> <name>
 
 Gives a project a design library: tokens with light and dark; a button,
 an input, a card and a nav bar drawn with them; a sign-in screen made of
@@ -248,7 +252,19 @@ what you may read. By default into the project's `site/`, what was there
 from before and is gone put in the Trash; with `--to`, into that folder
 here. What is not right (a heading that skips a level, a picture with no
 words, a form sent nowhere) is said after. A pipeline publishes with the
-action `design.publish`."
+action `design.publish`.
+
+`history` lists every change of the design saved through the factory, the
+newest first: which file, who made it and when, and where it came from a
+designer's card accepted, that card and its agent. A person's saves of one
+file close together are one change. `version` names the design as it is
+now a version (\"Before checkout redesign\"), every file of it kept whole;
+`versions` lists them. `restore` puts the design back as a version has it:
+what it is now is named a version first, the files are written back and
+checked as any write is, what the version had not is put in the Trash, and
+what that comes to is named a version too, so that nothing is lost. The
+canvas's Versions panel opens a version to look at, compares it with now
+and restores it."
         ),
         _ => return None,
     })

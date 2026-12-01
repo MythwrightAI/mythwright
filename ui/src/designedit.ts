@@ -185,29 +185,3 @@ export const instanceOf = (name: string, title: string): Raw => ({ id: name, kin
 /** A screen as its file is written. */
 export const written = (screen: Written): string => `${JSON.stringify(screen, null, 2)}\n`;
 
-/**
- * What one screen's edits were and could be again: each text it had
- * before an edit (the newest last), and each it had before an undo.
- */
-export interface History {
-  past: string[];
-  future: string[];
-}
-
-/** The most edits a screen's history keeps. */
-export const KEPT = 200;
-
-/** `history` after an edit from `was`: what was is kept, and nothing can be done again. */
-export const edited = (history: History, was: string): History => ({ past: [...history.past, was].slice(-KEPT), future: [] });
-
-/** `history` after an undo from `now`: the text to put back, and the history after it; none where there is nothing to undo. */
-export function undone(history: History, now: string): { text: string; history: History } | null {
-  const text = history.past.at(-1);
-  return text === undefined ? null : { text, history: { past: history.past.slice(0, -1), future: [...history.future, now] } };
-}
-
-/** `history` after a redo from `now`, as `undone` the other way. */
-export function redone(history: History, now: string): { text: string; history: History } | null {
-  const text = history.future.at(-1);
-  return text === undefined ? null : { text, history: { past: [...history.past, now], future: history.future.slice(0, -1) } };
-}

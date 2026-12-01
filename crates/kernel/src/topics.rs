@@ -68,6 +68,35 @@ pub const STEPS: &[&str] = &[
     -- is saved again in the same sitting is kept in the same revision.
     ALTER TABLE topic_revisions ADD COLUMN sitting TEXT;
 ",
+    "
+    -- A project's design, written by several (D8, `design::history`), kept
+    -- beside a page's revisions as they are: each change of a design file
+    -- saved through the factory, whole (nothing where it was taken away),
+    -- who saved it and through what; one person's run of saves of a file
+    -- close together is one.
+    CREATE TABLE design_revisions (
+        project TEXT NOT NULL,
+        nth INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        text TEXT,
+        by TEXT,
+        through TEXT,
+        at INTEGER NOT NULL,
+        began INTEGER NOT NULL,
+        PRIMARY KEY (project, nth)
+    ) WITHOUT ROWID;
+    -- A design named as a version: every file of it, whole, as it was then.
+    CREATE TABLE design_versions (
+        project TEXT NOT NULL,
+        name TEXT NOT NULL,
+        nth INTEGER NOT NULL,
+        files TEXT NOT NULL,
+        by TEXT,
+        at INTEGER NOT NULL,
+        restored TEXT,
+        PRIMARY KEY (project, name)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// How long a sitting at a topic's page lasts with nothing saved in it:

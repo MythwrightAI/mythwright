@@ -92,7 +92,7 @@ How to read the tables:
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
 | `GET /api/projects/{id}/file` | `projects:read`, and the table's own for what one keeps | A text file at `path`: its `content`; `head` for only what it is. |
-| `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. |
+| `PUT /api/projects/{id}/file` | `projects:write`, and the table's own | Writes `content` at `path`; `new` refuses to write over a file. A design file written from what it was (`base`) is merged by node id with what was saved of it meanwhile, property by property, the later save's where both changed one; what it came to is `merged`. |
 | `DELETE /api/projects/{id}/file` | `projects:write`, and the table's own | Puts the file or folder at `path` in the Trash. |
 | `GET /api/projects/{id}/raw` | `projects:read`, and the table's own | A file's bytes at `path`, such as a picture, as the kind its name says; a part of it where a `Range` asks. |
 | `PUT /api/projects/{id}/raw` | `projects:write`, and the table's own | Writes the request's bytes as the file at `path`. |
@@ -503,6 +503,14 @@ These are pages a browser opens by their address, not for a service.
 | `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |
 | `GET /pages/in/{name}/{*path}` | none: the way in | A file of the project, held to what its reader may read and what the project lists, in a sandbox. |
 | `POST /api/projects/{id}/design/publish` | `projects:write`, and what a table keeps private | Publishes the project's site (`design/site.json`) as plain files into a folder of it: `to` (`site` unless said); the `folder`, the `files` written, those `removed` to the Trash, and the `notes` of what is not right. With `send`, writes nothing and answers with the `files` (each its `path` and its `text` or `base64`) for the command line to write where it runs. |
+| `POST /api/projects/{id}/design/live/here` | `projects:read`, and what a table keeps private | Says where the page `client` is on the project's design canvas (`canvas`: its `page`, `pointer`, `selection`, `view` and whom it is `following`), or that it went (`gone`): passed on to whoever may read the design (`design.live.here`), never kept; who is `here` handed back. |
+| `POST /api/projects/{id}/design/pins` | `records:write` | Pins a comment to a spot of a frame: `frame`, the `node` it is on by its path, `x` and `y` on that node, `px` and `py` on the frame, and `body`; a record of the project's `design-comments`, made where it is not, with `body` its first comment. |
+| `GET /api/projects/{id}/design/history` | `projects:read`, and what a table keeps private | Every change of the design saved through the factory, the newest first (of one file with `path`): each its `nth`, `path`, `who` made it and `at`, and where it came through a designer's card accepted, the `card` and its `agent`. |
+| `GET /api/projects/{id}/design/history/{nth}` | `projects:read`, and what a table keeps private | What one change held: its `path` and `text` (nothing where the file was taken away). |
+| `GET /api/projects/{id}/design/versions` | `projects:read`, and what a table keeps private | The design's named versions, the newest first: each its `name`, who named it and when, and the `paths` of its files. |
+| `POST /api/projects/{id}/design/versions` | `projects:write` | Names the design as it is a version (`name`), every file of it kept whole; refused where one is called that already. |
+| `GET /api/projects/{id}/design/versions/{name}` | `projects:read`, and what a table keeps private | A version, every file of it whole (`files`, by path). |
+| `POST /api/projects/{id}/design/versions/{name}/restore` | `projects:write` | Puts the design back as the version has it: what it is now named a version first (`before`), the files written back and checked as any write is, those it had not put in the Trash (`removed`), and what it comes to named a version (`version`). |
 | `POST /api/sites/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's site drawn live for a while: `project`; its `path`, and its `address`. Its forms are kept as records of their tables, as whoever opened it. |
 | `GET /sites/{project}` | `projects:read`, and what a table keeps private | A site's own address: opens a way in to it and sends the browser there. |
 | `GET /sites/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |

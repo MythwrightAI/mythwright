@@ -90,7 +90,7 @@ async fn save(
 }
 
 /// The page's own name for itself, as a page names its sitting: letters, digits and dashes.
-fn client_of(body: &Value) -> Result<String, Error> {
+pub(super) fn client_of(body: &Value) -> Result<String, Error> {
     kernel::topics::sitting_said(body.get("client"))
         .ok()
         .flatten()

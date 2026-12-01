@@ -22,6 +22,10 @@
 //! version, and that it goes; one not heard from for `GONE_AFTER_MS` is
 //! counted gone the next time anyone asks.
 //!
+//! A project's design canvas (D8, `crate::designs`) is a room of the same
+//! kind for who is here: each page says where on the canvas it is (its
+//! page, pointer, selection and view: `canvas`), and nothing of steps.
+//!
 //! Nothing of it outlives the daemon: started again, it has no rooms, and a
 //! page that sends to one that is not there, or at a version it never made,
 //! is told to read the page again and join afresh.
@@ -69,15 +73,21 @@ pub struct Here {
     pub agent: bool,
     /// Whether they may write it: only somebody who may is among those who save it.
     pub writes: bool,
+    /// Where they are on a design's canvas, as their page says it (`crate::designs`): nothing on a topic's page.
+    pub canvas: Option<Value>,
 }
 
 impl Here {
     pub fn said(&self) -> Value {
-        json!({
+        let mut said = json!({
             "client": self.client, "by": self.actor, "name": self.name, "field": self.field,
             "anchor": self.anchor, "head": self.head, "version": self.version, "agent": self.agent,
             "writes": self.writes,
-        })
+        });
+        if let Some(canvas) = &self.canvas {
+            said["canvas"] = canvas.clone();
+        }
+        said
     }
 }
 

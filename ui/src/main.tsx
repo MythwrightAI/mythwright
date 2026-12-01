@@ -98,6 +98,7 @@ import './writebox.css';
 import './runs.css';
 import './pipelines.css';
 import './design.css';
+import './designtogether.css';
 import './blueprints.css';
 import './activity.css';
 import './icons.css';

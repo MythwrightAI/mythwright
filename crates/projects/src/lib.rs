@@ -254,6 +254,11 @@ impl Projects {
         &self.root
     }
 
+    /// The factory's journal, for what is kept of a project's files beside them (a design's history).
+    pub fn journal(&self) -> &Journal {
+        &self.journal
+    }
+
     pub fn is_trusted(&self, id: &str) -> bool {
         self.trusted.lock().expect("projects lock").contains(id)
     }

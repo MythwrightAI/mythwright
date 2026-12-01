@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { edited, freshened, freshId, idsIn, inserted, moved, pathTo, placeOf, redone, removed, undone, whereToPut, withName, withProp, withStyle } from './designedit.ts';
+import { freshened, freshId, idsIn, inserted, moved, pathTo, placeOf, removed, whereToPut, withName, withProp, withStyle } from './designedit.ts';
 import type { Written } from './designedit.ts';
 
 const screen: Written = {
@@ -59,16 +59,4 @@ test('what is put in or pasted is given fresh ids, where the selection says', ()
   assert.equal(put.id, 'title-2');
   assert.deepEqual(order(put.screen, 'root'), ['title', 'title-2', 'row', 'go']);
   assert.deepEqual(order(removed(screen, ['row', 'go', 'root']), 'root'), ['title'], 'the root is never taken out');
-});
-
-test('undo puts back the text before an edit and redo the one after, exactly', () => {
-  let history = { past: [] as string[], future: [] as string[] };
-  history = edited(history, 'one');
-  history = edited(history, 'two');
-  const back = undone(history, 'three')!;
-  assert.equal(back.text, 'two');
-  const again = redone(back.history, 'two')!;
-  assert.equal(again.text, 'three');
-  assert.equal(undone({ past: [], future: [] }, 'x'), null);
-  assert.deepEqual(edited(back.history, 'two').future, [], 'an edit after an undo leaves nothing to redo');
 });

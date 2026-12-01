@@ -193,16 +193,28 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
   return { live: topic ? live : null, faces };
 }
 
-/** The faces of everybody else on the page, at its head, each in their colour: pointed at, who and what they are doing. */
-export function LiveFaces({ faces }: { faces: Face[] }) {
+/**
+ * The faces of everybody else on the page, at its head, each in their colour: pointed at, who and what they are doing.
+ * Where a face does something when pressed (`onFace`: a design's canvas follows them), it is a button, pressed while
+ * `pressed` says it is.
+ */
+export function LiveFaces({ faces, onFace, pressed }: { faces: Face[]; onFace?: (face: Face) => void; pressed?: string | null }) {
   if (faces.length === 0) return null;
   return (
     <div class="live-faces" role="list" aria-label="Who is here">
-      {faces.map((face) => (
-        <span key={face.by} class={face.agent ? 'live-face agent' : 'live-face'} role="listitem" title={face.said} aria-label={face.said} style={{ '--who': INK_VAR[face.ink] }}>
-          {initialsOf(face.name)}
-        </span>
-      ))}
+      {faces.map((face) =>
+        onFace ? (
+          <span key={face.by} role="listitem" class="live-face-item">
+            <button type="button" class={face.agent ? 'live-face agent' : 'live-face'} title={face.said} aria-label={face.said} aria-pressed={pressed === face.by} style={{ '--who': INK_VAR[face.ink] }} onClick={() => onFace(face)}>
+              {initialsOf(face.name)}
+            </button>
+          </span>
+        ) : (
+          <span key={face.by} class={face.agent ? 'live-face agent' : 'live-face'} role="listitem" title={face.said} aria-label={face.said} style={{ '--who': INK_VAR[face.ink] }}>
+            {initialsOf(face.name)}
+          </span>
+        ),
+      )}
     </div>
   );
 }

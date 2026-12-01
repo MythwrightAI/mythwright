@@ -18,9 +18,11 @@ doctest = false
 [dependencies]
 behaviour = { workspace = true }
 conductor = { workspace = true }
+journal = { workspace = true }
 kernel = { workspace = true }
 projects = { workspace = true }
 regex-lite = { workspace = true }
+rusqlite = { workspace = true }
 serde_json = { workspace = true }
 
 [[test]]

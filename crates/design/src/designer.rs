@@ -206,8 +206,17 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                 }
                 landing.sort_by_key(|(path, _)| order(path));
                 let mut written = Vec::new();
+                // Kept in the design's history as the work of whoever accepted it, through the designer's blueprint.
+                let source = kernel::Source {
+                    actor: Some(cx.principal().actor()),
+                    instance: Some(cx.instance().to_string()),
+                    ..kernel::Source::default()
+                };
                 for (path, text) in &landing {
                     projects.write(&project, path, text, cx.principal()).await.map_err(ActionError::from)?;
+                    crate::history::keep(projects.journal(), &project, path, Some(text), &source)
+                        .await
+                        .map_err(ActionError::from)?;
                     written.push(path.clone());
                 }
                 Ok(json!({ "ok": true, "path": "", "why": "", "written": written, "kept": kept }))

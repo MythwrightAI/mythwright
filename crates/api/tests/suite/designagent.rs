@@ -125,6 +125,19 @@ async fn a_request_makes_a_card_whose_files_pass_the_checks_and_accepting_it_lan
     assert_eq!(accepted["said"], "Landed 2 files.");
     assert_eq!(file(&rig, "design/screens/welcome.json").await.as_deref(), Some(WELCOME));
     assert_eq!(file(&rig, "design/canvas.json").await.as_deref(), Some(CANVAS));
+    // The design's history says what landed was the designer's card, accepted by whoever accepted it (D8).
+    let history = rig.read("/api/projects/shop/design/history").await;
+    let landed = history["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["path"] == "design/screens/welcome.json");
+    let landed = landed.expect("the screen landed is in the design's history");
+    assert_eq!(
+        (landed["card"].as_str(), landed["agent"].as_str()),
+        (Some("shop-designs-1"), Some("designer")),
+        "{landed}"
+    );
 
     // Accepted once, it is no longer in review: a second accept changes nothing.
     design(&rig, json!({ "verdict": "accept", "ask": "shop-designs-1" })).await;
