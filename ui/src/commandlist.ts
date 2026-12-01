@@ -20,7 +20,7 @@ import { readsInbox } from './inboxed.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { drawer, focused, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
+import { drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
@@ -160,6 +160,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
   'side.fold': { run: () => (foldSide(), true) },
+  'tools.fold': { run: () => (foldContext(), true) },
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },

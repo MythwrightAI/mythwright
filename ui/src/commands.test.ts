@@ -55,7 +55,8 @@ test('every key the client answered before is bound to the command that does wha
   assert.equal(heard(press('?', { ctrlKey: true, shiftKey: true })), 'shortcuts.show');
   assert.equal(heard(press('/', { ctrlKey: true })), null, 'without Shift it is an editor\'s to comment a line with');
   assert.equal(heard(press('\\', { ctrlKey: true })), 'side.fold');
-  assert.equal(heard(press('\\', { ctrlKey: true, shiftKey: true })), null);
+  assert.equal(heard(press('|', { ctrlKey: true, shiftKey: true, code: 'Backslash' })), 'tools.fold', 'the Tools panel at the right, as the side panel at the left with Shift held');
+  assert.equal(heard(press('\\', { ctrlKey: true, shiftKey: true })), 'tools.fold');
   const alt = (code: string) => press('', { code, altKey: true });
   assert.deepEqual(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].map((code) => heard(alt(code))), ['side.channels', 'side.resources', 'side.inbox', 'side.packages', 'side.topics', null]);
   assert.equal(heard(press('1', { code: 'Digit1' })), null, 'a number typed is a number');
