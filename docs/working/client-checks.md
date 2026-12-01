@@ -134,6 +134,10 @@ part of itself; that one is not run alone.
 - `keptbytes.mjs`: a page open in the editor, nothing typed, changed from a terminal: the change comes in,
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
+- `toolsline.mjs`: the tools under a topic's title over its reading column, by their boxes (its edges
+  and middle the column text's), at the left, centred, full width and with nothing chosen, its Contents
+  shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
+  head's left as before.
 - `tabscroll.mjs`: two topics, a document, a board and a table each scrolled to its foot and shown
   again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
   the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`
