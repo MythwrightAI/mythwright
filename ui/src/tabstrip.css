@@ -29,3 +29,8 @@
   .tabs.focused .tab[aria-selected='true'] { box-shadow: none; }
   .tabs-side, .tabs-split { border: 0; }
 }
+
+/* Grid Iron, dark: its two darkest grounds are close (#0c0c0c, #141414), so the tab in use, which is the page's ground,
+   stood out little from the row it is in. The row is a step lighter here, and a tab pointed at a step lighter again. */
+:root[data-theme="grid-iron"]:not([data-light]) :is(.tabs, .tabs-split, .tabs-corner) { background: var(--bg2); }
+:root[data-theme="grid-iron"]:not([data-light]) .tab:not([aria-selected='true']):hover { background: var(--bg3); }
