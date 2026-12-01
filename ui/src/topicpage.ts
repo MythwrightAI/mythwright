@@ -208,12 +208,11 @@ export interface PartsShown {
    * it; a topic that is not is a thread, its replies drawn on the page.
    */
   article: boolean;
-  /** Whether its summary is drawn: where it says something, or is being written. */
+  /** Whether its summary is drawn: where it says something, and always for whoever may change it, ready to write in. */
   summary: boolean;
   /** Whether a thread draws its post, over its replies: a tracked question's, where it says something or is being written. */
   post: boolean;
-  /** What the head offers whoever may change it: a summary where it has none, an article where it is a thread that may be one, a post where it is a question that has none. */
-  addSummary: boolean;
+  /** What the head offers whoever may change it: an article where it is a thread that may be one, a post where it is a question that has none. */
   writeArticle: boolean;
   writePost: boolean;
 }
@@ -240,12 +239,12 @@ export function partsOf(
   const writing = how.mayChange && how.writing;
   const article = !question && (says || topic.parent !== null || writing);
   const post = question && (says || writing);
-  const summary = topic.summaryWhole.trim() !== '' || (how.mayChange && how.summing);
+  // A summary band stands at the start of every page whoever may change it reads, ready to write in; others see it where it says something.
+  const summary = topic.summaryWhole.trim() !== '' || how.mayChange;
   return {
     article,
     summary,
     post,
-    addSummary: how.mayChange && !summary,
     writeArticle: how.mayChange && !question && !article,
     writePost: how.mayChange && question && !post,
   };
