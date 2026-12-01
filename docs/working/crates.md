@@ -15,7 +15,7 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-  `agents`, `behaviours` → `gateway` → `folders` → `setup`, `served`,
+  `agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
   `modules`, `requests` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
@@ -330,6 +330,15 @@ ceilings, one test binary per crate) are at the end.
   each is first asked for. Something new of hosting, flags, pipelines,
   A/B tests and their judges, or anything else a team is likely to
   change is a file there, with its cases in its meta.
+- **`ran`**: a page's blocks of code run behind the wall: the blocks of a
+  page that name their language (`blocks`), what is asked once before a
+  run (`asked`: no wall, the GPU, a page somebody else wrote in), one step
+  held to its limits by the system's own (`limited`), the run itself
+  (scratch folder, wall with no network, build then run), the last run of
+  each block kept with its page (`kept`, the factory's own tables), and
+  `code.run` for a blueprint while it is on. Which languages and toolchains
+  is a package's (`extensions::runners`); it is on while one that says
+  runners is installed. Routes in `api`'s `routes/coded.rs`.
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
   `place`), and an invitation as it is asked for and answered
   (`invited`).

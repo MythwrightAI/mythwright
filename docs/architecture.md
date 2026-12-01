@@ -4689,6 +4689,7 @@ What still runs on a timer, in full:
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, looking at what a program at work has printed (`hosting::watch`, `Changes::or_looking`) | 250 ms | steps, services and kept programs at work |
 | On Windows, a wrapper looking for the word that it is to end (`hosting::group::hears`; in the wrapper, not the daemon) | 100 ms | programs at work |
+| A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream | 20 s | pages and links that are open |
 | A topic's page open saying it is still there (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`) | 30 s | topic pages open |

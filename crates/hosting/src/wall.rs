@@ -14,8 +14,10 @@
 //! and never the open device instead.
 //!
 //! It is a wall for files and for what would have been inherited. It does
-//! not hold the network: what is behind it reaches the daemon, which is
-//! how an agent acts on the factory, and whatever else the device reaches.
+//! not hold the network unless it is told to ([`Shown::offline`]): what is
+//! behind an agent's reaches the daemon, which is how an agent acts on the
+//! factory, and whatever else the device reaches. A page's block of code
+//! is run behind one that reaches nothing, the daemon included.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -159,6 +161,8 @@ fn try_one(holder: &Path) -> Result<(), String> {
 /// How one thing is shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Access {
+    /// A device, given whole: what is written to it reaches the hardware.
+    Device,
     /// It may be changed.
     Change,
     /// It may be read.
@@ -190,6 +194,9 @@ pub struct Shown {
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
+    /// Whether it reaches no network: none of the device's, and not the
+    /// daemon's own address.
+    offline: bool,
 }
 
 /// The path as the system has it, links followed; as written, where there
@@ -201,13 +208,27 @@ fn real(path: &Path) -> PathBuf {
 impl Shown {
     /// A view for a program started in `work`, which is given nothing yet.
     pub fn starting_in(work: &Path) -> Shown {
-        Shown { work: real(work), given: Vec::new(), never: Vec::new() }
+        Shown { work: real(work), given: Vec::new(), never: Vec::new(), offline: false }
     }
 
     /// A folder that no entry may show whole: one that is it, or holds
     /// it, is refused when the wall is made.
     pub fn never(&mut self, folder: &Path) {
         self.never.push(real(folder));
+    }
+
+    /// It reaches no network at all: a view of its own with nothing in it
+    /// but a loopback of its own.
+    pub fn offline(&mut self) {
+        self.offline = true;
+    }
+
+    /// The device at `path` is given whole, as it is (a GPU's). One that
+    /// is not there is left out; nothing but a device under `/dev` is given.
+    pub fn device(&mut self, path: &Path) {
+        if path.starts_with("/dev") && path.exists() {
+            self.given.push(Given { at: path.to_path_buf(), from: None, access: Access::Device });
+        }
     }
 
     /// It may read this folder or file. One that is not there is left out.
@@ -344,6 +365,9 @@ impl Walls {
         // system shares: it cannot see or signal what runs beside it. The
         // network is the device's.
         say(&["--unshare-user", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try"]);
+        if shown.offline {
+            say(&["--unshare-net"]);
+        }
         // Somewhere of its own to put what it does not keep, which is gone with it.
         say(&["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/var/tmp"]);
         let mut all: Vec<Given> = SYSTEM
@@ -365,6 +389,7 @@ impl Walls {
         for given in all {
             let from = given.from.as_deref().unwrap_or(&given.at);
             match given.access {
+                Access::Device => args.extend(["--dev-bind".into(), from.into(), given.at.into()]),
                 Access::Change => args.extend(["--bind".into(), from.into(), given.at.into()]),
                 Access::Read => args.extend(["--ro-bind".into(), from.into(), given.at.into()]),
                 Access::Hidden if given.at.is_file() => {

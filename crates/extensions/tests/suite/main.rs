@@ -6,4 +6,5 @@
 
 mod expr;
 mod manifests;
+mod runners;
 mod syntax;

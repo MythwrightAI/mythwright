@@ -462,6 +462,7 @@ export function DocField(props: {
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}
           pages={{ project: own, document: null, where: `topic:${props.record}` }}
+          running={props.name === 'body' ? `topic:${props.record}` : undefined}
           onChange={(markdown) => {
             showing.current = markdown;
             if (together) void push();

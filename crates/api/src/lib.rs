@@ -482,6 +482,19 @@ impl Node {
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry);
         design::actions::register(&mut registry, studio.projects.clone());
+        // A page's blocks of code, run while a package that says runners is installed.
+        let installed = agents.clone();
+        let finder: ran::Finder = Arc::new(move || {
+            installed.extensions().iter().find_map(|extension| {
+                let runners = extension.runs.clone()?;
+                Some(ran::Runs { package: extension.name.clone(), runners })
+            })
+        });
+        let scratch = data.join("run").join("code");
+        let ran =
+            ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
+                .await?;
+        ran::register(&mut registry, &ran);
         served::sites::register(&mut registry, studio.clone());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
@@ -599,7 +612,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped),
+            (behaviours, brought, shaped, ran),
         );
         app.ways.lasting(config.way_lasts_ms);
         // Answered from here, before what it was doing is taken up: what

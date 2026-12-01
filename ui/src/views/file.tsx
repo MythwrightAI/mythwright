@@ -375,6 +375,7 @@ function TextFile({ project, path }: { project: string; path: string }) {
             onMargined={threads.setMargined}
             picturing={pictures}
             pages={document ? { project, document: path, where: `file:${project}:${path}` } : undefined}
+            running={document ? `file:${project}:${path}` : undefined}
           />
         ) : shown === 'page' ? (
           <PagePreview source={text} name={path.split('/').pop() ?? path} files={{ project, document: path }} />

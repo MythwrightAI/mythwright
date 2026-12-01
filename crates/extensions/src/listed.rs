@@ -24,6 +24,8 @@ impl Extension {
             "agent": self.agent,
             "actions": self.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
             "blueprints": self.behaviours.keys().collect::<Vec<_>>(),
+            // How it runs a page's blocks of code, where it does: a runner for each language, and the limits.
+            "runners": self.runs.as_ref().map(crate::runners::Runners::listed),
             // What its manifest still says of blueprints, passed over.
             "retired": self.retired,
         })

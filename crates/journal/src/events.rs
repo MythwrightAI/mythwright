@@ -161,6 +161,7 @@ pub const HERE: &[&str] = &[
     "appearance.",
     "keymap.",
     "topic.",
+    "code.",
 ];
 
 /// Whether an event on `topic` is the factory's for good ([`HERE`]).

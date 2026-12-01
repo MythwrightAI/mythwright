@@ -9,6 +9,7 @@
 import { signal } from '@preact/signals';
 import { answerOf } from './answering.ts';
 import { changed } from './appearance.ts';
+import { codeOn } from './coderun.ts';
 import { actOn, actOnPlayer, CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { AppearanceSetting } from './appearance.ts';
 import { appearance, keepAppearance } from './appearancekept.ts';
@@ -234,6 +235,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'colour.dark': { run: colour('dark') },
   'colour.automatic': { run: colour('automatic') },
   'composer.focus': { run: composer },
+  'code.run': { run: (on) => runBlockAt(on.el), offered: () => codeOn.value !== null },
   'vim.toggle': { run: () => (void keepVim(!vimOn.peek()), true) },
   'vim.normal': { run: (on) => vimNormal(on.el) },
   'card.new': { run: (on) => pressIn(on, '.board-act') },
@@ -292,6 +294,18 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.
   ...Object.fromEntries(SIM_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnSim(on.el, command.id) || (command.id === 'visual.leave' && Boolean(on.el?.closest('.visual-stage')) && paneFocus('page')) }])),
 };
+
+/** Presses Run under the block of code the cursor is in, in the editor that has the keyboard: whether there was one. */
+function runBlockAt(el: Element | null): boolean {
+  const anchor = document.getSelection()?.anchorNode ?? null;
+  const at = anchor instanceof Element ? anchor : (anchor?.parentElement ?? null);
+  const block = at?.closest('pre');
+  if (!block || !el?.contains(block)) return false;
+  const button = block.nextElementSibling?.querySelector<HTMLButtonElement>('.code-run-button');
+  if (!button || button.disabled) return false;
+  button.click();
+  return true;
+}
 
 /** Every command of the client, as it is run. */
 export const CLIENT_COMMANDS: Command[] = COMMANDS.map((spec) => ({ ...spec, ...(RUNS[spec.id] ?? { run: () => false }) }));

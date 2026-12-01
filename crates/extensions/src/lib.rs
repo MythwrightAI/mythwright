@@ -19,6 +19,7 @@
 
 pub mod adapter;
 pub mod brought;
+mod checked;
 pub mod declared;
 pub mod extension;
 pub mod handed;
@@ -26,6 +27,7 @@ mod listed;
 pub mod performed;
 pub mod program;
 pub mod reading;
+pub mod runners;
 pub mod running;
 pub mod shown;
 pub mod walled;

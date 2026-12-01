@@ -62,6 +62,7 @@ requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
 behaviours = { path = "crates/behaviours" }
+ran = { path = "crates/ran" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
 setup = { path = "crates/setup" }

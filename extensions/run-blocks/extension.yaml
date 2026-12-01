@@ -1,0 +1,43 @@
+# Run the blocks of code of a page: a topic's article, or a document of a
+# library. A block whose language has a runner here gets Run; the daemon
+# writes it to a scratch folder of its own, builds it there where its
+# runner builds, and runs it behind the wall, with no network, held to the
+# limits below. Its output, its errors, how it ended and how long it took
+# are kept with the page.
+#
+# Each language is one line: the languages a block names for it, the file
+# the block is written to, what builds it (where something does), what runs
+# it, and whether it needs the GPU. Only the toolchains already on the
+# machine are used, found along the daemon's path: nothing is fetched, and
+# a language whose tool is not there shows no Run and says why.
+#
+# This package is the switch: installed, a page's blocks can be run;
+# removed, nothing of it is there. `mw code on` and Settings install it.
+extension: run-blocks
+title: Run code blocks
+description: Run a page's blocks of code behind the wall, with the toolchains this machine has, and keep each block's last run with its page.
+install: "Nothing to install: each language runs with the toolchain this machine already has, and one it does not have shows no Run."
+
+runners:
+  python: { languages: [python, py, python3], file: main.py, run: [python3, main.py] }
+  javascript: { languages: [javascript, js, node], file: main.js, run: [node, main.js] }
+  c: { languages: [c], file: main.c, build: [gcc, -O2, -o, main, main.c, -lm], run: [./main] }
+  cpp: { languages: [cpp, c++, cxx], file: main.cpp, build: [g++, -O2, -o, main, main.cpp], run: [./main] }
+  # rustc as rustup puts it is a link to rustup, which finds its toolchains by a variable: they are shown with it.
+  rust: { languages: [rust, rs], file: main.rs, build: [rustc, -O, -o, main, main.rs], run: [./main], beside: [../../.rustup], env: { RUSTUP_HOME: ../../.rustup } }
+  go: { languages: [go, golang], file: main.go, build: [go, build, -o, main, main.go], run: [./main] }
+  cuda: { languages: [cuda, cu], file: main.cu, build: [nvcc, -O2, -o, main, main.cu], run: [./main], gpu: true, missing: "No CUDA compiler on this machine: `nvcc`, of the CUDA toolkit, is not on the daemon's path, so a block in cuda has no Run here." }
+
+# What every run is held to: how long it may run and build, in seconds;
+# how much memory it may write to, in megabytes (a compiler linking with
+# many threads needs more than a gigabyte); how much of what it prints is
+# kept, in bytes; and how large a file it writes may grow, in megabytes.
+limits: { seconds: 10, build: 60, memory: 2048, output: 65536, files: 256 }
+
+# A runner that needs the GPU is given these devices through the wall, once
+# the person allowed GPU runs: WSL's, or Linux's own. Its output names the
+# GPU, as the first of these that answers says.
+gpu:
+  devices: [/dev/dxg, "/dev/nvidia*"]
+  reads: [/usr/lib/wsl/lib]
+  named: [[nvidia-smi, --query-gpu=name, "--format=csv,noheader"], [/usr/lib/wsl/lib/nvidia-smi, --query-gpu=name, "--format=csv,noheader"]]

@@ -20,6 +20,8 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { isBox, matching, splitHead } from './blocks.ts';
 import { pageLinks } from './linked.ts';
+import { blocksRun } from './ran.ts';
+import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
 import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
@@ -297,6 +299,8 @@ export function createWriter(options: {
   drawing?: Drawing;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Where its blocks of code may be run: the page it is, and what draws each block's Run (`ran.ts`). */
+  running?: Running;
   /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
   readOnly?: boolean;
   /** Told where the cursor and the other end of the selection are as they move. */
@@ -319,6 +323,7 @@ export function createWriter(options: {
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
         ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
+        ...(options.running ? [blocksRun(options.running)] : []),
         ...(options.live !== undefined ? [live(options.live), cursors()] : []),
         numbered,
         sourceCards,

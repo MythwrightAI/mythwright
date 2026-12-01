@@ -20,6 +20,7 @@ import { PartsPanel } from './partspanel.tsx';
 import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
 import { KeysPanel } from './keys.tsx';
+import { CodePanel } from './codepanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
@@ -111,6 +112,7 @@ export function Settings() {
         <ThemePanel />
         <AppearancePanel />
         <KeysPanel at={keysAt} />
+        <CodePanel />
         <ClockPanel />
         <FollowingPanel />
         <ViewsPanel />

@@ -17,6 +17,8 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { RENDERERS } from '../views/codeblock.tsx';
+import { drawRun } from '../views/ranblock.tsx';
+import type { Running } from './ran.ts';
 import { drawerOf } from '../codeblocks.ts';
 import type { Drawing } from './drawn.ts';
 import { read } from '../prose.ts';
@@ -103,6 +105,8 @@ export function Writer(props: {
   onReady?: (editor: Handle) => void;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
+  /** Where its blocks of code may be run, the page it is (`topic:<id>`, `file:<project>:<path>`): each has Run under it while running blocks is on. */
+  running?: string;
   /** Shown and not written in (a document's room being joined: `topicdoc.tsx`). */
   readOnly?: boolean;
   /** Told where the cursor and the other end of the selection are as they move. */
@@ -193,6 +197,7 @@ export function Writer(props: {
         pages: latest.current.pages && pagesIn(latest.current.pages),
         drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
         live: latest.current.live,
+        running: latest.current.running ? runningOn(latest.current.running) : undefined,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
         readOnly: latest.current.readOnly,
       });
@@ -235,6 +240,11 @@ let editorCode: typeof import('./prosemirror.ts') | null = null;
 
 /** Whether an editor put on the page now is made at once, its code fetched already. */
 export const editorHere = (): boolean => editorCode !== null;
+
+/** What draws each block's Run under it, of `page`. */
+function runningOn(page: string): Running {
+  return { page, draw: (host, at) => drawRun(host, { page, ...at }) };
+}
 
 /** What draws a page among a document's words, from where its links are written: the page as a topic draws it, taken away with the line. */
 function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn {
