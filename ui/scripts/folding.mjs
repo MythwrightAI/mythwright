@@ -315,7 +315,7 @@ try {
   await box.fill('notes');
   await until(drawn, '−Projects − Shop − Repo − −docs − −old notes.md', 'what was found held open, folded though everything was');
   await box.fill('activity');
-  await until(drawn, '−Factory Activity', 'a line of the factory found, its part held open');
+  await until(drawn, '−Factory + Activity', 'a line of the factory found, its part held open and folded itself');
   await box.press('Escape');
   await until(drawn, '+Pinned +Projects +Factory', 'the folds as they were once the box is emptied');
 
