@@ -170,10 +170,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("nth", Int, "how many times it has been written, which grows with each write"),
         EventSpec::new(
             "keymap.kept",
-            "Somebody changed the keys they bound to the client's commands themselves: heard by them alone.",
+            "Somebody changed the keys they bound to the client's commands themselves, or turned Vim mode on or \
+             off: heard by them alone.",
         )
         .field("owner", String, "whose keymap it is, as an actor")
         .field("keymap", List, "the keymap as it now is: sections, each a `context` and its `bindings` of keys to a command, or to null")
+        .field("vim", Bool, "whether Vim mode is on")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
     ];
     // What is said of an account is the owner's to hear; what is said of

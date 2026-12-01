@@ -7,7 +7,8 @@
 // as they were heard: Ctrl and K anywhere, the slash for the composer, Alt and
 // a figure for the side panel's views. Those a box answers itself (Ctrl and B
 // where something is written) are bound `native`: listed, rebindable, and
-// left to the box, which is told nothing new.
+// left to the box, which is told nothing new. Vim mode's keys in a box are
+// Vim's own (`vim.ts`), heard after anything bound in its contexts.
 
 import type { Binding, CommandSpec, Context } from './commands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
@@ -27,6 +28,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
   { id: 'page.up', name: 'Up the page', context: 'anywhere' },
+  { id: 'page.top', name: 'Top of the page', context: 'anywhere' },
+  { id: 'page.foot', name: 'Foot of the page', context: 'anywhere' },
   { id: 'shortcuts.show', name: 'Keyboard shortcuts', context: 'anywhere' },
   { id: 'drawer.close', name: 'Close what is open over the page', context: 'anywhere' },
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
@@ -36,6 +39,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'colour.dark', name: 'Colour: dark', context: 'anywhere' },
   { id: 'colour.automatic', name: 'Colour: as the system asks', context: 'anywhere' },
   { id: 'composer.focus', name: 'Write a message', context: 'anywhere' },
+  { id: 'vim.toggle', name: 'Vim mode: turn on or off', context: 'anywhere' },
+  { id: 'vim.normal', name: 'Vim: back to Normal mode', context: 'editor', bindIn: 'vim_insert' },
   { id: 'card.new', name: 'Add a card', context: 'board' },
   { id: 'card.open', name: 'Open the card', context: 'card' },
   { id: 'format.bold', name: 'Bold', context: 'selection', bindIn: 'editor' },
@@ -101,6 +106,15 @@ export const CLIENT_KEYS: Binding[] = [
   boxed('mod+shift+8', 'format.bullets'),
   boxed('mod+shift+9', 'format.quote'),
   boxed('mod+alt+shift+c', 'format.block'),
+  // Vim mode's, heard only while it is on (`vimkeys.ts`): outside a box written in, j and k move the page as Ctrl,
+  // Shift and J or K do, and `:` lists the commands, there and in a box in Normal or Visual mode.
+  bind('vim', 'j', 'page.down'),
+  bind('vim', 'k', 'page.up'),
+  bind('vim', 'g g', 'page.top'),
+  bind('vim', 'shift+g', 'page.foot'),
+  bind('vim', 'shift+;', 'palette.show'),
+  bind('vim_normal', 'shift+;', 'palette.show'),
+  bind('vim_visual', 'shift+;', 'palette.show'),
   // Google Docs' keys; a document's editor answers them itself (`write/formatbar.ts`).
   boxed('mod+alt+m', 'comment.add'),
 ];

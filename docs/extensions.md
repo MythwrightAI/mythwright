@@ -1177,4 +1177,7 @@ person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
 whose bindings say `layer: "package"`, and the person's own keys still come
 before it, as an editor's user keymap comes before an extension's. Nothing
 of a manifest says commands or keys yet; a keymap's form, and what a binding
-is, is in `docs/working/client.md`, *Commands and keymaps*.
+is, is in `docs/working/client.md`, *Commands and keymaps*. Where the person
+turned Vim mode on, a package may bind keys in its modes (`vim_normal`,
+`vim_visual`, `vim_insert`, and `vim` outside a box): a key bound in
+`vim_visual` is heard on the words Visual mode chose, before Vim's own.

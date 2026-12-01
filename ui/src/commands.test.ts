@@ -174,3 +174,20 @@ test('a key rebound, unbound and given back is the person\'s keymap written one 
   assert.deepEqual(unbound, [{ context: 'editor', bindings: { 'mod+b': null } }, { context: 'selection', bindings: { 'ctrl+alt+b': 'format.bold' } }]);
   assert.deepEqual(rebound(rebound(unbound, 'editor', 'mod+b', undefined), 'selection', 'ctrl+alt+b', undefined), []);
 });
+
+test('Vim mode\'s keys are heard only in its contexts, and keys that write are heard in its modes in a box', () => {
+  const bindings = layered([CLIENT_KEYS]).bindings;
+  const one = (press: string, where: Set<Context>, typing: boolean) => resolve(bindings, [press], where, { mac: false, typing });
+  assert.equal(one('j', contexts(), false).exact.length, 0, 'with Vim off, j is no key of the client\'s');
+  assert.equal(one('j', contexts('vim'), false).exact[0]?.command, 'page.down');
+  assert.equal(one('shift+g', contexts('vim'), false).exact[0]?.command, 'page.foot');
+  assert.ok(one('g', contexts('vim'), false).longer, 'g waits for the second g');
+  assert.equal(one('shift+;', contexts('vim'), false).exact[0]?.command, 'palette.show');
+  assert.equal(one('shift+;', contexts('editor', 'vim_normal'), true).exact[0]?.command, 'palette.show', 'a key that writes, heard in Normal mode in a box');
+  assert.equal(one('shift+;', contexts('editor', 'vim_insert'), true).exact.length, 0, 'and typed in Insert mode');
+  assert.equal(one('ctrl+shift+j', contexts('editor', 'vim_normal'), true).exact[0]?.command, 'page.down', 'Ctrl, Shift and J move the page in Vim mode too');
+  const own = ownBindings([{ context: 'vim_visual', bindings: { x: 'my-pack.visualise' } }]);
+  const heard = resolve(layered([CLIENT_KEYS, own]).bindings, ['x'], contexts('editor', 'selection', 'vim_visual'), { mac: false, typing: true });
+  assert.equal(heard.exact[0]?.command, 'my-pack.visualise', 'a key bound in Visual mode is heard on the words it chose');
+  assert.deepEqual(clashes(bindings), [], 'the client\'s keys clash nowhere');
+});

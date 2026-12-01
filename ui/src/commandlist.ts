@@ -15,9 +15,12 @@ import type { CommandSpec, Context } from './commands.ts';
 import { COMMANDS } from './commandspecs.ts';
 import type { Tool } from './format.ts';
 import { readsInbox } from './inboxed.ts';
+import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { drawer, focused, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
+import { vimNormal } from './vimkeys.ts';
+
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
 export interface On {
@@ -63,6 +66,14 @@ function movePage(step: 1 | -1): boolean {
   const page = !paletteOpen.value && !shortcutsOpen.value && !commandsOpen.value ? pageScroller() : null;
   if (!page) return false;
   page.scrollBy({ top: step * 3 * (parseFloat(getComputedStyle(page).lineHeight) || 20) });
+  return true;
+}
+
+/** To the top or the foot of the page in the pane that has the keyboard. */
+function pageEnd(foot: boolean): boolean {
+  const page = !paletteOpen.value && !shortcutsOpen.value && !commandsOpen.value ? pageScroller() : null;
+  if (!page) return false;
+  page.scrollTo({ top: foot ? page.scrollHeight : 0 });
   return true;
 }
 
@@ -120,6 +131,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'tab.prev': { run: () => turnTabs(-1) },
   'page.down': { run: () => movePage(1) },
   'page.up': { run: () => movePage(-1) },
+  'page.top': { run: () => pageEnd(false) },
+  'page.foot': { run: () => pageEnd(true) },
   'shortcuts.show': { run: () => ((shortcutsOpen.value = !shortcutsOpen.value), true) },
   'drawer.close': {
     run: () => {
@@ -142,6 +155,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'colour.dark': { run: colour('dark') },
   'colour.automatic': { run: colour('automatic') },
   'composer.focus': { run: composer },
+  'vim.toggle': { run: () => (void keepVim(!vimOn.peek()), true) },
+  'vim.normal': { run: (on) => vimNormal(on.el) },
   'card.new': { run: (on) => pressIn(on, '.board-act') },
   'card.open': {
     run: (on) => {

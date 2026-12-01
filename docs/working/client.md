@@ -140,7 +140,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   in `commandspecs.ts`; what each does in `commandlist.ts`, by the same id). A command has an id
   (`format.bold`, `tab.next`, `search.everything`), a name, and the context it applies in: `anywhere`,
   `page`, `side`, `board`, `table`, `card`, `editor` (a box being written in) or `selection` (words
-  chosen in one), from the widest to the narrowest. Its `run(on)` acts on what has the keyboard (`On`:
+  chosen in one), from the widest to the narrowest, and Vim mode's four (below). Its `run(on)` acts on what has the keyboard (`On`:
   the element, and the contexts that applied there) and says whether it did anything; where it did
   not, the key goes on to whatever else hears it. Something new the client does by a key or a button
   is a command first; a button that does what one does runs it by its id (`runCommand`), as the
@@ -183,6 +183,22 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
   the person's keymap, checked before it is kept. The shortcuts (Ctrl, Shift and /) are drawn from
   the keymap, and the keys a box answers as it is typed in, which are no commands (`BOX_KEYS`).
+- **Vim mode** (`vim.ts`, `vimtext.ts`, `vimkeys.ts`) is built in and off until the person turns it on (Settings ›
+  Keys, `mw keymap vim on`; kept beside their keymap, `PUT /api/keymap/vim`, said in `keymap.kept`). With it off
+  nothing of it is heard or listed. The pure part has its cases in `vim.test.ts`: what keys come to (`parsed`:
+  register, counts, operator, motion or text object, action), where motions go and what they cover on lines
+  (`vimtext.ts`), and the machine of modes (`press`), which works on a `Buffer` and says whether it took a key. A
+  box Vim works in says so as it is made (`vimBox`): a page's editor (`write/vimmed.ts`, each block a line, its
+  registers holding the slice beside the text, each change a step of its own for undoing) and the composer
+  (`views/vimarea.ts`, over `vimbuffer.ts`, Enter left to it to send). Vim's modes are contexts of the keymap
+  (`vim_normal`, `vim_visual`, `vim_insert` in a box; `vim` outside one), heard in `keyed.ts`'s first listener
+  before Vim itself, which is told the key next, and only then the client's own keys and the box's: so Escape that
+  leaves Insert mode closes no drawer, while Escape in Normal mode with nothing waiting is left to `drawer.close`.
+  While a command or a search is half typed none of Vim's contexts apply, so a binding never takes `dw` apart.
+  Visual mode's choice is the editor's selection, so every command on words chosen acts on it, and may be bound in
+  `vim_visual`. Outside a box j and k are `page.down` and `page.up`, `g g` and G `page.top` and `page.foot`, and
+  `:` the palette. The status line (`views/vimline.tsx`) stands over a short box and at the window's foot beside a
+  long one.
 
 ## Time
 

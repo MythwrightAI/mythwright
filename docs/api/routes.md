@@ -467,6 +467,7 @@ Each of these is the person's own, and follows them to any browser.
 | `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`. |
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
+| `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |
 | `GET /api/arranged` | person, `arranged:read` | How one arranged the side panel. |
 | `PUT /api/arranged` | person, `arranged:write` | Sets that: `groups`, `pinned`, `things`. |
 | `POST /api/arranged/first` | person, `arranged:write` | Sets that only where nothing is set yet. |

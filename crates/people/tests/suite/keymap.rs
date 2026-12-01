@@ -120,3 +120,29 @@ async fn reading_and_changing_a_keymap_take_what_themes_take_and_an_agent_keeps_
     let agent = Principal { kind: PrincipalKind::Agent, ..person("worker", &["*"]) };
     assert!(keymaps.of(&agent).await.unwrap_err().message.contains("an agent or a device has none"));
 }
+
+#[tokio::test]
+async fn vim_mode_is_off_until_turned_on_and_kept_beside_the_keymap_whichever_is_changed() {
+    let rig = Rig::new().await;
+    let keymaps = &rig.keymaps;
+    let grace = person("grace", MEMBER_SCOPES);
+    assert!(!keymaps.of(&grace).await.unwrap().vim, "off where nothing was said");
+    assert_eq!(keymaps.vim(&grace, false).await.unwrap().nth, 0, "turning off what is off is no write");
+    let on = keymaps.vim(&grace, true).await.unwrap();
+    assert_eq!((on.vim, on.keymap, on.nth), (true, None, 1), "on, with no keymap kept for it");
+    let bound = json!([{ "context": "vim_visual", "bindings": { "x": "my-pack.visualise" } }]);
+    let kept = keymaps.keep(&grace, &bound).await.unwrap();
+    assert!(kept.vim, "keeping a keymap leaves Vim mode as it was");
+    let off = keymaps.vim(&grace, false).await.unwrap();
+    assert_eq!((off.vim, json!(off.keymap)), (false, bound), "turning it off leaves the keymap as it was");
+    let said =
+        rig.journal.read(EventQuery { topics: "keymap.*".into(), ..Default::default() }).await.unwrap();
+    assert_eq!(
+        said.iter().map(|event| event.data["vim"].clone()).collect::<Vec<_>>(),
+        [json!(true), json!(true), json!(false)]
+    );
+    assert_eq!(
+        keymaps.vim(&person("grace", &["themes:read"]), true).await.unwrap_err().kind,
+        ErrorKind::Denied
+    );
+}

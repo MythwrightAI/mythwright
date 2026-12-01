@@ -651,6 +651,7 @@ pub fn keymap() -> String {
 {cli} keymap set <keys> <command> [--context C]
 {cli} keymap unbind <keys> [--context C]
 {cli} keymap reset <keys> [--context C]
+{cli} keymap vim [on|off]
 
 Everything the client does is a command with an id (`format.bold`,
 `search.everything`, `tab.next`), run from its keys or from the list of
@@ -671,6 +672,16 @@ side panel), `board`, `table`, `card` (a card that has the keyboard),
 `editor` (a box being written in) or `selection` (words chosen in one).
 The narrower context is heard first, so keys bound in `editor` are what
 they say while something is written, whatever they do elsewhere.
+
+Vim mode is built into the client and off until you turn it on (`vim on`,
+or Settings › Keys › Vim mode); it is kept with your account. With it on,
+a page's editor and the message box have Vim's Normal, Insert, Visual and
+Visual Line modes, and outside them j and k move the page, `g g` and G go
+to its top and foot, and `:` lists the commands. Its contexts are heard
+only while it is on: `vim` (outside a box written in), and `vim_normal`,
+`vim_visual` and `vim_insert` in a box, in each mode. Visual mode chooses
+the words, so a command on words chosen bound in `vim_visual` acts on what
+Visual mode chose. `vim` alone says whether it is on.
 
 `set` binds the keys to a command there. `unbind` has them do nothing
 there, what the client binds to them too. `reset` takes your own line

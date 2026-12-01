@@ -8,7 +8,8 @@
 // nothing read again. A change is heard at once: the layers (`keymap`) are
 // worked out again from it, and the next key pressed is heard by them.
 // Which commands were run lately, which the palette lists first, is this
-// browser's alone.
+// browser's alone. Whether Vim mode is on is kept beside the keymap, and
+// followed the same way.
 
 import { computed, effect, signal } from '@preact/signals';
 import { call } from './api.ts';
@@ -23,11 +24,12 @@ import { me, toast } from './store.ts';
 export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** What the account keeps, as the daemon hands it. */
-export type KeptKeymap = { keymap: Section[] | null; nth: number; changed?: number | null };
+export type KeptKeymap = { keymap: Section[] | null; vim?: boolean; nth: number; changed?: number | null };
 
 export const keymapping = {
   read: () => call<KeptKeymap>('GET', '/keymap'),
   keep: (keymap: Section[]) => call<KeptKeymap>('PUT', '/keymap', keymap),
+  vim: (on: boolean) => call<KeptKeymap>('PUT', '/keymap/vim', { vim: on }),
 };
 
 const held = () => me.value?.principal.scopes ?? [];
@@ -38,6 +40,8 @@ export const writesKeymap = () => covers(held(), 'themes:write');
 
 /** The person's own keymap, as it was last read or kept. */
 export const ownKeymap = signal<Section[]>([]);
+/** Whether Vim mode is on for them: off until they turn it on. */
+export const vimOn = signal(false);
 
 /**
  * Where a package's keys will come in, between the client's and the person's own: each package that brings
@@ -55,6 +59,7 @@ function heard(told: KeptKeymap): void {
   if (told.nth < nth) return;
   nth = told.nth;
   ownKeymap.value = told.keymap ?? [];
+  vimOn.value = told.vim === true;
 }
 
 let reading: Promise<void> | null = null;
@@ -88,10 +93,25 @@ export async function keepKeymap(next: Section[]): Promise<boolean> {
   }
 }
 
+/** Turns Vim mode on or off, at once; kept with the account where it may be. Whether it was kept. */
+export async function keepVim(on: boolean): Promise<boolean> {
+  const was = vimOn.peek();
+  vimOn.value = on;
+  if (!writesKeymap()) return true;
+  try {
+    heard(await keymapping.vim(on));
+    return true;
+  } catch (error) {
+    vimOn.value = was;
+    toast(error instanceof Error ? error.message : String(error), true);
+    return false;
+  }
+}
+
 stream.on('keymap.kept', (event) => {
-  const data = event.data as { owner?: string; keymap?: Section[] | null; nth?: number };
+  const data = event.data as { owner?: string; keymap?: Section[] | null; vim?: boolean; nth?: number };
   if (!me.value || data.owner !== me.value.actor || typeof data.nth !== 'number') return;
-  heard({ keymap: data.keymap ?? null, nth: data.nth });
+  heard({ keymap: data.keymap ?? null, vim: data.vim, nth: data.nth });
 });
 stream.onStatus((up) => {
   if (up && me.value) void readKeymap();
@@ -105,6 +125,7 @@ effect(() => {
   signedIn = actor;
   nth = 0;
   ownKeymap.value = [];
+  vimOn.value = false;
 });
 
 const RECENT = 'client.commands.recent';

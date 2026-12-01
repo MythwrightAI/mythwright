@@ -11,9 +11,10 @@
 /**
  * Where a command applies and keys are bound, from the widest to the narrowest: anywhere; a page (the workbench,
  * whatever is in it) or the side panel; a board or a table showing in the pane that has the keyboard; a card that has
- * it; a box being written in; words chosen in one. The same words, in the same order, as the daemon keeps.
+ * it; a box being written in; words chosen in one. Then Vim mode's, where it is on (`vimkeys.ts`): outside a box
+ * written in (`vim`), and in one, in each of its modes. The same words, in the same order, as the daemon keeps.
  */
-export const CONTEXTS = ['anywhere', 'page', 'side', 'board', 'table', 'card', 'editor', 'selection'] as const;
+export const CONTEXTS = ['anywhere', 'page', 'side', 'board', 'table', 'card', 'editor', 'selection', 'vim', 'vim_normal', 'vim_visual', 'vim_insert'] as const;
 export type Context = (typeof CONTEXTS)[number];
 
 /** Each context as a person reads it. */
@@ -26,10 +27,19 @@ export const CONTEXT_NAMES: Record<Context, string> = {
   card: 'On a card',
   editor: 'Writing',
   selection: 'Words chosen',
+  vim: 'Vim, outside a box',
+  vim_normal: 'Vim: Normal',
+  vim_visual: 'Vim: Visual',
+  vim_insert: 'Vim: Insert',
 };
 
+/** Vim mode's contexts: heard only while it is on, and before the box's own keys and Vim's. */
+export const VIM_CONTEXTS: ReadonlySet<Context> = new Set(['vim', 'vim_normal', 'vim_visual', 'vim_insert']);
+/** Where keys that write are bound to be heard in a box being written in. */
+const TYPED_IN: ReadonlySet<Context> = new Set(['editor', 'selection', 'vim_normal', 'vim_visual', 'vim_insert']);
+
 /** How narrow each context is: of two bindings of the same keys, the narrower is heard. */
-const DEPTH: Record<Context, number> = { anywhere: 0, page: 1, side: 1, board: 2, table: 2, card: 3, editor: 4, selection: 5 };
+const DEPTH: Record<Context, number> = { anywhere: 0, page: 1, side: 1, board: 2, table: 2, vim: 2, card: 3, editor: 4, selection: 5, vim_normal: 6, vim_visual: 6, vim_insert: 6 };
 
 /** What may be held with a key, in the order a press is written with them. `mod` is Ctrl, or ⌘ on a Mac. */
 export const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift', 'meta'] as const;
@@ -232,7 +242,8 @@ export interface Resolved {
 
 /**
  * The bindings presses (as `pressOf` gives them) come to in the contexts that apply. While something is being
- * typed, keys whose first press writes are left to it, unless they are bound where something is written.
+ * typed, keys whose first press writes are left to it, unless they are bound where something is written (or in one
+ * of Vim's modes there).
  */
 export function resolve(bindings: Binding[], typed: string[], here: ReadonlySet<Context>, options: { mac: boolean; typing: boolean }): Resolved {
   const exact: Binding[] = [];
@@ -240,7 +251,7 @@ export function resolve(bindings: Binding[], typed: string[], here: ReadonlySet<
   for (const binding of bindings) {
     if (binding.command === null || !here.has(binding.context)) continue;
     const presses = onKeyboard(binding.keys, options.mac).split(' ');
-    if (options.typing && writes(presses[0]!) && binding.context !== 'editor' && binding.context !== 'selection') continue;
+    if (options.typing && writes(presses[0]!) && !TYPED_IN.has(binding.context)) continue;
     if (presses.length < typed.length || typed.some((press, nth) => presses[nth] !== press)) continue;
     if (presses.length === typed.length) exact.push(binding);
     else longer = true;
