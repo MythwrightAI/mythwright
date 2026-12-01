@@ -217,7 +217,10 @@ async fn a_mockup_is_shown_through_a_way_in_that_reads_its_own_folder_and_nothin
     let policy = page.headers()[header::CONTENT_SECURITY_POLICY].to_str().unwrap().to_string();
     assert!(policy.starts_with("sandbox allow-scripts"), "{policy}");
     assert!(!policy.contains("allow-same-origin"), "it is given no place among this daemon's own pages");
-    assert!(policy.contains(&format!("connect-src 127.0.0.1:{}{path};", rig.node().addr.port())), "{policy}");
+    assert!(
+        policy.contains(&format!("connect-src http://127.0.0.1:{}{path};", rig.node().addr.port())),
+        "{policy}"
+    );
     assert_eq!(page.headers()[header::REFERRER_POLICY], "no-referrer");
     assert_eq!(page.text().await.unwrap(), PRICING);
     for (file, kind) in
