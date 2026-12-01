@@ -20,7 +20,10 @@
 // each panel, by the pointer and by the keyboard, and the other panel
 // follows; the tabs that are open are each workspace's own (`tabbed.mjs`
 // holds that), and what was folded, grouped and pinned is as it was; the
-// choice is kept when the page is read again, and where nothing is kept
+// choice is kept when the page is read again (the first time with its
+// reading of the workspaces dropped on its way once the page's stream is
+// up, as a browser drops what is in flight when the network changes: it
+// is asked again by itself), and where nothing is kept
 // (or what a browser kept when a project could be in no workspace) the
 // panel begins at the workspace of what was showing in the tabs a
 // browser kept before each workspace had its own, else the usual one,
@@ -62,6 +65,7 @@ import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { mayNot, workspacePart } from './spacepart.mjs';
 import { movedTo } from './movedto.mjs';
+import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -102,7 +106,8 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const problems = [];
-  page.on('pageerror', (err) => problems.push(err.message));
+  // A request the browser dropped as the network changed is no fault of the page's, and any other failed one is named.
+  pageErrors(page, problems);
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
@@ -516,7 +521,23 @@ try {
   // Something of another workspace opened here, by its address, is a tab here and does not move the panel.
   await page.evaluate(() => (location.hash = '#/project/shop'));
   await listed(tabs, open, 'a project of another workspace opened beside what is open here');
+  // Read again with its reading of the workspaces dropped once its stream is up, which then has nothing to come back
+  // from: the foot offered no workspace until the page was opened again, twice in 56 crowded runs (card 429).
+  let streamUp;
+  const answered = new Promise((done) => (streamUp = done));
+  const upAgain = (response) => /\/api\/events\b/.test(response.url()) && streamUp();
+  page.on('response', upAgain);
+  let dropped = 0;
+  await page.route('**/api/workspaces', async (route) => {
+    if (dropped > 0 || route.request().method() !== 'GET') return route.fallback();
+    dropped += 1;
+    await answered;
+    await route.abort('internetdisconnected');
+  });
   await again();
+  expect(`the reading of the workspaces to have been dropped once, got ${dropped}`, dropped === 1);
+  page.off('response', upAgain);
+  await page.unroute('**/api/workspaces');
   await listed(() => showing(panel), 'Annex', 'the choice when the page is read again, with a tab of another workspace showing');
   await listed(channels, 'Depot[depot-talk]', 'the channels of the workspace chosen, when the page is read again');
   expect(`what was open in it to be open still, got "${await tabs()}"`, (await tabs()) === open);

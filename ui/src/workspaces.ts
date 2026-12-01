@@ -303,3 +303,23 @@ export function removeClosed(typed: string, name: string): string | null {
   if (typed === '') return `Type ${name} to remove it.`;
   return `What is typed is not ${name}: type its name as it is written.`;
 }
+
+/** How many times running a failed reading of the workspaces is asked again by itself, before the next word the stream brings asks. */
+export const SPACES_TRIES = 3;
+
+/** How long after its `failed`th failure in a row a reading of the workspaces is asked again: none past `SPACES_TRIES`, when the next event asks. */
+export function spacesAgainAfter(failed: number): number | null {
+  if (failed < 1 || failed > SPACES_TRIES) return null;
+  return 250 * 2 ** (failed - 1);
+}
+
+/**
+ * Whether a reading of the workspaces that failed with `status` is asked
+ * again: one that never came back (0: dropped on its way, as a browser
+ * drops what is in flight when the network changes, or the daemon away a
+ * moment) or that the daemon could not answer, and not one refused,
+ * which says what there is to be shown.
+ */
+export function readAgainAfter(status: number): boolean {
+  return status === 0 || status >= 500;
+}
