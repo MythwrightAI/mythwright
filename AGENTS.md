@@ -273,7 +273,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `places`: a piece of work's git worktree and branch; a repository as the Git page reads it.
 - `told`: what a told inbox line shows and does; approvals.
 - `outline`: how a project's things are arranged in the side panel.
-- `topics`: the forum's topics.
+- `topics`: the forum's topics, and a workspace's graph of its pages, documents, cards and records.
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.

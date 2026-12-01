@@ -616,6 +616,56 @@ is told by their line of the page, not named besides. Somebody who may
 no longer read the topics is told nothing of them, and the lines they
 have are not shown while that lasts.
 
+## The graph
+
+**Graph**, at the head of the Topics panel (the mark of three dots and
+the lines between them), or *Open the graph of the workspace* from the
+commands (Ctrl, Shift and P), opens a tab that draws the workspace the
+panel is of as a graph, as Obsidian draws a vault: every page of its
+wikis, every document of its projects' libraries, every card and every
+record of its other tables, a dot each, and a line for each link between
+them. A page or a document links to what it links to in its words
+(*Links and sources*, above; a document also to another of its library
+by where that is, `[the kiln](guides/kiln.md)`); a card to the card it is
+part of and the cards it fixes; a record to each record a field of it
+names. Each kind has a colour of the theme's, said in the filters, and a
+dot is larger the more it is linked; the names of the most linked are
+drawn, and in a small graph every name.
+
+At its head the graph can be narrowed to one project (which leaves out
+the workspace's own wikis), to some kinds, and to the things whose titles
+hold some words; **2D** and **3D** draw it flat or in depth. Flat, it is
+moved by a drag and zoomed by the wheel (or two fingers); in 3D it is
+turned by a drag, zoomed by the wheel and moved by a drag with the right
+button. Pointed at, a dot lights itself and what it is linked to and dims
+the rest. A browser that cannot draw in 3D (no WebGL 2, or it turned off)
+says so in a sentence, with a way back to the flat graph.
+
+Pressed, a dot opens the drawer with what is known of it: what it is and
+where it lives (its workspace, project and table or file), the first
+lines of what it says, when it was last edited and by whom, **Open** (its
+page, its card on its board, its row over its table, its document), and
+what it links to and what links to it. Each of those goes to that thing
+in the graph, its drawer with it; the mark beside each opens its page.
+
+By the keyboard alone, the graph takes the keyboard like a page: the
+arrows (and h, j, k, l) go from the thing chosen to the one linked to it
+nearest that way (to the nearest thing that way where none linked to it
+is), Enter opens its drawer, `o` its page, Escape closes the drawer and
+then chooses nothing, `/` goes to the filter (Enter there goes back to the
+graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
+its room and `+` and `-` zoom. Each is a command, in Settings › Keys
+under *On a graph*, to be bound again there.
+
+The graph holds only what whoever looks may read: a table kept private
+is drawn for nobody who does not hold what it is kept under, and nor is
+any line to or from one of its records. It is read once as it is shown,
+and again whenever something that changes it is said (a page, a card or
+a record written, a document saved, a table declared), never on a timer.
+Reading a workspace of two thousand pages of a few kilobytes each,
+linked to one another, and a thousand cards (three thousand things and
+some four and a half thousand links) takes the daemon about 80 ms.
+
 ## Who sees what
 
 Topics are the factory's own, not one project's. Every topic is read by
@@ -671,6 +721,7 @@ as:
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
 | `GET /api/topics/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
 | `GET /api/topics/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
+| `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |
 | `PATCH /api/records/<id>` | Its title, body, summary or status, under `fields`, as any record's. |
 
 What a blueprint hears of a topic is `topic.revised`, `topic.answered`,

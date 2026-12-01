@@ -137,6 +137,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   takes). It asks `records:read` through `find`, as reading the page does;
   when topics come to be kept from some readers, it leaves out what the
   reader may not read. No table step was added for it.
+- What links to what across a workspace (pages, documents, cards and records) is read the same way, as it is asked
+  for, by `Topics::graph` (`crates/topics/src/graph.rs`, `GET /api/workspaces/{id}/graph`): a page's links by
+  `links_in`, a document's by `pages::made::links`, each thing held to whoever asks as reading it is. The client's
+  side is *A workspace's graph* in `client.md`.
 - In the client a link is `PageLink` (`views/pagelink.tsx`), found among
   the topics read (`topicsread.ts`) by its id, its title as it is now in
   its `title`. One the reader cannot find (removed, or they hold no
