@@ -238,9 +238,11 @@ pub async fn followed<F: Future<Output = ()>>(
         let changes = match is {
             // A worktree of another repository, whose `.git` is a file that says where that is.
             false if made.exists() || !dir.is_dir() => None,
-            false => Some(watch.files(&[made.as_path()])),
+            false => Some(watch.files(&[made.as_path()]).or_looking_slowly()),
             true if !whole => None,
-            true => Some(watch.within(&named.iter().map(PathBuf::as_path).collect::<Vec<_>>())),
+            true => Some(
+                watch.within(&named.iter().map(PathBuf::as_path).collect::<Vec<_>>()).or_looking_slowly(),
+            ),
         };
         if let Some(said) = owed.take() {
             heard(said).await;

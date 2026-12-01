@@ -573,7 +573,7 @@ impl Settings {
         // after a start or after the folder moved, was never applied).
         let mut folders = self.folders().await;
         let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
-        let mut changes = files.within(&named);
+        let mut changes = files.within(&named).or_looking_slowly();
         self.look_at(folders.iter().map(|(project, _)| project)).await;
         loop {
             tokio::select! {

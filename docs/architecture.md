@@ -4667,6 +4667,15 @@ doing anything; that is the shape of what hammered the old hub.
   says the first writing and then nothing until the file is let go of,
   and what a step said after its first line was read when its program
   ended (seen there on 2026-11-19, by the hosting suite's first run).
+  What follows the files people save and acts on each save (a project's
+  branches, for the pipelines that run on one moving; the factory's own
+  parts; a project's settings files and its own blueprints) looks once a
+  second instead, at the size and time written of each file in the folders
+  it follows, and acts only where one of them is other than it was
+  (`Changes::or_looking_slowly`). The limit is the user's, shared by
+  everything they run: on a busy machine running several suites at once a
+  test waited for a branch that moved, and for a stylesheet saved, that
+  were never said.
   A library's folders are not looked at instead: a document written by
   another program is then found when the project's files are next looked
   over, after a run or when someone asks.
@@ -4688,6 +4697,7 @@ What still runs on a timer, in full:
 | A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline-timed`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, looking at what a program at work has printed (`hosting::watch`, `Changes::or_looking`) | 250 ms | steps, services and kept programs at work |
+| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories and projects followed, only while the system says nothing |
 | On Windows, a wrapper looking for the word that it is to end (`hosting::group::hears`; in the wrapper, not the daemon) | 100 ms | programs at work |
 | A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |

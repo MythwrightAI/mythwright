@@ -29,7 +29,7 @@ impl Shaped {
         let mut heard = self
             .journal()
             .follow_every(self.journal().now(), "project.file.changed,project.moved,part.given");
-        let mut changes = watch.within(&[]);
+        let mut changes = watch.within(&[]).or_looking_slowly();
         let mut due = true;
         loop {
             let folders = self.folders();
