@@ -1,9 +1,10 @@
 // The setting of visuals picked as a project's pages are written, in the
 // drawer over whatever page is showing: what the palette's command of that
 // name opens, for the project of the page in front. It is one row of the
-// project's settings (`page-visuals`, beside its board, where its board's
-// gear lists it among its tables and Search finds it by its name); the
-// table is offered from here too.
+// project's settings (`page-visuals`, beside its board so as to be no line
+// of its own, and no table of the board's gear either: `SETTINGS` in
+// `sits.ts`), which Search finds by its name; the table is offered from
+// here, the one place it is opened as one.
 
 import { active, collections, drawer, projectName, tabs } from '../store.ts';
 import { tabKey } from '../tab.ts';

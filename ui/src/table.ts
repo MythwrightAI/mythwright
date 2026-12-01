@@ -58,6 +58,8 @@ export interface Sits {
   title_chosen?: string | null;
   /** What it is for, in a sentence, said under its head. */
   description?: string | null;
+  /** The model it is, where it is one (`typed::models`): what the daemon itself reads of its rows. */
+  model?: string | null;
 }
 
 /** What the daemon says of a table beside what it holds: when the table itself was last written, and what reading or changing it takes beyond the usual. */
