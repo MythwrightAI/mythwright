@@ -122,6 +122,8 @@ try {
       for (let text = walk.nextNode(); text; text = walk.nextNode()) {
         const at = text.textContent.indexOf(words);
         if (at < 0) continue;
+        // In sight, as words somebody chooses are: the bar over them is drawn where they are.
+        text.parentElement.scrollIntoView({ block: 'center' });
         root.focus();
         const range = document.createRange();
         range.setStart(text, at);

@@ -46,7 +46,12 @@ async function until(page, what, ok, arg, said = () => '') {
 }
 
 /** The text of each block of the page's editor. */
-const blocks = (page) => page.evaluate(() => [...document.querySelectorAll('.ProseMirror p, .ProseMirror h1, .ProseMirror h2, .ProseMirror h3')].map((one) => one.textContent));
+const blocks = (page) =>
+  page.evaluate(() => {
+    // A topic's article where there is one: a page that may be changed has its summary's band, and its editor, over it.
+    const root = document.querySelector('.topic-post .ProseMirror') ? '.topic-post .ProseMirror' : '.ProseMirror';
+    return [...document.querySelectorAll(`${root} p, ${root} h1, ${root} h2, ${root} h3`)].map((one) => one.textContent);
+  });
 /** Waits, a frame at a time, for the editor's blocks to come to what `ok` says of them. */
 async function blocksUntil(page, what, ok) {
   let all = [];
@@ -66,11 +71,12 @@ const statusUntil = (page, words) => until(page, `the status line to say ${words
 /** Puts the caret in the editor at `offset` in the first text that holds `words`, the keyboard in the editor. */
 async function caretAt(page, words, offset = 0) {
   // The editor there to put it in: opening the drawer beside the page draws the page again.
-  await until(page, `"${words}" in the editor`, (words) => [...document.querySelectorAll('.ProseMirror')].some((one) => one.offsetParent !== null && one.textContent.includes(words)), words);
+  // Written in: not the one drawn while a topic's document joins its room, which takes no keyboard.
+  await until(page, `"${words}" in the editor`, (words) => [...document.querySelectorAll('.ProseMirror')].some((one) => one.offsetParent !== null && !one.closest('.topic-doc-joining') && one.textContent.includes(words)), words);
   await page.evaluate(
     ({ words, offset }) => {
       // By the block's words, not one text: Normal mode's cursor is drawn on a letter of its own.
-      const root = [...document.querySelectorAll('.ProseMirror')].find((one) => one.offsetParent !== null && one.textContent.includes(words));
+      const root = [...document.querySelectorAll('.ProseMirror')].find((one) => one.offsetParent !== null && !one.closest('.topic-doc-joining') && one.textContent.includes(words));
       const block = root && [...root.querySelectorAll('p, h1, h2, h3, li')].find((one) => one.textContent.includes(words));
       if (!block) throw new Error(`no "${words}" in the editor`);
       let left = block.textContent.indexOf(words) + offset;

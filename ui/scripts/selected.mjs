@@ -107,6 +107,8 @@ try {
   await page.locator('.library-line', { hasText: 'Installing it' }).click();
   const doc = page.locator('.writer .ProseMirror');
   await doc.locator('h1', { hasText: 'Installing it' }).waitFor();
+  // Its properties over it, read after it: where words are is asked once they are there, as nothing then moves the text.
+  await page.locator('.doc-props').waitFor();
   const bar = page.locator('.select-bar');
   const card = page.locator('.writer-card');
   const marks = page.locator('.writer .commented');

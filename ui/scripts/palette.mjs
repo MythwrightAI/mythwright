@@ -102,7 +102,8 @@ try {
   // The word chosen as the browser's selection, the keyboard in the editor (as `selectbar.mjs` chooses words), and
   // known to the editor by the bar it shows over them.
   await page.evaluate(() => {
-    const root = document.querySelector('.ProseMirror');
+    // The article's editor: a page that may be changed has its summary's band, and its editor, over it.
+    const root = document.querySelector('.topic-post .ProseMirror');
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let text = walk.nextNode(); text; text = walk.nextNode()) {
       const at = text.textContent.indexOf('this');
