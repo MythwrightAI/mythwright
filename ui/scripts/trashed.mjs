@@ -35,6 +35,7 @@ import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { confirmItsYou } from './confirming.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -298,6 +299,8 @@ try {
   await asks.getByRole('heading', { name: 'Delete Opening hours forever?' }).waitFor();
   await page.screenshot({ path: `${out}/trashed-4-forever.png` });
   await asks.getByRole('button', { name: 'Delete forever', exact: true }).click();
+  // What cannot be put back: the owner confirms it's them first (`elevated.mjs`).
+  await confirmItsYou(page, { password: 'correct horse' });
   await page.getByText('The Trash is empty').waitFor();
   await other.getByText('The Trash is empty').waitFor();
 

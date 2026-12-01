@@ -26,6 +26,7 @@ import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
 import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
+import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { useInviting } from './invite.tsx';
 
 const TIERS: [string, string][] = [
@@ -52,6 +53,12 @@ export function Profile() {
             >
               Sign out everywhere
             </button>
+            {/* Elevated access, asked for at once: what reading a kept channel one is not in takes (`elevated.tsx`). */}
+            {(who.principal.held_back?.length ?? 0) > 0 && (
+              <button title="Hold for a few minutes what is held only once you confirm it's you" onClick={() => void elevateNow()}>
+                Confirm it's you
+              </button>
+            )}
             <button onClick={() => void signOut()}>Sign out</button>
           </div>
           <div class="stack" style="padding:14px">
@@ -178,6 +185,8 @@ export function Settings() {
         )}
 
         {admin && <PeopleGroups people={accounts} changed={reload} />}
+
+        <ElevationPanel />
 
         <Devices admin={admin} />
 

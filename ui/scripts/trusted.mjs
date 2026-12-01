@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { linesOf, menuOf, openGear } from './gear.mjs';
+import { confirmItsYou } from './confirming.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -208,6 +209,8 @@ try {
 
   // ── Trusted ─────────────────────────────────────────────────────────────
   await dialog.getByRole('button', { name: 'Trust it', exact: true }).click();
+  // Trusting hands power on: the owner confirms it's them first, and is elevated for the rest (`elevated.mjs`).
+  await confirmItsYou(page, { password: 'correct horse' });
   await dialog.waitFor({ state: 'detached' });
   await page.getByText('Shop is trusted.').waitFor();
   for (const [one, whose] of [[page, "Ada's page"], [second, "Ada's second page"], [theirs, "Nell's page"]]) {

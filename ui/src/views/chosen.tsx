@@ -42,6 +42,7 @@ import { listed, sameHeld } from '../workspaces.ts';
 import type { Held } from '../workspaces.ts';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
+import { Elevated } from './elevated.tsx';
 import { Help } from './help.tsx';
 import { Face, signs } from './signs.tsx';
 import { forSpace } from './spaces.tsx';
@@ -148,11 +149,15 @@ function OutOfSight() {
 /** The foot of a side panel that lists by workspace: which one it is of with the way to another, and Help. */
 export function SpaceFoot() {
   return (
-    <div class="space-foot">
+    <>
+      {/* While this person is elevated: how long is left, and End (`elevated.tsx`). */}
+      <Elevated />
+      <div class="space-foot">
       {/* Until the workspaces are read there is nothing to say here, and nothing to press: Help keeps its place at the right. */}
       {held.value.kind === 'space' ? <SpacePick /> : <span class="grow" />}
       <OutOfSight />
       <Help />
-    </div>
+      </div>
+    </>
   );
 }

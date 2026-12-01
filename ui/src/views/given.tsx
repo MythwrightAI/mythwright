@@ -5,12 +5,14 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
+import { heldOnce } from '../elevate.ts';
 import { type Listed, offered, saidOf } from '../given.ts';
 import { attempt, drawer, me, meta, toast } from '../store.ts';
 import { HoldsTable } from './holds.tsx';
 
 export function Beyond({ account, changed }: { account: Listed; changed: (account: Listed) => void }) {
-  const mine = me.value?.principal.scopes ?? [];
+  // What could be given once elevated is offered: giving is asked for elevated, and the page asks to confirm (`elevate.ts`).
+  const mine = heldOnce(me.value?.principal);
   const offers = offered(meta.value?.scopes ?? [], mine, account);
   const [chosen, setChosen] = useState('');
   const at = (scope: string) => `/accounts/${encodeURIComponent(account.id)}/given/${encodeURIComponent(scope)}`;

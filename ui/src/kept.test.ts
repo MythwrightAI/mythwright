@@ -14,7 +14,7 @@ const channel = (kept: boolean, ...members: string[]): Called => ({
 const who = (actor: string, scopes: string[], owner = false): Asks => ({ actor, scopes, owner });
 const mira = who('user:mira', ['channels', 'agents']);
 const reads = who('user:mira', ['channels:read']);
-const owner = who('user:ada', ['channels', 'admin', 'private'], true);
+const owner = who('user:ada', ['channels', 'admin', 'elevated:read'], true);
 
 test('a channel is called its name, and one kept to its members what it was made as', () => {
   assert.equal(calledOf(channel(false)), 'general');

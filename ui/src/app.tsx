@@ -16,6 +16,7 @@ import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
+import { ElevationAsk } from './views/elevated.tsx';
 import { SIDE_COMING, useSideSlid } from './views/sideslide.ts';
 import {
   active,
@@ -266,6 +267,7 @@ function Notices() {
         </div>
       )}
       <Draining />
+      <ElevationAsk />
       {daemonBehind.value && (
         <div class="toast notice">
           <p>

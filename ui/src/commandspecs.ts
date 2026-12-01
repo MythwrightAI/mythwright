@@ -38,6 +38,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
   { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
   { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
+  { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },
   // A project's setting, for the project of the page in front (`views/visualsetting.tsx`).
   { id: 'visuals.picked', name: 'Visuals picked as a page is written', context: 'anywhere' },
   { id: 'colour.light', name: 'Colour: light', context: 'anywhere' },

@@ -7,6 +7,8 @@
 // what a command does may run it by its id (`runCommand`).
 
 import { signal } from '@preact/signals';
+import { api } from './api.ts';
+import { elevation } from './elevate.ts';
 import { answerOf } from './answering.ts';
 import { changed } from './appearance.ts';
 import { codeOn } from './coderun.ts';
@@ -230,6 +232,11 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
       settingsPart.value = 'keys';
       return true;
     },
+  },
+  // Offered only while elevated (`views/elevated.tsx`).
+  'elevation.end': {
+    run: () => (void elevation.end().then(() => api.me()).then((read) => (me.value = read)), true),
+    offered: () => !!me.value?.elevation && me.value.elevation.until > Date.now(),
   },
   'visuals.picked': { run: visualsSettingInFront, offered: () => projectInFront() !== null },
   'colour.light': { run: colour('light') },

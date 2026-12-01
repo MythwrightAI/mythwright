@@ -21,6 +21,7 @@ import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
 import type { Route } from './tryroute.ts';
 import type { Kept, SavedData, SavedRequest } from './saved.ts';
+import { type Elevation, elevating } from './elevate.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -68,6 +69,8 @@ export interface Principal {
   id: string;
   name: string;
   scopes: string[];
+  /** What this person holds only once elevated (`elevate.ts`); nothing for a program. */
+  held_back?: string[];
 }
 export interface Me {
   principal: Principal;
@@ -77,6 +80,8 @@ export interface Me {
   can_invite: boolean;
   /** Whether the account has a password to sign in with besides a link: an owner the factory made has none until they set one. */
   password?: boolean;
+  /** Until when this session is elevated, and how: nothing where it is not, or a daemon from before. */
+  elevation?: Elevation | null;
 }
 /** The factory's own bot in a channel, and the commands it takes: how each is written, and what it does. */
 export interface Speaker {
@@ -541,6 +546,7 @@ export class ApiError extends Error {
  */
 export const session = { onExpired: () => {}, onBehind: () => {} };
 
+
 /**
  * The key this page was given when its person signed in, which goes with
  * everything it asks. A browser sends the session's cookie to every port of
@@ -599,6 +605,14 @@ export const projectFileUrl = (project: string, path: string) => shown(`/api/pro
 
 /** `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be kept as it goes. */
 export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+  return asked<T>(method, path, body, how).catch(async (err) => {
+    // Refused for want of elevated access: asked once more, once the person confirmed it's them (`elevate.ts`).
+    if (err instanceof ApiError && err.kind === 'elevate' && (await elevating.confirm(err.message, `${method} /api${path.split('?')[0]}`))) return asked<T>(method, path, body, how);
+    throw err;
+  });
+}
+
+async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {

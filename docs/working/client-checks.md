@@ -689,6 +689,10 @@ part of itself; that one is not run alone.
 - `external.mjs`: an agent the factory does not start: invited, joined, given cards; runs
   `addmember.mjs`.
 - `given.mjs`: a person given a scope beyond their role, from Settings.
+- `elevated.mjs`: elevated access (card 700): Confirm it's you asked by something held only while
+  elevated, a wrong password said, the right one done; the quiet line over the side panel's foot in
+  neutral colours with End; the code a terminal answers; the Audit log a plain table; the line gone as
+  the page's clock runs out. Checks that do a dangerous act answer the dialog by `confirming.mjs`.
 - `peoplegroups.mjs`: Settings' Groups: made, members, scopes, renamed, removed.
 - `keyrevoked.mjs`: keys revoked and rolled from Settings, and what they applied.
 - `secrets.mjs`: the factory's secrets page: set, named, replaced, removed.
