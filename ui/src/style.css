@@ -513,7 +513,7 @@ button.link:hover { background: none; text-decoration: underline; }
 .thread > .messages { flex: 0 1 auto; }
 .thread .view-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .thread .messages { padding-top: 12px; }
-/* Here what is written follows what was said, as wide as the thread is; and at the panel's foot it stands a step higher than the channel's. */
+/* Here what is written follows what was said, as wide as the thread is; and at the panel's foot it stands well above the channel's, clear of its box, so that the channel's stays the one at the foot and the thread reads as a thread. */
 .thread .composer { width: auto; margin: 4px 16px calc(var(--composer-below, 44px) + var(--thread-step, 12px)); }
 .thread .composer-box textarea { min-height: calc(44px * var(--tall)); }
 .thread-count { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: calc(12px * var(--size)); }
@@ -592,7 +592,7 @@ button.link:hover { background: none; text-decoration: underline; }
    comfortable to type in however wide the view is. */
 /* How far over the foot of the channel its composer stands, and how much higher still a thread's beside it does:
    their feet a clear and constant step apart, which each keeps as it grows upward with what is typed. */
-.channel { --composer-below: 44px; --thread-step: 12px; }
+.channel { --composer-below: 44px; --thread-step: 96px; }
 .composer { position: relative; box-sizing: border-box; width: min(720px, calc(100% - 40px)); margin: 0 auto var(--composer-below, 44px); }
 /* Who can be mentioned, offered above the box while an @ is being typed. */
 .mentions {
