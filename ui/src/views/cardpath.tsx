@@ -5,19 +5,26 @@
 // in the form below it, with what was changed tried over the card, so that what is expected is redrawn before it
 // is saved; the reading asked for last is the one kept. Plain SVG, laid out by `cardpath.ts` to the width it has,
 // in the theme's colours. A node opens what it stands for: the round of what the card cost, under the drawing; the
-// question it asked, in Comments; the row of the rule that says a step ahead.
+// question it asked, in Comments; the row of the rule that says a step ahead. Where the card is now says what is
+// being done there (`cardnow.ts`): an agent's turn in hand, how long so far and the last step it said, followed as
+// it comes and pulsing while live, pressed to open the turn's log (`turnlog.tsx`); the agents it waits for; or who
+// holds it and the last they said on it.
 
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import { commentIn } from '../cardasked.ts';
+import { doingOf, heardStep, turnsNow } from '../cardnow.ts';
+import type { Reported } from '../cardnow.ts';
 import { laidOut } from '../cardpath.ts';
 import type { CardPath as Laid, Opens, PathNode } from '../cardpath.ts';
 import { coalesce } from '../events.ts';
+import { replying } from '../replyingkept.ts';
 import { drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { openRow } from './records.tsx';
+import { openTurnLog } from './turnlog.tsx';
 
 /** The card's path, with `tried` (a query of `triedQuery`) tried over it: read at once as that changes. */
 export function usePath(id: string, project: string, tried: string): Laid | null {
@@ -79,13 +86,26 @@ export function PathGraph({ path, rounds, onRound }: { path: Laid; rounds: numbe
   const [now, setNow] = useState(() => Date.now());
   // How long it has been where it is is measured to when the path was last read.
   useEffect(() => setNow(Date.now()), [path]);
+  // The last step each of its turns' programs said since, as it comes.
+  const [heard, setHeard] = useState<Readonly<Record<string, Reported>>>({});
+  useEvents(['agent.output'], (event) => setHeard((was) => heardStep(was, event, path.card)), [path.card]);
+  const turns = turnsNow(path.now?.turns ?? [], replying.value, path.card);
+  const doing = doingOf(turns, path.now?.holder ?? null, heard, now);
+  // How long a turn has been in hand is said again each second while it is: a clock of the page's own, which asks nothing.
+  const live = doing?.live === true;
+  useEffect(() => {
+    if (!live) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [live]);
   const marker = useMemo(() => `path-arrow-${(drawn += 1)}`, []);
-  const laid = width > 0 ? laidOut(path, width, { now, unfolded, rounds, size }) : null;
+  const laid = width > 0 ? laidOut(path, width, { now, unfolded, rounds, size, doing }) : null;
   const open = (node: PathNode) => {
     if (node.tense === 'fold') return setUnfolded(true);
     const opens: Opens = node.opens;
     if (!opens) return;
-    if ('round' in opens) onRound(opens.round);
+    if ('turn' in opens) openTurnLog(path.card, opens.turn, opens.slot);
+    else if ('round' in opens) onRound(opens.round);
     else if ('comment' in opens) commentIn(path.card, opens.comment);
     else {
       const was = drawer.value;
@@ -119,7 +139,7 @@ export function PathGraph({ path, rounds, onRound }: { path: Laid; rounds: numbe
             return (
               <g
                 key={node.key}
-                class={classes('path-node', node.tense, node.again && 'again', opens && 'opens', node.tone && `tone-${node.tone}`)}
+                class={classes('path-node', node.tense, node.again && 'again', opens && 'opens', node.tone && `tone-${node.tone}`, node.live && 'live')}
                 data-node={node.key}
                 data-tense={node.tense}
                 data-kind={node.kind}
@@ -153,6 +173,12 @@ export function PathGraph({ path, rounds, onRound }: { path: Laid; rounds: numbe
                     </tspan>
                   )}
                 </text>
+                {node.said && (
+                  <text x="8" y={51 * laid.size} class="path-said">
+                    {node.said}
+                  </text>
+                )}
+                {node.live && <circle class="path-pulse" cx={node.w - 9} cy={node.h - 9} r={3.5 * laid.size} />}
               </g>
             );
           })}

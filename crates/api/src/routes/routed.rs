@@ -30,6 +30,7 @@ pub fn routes() -> Router<App> {
         .route("/board/items/{id}/review", get(review))
         .route("/board/items/{id}/asks", get(asks))
         .route("/board/items/{id}/path", get(path))
+        .route("/board/items/{id}/turns/{turn}/log", get(turn_log))
         .route("/board/{project}/trains/{stage}/cancel", post(cancel))
 }
 
@@ -355,4 +356,16 @@ async fn path(
 ) -> ApiResult<Json<Value>> {
     let over = over.into_iter().map(|(name, value)| (name, Value::String(value))).collect();
     Ok(Json(app.agents.path(&id, &over, &who).await?))
+}
+
+/// What the program of one of a card's turns printed as it worked, from
+/// the line after `after` (`agents::doing`): what its Stages tab opens.
+async fn turn_log(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, turn)): Path<(String, String)>,
+    Query(asked): Query<std::collections::BTreeMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let after = asked.get("after").and_then(|after| after.parse().ok()).unwrap_or(0);
+    Ok(Json(json!({ "lines": app.agents.turn_log(&id, &turn, after, &who).await? })))
 }

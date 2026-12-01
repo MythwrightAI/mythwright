@@ -10,9 +10,10 @@
 // Review, sent back, Doing, Review, where it is held. Its Stages tab,
 // after Details, draws where it has been (each stay solid, the review
 // that sent it back marked so, with who held it), where it is now
-// (marked, with its reviewer), and where it is expected to go (dashed):
-// its council of one reviewer, then Staging, waiting for a person, then
-// Done, and sent back to Doing on fail. Its review policy is there and
+// (marked, with its reviewer at work there, and its council of one
+// reviewer said on it: where it is and what is to happen there are one
+// node), and where it is expected to go (dashed): Staging, waiting for a
+// person, then Done, and sent back to Doing on fail from where it is. Its review policy is there and
 // not in Details. Two seats typed in, the expected review is redrawn as
 // it would be (waiting for a person: the role has one reviewer) before
 // anything is saved, and the card is as it was; emptied, it is as before.
@@ -21,7 +22,8 @@
 // else or leaves its width, at the drawer's width and a phone's, where it
 // is laid out down the screen with its branches under the node they
 // leave; in the dark theme and the light. Let approve, the card is in
-// Staging, its review passed, and only Done is ahead; `mw board path`
+// Staging, its review passed, waiting there for a person, and only Done
+// is ahead; `mw board path`
 // says the same. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { closeSync, constants, openSync, writeSync } from 'node:fs';
@@ -154,7 +156,7 @@ try {
   };
   const nodes = (drawer) =>
     drawer.locator('.card-path-drawn .path-node').evaluateAll((all) =>
-      all.map((one) => ({ key: one.getAttribute('data-node'), tense: one.getAttribute('data-tense'), kind: one.getAttribute('data-kind'), title: one.querySelector('.path-title')?.textContent ?? '', sub: one.querySelector('.path-sub')?.textContent ?? '' })),
+      all.map((one) => ({ key: one.getAttribute('data-node'), tense: one.getAttribute('data-tense'), kind: one.getAttribute('data-kind'), title: one.querySelector('.path-title')?.textContent ?? '', sub: one.querySelector('.path-sub')?.textContent ?? '', said: one.querySelector('.path-said')?.textContent ?? '' })),
     );
 
   const page = await signedIn({ viewport: { width: 1280, height: 900 } });
@@ -171,9 +173,10 @@ try {
   expect(`where it has been, got ${JSON.stringify(stays)}`, stays.map((one) => one.title).join() === 'Backlog,Ready,Doing,Review,Doing,Review');
   expect(`the review that sent it back marked so, with its reviewer, got ${JSON.stringify(stays[3])}`, stays[3].sub.includes('shop-reviewer-1') && stays[3].sub.includes('sent back'));
   expect(`its worker on each stay where it was worked, got ${JSON.stringify(stays)}`, stays[2].sub.includes('shop-worker-1') && stays[4].sub.includes('shop-worker-1'));
-  expect(`where it is now marked with who has it, got ${JSON.stringify(stays[5])}`, stays[5].tense === 'now' && stays[5].sub.startsWith('now · shop-reviewer-1'));
+  expect(`where it is now marked with who has it at work, got ${JSON.stringify(stays[5])}`, stays[5].tense === 'now' && stays[5].sub.startsWith('shop-reviewer-1 reviewing · '));
+  expect(`its council said where it is now, got ${JSON.stringify(stays[5])}`, stays[5].said === '1 reviewer looks it over, 1 to pass');
   const ahead = drawn.filter((one) => one.tense === 'ahead');
-  expect(`its council ahead, got ${JSON.stringify(ahead)}`, ahead[0]?.kind === 'review' && ahead[0].sub === '1 reviewer looks it over, 1 to pass');
+  expect(`no second node of the review it is in, got ${JSON.stringify(ahead)}`, !ahead.some((one) => one.title === 'Review'));
   expect(`Staging waiting for a person and then Done ahead, got ${JSON.stringify(ahead)}`, ahead.some((one) => one.title === 'Staging' && one.kind === 'person') && ahead.some((one) => one.title === 'Done' && one.kind === 'end'));
   expect(`sent back to Doing on fail ahead, got ${JSON.stringify(ahead)}`, ahead.some((one) => one.title === '↺ Doing'));
   const labels = await drawer.locator('.path-edge.ahead .path-when').allTextContents();
@@ -189,15 +192,15 @@ try {
 
   // ── Two seats typed in: the expected review redrawn before saving ──
   await seats.fill('2');
-  const council = drawer.locator('.path-node[data-node="e1"] .path-sub');
-  await drawer.locator('.path-node[data-node="e1"][data-kind="person"]').waitFor({ timeout: 10000 });
+  const council = drawer.locator('.path-node[data-node="stay-5"] .path-said');
+  await drawer.locator('.path-node[data-node="stay-5"] .path-said', { hasText: 'waits for a person' }).waitFor({ timeout: 10000 });
   const redrawn = await council.textContent();
   expect(`the expected review redrawn as it would be, got ${redrawn}`, redrawn.startsWith('waits for a person: 2 seats'));
   await page.screenshot({ path: `${out}/cardpath-2-tried.png` });
   const kept = JSON.parse((await cli('record', 'show', 'shop-1', '--json')).stdout);
   expect(`nothing saved by trying, got seats ${JSON.stringify(kept.data?.seats)}`, kept.data?.seats == null);
   await seats.fill('');
-  await drawer.locator('.path-node[data-node="e1"][data-kind="review"]').waitFor({ timeout: 10000 });
+  await drawer.locator('.path-node[data-node="stay-5"] .path-said', { hasText: '1 reviewer looks it over' }).waitFor({ timeout: 10000 });
   expect('the expected review as before once emptied', (await council.textContent()) === '1 reviewer looks it over, 1 to pass');
   const details = drawer.locator('[role="tab"][data-tab="details"]');
   await details.click();
@@ -258,7 +261,7 @@ try {
   await small.locator('.path-node[data-node="stay-5"][data-tense="now"]').waitFor({ timeout: 20000 });
   expect('laid out down the screen on a phone', (await small.locator('.card-path-drawn.narrow').count()) === 1);
   const fail = await small.locator('.path-node[data-node="e2"] rect').boundingBox();
-  const here = await small.locator('.path-node[data-node="e1"] rect').boundingBox();
+  const here = await small.locator('.path-node[data-node="stay-5"] rect').boundingBox();
   expect(`the branch on fail under the node it leaves, got ${JSON.stringify({ fail, here })}`, fail.y >= here.y + here.height && fail.x > here.x);
   await laid(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/cardpath-4-phone.png` });
@@ -276,8 +279,9 @@ try {
   expect(`its review passed, got ${JSON.stringify(after)}`, after.find((one) => one.key === 'stay-5')?.sub.includes('passed'));
   const now = after.find((one) => one.tense === 'now');
   expect(`in Staging now, got ${JSON.stringify(now)}`, now?.title === 'Staging');
+  expect(`waiting there for a person, got ${JSON.stringify(now)}`, now?.said === 'waits for a person to move it on');
   const left = after.filter((one) => one.tense === 'ahead').map((one) => `${one.title}:${one.kind}`);
-  expect(`Staging waiting for a person and Done ahead, got ${left}`, left.join() === 'Staging:person,Done:end');
+  expect(`only Done ahead, got ${left}`, left.join() === 'Done:end');
   await page.screenshot({ path: `${out}/cardpath-6-staging.png` });
   const printed = (await cli('board', 'path', 'shop-1')).stdout;
   expect(`the terminal to say the same, got ${printed}`, printed.includes('Review') && printed.includes('sent back') && printed.includes('passed') && printed.includes('Staging: waits for a person to move it on') && printed.includes('a person moves it to Done → Done: finished'));

@@ -38,6 +38,7 @@ mod credential;
 mod discussing;
 pub mod dispatch;
 pub mod docs;
+pub mod doing;
 mod door;
 pub mod drained;
 mod ensured;

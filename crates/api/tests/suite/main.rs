@@ -103,6 +103,7 @@ mod differed;
 mod discussed;
 mod docsed;
 mod documented;
+mod doing;
 mod dropped;
 mod edited;
 mod either;

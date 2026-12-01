@@ -39,7 +39,7 @@ out."
 pub fn path() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} board path <card> [field=value]...
+        "{cli} board path <card> [field=value]... [--log]
 
 Where a card has been and where it is expected to go. First each stay of
 it in a column, from its history, oldest first: how it came there (added,
@@ -47,7 +47,15 @@ moved on, sent back, given more rounds), who held it there (the agents
 that worked it, looked it over or asked about it), how it left (passed,
 sent back, left for a person, asked) with what that was said with, how
 long it was there, and the round of what it cost (help cost) it was part
-of. The last is where it is now.
+of. The last is where it is now, and under it what is being done there:
+the agent whose turn has it in hand, for how long and the last step its
+program said it was on (or the last thing it said on the card), the
+agents it waits for and how many of their turns are ahead of it, or who
+holds it (an agent the factory does not start, or a person) and the last
+thing they said on it. With --log, everything the program of the turn in
+hand printed as it worked, as pressing the stage in the client opens it
+(GET /api/board/items/<card>/turns/<turn>/log); a turn's log is let go of
+with the logs of runs, where the factory says how long those are kept.
 
 Then what is expected from where it is, as the board's rules (help rules)
 and the card's own settings say it, a step a line under the one it
