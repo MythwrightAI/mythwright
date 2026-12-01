@@ -579,8 +579,10 @@ documents, each one a blueprint started by whoever added the project.
 `board` also leaves out the fleet, which works a board), and `--bare` adds
 the project alone. Environments (`dev` and `prod`), feature flags and
 pipelines are off unless you ask for them (`--with environments`).
-Card times and A/B testing are turned on with `--with timed` and
-`--with ab`, or from the gear at the right of the board's header. Work
+A/B testing is turned on with `--with ab`, or from the gear at the
+right of the board's header. How long each card took needs nothing
+turned on: it is on every card, in its Stages tab, and every card's is
+on the board's Analytics (`mw board activity <project> --times`). Work
 bigger than a card is a card others are part of: each card has a kind of
 the board's own (Feature, Task, Bug and Issue to begin with) and may be
 part of another card (`mw help kinds`). The

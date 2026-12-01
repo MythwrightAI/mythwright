@@ -43,3 +43,11 @@
 @media (max-width: 640px) {
   .analytics-line { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+/* How long each card of a board took (`cardtimes.tsx`): scrolled sideways in its own box where it is wider than the page. */
+.analytics-times-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.analytics-times-table th { text-align: left; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.analytics-times-table td, .analytics-times-table th { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.analytics-times-table td { white-space: nowrap; }
+.analytics-times-table .num { text-align: right; }
+.analytics-times-table td.here { color: var(--accent); }
+.analytics-times-card { padding: 0; text-align: left; white-space: normal; max-width: 28ch; }

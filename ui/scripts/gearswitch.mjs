@@ -10,7 +10,7 @@
 // once however often it is pressed before the answer is in. Ledger has a board and no fleet: its line is closed and
 // says why. Somebody who may not apply is offered no line while it is off, and is told where it is on. And the menu
 // by its boxes again at 600 wide and at a phone's width. The board's gear has no switch for features, which are cards
-// of the board now (`kinds.mjs`). The environment variables are those of walkthrough.mjs.
+// of the board now (`kinds.mjs`), nor for card times, which are on every card (`cardtimes.mjs`). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -183,8 +183,8 @@ try {
   const offered = await lines();
   const at = offered.indexOf('A/B testing');
   expect(
-    `the gear to offer card times and A/B testing after the page's address, each saying what it is, before what every table has, and no features; got ${offered.join(' | ')}`,
-    at === 3 && offered[0] === 'Copy link' && offered[1] === 'Card times' && /^How long each card took/.test(offered[2]) && offered[4] === SAYS && /^Export as CSV/.test(offered[5]) && !offered.some((one) => /Features/.test(one)),
+    `the gear to offer A/B testing after the page's address, saying what it is, before what every table has, and no switch for card times or features; got ${offered.join(' | ')}`,
+    at === 1 && offered[0] === 'Copy link' && offered[2] === SAYS && /^Export as CSV/.test(offered[3]) && !offered.some((one) => /Features|Card times/.test(one)),
   );
   await framed('with the line off');
   expect('nothing of the page to move for the menu being opened', (await places()) === before);
@@ -217,7 +217,7 @@ try {
   await line.waitFor();
   expect('the line of a project that has A/B testing to be on and closed', (await line.getAttribute('aria-checked')) === 'true' && (await line.getAttribute('aria-disabled')) === 'true');
   expect(`the closed line to say where it is turned off, got ${await line.getAttribute('title')}`, /stopped under Activity/.test((await line.getAttribute('title')) ?? ''));
-  expect(`the menu to say that it is on and what stopping it comes to; got ${(await lines()).join(' | ')}`, (await lines())[4] === ON);
+  expect(`the menu to say that it is on and what stopping it comes to; got ${(await lines()).join(' | ')}`, (await lines())[2] === ON);
   await line.click({ force: true });
   expect('a press on it to change nothing and leave the menu open', (await line.getAttribute('aria-checked')) === 'true' && (await menu.count()) === 1);
   await framed('with the line on');
@@ -294,7 +294,7 @@ try {
   await line.waitFor();
   const why = "A test's contenders are the fleet's agents, and what it comes to goes on to the board's review: a fleet is not running for this project.";
   expect('the line of a project with no fleet to be off and closed', (await line.getAttribute('aria-checked')) === 'false' && (await line.getAttribute('aria-disabled')) === 'true');
-  expect(`it to say why, to whoever points at it and in the menu; got ${await line.getAttribute('title')} and ${(await lines()).join(' | ')}`, (await line.getAttribute('title')) === why && (await lines())[4] === why);
+  expect(`it to say why, to whoever points at it and in the menu; got ${await line.getAttribute('title')} and ${(await lines()).join(' | ')}`, (await line.getAttribute('title')) === why && (await lines())[2] === why);
   await line.click({ force: true });
   expect('a press on it to give the project nothing', (await line.getAttribute('aria-checked')) === 'false' && !(await hasTests('ledger')));
   await framed('with the line closed');

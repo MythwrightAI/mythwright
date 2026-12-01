@@ -831,7 +831,6 @@ A project is added with what one starts with:
 
 and, where it is asked for (`--with <name>`):
 
-  timed         card times: how long each card took (`std/timed`)
   ab            A/B testing: a card worked several ways at once, judged as
                 its test says (`std/ab`). It needs the board and the fleet.
   pipelines     the project's own pipelines (`std/pipeline`)

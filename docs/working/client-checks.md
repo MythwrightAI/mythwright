@@ -278,7 +278,14 @@ part of itself; that one is not run alone.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
 - `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
   on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
-  to whoever may not apply; and no Features switch.
+  to whoever may not apply; and no Features or Card times switch.
+- `cardtimes.mjs`: how long each card took with nothing turned on, on a board with no fleet: no Card times switch in
+  the board's gear; a card moved to Doing, Review, back and to Done says under its path when it was added and done,
+  how long in all, sent back once, worked by Ada and a line for each column it was in; one in Doing says how long so
+  far with Doing marked as where it is; the board's Analytics has Card times, a row a card with each column, sent
+  back, rounds and who worked it, a card's name opening it in the drawer; `mw board activity --times` says the same;
+  nothing over anything else nor sideways at a phone's width, in the drawer and on Analytics, and in the light theme
+  (`cardtimes-*.png`).
 - `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
   kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
   "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying

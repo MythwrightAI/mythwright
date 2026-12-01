@@ -83,6 +83,7 @@ pub fn analytics() -> String {
         "{cli} board activity <project> [--by WHO] [--kind K] [--since 7d] [--limit N] [--before AT]
 {cli} board activity <project> --views [--since 7d]
 {cli} board activity <project> --counts [--since 7d]
+{cli} board activity <project> --times [--limit N] [--after C]
 
 A board's Analytics, as its head's Analytics in the client shows it.
 
@@ -111,6 +112,15 @@ then shown among nobody's (Settings, or PUT /api/me/views).
 finished (moved into the last column), changed and commented on, and how
 many lines in all. Counted, never scored or ranked: the rows are in the
 order of who did anything last.
+
+--times: how long each card took, every card's, with nothing to turn on:
+where it is, how long from being added to the last column (or so far),
+how long in each column it was in, how often it was sent back, how many
+rounds it was worked in and who worked it, each read from the card's
+history as it is asked (GET /api/board/<project>/times). Read --limit
+cards at a time (100 at most) in the order of their numbers; the line
+after the last says how to read on (--after). The same is on each card,
+in its Stages tab and in `{cli} board path <card> --json` (`times`).
 
 Reading any of it takes what reading the board takes. Any other table's
 is read the same way through the API

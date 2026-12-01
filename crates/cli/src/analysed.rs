@@ -1,13 +1,14 @@
 //! A board's Analytics, as the daemon reads it (`GET
 //! /api/board/<project>/activity` and `/api/collections/<project>/board/analytics`):
 //! everything that happened to its cards, newest first, who looked at it,
-//! and who did what. Written down here, and worked out not at all.
-//! Counted, never scored.
+//! and who did what; and with `--times`, how long each of its cards took
+//! (`GET /api/board/<project>/times`, `agents::timeline`). Written down
+//! here, and worked out not at all. Counted, never scored.
 
 use serde_json::{Value, json};
 
 use crate::args::Args;
-use crate::client::{Client, encode, table};
+use crate::client::{Client, encode, now_ms, table, took};
 use crate::work::{list, show, text};
 
 /// `board activity <project> [--by who] [--kind K] [--since 7d] [--limit N] [--views] [--counts]`.
@@ -21,6 +22,18 @@ pub async fn activity(client: &Client, args: &Args) -> Result<(), String> {
     }
     // Every flag is read before anything is sent.
     let (viewed, counted) = (args.has("views"), args.has("counts"));
+    if args.has("times") {
+        let mut query = Vec::new();
+        for name in ["limit", "after"] {
+            if let Some(value) = args.value(name) {
+                query.push(format!("{name}={}", encode(value)));
+            }
+        }
+        let query = if query.is_empty() { String::new() } else { format!("?{}", query.join("&")) };
+        let read = client.get(&format!("/api/board/{}/times{query}", encode(project))).await?;
+        show(client, &read, || times(&read, now_ms()));
+        return Ok(());
+    }
     if viewed || counted {
         let since = args.value("since").map(|since| format!("?since={}", encode(since))).unwrap_or_default();
         let summary =
@@ -115,4 +128,44 @@ fn counts(counts: &Value) -> String {
             .collect()
     }));
     table(&rows)
+}
+
+/// How long each card of a window took, a line each: its card, where it
+/// is, how long in all (or so far), each column it was in, how often it
+/// was sent back, its rounds and who worked it.
+fn times(read: &Value, now: i64) -> String {
+    let mut rows = vec![
+        ["card", "where", "in all", "in each column", "back", "rounds", "worked by"]
+            .map(String::from)
+            .to_vec(),
+    ];
+    for card in list(&read["cards"]) {
+        let added = card["added"].as_i64();
+        let all = match (added, card["done"].as_i64()) {
+            (Some(added), Some(done)) => took(done - added),
+            (Some(added), None) => format!("{} so far", took(now - added)),
+            _ => "-".into(),
+        };
+        let each: Vec<String> = list(&card["spent"])
+            .iter()
+            .filter(|one| one["ms"].as_i64().unwrap_or(0) > 0)
+            .map(|one| format!("{} {}", text(one, "column"), took(one["ms"].as_i64().unwrap_or(0))))
+            .collect();
+        let worked: Vec<&str> = list(&card["worked"]).iter().filter_map(Value::as_str).collect();
+        let number = |key: &str| card[key].as_i64().unwrap_or(0).to_string();
+        rows.push(vec![
+            format!("{} {}", text(card, "card"), text(card, "title")),
+            text(card, "status").to_string(),
+            all,
+            each.join(", "),
+            number("back"),
+            number("rounds"),
+            worked.join(", "),
+        ]);
+    }
+    let mut said = table(&rows);
+    if let Some(after) = read["after"].as_str() {
+        said.push_str(&format!("\nmore: --after {after}"));
+    }
+    said
 }

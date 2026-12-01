@@ -1,6 +1,6 @@
 // A table's Analytics, a page of its own (a tab), as Notion has a page's:
 // who looked at it and its records, per day and by viewer; who did what,
-// counted; and everything that happened to its records, newest first, read
+// counted; of a board, how long each card took (`cardtimes.tsx`); and everything that happened to its records, newest first, read
 // a window at a time and held to who, what kind of change, which record
 // and the span. Opened from a board's head (Analytics, beside Follow) and
 // from a table's or a library's gear.
@@ -20,6 +20,7 @@ import { coalesce } from '../events.ts';
 import { collections, projects } from '../store.ts';
 import { Empty, Pills, useEvents } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
+import { BoardTimes } from './cardtimes.tsx';
 import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
 import { headWord } from './thingwas.tsx';
@@ -97,6 +98,7 @@ export function AnalyticsView({ project, name }: { project: string; name: string
         )}
         <Views summary={summary} board={board} />
         <Counts summary={summary} board={board} />
+        {board && <BoardTimes project={project} open={(id) => openRecord(project, name, id)} />}
         <Happened
           feed={feed}
           counts={summary?.counts ?? []}

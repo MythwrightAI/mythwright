@@ -1,7 +1,7 @@
 // A card's Stages tab (`PROCESS_TAB`): how it is worked, apart from what it is (its Details). At its top its path drawn, where it
 // has been, where it is and where it is expected to go (`cardpath.tsx`); under that what its review is under, the
 // inputs of how it is worked (its own review policy and where what its worker asks goes, the fields of `PROCESS`),
-// how often it was sent back and given more rounds, and what each round of it cost. Each of those inputs left
+// how often it was sent back and given more rounds, how long it took (`cardtimes.tsx`), and what each round of it cost. Each of those inputs left
 // empty says what applies instead and whose that is, its column's or by default. The inputs are the form's own,
 // kept with what else is written in it, and saved with it: changing one redraws what is expected at once, with what
 // was changed tried over the card, before anything is saved. A round of the cost a node of the path stands for is
@@ -22,6 +22,7 @@ import type { About } from './cardform.tsx';
 import { ExtraInputs } from './cardinputs.tsx';
 import { PathGraph, usePath } from './cardpath.tsx';
 import { CardReview } from './cardreview.tsx';
+import { CardTimesPart } from './cardtimes.tsx';
 
 /** Where what a card's worker asks or reports for a person goes, which the card may say for itself. */
 export const ASKS = ['asks_first', 'asks_wait', 'asks_then', 'asks_lead'];
@@ -76,6 +77,7 @@ export function CardProcess({ item, about, changes, filled, onFill, kept, review
       ) : (
         <p class="faint card-path-part">Reading where it has been and where it goes</p>
       )}
+      {path && <CardTimesPart times={path.times} columns={path.columns} status={path.status} />}
       <CardReview laid={review} />
       <fieldset class="card-fields" disabled={!changes}>
         <ExtraInputs project={item.project} about={about} changes={changes} filled={filled} onFill={onFill} kept={kept} self={item.id} review={applies} fields={fields} />

@@ -7,6 +7,7 @@
 // it, a little in, where there is not (a phone).
 
 import type { Doing, Now } from './cardnow.ts';
+import type { Times } from './cardtimes.ts';
 import { duration } from './util.ts';
 
 /** One stay of the card in a column, oldest first; the last is where it is now. */
@@ -58,6 +59,8 @@ export interface CardPath {
   tried: Record<string, string>;
   /** What is being done with it now (`cardnow.ts`); none from a daemon before it said. */
   now?: Now;
+  /** How long it took, read from its history (`cardtimes.ts`); none from a daemon before it said. */
+  times?: Times;
 }
 
 /** The fields of a card that may be tried over its path: its own review policy and where its worker's questions go. */

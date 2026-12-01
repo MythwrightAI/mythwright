@@ -13,7 +13,7 @@
 
 use std::collections::BTreeMap;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use conductor::InstanceFilter;
@@ -23,7 +23,22 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/board/{project}/holding", get(holding)).route("/board/{project}/rules", get(rules))
+    Router::new()
+        .route("/board/{project}/holding", get(holding))
+        .route("/board/{project}/rules", get(rules))
+        .route("/board/{project}/times", get(times))
+}
+
+/// How long each card of the board took, a window of its cards at a time
+/// from `after` (`agents::timeline`): the view of every card's times.
+async fn times(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+    Query(asked): Query<BTreeMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let limit = asked.get("limit").and_then(|limit| limit.parse().ok()).unwrap_or(agents::timeline::MOST);
+    Ok(Json(app.agents.board_times(&project, asked.get("after").cloned(), limit, &who).await?))
 }
 
 /// The board's rules, as the column menu and `mw board rules` say them (`agents::rules`).

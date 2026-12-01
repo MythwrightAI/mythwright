@@ -216,9 +216,10 @@ environment holds.
   it is back. Its rows are what the project starts with.
 - Each row is a blueprint (one that ships, a package's, or somebody's own) and
   what it is handed. The shipped default is that behaviour's own `rows`
-  (`usual::shipped`): a board, a fleet, a library, and card times, A/B
-  tests, pipelines, environments and flags, the last five given only where
-  asked for. Features are no longer a row: they are cards of the board
+  (`usual::shipped`): a board, a fleet, a library, and A/B tests,
+  pipelines, environments, flags and a design library, the last five given
+  only where asked for. Card times are no row: every card's are on it
+  (`board.md`, *How long a card took*). Features are no longer a row: they are cards of the board
   (`board.md`, *Kinds and parts*), and a row of a retired behaviour a
   factory kept in a setup of its own is left out (`usual::RETIRED`). A new factory's new project runs no text at all (`setups.rs`,
   `simulated::made`). A row has: a name; what it is called where a person chooses it (Board,

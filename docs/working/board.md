@@ -442,6 +442,30 @@ reviews, segments and its tables) is in `fleet.md`.
   drawer (`views/turnlog.tsx`), following new lines as they come. API suite
   `doing.rs`, client check `cardnow.mjs`.
 
+## How long a card took
+
+- Every card's times are read from its history as they are asked, with
+  nothing to turn on and nothing kept for them (`agents::timeline`, over
+  `deciding::timed`, a function of a card's lines with its cases, and its
+  rounds as its cost lays them out, `deciding::spent`): when it was added
+  and came to the last column, how long it was in each column it left,
+  where it is now and since when, how often it was sent back and came to
+  the last column, how many rounds it was worked in and who worked it.
+- On the card they are `times` of its path, drawn under the path in its
+  Stages tab (`views/cardtimes.tsx`, worded by `ui/src/cardtimes.ts`), the
+  column it is in counted so far by the page.
+- Every card's are a view anybody who reads the board opens: Card times
+  on the board's Analytics, a window of cards at a time in the order of
+  their numbers (`GET /api/board/{project}/times`, `mw board activity
+  <project> --times`), read again as a line of the board's history is
+  written. Reading a window reads each of its cards' history and turns by
+  their indexes, and nothing of the rest of the board.
+- There is no Card times switch: it was a row of what a project starts
+  with, which put a table beside the board (`std/timed`). A project that
+  was given it keeps that table and what keeps it; nothing new is given it.
+  API suite `timeline.rs` (and `timed.rs` for the table), client check
+  `cardtimes.mjs`.
+
 ## Assignees
 
 - A card names one agent (its assignee). Each stage honours the name only
