@@ -643,6 +643,45 @@ agent is at it, its turn is stopped, as moving it away stops it
 }
 
 /// `help part`: the factory's own parts, as files of its application project.
+/// `help keymap`: the keys somebody bound to the client's commands.
+pub fn keymap() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} keymap [list]
+{cli} keymap set <keys> <command> [--context C]
+{cli} keymap unbind <keys> [--context C]
+{cli} keymap reset <keys> [--context C]
+
+Everything the client does is a command with an id (`format.bold`,
+`search.everything`, `tab.next`), run from its keys or from the list of
+commands (Ctrl+Shift+P or F1 in the client). The client binds keys to many
+of them itself; the keys you bind yourself are kept with your account, so
+they are yours in every browser you sign in to, and they come before the
+client's. Settings › Keys in the client lists every command with its keys,
+and says where two commands are bound to the same keys.
+
+Keys are a press, as `ctrl+shift+p`, or presses one after another, apart,
+as `g g`: a key after any of `ctrl`, `alt`, `shift`, `meta` and `mod`
+(Ctrl, or ⌘ on a Mac), joined by `+`, a key being a letter, a figure, a
+sign, or one of escape, enter, tab, space, backspace, delete, insert, home,
+end, pageup, pagedown, up, down, left, right, plus and f1 to f24.
+
+A binding holds in a context: `anywhere` (the usual), `page`, `side` (the
+side panel), `board`, `table`, `card` (a card that has the keyboard),
+`editor` (a box being written in) or `selection` (words chosen in one).
+The narrower context is heard first, so keys bound in `editor` are what
+they say while something is written, whatever they do elsewhere.
+
+`set` binds the keys to a command there. `unbind` has them do nothing
+there, what the client binds to them too. `reset` takes your own line
+away, so what the client binds holds again. `list` shows your own lines
+alone: the client's are in the client. `{cli} keys` is something else: the
+keys scripts sign in with (`help key`).
+
+Reading yours takes `themes:read`, changing it `themes:write`."
+    )
+}
+
 pub fn part() -> String {
     let (cli, product) = (brand::CLI, brand::DISPLAY);
     format!(

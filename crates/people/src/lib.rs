@@ -13,7 +13,8 @@
 //! client's side panel, how a time is written for them and how what they
 //! read looks, and what they changed of a view and keep to themselves
 //! until saved, each kept the same way ([`arranged`], [`clocked`],
-//! [`appearance`], [`drafted`]): which it keeps
+//! [`appearance`], [`drafted`]), and the keys they bound to the
+//! client's commands themselves ([`keymap`]): which it keeps
 //! as text and acts on none of. It stands on the journal and on nothing above it, and
 //! knows no project, table or channel.
 //!
@@ -38,6 +39,7 @@ pub mod handle;
 pub mod hashing;
 pub mod identity;
 pub mod invited;
+pub mod keymap;
 pub mod keys;
 pub mod opened;
 pub mod outside;
@@ -51,13 +53,14 @@ pub use groups::{Group, Groups};
 pub use handle::{handle, held, named};
 pub use hashing::Hashing;
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
+pub use keymap::Keymaps;
 pub use keys::Withdrawing;
 pub use themes::Themes;
 
 /// The names the tables kept here are migrated under, each with how many
-/// steps this build knows of it: seven lines of `studio::copy::KNOWS`,
+/// steps this build knows of it: eight lines of `studio::copy::KNOWS`,
 /// which is what a copy of a factory is held to.
-pub const KNOWS: [(&str, usize); 7] = [
+pub const KNOWS: [(&str, usize); 8] = [
     ("identity", identity::SCHEMA.len()),
     ("themes", themes::SCHEMA.len()),
     ("arranged", arranged::SCHEMA.len()),
@@ -65,4 +68,5 @@ pub const KNOWS: [(&str, usize); 7] = [
     ("groups", groups::SCHEMA.len()),
     ("appearance", appearance::SCHEMA.len()),
     ("drafted", drafted::SCHEMA.len()),
+    ("keymaps", keymap::SCHEMA.len()),
 ];

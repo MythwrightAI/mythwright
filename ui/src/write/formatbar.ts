@@ -15,6 +15,9 @@ import type { MarkType, Node as Piece } from 'prosemirror-model';
 import { NodeSelection, Plugin, TextSelection } from 'prosemirror-state';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { answers } from '../answering.ts';
+import { runCommand } from '../commandlist.ts';
+import { contextsAt } from '../keyed.ts';
 import type { Tool } from '../format.ts';
 import type { Ink } from '../inks.ts';
 import { makeBar, placeBar } from './barbuilt.ts';
@@ -115,6 +118,11 @@ export function actOn(view: EditorView, act: Act): void {
   view.focus();
 }
 
+/** A press on the bar for a tool: the command of its name, run on the editor. */
+function runTool(view: EditorView, tool: Tool): void {
+  runCommand(`format.${tool}`, { el: view.dom, here: contextsAt(view.dom) });
+}
+
 /** The bar over words chosen in the editor whose box is `host`. */
 export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
   // Whether the pointer is held: nothing is drawn under it while a selection is dragged out.
@@ -124,22 +132,24 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
   let view: EditorView | null = null;
   const keyOf = (state: EditorState) => `${state.selection.from}:${state.selection.to}`;
 
-  // What the bar does as one of its buttons is pressed, and Comment as its keys are.
-  const acted = (act: Act) => {
-    if (!view) return;
-    if ('comment' in act) {
-      const now = chosen(view);
-      if (!now) return;
-      const { from, to } = now;
-      commenting.begin(now.anchor, () => between(view!, from, to));
-      away = keyOf(view.state);
-      bar.hide();
-      return;
-    }
-    actOn(view, act);
+  /** A comment begun on the words chosen, the bar put away from them: whether there were words to comment on. */
+  const comment = (): boolean => {
+    const now = view && commenting.takes() ? chosen(view) : null;
+    if (!view || !now) return false;
+    const { from, to } = now;
+    commenting.begin(now.anchor, () => between(view!, from, to));
+    away = keyOf(view.state);
+    bar.hide();
+    return true;
   };
   const bar = makeBar(
-    acted,
+    (act) => {
+      if (!view) return;
+      if ('comment' in act) comment();
+      // A mark, a link or a kind of line is the command of its name, as its keys and the palette run it (`answers` below).
+      else if ('tool' in act) runTool(view, act.tool);
+      else actOn(view, act);
+    },
     (href) => {
       if (!view) return;
       linkTo(href)(view.state, view.dispatch);
@@ -166,6 +176,12 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
     view: (editor) => {
       view = editor;
       bars.set(editor, bar);
+      // What the commands of the bar do to this editor, run from their keys, the palette or a press on the bar.
+      const unanswered = answers(editor.dom, {
+        tool: (tool) => (actOn(view ?? editor, { tool }), true),
+        comment,
+        focus: () => (view ?? editor).focus(),
+      });
       const down = (event: MouseEvent) => {
         if (bar.el.contains(event.target as Node | null)) return;
         held = true;
@@ -193,6 +209,7 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
           draw();
         },
         destroy: () => {
+          unanswered();
           editor.dom.removeEventListener('mousedown', down);
           window.removeEventListener('mouseup', up);
           editor.dom.removeEventListener('focusout', left);
@@ -206,9 +223,7 @@ export function formatBar(host: HTMLElement, commenting: Commenting): Plugin {
       handleKeyDown(editor, event) {
         // Ctrl or Cmd, Alt and M begins a comment on the words chosen, as Comment on the bar does (Google Docs' keys).
         if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.code === 'KeyM') {
-          if (!commenting.takes() || !chosen(editor)) return false;
-          acted({ comment: true });
-          return true;
+          return comment();
         }
         // Escape is the bar's while it shows: its menu first, then the bar itself. Nothing else is left by it.
         if (event.key !== 'Escape' || !bar.isShown()) return false;

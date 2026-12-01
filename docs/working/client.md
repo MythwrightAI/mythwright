@@ -134,6 +134,56 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - Each list is kept where it was scrolled while an edge moves (`keepPlace`); a new list that
   scrolls beside an edge must be one of those it looks for.
 
+## Commands and keymaps
+
+- **Every action is a command** (`ui/src/commands.ts`, the pure part with its cases; the client's list
+  in `commandspecs.ts`; what each does in `commandlist.ts`, by the same id). A command has an id
+  (`format.bold`, `tab.next`, `search.everything`), a name, and the context it applies in: `anywhere`,
+  `page`, `side`, `board`, `table`, `card`, `editor` (a box being written in) or `selection` (words
+  chosen in one), from the widest to the narrowest. Its `run(on)` acts on what has the keyboard (`On`:
+  the element, and the contexts that applied there) and says whether it did anything; where it did
+  not, the key goes on to whatever else hears it. Something new the client does by a key or a button
+  is a command first; a button that does what one does runs it by its id (`runCommand`), as the
+  formatting bars' buttons do.
+- **Keys bind to commands per context**, in layers (`keymapkept.ts`, `layered`): the client's
+  (`CLIENT_KEYS`), then a package's (`packagedKeys`, which no package fills yet: where commands and
+  keys a package brings will come in), then the person's own, kept with their account
+  (`people::keymap`, `GET`/`PUT /api/keymap`, `keymap.kept`, and `mw keymap`). The person's keymap
+  is a list of sections, each a `context` and its `bindings` of keys (`ctrl+shift+p`, `mod+b`,
+  presses apart as `g g`) to a command, or to `null`, which unbinds what an earlier layer bound to
+  those keys there. It is checked the same way in Rust and here, sentence for sentence
+  (`keymapcases.json`). `mod` is Ctrl, or ⌘ on a Mac, and keys are compared as the keyboard sends
+  them.
+- **Who hears a key** (`keyed.ts`): of bindings of the same keys, the narrower context, then the later
+  layer. Two listeners on the window. The first, in the capture phase, hears the person's and a
+  package's keys before anything on the page (so they come before a box's own), sequences (the first
+  press held until the next, or a second), and a box's own keys that were unbound or given to
+  something else, which the box is then not told. The second, after the page, hears the client's own
+  keys, as the frame heard its keys before there were commands, so that what answers a key nearer to
+  where it was pressed (a dialog's Escape, a place's Alt and ←) still answers it first. Keys a box
+  answers itself (Ctrl and B where something is written, a card's Enter) are bound `native`: listed
+  and rebindable, and nothing is run for them; with `orRun`, a box that did not answer them has the
+  command run on it (Ctrl and E makes code in a message, whose own key for it is Ctrl, Shift and C).
+  A key whose first press writes is never heard while something is typed, unless it is bound in
+  `editor` or `selection`. An element marked `data-takes-keys` (the button that waits for keys in
+  Settings) takes every key whole.
+- **What a box does with a command** is said by the box as it is made (`answering.ts`): the
+  composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
+  and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
+  element that had the keyboard.
+- **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
+  applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
+  lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had
+  it (the words chosen still chosen) and runs the command there. It finds commands only; Search
+  everything (Ctrl and K) finds things. Choose words for a check as the browser's selection with the
+  editor focused, and wait for the bar over them: the editor knows of them then (`palette.mjs`).
+- **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
+  (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
+  Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
+  unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
+  the person's keymap, checked before it is kept. The shortcuts (Ctrl, Shift and /) are drawn from
+  the keymap, and the keys a box answers as it is typed in, which are no commands (`BOX_KEYS`).
+
 ## Time
 
 - Every time the client draws goes through `ui/src/clock.ts` (`clock` and `when` of `util.ts`

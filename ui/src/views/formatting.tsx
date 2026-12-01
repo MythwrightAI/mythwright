@@ -9,7 +9,11 @@
 
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { answers } from '../answering.ts';
+import { runCommand } from '../commandlist.ts';
 import { format } from '../format.ts';
+import { contextsAt } from '../keyed.ts';
+import { boundTo, keysSaid } from './keycaps.tsx';
 import type { Tool, Written } from '../format.ts';
 import { shown } from '../shortcuts.ts';
 import { classes } from '../util.ts';
@@ -119,6 +123,13 @@ const LINES: [Tool, string][] = [
   ['h3', 'Heading 3'],
 ];
 
+/** The keys of a tool's command as the keymap has them now, the person's own among them; the composer's own where none is bound. */
+const keysOf = (tool: Tool, held: string[]) => {
+  const all = boundTo(`format.${tool}`);
+  // The composer's own while it is bound; what the person bound instead where it is not.
+  if (all.length === 0 || all.some((one) => one.keys === held.join('+').toLowerCase())) return keys(held);
+  return keysSaid(all[0]!.keys);
+};
 const keys = (held: string[]) => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return held.map((key) => shown(key, mac)).join(mac ? ' ' : '+');
@@ -132,7 +143,19 @@ const stay = (event: Event) => event.preventDefault();
  * and not by Tab, which goes on to the next input.
  */
 export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefObject<HTMLTextAreaElement | null>; apply?: (tool: Tool) => void; offers?: Tool[]; tabbed?: boolean }) {
-  const used = (tool: Tool) => (apply ? apply(tool) : use(area?.current ?? null, tool));
+  // Each is the command of its name (`format.bold`), run on the box, as its keys and the palette run it; a box
+  // written as a document is told by `apply`, and its own element answers the command (`write/boxed.ts`).
+  const used = (tool: Tool) => {
+    const box = area?.current ?? null;
+    if (apply || !box) return apply?.(tool);
+    runCommand(`format.${tool}`, { el: box, here: contextsAt(box) });
+  };
+  // The box of text says what the commands do to it: the tools, used on what is selected in it.
+  useEffect(() => {
+    const box = area?.current;
+    if (apply || !box) return;
+    return answers(box, { tool: (tool) => (use(box, tool), true), focus: () => box.focus() });
+  }, [area?.current, apply]);
   const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
   const tab = tabbed ? undefined : -1;
   const [open, setOpen] = useState(false);
@@ -153,7 +176,7 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
     };
   }, [open]);
   const button = ([tool, name, held, mark]: (typeof TOOLS)[number]) => (
-    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} data-tip={`${name} (${keys(held)})`} onMouseDown={stay} onClick={() => used(tool)}>
+    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} data-tip={`${name} (${keysOf(tool, held)})`} onMouseDown={stay} onClick={() => used(tool)}>
       {mark}
     </button>
   );

@@ -39,7 +39,7 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "themes_chosen" => "kept.account",
         // So is how somebody arranged the side panel, and what they changed of a view.
         "arranged" | "drafted" => "kept.account",
-        "clocked" | "appearance" => "kept.account",
+        "clocked" | "appearance" | "keymaps" => "kept.account",
         "group_members" => "kept.actor",
         // What somebody follows, and what changed in it, by who.
         "follows" | "follow_changes" => "kept.who",

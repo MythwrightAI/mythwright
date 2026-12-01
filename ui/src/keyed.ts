@@ -1,0 +1,168 @@
+// Who hears a key: the keymap (`keymapkept.ts`), in the contexts that apply
+// where the keyboard is (`contextsAt`).
+//
+// Two listeners on the window. The first hears a key before anything on
+// the page does: keys bound by the person or a package, which come before
+// whatever else would answer them, a box's own keys included; presses one
+// after another (`g g`), the first of which is held until the next comes or
+// a second passes; and a box's own keys the person unbound or bound to
+// something else, which the box is then not told. The second hears it after
+// everything on the page did, as the frame heard its keys before there were
+// commands: the client's own keys, so that what answers a key nearer to
+// where it was pressed answers it first, as it did. Of the client's keys
+// a box answers itself (`native`), nothing is run, unless the box did not
+// answer it and the binding says to (`orRun`): then the command is run on
+// it, as Ctrl and E makes code in a message, which answers Ctrl, Shift
+// and C itself.
+
+import { commandOf, runCommand } from './commandlist.ts';
+import type { On } from './commandlist.ts';
+import { pressOf, resolve } from './commands.ts';
+import type { Binding, Context } from './commands.ts';
+import { keymap, mac } from './keymapkept.ts';
+import { me } from './store.ts';
+
+
+/** Whether something is being typed in `element`. */
+export const typingIn = (element: EventTarget | null): boolean => element instanceof HTMLElement && (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName));
+
+/** Whether `element` is a box something is written in at length: a box of text, a document, a file's text. */
+function writtenIn(element: Element): boolean {
+  return element.tagName === 'TEXTAREA' || (element instanceof HTMLElement && element.isContentEditable) || element.closest('.cm-editor') !== null;
+}
+
+/** Whether words are chosen in the box `element`. */
+function chosenIn(element: Element): boolean {
+  if (element instanceof HTMLTextAreaElement) return element.selectionStart !== element.selectionEnd;
+  const chosen = window.getSelection();
+  return Boolean(chosen && !chosen.isCollapsed && chosen.anchorNode && element.contains(chosen.anchorNode));
+}
+
+/** The pane the keyboard is in, or that has it: what a board or a table is looked for in. */
+function paneOf(element: Element | null): Element | null {
+  return element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? (document.querySelectorAll('.view').length === 1 ? document.querySelector('.view') : null);
+}
+
+/** The contexts that apply where `element` has the keyboard (nothing, or the page itself: the page). */
+export function contextsAt(element: Element | null): Set<Context> {
+  const here = new Set<Context>(['anywhere']);
+  const at = element && element !== document.body && element !== document.documentElement ? element : null;
+  if (at?.closest('.sidebar')) here.add('side');
+  else if (!at?.closest('.scrim')) {
+    here.add('page');
+    const pane = at?.closest('.drawer') ? null : paneOf(at);
+    if (pane?.querySelector('.board')) here.add('board');
+    if (pane?.querySelector('.table-main')) here.add('table');
+    if (at?.closest('[data-card]')) here.add('card');
+  }
+  if (at && writtenIn(at)) {
+    here.add('editor');
+    if (chosenIn(at)) here.add('selection');
+  }
+  return here;
+}
+
+/** What has the keyboard now, and the contexts that apply there. */
+export function onNow(): On {
+  const el = document.activeElement;
+  return { el, here: contextsAt(el) };
+}
+
+/** The presses waited on: the first of keys that go on, until the next comes or a second passes. */
+let waiting: { typed: string[]; then: Binding | null; on: On; timer: ReturnType<typeof setTimeout> } | null = null;
+/** Key presses the first listener did something with, which the second leaves alone. */
+const done = new WeakSet<Event>();
+
+function stop(event: KeyboardEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+  done.add(event);
+}
+
+/** Runs the first of `bindings` that does anything; whether one did. */
+function runFirst(bindings: Binding[], on: On): Binding | null {
+  for (const binding of bindings) if (binding.command && runCommand(binding.command, on)) return binding;
+  return null;
+}
+
+/** Whether a key is pressed where it is taken whole by what has the keyboard (keys being bound in Settings): no command hears it. */
+const takenWhole = (event: KeyboardEvent) => event.target instanceof Element && event.target.closest('[data-takes-keys]') !== null;
+
+function before(event: KeyboardEvent): void {
+  if (!me.value || event.isComposing || takenWhole(event)) return;
+  const press = pressOf(event);
+  if (!press) return;
+  const el = event.target instanceof Element ? event.target : document.activeElement;
+  const on: On = { el, here: contextsAt(el) };
+  const options = { mac, typing: typingIn(event.target) };
+  const { bindings, unbound } = keymap.value;
+  if (waiting) {
+    clearTimeout(waiting.timer);
+    const went = resolve(bindings, [...waiting.typed, press], waiting.on.here, options);
+    const was = waiting;
+    waiting = null;
+    if (went.exact.length > 0 || went.longer) return goOn(event, [...was.typed, press], went, was.on);
+    // What was waited for came to nothing: what the first press was bound to by itself, and this press heard afresh.
+    if (was.then) runFirst([was.then], was.on);
+  }
+  const found = resolve(bindings, [press], on.here, options);
+  if (found.longer) return goOn(event, [press], found, on);
+  const best = found.exact[0];
+  if (best && best.layer !== 'client') {
+    if (runFirst(found.exact.filter((one) => one.layer !== 'client' && !one.native), on)) stop(event);
+    return;
+  }
+  // A box's own keys, unbound or given to something else by a later layer where they would be heard: the box is not told.
+  if (!best && unbound.some((one) => one.native && on.here.has(one.context) && resolve([one], [press], on.here, options).exact.length > 0)) stop(event);
+}
+
+/** Presses that are keys of their own, or the beginning of longer ones: run, or waited on. */
+function goOn(event: KeyboardEvent, typed: string[], found: ReturnType<typeof resolve>, on: On): void {
+  const then = found.exact.find((one) => !one.native) ?? null;
+  if (found.longer) {
+    stop(event);
+    const timer = setTimeout(() => {
+      const was = waiting;
+      waiting = null;
+      if (was?.then) runFirst([was.then], was.on);
+    }, 1000);
+    waiting = { typed, then, on, timer };
+    return;
+  }
+  if (typed.length > 1 || (then && then.layer !== 'client')) {
+    stop(event);
+    runFirst(found.exact.filter((one) => !one.native), on);
+  }
+}
+
+function after(event: KeyboardEvent): void {
+  if (done.has(event) || !me.value || event.isComposing || takenWhole(event)) return;
+  const press = pressOf(event);
+  if (!press) return;
+  const el = event.target instanceof Element ? event.target : document.activeElement;
+  const on: On = { el, here: contextsAt(el) };
+  const found = resolve(keymap.value.bindings, [press], on.here, { mac, typing: typingIn(event.target) });
+  for (const binding of found.exact) {
+    if (binding.layer !== 'client' || !binding.command) continue;
+    if (binding.native) {
+      // Answered where it was pressed, or left to be: the command is run only where the box did not answer it and the binding says to.
+      if (event.defaultPrevented || !binding.orRun) return;
+      if (runCommand(binding.command, on)) event.preventDefault();
+      return;
+    }
+    if (runCommand(binding.command, on)) {
+      if (!commandOf(binding.command)?.lets) event.preventDefault();
+      return;
+    }
+  }
+}
+
+/** Has the keymap hear every key pressed on the page, until the function this hands back is called. */
+export function hearKeys(): () => void {
+  window.addEventListener('keydown', before, true);
+  window.addEventListener('keydown', after);
+  return () => {
+    window.removeEventListener('keydown', before, true);
+    window.removeEventListener('keydown', after);
+  };
+}

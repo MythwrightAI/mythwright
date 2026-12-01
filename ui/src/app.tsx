@@ -4,7 +4,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
-import { groups } from './panes.ts';
 import { phone } from './phone.ts';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
@@ -26,9 +25,7 @@ import {
   daemonBehind,
   drawer,
   edited,
-  focused,
   foldSide,
-  layout,
   me,
   meta,
   openTab,
@@ -36,7 +33,6 @@ import {
   projects,
   ready,
   reload,
-  select,
   shortcutsOpen,
   showSide,
   side,
@@ -93,63 +89,21 @@ import { Shortcuts } from './views/shortcuts.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
 import { Arriving } from './views/bringing.tsx';
-import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, movesPage, railView, searchKeys, tabAfter, turnsTabs } from './shortcuts.ts';
+import { searchKeys } from './shortcuts.ts';
+import { commandsOpen, turnTabs } from './commandlist.ts';
+import { hearKeys } from './keyed.ts';
+import { Commands } from './views/commands.tsx';
 import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
-
-/** Through the tabs of the pane that has the keyboard, and round again. */
-function turnTabs(step: 1 | -1) {
-  const pane = groups(layout.value).find((entry) => entry.id === focused.value);
-  const next = pane && tabAfter(pane.tabs, pane.active ?? '', step);
-  if (me.value && next) select(next);
-}
 
 // The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
 // between widgets with them), and turns the tabs by this.
 if (typeof window !== 'undefined') (window as unknown as { __turnTabs: (step: 1 | -1) => void }).__turnTabs = turnTabs;
 
 export function App() {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (asksForSearch(event)) {
-        event.preventDefault();
-        if (me.value) paletteOpen.value = asksForSearch(event) === 'open' || !paletteOpen.value;
-      } else if (asksForShortcuts(event)) {
-        event.preventDefault();
-        if (me.value) shortcutsOpen.value = !shortcutsOpen.value;
-      } else if (foldsSide(event)) {
-        event.preventDefault();
-        if (me.value) foldSide();
-      } else if (turnsTabs(event)) {
-        event.preventDefault();
-        turnTabs(turnsTabs(event) as 1 | -1);
-      } else if (railView(event)) {
-        event.preventDefault();
-        // Shown, and left shown if it already was: a key that sometimes hid it would have to be looked at. The inbox only for whoever has one.
-        const view = railView(event)!;
-        if (me.value && (view !== 'inbox' || readsInbox())) showSide(view, false);
-      } else if (asksForComposer(event, typingIn(event.target))) {
-        // The channel in the pane that has the keyboard, or the one there is.
-        const box = document.querySelector<HTMLTextAreaElement>('.view[data-focused="true"] textarea[aria-label="Message"]') ?? (document.querySelectorAll('.view textarea[aria-label="Message"]').length === 1 ? document.querySelector<HTMLTextAreaElement>('.view textarea[aria-label="Message"]') : null);
-        if (me.value && box) {
-          event.preventDefault();
-          box.focus();
-        }
-      } else if (event.key === 'Escape' && drawer.value && !paletteOpen.value && !shortcutsOpen.value) {
-        drawer.value = null;
-      } else if (movesPage(event)) {
-        // Down or up the page in the pane that has the keyboard, by a few lines, wherever the keyboard is.
-        const page = me.value && !paletteOpen.value && !shortcutsOpen.value ? pageScroller() : null;
-        if (page) {
-          event.preventDefault();
-          page.scrollBy({ top: movesPage(event) * 3 * (parseFloat(getComputedStyle(page).lineHeight) || 20) });
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // Every key pressed is heard by the keymap: the client's keys, a package's and the person's own (`keyed.ts`).
+  useEffect(() => hearKeys(), []);
   // The drawer's way back to what it held before: where it was scrolled, and Alt and the left arrow.
   useDrawerSteps();
   // Folded away, a copy of the side panel slides out over the room it gave back; brought back, it slides in (`sideslide.ts`).
@@ -247,6 +201,7 @@ export function App() {
       </div>
       {paletteOpen.value && <Palette />}
       {shortcutsOpen.value && <Shortcuts />}
+      {commandsOpen.value && <Commands />}
       <div class="toasts" role="status">
         <Notices />
         <Arriving />
@@ -382,24 +337,6 @@ function Rail() {
       </button>
     </div>
   );
-}
-
-/** What scrolls the page in the pane that has the keyboard: the tallest thing in it that scrolls up and down. */
-function pageScroller(): HTMLElement | null {
-  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>('.view');
-  if (!pane) return null;
-  let best: HTMLElement | null = null;
-  for (const one of [pane, ...pane.querySelectorAll<HTMLElement>('*')]) {
-    if (one.scrollHeight <= one.clientHeight + 1) continue;
-    const scrolls = /(auto|scroll)/.test(getComputedStyle(one).overflowY);
-    if (scrolls && (!best || one.clientHeight > best.clientHeight)) best = one;
-  }
-  return best;
-}
-
-/** Whether a key pressed here is being typed into something. */
-function typingIn(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }
 
 /**

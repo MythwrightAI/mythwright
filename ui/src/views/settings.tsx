@@ -19,6 +19,7 @@ import { FollowingPanel } from './followingpanel.tsx';
 import { PartsPanel } from './partspanel.tsx';
 import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
+import { KeysPanel } from './keys.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
@@ -90,10 +91,11 @@ export function Settings() {
   // Asked for from elsewhere (the workspace's menu): the workspace, or who is here to invite somebody, is brought into view, once.
   const people = useRef<HTMLDivElement>(null);
   const space = useRef<HTMLDivElement>(null);
+  const keysAt = useRef<HTMLDivElement>(null);
   const part = settingsPart.value;
   useEffect(() => {
     if (!part) return;
-    (part === 'people' ? people : space).current?.scrollIntoView({ block: 'start' });
+    (part === 'people' ? people : part === 'keys' ? keysAt : space).current?.scrollIntoView({ block: 'start' });
     settingsPart.value = null;
   }, [part]);
 
@@ -108,6 +110,7 @@ export function Settings() {
         <SpaceSettings at={space} />
         <ThemePanel />
         <AppearancePanel />
+        <KeysPanel at={keysAt} />
         <ClockPanel />
         <FollowingPanel />
         <ViewsPanel />

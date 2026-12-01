@@ -219,6 +219,7 @@ page commands/instance.md
 page commands/instances.md
 page commands/invite.md
 page commands/key.md
+page commands/keymap.md
 page commands/keys.md
 page commands/login.md
 page commands/logout.md
@@ -376,6 +377,7 @@ page events/instance.state.md
 page events/instance.stopped.md
 page events/instance.update_failed.md
 page events/instance.updated.md
+page events/keymap.kept.md
 page events/log.line.md
 page events/package.added.md
 page events/package.broken.md
@@ -566,6 +568,7 @@ page help/group.md
 page help/inbox.md
 page help/invite.md
 page help/key.md
+page help/keymap.md
 page help/kinds.md
 page help/logs.md
 page help/metrics.md

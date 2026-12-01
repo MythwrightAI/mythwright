@@ -49,6 +49,8 @@ const TAKES_VALUE: &[&str] = &[
     "project",
     "environment",
     "workspace",
+    // Where keys are bound (`keymap set`).
+    "context",
     "param",
     "key",
     "body",

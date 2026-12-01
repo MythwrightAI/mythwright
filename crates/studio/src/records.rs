@@ -82,6 +82,23 @@ pub(crate) struct Saying<'a> {
     pub resolved: Option<bool>,
 }
 
+impl<'a> Saying<'a> {
+    /// Something plainly said: not public, on no words, asking nobody.
+    pub(crate) fn plain(body: &'a str) -> Self {
+        Saying {
+            body,
+            public: false,
+            anchor: None,
+            once: None,
+            asker: None,
+            parent: None,
+            answered: false,
+            naming: &[],
+            resolved: None,
+        }
+    }
+}
+
 /// What something said on a record keeps of the agents it asks by naming
 /// them ([`Saying::naming`]).
 pub const NAMING: &str = "naming";
@@ -445,23 +462,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        self.say_on(
-            id,
-            Saying {
-                body,
-                public: false,
-                anchor: None,
-                once: None,
-                asker: None,
-                parent,
-                answered: false,
-                naming: &[],
-                resolved: None,
-            },
-            by,
-            through,
-        )
-        .await
+        self.say_on(id, Saying { parent, ..Saying::plain(body) }, by, through).await
     }
 
     /// Says something on a record about a few words of it (`anchor`: the
@@ -479,25 +480,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Record> {
-        Ok(self
-            .say_on(
-                id,
-                Saying {
-                    body,
-                    public,
-                    anchor,
-                    once: None,
-                    asker: None,
-                    parent: None,
-                    answered: false,
-                    naming: &[],
-                    resolved: None,
-                },
-                by,
-                through,
-            )
-            .await?
-            .0)
+        Ok(self.say_on(id, Saying { public, anchor, ..Saying::plain(body) }, by, through).await?.0)
     }
 
     /// Says something on a record as [`Records::comment_on`] does, in reply
@@ -520,17 +503,7 @@ impl Records {
                 "only what is said on a few words is resolved: say which (`anchor`), as the comments it resolves do",
             ));
         }
-        let saying = Saying {
-            body,
-            public,
-            anchor,
-            once: None,
-            asker: None,
-            parent,
-            answered: false,
-            naming: &[],
-            resolved,
-        };
+        let saying = Saying { public, anchor, parent, resolved, ..Saying::plain(body) };
         self.say_on(id, saying, by, through).await
     }
 

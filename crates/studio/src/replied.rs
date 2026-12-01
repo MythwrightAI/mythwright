@@ -34,17 +34,7 @@ impl Records {
         parent: u64,
         agent: &Principal,
     ) -> Result<(Record, u64)> {
-        let saying = Saying {
-            body,
-            public: false,
-            anchor: None,
-            once: None,
-            asker: None,
-            parent: Some(parent),
-            answered: true,
-            naming: &[],
-            resolved: None,
-        };
+        let saying = Saying { parent: Some(parent), answered: true, ..Saying::plain(body) };
         self.say_on(id, saying, agent, None).await
     }
 

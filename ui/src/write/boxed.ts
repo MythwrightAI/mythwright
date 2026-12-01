@@ -18,6 +18,7 @@ import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-li
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { answers } from '../answering.ts';
 import { toolFor } from '../format.ts';
 import type { Tool } from '../format.ts';
 import { kept } from './kept.ts';
@@ -136,14 +137,20 @@ export function createBox(options: {
       if (transaction.docChanged) options.onChange(keeping.written(view.state.doc));
     },
   });
+  const use = (tool: Tool) => {
+    if (tool === 'link') return options.onLink();
+    const command = commandOf(tool);
+    if (command) run(command);
+  };
+  // What the formatting commands do to it, run from their keys or the palette (`answering.ts`): the tools it has.
+  const unanswered = answers(view.dom, { tool: (tool) => (BOX_TOOLS.includes(tool) ? (use(tool), true) : false), focus: () => view.focus() });
   return {
-    destroy: () => view.destroy(),
-    focus: () => view.focus(),
-    use: (tool) => {
-      if (tool === 'link') return options.onLink();
-      const command = commandOf(tool);
-      if (command) run(command);
+    destroy: () => {
+      unanswered();
+      view.destroy();
     },
+    focus: () => view.focus(),
+    use,
     linkAt: () => linkAt(view.state)?.href ?? null,
     link: (href) => run(linkTo(href)),
     replace: (markdown) => {

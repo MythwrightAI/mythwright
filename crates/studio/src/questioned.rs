@@ -181,17 +181,7 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                 false => None,
             };
             if at.is_none() {
-                let saying = Saying {
-                    body: &body,
-                    public: false,
-                    anchor: None,
-                    once: Some(&once),
-                    asker: Some(&asker),
-                    parent: None,
-                    answered: false,
-                    naming: &naming,
-                    resolved: None,
-                };
+                let saying = Saying { once: Some(&once), asker: Some(&asker), naming: &naming, ..Saying::plain(&body) };
                 at = Some(studio.records.say_on(&id, saying, cx.principal(), Some(&through)).await?.1);
             }
             Ok(json!({ "named": named, "passed": passed, "nobody": nobody, "at": at }))
