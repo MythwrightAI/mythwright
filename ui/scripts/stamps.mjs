@@ -195,7 +195,7 @@ try {
   const card = page.locator('.card', { hasText: 'Basket' });
   await card.waitFor();
   expect('no quiet line on a card before its view says so', (await card.locator('.card-stamps').count()) === 0);
-  await gearLine(page, /^Layout/);
+  await gearLine(page, /^Settings/);
   const panel = page.locator('.layout-menu');
   await panel.waitFor();
   await panel.getByRole('group', { name: 'Properties shown' }).waitFor();
