@@ -4,10 +4,10 @@
 // the page around it say to each other while it plays. Holds nothing of the
 // page, so that its cases can read it.
 //
-// A visual plays as a motion graphic: the drawer's controls tell it to play,
-// pause or go to a place (`{ visual: 'play' | 'pause' | 'seek', at }` by
-// `postMessage`), and it says where it is (`{ visual: 'time', at, playing }`),
-// as the words its agent was asked in say (`std/prompts/visualise.md`).
+// A visual plays as a motion graphic, told what to do and saying how it
+// stands by the protocol a page in a frame is played by keys in
+// (`simproto.ts`), as the words its agent was asked in say
+// (`std/prompts/visualise.md`).
 
 import { keyOf } from './anchored.ts';
 import type { Anchor } from './anchors.ts';
@@ -115,14 +115,6 @@ export function standing(visual: Visual): string {
   if (visual.status === 'making') return `${makerOf(visual)} is making ${what} of “${lineOf(visual, 60)}”.`;
   if (visual.status === 'failed') return visual.why || `${what[0]!.toUpperCase()}${what.slice(1)} was not made.`;
   return '';
-}
-
-/** What a playing visual said of where it is: how far through (0 to 1) and whether it plays; nothing for anything else said. */
-export function timeOf(said: unknown): { at: number; playing: boolean } | null {
-  if (!said || typeof said !== 'object') return null;
-  const one = said as Record<string, unknown>;
-  if (one.visual !== 'time' || typeof one.at !== 'number' || !Number.isFinite(one.at)) return null;
-  return { at: Math.min(1, Math.max(0, one.at)), playing: one.playing === true };
 }
 
 /** The line a visual is put in its page by: a link to its file, alone on its line, which a page draws running (`livepage.ts`). */

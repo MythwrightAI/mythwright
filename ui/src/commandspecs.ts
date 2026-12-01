@@ -12,6 +12,7 @@
 
 import { CANVAS_COMMANDS, PLAYER_COMMANDS } from './canvascommands.ts';
 import type { Binding, CommandSpec, Context } from './commands.ts';
+import { SIM_COMMANDS } from './simcommands.ts';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 
 export const COMMANDS: CommandSpec[] = [
@@ -110,6 +111,11 @@ export const COMMANDS: CommandSpec[] = [
   ...CANVAS_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'canvas' })),
   // The player a prototype's flow is played in, from its one list too.
   ...PLAYER_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'player' })),
+  // A page's visuals and simulations (`simframes.ts`): from one to the next on the page, as Vim's `]` motions go, and each
+  // played where the keyboard is on it, from its one list too (`simcommands.ts`).
+  { id: 'visual.next', name: 'The next visual or simulation on the page', context: 'page' },
+  { id: 'visual.prev', name: 'The visual or simulation on the page before', context: 'page' },
+  ...SIM_COMMANDS.map((command): CommandSpec => ({ id: command.id, name: command.title, context: 'visual' })),
 ];
 
 const bind = (context: Context, keys: string, command: string, more: Partial<Binding> = {}): Binding => ({ keys, command, context, layer: 'client', ...more });
@@ -236,6 +242,13 @@ export const CLIENT_KEYS: Binding[] = [
   ...CANVAS_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('canvas', keys, command.id))),
   // The player's, heard where the keyboard is on it, after the prototype's own keys.
   ...PLAYER_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('player', keys, command.id))),
+  // Vim's: outside a box and in one in Normal mode; with Vim off they are bound by whoever wants them (Settings › Keys).
+  bind('vim', '] v', 'visual.next'),
+  bind('vim', '[ v', 'visual.prev'),
+  bind('vim_normal', '] v', 'visual.next'),
+  bind('vim_normal', '[ v', 'visual.prev'),
+  // A visual's or a simulation's, heard where the keyboard is on it (not on a button of it, which answers its own keys).
+  ...SIM_COMMANDS.flatMap((command) => command.keys.map((keys) => bind('visual', keys, command.id))),
 ];
 
 /** Keys a box answers as it is typed in, which are no commands: listed by the shortcuts, and not rebound. */

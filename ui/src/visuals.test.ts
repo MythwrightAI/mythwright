@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { costSaid, lineIn, lineOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, timeOf, visualsOf } from './visuals.ts';
+import { costSaid, lineIn, lineOf, ofSection, ofWords, pagesOfSection, sectionOf, standing, visualsOf } from './visuals.ts';
 import type { Visual } from './visuals.ts';
 
 const on = { quote: 'moves every point', before: 'A matrix ' };
@@ -40,13 +40,6 @@ test('the strip says a line of what it is of, who makes it, what it cost, and wh
   assert.equal(standing(visuals[2]!), 'There is no tutor.');
   assert.equal(standing({ ...visuals[2]!, why: '' } as Visual), 'A visual was not made.');
   assert.deepEqual([costSaid(0.042), costSaid(0.004), costSaid(0), costSaid(null)], ['$0.04', 'under a cent', '', '']);
-});
-
-test('what a playing visual says of where it is is read, held to its start and end', () => {
-  assert.deepEqual(timeOf({ visual: 'time', at: 0.25, playing: true }), { at: 0.25, playing: true });
-  assert.deepEqual(timeOf({ visual: 'time', at: 3 }), { at: 1, playing: false });
-  assert.equal(timeOf({ visual: 'play' }), null);
-  assert.equal(timeOf('time'), null);
 });
 
 test('a visual is put in its page as a link to its file alone on its line', () => {

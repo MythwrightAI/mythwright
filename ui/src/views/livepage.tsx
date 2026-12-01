@@ -18,6 +18,8 @@ import { CHANGES, EMBED_HEIGHT, heldHeight, keptAs, redraws, renewIn, servedAt }
 import { WIDTHS, widthCalled } from '../mockups.ts';
 import { openFolder, openTab, projectName } from '../store.ts';
 import { useEvents } from '../ui.tsx';
+import { hello, heardAt, simHeard } from '../simframes.ts';
+import { stateSaid } from '../simproto.ts';
 import { Titled } from './pagehead.tsx';
 
 /** How many times a page of a project has been asked to be drawn again since it was shown: by Reload, or by a file it may be made of changing. */
@@ -46,7 +48,8 @@ export function LiveFrame({ project, path, drawn, height }: { project: string; p
   if (why) return <div class="live-missing faint" style={style}>{why}</div>;
   if (!way) return <div class="live-missing faint" style={style}>Opening</div>;
   // Under a new way in it is another frame, drawn from the start; under the same one, as it was.
-  return <iframe key={`${way}:${drawn}`} class="live-frame" title={`${path} running`} sandbox="allow-scripts allow-forms allow-modals" src={way} style={style} />;
+  // Asked as it loads whether it follows the protocol it may be played by keys in (`simproto.ts`).
+  return <iframe key={`${way}:${drawn}`} class="live-frame" title={`${path} running`} sandbox="allow-scripts allow-forms allow-modals" src={way} style={style} onLoad={(event) => hello(event.currentTarget)} />;
 }
 
 /**
@@ -187,11 +190,29 @@ export function PageAmong({ project, path, height, where }: { project: string; p
     setTall(at);
     if (keep) keepHeight(key, at);
   };
+  // What it said of itself where it follows the protocol, drawn in its bar; it is played by keys where the keyboard is on it.
+  const holder = useRef<HTMLDivElement>(null);
+  void simHeard.value;
+  const sim = heardAt(holder.current);
   return (
-    <div class={`live-among${holding ? ' held' : ''}`} data-page={`${project}:${path}`} contentEditable={false}>
+    <div
+      class={`live-among${holding ? ' held' : ''}`}
+      data-page={`${project}:${path}`}
+      contentEditable={false}
+      ref={holder}
+      tabIndex={0}
+      data-keys-apart=""
+      role="group"
+      aria-label={`${path} running${sim ? ', played by keys' : ''}`}
+    >
       <div class="live-bar">
         <Place project={project} path={path} />
         <span class="grow" />
+        {sim && (
+          <span class="sim-said faint" aria-live="polite">
+            {stateSaid(sim.state)}
+          </span>
+        )}
         <button type="button" class="ghost" title="Run it again from the start, as its files are now" onClick={again}>
           Reload
         </button>

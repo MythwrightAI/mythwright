@@ -696,6 +696,11 @@ or l to the one that way, as Vim's windows. In a tree, on a board and in
 a table the arrows, and h, j, k and l, go line by line, card by card and
 cell by cell; on a board `m` moves a card to a column by its letter, `a`
 gives it to somebody, `x` chooses it among several and `/` searches.
+A visual or a simulation of a page is played by keys where the keyboard
+is on it (the `visual` context): Space plays and pauses it, `.` steps,
+h and l scrub, 1, 2 and 3 set its speed, n and p go through its lesson,
+r plays it again, f is full screen and Escape goes back to the page; with
+Vim on, `] v` and `[ v` go from one to the next on the page.
 
 Vim mode is built into the client and off until you turn it on (`vim on`,
 or Settings › Keys › Vim mode); it is kept with your account. With it on,

@@ -22,6 +22,8 @@ import { RAIL, tabAfter } from './shortcuts.ts';
 import { drawer, focused, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
+import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
+import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
@@ -275,6 +277,10 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   ...Object.fromEntries(CANVAS_COMMANDS.map((command) => [command.id, { run: (on: On) => actOn(on.el, command.id) }])),
   // Each done by the player the keyboard is in.
   ...Object.fromEntries(PLAYER_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnPlayer(on.el, command.id) }])),
+  'visual.next': { run: (on) => goStop(on.el, 1) },
+  'visual.prev': { run: (on) => goStop(on.el, -1) },
+  // Each told to the frame the keyboard is on; Escape with no stop to go back to goes to the page.
+  ...Object.fromEntries(SIM_COMMANDS.map((command) => [command.id, { run: (on: On) => actOnSim(on.el, command.id) || (command.id === 'visual.leave' && Boolean(on.el?.closest('.visual-stage')) && paneFocus('page')) }])),
 };
 
 /** Every command of the client, as it is run. */

@@ -24,11 +24,22 @@ its own:
 - It is a motion graphic: it plays like a short explainer of a minute or
   less, one step after another, each step saying in a line what it shows.
   Where it helps, it can be played with (a dial, a slider, a press).
-- It is played by the page around it, which sends it a message
-  (`postMessage`) of `{ "visual": "play" }`, `{ "visual": "pause" }` or
-  `{ "visual": "seek", "at": 0.5 }` (how far through, from 0 to 1), and to
-  which it says where it is, every so often while it plays and whenever it
-  is told something, with `parent.postMessage({ "visual": "time", "at": …,
-  "playing": true|false }, "*")`. It begins paused, at its start.
+- It is played by the page around it, by keys, through messages
+  (`postMessage`), and follows this protocol exactly. It hears only
+  messages from `window.parent` whose `mythwright` is `"sim"`:
+  `{ "mythwright": "sim", "do": … }`, where `do` is `toggle` (play or
+  pause), `play`, `pause`, `step` (one step on, paused), `next` and `prev`
+  (the next step of what it shows, or the one before), `restart`, `speed`
+  (with `value`, one of its speeds; with none, the next) or `seek` (with
+  `value`, how far through, from 0 to 1). It answers every such message,
+  one whose `do` it does not know too, with its state, and says its state
+  again whenever it changes by itself (a step reached as it plays), at
+  most a few times a second:
+  `parent.postMessage({ "mythwright": "sim", "state": { "playing": …,
+  "step": …, "steps": …, "speed": …, "speeds": [slowest, middle,
+  fastest], "n": null, "at": … } }, "*")`, `step` from 1 and `at` from 0
+  to 1. It answers the same keys itself when it has the keyboard: Space,
+  `.`, h and l or the arrows (back and on by a twentieth), 1, 2 and 3 (its
+  speeds), n and p, r. It begins paused, at its start.
 - It reads well in dark and in light (`prefers-color-scheme`), and fits a
   phone's width as well as a wide window.

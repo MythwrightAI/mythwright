@@ -27,3 +27,8 @@
   .live-among { margin-left: -12px; margin-right: -12px; border-left: 0; border-right: 0; border-radius: 0; }
   .live-stage { padding: 0 0 12px; }
 }
+
+/* A page among words is a stop the keys go to (`]v`), and is played by them where it follows the protocol: the one ring
+   while it has the keyboard, and what it says of itself in its bar. */
+.live-among:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.live-bar .sim-said { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
