@@ -25,6 +25,8 @@ export interface SavedData {
   folder?: string;
   notes?: string;
   environment?: string;
+  /** What is checked of each answer, a check a line (`status is 200`, `$.data.title equals "Shop"`, `within 500 ms`). */
+  checks?: string;
   answers?: string[];
 }
 
@@ -51,6 +53,10 @@ export interface AnswerData {
   sent?: string;
   as?: string;
   environment?: string;
+  /** What came of each of the request's checks, a line each (`passed: …`, `failed: …: why`); none where it checked nothing. */
+  checks?: string[];
+  /** Whether every check held; none where it checked nothing. */
+  passed?: boolean;
 }
 
 export type SavedRequest = Row<SavedData>;
@@ -170,4 +176,28 @@ export function compared(was: string, now: string): { json: boolean; changes: Ch
 export function brief(value: unknown, most = 80): string {
   const text = value === undefined ? '' : (JSON.stringify(value) ?? String(value));
   return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+}
+
+/** One check's line as an answer keeps it, read: whether it passed, the check, and why it failed where it did. */
+export interface CheckCame {
+  passed: boolean;
+  check: string;
+  why?: string;
+}
+
+/** A kept line of what came of a check (`passed: status is 200`, `failed: status is 200: it was 404`), read. */
+export function checkCame(line: string): CheckCame {
+  if (line.startsWith('passed: ')) return { passed: true, check: line.slice('passed: '.length) };
+  const rest = line.startsWith('failed: ') ? line.slice('failed: '.length) : line;
+  // Why it failed is said after the last `: ` that a check could not hold: one said `: it was`, `: it took`, `: nothing is at`, `: what came back`.
+  const at = rest.search(/: (it was|it took|nothing is at|what came back|the pattern) /);
+  return at < 0 ? { passed: false, check: rest } : { passed: false, check: rest.slice(0, at), why: rest.slice(at + 2) };
+}
+
+/** What an answer's checks came to, in a few words: `3 of 3 checks passed`; nothing where it checked nothing. */
+export function checksSaid(data: Pick<AnswerData, 'checks'>): string | null {
+  const lines = data.checks ?? [];
+  if (lines.length === 0) return null;
+  const passed = lines.filter((line) => checkCame(line).passed).length;
+  return `${passed} of ${lines.length} ${lines.length === 1 ? 'check' : 'checks'} passed`;
 }

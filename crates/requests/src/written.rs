@@ -2,10 +2,12 @@
 //! sent: functions of plain values, with their cases in the suite's
 //! `written.rs`.
 //!
-//! A request goes to this factory's own API and nowhere else: its path
-//! begins `/api/`. Who it is sent as is said by whom it is sent as, never
-//! by a token in it, so a header that would carry one is refused, kept or
-//! sent.
+//! A request goes to this factory's own API, by a path that begins
+//! `/api/`, or to an address outside the factory written whole
+//! (`crate::outside`), which takes a scope of its own to send. To the
+//! factory, who it is sent as is said by whom it is sent as, never by a
+//! token in it, so a header that would carry one is refused, kept or
+//! sent; to an address, it carries what that address asks.
 
 use environments::filled::as_if_filled;
 use kernel::{Error, Result};
@@ -35,9 +37,50 @@ pub fn method(said: &str) -> Result<String> {
     }
 }
 
+/// The headers a request to an address outside the factory may not say:
+/// where it goes is its address, and how long its body is, its body.
+pub const NOT_SAID_OUTSIDE: &[&str] = &["host", "content-length"];
+
+/// Where a request goes, by its path as it is kept or once filled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Goes {
+    /// To this factory's own API.
+    Own,
+    /// To an address outside the factory, or one that says so once filled.
+    Outside,
+}
+
+/// Refuses a path that is neither one of this factory's API, saying no
+/// more than a path (a query, which is its own field), nor an address
+/// outside the factory: an `http://` one, or one that begins `{{name}}`
+/// and is checked once filled. Says which it is.
+pub fn path(said: &str) -> Result<Goes> {
+    if crate::outside::is_address(said) {
+        if !said.starts_with("{{") {
+            crate::outside::address(said)?;
+        } else if said.chars().any(|letter| letter.is_whitespace() || letter.is_control()) {
+            return Err(Error::invalid(format!("`{said}` is not an address as it is sent")));
+        }
+        return Ok(Goes::Outside);
+    }
+    own_path(said)?;
+    Ok(Goes::Own)
+}
+
+/// Where a request goes once its path is filled: a path of the API, or an
+/// address, each refused where it is no such thing.
+pub fn filled(path: &str) -> Result<Goes> {
+    if crate::outside::is_address(path) {
+        crate::outside::address(path)?;
+        return Ok(Goes::Outside);
+    }
+    own_path(path)?;
+    Ok(Goes::Own)
+}
+
 /// Refuses a path that is not one of this factory's API, or that says
-/// more than a path (a query, which is its own field, or an address).
-pub fn path(said: &str) -> Result<()> {
+/// more than a path.
+fn own_path(said: &str) -> Result<()> {
     let wrong = |why: &str| {
         Error::invalid(format!(
             "`{said}` {why}: a saved request is sent to this factory's own API, by a path that begins `/api/`, \
@@ -74,8 +117,10 @@ pub fn query(said: &str) -> Result<Vec<(String, String)>> {
 
 /// Each header as it is kept, a line `Name: value`: what is not written
 /// as one, and one that would say who it is from or where it goes, is
-/// refused.
-pub fn headers(said: &str) -> Result<Vec<(String, String)>> {
+/// refused. To an address outside, a request may say who it is from
+/// (a token of that service's, filled from a secret), and nothing of where
+/// it goes.
+pub fn headers(said: &str, goes: Goes) -> Result<Vec<(String, String)>> {
     let mut read = Vec::new();
     for line in said.lines().map(str::trim).filter(|line| !line.is_empty()) {
         let Some((name, value)) = line.split_once(':') else {
@@ -91,7 +136,14 @@ pub fn headers(said: &str) -> Result<Vec<(String, String)>> {
         if !token {
             return Err(Error::invalid(format!("`{name}` cannot be a header's name")));
         }
-        if NOT_SAID.contains(&name.to_ascii_lowercase().as_str()) {
+        let lower = name.to_ascii_lowercase();
+        if goes == Goes::Outside && NOT_SAID_OUTSIDE.contains(&lower.as_str()) {
+            return Err(Error::invalid(format!(
+                "a request to an address says no `{name}`: where it goes is its address, and how long its body \
+                 is, its body"
+            )));
+        }
+        if goes == Goes::Own && NOT_SAID.contains(&lower.as_str()) {
             return Err(Error::invalid(format!(
                 "a saved request says no `{name}`: it is sent as whoever sends it, or as a key of theirs by its \
                  id (`as`), and never with a token or a cookie in it"
@@ -120,6 +172,13 @@ pub fn body(said: &str) -> Result<()> {
 /// the rest of a path.
 pub fn in_path(value: &str) -> String {
     encoded(value, |letter| letter == b'/')
+}
+
+/// A value written into an address as one is sent: as into a path, and
+/// `:` kept too, since a value may be where the address begins
+/// (`{{base}}/health`, `base` being `http://127.0.0.1:8080`).
+pub fn in_address(value: &str) -> String {
+    encoded(value, |letter| letter == b'/' || letter == b':')
 }
 
 /// A name or value of a query as one is sent, every letter but those a

@@ -23,7 +23,11 @@
 //! what is kept of the answer says who. Sending as somebody holding no
 //! more than whoever sends is never more than they may do.
 
+pub mod actions;
+pub mod checks;
+pub mod collected;
 pub mod events;
+pub mod outside;
 pub mod sent;
 pub mod written;
 
@@ -42,12 +46,17 @@ pub const BEHAVIOUR: &str = "std/requests";
 /// The table of saved requests, and of their answers.
 pub const REQUESTS: &str = "requests";
 pub const RESPONSES: &str = "responses";
+/// The field of both tables that came last, by which tables an earlier
+/// program made are known, to be declared again.
+const CHECKS: &str = "checks";
 /// Who a request is sent as where it says nobody else: whoever sends it.
 pub const ME: &str = "me";
 
-/// What this crate says, among what the factory describes.
-pub fn register(registry: &mut conductor::Registry) {
+/// What this crate says, among what the factory describes, and the steps
+/// it adds (`actions`), whose keeper is handed to `later` once there is one.
+pub fn register(registry: &mut conductor::Registry, later: actions::Later) {
     registry.emits(events::events());
+    actions::register(registry, later);
 }
 
 /// How a request is handed to this daemon's own routes, as somebody it
@@ -161,6 +170,10 @@ impl Requests {
         by.require("records:write")?;
         let found = self.find(project, named, by).await?;
         self.checked(&mut fields, Some(&found), by).await?;
+        // Checks given to a request kept in tables an earlier program made: declared again first, with them.
+        if fields.contains_key(CHECKS) {
+            self.tables(project, by).await?;
+        }
         self.studio.records.update(&found.id, fields, by, None).await
     }
 
@@ -190,7 +203,13 @@ impl Requests {
     /// none yet by applying `std/requests` as `by`, which takes what
     /// changing the project takes.
     async fn tables(&self, project: &str, by: &Principal) -> Result<()> {
-        let made = |table: Option<&studio::Collection>| table.is_some_and(|table| table.model.is_some());
+        // Made, and with what this program keeps in them: tables made by
+        // an earlier `std/requests` are declared again, with what it lacked.
+        let made = |table: Option<&studio::Collection>| {
+            table.is_some_and(|table| {
+                table.model.is_some() && table.fields.iter().any(|field| field.name == CHECKS)
+            })
+        };
         let requests = self.studio.collections.find(project, REQUESTS).await?;
         let responses = self.studio.collections.find(project, RESPONSES).await?;
         if made(requests.as_ref()) && made(responses.as_ref()) {
@@ -254,10 +273,11 @@ impl Requests {
         whole.extend(fields.iter().map(|(name, value)| (name.clone(), value.clone())));
         let saved = Saved::read(&whole);
         written::method(&saved.method)?;
-        written::path(&saved.path)?;
+        let goes = written::path(&saved.path)?;
         written::query(&saved.query)?;
-        written::headers(&saved.headers)?;
+        written::headers(&saved.headers, goes)?;
         written::body(&saved.body)?;
+        checks::read(&saved.checks)?;
         if fields.contains_key("as") {
             self.as_said(&saved.sent_as, by).await?;
         }

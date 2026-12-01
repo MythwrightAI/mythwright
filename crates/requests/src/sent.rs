@@ -26,8 +26,11 @@ use studio::Record;
 use studio::collections::Say;
 use studio::models::Request as Saved;
 
-use crate::written::{self, called, cut, in_path, in_query, sends_body};
-use crate::{ME, REQUESTS, RESPONSES, Requests, Sent};
+use crate::written::{self, Goes, called, cut, in_address, in_path, in_query, sends_body};
+use crate::{ME, REQUESTS, RESPONSES, Requests, Sent, checks, outside};
+
+/// What each sending of a saved request is measured as: how long it took, and whether it held.
+pub const SENT: &str = "request.sent";
 
 /// The most of an answer that is read: what is beyond is not, and the answer says so.
 const MOST: usize = 4 * 1024 * 1024;
@@ -61,15 +64,15 @@ impl Asked {
 }
 
 /// What came back, as it is answered and kept.
-struct Came {
-    status: u16,
-    ms: u64,
-    size: usize,
-    kind: String,
-    headers: Vec<(String, String)>,
-    text: String,
+pub(crate) struct Came {
+    pub status: u16,
+    pub ms: u64,
+    pub size: usize,
+    pub kind: String,
+    pub headers: Vec<(String, String)>,
+    pub text: String,
     /// Whether more came than is read.
-    cut: bool,
+    pub cut: bool,
 }
 
 impl Requests {
@@ -89,16 +92,21 @@ impl Requests {
         let filled = |text: &str, written: &dyn Fn(&str) -> String| {
             fill(text, &of, written).map_err(|missing| Error::invalid(unfilled(&missing, chosen.as_deref())))
         };
-        let path = filled(&saved.path, &in_path)?;
+        let address = outside::is_address(&saved.path);
+        let path = filled(&saved.path, if address { &in_address } else { &in_path })?;
+        let goes = written::filled(&path.sent)?;
+        if goes == Goes::Outside {
+            outside::may_send(&path.shown, by)?;
+        }
         let mut query = Filled::default();
         for (at, (name, value)) in written::query(&saved.query)?.into_iter().enumerate() {
             let (name, value) = (filled(&name, &in_query)?, filled(&value, &in_query)?);
-            let and = if at == 0 { "?" } else { "&" };
+            let and = if at == 0 && !path.sent.contains('?') { "?" } else { "&" };
             query.sent.push_str(&format!("{and}{}={}", name.sent, value.sent));
             query.shown.push_str(&format!("{and}{}={}", name.shown, value.shown));
         }
         let mut headers = Vec::new();
-        for (name, value) in written::headers(&saved.headers)? {
+        for (name, value) in written::headers(&saved.headers, goes)? {
             headers.push((name, filled(&value, &|value| value.to_string())?.sent));
         }
         let body = match sends_body(&saved.method) && !saved.body.trim().is_empty() {
@@ -110,6 +118,7 @@ impl Requests {
                 Error::invalid(format!("the body is not JSON once it is filled ({err}): see what it says"))
             })?;
         }
+        let checks = checks::read(&saved.checks)?;
         let secrets: Vec<(String, String)> = fillings
             .iter()
             .filter_map(|(name, filling)| match filling {
@@ -117,23 +126,18 @@ impl Requests {
                 Filling::Plain(_) => None,
             })
             .collect();
-        let sender = self.sender(saved.sent_as.trim(), asked.sent_as.as_deref(), by).await?;
-        let mut request = Request::builder()
-            .method(
-                Method::from_bytes(saved.method.as_bytes()).map_err(|err| Error::invalid(err.to_string()))?,
-            )
-            .uri(format!("{}{}", path.sent, query.sent))
-            .header(header::HOST, "localhost");
-        for (name, value) in &headers {
-            request = request.header(name.as_str(), value.as_str());
-        }
-        let request = match body {
-            Some(body) => request.header(header::CONTENT_TYPE, "application/json").body(Body::from(body)),
-            None => request.body(Body::empty()),
+        let (sender, came) = match goes {
+            Goes::Outside => {
+                let url = outside::address(&format!("{}{}", path.sent, query.sent))?;
+                (by.clone(), outside::send(&saved.method, url, &headers, body, MOST).await?)
+            }
+            Goes::Own => {
+                let sender = self.sender(saved.sent_as.trim(), asked.sent_as.as_deref(), by).await?;
+                let request =
+                    own_request(&saved.method, &format!("{}{}", path.sent, query.sent), &headers, body)?;
+                (sender.clone(), self.handed(sender, request).await?)
+            }
         };
-        let mut request = request.map_err(|err| Error::invalid(format!("that cannot be sent: {err}")))?;
-        request.extensions_mut().insert(Sent);
-        let came = self.handed(sender.clone(), request).await?;
         let shown = |text: &str| hidden(text, &secrets);
         let text = shown(&came.text);
         let (kept, was_cut) = cut(&text, KEPT);
@@ -150,8 +154,20 @@ impl Requests {
         row.insert("sent".into(), json!(shown(&sent)));
         row.insert("as".into(), json!(as_actor(&sender)));
         row.insert("environment".into(), json!(chosen.clone().unwrap_or_default()));
+        let answered = checks::Answer { status: came.status, ms: came.ms, body: &came.text };
+        let ran: Vec<checks::Came> =
+            checks.iter().map(|(written, check)| checks::held(written, check, answered)).collect();
+        let passed = checks::passed(&ran);
+        let lines: Vec<String> = ran.iter().map(|came| shown(&came.line())).collect();
+        if let Some(passed) = passed {
+            row.insert("checks".into(), json!(lines));
+            row.insert("passed".into(), json!(passed));
+        }
         let answer = self.studio.records.add(project, RESPONSES, row, by, None).await?;
-        self.listed(&found.id, &answer, by).await?;
+        // How long it took, and whether it held: what was checked where it was, else whether it was answered well.
+        let held = passed.unwrap_or(came.status < 400);
+        self.engine.journal().measure(SENT, &[("project", project)], came.ms as f64, held);
+        self.listed(&found.id, &answer, passed, by).await?;
         let headers: Vec<Value> =
             came.headers.iter().map(|(name, value)| json!([name, shown(value)])).collect();
         Ok(json!({
@@ -159,7 +175,7 @@ impl Requests {
             "response": answer,
             "answer": {
                 "status": came.status, "ms": came.ms, "size": came.size, "headers": headers, "text": text,
-                "cut": came.cut, "as": sender.name, "sent": shown(&sent),
+                "cut": came.cut, "as": sender.name, "sent": shown(&sent), "checks": lines, "passed": passed,
             },
         }))
     }
@@ -280,7 +296,13 @@ impl Requests {
 
     /// Lists `answer` first on the request it answers, under the
     /// request's turn, keeping the newest [`LISTED`].
-    async fn listed(&self, request: &str, answer: &Record, by: &Principal) -> Result<()> {
+    async fn listed(
+        &self,
+        request: &str,
+        answer: &Record,
+        passed: Option<bool>,
+        by: &Principal,
+    ) -> Result<()> {
         let _turn = self.studio.collections.changing(request).await;
         let (table, mut record) = self.studio.collections.record(request).await?;
         let mut answers = Saved::read(&record.data).answers;
@@ -292,7 +314,7 @@ impl Requests {
         let said = |record: &Record| {
             let about = json!({
                 "record": record.id, "project": record.project, "collection": REQUESTS,
-                "response": answer.id, "status": status, "by": by.actor(),
+                "response": answer.id, "status": status, "by": by.actor(), "passed": passed,
             });
             vec![Say::new(
                 "request.answered",
@@ -302,6 +324,29 @@ impl Requests {
         self.studio.collections.put_saying(&table, record, said).await?;
         Ok(())
     }
+}
+
+/// A request of this factory's own API, to be handed to its routes.
+fn own_request(
+    method: &str,
+    uri: &str,
+    headers: &[(String, String)],
+    body: Option<String>,
+) -> Result<Request<Body>> {
+    let mut request = Request::builder()
+        .method(Method::from_bytes(method.as_bytes()).map_err(|err| Error::invalid(err.to_string()))?)
+        .uri(uri)
+        .header(header::HOST, "localhost");
+    for (name, value) in headers {
+        request = request.header(name.as_str(), value.as_str());
+    }
+    let request = match body {
+        Some(body) => request.header(header::CONTENT_TYPE, "application/json").body(Body::from(body)),
+        None => request.body(Body::empty()),
+    };
+    let mut request = request.map_err(|err| Error::invalid(format!("that cannot be sent: {err}")))?;
+    request.extensions_mut().insert(Sent);
+    Ok(request)
 }
 
 /// Who something was sent as, as an actor: a key by its id.

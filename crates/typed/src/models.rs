@@ -246,9 +246,10 @@ pub const TOPIC: Model = Model {
 };
 
 /// What a request saved to be sent again is: a request of the factory's
-/// own API with its method, path, query, headers and body, each of which
-/// may say `{{name}}` of an environment, who it is sent as and the folder
-/// it is kept in. The answers it was given are rows of `responses`, each
+/// own API, or of an address outside it, with its method, path, query,
+/// headers and body, each of which may say `{{name}}` of an environment,
+/// who it is sent as, the folder it is kept in and what is checked of
+/// each answer (`requests::checks`). The answers it was given are rows of `responses`, each
 /// naming it; the newest of them are listed on it by the keeper of saved
 /// requests alone (`answers`).
 pub const REQUEST: Model = Model {
@@ -264,6 +265,7 @@ pub const REQUEST: Model = Model {
         Has { name: "folder", kind: "text", required: false, own: false },
         Has { name: "notes", kind: "text", required: false, own: false },
         Has { name: "environment", kind: "text", required: false, own: false },
+        Has { name: "checks", kind: "text", required: false, own: false },
         Has { name: "answers", kind: "list", required: false, own: true },
     ],
     home: None,
@@ -274,7 +276,9 @@ pub const REQUEST: Model = Model {
 
 /// What one answer to a saved request is, as it was sent and kept: its
 /// status, how long it took, how large it was and its body up to what is
-/// kept, with what was sent written with each secret as its name.
+/// kept, with what was sent written with each secret as its name, and
+/// what came of each of the request's checks, a line each, and whether
+/// every one held (neither, where it checked nothing).
 pub const RESPONSE: Model = Model {
     name: "response",
     fields: &[
@@ -289,6 +293,8 @@ pub const RESPONSE: Model = Model {
         Has { name: "sent", kind: "text", required: false, own: false },
         Has { name: "as", kind: "text", required: false, own: false },
         Has { name: "environment", kind: "text", required: false, own: false },
+        Has { name: "checks", kind: "list", required: false, own: false },
+        Has { name: "passed", kind: "flag", required: false, own: false },
     ],
     home: None,
     doors: "nothing",
@@ -718,6 +724,9 @@ pub struct Request {
     /// The environment it is sent under unless another is chosen.
     #[serde(default, deserialize_with = "kept")]
     pub environment: String,
+    /// What is checked of each answer, a check a line (`requests::checks`).
+    #[serde(default, deserialize_with = "kept")]
+    pub checks: String,
     /// The newest of its answers, by their ids, the newest first.
     #[serde(default, deserialize_with = "kept")]
     pub answers: Vec<String>,

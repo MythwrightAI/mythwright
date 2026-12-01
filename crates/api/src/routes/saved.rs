@@ -22,7 +22,8 @@ pub(super) fn routes() -> Router<App> {
         .route("/projects/{id}/requests/{request}/run", post(run))
 }
 
-fn keeper(app: &App) -> Requests {
+/// The keeper of saved requests, sending through this daemon's routes.
+pub(crate) fn keeper(app: &App) -> Requests {
     let at = app.clone();
     let routes: requests::Routes = Arc::new(move |who, mut request| {
         request.extensions_mut().insert(crate::commands::Within(who));

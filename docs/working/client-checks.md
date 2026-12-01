@@ -676,6 +676,11 @@ part of itself; that one is not run alone.
   Saved section, sent by the daemon with `{{card}}` filled from `dev` and its answer kept, sent
   again after the card moved, the two kept answers compared side by side (the status among what
   differs), opened again from Saved as it was saved; `mw api answers` lists both.
+- `checkedrequests.mjs`: Try on `GET /api/meta` with three checks written in its Checks box, saved in
+  Shop's folder Smoke; sent, its kept line says 3 of 3 checks passed and each is listed as passed;
+  changed to ask for a 404 and sent again, the newest says 1 of 2 and the failed one what was found
+  (it was 200), every line inside the drawer; the older answer opened shows its own; opened again from
+  Saved, the Checks box as saved.
 - `updated.mjs`: an installed package that differs from the shipped one, and Update.
 - `settingup.mjs`: the add-project dialog as a table of what it starts with, and saved setups;
   a project whose fleet reports in a workspace's channel, made with none of its own, its

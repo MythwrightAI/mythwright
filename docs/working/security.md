@@ -155,6 +155,17 @@ with more authority than whoever asked for it.
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Nothing is sent off the factory but by somebody, or something, holding
+  `http:send`: a saved request whose path is an address
+  (`requests::outside`, which asks it before a byte is sent, by
+  `outside::may_send`, whose refusal names the scope and who gives it),
+  and a blueprint's `http.request` (its capability). The factory's owner
+  holds it without being given it; a member, a key made with no scopes
+  said and an agent do not, until given it (`mw give`, an agent's
+  `--scope`). Such a request goes straight to its address, with no proxy
+  and no redirect followed. Tests send only to a stand-in on loopback
+  (the API suite's `checked.rs`). Something new that sends to an address
+  outside asks `may_send` first.
 - The factory's owner holds `private`; a member does not. A test that
   keeps a table private and reads it as somebody else gives that key the
   scope.

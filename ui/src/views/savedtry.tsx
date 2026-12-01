@@ -11,7 +11,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { environmentsOf } from '../envsheld.ts';
 import { stream } from '../events.ts';
-import { brief, compared } from '../saved.ts';
+import { brief, checkCame, checksSaid, compared } from '../saved.ts';
 import type { Kept } from '../saved.ts';
 import { projects } from '../store.ts';
 import { statusSaid } from '../tryroute.ts';
@@ -78,11 +78,54 @@ export function SavedBox({ place, onPlace, onSave, saving }: { place: Place; onP
   );
 }
 
+/** What is checked of each answer, a check a line, kept with the request as it is saved. */
+export function ChecksBox({ checks, onChecks }: { checks: string; onChecks: (checks: string) => void }) {
+  return (
+    <fieldset class="try-group try-checks-box">
+      <legend>Checks</legend>
+      <textarea
+        class="try-body"
+        aria-label="Checks"
+        spellcheck={false}
+        rows={Math.min(8, Math.max(3, checks.split('\n').length + 1))}
+        placeholder={'status is 200\n$.data.title equals "Shop"\n$.data.id exists\nwithin 500 ms'}
+        value={checks}
+        onInput={(event) => onChecks(event.currentTarget.value)}
+      />
+      <p class="faint try-note">
+        A check a line: its status (<code>status is 200</code>, <code>status is 2xx</code>), a value of the JSON that came back (<code>$.path equals …</code>, <code>exists</code>, <code>matches</code> a
+        pattern) or how soon it came (<code>within 500 ms</code>). Each is run on every answer as it is sent, and what came of it is kept with that answer.
+      </p>
+    </fieldset>
+  );
+}
+
+/** What came of an answer's checks, a line each: what held, and what did not with what was found instead. */
+export function ChecksCame({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <ul class="try-checks" aria-label="What the checks came to">
+      {lines.map((line, at) => {
+        const came = checkCame(line);
+        return (
+          <li key={at} class={came.passed ? 'try-good' : 'try-bad'}>
+            <span class="try-check-mark">{came.passed ? 'Passed' : 'Failed'}</span>
+            <code>{came.check}</code>
+            {came.why && <span class="faint">{came.why}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** What each sending of a saved request came back with, the newest first, read once and again as each is said to be answered. */
 export function KeptAnswers({ project, id, onShow }: { project: string; id: string; onShow: (kept: Kept) => void }) {
   const [answers, setAnswers] = useState<Kept[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [comparing, setComparing] = useState<[Kept, Kept] | null>(null);
+  // Whose checks are shown: the answer last opened, else the newest.
+  const [opened, setOpened] = useState<string | null>(null);
   useEffect(() => {
     let gone = false;
     const read = () =>
@@ -110,8 +153,17 @@ export function KeptAnswers({ project, id, onShow }: { project: string; id: stri
         {answers.map((kept) => (
           <li key={kept.id} class="try-kept-line">
             <input type="checkbox" aria-label={`Compare ${kept.id}`} checked={chosen.includes(kept.id)} onChange={() => choose(kept.id)} />
-            <button type="button" class="ghost try-again" title="Show what came back" onClick={() => onShow(kept)}>
+            <button
+              type="button"
+              class="ghost try-again"
+              title="Show what came back"
+              onClick={() => {
+                setOpened(kept.id);
+                onShow(kept);
+              }}
+            >
               <span class={good(kept.data.status) ? 'try-good' : 'try-bad'}>{kept.data.title}</span>
+              {checksSaid(kept.data) && <span class={`try-checked ${kept.data.passed ? 'try-good' : 'try-bad'}`}>{checksSaid(kept.data)}</span>}
               <span class="faint">{kept.data.ms} ms</span>
               <span class="faint">{fileSize(kept.data.size ?? 0)}</span>
               <span class="faint">{new Date(kept.created).toLocaleTimeString()}</span>
@@ -120,6 +172,7 @@ export function KeptAnswers({ project, id, onShow }: { project: string; id: stri
           </li>
         ))}
       </ul>
+      <ChecksCame lines={(answers.find((kept) => kept.id === opened) ?? answers[0])?.data.checks ?? []} />
       {answers.length > 1 && (
         <button type="button" disabled={pair.length !== 2} onClick={() => setComparing([pair[0]!, pair[1]!])}>
           Compare the two chosen

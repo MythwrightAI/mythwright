@@ -29,7 +29,7 @@ import type { Answered } from '../trysent.ts';
 import { fileSize } from '../util.ts';
 import { Pills } from '../ui.tsx';
 import { JsonFold } from './jsonfold.tsx';
-import { firstProject, KeptAnswers, SavedBox } from './savedtry.tsx';
+import { ChecksBox, firstProject, KeptAnswers, SavedBox } from './savedtry.tsx';
 import type { Place } from './savedtry.tsx';
 
 /** What is being tried, as it is typed: kept outside the panel, so that the drawer brought back is as it was left. */
@@ -44,6 +44,8 @@ interface Trying {
   wrong?: string;
   /** Where it is saved, or would be, and the environment it is sent under. */
   place: Place;
+  /** What is checked of each answer once it is saved, a check a line. */
+  checks: string;
 }
 
 const trying = signal<Trying | null>(null);
@@ -60,8 +62,8 @@ export function openTry(route: Route, again?: Tried): void {
   const was = trying.value?.place;
   const place: Place = { project: firstProject(was?.project), environment: was?.environment ?? '', folder: was?.folder ?? '', title: '' };
   trying.value = again
-    ? { route, values: { ...again.values }, params: again.params.map((one) => ({ ...one })), body: again.body, as: heldKeys.value.some((key) => key.id === again.as) ? again.as : 'you', place }
-    : { route, values: sent.values, params: sent.params, body: bodyToBegin(route), as: trying.value?.as ?? 'you', place };
+    ? { route, values: { ...again.values }, params: again.params.map((one) => ({ ...one })), body: again.body, as: heldKeys.value.some((key) => key.id === again.as) ? again.as : 'you', place, checks: '' }
+    : { route, values: sent.values, params: sent.params, body: bodyToBegin(route), as: trying.value?.as ?? 'you', place, checks: '' };
   drawer.value = { title: `Try ${route.method} ${route.path}`, body: () => <TryPanel /> };
 }
 
@@ -77,6 +79,7 @@ export function openSaved(saved: SavedRequest): void {
     body: saved.data.body ?? '',
     as: said === 'me' || said === '' ? 'you' : said,
     place: { project: saved.project, environment: saved.data.environment ?? '', folder: saved.data.folder ?? '', title: saved.data.title, saved: saved.id },
+    checks: saved.data.checks ?? '',
   };
   drawer.value = { title: `Try ${saved.data.title}`, body: () => <TryPanel /> };
 }
@@ -93,6 +96,7 @@ function fieldsOf(now: Trying) {
     folder: place.folder.trim(),
     title: place.title.trim(),
     environment: place.environment,
+    checks: now.checks,
   };
 }
 
@@ -221,6 +225,7 @@ function TryPanel() {
 
       <SentAs as={now.as} onAs={(as) => change({ as })} />
       <SavedBox place={place} onPlace={(next) => change({ place: { ...place, ...next } })} onSave={() => void save()} saving={!!now.sending} />
+      <ChecksBox checks={now.checks} onChecks={(checks) => change({ checks })} />
 
       <div class="try-acts">
         <button type="button" class="primary" disabled={now.sending} onClick={() => void send()}>

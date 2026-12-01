@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { brief, byFolder, compared, fillShown, jsonDiff, namesIn, paramsOf, queryLines, routeOf } from './saved.ts';
+import { brief, byFolder, checkCame, checksSaid, compared, fillShown, jsonDiff, namesIn, paramsOf, queryLines, routeOf } from './saved.ts';
 import type { SavedRequest } from './saved.ts';
 import { filled } from './tryroute.ts';
 import type { Route } from './tryroute.ts';
@@ -82,4 +82,19 @@ test('two answers are compared as JSON where both are, else by their text', () =
   assert.deepEqual(compared('same', 'same'), { json: false, changes: [] });
   assert.equal(compared('one', '{"n": 2}').changes.length, 1);
   assert.equal(brief('x'.repeat(100), 10), `"${'x'.repeat(8)}…`);
+});
+
+test('a kept line of a check is read as whether it passed, the check and why it failed', () => {
+  assert.deepEqual(checkCame('passed: status is 200'), { passed: true, check: 'status is 200' });
+  assert.deepEqual(checkCame('failed: status is 200: it was 404'), { passed: false, check: 'status is 200', why: 'it was 404' });
+  assert.deepEqual(checkCame('failed: $.a["b: c"] equals "x: y": it was "z"'), { passed: false, check: '$.a["b: c"] equals "x: y"', why: 'it was "z"' });
+  assert.deepEqual(checkCame('failed: $.id exists: nothing is at `$.id`'), { passed: false, check: '$.id exists', why: 'nothing is at `$.id`' });
+  assert.deepEqual(checkCame('failed: within 5 ms: it took 9 ms'), { passed: false, check: 'within 5 ms', why: 'it took 9 ms' });
+});
+
+test('what the checks came to is said in a few words, and nothing where nothing was checked', () => {
+  assert.equal(checksSaid({ checks: ['passed: status is 200', 'failed: within 5 ms: it took 9 ms'] }), '1 of 2 checks passed');
+  assert.equal(checksSaid({ checks: ['passed: status is 200'] }), '1 of 1 check passed');
+  assert.equal(checksSaid({}), null);
+  assert.equal(checksSaid({ checks: [] }), null);
 });

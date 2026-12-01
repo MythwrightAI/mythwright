@@ -979,4 +979,7 @@ export interface SentAnswer {
   as: string;
   /** What was sent: its method and path, each secret written as its name. */
   sent: string;
+  /** What came of each of its checks, a line each, and whether every one held: nothing where it checks nothing. */
+  checks: string[];
+  passed: boolean | null;
 }

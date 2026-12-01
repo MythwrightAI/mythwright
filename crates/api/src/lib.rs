@@ -472,7 +472,9 @@ impl Node {
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
         topics::register(&mut registry, &journal, &studio);
-        requests::register(&mut registry);
+        // Its steps find the keeper of saved requests once the routes it sends through are there (below).
+        let requests_later = requests::actions::Later::default();
+        requests::register(&mut registry, requests_later.clone());
         analytics::register(&mut registry);
         registry.emits(modules::events::events()).emits(shaped::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
@@ -616,6 +618,11 @@ impl Node {
             (behaviours, brought, shaped, ran),
         );
         app.ways.lasting(config.way_lasts_ms);
+        // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
+        let kept = app.weak();
+        let keeper: requests::actions::Keeper =
+            Arc::new(move || App::kept(&kept).map(|app| routes::saved::keeper(&app)));
+        let _ = requests_later.set(keeper);
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits
         // until that is done (`resuming`). Each request with where it came

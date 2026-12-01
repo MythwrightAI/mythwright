@@ -219,11 +219,11 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects/{id}/requests` | `records:read` | The project's saved requests: `title`, `method`, `path`, `query`, `headers`, `body`, `as`, `folder`, `notes`, `environment`. |
-| `POST /api/projects/{id}/requests` | `records:write`; `projects:write` for the first, which makes the tables | Saves a request (`method`, `path` of the API, the rest as listed), sent `as` `me` or a key of yours by its id, never with a token. |
+| `GET /api/projects/{id}/requests` | `records:read` | The project's saved requests: `title`, `method`, `path`, `query`, `headers`, `body`, `as`, `folder`, `notes`, `environment`, `checks`. |
+| `POST /api/projects/{id}/requests` | `records:write`; `projects:write` for the first, which makes the tables | Saves a request (`method`, `path` of the API or an `http://` address outside the factory, the rest as listed), sent `as` `me` or a key of yours by its id, never with a token to the API. `checks` is a check a line: `status is 200`, `status is 2xx`, `$.path equals <value>`, `$.path exists`, `$.path matches <pattern>`, `within 500 ms`. |
 | `GET /api/projects/{id}/requests/{request}` | `records:read` | One saved request and its newest `answers`, the newest first. |
 | `PATCH /api/projects/{id}/requests/{request}` | `records:write` | Changes what a saved request says, and leaves the rest. |
-| `POST /api/projects/{id}/requests/{request}/run` | `records:write`, and what its route takes of whoever it is sent as | Sends it under its `environment` or the one said, as itself says or `as` says, and keeps the `response`: status, time, size and the body up to 64 kB, each secret written as its name. An agent is filled with what is marked for agents and sends as itself. |
+| `POST /api/projects/{id}/requests/{request}/run` | `records:write`, and what its route takes of whoever it is sent as; `http:send` where it goes to an address outside the factory | Sends it under its `environment` or the one said, as itself says or `as` says, and keeps the `response`: status, time, size, the body up to 64 kB, each secret written as its name, and what came of each check (`checks`, a line each, and `passed`). One to an address is sent by the daemon, straight there and with no redirect followed, as whoever sends it. An agent is filled with what is marked for agents and sends as itself. |
 
 ## Blueprints, instances and runs
 
