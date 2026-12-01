@@ -63,6 +63,9 @@ are in `client.md`.
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
   `opening.mjs` (`whileChanging`: a wait for what a page slow to open shows, bounded by the page changing
   nothing for half a minute rather than by a time from the start),
+  `networked.mjs` (`droppedByNetwork`, `pageErrors`, `sendsAgain`: a request the browser dropped as the system said the
+  network changed is no fault of the page's: not counted among the console's errors, and what a check sends
+  for itself sent once more),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
   turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),

@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { blueprint } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { droppedByNetwork } from './networked.mjs';
 import { openAdding } from './adding.mjs';
 import { unfoldAll } from './folded.mjs';
 import { gearLine, gearOf, headButtons } from './gear.mjs';
@@ -85,7 +86,8 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, col
 const problems = [];
 page.on('pageerror', (err) => problems.push(`page error: ${err.message}`));
 page.on('console', (message) => {
-  if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  // A request the browser dropped as the network changed is the machine's doing (`networked.mjs`).
+  if (message.type() === 'error' && !droppedByNetwork(message.text())) problems.push(`console: ${message.text()}`);
 });
 
 let step = 0;
