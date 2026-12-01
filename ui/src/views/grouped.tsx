@@ -29,7 +29,7 @@ import type { Channel } from '../api.ts';
 import { arrangedOf, LONGEST, madeSaid, pinned, placed, renamed, withGroup, withoutGroup } from '../channelgroups.ts';
 import { groupingFrom, withGrouping } from '../arranged.ts';
 import { arrange, arrangedRead, arrangement } from '../arrangedkept.ts';
-import { CHANNELS, groupFoldsGone } from '../folds.ts';
+import { CHANNELS, groupFoldsGone, startsUnfolded } from '../folds.ts';
 import type { Drawn } from '../folds.ts';
 import type { Group, Grouping } from '../channelgroups.ts';
 import { held } from '../chosen.ts';
@@ -456,7 +456,8 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
     const id = at === PINNED ? ofChannels.pinned : ofChannels.group(at);
     if (!shows(found, id)) return null;
     const hold = holds(found, id);
-    const open = hold || turned.value.has(key);
+    // Kept is that it was turned from how it starts: Pinned starts unfolded, every group folded (`folds.ts`).
+    const open = hold || turned.value.has(key) !== startsUnfolded(key);
     const waiting = inside.reduce((sum, channel) => sum + (unread.value[channel.id] ?? 0), 0);
     return (
       <div key={at} class={classes('grouped', at === PINNED && 'pinned', over.value === at && 'drop')} {...takes(at)}>
