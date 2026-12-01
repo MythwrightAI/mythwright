@@ -165,8 +165,8 @@ try {
   await row(other, 'lobby').locator('.nav-item').click();
   await row(panel, 'general').click({ button: 'right' });
   await choose(page, 'Pin to the top');
-  // What is pinned is a branch, folded as every branch of the panel starts (`folding.mjs`), and unfolded as a person would.
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).click();
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs`).
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await panel.locator('.grouped.pinned .grouped-channel', { hasText: 'general' }).waitFor();
 
   // ── Archived from its row's menu, behind a question ──────────────────────

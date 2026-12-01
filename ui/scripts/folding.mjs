@@ -192,7 +192,7 @@ try {
   page.on('request', (request) => /\/(tree|scan)$/.test(new URL(request.url()).pathname) && fileReads.push(request.url()));
 
   // ---- with nothing kept: three parts unfolded, and everything under them folded
-  const fresh = '−Projects + Shop −Factory Activity Measurements API + Members Trash';
+  const fresh = '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash';
   await until(drawn, fresh, 'Projects and Factory unfolded, Shop folded under them, and no Recents with nothing lately opened');
   await headingsInOrder(['Projects', 'Factory'], 'with nothing kept');
   await page.screenshot({ path: `${out}/folding-0-fresh.png` });
@@ -208,7 +208,7 @@ try {
   await until(drawn, fresh, 'Factory unfolded again by Enter');
   await panel.getByRole('button', { name: 'Fold Projects', exact: true }).focus();
   await page.keyboard.press('Space');
-  await until(drawn, '+Projects −Factory Activity Measurements API + Members Trash', 'Projects folded by Space');
+  await until(drawn, '+Projects −Factory + Activity + Measurements + API + Members + Trash', 'Projects folded by Space');
   await page.keyboard.press('Space');
   await until(drawn, fresh, 'Projects unfolded again by Space, and Shop folded in it');
   // A part kept folded stays folded when the page is read again.
@@ -223,7 +223,7 @@ try {
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements API + Members Trash';
+  const unfolded = '−Projects − Shop + Board + Blueprints + Repo −Factory + Activity + Measurements + API + Members + Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -232,7 +232,7 @@ try {
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed again");
   await until(drawn, unfolded, 'Shop still unfolded, pressed again by its name');
   await press('Fold Shop');
-  await until(drawn, '−Projects + Shop −Factory Activity Measurements API + Members Trash', 'Shop folded by its arrow');
+  await until(drawn, '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash', 'Shop folded by its arrow');
   // By Enter on its name too, and kept when the page is read again.
   await shopName.focus();
   await page.keyboard.press('Enter');
@@ -259,7 +259,7 @@ try {
   await page.getByRole('menu').getByText('Pin to the top', { exact: true }).click();
   // Something pinned and something lately opened at once: all five parts, by their boxes, in the panel's order.
   await page.mouse.move(900, 700);
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await headingsInOrder(['Pinned', 'Recents', 'Projects', 'Factory'], 'with something pinned and something lately opened');
   // Shop's page, opened by its name above, is taken out of Recents, so that Recents goes.
   const shopRecent = panel.locator('.lately-recent .lately-line', { has: page.locator('.truncate', { hasText: /^Shop$/ }) });
@@ -267,9 +267,8 @@ try {
   await shopRecent.getByRole('button', { name: 'More for Shop', exact: true }).click();
   await page.getByRole('menu').getByText('Remove from Recents', { exact: true }).click();
   await page.mouse.move(900, 700);
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   expect('Recents to be drawn no longer, its one thing pinned', (await panel.getByRole('button', { name: 'Fold Recents', exact: true }).count()) === 0);
-  await press('Unfold Pinned');
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
   await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo +Factory', 'Factory folded again by its press');
@@ -283,7 +282,8 @@ try {
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
   // The board's cards were never read, and what runs in it is a page that holds nothing: both are left folded.
-  const everything = '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory Activity Measurements API − Members Ada conductor Trash';
+  // A Factory line's parts are unfolded too: Activity's tabs, Measurements' charts, the API's areas, the kinds in the Trash.
+  const everything = "−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory − Activity Instances Recent runs Log − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, instances and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments";
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, and the page that holds nothing, got ${JSON.stringify(shut)}`, shut.length === 3);

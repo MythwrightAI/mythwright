@@ -352,8 +352,8 @@ try {
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  // The side panel starts put away there, and the rail with it: what brings them says that something waits.
-  await phone.locator('.tabs-side.tabs-side-waiting').waitFor();
+  // The side panel starts put away there, and the rail with it: what waits in the inbox is counted on the bell, at the top right.
+  await phone.locator('button.bell .bell-count').filter({ hasText: /^[1-9]/ }).waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);

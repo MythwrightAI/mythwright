@@ -287,8 +287,8 @@ try {
   const menu = page.getByRole('menu');
   await menu.getByText('Pin to the top', { exact: true }).click();
   await menu.waitFor({ state: 'detached' });
-  // Pinned and Shop are folded, as every branch of the panel starts (`folding.mjs`).
-  await page.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  // Pinned starts unfolded, and Shop folded, as every other branch of the panel starts (`folding.mjs`).
+  await page.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Unfold Shop', exact: true }).waitFor();
   await page.mouse.move(900, 700);
   const before = await linesOf('Channels');

@@ -296,7 +296,7 @@ try {
   expect(`an invitation that was used to let nobody in, got "${again.said}"`, !again.ok && again.said.includes('that invitation lets no agent in'));
 
   // ---- a card given to it from the page, and one it takes itself ---------------------------
-  await page.getByRole('button', { name: 'Resources', exact: true }).click().catch(() => {});
+  await page.locator('.rail').getByRole('button', { name: 'Resources', exact: true }).click().catch(() => {});
   await unfoldAll(page);
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   const column = (name) => page.locator('.column', { has: page.locator('.column-head', { hasText: name }) });
@@ -416,7 +416,7 @@ try {
 
   // ---- what it may ask, changed beside its channel -----------------------------------------
   await cli('agent', 'add', 'walls', '--channel', 'yard');
-  await page.getByRole('button', { name: 'Channels', exact: true }).click();
+  await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `yard`, is unfolded as a person would.
   await unfoldChannels(page);
   await page.locator('.nav').getByText('yard', { exact: true }).click();
@@ -778,7 +778,7 @@ try {
   expect(`the head to say nothing of adding to them, got "${await less.locator('.agents-listed > .panel-head .muted').innerText()}"`, (await less.locator('.agents-listed > .panel-head .muted').innerText()) === 'Each works from its own slot.');
   expect('them still to be shown that it is external', (await runsOn(less, 'walls')) === 'external');
   // Nor beside a channel, where an agent this factory runs and one from outside are both added from Add agent.
-  await less.getByRole('button', { name: 'Channels', exact: true }).click();
+  await less.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await unfoldChannels(less);
   await less.locator('.nav').getByText('yard', { exact: true }).click();
   await less.getByRole('heading', { name: '# yard' }).waitFor();

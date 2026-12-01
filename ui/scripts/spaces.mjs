@@ -867,8 +867,8 @@ try {
   // Put back as they were for what follows.
   await grouped.click({ button: 'right' });
   await choose('No group');
-  // What is pinned is a branch, folded as every branch starts, and unfolded as a person would.
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).click();
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs`).
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await panel.locator('.grouped.pinned .grouped-channel').click({ button: 'right' });
   await choose('Unpin');
   await listed(channels, 'chat | general | Depot[depot-talk]', 'the channels in no group again');
