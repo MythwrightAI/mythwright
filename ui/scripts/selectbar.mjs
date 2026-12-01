@@ -177,7 +177,13 @@ try {
   await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article, written in place');
   const bold = await choose(page, '.topic-post .ProseMirror', 'bold word');
   const first = await barOver(page, bold, 'a word chosen in the editor');
-  expect(`the bar above the words where there is room, got ${first.bottom} over ${bold.top}`, first.bottom <= bold.top + 0.5);
+  // Above them where there is room under the head held at the top while it is written (its tools), and under them where not.
+  const heldBottom = await page.evaluate(() => document.querySelector('[data-holds-top]')?.getBoundingClientRect().bottom ?? 0);
+  const roomAbove = bold.top - (first.bottom - first.top) - 6 >= heldBottom + 2;
+  expect(
+    `the bar above the words where there is room under the head, and under them where not, got ${JSON.stringify(first)} by ${JSON.stringify(bold)}, the head to ${heldBottom}`,
+    roomAbove ? first.bottom <= bold.top + 0.5 : first.top >= bold.bottom - 0.5 && first.top >= heldBottom,
+  );
   for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Code', 'Link', 'Text colour', 'Background colour', 'Turn into']) {
     expect(`${name} on the bar`, (await bar.getByRole('button', { name, exact: true }).count()) === 1);
   }

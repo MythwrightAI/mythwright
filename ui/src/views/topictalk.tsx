@@ -30,6 +30,8 @@ interface Props {
   paned: boolean;
   /** What a thread draws between what answered it and its replies: the pages under it. */
   between?: ComponentChildren;
+  /** The times its box was asked for (Comment on the page's tools, with no words chosen): each time it takes the keyboard. */
+  boxAsked?: number;
 }
 
 /** How many replies there are, in words. */
@@ -66,7 +68,7 @@ export function Talk(props: Props) {
       {props.between}
       <section class="topic-replies-part" aria-label="Replies">
         <h2 class="topic-part-label">{repliesSaid(replies.length)}</h2>
-        {mayChange && <ReplyBox topic={topic.id} parent={null} label="Reply to the topic" onDone={props.onChanged} />}
+        {mayChange && <ReplyBox topic={topic.id} parent={null} label="Reply to the topic" onDone={props.onChanged} asked={props.boxAsked} />}
         <Replies topic={topic.id} replies={replies} answer={answered} asked={props.asked} mayReply={mayChange} mayMark={mayChange && mayAnswer(topic.status)} onChanged={props.onChanged} words={words} />
       </section>
     </>

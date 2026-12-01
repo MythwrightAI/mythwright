@@ -27,7 +27,12 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { TagBox } from './tagbox.tsx';
 
 /** A box a reply is written in, under what it answers (`parent`), or for a new chain of the topic's own. */
-export function ReplyBox(props: { topic: string; parent: number | null; onDone: () => void; onCancel?: () => void; label: string }) {
+/** `asked` counts the times it was asked for by name (Comment on the page's tools): each time, it takes the keyboard. */
+export function ReplyBox(props: { topic: string; parent: number | null; onDone: () => void; onCancel?: () => void; label: string; asked?: number }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (props.asked) box.current?.focus();
+  }, [props.asked]);
   const [draft, setDraft] = useKept<string>(`reply:${props.parent ?? 'topic'}`, '');
   const [busy, setBusy] = useState(false);
   // A picture pasted, dropped or chosen is attached to the topic and written in where the caret is.
@@ -46,6 +51,7 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
     <form class="topic-reply-box" ref={pictures.held as Ref<HTMLFormElement>} onSubmit={send} onPaste={pictures.onPaste} onDragOver={pictures.onDragOver} onDrop={pictures.onDrop}>
       {/* Who may be named is offered as an `@` is typed, as on a card's comments; an agent named there answers under it. */}
       <TagBox
+        boxRef={box}
         among="topic"
         page={props.topic}
         label={props.label}

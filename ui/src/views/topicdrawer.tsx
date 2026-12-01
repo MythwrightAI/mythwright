@@ -62,6 +62,8 @@ export interface TopicLive {
   choose: (pane: TopicPane) => void;
   /** The reply asked for (an address, an inbox line, a search hit), marked in Comments. */
   asked: number | null;
+  /** The times its Comments' box was asked for, which then takes the keyboard. */
+  boxAsked?: number;
   /** The revision History shows, by its number; nothing for the list. */
   revision: number | null;
   onRevision: (nth: number | null) => void;
@@ -174,7 +176,7 @@ function TopicDrawer({ id }: { id: string }) {
           <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />
         </div>
       )}
-      {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned />}
+      {shown === 'comments' && <Talk topic={topic} replies={now.replies} mayChange={now.mayChange} asked={now.asked} onChanged={now.changed} paned boxAsked={now.boxAsked} />}
       {shown === 'visual' && now.visuals && <VisualPane topic={topic} of={now.visuals} />}
       {shown === 'history' && (
         <History topic={topic} mayChange={now.mayChange} of={article ? 'article' : 'thread'} revisions={revisions} failed={failed} shown={now.revision} onShow={now.onRevision} onRestore={now.set} />
