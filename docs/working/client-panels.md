@@ -369,8 +369,10 @@ checks in `client-checks.md`.
   pin; opening something of another workspace does not move the panel. Pinned or grouped channels
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
-- Unread counts in channels the panel leaves out are shown on the strip by their own button
-  (`OutOfSight`); pressing it shows the workspace with the most (`mostWaiting`). Each workspace in
+- Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
+  card 706): the bell at the top right says them (a dot where nothing waits in the inbox, and its
+  name), and its log has a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/bell.ts`), the most first, which shows that workspace. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
@@ -475,9 +477,13 @@ checks in `client-checks.md`.
 
 ## The foot and Help
 
-- The foot (`SpaceFoot`) is there before workspaces are read, because Help is at its right
-  (`ui/src/views/help.tsx`): a round button whose menu holds a support link, what to say in a
-  report, and what is new.
+- The foot (`SpaceFoot`) holds the workspace alone; before workspaces are read it says nothing.
+- **Help is at the top right of the window** (`ui/src/views/help.tsx`, card 706, where Split was):
+  in the desktop window at the end of the row of tabs that reaches the window's right, in
+  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both;
+  in a browser at the right of the bar over what is shown (which is therefore always drawn:
+  `barShown`). Its menu holds a support link, what to say in a report, and what is new, and opens
+  downward with its right edge at the button's, kept inside the window by `RowMenu`.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -494,7 +500,7 @@ checks in `client-checks.md`.
   release into view: `shows`).
 - The dot on Help shows while the newest release is not the one this browser last opened the menu at
   (`ui/src/releases.ts`, kept per account).
-- Both foot menus are `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
+- The foot's menu and Help's are `RowMenu`, which takes non-pressable lines (`Said`: headings, who is signed
   in; skipped by the keyboard), a drawing before a line (`mark`, with room kept so names align), and
   a style (`look`). Lines are found by position, not by name (a workspace may be called Settings). A
   line is as wide as its menu and its words wrap (`foot.css`).
@@ -502,7 +508,7 @@ checks in `client-checks.md`.
   (`icons:set`), which is loaded only where a column icon is drawn. A workspace is drawn by its
   first letter (`Face`, `letter`); a picture would be everybody's and so the daemon's to keep.
 - Something new in either menu that leads outside the daemon is an address from `brand.toml`, or it
-  is not drawn. `foot.mjs` checks it.
+  is not drawn. `foot.mjs` checks it, and `bell.mjs` Help's place beside the bell.
 
 ## Rows and heads of the side panel
 
@@ -804,6 +810,17 @@ checks in `client-checks.md`.
 - The side panel lists Repo only for a `given` folder; files are still reachable from the project's
   page, by address, and from pins and recents. A daemon that does not report `folder` gets Repo for
   every project.
+- **The Repo page is a tree that unfolds in place** (`views/repotree.tsx` over `ui/src/repotree.ts`,
+  card 706), drawn as the side panel's tree is (`Twist`, the folder and file marks, the guide
+  lines), with each file's size and when it changed in columns at its end. A folder's toggle or
+  name unfolds what is in it under it, one step in; a file opens in a tab. There is no `..` row:
+  the panel's head says which folder the tree is of (the top, or a folder a file's path or a folder
+  just made led to: `openFolder`), each folder above it a way up. Which folders are unfolded is kept
+  by the tab (`useKept`, `repo:unfolded:<project>`). It is worked by the side panel tree's keys:
+  the tree is a `.page-tree`, which `treekeys.ts` keeps as it keeps the panel's (`keepTree`) and
+  `contextsAt` gives the `tree` context. Entries are those the page has of the project (`trees`,
+  read as the side panel's Repo reads them); only unfolded folders are drawn, and of a folder the
+  first `FIRST` (200) entries, a line drawing the next 200 at a press.
 - New file and New folder are buttons in the Repo page's head and gear lines (made in the folder
   shown) and menu lines on the side panel's Repo and folder lines (made there)
   (`views/repomade.tsx`; logic in `ui/src/repomade.ts`, with cases). Needs `projects:write`. A file

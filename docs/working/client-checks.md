@@ -220,8 +220,8 @@ part of itself; that one is not run alone.
 - `filtered.mjs`: the search of everything held to filters typed among its words: each a chip
   under the box (its × takes it out of what was typed, the caret staying), and a word typed
   wrong found through the nearest with "Showing results for …" above what was found; phone width.
-- `foot.mjs`: the side panel foot: Help's menu, What's new, the workspace menu, Settings, Log
-  out.
+- `foot.mjs`: the side panel foot and Help at the top right: Help's menu (opening downward, its
+  right edge at Help's, inside the window), What's new, the workspace menu, Settings, Log out.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
@@ -540,7 +540,10 @@ part of itself; that one is not run alone.
   Nell follows Ada by her face to Ada's zoom, and her own key stops it; the Comments panel lists the
   pin, Resolve hides it, Show resolved shows it again. At 390 wide in the dark and the light, the
   Comments panel open, nothing crowded.
-- `files.mjs`: browsing a project's Repo, and making files and folders.
+- `files.mjs`: a project's Repo as a tree that unfolds in place (no `..`, the head's path the way
+  up): folders unfolded and folded by their toggle, their name and the tree's keys, Down, Up and
+  Enter opening a file in a tab, the unfolded folders kept by the tab; and making files and
+  folders.
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
   words, a press fetched its data) as it opens, under a new way in twice as each was about to run
@@ -614,6 +617,12 @@ part of itself; that one is not run alone.
   bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; at a
   desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
+- `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
+  side panel's foot: its count (in the theme's greys) as a mention and a told line arrive; its
+  log dropping down inside the window without opening anything, the told line first, by keys
+  (arrows, Home, End, Escape giving the bell the keyboard, Alt+Shift+N), a press outside; a line
+  opening its channel or its page and read; Mark all read; what waits in another workspace as a
+  dot and a line that shows it; Open the inbox; Help's menu downward; at a phone's width.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:
