@@ -163,7 +163,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
 ### Topics in the client
 
 - Topics are a rail place of their own after Channels (`side` is `'topics'`,
-  `SideView` in `ui/src/sidepanel.ts`; Alt and 5, `RAIL` in
+  `SideView` in `ui/src/sidepanel.ts`; Alt and 2, `RAIL` in
   `ui/src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
   Channels (`CHANNELS_CALLED`); its store key is still `channels`.
 - The Topics panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
