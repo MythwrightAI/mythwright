@@ -87,7 +87,11 @@ export function BranchPick({ branches, value, onPick }: { branches: Branch[]; va
         aria-expanded={open}
         title={now ? `${now.name} · ${short(now.commit)}${now.subject ? ` · ${now.subject}` : ''}` : undefined}
         onClick={() => setOpen(!open)}
-        onKeyDown={(event) => (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), setOpen(true))}
+        onKeyDown={(event) => {
+          // Escape before the list's box has the keyboard is still the list's, and never the drawer's.
+          if (event.key === 'Escape' && open) (event.preventDefault(), event.stopPropagation(), setOpen(false));
+          else if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') (event.preventDefault(), setOpen(true));
+        }}
       >
         <span class="branch-name">{now?.name ?? value}</span>
         {now && (

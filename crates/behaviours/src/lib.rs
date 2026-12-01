@@ -33,6 +33,7 @@ pub mod agent;
 pub mod arrangement;
 pub mod asks;
 pub mod board;
+pub mod builders;
 pub mod cards;
 pub mod councils;
 pub mod events;

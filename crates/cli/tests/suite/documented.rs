@@ -288,7 +288,7 @@ fn takes_a_value(form: &str, flag: &str) -> bool {
 /// asked what they read: they start a daemon, open a browser, or work on
 /// a factory's files.
 const ACT_HERE: &[&str] =
-    &["up", "serve", "open", "repack", "apart", "store", "credential", "profiles", "docs"];
+    &["up", "serve", "open", "repack", "apart", "store", "site", "credential", "profiles", "docs"];
 
 /// What `form` comes to typed with nothing it leaves to be said: its
 /// words, the first of each choice, `one` for each thing to be named, as
@@ -390,6 +390,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("project", "git"),
     ("settings", "apply"),
     ("settings", "follow"),
+    ("site", "serve"),
     ("store", "serve"),
     ("texts", "follow"),
     ("topic", "follow"),

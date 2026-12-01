@@ -656,21 +656,6 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          so many days (when it ended), and handed to nobody",
     ),
     (
-        "crates/api/src/routes/deploys.rs",
-        "let runs = app.engine.runs(&instance.id, 20).await.ok()?;",
-        1,
-        "the newest run of an environment's deploy, of which only its id, its flow and when it began are taken: \
-         how it went is read again through `handed::run` in `with_ran`",
-    ),
-    (
-        "crates/api/src/routes/deploys.rs",
-        "let runs = app.engine.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;",
-        1,
-        "a project's latest runs, read for what each of its environments last ran (`under`), for whoever may \
-         read blueprints, of which only the id, the instance, when it began and how it went are taken, which \
-         `handed::run` hands whoever may read runs whatever set the run off",
-    ),
-    (
         "crates/api/src/routes/work.rs",
         "app.engine.step_log(&run, &step,",
         1,

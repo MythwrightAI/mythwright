@@ -16,6 +16,9 @@ import { projects } from './store.ts';
 /** Each project's environments, by the project's id, as last read. */
 export const environmentsOf = signal<Record<string, Environment[]>>({});
 
+/** Who each project's environments as a whole are kept to, as last read (`envmembers.ts`): none for open; `refused`, the daemon's sentence, where they are kept from whoever is signed in. */
+export const pagesOf = signal<Record<string, { members: string[]; refused?: string }>>({});
+
 /** The names of `project`'s environments, as far as they were read. */
 export const namesOf = (project: string | null | undefined): string[] =>
   project ? (environmentsOf.value[project] ?? []).map((one) => one.name) : [];
@@ -27,11 +30,16 @@ const asked: Record<string, number> = {};
 export async function readEnvironments(project: string): Promise<void> {
   const mine = (asked[project] = (asked[project] ?? 0) + 1);
   try {
-    const read = await call<{ environments: Environment[] }>('GET', `/projects/${encodeURIComponent(project)}/environments`);
+    const read = await call<{ environments: Environment[]; members?: string[] }>('GET', `/projects/${encodeURIComponent(project)}/environments`);
     if (mine !== asked[project]) return;
     environmentsOf.value = { ...environmentsOf.value, [project]: read.environments };
-  } catch {
-    // Not one whoever is signed in may read: nothing is listed of it.
+    pagesOf.value = { ...pagesOf.value, [project]: { members: read.members ?? [] } };
+  } catch (err) {
+    // Not one whoever is signed in may read, or kept from them: nothing is listed of it, and the page says why.
+    if (mine !== asked[project]) return;
+    const { [project]: _, ...rest } = environmentsOf.value;
+    environmentsOf.value = rest;
+    pagesOf.value = { ...pagesOf.value, [project]: { members: [], refused: err instanceof Error ? err.message : String(err) } };
   }
 }
 
