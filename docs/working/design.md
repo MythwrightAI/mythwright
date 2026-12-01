@@ -775,7 +775,22 @@ is merged and written (`api` `routes/files.rs`). What it came to is said
 back (`merged`), and every page draws it as any outside edit, each
 keeping what it has selected by id. A page's own echo is only the last
 text it wrote once its saves are all in, so that an older text said again
-(another's undo, a version restored) is drawn.
+(another's undo, a version restored) is drawn. Only a save by somebody
+else ends that (`savedByAnother`): a change the factory found by looking
+at the folder (`system`, a scan) is as often the page's own save seen
+again as it lands, and taken for another's it could have the page draw
+the text from before that save until the save was read back.
+
+**An arrow moves what the file says** (`nudged`): one place among its
+siblings, or by its edges where it is placed by them, as it is drawn,
+and as its style says where its frame is being drawn again after the
+change before. It once asked the frame for the node and did nothing
+where the frame was being drawn again, so an arrow pressed soon after
+another came to nothing and was never saved (card 677: `designedit.mjs`
+failed so seven runs in a hundred and twelve with eight at once on two
+processors, and once alone; none in fifty-one after). `designedit.mjs`
+presses down, up and down at once, and waits on each save by the
+daemon's word that the file changed.
 
 **Undo is one's own.** Each screen's history on a page is its own edits,
 each what the file was before and after (`Undoing`). Undo takes the last

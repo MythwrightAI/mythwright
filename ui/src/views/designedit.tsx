@@ -22,7 +22,7 @@ import { useMemo, useRef } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { View } from '../canvasview.ts';
 import type { Written } from '../designedit.ts';
-import { BLANKS, inserted, moved, pathTo, placeOf, removed, whereToPut, withStyle, written } from '../designedit.ts';
+import { BLANKS, inserted, moved, nudged, pathTo, placeOf, removed, whereToPut, withStyle, written } from '../designedit.ts';
 import type { Undoing } from '../designtogether.ts';
 import { editedBy, redoMine, undoMine } from '../designtogether.ts';
 import { componentAct, isInner, nodeAt } from '../designcomponents.ts';
@@ -478,19 +478,13 @@ export function useEditor(host: EditHost): Editor {
       const one = now?.nodes.length === 1 ? now.nodes[0]! : null;
       const nudge = (dx: number, dy: number): boolean => {
         if (!now || !tree || !one || isInner(one)) return false;
+        // As it is drawn where it is; where its frame is being drawn again after the change before (a key pressed
+        // quickly after another), as the file says it: the key once came to nothing then (card 677).
         const element = docOf(now.screen) && nodeElement(docOf(now.screen)!, one);
-        if (!element) return false;
-        const step = more ? 10 : 1;
-        if (getComputedStyle(element).position === 'absolute') {
-          const style = getComputedStyle(element);
-          apply(now.screen, (was) => withStyle(withStyle(was, one, 'left', `${Math.round(parseFloat(style.left) + dx * step)}px`), one, 'top', `${Math.round(parseFloat(style.top) + dy * step)}px`), [one]);
-          return true;
-        }
-        // Laid out among its siblings: moved one place earlier or later.
-        const place = placeOf(tree, one);
-        if (!place) return true;
-        const to = place.at + (dx + dy > 0 ? 1 : -1);
-        if (to >= 0 && to < place.count) apply(now.screen, (was) => moved(was, one, place.parent, to), [one]);
+        const style = element ? getComputedStyle(element) : null;
+        const placed = style ? (style.position === 'absolute' ? { left: parseFloat(style.left), top: parseFloat(style.top) } : null) : undefined;
+        const by = { dx, dy, step: more ? 10 : 1 };
+        if (nudged(tree, one, by, placed)) apply(now.screen, (was) => nudged(was, one, by, placed) ?? was, [one]);
         return true;
       };
       if (id.startsWith('design.') && componentAct(id, { now, tree, host: h(), apply, select, refused })) return true;

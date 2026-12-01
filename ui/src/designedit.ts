@@ -185,3 +185,21 @@ export const instanceOf = (name: string, title: string): Raw => ({ id: name, kin
 /** A screen as its file is written. */
 export const written = (screen: Written): string => `${JSON.stringify(screen, null, 2)}\n`;
 
+
+/**
+ * `screen` with the node `id` moved by an arrow, `step` at a time: by its edges where it is placed by them (`placed`,
+ * where it is drawn: its left and top; `null` where it is drawn laid out among its siblings), else one place earlier
+ * or later among its siblings. Where it is not drawn at all (its frame being drawn again after the last change, card
+ * 677) its own style says which. Nothing where it does not move: the first moved earlier, the last later, the root.
+ */
+export function nudged(screen: Written, id: string, by: { dx: number; dy: number; step: number }, placed?: { left: number; top: number } | null): Written | null {
+  const node = pathTo(screen.root, id)?.at(-1);
+  if (!node) return null;
+  const style = isMapping(node.style) ? node.style : {};
+  const edges = placed === undefined ? (style.position === 'absolute' ? { left: parseFloat(String(style.left ?? 0)) || 0, top: parseFloat(String(style.top ?? 0)) || 0 } : null) : placed;
+  if (edges) return withStyle(withStyle(screen, id, 'left', `${Math.round(edges.left + by.dx * by.step)}px`), id, 'top', `${Math.round(edges.top + by.dy * by.step)}px`);
+  const place = placeOf(screen, id);
+  if (!place) return null;
+  const to = place.at + (by.dx + by.dy > 0 ? 1 : -1);
+  return to >= 0 && to < place.count ? moved(screen, id, place.parent, to) : null;
+}

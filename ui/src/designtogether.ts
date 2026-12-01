@@ -310,3 +310,12 @@ export function canvasFaces(others: { client: string; by: string; name: string; 
   }
   return [...faces.values()];
 }
+
+/**
+ * Whether a change of a design file the daemon told of (by `actor`) is somebody else's save, after which what this page
+ * wrote of the file is no longer an echo: not this page's person's, and not one the factory found by looking at the
+ * folder (`system`), which is as often this page's own save seen again as it lands (card 677).
+ */
+export function savedByAnother(actor: string | null | undefined, mine: string | null | undefined): boolean {
+  return !!actor && actor !== mine && actor !== 'system';
+}
