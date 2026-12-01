@@ -14,7 +14,9 @@
 //!
 //! A website made of the screens is [`site`] (its pages and routes), with
 //! [`breakpoints`], [`forms`] and what it draws of a project's tables
-//! ([`bound`]), drawn by [`render`] and written out by [`publish`].
+//! ([`bound`]), drawn by [`render`] and written out by [`publish`]; a page
+//! of it may be a topic or a wiki of the factory's, drawn in a template by
+//! the client's renderer of a topic ([`topical`]).
 //!
 //! The rules are the client's too, sentence for sentence, held to one
 //! table of cases (`ui/src/designcases.json`, and `designsitecases.json`
@@ -40,6 +42,7 @@ pub mod screen;
 pub mod site;
 pub mod starter;
 pub mod tokens;
+pub mod topical;
 pub mod tree;
 pub mod values;
 
@@ -151,7 +154,11 @@ pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
                 known.components.map(|all| all.iter().map(|(name, _)| name.clone()).collect());
             canvas::read(text, known.screens, names.as_deref()).map(|_| ())
         }
-        Some(File::Site) => site::read(text, known.screens).map(|_| ()),
+        Some(File::Site) => {
+            let components = known.components.map(site::slotted);
+            site::read(text, site::Against { screens: known.screens, components: components.as_deref() })
+                .map(|_| ())
+        }
     }
 }
 

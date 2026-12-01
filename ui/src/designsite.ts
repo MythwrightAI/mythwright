@@ -1,8 +1,9 @@
 // A project's site (`design/site.json`), as the daemon has it
 // (`design::site`), sentence for sentence (`designsitecases.json`): its
 // pages (a route, the screen it draws, its title, description, social
-// picture and what it draws of a table), its navigation and the screen
-// drawn where no page is; and which page an address is.
+// picture and what it draws of a table; or the topic or the wiki of the
+// factory's it draws, in a template: `design::topical`), its navigation
+// and the screen drawn where no page is; and which page an address is.
 
 import type { Data } from './designbound.ts';
 import { dataOf } from './designbound.ts';
@@ -13,14 +14,21 @@ import { isMapping, isName, kindOf, listed, shown, sortedKeys } from './designva
 
 export const SITE_FILE = 'design/site.json';
 export const SAID = ['title', 'lang', 'url', 'pages', 'nav', 'notFound'];
-export const PAGE_SAID = ['route', 'screen', 'title', 'description', 'image', 'data'];
+export const PAGE_SAID = ['route', 'screen', 'topic', 'wiki', 'template', 'title', 'description', 'image', 'data'];
 export const MOST_PAGES = 500;
 export const MOST_LINKS = 50;
 export const LONGEST_ROUTE = 200;
 
 export interface SitePage {
   route: string;
+  /** The screen it draws: none (empty) where it draws a topic or a wiki. */
   screen: string;
+  /** The topic it draws, by its id. */
+  topic?: string;
+  /** The wiki it draws: the page at the route, and every page under it at its own address below. */
+  wiki?: string;
+  /** The component a topic or a wiki is drawn in, its words in the component's slot. */
+  template?: string;
   title?: string;
   description?: string;
   image?: string;
@@ -48,6 +56,12 @@ const refuse = (sentence: string): never => {
 
 const isScreenName = (name: string): boolean => name.length <= 64 && /^[a-z][a-z0-9-]*$/.test(name);
 const isPart = (part: string): boolean => part !== '' && part !== '.' && part !== '..' && /^[A-Za-z0-9._~-]+$/.test(part);
+
+/** Whether `id` is a topic's: `@-topics-` and its number. */
+export const isTopic = (id: string): boolean => /^@-topics-[0-9]{1,18}$/.test(id);
+
+/** Each component, by its name and its tree, and whether it has a slot: what a page's `template` is checked against. */
+export type Slotted = [string, boolean][];
 
 /** The name of a route's param, where it has one. */
 export const paramOf = (route: string): string | null => route.split('/').find((part) => part.startsWith(':'))?.slice(1) ?? null;
@@ -82,28 +96,47 @@ function textOf(who: string, map: Record<string, Json>, key: string): string | u
   return said as string;
 }
 
-/** The site `text` holds, each page's screen one of `screens` where they are known, or why it cannot be read. */
-export function readSite(text: string, screens: string[] | null): Site | { wrong: string } {
+/** The site `text` holds, each page's screen one of `screens` and its template one of `components` where they are known, or why it cannot be read. */
+export function readSite(text: string, screens: string[] | null, components: Slotted | null = null): Site | { wrong: string } {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch (error) {
     return { wrong: `The site is not JSON: ${(error as Error).message}.` };
   }
-  return checkedSite(value, screens);
+  return checkedSite(value, screens, components);
 }
 
 /** The site `value` is, checked, or the first reason it is not one. */
-export function checkedSite(value: unknown, screens: string[] | null): Site | { wrong: string } {
+export function checkedSite(value: unknown, screens: string[] | null, components: Slotted | null = null): Site | { wrong: string } {
   try {
-    return siteOf(value, screens);
+    return siteOf(value, screens, components);
   } catch (error) {
     if (error instanceof Refused) return { wrong: error.message };
     throw error;
   }
 }
 
-function siteOf(value: unknown, screens: string[] | null): Site {
+/** The topic or wiki a page says, where it says one: its id, checked. */
+function topicOf(who: string, page: Record<string, Json>, key: 'topic' | 'wiki'): string | undefined {
+  const said = page[key];
+  if (said === undefined) return undefined;
+  if (typeof said === 'string' && isTopic(said)) return said;
+  if (key === 'topic') return refuse(`${who} draws the topic \`${shown(said)}\`, which is no topic's id: a topic is named by its id, like \`@-topics-12\`.`);
+  return refuse(`${who} draws the wiki \`${shown(said)}\`, which is no page's id: a wiki is named by the id of its top page, like \`@-topics-12\`.`);
+}
+
+/** The template a page says, checked against the components where they are known. */
+function templateOf(who: string, said: Json, components: Slotted | null): string {
+  const name = shown(said);
+  if (typeof said !== 'string' || !isScreenName(name)) refuse(`${who} is drawn in \`${name}\`, which is no component's name.`);
+  const found = components?.find(([one]) => one === name);
+  if (components && !found) refuse(`${who} is drawn in \`${name}\`, which is no component of the project.`);
+  if (found && !found[1]) refuse(`${who} is drawn in \`${name}\`, which has no slot for the page's words: give the component a slot, or choose another.`);
+  return name;
+}
+
+function siteOf(value: unknown, screens: string[] | null, components: Slotted | null): Site {
   if (!isMapping(value)) refuse('The site is a mapping with its `pages`, and its `title`, `lang`, `url`, `nav` and `notFound`, and this is not one.');
   const map = value as Record<string, Json>;
   const other = sortedKeys(map).find((key) => !SAID.includes(key));
@@ -136,7 +169,19 @@ function siteOf(value: unknown, screens: string[] | null): Site {
     if (extra !== undefined) refuse(`${who} says \`${extra}\`, which a page does not: it says ${listed(PAGE_SAID, 'and')}.`);
     const was = site.pages.find((one) => shape(one.route) === shape(route));
     if (was) refuse(was.route === route ? `Two pages are \`${route}\`: a route is one page's.` : `\`${was.route}\` and \`${route}\` are one route: a route is one page's.`);
-    const drawn = screen(who, page.screen ?? null);
+    const said = (['screen', 'topic', 'wiki'] as const).filter((key) => page[key] !== undefined);
+    if (said.length > 1) refuse(`${who} says \`${said[0]}\` and \`${said[1]}\`: a page draws one screen, one topic or one wiki.`);
+    const topic = topicOf(who, page, 'topic');
+    const wiki = topicOf(who, page, 'wiki');
+    const words = topic !== undefined ? 'topic' : wiki !== undefined ? 'wiki' : null;
+    const drawn = words ? '' : screen(who, page.screen ?? null);
+    let template: string | undefined;
+    if (page.template !== undefined) {
+      if (!words) refuse(`${who} draws the screen \`${drawn}\`, which is drawn as it is: a \`template\` is for a page that draws a topic or a wiki.`);
+      template = templateOf(who, page.template, components);
+    }
+    if (words && page.data !== undefined) refuse(`${who} draws a ${words}, which draws no record of a table: it says no \`data\`.`);
+    if (words && paramOf(route) !== null) refuse(`${who} draws a ${words}, which is no record's page: its route has no param.`);
     let data: Data | undefined;
     if (page.data !== undefined) {
       const read = dataOf(who, 'data', page.data, true);
@@ -148,7 +193,7 @@ function siteOf(value: unknown, screens: string[] | null): Site {
     if (param !== null && by === null) refuse(`${who} has the param \`${param}\`, and draws no record by it: say the table in \`data\`, and the field \`by\` that the param is.`);
     if (param === null && by !== null) refuse(`${who} picks its record by \`${by}\`, and its route has no param to pick it by: write one, like \`${route}/:${by}\`.`);
     const [title, description, image] = (['title', 'description', 'image'] as const).map((key) => textOf(who, page, key));
-    site.pages.push({ route, screen: drawn, ...(title !== undefined ? { title } : {}), ...(description !== undefined ? { description } : {}), ...(image !== undefined ? { image } : {}), ...(data ? { data } : {}) });
+    site.pages.push({ route, screen: drawn, ...(topic !== undefined ? { topic } : {}), ...(wiki !== undefined ? { wiki } : {}), ...(template !== undefined ? { template } : {}), ...(title !== undefined ? { title } : {}), ...(description !== undefined ? { description } : {}), ...(image !== undefined ? { image } : {}), ...(data ? { data } : {}) });
   });
   if (map.nav !== undefined) {
     if (!Array.isArray(map.nav) || map.nav.length > MOST_LINKS) refuse(`The site's \`nav\` is a list of at most ${MOST_LINKS} links, each its \`label\` and where it goes \`to\`.`);
@@ -165,7 +210,7 @@ function siteOf(value: unknown, screens: string[] | null): Site {
   return site;
 }
 
-/** The page of `pages` the address `path` is, and its param's value where its route has one: fixed routes first. */
+/** The page of `pages` the address `path` is, and its param's value where its route has one: fixed routes first, then a wiki the address is under, its param what is under it (`intro/setup`). */
 export function matched(pages: SitePage[], path: string): { page: SitePage; param: string | null } | null {
   const trimmed = path.replace(/\/+$/, '');
   const parts = trimmed === '' ? [] : trimmed.slice(1).split('/');
@@ -190,6 +235,17 @@ export function matched(pages: SitePage[], path: string): { page: SitePage; para
     const fit = fits(page);
     if (fit) return { page, param: fit.param };
   }
+  const unwritten = (part: string) => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  };
+  for (const page of pages.filter((one) => one.wiki !== undefined)) {
+    const route = page.route === '/' ? [] : page.route.slice(1).split('/');
+    if (parts.length > route.length && route.every((want, at) => want === parts[at])) return { page, param: parts.slice(route.length).map(unwritten).join('/') };
+  }
   return null;
 }
 
@@ -202,7 +258,7 @@ export function siteText(site: Site): string {
     ...(one.limit !== null ? { limit: one.limit } : {}),
     ...(one.by !== null ? { by: one.by } : {}),
   });
-  const pages = site.pages.map((page) => ({ route: page.route, screen: page.screen, ...(page.title !== undefined ? { title: page.title } : {}), ...(page.description !== undefined ? { description: page.description } : {}), ...(page.image !== undefined ? { image: page.image } : {}), ...(page.data ? { data: data(page.data) } : {}) }));
+  const pages = site.pages.map((page) => ({ route: page.route, ...(page.screen ? { screen: page.screen } : {}), ...(page.topic !== undefined ? { topic: page.topic } : {}), ...(page.wiki !== undefined ? { wiki: page.wiki } : {}), ...(page.template !== undefined ? { template: page.template } : {}), ...(page.title !== undefined ? { title: page.title } : {}), ...(page.description !== undefined ? { description: page.description } : {}), ...(page.image !== undefined ? { image: page.image } : {}), ...(page.data ? { data: data(page.data) } : {}) }));
   const out = { ...(site.title !== undefined ? { title: site.title } : {}), lang: site.lang, ...(site.url !== undefined ? { url: site.url } : {}), pages, ...(site.nav.length ? { nav: site.nav } : {}), ...(site.notFound !== undefined ? { notFound: site.notFound } : {}) };
   return `${JSON.stringify(out, null, 2)}\n`;
 }

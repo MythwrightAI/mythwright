@@ -101,7 +101,14 @@ fn a_site_is_kept_or_refused_in_its_sentence_case_for_case() {
             let screens: Option<Vec<String>> = case[1]
                 .as_array()
                 .map(|list| list.iter().map(|one| one.as_str().unwrap().to_string()).collect());
-            (case[0].to_string(), sentence(site::checked(&case[0], screens.as_deref())), case[2].clone())
+            // What the components are, where the case says: each its name and whether it has a slot.
+            let components: Option<Vec<(String, bool)>> = case.get(3).and_then(Value::as_array).map(|list| {
+                list.iter()
+                    .map(|one| (one[0].as_str().unwrap().to_string(), one[1].as_bool().unwrap()))
+                    .collect()
+            });
+            let against = site::Against { screens: screens.as_deref(), components: components.as_deref() };
+            (case[0].to_string(), sentence(site::checked(&case[0], against)), case[2].clone())
         })
         .collect();
     held("sites", came);
@@ -119,7 +126,8 @@ fn an_address_is_the_page_whose_route_it_fits_fixed_routes_first_case_for_case()
                 .iter()
                 .map(|one| site::Page {
                     route: one["route"].as_str().unwrap().to_string(),
-                    screen: one["screen"].as_str().unwrap().to_string(),
+                    screen: one["screen"].as_str().unwrap_or_default().to_string(),
+                    wiki: one["wiki"].as_str().map(str::to_string),
                     ..site::Page::default()
                 })
                 .collect();

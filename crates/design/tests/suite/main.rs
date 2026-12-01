@@ -6,4 +6,5 @@ mod files;
 mod prototype;
 mod site;
 mod together;
+mod topical;
 mod values;

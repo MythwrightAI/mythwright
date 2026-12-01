@@ -40,6 +40,7 @@ pub mod pages;
 pub mod resuming;
 pub mod sent;
 pub mod sites;
+pub mod sitetopics;
 pub mod store;
 pub mod ways;
 

@@ -167,7 +167,8 @@ sides, a shorthand before what it is short for.
 `mw apply std/design-library --project <project>`) writes the library that
 ships (`crates/design/starter/`: tokens with light and dark, a button with
 primary, secondary and destructive tones and three sizes, an input, a card
-with a slot holding a button, a nav bar), each file only where it is not
+with a slot holding a button, a nav bar, the template a topic is drawn in
+on the site, `article-page`), each file only where it is not
 there: the action `design.init` (`design::actions`), decided by the
 blueprint `std/design-library`. The agents' is `std/design` (*Agents*, below).
 
@@ -733,6 +734,79 @@ page needs (a form, a tap kept). What is not right is said, not refused:
 a heading that skips a level, a picture with no `alt` (written `alt=""`),
 a form with no `url`, a record whose field is no part of an address.
 
+## A topic as a page of the site
+
+A page of the site may draw a topic of the factory's, or a wiki, in place
+of a screen (card 713, the first of "publish a topic as a web page"):
+
+```json
+{ "route": "/about", "topic": "@-topics-82", "template": "article-page", "description": "Who we are." }
+{ "route": "/guide", "wiki": "@-topics-80", "template": "article-page" }
+```
+
+- **Checked** as the rest of the site is (`design::site`, `designsite.ts`,
+  the cases of `designsitecases.json`): a page says one of `screen`,
+  `topic` and `wiki`; a topic or a wiki by its id (`@-topics-<n>`); a
+  `template` only on a page of words, naming a component of the library
+  that has a slot (refused as the file is written, the components known);
+  no `data` and no param on such a route.
+- **A wiki's tree is the section's routes and its navigation**
+  (`topical::wiki_placed`): its top page at the route, each page under
+  another at that page's address and its title's slug (`/guide/setting-up`,
+  a second of one title `-2`), read as whoever draws the site may read the
+  topics (`served::sitetopics`). `matched` finds an address under a wiki's
+  route after every fixed route and every route with a param, so a page of
+  the site of its own there is drawn (and the wiki's page there is not
+  published, which the publish says).
+- **The template** (`topical::page`) is a component with a slot for the
+  words: its slot `content` (or its first) holds the topic, `nav` the
+  site's navigation (drawn over the page where it has none) and `pages` a
+  wiki's tree (put over the words where it has none); its props `site` and
+  `title` are given the site's title and the page's. What a slot is given
+  is HTML drawn elsewhere, put into the frame given it by its id
+  (`render::Context::held`). The theme is the tokens, as every page's is.
+  The library that ships has `article-page` (a header with the site's name
+  and navigation, the words at a reader's width with a wiki's pages beside
+  them, a footer), so a new project has one to choose. The template is
+  chosen per route for now; a page's own settings come with card B.
+- **One renderer.** The topic is drawn by the client's renderer of a
+  topic's blocks (`ui/src/prosedrawn.ts`): each kind of block and mark
+  drawn into elements a `Maker` makes, Preact's in the client (`Prose` in
+  `ui.tsx`, the boxes in `views/boxes.tsx`, a table in
+  `views/prosetable.tsx`) and HTML as text on a site, what each place draws
+  its own way being the maker's `Own` (a mention, a card, a file's link, a
+  picture, a block of code, a page run among the words). The site's entry
+  (`ui/src/topicsite.ts`: the article as `views/topicarticle.tsx` has it,
+  its note, title, summary, post with its boxes apart, series, References
+  and the pages under it) is built with what it uses into one script,
+  `crates/design/drawn/topic.js`, by the client's build (`npm run build`;
+  `topicsite.test.ts` fails while it is not what the build makes), and the
+  daemon runs it in its JavaScript engine kept warm (`modules::drawn`,
+  `modules::warm`), handed to the site's drawing as a
+  `topical::Drawer`. A site is drawn in the daemon (published by a
+  pipeline or the command line, with no browser anywhere), so the one
+  renderer had to run there too; a second written in Rust and held to the
+  first by cases, as the screens are, would have had every kind of block
+  twice. What the site draws its own way: a link to a page leads to where
+  it is on the site, or is its words; a link to the factory's own address
+  is its words; a picture is the topic's attachment written beside the page
+  (`assets/_topics/<attachment>/<name>`); a source's marker leads to the
+  References; a block of code is its text. A diagram (`mermaid`) is its
+  code on the site: drawing one takes the diagram library, which runs only
+  in a browser.
+- **What plays keeps playing.** A line that is nothing but a link to a page
+  of a project (a visual put in its page, a simulation, a page run among
+  the words) is a frame of its own on the site as in the factory
+  (`sandbox="allow-scripts allow-forms allow-modals"`, never
+  `allow-same-origin`), as tall as its link says (`?h=`). The page around
+  it holds no script. Its file is written beside the site
+  (`_frames/<project>/<path>`, with each file it names from beside it), and
+  the live preview serves it from the project as the reader may read it,
+  in a place of its own as every page of the way in is.
+- **Not here yet**: drafts, preview links, scheduling, who may see a page
+  published, a published mark, hosting. A topic the reader may not read is
+  drawn as a page saying there is nothing there, and the publish says why.
+
 ## Designing together
 
 A design is worked on by several people and agents at once (D8), as Figma
@@ -853,3 +927,4 @@ the Trash, and what that comes to named `“…” restored`
 - **D6, agents**: built (*Agents*, above).
 - **D7, websites**: built (*Websites*, above).
 - **D8, together**: built (*Designing together*, above).
+- **A topic as a page of the site** (card 713): built (above).

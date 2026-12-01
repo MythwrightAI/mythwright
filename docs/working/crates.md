@@ -172,7 +172,10 @@ ceilings, one test binary per crate) are at the end.
   whether a file written may be (`design::checked`, which the file routes
   ask), the library that ships (`starter`) and the action that writes it
   (`design.init`, `actions`). Something new of a design file's form goes
-  here; drawing one is the client's (`ui/src/designrender.ts`).
+  here; drawing one is the client's (`ui/src/designrender.ts`). A topic as
+  a page of a site (`topical`) is drawn by the client's renderer of a topic,
+  kept beside the crate as one script (`drawn/topic.js`, written by the
+  client's build) and run by `modules::drawn`.
 - **`workspaces`**: workspaces and which projects and channels belong to
   each (`Workspaces`, `place_new`, `forget_project`, `place_channel`).
   Offered as `studio::workspaces`. Something new of a workspace's goes

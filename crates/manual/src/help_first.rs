@@ -281,7 +281,8 @@ blueprint `std/design`, as the canvas's Ask the designer and the card's
 buttons are.
 
 `publish` writes the project's site (`design/site.json`: its pages, each a
-route and the screen it draws, its navigation and its not-found screen)
+route and the screen it draws, or a topic or a wiki of the factory's drawn
+in a template of the library, its navigation and its not-found screen)
 as plain files: each page's HTML, one style sheet of the tokens with each
 breakpoint a media query, the pictures it shows, a sitemap and
 `robots.txt`; a page bound to a table once for each record, drawn from
