@@ -6,7 +6,8 @@
 /* Wide is the page's width, up to a bound past which a line is longer than anybody reads. */
 :root { --wide-column: 1400px; }
 :root[data-read-width="wide"] .reading-column { --column: var(--wide-column); }
-/* Where the column stands in the room the page has (`page`). Left is where it always stood. Full width is a column as
+/* Where the column stands in the room the page has (`page`), once whoever reads chose: until then each page stands as
+   it always did, a topic at the left and a library's document in the middle. Full width is a column as
    wide as the room, less what stands beside it; centred stands it in the middle of the room, the Contents at its left
    and the boxes, or the room a comment's card takes, at its right, as far from the middle as leaves room for those, and
    at the left where there is not even that. The top row and a cover stay the page's width. The drawer lies over the page
@@ -24,9 +25,9 @@
 @container article (width >= 760px) {
   :root[data-read-page="full"] .topic-article[data-margined]:not(:has(> .topic-article-boxes)) > .topic-article-main { margin-right: 320px; }
 }
-/* A library's document: its column in the middle of its page where it is centred, at its left otherwise. */
-:root:not([data-read-page="centred"]) .doc-body .page > :is(.ProseMirror, .doc-props) { margin-left: 0; }
-:root:not([data-read-page="centred"]) .doc-body .writer.page.margined > .ProseMirror { margin-left: 0; }
+/* A library's document: its column in the middle of its page, as it always was, but where Left or Full width was chosen. */
+:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .page > :is(.ProseMirror, .doc-props) { margin-left: 0; }
+:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .writer.page.margined > .ProseMirror { margin-left: 0; }
 /* The text's size is the column's alone. What goes by it is said again here, as `themes.css` says it of the page. */
 :root[data-read-text] .reading-column { --size: var(--read-size); --tall: calc(var(--size) * var(--density)); }
 @media (pointer: coarse), (max-width: 760px) {

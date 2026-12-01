@@ -36,6 +36,7 @@
     [{ "folds": "arrows" }, "`folds` is one of boxes, chevrons, and \"arrows\" is none of them."],
     [{ "folds": "Chevrons" }, "`folds` is one of boxes, chevrons, and \"Chevrons\" is none of them."],
     [{ "page": "center" }, "`page` is one of left, centred, full, and \"center\" is none of them."],
-    [{ "page": "wide" }, "`page` is one of left, centred, full, and \"wide\" is none of them."]
+    [{ "page": "wide" }, "`page` is one of left, centred, full, and \"wide\" is none of them."],
+    [{ "page": "" }, "`page` is one of left, centred, full, and \"\" is none of them."]
   ]
 }

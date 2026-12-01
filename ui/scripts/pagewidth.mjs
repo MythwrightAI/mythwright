@@ -5,8 +5,10 @@
 //   DAEMON=../target/debug/factory node scripts/pagewidth.mjs [out-dir]
 //
 // Ada opens a long topic, with its Contents at the left of its text, at a
-// wide window. Left, as it always was: the Contents at the page's left and
-// the column beside them. Centred: the column's middle at the page's
+// wide window. Nothing chosen, each page as it always was: the menu
+// chooses none of the three, the Contents at the page's left and the
+// column beside them, and a library's document in the middle of its page.
+// Centred: the column's middle at the page's
 // middle, the Contents just at its left and the title line over them; the
 // top row (its path and its buttons) still the page's width. The drawer
 // opened and put away moves nothing under it: every frame drawn while it
@@ -121,11 +123,37 @@ try {
     expect(`the top row the page's width ${what}: page ${JSON.stringify(page)}, row ${JSON.stringify(top)}`, near(top.x, page.x) && near(top.width, page.width, 16));
   };
 
+  /** A library's document, opened from the side panel. */
+  const openDocument = async (on) => {
+    const rail = on.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+    if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
+    await on.getByRole('navigation', { name: 'Resources', exact: true }).waitFor();
+    await unfoldAll(on);
+    await on.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
+    await on.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
+    await shown(on.locator('.doc-body.reading-column .writer .ProseMirror', { hasText: 'quinces' }), 'the document');
+  };
+
   // ── Left, as it always was ──────────────────────────────────────────────
   const page = await signedIn({ viewport: { width: 1920, height: 1000 } });
   await sideSettled(page);
   await shown(page.locator(`${CONTENTS} nav.contents`), 'the Contents beside a long article');
-  expect('Left to be the usual', (await page.evaluate(() => document.documentElement.dataset.readPage)) === undefined);
+  expect('nothing chosen to put nothing on the page', (await page.evaluate(() => document.documentElement.dataset.readPage)) === undefined);
+  // Nothing chosen: the menu says none of the three, and a library's document is in the middle of its page, as it was.
+  await page.locator('.topic-top').getByRole('button', { name: 'Appearance', exact: true }).click();
+  const offered = page.getByRole('group', { name: 'Page' }).getByRole('menuitemradio');
+  expect('the menu to offer Left, Centred and Full width', (await offered.allInnerTexts()).join('|') === 'Left|Centred|Full width');
+  expect('none of them chosen until one is', (await page.getByRole('group', { name: 'Page' }).locator('[aria-checked="true"]').count()) === 0);
+  await page.keyboard.press('Escape');
+  {
+    const other = await signedIn({ viewport: { width: 1920, height: 1000 } });
+    await openDocument(other);
+    const sheet = await box(other, '.doc-body.reading-column .writer.page');
+    const text = await box(other, '.doc-body.reading-column .writer .ProseMirror');
+    expect(`a document, nothing chosen, in the middle of its page as it always was (${sheet.middle}), got ${text.middle}`, near(text.middle, sheet.middle));
+    await other.context().close();
+    shownLast = page;
+  }
   {
     const [at, main, contents, head] = [await box(page, PAGE), await box(page, MAIN), await box(page, CONTENTS), await box(page, '.topic-page-head')];
     expect(`Left: the Contents at the page's left, got ${contents.x} for ${at.x}`, near(contents.x, at.x));
@@ -222,16 +250,10 @@ try {
   expect(`the account to keep it, got ${JSON.stringify(kept)}`, kept.appearance?.page === 'centred');
 
   // ── A library's document ────────────────────────────────────────────────
-  const rail = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
-  if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-  await page.getByRole('navigation', { name: 'Resources', exact: true }).waitFor();
-  await unfoldAll(page);
-  await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
-  await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
   const DOC = '.doc-body.reading-column .writer .ProseMirror';
   const SHEET = '.doc-body.reading-column .writer.page';
-  await shown(page.locator(DOC, { hasText: 'quinces' }), 'the document');
-  const docAt = async () => ({ sheet: await box(page, SHEET), text: await box(page, DOC) });
+  await openDocument(page);
+  const docAt = async (on = page) => ({ sheet: await box(on, SHEET), text: await box(on, DOC) });
   {
     const { sheet, text } = await docAt();
     expect(`a document centred: its text's middle at its page's (${sheet.middle}), got ${text.middle}`, near(text.middle, sheet.middle));

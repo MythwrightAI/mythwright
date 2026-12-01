@@ -22,7 +22,7 @@
         var light = seen.colour === 'light' || (seen.colour !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
         if (light) document.documentElement.dataset.light = '';
         if (seen.width === 'wide') document.documentElement.dataset.readWidth = 'wide';
-        if (seen.page === 'centred' || seen.page === 'full') document.documentElement.dataset.readPage = seen.page;
+        if (seen.page === 'left' || seen.page === 'centred' || seen.page === 'full') document.documentElement.dataset.readPage = seen.page;
         if (seen.size) {
           document.documentElement.dataset.readText = '';
           document.documentElement.style.setProperty('--read-size', String(seen.size));
