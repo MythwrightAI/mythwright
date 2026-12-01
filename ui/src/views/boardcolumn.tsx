@@ -37,6 +37,7 @@ import type { Person } from './table.tsx';
 import { Marked } from './viewfind.tsx';
 import { MARGIN, placed } from '../longcolumns.ts';
 import { rowOf } from './cardform.tsx';
+import { columnKey, laneOn, picked } from './boardkeys.tsx';
 
 /** How tall a card not yet drawn is taken to be, in pixels. */
 const GUESS = 90;
@@ -72,6 +73,8 @@ interface ColumnProps {
   /** It was let go in this column, before a card as the column shows them, or below them all (`null`). */
   onDrop: (before: string | null) => void;
   faces: Faces;
+  /** Which board it is a column of, and its place there: what chooses it while cards wait to be moved by keys (`boardkeys.tsx`). */
+  keyed?: { project: string; nth: number; count: number };
 }
 
 export function BoardColumn(props: ColumnProps) {
@@ -133,16 +136,49 @@ export function BoardColumn(props: ColumnProps) {
     if (changed) setMeasured((n) => n + 1);
   });
   const next = cards[shown.last + 1]?.id;
+  // What the keys go through (`boardkeys.tsx`): its cards whole, drawn or not, and a card not drawn scrolled to, as far
+  // down the list as the cards over it are tall (as they were drawn, or a guess).
+  const section = useRef<HTMLElement>(null);
+  const now = useRef({ cards, left: props.left });
+  now.current = { cards, left: props.left };
+  useLayoutEffect(() => {
+    if (!section.current) return;
+    return laneOn(section.current, {
+      cards: () => now.current.cards.map((card) => card.id),
+      more: () => now.current.left > 0,
+      reveal: (card) => {
+        const at = list.current;
+        const nth = now.current.cards.findIndex((one) => one.id === card);
+        if (!at || nth < 0) return;
+        const above = now.current.cards.slice(0, nth).reduce((sum, one) => sum + (heights.get(one.id) ?? GUESS) + gap.current, 0);
+        at.scrollTop = Math.max(0, above - at.clientHeight / 3);
+        setSight({ top: at.scrollTop, height: at.clientHeight });
+      },
+    });
+  }, []);
+  const letter = props.keyed ? columnKey(props.keyed.project, props.keyed.nth, props.keyed.count) : null;
   const more = async () => {
+    // Pressed by keys, the keyboard goes on to the first card it read, as Show more goes away once there are no more.
+    const keyed = Boolean(document.activeElement?.closest('.cards-more'));
+    const had = cards.length;
     setReading(true);
     try {
       await props.onMore();
     } finally {
       setReading(false);
     }
+    if (!keyed) return;
+    const look = (left: number) => {
+      const next = now.current.cards[had];
+      const drawn = next && section.current?.querySelector<HTMLElement>(`[data-card="${CSS.escape(next.id)}"]`);
+      if (drawn) drawn.focus();
+      else if (left > 0) requestAnimationFrame(() => look(left - 1));
+    };
+    requestAnimationFrame(() => look(12));
   };
   return (
     <section
+      ref={section}
       data-column={column}
       class={classes('column', over !== undefined && 'over')}
       onDragOver={(event) => {
@@ -161,6 +197,11 @@ export function BoardColumn(props: ColumnProps) {
       }}
     >
       {props.head}
+      {letter && (
+        <span class="column-key" aria-label={`${letter}: move here`}>
+          {letter}
+        </span>
+      )}
       <div class="cards" ref={list} onScroll={look} data-shown={cards.length}>
         {shown.above > 0 && <div class="cards-stand" aria-hidden="true" style={{ height: `${Math.max(0, shown.above - gap.current)}px` }} />}
         {drawn.map((item) => (
@@ -223,9 +264,12 @@ function same(one: CardProps, two: CardProps): boolean {
 
 /** A card's face in its column, drawn again only where what it shows changed. */
 const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, said, carried, marked }: CardProps) {
+  // Chosen with `x` among several, for keys to act on together (`boardkeys.tsx`).
+  const chosen = picked.value?.cards.includes(item.id) ?? false;
   return (
     <article
-      class={classes('card', carried && 'dragging')}
+      class={classes('card', carried && 'dragging', chosen && 'card-picked')}
+      data-picked={chosen || undefined}
       data-card={item.id}
       data-slides={item.id}
       draggable

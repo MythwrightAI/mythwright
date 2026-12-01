@@ -82,12 +82,28 @@ export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [props.onClose]);
+  // What had the keyboard as it opened, which has it back as it goes; meanwhile the keyboard is in it, and Tab goes round it.
+  const came = useRef(typeof document === 'undefined' ? null : document.activeElement);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const dialog = box.current;
+    // The dialog itself, where nothing in it took the keyboard: what is in it (a list of options that opens as it is gone
+    // to) is gone to by Tab.
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    const back = came.current;
+    return () =>
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if (back instanceof HTMLElement && back.isConnected && (!now || now === document.body)) back.focus({ preventScroll: true });
+      });
+  }, []);
+  const round = (event: KeyboardEvent) => box.current && tabRound(event, box.current);
   return (
     <div
       class={classes('scrim', props.plain && 'plain')}
       onMouseDown={(event) => event.target === event.currentTarget && props.onClose?.()}
     >
-      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true">
+      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true" ref={box} tabIndex={-1} onKeyDown={round}>
         {props.children}
         {/* A wide one has no button of its own to close it: it is left by pressing beside it, and on a phone there is no beside. */}
         {phone.value && props.wide && props.onClose && (
@@ -98,6 +114,28 @@ export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boo
       </div>
     </div>
   );
+}
+
+/** Tab, and Shift and Tab, kept inside `box` (a dialog, a picker over the page): past its last stop to its first, and back. */
+export function tabRound(event: KeyboardEvent, box: HTMLElement): void {
+  if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return;
+  const all = focusables(box);
+  // With nothing in it to stop at (the shortcuts), the keyboard stays on the dialog itself.
+  if (all.length === 0) return event.preventDefault();
+  const [first, last] = [all[0]!, all[all.length - 1]!];
+  if (event.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+/** What Tab stops at in `within`, in order: what is pressed or written in, and shows. */
+export function focusables(within: Element): HTMLElement[] {
+  const all = within.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+  return [...all].filter((one) => one.tabIndex >= 0 && one.getClientRects().length > 0);
 }
 
 export function Empty({ title, children }: { title: string; children?: ComponentChildren }) {

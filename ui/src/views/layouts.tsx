@@ -17,6 +17,7 @@ import { stroke } from './mark.tsx';
 import { signs } from './signs.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Tag, worded } from './tag.tsx';
+import { useMenuKeys } from './menukeys.ts';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
 import { OfferLine } from './stamped.tsx';
 import type { StampsOffer } from './stamped.tsx';
@@ -52,6 +53,10 @@ export function ViewTabs({
   };
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Add a view's menu, by keys as any menu is (`menukeys.ts`).
+  const addFrom = useRef<HTMLButtonElement>(null);
+  const addMenu = useRef<HTMLDivElement>(null);
+  useMenuKeys(addMenu, adding, () => setAdding(false), addFrom);
   useEffect(() => {
     if (!adding) return;
     const away = (event: Event) => {
@@ -188,11 +193,11 @@ export function ViewTabs({
         )}
       </div>
       <div class="menu-anchor" ref={box}>
-        <button class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+        <button ref={addFrom} class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
           +
         </button>
         {adding && (
-          <div class="menu view-add" role="menu">
+          <div class="menu view-add" role="menu" ref={addMenu}>
             {ways.map((way) => (
               <button
                 key={way.kind}

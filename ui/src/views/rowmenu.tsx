@@ -16,6 +16,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { besideAt, towards } from '../submenu.ts';
 import type { Point } from '../submenu.ts';
+import { byKeys } from '../modality.ts';
+import { forgetTyped, typedLine, typesName } from './menukeys.ts';
 import { classes } from '../util.ts';
 
 export interface Offered {
@@ -66,13 +68,23 @@ interface Opened {
   fit?: boolean;
 }
 
-type Shown = { x: number; y: number; items: (Offered | Said)[] } & Opened;
+type Shown = { x: number; y: number; items: (Offered | Said)[] } & Opened & { back?: HTMLElement; had?: HTMLElement; keys?: boolean };
 
 const menu = signal<Shown | null>(null);
 
 export function offer(at: { x: number; y: number }, items: (Offered | Said)[], how: Opened = {}): void {
-  menu.value = { ...at, items, ...how };
+  // What had the keyboard has it back as the menu goes, whoever opened it; opened by keys, the menu takes the keyboard.
+  const had = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : undefined;
+  forgetTyped();
+  menu.value = { ...at, items, ...how, back: how.from ?? had, had, keys: byKeys() };
 }
+
+/** The keyboard back where the menu was opened from: what opened it, or where that cannot have it (a grip shown only under the pointer), what had it. */
+function giveBack(shown: Shown): void {
+  shown.back?.focus();
+  if (shown.had && document.activeElement !== shown.back) shown.had.focus();
+}
+
 
 /** Whether the menu that is open was opened by this. */
 export function offeredBy(from: HTMLElement | null): boolean {
@@ -150,8 +162,8 @@ export function RowMenu() {
   useLayoutEffect(() => {
     if (!shown) return;
     const within = () => [...(drawn.current?.querySelectorAll('button') ?? [])];
-    // Opened by something that keeps the keyboard, it takes the keyboard: at what is chosen (a switch that is on is not that), or at its first.
-    if (shown.from) (within().find((one) => one.getAttribute('role') === 'menuitemradio' && one.getAttribute('aria-checked') === 'true') ?? within()[0])?.focus();
+    // Opened by something that keeps the keyboard, or by keys, it takes the keyboard: at what is chosen (a switch that is on is not that), or at its first.
+    if (shown.from || shown.keys) (within().find((one) => one.getAttribute('role') === 'menuitemradio' && one.getAttribute('aria-checked') === 'true') ?? within()[0])?.focus();
     const away = (event: Event) => {
       const target = event.target as HTMLElement | null;
       // A press on what opened it is that thing's to answer: it puts the menu away itself.
@@ -172,6 +184,15 @@ export function RowMenu() {
           event.preventDefault();
           openBeside(index, true);
         }
+        return;
+      }
+      // A letter goes to the next line whose name it begins, as a menu of the system's does.
+      if (typesName(event)) {
+        const lines = (inSide ? buttons(besideDrawn.current) : within()) as HTMLButtonElement[];
+        if (!lines.some((one) => one === document.activeElement)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        typedLine(lines, event)?.focus();
         return;
       }
       // The arrows go through what it offers, and round again; Home and End to its ends.
@@ -196,15 +217,16 @@ export function RowMenu() {
       event.preventDefault();
       if (now.current) return shutBeside(true);
       menu.value = null;
-      shown.from?.focus();
+      giveBack(shown);
     };
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('keydown', besideFirst, true);
-    window.addEventListener('keydown', onKey);
+    // Before the keymap's keys of the page under it: j in a menu over a board is a letter of a name, not the next card.
+    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointerdown', away, true);
       window.removeEventListener('keydown', besideFirst, true);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [shown]);
   if (!shown) return null;
@@ -224,7 +246,7 @@ export function RowMenu() {
   const size = shown.wide ? `;min-width:${Math.min(shown.wide, window.innerWidth - 8)}px;max-width:${Math.min(Math.max(shown.wide, 228), window.innerWidth - 8)}px` : '';
   const done = (item: Offered) => {
     menu.value = null;
-    shown.from?.focus();
+    giveBack(shown);
     if (!item.chosen) item.act();
   };
   // The pointer over the menu while a line of it has another open beside it: moving on its way there across other lines, what

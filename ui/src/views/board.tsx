@@ -78,6 +78,7 @@ import { Moves, movedTo } from '../cardsmoved.ts';
 import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { BoardColumn } from './boardcolumn.tsx';
+import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
@@ -294,6 +295,8 @@ export function BoardView({ project }: { project: string }) {
   // which is where it was let go: a move of it after that, by anyone, slides.
   const slid = useRef<HTMLDivElement>(null);
   const byHand = useRef<string | null>(null);
+  // What its keys move and give (`boardkeys.tsx`), from what it shows once it is read.
+  const keysNow = useBoardKeys(project);
   // What every card is drawn with, kept the same from one drawing to the next where it is the same (`steady`).
   const keptWords = useRef<{ key: string; value: string[] } | null>(null);
   const keptPeople = useRef<{ key: string; value: { value: string; name: string }[] } | null>(null);
@@ -465,6 +468,22 @@ export function BoardView({ project }: { project: string }) {
     const card = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
     if (card) setBoard((was) => was && read(was, id, card, true));
   };
+  // Cards moved by keys (`m`, then a column's letter), each to the foot of the column, as one dropped there.
+  const moveTo = async (ids: string[], column: string) => {
+    for (const id of ids) {
+      byHand.current = id;
+      setBoard((was) => was && { ...was, items: moved(was.items, id, column, null) });
+      const card = await attempt(() => api.changeItem(id, { status: column }));
+      if (card) setBoard((was) => was && read(was, id, card, true));
+    }
+  };
+  const giveTo = async (ids: string[], to: string | null) => {
+    for (const id of ids) {
+      const card = await attempt(() => api.changeItem(id, { assignee: to }));
+      if (card) setBoard((was) => was && read(was, id, card, true));
+    }
+  };
+  keysNow.current = { columns: board.columns, items: board.items, move: (ids, column) => void moveTo(ids, column), give: (ids, to) => void giveTo(ids, to) };
   // The next window of a long column, from where the last left off.
   const showMore = async (column: string) => {
     const window = board.windows?.[column];
@@ -610,6 +629,7 @@ export function BoardView({ project }: { project: string }) {
         <ViewChips {...whole} />
         {unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}
       </div>
+      <MovingSaid project={project} />
       <TableWith
         tools={tools}
         panel={() => (
@@ -672,8 +692,8 @@ export function BoardView({ project }: { project: string }) {
             </>
           )} />
       )}
-      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} opened={words.length > 0} each={(only, _, key) => <div class="board">
-        {board.columns.map((column) => {
+      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} opened={words.length > 0} each={(only, _, key) => <div class="board" data-board={project}>
+        {board.columns.map((column, nth) => {
           // Of the cards the view holds in the column (and the band), those with the words typed, as its lane shows them.
           const inBand = (item: Item) => !banded || key === undefined || (key === '' ? holds(byId.get(item.id)!, banded).length === 0 : holds(byId.get(item.id)!, banded).includes(key));
           const here = only && new Set(only.map((row) => row.id));
@@ -690,6 +710,7 @@ export function BoardView({ project }: { project: string }) {
             <BoardColumn
               key={column}
               column={column}
+              keyed={{ project, nth, count: board.columns.length }}
               cards={cards}
               left={leftOf(board, column)}
               onMore={() => showMore(column)}

@@ -684,9 +684,18 @@ end, pageup, pagedown, up, down, left, right, plus and f1 to f24.
 
 A binding holds in a context: `anywhere` (the usual), `page`, `side` (the
 side panel), `board`, `table`, `card` (a card that has the keyboard),
-`editor` (a box being written in) or `selection` (words chosen in one).
-The narrower context is heard first, so keys bound in `editor` are what
-they say while something is written, whatever they do elsewhere.
+`editor` (a box being written in), `selection` (words chosen in one),
+`canvas` (a design canvas), `tree` (a line of a tree in the side panel
+that has the keyboard) or `drawer` (the drawer, where the keyboard is in
+it). The narrower context is heard first, so keys bound in `editor` are
+what they say while something is written, whatever they do elsewhere.
+
+Everything is reached by keys: F6 and Shift+F6 go round the rail, the
+side panel, the tabs, the page and the drawer, and Ctrl+W then h, j, k
+or l to the one that way, as Vim's windows. In a tree, on a board and in
+a table the arrows, and h, j, k and l, go line by line, card by card and
+cell by cell; on a board `m` moves a card to a column by its letter, `a`
+gives it to somebody, `x` chooses it among several and `/` searches.
 
 Vim mode is built into the client and off until you turn it on (`vim on`,
 or Settings › Keys › Vim mode); it is kept with your account. With it on,

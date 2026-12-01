@@ -29,7 +29,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .options-edit .select-option:hover { background: var(--bg3); }
 .options-grip { flex: none; width: 20px; height: calc(24px * var(--tall)); padding: 0; border: 0; background: transparent; }
 .options-grip:disabled { opacity: 0.35; cursor: default; }
-.options-grip:focus-visible { outline: 1px solid var(--dim); border-radius: calc(4px * var(--round)); }
+.options-grip:focus-visible { outline: 2px solid var(--accent); border-radius: calc(4px * var(--round)); }
 .options-tag { display: flex; min-width: 0; }
 .options-act { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); padding: 0; border: 0; border-radius: calc(6px * var(--round)); background: transparent; color: var(--faint); }
 .options-act:hover, .options-act:focus-visible { background: var(--bg2); color: var(--text); outline: none; }
@@ -61,7 +61,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .grid.banded .grid-bands td.grid-adds { position: sticky; top: 0; z-index: 3; height: calc(24px * var(--tall)); border-bottom: 0; background: var(--bg0); }
 .grid-add { display: block; width: 100%; height: calc(33px * var(--tall)); padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--faint); font-size: calc(17px * var(--size)); line-height: 1; }
 .grid-add:hover, .grid-add[aria-expanded="true"] { background: var(--bg2); color: var(--text); }
-.grid-add:focus-visible { outline: 2px solid var(--dim); outline-offset: -2px; }
+.grid-add:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Under a finger each is a larger thing to press. */
 @media (max-width: 760px), (pointer: coarse) {

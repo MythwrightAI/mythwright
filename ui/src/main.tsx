@@ -19,6 +19,7 @@ import './ownstylekept.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
+import './keys.css';
 import './edges.css';
 import './context.css';
 import './themepanel.css';

@@ -26,6 +26,7 @@ import { pressOf, resolve, VIM_CONTEXTS } from './commands.ts';
 import type { Binding, Context, Pressed } from './commands.ts';
 import { keymap, mac } from './keymapkept.ts';
 import { me } from './store.ts';
+import { lineAt, treeTyped } from './treekeys.ts';
 import { vimContexts, vimTakes } from './vimkeys.ts';
 
 
@@ -53,8 +54,12 @@ function paneOf(element: Element | null): Element | null {
 export function contextsAt(element: Element | null): Set<Context> {
   const here = new Set<Context>(['anywhere']);
   const at = element && element !== document.body && element !== document.documentElement ? element : null;
-  if (at?.closest('.sidebar')) here.add('side');
-  else if (!at?.closest('.scrim')) {
+  if (at?.closest('.sidebar')) {
+    here.add('side');
+    if (lineAt(at)) here.add('tree');
+  }
+  // What lies over the page (a dialog, a menu, a list of options) answers its own keys: none of the page's are heard in it.
+  else if (!at?.closest('.scrim, .row-menu, [role="menu"], [role="listbox"], [role="dialog"]')) {
     here.add('page');
     const pane = at?.closest('.drawer') ? null : paneOf(at);
     if (pane?.querySelector('.board')) here.add('board');
@@ -66,6 +71,7 @@ export function contextsAt(element: Element | null): Set<Context> {
       if (!typingIn(at) && !at.closest('select, input, textarea')) here.add('player');
     } else if (at?.closest('.canvas') && !typingIn(at) && !at.closest('button, a, summary, [role="tab"]')) here.add('canvas');
     if (at?.closest('[data-card]')) here.add('card');
+    if (at?.closest('.main > .drawer')) here.add('drawer');
   }
   if (at && writtenIn(at)) {
     here.add('editor');
@@ -83,6 +89,14 @@ export function onNow(): On {
 
 /** The presses waited on: the first of keys that go on, until the next comes or a second passes. */
 let waiting: { typed: string[]; then: Binding | null; on: On; timer: ReturnType<typeof setTimeout>; held: Pressed[] } | null = null;
+/** What takes the next key whole, whatever it is bound to (a board's column, after `m`): whether it took it. */
+let nextKey: ((event: KeyboardEvent) => boolean) | null = null;
+
+/** Has `take` hear the next key pressed before anything else does; what it does not take goes on as any key does. */
+export function takeNextKey(take: (event: KeyboardEvent) => boolean): void {
+  nextKey = take;
+}
+
 /** Key presses the first listener did something with, which the second leaves alone. */
 const done = new WeakSet<Event>();
 
@@ -105,7 +119,14 @@ function before(event: KeyboardEvent): void {
   if (!me.value || event.isComposing || takenWhole(event)) return;
   const press = pressOf(event);
   if (!press) return;
+  if (nextKey) {
+    const take = nextKey;
+    nextKey = null;
+    if (take(event)) return stop(event);
+  }
   const el = event.target instanceof Element ? event.target : document.activeElement;
+  // A name being typed on a line of a tree: its letters are the name's (`treekeys.ts`).
+  if (!waiting && treeTyped(event, el)) return stop(event);
   const on: On = { el, here: contextsAt(el) };
   const options = { mac, typing: typingIn(event.target) };
   const { bindings, unbound } = keymap.value;

@@ -201,6 +201,7 @@ export function Workbench() {
           data-tab={key}
           // Which of the panes has the keyboard, for a key that goes to what is in it.
           data-focused={focused.value === box.id}
+          data-group={box.id}
           style={{
             left: percent(box.x),
             width: percent(box.w),
@@ -296,6 +297,8 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     <div
       class={classes('tabs', focused.value === entry.id && 'focused')}
       role="tablist"
+      // Which group they are of, for the keys that go between the panes (`panekeys.ts`).
+      data-group={entry.id}
       ref={row}
       style={{ left: percent(box.x), top: percent(box.y), width }}
       onPointerDownCapture={() => focusGroup(entry.id)}
