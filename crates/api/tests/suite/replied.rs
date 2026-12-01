@@ -112,9 +112,9 @@ fn body(line: &Value) -> &str {
 /// How many turns `slot` has been given.
 async fn turns_of(rig: &Rig, slot: &str) -> usize {
     let query = journal::EventQuery { topics: "agent.turn.queued".into(), limit: 1000, ..Default::default() };
-    let mut all = rig.node().app.journal.read(query.clone()).await.unwrap();
-    all.extend(rig.node().app.journal.of(Some("shop")).read(query).await.unwrap());
-    all.iter().filter(|event| event.data["slot"] == slot).count()
+    // Every journal once: kept one way, the factory's and the project's are one, and read as two each turn was
+    // counted twice (card 629).
+    rig.said(query).await.iter().filter(|event| event.data["slot"] == slot).count()
 }
 
 #[tokio::test]

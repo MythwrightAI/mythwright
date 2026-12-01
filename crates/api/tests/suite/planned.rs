@@ -185,7 +185,21 @@ async fn a_card_moved_or_added_where_a_stage_plans_as_the_daemon_went_with_nobod
         let planned = rig.event("card.planned", move |event| event.data["card"] == its.as_str()).await;
         assert_eq!(planned.data["agent"], ARCHITECT);
     }
-    assert_eq!(given(&rig, ARCHITECT).await.len(), 2);
+    let turns = rig.read(&format!("/api/agents/{ARCHITECT}/turns")).await;
+    let threads: Vec<&str> =
+        turns["turns"].as_array().unwrap().iter().filter_map(|turn| turn["thread"].as_str()).collect();
+    let query = journal::EventQuery {
+        topics: "card.*,board.item.*,agent.turn.queued,instance.*".into(),
+        limit: 1000,
+        ..Default::default()
+    };
+    let said: Vec<String> = rig
+        .said(query)
+        .await
+        .iter()
+        .map(|event| format!("{} {} {}", event.seq, event.topic, event.data))
+        .collect();
+    assert_eq!(threads.len(), 2, "{threads:?}\n{}", said.join("\n"));
 }
 
 #[tokio::test]
