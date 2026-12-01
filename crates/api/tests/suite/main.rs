@@ -197,6 +197,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod profiles;
+mod proposalraced;
 mod queued;
 mod quiet;
 mod ran;
