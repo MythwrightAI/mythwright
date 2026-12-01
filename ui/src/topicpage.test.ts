@@ -121,8 +121,8 @@ test('a title is its words with the spaces between folded, and is refused where 
 test('a topic whose post says something is an article, its replies in its drawer, and one that says nothing is a thread', () => {
   const plain = { body: '', summaryWhole: '', parent: null };
   const may = { mayChange: true, writing: false, summing: false };
-  assert.deepEqual(partsOf(plain, may), { article: false, summary: true, post: false, writeArticle: true, writePost: false });
-  assert.deepEqual(partsOf({ ...plain, body: '# Goal\nfast' }, may), { article: true, summary: true, post: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf(plain, may), { article: false, summary: false, post: false, addSummary: true, writeArticle: true, writePost: false });
+  assert.deepEqual(partsOf({ ...plain, body: '# Goal\nfast' }, may), { article: true, summary: false, post: false, addSummary: true, writeArticle: false, writePost: false });
   assert.equal(partsOf({ ...plain, body: '  \n ' }, may).article, false, 'a post of nothing but spaces says nothing');
   // A wiki's page is an article, written or not: it opens as its article, ready to write.
   assert.equal(partsOf({ ...plain, parent: '@-topics-1' }, may).article, true);
@@ -131,17 +131,17 @@ test('a topic whose post says something is an article, its replies in its drawer
 test('write an article and add summary draw their part before anything is written, and only for whoever may change it', () => {
   const plain = { body: '', summaryWhole: '', parent: null };
   const may = { mayChange: true, writing: true, summing: true };
-  assert.deepEqual(partsOf(plain, may), { article: true, summary: true, post: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf(plain, may), { article: true, summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
   const reads = { ...may, mayChange: false };
-  assert.deepEqual(partsOf(plain, reads), { article: false, summary: false, post: false, writeArticle: false, writePost: false });
-  assert.deepEqual(partsOf({ ...plain, summaryWhole: 'It is the linker.' }, reads), { article: false, summary: true, post: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf(plain, reads), { article: false, summary: false, post: false, addSummary: false, writeArticle: false, writePost: false });
+  assert.deepEqual(partsOf({ ...plain, summaryWhole: 'It is the linker.' }, reads), { article: false, summary: true, post: false, addSummary: false, writeArticle: false, writePost: false });
 });
 
 test('a tracked question is a thread whatever its post says, its post drawn over its replies; standing or untracked, one that says something is an article', () => {
   const said = { body: 'A clean build takes ten minutes.', summaryWhole: '', parent: null };
   const may = { mayChange: true, writing: false, summing: false };
-  const thread = { article: false, summary: true, post: true, writeArticle: false, writePost: false };
-  const article = { article: true, summary: true, post: false, writeArticle: false, writePost: false };
+  const thread = { article: false, summary: false, post: true, addSummary: true, writeArticle: false, writePost: false };
+  const article = { article: true, summary: false, post: false, addSummary: true, writeArticle: false, writePost: false };
   const cases: [Status | null, object][] = [
     ['open', thread],
     ['answered', thread],
@@ -156,7 +156,7 @@ test('a tracked question is a thread whatever its post says, its post drawn over
   const bare = { ...said, body: '', status: 'open' as const };
   assert.deepEqual(partsOf(bare, may), { ...thread, post: false, writePost: true });
   assert.deepEqual(partsOf(bare, { ...may, writing: true }), thread);
-  assert.deepEqual(partsOf(bare, { ...may, mayChange: false, writing: true }), { ...thread, post: false, summary: false });
+  assert.deepEqual(partsOf(bare, { ...may, mayChange: false, writing: true }), { ...thread, post: false, addSummary: false });
   // Not tracked any more, what was being written is an article.
   assert.equal(partsOf({ ...bare, status: null }, { ...may, writing: true }).article, true);
 });
