@@ -42,7 +42,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { detailLine } from './gear.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -556,7 +556,7 @@ try {
 
   // ---- the fleet's agents' table, with a column of somebody's, and the fleet applied again
   await show(page, 'board');
-  await gearLine(page, /^Agents/);
+  await detailLine(page, /^Agents/);
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();

@@ -157,7 +157,7 @@ try {
   await signIn(page);
   await page.evaluate(() => (location.hash = '#/board/shop'));
 
-  const head = page.locator('.view > .split > .view-head').first();
+  const head = page.locator('.view .split > .view-head').first();
   const tools = head.locator('.view-tools');
   const tabs = head.locator('.view-bar > .view-tabs');
   const tabOf = (name) => tabs.getByRole('tab', { name, exact: true });
@@ -270,7 +270,7 @@ try {
 
   // ── A project's table has the same row under its tabs ──
   await page.evaluate(() => (location.hash = '#/table/shop/stages'));
-  const table = page.locator('.view > .split > .view-head').filter({ has: page.locator('.view-tabs') }).first();
+  const table = page.locator('.view .split > .view-head').filter({ has: page.locator('.view-tabs') }).first();
   await table.locator('.view-tools .rows-find-box').waitFor();
   const [tTabs, tTools, tFirstTab, tFirstTool] = [await box(table.locator('.view-tabs')), await box(table.locator('.view-tools')), await box(table.locator('.view-tabs').getByRole('tab').first()), await box(table.locator('.view-tools > *').first())];
   expect(`the table's tools directly under its tabs: ${said(tTabs)}, ${said(tTools)}`, tTools.y >= bottom(tTabs) - 1 && tTools.y - bottom(tTabs) <= 12);
@@ -298,7 +298,7 @@ try {
   page = phone;
   await signIn(phone);
   await phone.evaluate(() => (location.hash = '#/board/shop'));
-  const small = phone.locator('.view > .split > .view-head').first();
+  const small = phone.locator('.view .split > .view-head').first();
   await small.locator('.view-tools').waitFor();
   const parts = [
     ['the tabs', small.locator('.view-bar > .view-tabs')],

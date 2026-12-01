@@ -37,6 +37,7 @@ import { RecordTabs } from './recordtabs.tsx';
 import { TagBox } from './tagbox.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
 import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
@@ -285,7 +286,29 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       gone: goneBy(() => api.record(row.id)),
     };
   };
+  // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
+  const every = counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined;
+  // What the table has of its own to be done with it, first in its Details.
+  const lead = () => {
+    const own = tableLines(project, name);
+    return own.length > 0 ? [{ heading: 'Table', lines: own }] : [];
+  };
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <ViewsTools
+          tools={tools}
+          views={views}
+          rows={rows}
+          named={named}
+          what={what}
+          chart={() => <RowsChart views={views} rows={rows} what={what} />}
+          details={() => <TableDetails tab={{ kind: 'table', project, name }} table={table} rows={rows} what={what} every={every} lead={lead} />}
+        />
+      )}
+    >
     <div class={aside ? 'split sits-table' : 'split'} ref={shown} onKeyDown={aside ? firstHere : undefined}>
       <div class="view-head">
         <Titled>
@@ -313,16 +336,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         </Titled>
         <span class="grow" />
         {!aside && (
-          <TableActs
-            tab={{ kind: 'table', project, name }}
-            table={table}
-            rows={rows}
-            what={what}
-            menu={() => tableLines(project, name)}
-            // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
-            every={counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined}
-            tool={tools.tool}
-          />
+          <TableActs tab={{ kind: 'table', project, name }} table={table} rows={rows} tool={tools.tool} />
         )}
         {aside && (
           <button type="button" title="This table in a tab of its own, as wide as the page" onClick={() => {
@@ -352,7 +366,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
-      <TableWith tools={tools} panel={() => <ViewsTools tools={tools} views={views} rows={rows} named={named} what={what} chart={() => <RowsChart views={views} rows={rows} what={what} />} />}>
+      <div class="table-body">
       {views.layout !== 'table' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
@@ -387,8 +401,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           }
         />
       )}
-      </TableWith>
+      </div>
     </div>
+    </TableWith>
   );
 }
 

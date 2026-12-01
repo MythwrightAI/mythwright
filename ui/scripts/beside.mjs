@@ -5,21 +5,21 @@
 //
 // A project with a board and its fleet. The fleet's tables say they sit
 // beside the board, so none is a line of its own under the project: the
-// gear of the board's head lists them under Its tables with how many rows
-// each has, lines that lie over nothing and move nothing, and the head
-// has no button for them; each is opened in the drawer as the table it is (a cell changed
+// board's Details, in the Tools panel beside it, list them under Its tables
+// with how many rows each has, lines that lie over nothing, and the head
+// has no gear and no button for them; each is opened in the drawer as the table it is (a cell changed
 // there, and the fleet following; a row opened and the way back; a tab of
 // its own from there), and each column's one button opens a menu that
 // says the rows that are about it (a stage as the bot's rule, the rest
 // under their tables' headings), each opening that row's form. A row about a column is
 // added from a terminal and the head says it with the page not read
 // again; a table of the project's own that says the same is said beside
-// the fleet's, and is a line of the board's gear with them. A table of
-// the project's own with one beside it says so in its gear the same way,
+// the fleet's, and is a line of the board's Details with them. A table of
+// the project's own with one beside it says so in its Details the same way,
 // with no button in its head; opened in the drawer, where there is no
-// gear, it has the button it always had. A board with no fleet, and tables
+// panel, it has the button it always had. A board with no fleet, and tables
 // declared as a program from before declared them, are as they always
-// were: no heading in the gear and no line. Nothing lies over
+// were: no table in the Details but the board's kinds. Nothing lies over
 // anything else and nothing scrolls sideways, with the drawer open and at
 // a phone's width, where the drawer has the screen. The environment
 // variables are those of walkthrough.mjs.
@@ -34,12 +34,13 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
-import { gearLine, gearOf, headButtons, linesOf as gearLines, menuOf, openGear, tablesOf, tablesRead } from './gear.mjs';
+import { closeTools, detailGroups, detailLine, detailLines, detailsPart, detailTables, headButtons, openDetails, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // On the rail: the Factory's parts in Resources have a line called Channels too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
   if (name === 'Channels') await unfoldChannels(page);
@@ -164,36 +165,28 @@ try {
   expect(`a project with a board and no fleet to list its board, got ${plain.join(', ')}`, plain.includes('Board') && !plain.includes('Agents'));
   await page.screenshot({ path: `${out}/beside-0-side.png` });
 
-  // The board's head has no button for them: its gear lists each under a heading, by what it is called and how many
-  // rows it has, and nothing of the page moves as the menu opens.
+  // The board's head has no gear and no button for them: its Details list each under a heading, by what it is called
+  // and how many rows it has.
   await line('shop', 'Board').click();
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
-  await gearOf(page).waitFor();
-  expect(`the board's head to have no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
-  const menu = menuOf(page);
-  const standing = () => page.locator('.split').first().evaluate((split) => [...split.querySelectorAll('.view-head *, .column')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
-  const stoodBefore = await standing();
-  const offered = await tablesRead(page);
+  expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|More for this page)/.test(one)));
+  const offered = await detailTables(page);
   expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
-  expect('nothing of the board or its head to move as its gear opens', (await standing()) === stoodBefore);
-  // The heading is said and not pressed, the tables are under it and over what can be done to the board, and each
-  // line is inside the menu, in the window, and under the one before it.
-  const all = await gearLines(page);
-  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.slice(all.indexOf('Its tables'), all.indexOf('Its tables') + 9).join(' | ') === 'Its tables | Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell | Add a card to backlog');
-  expect('the heading to be nothing to press', (await menu.getByRole('menuitem', { name: /^Its tables/ }).count()) === 0);
-  const listedAt = await menu.evaluate((box) => {
+  // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
+  // in the window, and under the one before it.
+  const all = (await detailGroups(page)).map((group) => group.heading);
+  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.indexOf('Its tables') >= 0 && all.indexOf('Its tables') + 1 === all.indexOf('Board'));
+  const listedAt = await detailsPart(page).evaluate((box) => {
     const edge = box.getBoundingClientRect();
-    // Taller than the room under its gear, it scrolls in itself: a line is inside what it scrolls through.
-    const scrolls = ['auto', 'scroll'].includes(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 0.5;
-    const inside = { left: edge.left, right: edge.right, top: edge.top, bottom: scrolls ? edge.top + box.scrollHeight : edge.bottom };
-    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, inside, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('button, .menu-said')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
+    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('dd[data-heading="Its tables"] > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
   });
-  expect(`the gear's menu to be in the window: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width && listedAt.edge.bottom <= listedAt.room.height);
+  expect(`the Details to be in the window: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width && listedAt.edge.bottom <= listedAt.room.height);
   for (const [nth, one] of listedAt.lines.entries()) {
-    expect(`line ${nth} of the gear's menu to be inside it: ${JSON.stringify(one)}`, one.left >= listedAt.inside.left - 0.5 && one.right <= listedAt.inside.right + 0.5 && one.top >= listedAt.inside.top - 0.5 && one.bottom <= listedAt.inside.bottom + 0.5);
-    if (nth > 0) expect(`line ${nth} of the gear's menu not to lie over the one before it`, one.top >= listedAt.lines[nth - 1].bottom - 0.5);
+    expect(`table ${nth} of the Details to be inside them: ${JSON.stringify(one)}`, one.left >= listedAt.edge.left - 0.5 && one.right <= listedAt.edge.right + 0.5 && one.top >= listedAt.edge.top - 0.5 && one.bottom <= listedAt.edge.bottom + 0.5);
+    if (nth > 0) expect(`table ${nth} of the Details not to lie over the one before it`, one.top >= listedAt.lines[nth - 1].bottom - 0.5);
   }
   await page.screenshot({ path: `${out}/beside-1-listed.png` });
+  await closeTools(page);
 
   // What is laid out in something, by the boxes: which of its things lie
   // over each other, which reach outside it, and how far it and the page
@@ -229,8 +222,8 @@ try {
   };
   // What a column's head is made of: its name, the mark for what is set up for it and how many cards. Nothing there adds one.
   const HEAD = '.column-name > span:first-child, .column-menu, .column-head > .faint';
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  // The one menu of the page, which a column's button opens.
+  const menu = page.locator('.row-menu');
   await laid('in the board\'s head', '.view-head', 'h1, button, .muted');
   for (const column of await page.locator('.board .column').all()) {
     await column.evaluate((el) => el.setAttribute('data-checked', 'yes'));
@@ -351,7 +344,7 @@ try {
   const drawer = drawerAtRest(page);
   const aside = drawer.locator('.sits-table');
   const open = async (name) => {
-    await gearLine(page, new RegExp(`^${name}`));
+    await detailLine(page, new RegExp(`^${name}`));
     await aside.waitFor();
     await drawer.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, exact: true }).waitFor();
   };
@@ -460,6 +453,8 @@ try {
   await cli('record', 'set', 'shop-stages-1', 'column=ready');
   await comesTo('ready', 'work');
 
+  // The Tools panel its Details were opened in is put away: the columns stand again where they stood before it.
+  await closeTools(page);
   // A table of the project's own says the same, and is listed and said with the fleet's from the moment it is
   // declared: a row about a column is added from a terminal and the head says it, two rows of two tables in one.
   await loaded(cli, home, LIMITS);
@@ -477,8 +472,9 @@ try {
     await laid('in a column\'s head that says two rows', '.column[data-checked="yes"] .column-head', HEAD);
     await column.evaluate((el) => el.removeAttribute('data-checked'));
   }
-  const withLimits = await tablesRead(page);
-  expect(`the table of the project's own to be a line of the board's gear with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  const withLimits = await detailTables(page);
+  await closeTools(page);
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
   // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
@@ -593,39 +589,29 @@ try {
   expect(`the tables beside the board still not to be listed under the project, got ${(await lines('shop')).join(', ')}`, !(await lines('shop')).some((one) => ['Agents', 'Stages', 'Segments', 'Limits', 'Tells'].includes(one)));
   await page.screenshot({ path: `${out}/beside-6-tab.png` });
 
-  // A table's own page says what sits beside it the same way: nothing in its gear while nothing does, and once a
+  // A table's own page says what sits beside it the same way: nothing in its Details while nothing does, and once a
   // table says it sits beside this one, a heading and a line with how many rows it has, which opens it in the
   // drawer. Its head has no button for it, and keeps the one that lays its view out.
-  await openGear(page);
-  expect(`the gear of a table with nothing beside it to say nothing of tables, got ${(await gearLines(page)).join(' | ')}`, !(await gearLines(page)).includes('Its tables') && (await tablesOf(page)).length === 0);
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  const tablesNow = async () => (await detailGroups(page)).find((group) => group.heading === 'Its tables')?.lines ?? [];
+  await openDetails(page);
+  expect(`the Details of a table with nothing beside it to say nothing of tables, got ${(await detailLines(page)).join(' | ')}`, (await tablesNow()).length === 0);
   await loaded(cli, home, STEPS);
   await cli('apply', 'steps', '--project', 'shop');
   await cli('record', 'add', 'shop', 'steps', 'title=Lint');
-  const theirSteps = async () => {
-    // The table is heard of and its row read a moment after it is declared: the gear is asked until it says so.
-    for (let tries = 0; tries < 300; tries += 1) {
-      const under = await tablesRead(page);
-      if (under.join(' | ') === 'Steps 1 step') return under;
-      await page.keyboard.press('Escape');
-      await menu.waitFor({ state: 'detached' });
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    }
-    return tablesOf(page);
-  };
-  expect(`the gear of a table to list the table beside it with its rows, got ${(await theirSteps()).join(' | ')}`, (await tablesOf(page)).join(' | ') === 'Steps 1 step');
-  const ofStages = await gearLines(page);
-  expect(`a table's gear to say its tables under what it had and over when it was changed, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Measurements of Shop') + 1 && ofStages.indexOf('Steps 1 step') === ofStages.length - 2 && /^Last edited/.test(ofStages.at(-1)) && !ofStages.some((one) => /^(Add a card|Layout)/.test(one)));
+  // The table is heard of and its row read a moment after it is declared: the Details say so once it is, opened once.
+  for (let tries = 0; tries < 300 && (await tablesNow()).join(' | ') !== 'Steps 1 step'; tries += 1) await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
+  expect(`the Details of a table to list the table beside it with its rows, got ${(await tablesNow()).join(' | ')}`, (await tablesNow()).join(' | ') === 'Steps 1 step');
+  const ofStages = (await detailGroups(page)).map((group) => group.heading);
+  expect(`a table's Details to say its tables after its blueprint and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Blueprint') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
-  expect(`a table's head to have no button for its tables and still the one that lays its view out, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^Its tables/.test(one)) && stagesHead.some((one) => /^Layout/.test(one)));
+  expect(`a table's head to have no button for its tables and still the one that lays its view out, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page)/.test(one)) && stagesHead.some((one) => /^Layout/.test(one)));
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
-  await menu.getByRole('menuitem', { name: /^Steps/ }).click();
+  await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();
   await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
-  // In the drawer there is no gear: a table shown there has the button it always had for what sits beside it.
+  // In the drawer there is no panel: a table shown there has the button it always had for what sits beside it.
   await line('shop', 'Board').click();
   await open('Stages');
   await aside.locator('tr[data-row="shop-stages-2"]').waitFor();
@@ -822,7 +808,7 @@ try {
   await other.locator('.nav').getByText('Shop', { exact: true }).waitFor();
   if (await unfolds.count()) await unfolds.click();
   await other.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
-  await gearLine(other, /^Agents/);
+  await detailLine(other, /^Agents/);
   const beside = drawerAtRest(other).locator('.sits-table');
   await beside.locator('tr[data-row="shop-agents-2"]').waitFor();
   await beside.getByRole('button', { name: 'Holds of worker', exact: true }).click();
@@ -852,19 +838,17 @@ try {
   }, 'shop-agents-2');
   await comes('the cell to say the usual once the row says nothing', async () => (await cellSays('worker')) === 'the usual' || (await cellSays('worker')));
 
-  // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no
-  // heading in the board's gear and no line under one, and nothing in any column's head.
+  // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no table in
+  // the board's Details but its kinds, and nothing in any column's head.
   for (const project of ['plain', 'old']) {
     await line(project, 'Board').click();
     await page.locator('.view-head h1', { hasText: new RegExp(`^${project} board$`, 'i') }).waitFor();
     await page.locator('.board .column', { hasText: 'backlog' }).first().waitFor();
-    await openGear(page);
-    const theirs = await gearLines(page);
-    // Every board keeps the kinds of its cards beside it, so that is the one table its gear names.
-    const besideIt = (await tablesOf(page)).map((one) => one.split(' ')[0]);
-    expect(`the gear of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog') && theirs.includes('Settings Board'));
-    await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'detached' });
+    // Every board keeps the kinds of its cards beside it, so that is the one table its Details name.
+    const besideIt = (await detailTables(page)).map((one) => one.split(' ')[0]);
+    const theirs = await detailLines(page);
+    expect(`the Details of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog'));
+    await closeTools(page);
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
     // Each column has its one button all the same, and its menu says no rule: the bot does nothing there by itself.
     expect(`every head of the board of ${project} to have its one button`, (await page.locator('.board .column-menu').count()) === (await page.locator('.board .column').count()));
@@ -925,12 +909,13 @@ try {
   await narrow('in a column\'s head on a phone', '.board .column:nth-child(2) .column-head', HEAD);
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
   expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Its tables/.test(one)));
-  const listedSmall = await openGear(small, 'tap');
-  await listedSmall.getByRole('menuitem', { name: /^Agents/ }).waitFor();
-  const reach = await listedSmall.boundingBox();
-  expect(`the gear's menu, with the board's tables in it, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
+  const listedSmall = await openDetails(small, 'tap');
+  await listedSmall.getByRole('button', { name: /^Agents/ }).waitFor();
+  // The panel has the screen, and the Details scroll in it where they are taller than it.
+  const reach = await toolsOf(small).boundingBox();
+  expect(`the panel, with the board's tables in its Details, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
   await small.screenshot({ path: `${out}/beside-9-phone-listed.png` });
-  await listedSmall.getByRole('menuitem', { name: /^Agents/ }).tap();
+  await listedSmall.getByRole('button', { name: /^Agents/ }).tap();
   const whole = drawerAtRest(small);
   await whole.locator('.sits-table table.grid tr[data-row="shop-agents-3"]').waitFor();
   const screen = await whole.boundingBox();
@@ -949,6 +934,8 @@ try {
   await touched.waitFor({ state: 'detached' });
   await whole.getByRole('button', { name: 'Close', exact: true }).tap();
   await whole.waitFor({ state: 'detached' });
+  // Back at the Tools panel it was opened from, which has the screen: its way back is to the board.
+  await closeTools(small, 'tap');
   // And a stage from the head of its column, the same.
   expect(`ready's menu on a phone to be what it is at a desk, got ${JSON.stringify(await setOf(small, 'ready', 'tap'))}`, (await small.evaluate(() => document.querySelector('.row-menu').textContent)).includes('work'));
   await setMenu(small).locator(':scope > button', { hasText: 'Change this rule (work)…' }).tap();

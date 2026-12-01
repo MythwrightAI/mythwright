@@ -2,14 +2,13 @@
 //
 //   DAEMON=../target/debug/factory node scripts/cardtypes.mjs [out-dir]
 //
-// The board's gear has Settings where it had Layout, and no line of the types' own. Settings hangs under the gear
-// with the card types first: a row each, in the table's order (Feature, Task, Bug, Issue), with its mark in its own
+// The board has no gear, and its Details no line of the types' own or of its Settings: those are the first tab of the
+// Tools panel beside it, Settings, with the card types first: a row each, in the table's order (Feature, Task, Bug, Issue), with its mark in its own
 // colour, its name and the line that says what it is for, and a ⋯ at its end; and under them the layout of the view,
 // headed so, with its Group by. New type opens a form (name, description, colour): Epic is made with a description
 // and the colour rose, and is the last row. Its ⋯ has Edit and Delete: edited, its description is changed in place;
 // Bug deleted goes to the Trash and is offered back, and restored with one press, the till of that type is of it
-// again. Open in the panel puts the same in the Tools panel, whose first tab is Settings. Nothing is wider than the
-// window. The environment variables are those of walkthrough.mjs.
+// again. Nothing is wider than the window, at a phone's width too, where the panel has the screen. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -18,7 +17,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine, linesOf, menuOf, openGear } from './gear.mjs';
+import { closeTools, detailLines, openDetails, openSettings } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -71,16 +70,15 @@ try {
   const face = (title) => page.locator('.board .card', { has: page.locator('.card-name', { hasText: new RegExp(`^${title}$`) }) });
   await face('Fix the till').locator('.card-kind .tag', { hasText: 'Bug' }).waitFor();
 
-  // The gear: Settings where Layout was, saying how the view is laid out, and no line of the types' own.
-  await openGear(page);
-  const lines = await linesOf(page);
-  expect(`the gear to have Settings, saying the view is laid out as a board, and no Layout or kinds line, got ${lines.join(' | ')}`, lines.includes('Settings Board') && !lines.some((one) => /^(Layout|Change the kinds)/.test(one)));
-  await page.keyboard.press('Escape');
-  await menuOf(page).waitFor({ state: 'detached' });
+  // The Details: no line for its Settings, its Layout or its kinds, which are the panel's first tab.
+  expect('no gear in the board\'s head', (await page.locator('.view-head').getByRole('button', { name: 'More for this page', exact: true }).count()) === 0);
+  await openDetails(page);
+  const lines = await detailLines(page);
+  expect(`the Details to have no Settings, Layout or kinds line, got ${lines.join(' | ')}`, lines.length > 0 && !lines.some((one) => /^(Settings|Layout|Change the kinds)/.test(one)));
 
   // Settings: the card types first, a row each in the table's order, then the layout under its heading.
-  await gearLine(page, /^Settings/);
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await openSettings(page);
+  const settings = page.locator('.table-tools').getByRole('group', { name: 'Settings', exact: true });
   const types = settings.getByRole('region', { name: 'Card types', exact: true });
   const rows = types.locator('.type-list li.type-row');
   await rows.nth(3).waitFor();
@@ -151,18 +149,10 @@ try {
   await types.locator('.type-row', { hasText: "Something isn't working" }).waitFor();
   await face('Fix the till').locator('.card-kind .tag', { hasText: 'Bug' }).waitFor();
 
-  // Open in the panel: the same beside the board, in the Tools panel's first tab, Settings.
-  await settings.getByRole('button', { name: 'Open in the panel', exact: true }).click();
-  const tools = page.locator('.table-tools');
-  await tools.getByRole('tab', { name: 'Settings', exact: true, selected: true }).waitFor();
-  await tools.getByRole('region', { name: 'Card types', exact: true }).locator('.type-row').nth(4).waitFor();
-  await page.screenshot({ path: `${out}/cardtypes-5-panel.png`, animations: 'disabled' });
-
-  // A phone's width: nothing wider than the screen.
-  await tools.getByRole('button', { name: 'Close the tools panel', exact: true }).click();
-  await tools.waitFor({ state: 'detached' });
+  // A phone's width: nothing wider than the screen, the panel over the page.
+  await closeTools(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await gearLine(page, /^Settings/);
+  await openSettings(page);
   await settings.locator('.type-row').nth(4).waitFor();
   const narrow = await settings.boundingBox();
   expect(`the settings on the screen at a phone's width, got ${JSON.stringify(narrow)}`, narrow.x >= 0 && narrow.x + narrow.width <= 390.5);

@@ -4,7 +4,7 @@
 //
 // The shop's fleet has two roles that each write a change (`otter` and
 // `slate`), a judge and a reviewer, each a stand-in of a few lines of shell.
-// A/B tests are given to the project from the gear of its board's page,
+// A/B tests are given to the project from the Details of its board's page,
 // as a person gives them. A card's drawer then has a tab for them beside
 // the card itself, called what `std/ab` called it: a test begun there
 // from `+ New contest` opens whole in the drawer, and is set up from a
@@ -41,7 +41,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { linesOf, openGear } from './gear.mjs';
+import { closeTools, detailTables, openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -153,12 +153,11 @@ try {
   };
   await board(page);
 
-  // ── Given from the gear of the board's page, as a person gives them ──
-  const menu = await openGear(page);
-  await menu.getByRole('menuitemcheckbox', { name: 'A/B testing', exact: true }).click();
-  await menu.locator('[role="menuitemcheckbox"][aria-checked="true"]', { hasText: 'A/B testing' }).waitFor({ timeout: 30000 });
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  // ── Given from the Details of the board's page, as a person gives them ──
+  const details = await openDetails(page);
+  await details.getByRole('switch', { name: 'A/B testing', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.table-details input[role="switch"][aria-label="A/B testing"]')?.checked === true, null, { timeout: 30000 });
+  await closeTools(page);
 
   // ── The card's drawer has a tab for its tests, called what std/ab called it ──
   const card = page.locator('.card', { hasText: 'Add a cart' });
@@ -385,10 +384,9 @@ try {
 
   // ── Each table called what std/ab calls it, its rows counted in its words, and what it is for under its head ──
   await page.setViewportSize({ width: 1280, height: 860 });
-  await openGear(page);
-  const gearSays = await linesOf(page);
-  expect(`the tests beside the board as the A/B tests, counted as tests, got ${JSON.stringify(gearSays)}`, gearSays.includes('A/B tests 3 tests'));
-  await page.keyboard.press('Escape');
+  const besideIt = await detailTables(page);
+  expect(`the tests beside the board as the A/B tests, counted as tests, got ${JSON.stringify(besideIt)}`, besideIt.includes('A/B tests 3 tests'));
+  await closeTools(page);
   await page.goto(`${url}/#/table/shop/entries`);
   const head = page.locator('.view-head').first();
   await head.getByRole('heading', { name: /A\/B attempts$/ }).waitFor();

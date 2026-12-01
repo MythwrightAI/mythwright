@@ -15,17 +15,16 @@
 // who is not signed in waits in the bar and is opened, at its view, once
 // they are.
 
-/** The part, handed what `head.mjs` has: its page on Shop's tickets with the head's link and gear, its browser and context, and how it opens a thing, signs in and says what it expected. */
-export async function addresses({ page, context, browser, url, link, gear, menu, open, signIn, expect, problems }) {
+/** The part, handed what `head.mjs` has: its page on Shop's tickets with the head's link, its browser and context, and how it opens a thing, signs in and says what it expected. */
+export async function addresses({ page, context, browser, url, link, open, signIn, expect, problems }) {
   // ---- an address that opens the page: its path names the thing, and the bar follows the tab showing
   await link.click();
   const address = await page.evaluate(() => navigator.clipboard.readText());
   expect(`the address copied to name the table by its project and its name, got "${address}"`, address === `${url}/shop/tickets`);
   expect(`the bar to say the same as the tab shows, got ${page.url()}`, page.url() === address);
   await page.locator('.toast', { hasText: 'Copied' }).waitFor();
-  await gear.click();
-  await menu.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
-  expect('the line of the menu to copy the same', (await page.evaluate(() => navigator.clipboard.readText())) === address);
+  // A table's page has no gear (its Details are in the Tools panel), and the link in its head is the one way to copy it.
+  expect('no second way to copy it in the Details of a table', !(await page.locator('.table-details').getByText('Copy link').count()));
   // Another tab shown, the bar says it.
   await open('/project/shop', 'Shop');
   await page.waitForFunction((to) => location.href === to, `${url}/shop`);
