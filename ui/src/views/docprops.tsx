@@ -28,10 +28,13 @@ import type { Field, Named, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
 import { Editing, Shown } from './table.tsx';
+import { useKept } from './returned.tsx';
 import { rowsOf } from './within.tsx';
 
 export function DocProps({ project, library, record, dirty }: { project: string; library: Collection; record: string; dirty: boolean }) {
-  const [row, setRow] = useState<Row | null>(null);
+  // Kept by the tab, so that a document shown again has its properties from its first frame, and so the room its text
+  // has under them, as the text is scrolled back where it was (`returned.tsx`).
+  const [row, setRow] = useKept<Row | null>(`props:${record}`, null);
   const read = () => void api.record(record).then(setRow, () => setRow(null));
   useEffect(read, [record]);
   useEvents(RENAMING, (event) => renames(event, project, [library.name]) && read(), [project, library.name, record]);

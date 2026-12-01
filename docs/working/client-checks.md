@@ -131,6 +131,10 @@ part of itself; that one is not run alone.
   sign-out.
 - `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
   parts); `TRIAL=1`, `ONLY=board`.
+- `tabscroll.mjs`: two topics, a document, a board and a table each scrolled to its foot and shown
+  again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
+  the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`
+  a phone's.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
   removing; runs `movedto.mjs`, `spacepart.mjs`.
 - `foldered.mjs`: projects listed under the folders they were moved into on the disk (`project

@@ -363,6 +363,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   is left there; the reader scrolling or pressing ends the restore (`putBack`, with cases), as
   does a view that says `scrollsItself`. The code editor keeps its own (`data-scrolls-itself`,
   `scrolled`, `scrollTo`).
+- **A tab comes back where it was scrolled from its first frame.** `Returned` puts scrolls back in
+  its layout effect, which runs after its children's and before the page is painted, so what a view
+  draws must be as tall on its first frame as when it was left: drawn from what it kept, never from
+  a read or a fetch. The block editor is made in a layout effect once its code was fetched
+  (`editorHere` in `write/writer.tsx`); a topic written in place draws the saved text in an inert
+  editor while it joins its room, not a read version of another height (`topicdoc.tsx`); a library
+  document's properties are kept by the tab (`docprops.tsx`). `ui/scripts/tabscroll.mjs` fails on any
+  frame of a topic, document, board or table drawn anywhere but where it was left.
 - Something new a view reads is kept with `useKept` under a name unique in the tab. Something
   that is for one thing (a run's steps, one workspace's figures) keeps which thing with it and
   is not shown for another.

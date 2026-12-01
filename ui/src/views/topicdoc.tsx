@@ -7,10 +7,11 @@
 // summary was pressed, which whoever may change it takes away by emptying
 // it or by Remove summary.
 
-import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Headed, Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { Writer } from '../write/writer.tsx';
+import { editorHere, Writer } from '../write/writer.tsx';
 import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
 import { BoxesApart } from './boxes.tsx';
@@ -165,6 +166,9 @@ export function DocField(props: {
   };
   const latest = useRef(save);
   latest.current = save;
+  // What it is written in, held as tall as what was drawn while the room was joined until the editor that has the
+  // room's is made (`Joining`).
+  const wrap = useRef<HTMLDivElement>(null);
 
   // Steps the room took after the version the page has, in order: those of this page's own it had not heard taken are
   // taken now, the rest are others', put under what it has not sent.
@@ -338,6 +342,7 @@ export function DocField(props: {
   }
   return (
     <div
+      ref={wrap}
       class={classes('topic-doc', draft !== null && 'unsaved')}
       data-field={props.name}
       onFocusOut={(event) => {
@@ -349,9 +354,28 @@ export function DocField(props: {
         props.onLeave();
       }}
     >
-      {joined === null ? (
-        // Joining the room: the document as it was saved, read, until the editor has the room's; its headings no place
-        // the article is taken to, since they are about to go.
+      {joined === null && editorHere() ? (
+        // Joining the room: the document as it was saved, drawn by an editor as the one that has the room's will draw
+        // it, so that nothing moves as that one takes its place (a tab shown again is where it was scrolled from its
+        // first frame: `returned.tsx`); inert until then, so that nothing is typed into what is about to go.
+        <Joining holds={wrap}>
+          <Writer
+            key="joining"
+            markdown={draft ?? base.current}
+            marked={ownMarks}
+            pageMargin={onWords !== null}
+            boxesApart={boxesApart}
+            elsewhere
+            picturing={picturingOf(props.record)}
+            linking={{ page: props.record }}
+            pages={{ project: own, document: null, where: `topic:${props.record}` }}
+            onChange={() => {}}
+            onSave={() => {}}
+          />
+        </Joining>
+      ) : joined === null ? (
+        // The editor's code not fetched yet: the document as it was saved, read, until the editor has the room's; its
+        // headings no place the article is taken to, since they are about to go.
         <Headed.Provider value={null}>
           <Prose text={props.saved} attached={props.record} notes={props.name === 'body' ? 'apart' : 'here'} pages={`topic:${props.record}`} />
         </Headed.Provider>
@@ -446,5 +470,29 @@ export function Summary(props: { record: string; saved: string; editable: boolea
         remove="Remove summary"
       />
     </section>
+  );
+}
+
+/**
+ * What is drawn while a document's room is joined, inert. As it goes, it holds what it is in as tall as it was until
+ * the editor that takes its place has drawn, a frame or two: nothing on the page is laid out shorter meanwhile, which
+ * would bring a page scrolled further than that back up.
+ */
+function Joining({ holds, children }: { holds: { current: HTMLElement | null }; children: ComponentChildren }) {
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => () => {
+      const tall = own.current?.offsetHeight ?? 0;
+      const holder = holds.current;
+      if (!holder || tall === 0) return;
+      holder.style.minHeight = `${tall}px`;
+      requestAnimationFrame(() => requestAnimationFrame(() => holder.style.removeProperty('min-height')));
+    },
+    [],
+  );
+  return (
+    <div ref={own} inert class="topic-doc-joining">
+      {children}
+    </div>
   );
 }
