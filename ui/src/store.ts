@@ -45,6 +45,7 @@ import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
 import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
+import { tasksOf } from './planbar.ts';
 
 // What a tab is, and the key it is known by, are in a file with nothing of the page in it (`tab.ts`).
 export { tabKey };
@@ -843,7 +844,13 @@ stream.on(['agent.slot.*', 'package.*'], (event) => {
   agentsChanged();
 });
 
-stream.on(['agent.turn.queued', 'agent.turn.started', 'agent.output', 'agent.turn.finished'], (event) => {
+// Who is at work and what waits (`athand.ts`); what it last printed; and its list of tasks as its program last said it (`agent.planned`, `planbar.ts`).
+stream.on(['agent.turn.queued', 'agent.turn.started', 'agent.output', 'agent.planned', 'agent.turn.finished'], (event) => {
+  const slot: string = event.data.slot;
+  if (event.topic === 'agent.planned') {
+    if (working.value[slot]) working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };
+    return;
+  }
   working.value = workingAfter(working.value, event, Date.now());
   waiting.value = waitingAfter(waiting.value, event, Date.now());
 });

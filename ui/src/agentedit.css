@@ -7,7 +7,8 @@
 .setup-form label.setup-check > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .setup-form label.setup-check { flex-wrap: wrap; }
 .setup-form label.setup-check > input { flex: none; }
-.setup-form label.setup-check > .setup-check-why { flex-basis: 100%; }
+.setup-form label.setup-check > :is(.setup-check-why, .setup-check-about) { flex-basis: 100%; }
+.setup-check-about { font-size: calc(12.5px * var(--size)); line-height: 1.4; }
 .setup-form :is(select, textarea, input:not([type=checkbox])) { width: 100%; min-width: 0; box-sizing: border-box; }
 .setup-form .holds-table { width: 100%; }
 /* A part closed to whoever reads it is drawn as it is and moves nothing: a fieldset with nothing of its own. */

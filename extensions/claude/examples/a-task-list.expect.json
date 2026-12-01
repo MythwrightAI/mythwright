@@ -1,0 +1,22 @@
+{
+  "reply": "Adding it up.",
+  "session": "0f1e2d3c-0000-4000-8000-000000000003",
+  "model": "example-model",
+  "shown": [
+    "[TaskCreate]",
+    "[TaskCreate]",
+    "[TaskCreate]",
+    "[TaskUpdate]",
+    "[TaskUpdate]",
+    "[TaskUpdate]",
+    "[TaskUpdate]"
+  ],
+  "cost_usd": 0.02,
+  "input_tokens": 20,
+  "output_tokens": 4,
+  "failure": null,
+  "plan": [
+    { "words": "Read the cart", "state": "done" },
+    { "words": "Add the total", "state": "doing" }
+  ]
+}

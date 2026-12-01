@@ -87,6 +87,15 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .field("text", String, "what it printed")
             .passing(),
+        turn(
+            "agent.planned",
+            "An agent's program said its list of tasks for the turn, or changed it: the whole list as it now \
+             stands, where its package says how its program tells it. Said as it comes and kept nowhere.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+        .field("tasks", List, "each task in order: its `words`, and its `state`, `pending`, `doing` or `done`")
+        .passing(),
         signin("agent.signin.added", "A sign-in was given to the factory to hold.")
             .field("kind", String, "`subscription` or `key`")
             .field("for", String, "the package whose program signs in with it")

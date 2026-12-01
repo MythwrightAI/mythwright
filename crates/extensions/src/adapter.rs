@@ -58,9 +58,16 @@ pub struct Turn {
     /// Whether its program may use the web unasked. What of a program's
     /// own that lets it do is its package's business.
     pub web: bool,
+    /// Whether its agent is asked to list its steps before it starts, and
+    /// keep the list as it goes: what of its program's own a package turns
+    /// on for that is its business (`turn.steps`).
+    pub steps: bool,
     pub cancel: Cancel,
     /// Called with text as the agent produces it, for whoever is watching.
     pub progress: Arc<dyn Fn(&str) + Send + Sync>,
+    /// Called with its list of tasks each time its program says it has
+    /// changed, where its package says how it tells ([`crate::planned`]).
+    pub planned: crate::planned::Planned,
     /// Where its program goes on without the daemon, for an agent whose
     /// turns do; `None` for one whose program is the daemon's to hold.
     pub kept: Option<crate::running::Kept>,

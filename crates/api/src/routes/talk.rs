@@ -426,27 +426,9 @@ async fn channel_bring_in(
         who.require("channels:write")?;
     }
     let channel = app.studio.channels.get(&reader, &id).await?;
-    let spec = SlotSpec {
-        name: required(&body, "name")?.to_string(),
-        adapter: text(&body, "adapter").map(str::to_string),
-        model: text(&body, "model").map(str::to_string),
-        project: text(&body, "project").map(str::to_string).or(channel.project.clone()),
-        channel: Some(channel.id.clone()),
-        instructions: text(&body, "instructions").map(str::to_string),
-        scopes: strings(&body, "scopes"),
-        permission_mode: text(&body, "permission_mode").map(str::to_string),
-        signins: strings(&body, "signins"),
-        role: body.get("role").and_then(Value::as_str).map(str::to_string),
-        rank: body.get("rank").and_then(Value::as_i64),
-        wall: agents::walled::said(body.get("wall"))?,
-        reads: strings(&body, "reads"),
-        changes: strings(&body, "changes"),
-        git: text(&body, "git").map(str::to_string),
-        secrets: strings(&body, "secrets"),
-        outlives: agents::running::said(body.get("outlives"))?,
-        web: agents::running::said_of_the_web(body.get("web"))?,
-        environment: text(&body, "environment").map(str::to_string),
-    };
+    let asked = super::collab::slot_asked(&body)?;
+    let project = asked.project.clone().or(channel.project.clone());
+    let spec = SlotSpec { project, channel: Some(channel.id.clone()), ..asked };
     // Brought in by what an agent is set up by, as one added by hand is.
     let slot =
         crate::byhand::add(&app.engine, &app.agents, spec, crate::byhand::more_of(&body), &who).await?;

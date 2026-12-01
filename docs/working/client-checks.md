@@ -598,8 +598,18 @@ part of itself; that one is not run alone.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing and which agent is working, at the top of the box (over the box
-  in a thread); runs `offered.mjs`, `threadstep.mjs`.
+- `carried.mjs`: who is writing (a second person, never an agent) and the pill of the agents,
+  busy while a card is worked or an agent answers, at the top of the box (over the box in a
+  thread); runs `offered.mjs`, `threadstep.mjs`.
+- `planbar.mjs`: what an agent at work is doing, as a bar, from a stand-in under a package of the
+  check's own whose program says a plan of four tasks and advances it, held between: on its line
+  among the channel's members four segments, lit, done and waiting as it goes, said as "1 of 4
+  done: …", each pointed at showing its task, the same in its About reached segment by segment
+  by the keyboard; idle, no bar; with no plan a thin bar said as running Bash; over the box
+  nobody typing, the pill "1 agent · 1 working" opened by the keyboard with the bar on its line,
+  the arrows and Escape, Ask putting its name in the box, no @ among the tools; the setting Ask
+  it to list its steps before it starts, off, said, turned on and kept, and its next turn's
+  program started as its package says; dark at 1440 and light at a phone's width.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed eight
   times (`SLOWED=<n>`), the panel's edge at the pointer at every frame; runs `toolsslid.mjs`,
   `toolscard.mjs`.

@@ -803,7 +803,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE turns DROP COLUMN refused;
              ALTER TABLE turns DROP COLUMN hidden;
              ALTER TABLE turns DROP COLUMN cost_said;
-             UPDATE schema_versions SET version = version - 6 WHERE namespace = 'agents';",
+             ALTER TABLE slots DROP COLUMN steps;
+             UPDATE schema_versions SET version = version - 7 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);
