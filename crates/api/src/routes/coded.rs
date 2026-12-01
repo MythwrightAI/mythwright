@@ -1,13 +1,15 @@
-//! A page's blocks of code, run behind the wall (`ran`). Every route here
-//! answers that running blocks is off, and nothing else, while no package
-//! that says runners is installed.
+//! A page's blocks of code, run behind the wall (`ran`). While no package
+//! that says runners is installed, every route here but `GET /code` answers
+//! that running blocks is off and nothing else; `GET /code` answers `off`
+//! with that sentence, so that a page asking whether it is on is not told
+//! "not found" each time it asks.
 
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Error;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -23,7 +25,11 @@ pub(super) fn routes() -> Router<App> {
 /// Whether running blocks is on, each runner and whether it can run here
 /// (and why not), the limits, the wall, and what the asker allowed once.
 async fn status(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
-    Ok(Json(app.ran.status(&who).await?))
+    match app.ran.status(&who).await {
+        Ok(status) => Ok(Json(status)),
+        Err(off) if off.kind == kernel::ErrorKind::NotFound => Ok(Json(json!({ "off": off.to_string() }))),
+        Err(refused) => Err(refused.into()),
+    }
 }
 
 #[derive(Deserialize)]

@@ -196,14 +196,16 @@ async fn a_block_of_a_page_somebody_else_wrote_is_asked_of_once_before_it_runs()
     );
 }
 
-/// That every route of running blocks answers that it is off, and no action runs a block.
+/// That every route of running blocks answers that it is off (whether it is on with `off`, the rest refused), and no action runs a block.
 async fn refused(rig: &Rig) {
     let off = |status: StatusCode, said: &Value| {
         assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
         assert!(said.to_string().contains("Running blocks of code is off"), "{said}");
     };
+    // Whether it is on is answered, and says it is off with the same sentence: a page asking is not told "not found".
     let (status, said) = rig.get("/api/code").await;
-    off(status, &said);
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert!(said["off"].as_str().is_some_and(|off| off.contains("Running blocks of code is off")), "{said}");
     let (status, said) = rig.get("/api/code/runs?page=topic:x").await;
     off(status, &said);
     let (status, said) = rig.post("/api/code/run", json!({ "page": "topic:x", "block": 0 })).await;

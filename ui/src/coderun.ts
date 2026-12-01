@@ -28,7 +28,8 @@ export function readCode(): Promise<void> {
   reading = (async () => {
     if (!me.value) return;
     try {
-      codeOn.value = await call<CodeStatus>('GET', '/code');
+      const status = await call<CodeStatus | { off: string }>('GET', '/code');
+      codeOn.value = 'off' in status ? null : status;
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) codeOn.value = null;
     }
