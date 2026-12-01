@@ -73,3 +73,16 @@ a.file-download:hover { background: var(--bg2); }
 .gallery-tile .model-mark { display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; aspect-ratio: 4 / 3; border-radius: calc(5px * var(--round)); background: var(--bg0); color: var(--dim); }
 .gallery-tile .model-mark span { font-size: calc(11px * var(--size)); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
 .viewer .model-stage { flex: 1; }
+
+/* A project's folder on its Repo page, as a tree that unfolds in place (`views/repotree.tsx`): the side panel's lines,
+   each with how large a file is and when it was changed in columns of their own at its end. */
+.repo-tree { padding: 4px 8px 10px; }
+.repo-line > .nav-item { min-width: 0; flex: 1; }
+.repo-line > .repo-size, .repo-line > .repo-when { flex: none; padding-right: 8px; color: var(--faint); font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.repo-line > .repo-size { width: 72px; }
+.repo-line > .repo-when { width: 84px; }
+.repo-empty { margin: 0; padding: 6px 10px; }
+@media (max-width: 760px) {
+  .repo-line > .repo-size { display: none; }
+  .repo-line > .repo-when { width: 64px; }
+}

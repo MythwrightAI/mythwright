@@ -356,7 +356,8 @@ try {
   await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
 
   // The document already showing, beside its library: the mark is taken as it is pressed, with nothing opened anew.
-  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  // Split, by its keys: the row of tabs has no button for it.
+  await page.keyboard.press('Alt+Shift+S');
   await page.getByRole('tab', { name: /docs/i }).first().click();
   await page.getByRole('button', { name: '6 comments on Welcome', exact: true }).waitFor();
   expect('the cursor to be nowhere in the document before its mark is pressed', (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) !== 'Add a comment');
@@ -412,7 +413,7 @@ try {
   await project('Shop').locator(':scope > .nav-row .nav-item').click();
   await page.getByRole('button', { name: 'Its repo', exact: true }).click();
   await page.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
-  await page.locator('.files tbody').getByText('README.md').first().click();
+  await page.locator('.files .repo-tree').getByText('README.md', { exact: true }).first().click();
   await page.locator('.crumbs h1', { hasText: 'README.md' }).waitFor();
   await page.locator('.doc-body .writer .ProseMirror').waitFor();
   expect('a file that is no library\'s document to have no comments', (await page.getByRole('region', { name: 'Comments' }).count()) === 0 && (await page.getByLabel('Add a comment').count()) === 0);

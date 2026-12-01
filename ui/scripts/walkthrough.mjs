@@ -167,7 +167,7 @@ await shot('no-board-yet');
 await theirs.locator(':scope > .nav-row .nav-item').click();
 await page.getByRole('button', { name: 'Its repo', exact: true }).click();
 await page.getByRole('heading', { name: 'Riverside Shop repo', level: 1 }).waitFor();
-await page.locator('.files tbody').getByText('README.md').first().waitFor();
+await page.locator('.files .repo-tree').getByText('README.md', { exact: true }).first().waitFor();
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('opening the files of a project put a Repo line under it');
 
 // The board, by hand. The panel lists the projects and then the
@@ -304,8 +304,8 @@ await page.evaluate(async () => {
 await say('Now set up the fleet for Riverside Shop');
 await page.getByText('The fleet for riverside-shop is set up', { exact: false }).first().waitFor();
 await page.locator('.tab', { hasText: 'Riverside Shop repo' }).click();
-await page.locator('.files tbody tr').first().waitFor();
-if ((await page.locator('.files tbody').getByText(/\bfleet\./).count()) !== 0) problems.push("a file of the fleet's is listed among the project's repository's files");
+await page.locator('.files .repo-line').first().waitFor();
+if ((await page.locator('.files .repo-tree').getByText(/\bfleet\./).count()) !== 0) problems.push("a file of the fleet's is listed among the project's repository's files");
 await page.locator('.tab', { hasText: 'general' }).click();
 await shot('fleet-set-up');
 
