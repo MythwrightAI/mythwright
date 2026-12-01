@@ -236,6 +236,16 @@ try {
     const colour = getComputedStyle(document.querySelector('.side-edge'), '::after').backgroundColor;
     return colour !== 'rgba(0, 0, 0, 0)' && colour !== 'transparent';
   });
+  // Lit in grey, never in the accent.
+  const [litIn, accent] = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.background = 'var(--accent)';
+    document.body.append(probe);
+    const said = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [getComputedStyle(document.querySelector('.side-edge'), '::after').backgroundColor, said];
+  });
+  expect(`the edge's line lit in grey, not the accent, got ${litIn} (the accent is ${accent})`, litIn !== accent);
   await page.screenshot({ path: `${out}/sideedge-1-pointed.png`, clip: { x: Math.max(0, x0 - 160), y: grip.y, width: 320, height: 420 } });
   const pointedCursor = await edge.evaluate((one) => getComputedStyle(one).cursor);
   expect(`the pointer to say the edge is dragged, got ${pointedCursor}`, pointedCursor === 'col-resize');
