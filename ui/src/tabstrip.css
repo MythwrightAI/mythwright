@@ -17,7 +17,7 @@
      its lifted ground. */
   .tab:not([aria-selected='true']):hover { color: var(--text); }
   .tab:not([aria-selected='true'])::before {
-    content: ''; position: absolute; inset: calc(4px * var(--density)) 3px calc(5px * var(--density)); border-radius: 999px;
+    content: ''; position: absolute; inset: calc(4px * var(--density)) 3px calc(5px * var(--density)); border-radius: calc(999px * var(--round));
     background: transparent; pointer-events: none; transition: background 0.12s;
   }
   .tab:not([aria-selected='true']):hover::before { background: var(--tab-pill, var(--bg2)); }
