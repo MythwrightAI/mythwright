@@ -324,30 +324,15 @@ fn the_head_of_the_column_cards_are_worked_in_says_plainly_how_it_stands_or_noth
     let cases: Vec<(Value, RoleHas, Vec<CardAt>, Option<&str>)> = vec![
         (json!({}), RoleHas { count: 2, free: 2 }, vec![], None),
         (json!({}), RoleHas { count: 2, free: 2 }, vec![held()], None),
-        (
-            json!({}),
-            RoleHas { count: 2, free: 1 },
-            vec![at_work()],
-            Some("1 worker free"),
-        ),
-        (
-            json!({}),
-            RoleHas { count: 3, free: 2 },
-            vec![waiting()],
-            Some("2 workers free"),
-        ),
+        (json!({}), RoleHas { count: 2, free: 1 }, vec![at_work()], Some("1 worker free")),
+        (json!({}), RoleHas { count: 3, free: 2 }, vec![waiting()], Some("2 workers free")),
         (
             json!({}),
             RoleHas { count: 2, free: 0 },
             vec![at_work(), at_work(), waiting(), waiting(), waiting(), held()],
             Some("All 2 workers busy"),
         ),
-        (
-            json!({}),
-            RoleHas { count: 1, free: 0 },
-            vec![at_work()],
-            Some("The worker is busy"),
-        ),
+        (json!({}), RoleHas { count: 1, free: 0 }, vec![at_work()], Some("The worker is busy")),
         (json!({}), RoleHas { count: 0, free: 0 }, vec![waiting()], Some("No worker")),
         (json!({ "paused": true }), RoleHas { count: 1, free: 1 }, vec![], None),
         (
@@ -356,12 +341,7 @@ fn the_head_of_the_column_cards_are_worked_in_says_plainly_how_it_stands_or_noth
             vec![waiting(), waiting()],
             Some("Paused"),
         ),
-        (
-            json!({ "paused": true }),
-            RoleHas { count: 1, free: 0 },
-            vec![at_work()],
-            Some("Paused"),
-        ),
+        (json!({ "paused": true }), RoleHas { count: 1, free: 0 }, vec![at_work()], Some("Paused")),
     ];
     for (work, has, cards, head) in cases {
         let mut board = shop(work.clone(), cards.clone());
