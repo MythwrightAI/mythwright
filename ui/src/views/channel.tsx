@@ -406,6 +406,7 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
       {!archivedHere && <Typing names={typingUnder(working.value, channel, root.id)} edge />}
       {!archivedHere && (
         <TurnsUnder
+          typingSays
           thread={`thread:${root.id}`}
           last={[root, ...(said ?? [])].findLast((one) => one.author.startsWith('user:'))?.body ?? null}
           again={(words) => attempt(() => api.post(channel, words, root.id))}
