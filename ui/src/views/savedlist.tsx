@@ -3,20 +3,28 @@
 // sent and what came back is kept. Read once for the project chosen, and
 // again as a row of its `requests` is said to be made, changed or taken away.
 
+import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { stream } from '../events.ts';
 import { byFolder } from '../saved.ts';
 import type { SavedRequest } from '../saved.ts';
-import { projects } from '../store.ts';
+import { projectName, projects } from '../store.ts';
 import { firstProject } from './savedtry.tsx';
 import { openSaved } from './tryroute.tsx';
 
+/** Which project's saved requests the API page shows: chosen in its drawer's Settings (`apipage.tsx`); the first until then. */
+export const savedIn = signal('');
+
+/** The project whose saved requests are shown. */
+export function savedShown(): string {
+  return savedIn.value || firstProject();
+}
+
 export function SavedList() {
-  const [project, setProject] = useState(() => firstProject());
   const [saved, setSaved] = useState<SavedRequest[] | null>(null);
   const [trouble, setTrouble] = useState('');
-  const shown = project || firstProject();
+  const shown = savedShown();
   useEffect(() => {
     if (!shown) return;
     let gone = false;
@@ -43,13 +51,8 @@ export function SavedList() {
     <section class="panel api-saved" aria-label="Saved requests">
       <div class="panel-head">
         <h2 class="grow">Saved</h2>
-        <select aria-label="Saved in" value={shown} onChange={(event) => setProject(event.currentTarget.value)}>
-          {projects.value.map((one) => (
-            <option key={one.id} value={one.id}>
-              {one.name}
-            </option>
-          ))}
-        </select>
+        {/* Which project's, chosen in the page's Settings (the gear). */}
+        <span class="muted api-saved-in">in {projectName(shown)}</span>
       </div>
       {trouble && <p class="try-wrong">{trouble}</p>}
       {saved?.length === 0 && <p class="muted api-saved-none">Nothing saved in this project yet: Save in Try keeps a request here, in a folder.</p>}

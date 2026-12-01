@@ -327,6 +327,8 @@ try {
   await showing.and(page.locator(`[data-key="run:${ran}"]`)).waitFor();
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await page.locator('.nav').getByText('Activity', { exact: true }).click();
+  // Its runs are a tab of their own.
+  await page.getByRole('tab', { name: 'Recent runs', exact: true }).click();
   const fromActivity = page.locator(`.view tr[data-run="${ran}"]`);
   await fromActivity.waitFor();
   await page.locator(`.tab[data-key="run:${ran}"] .tab-close, .tab[data-key="run:${ran}"] button[aria-label^="Close"]`).first().click().catch(() => {});

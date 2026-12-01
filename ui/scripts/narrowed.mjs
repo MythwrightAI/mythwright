@@ -176,7 +176,8 @@ try {
     const cells = await table.locator(`tbody tr td:nth-child(${at + 1})`).allTextContents();
     return [...new Set(cells.map((cell) => cell.trim() || '(nobody)'))].sort().join(', ');
   };
-  const logged = () => page.locator('.factory-log').count();
+  // The factory's own log is a tab of Activity, offered only where everything is shown.
+  const logged = () => page.locator('.activity-tabs').getByRole('tab', { name: 'Log', exact: true }).count();
   // The measurements: how many runs are counted for `of` (the projects, or `*` for everything), which what is drawn says
   // it is of once that is what was read; and whether requests to the daemon are counted.
   const runsCounted = async (of) => {
