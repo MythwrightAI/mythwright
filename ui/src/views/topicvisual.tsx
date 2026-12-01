@@ -131,6 +131,13 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
  */
 function Playing({ project, visual }: { project: string; visual: Visual }) {
   const stage = useRef<HTMLDivElement>(null);
+  // Whether the stage is the full screen now: the button then leaves it, as it said it would enter it.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const said = () => setFull(document.fullscreenElement !== null && document.fullscreenElement === stage.current);
+    document.addEventListener('fullscreenchange', said);
+    return () => document.removeEventListener('fullscreenchange', said);
+  }, []);
   const [drawn] = useDrawn(project);
   const [time, setTime] = useState({ at: 0, playing: false });
   const frame = () => stage.current?.querySelector('iframe')?.contentWindow ?? null;
@@ -162,8 +169,13 @@ function Playing({ project, visual }: { project: string; visual: Visual }) {
           value={Math.round(time.at * 1000)}
           onInput={(event) => tell({ visual: 'seek', at: Number(event.currentTarget.value) / 1000 })}
         />
-        <button type="button" class="ghost visual-full" onClick={() => void stage.current?.requestFullscreen?.()}>
-          Full screen
+        <button
+          type="button"
+          class="ghost visual-full"
+          aria-pressed={full}
+          onClick={() => void (full ? document.exitFullscreen() : stage.current?.requestFullscreen?.())?.catch(() => {})}
+        >
+          {full ? 'Exit full screen' : 'Full screen'}
         </button>
       </div>
     </div>
