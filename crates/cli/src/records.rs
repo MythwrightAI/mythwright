@@ -263,6 +263,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 untaken(&gone, said)
             });
         }
+        Some("earlier") => crate::earlier::earlier(client, args).await?,
         Some(doing @ ("attach" | "attachments" | "detach")) => {
             crate::attached::record(client, args, doing).await?
         }

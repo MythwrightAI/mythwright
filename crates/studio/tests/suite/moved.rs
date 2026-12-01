@@ -140,6 +140,7 @@ async fn a_projects_tables_records_history_and_files_are_moved_by_their_lines_an
         went,
         [
             ("record_history", 4),
+            ("record_earlier", 0),
             ("records", 2),
             ("collections", 2),
             ("project_files", 2),

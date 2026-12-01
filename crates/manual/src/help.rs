@@ -48,7 +48,7 @@ working together
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
   board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
   record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash)
-  record comment <record> <words...> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
+  record comment <record> <words...> | earlier <record> <number> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> | agent join --url U     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite)
   agent add <name> [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] (help agent, wall, outlives, web)
@@ -195,6 +195,7 @@ described in docs/extensions.md."
 {cli} record detach <record> <id>
 {cli} attachment <id> [--out <file>]
 {cli} record remove <record>
+{cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
@@ -207,6 +208,14 @@ holds is set with `{cli} board set <card> <field=value>...`, in the words
 `set` takes here; where it is and whose it is are `board move` and
 `board give`, which takes an agent by its name, a person by their handle
 or email, or `nobody`.
+
+What a field of words (a card's body, a record's text, a document field)
+said before a change is kept with the change, as a wiki page's revisions
+are: its line of history (`{cli} board history <card>`) is numbered, and
+`{cli} record earlier <record> <number>` says what each field it kept said
+before and after it, after being what the next change found or what it
+says now. The client's Earlier text on the line shows the same, with what
+changed marked.
 
 A card may carry its own review policy, over its column's, a field at a
 time: `{cli} board set <card> seats=3 needed=2 seating=each` has three look

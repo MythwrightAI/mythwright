@@ -208,14 +208,17 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
     }
     let file = rig.kept_in("shop");
     rig.stop().await;
-    // The table as a program from before kept it: its views say nothing of who sees them, and the step is to come.
+    // The table as a program from before kept it: its views say nothing of who sees them, and the step is to come
+    // (with the one after it, which keeps a field's earlier text).
     let database = rusqlite::Connection::open(&file).unwrap();
     database
         .execute_batch(
             "UPDATE collections SET views = (
                  SELECT json_group_array(json_remove(json_remove(value, '$.visibility'), '$.owner')) FROM json_each(collections.views)
              ) WHERE name = 'board';
-             UPDATE schema_versions SET version = version - 1 WHERE namespace = 'collections';",
+             UPDATE schema_versions SET version = version - 2 WHERE namespace = 'collections';
+             -- The step after it, which keeps earlier text, is to come too.
+             DROP TABLE record_earlier;",
         )
         .unwrap();
     let before: String = database

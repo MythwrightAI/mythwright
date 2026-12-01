@@ -87,14 +87,18 @@ async fn a_record_is_added_changed_and_taken_away_by_name_and_each_is_said_as_it
                     "record.updated".to_string(),
                     changed(json!(["size"]), json!({ "size": 8 }), json!({ "size": 13 }))
                 ),
-                (
-                    "record.updated".to_string(),
-                    changed(
+                ("record.updated".to_string(), {
+                    let mut data = changed(
                         json!(["after", "size", "title"]),
                         json!({ "after": "shop-sprints-1", "size": 13, "title": "December" }),
                         json!({ "after": null, "size": null, "title": "Winter" }),
-                    ),
-                ),
+                    );
+                    // Its title's earlier words are kept where the change is the journal's write.
+                    if store == "local" {
+                        data["earlier"] = json!(["title"]);
+                    }
+                    data
+                }),
                 ("record.removed".to_string(), about("shop-sprints-1")),
             ],
             "{store}"

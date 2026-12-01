@@ -105,6 +105,7 @@ mod docsed;
 mod documented;
 mod doing;
 mod dropped;
+mod earlier;
 mod edited;
 mod either;
 mod emitted;

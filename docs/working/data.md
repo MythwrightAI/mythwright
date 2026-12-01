@@ -129,11 +129,23 @@ record, or anything that deletes.
   version is given the rules its behaviour now declares and it has none of
   for their event as the daemon starts (`worded` of `collection.grown`,
   below), never one it holds. A line written is never said again.
-- The earlier text of a long field is not kept by the history: a card's
-  body is in the record as it is now, and no more. Keeping it would be a
-  table of a record's earlier long values (as `topic_revisions` is of a
-  wiki's pages), written in the write of the change, with the line
-  pointing at its row.
+- The earlier text of a field of words (`text`, `document`) is kept, as a
+  wiki's page keeps its revisions: what it held before a change, in a row
+  of `record_earlier` written in the write of the change (`studio::earlier`,
+  in `save_also` and `put_many_saying`, with the row as it was there),
+  under the number of the event that said it, which is the number of the
+  line of the record's history. The event names the fields kept
+  (`earlier`), so the line does too, and the client offers Earlier text on
+  a line naming one it does not say from and to itself. What a field said
+  after the change is what the next change kept, or what it says now
+  (`typed::earlier`, with its cases in the studio suite), read at a line
+  as the record's history is (`GET /api/records/{id}/earlier/{seq}`,
+  `views/earlier.tsx`, `mw record earlier <record> <number>`, the number
+  `board history` puts before such a line). Nothing is kept of a record made, a field kept for
+  itself, or a table kept as files, by a store service or as documents or
+  mockups, whose writes are not the journal's. A row goes with its project
+  (`forget_project`) and into a copy, as the record's history does. API
+  suite `earlier.rs`, client check `earlier.mjs`.
 
 ## A table's whole history, and who looked at it
 

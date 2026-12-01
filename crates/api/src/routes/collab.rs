@@ -21,6 +21,7 @@ pub fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/commented", get(commented))
         .route("/records/{id}", get(record).patch(record_change).delete(record_remove))
         .route("/records/{id}/history", get(record_history))
+        .route("/records/{id}/earlier/{seq}", get(record_earlier))
         .route("/records/{id}/comments", post(record_comment))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
@@ -226,26 +227,43 @@ async fn record_history(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    reads_history(&app, &who, &id).await?;
+    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
+}
+
+/// What a record's field of words said before and after the change at the
+/// line `seq` of its history (`studio::earlier`): read as its history is.
+async fn record_earlier(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, seq)): Path<(String, u64)>,
+) -> ApiResult<Json<Value>> {
+    reads_history(&app, &who, &id).await?;
+    Ok(Json(json!({ "record": id, "seq": seq, "fields": app.studio.collections.earlier(&id, seq).await? })))
+}
+
+/// Whether `who` may read the history of the record `id`.
+async fn reads_history(app: &App, who: &kernel::Principal, id: &str) -> kernel::Result<()> {
     // A record's history is the record's: a card's is read by whoever may
     // read the board, any other by whoever may read records. Of one that
     // is gone, which of the two it was is no longer known, and it takes both.
     if !who.can("board:read") {
         who.require("records:read")?;
     }
-    match app.studio.collections.record(&id).await {
-        Ok((collection, _)) => collection.may_read(&who)?,
+    match app.studio.collections.record(id).await {
+        Ok((collection, _)) => collection.may_read(who)?,
         Err(_) => {
             who.require("board:read")?;
             who.require("records:read")?;
             // And of one that was a private table's, what that table takes.
             for collection in app.studio.collections.list(None).await? {
-                if collection.owns(&id) {
-                    collection.open_to(&who)?;
+                if collection.owns(id) {
+                    collection.open_to(who)?;
                 }
             }
         }
     }
-    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
+    Ok(())
 }
 
 /// Chooses the icon a field's column is drawn with, by its name: the

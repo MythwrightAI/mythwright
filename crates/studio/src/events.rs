@@ -27,6 +27,8 @@ pub fn events() -> Vec<EventSpec> {
     let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
                  blueprint was told that";
     let through = "the blueprint that did it, when one did";
+    let earlier = "the fields of words whose earlier text was kept with the change, by name: what each held before \
+                   is read at the number of this event (`GET /api/records/<id>/earlier/<seq>`)";
     const WAS: &str = "what each changed field held before, by its name, of those whose value before and after is \
                        short (a choice, a number, a day, a person, a record named, a line of text of 80 characters \
                        or fewer, a list of 512 bytes or fewer; never a document or a record's `body`) and that an \
@@ -126,6 +128,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("was", Object, WAS)
             .maybe("now", Object, NOW)
             .maybe("worded", Object, "the words its Members said a change of who is on it in, by field")
+            .maybe(typed::earlier::KEY, List, earlier)
             .maybe("member", String, "whom a change of its Members was of")
             .maybe("policy", List, "what of its review policy a change of its Members changed: `reviewers`")
             .field(
@@ -181,7 +184,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("chose", Object, "what each changed field that is a choice now says, by its name; left out where none of them is one")
             .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one")
             .maybe("was", Object, WAS)
-            .maybe("now", Object, NOW),
+            .maybe("now", Object, NOW)
+            .maybe(typed::earlier::KEY, List, earlier),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")

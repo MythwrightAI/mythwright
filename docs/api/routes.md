@@ -179,6 +179,7 @@ routes.
 | `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. |
 | `DELETE /api/records/{id}` | `records:write`, the table's own | Puts a record, and the pages under it, in the Trash. Not a card. |
 | `GET /api/records/{id}/history` | `records:read` (`board:read` for a card), the table's own | What happened to a record, oldest first. |
+| `GET /api/records/{id}/earlier/{seq}` | `records:read` (`board:read` for a card), the table's own | What each field of words whose earlier text was kept with the change at the line `seq` of the record's history said before and after it (`fields`: `field`, `was`, `now`): after is what the next change kept, or what it says now. A line that kept some says which (`earlier` of its `data`). |
 | `POST /api/records/{id}/comments` | `records:write` (`board:write` for a card), the table's own | Comments on a record: `body`, `public`, `anchor`, `parent` (what it answers), and `resolved` (on words: `true` marks what was said on them resolved, `false` opens it again; `body` may then be left out). |
 | `GET /api/records/{id}/attachments` | `records:read` (`board:read` for a card), the table's own | A record's attachments. |
 | `POST /api/records/{id}/attachments` | `records:write` (`board:write` for a card), the table's own | Attaches the request's bytes as a file: `name`, its type from `Content-Type`. |

@@ -37,3 +37,9 @@ button.topic-history-open:hover { background: var(--bg2); }
   .topic-history-back { min-height: calc(40px * var(--tall)); }
   .topic-history-choose { width: 22px; height: 22px; }
 }
+/* A record's earlier text at a line of its history (`views/earlier.tsx`), drawn as a page's revisions are. */
+.earlier-field { display: grid; gap: 6px; min-width: 0; }
+.earlier-head { flex-wrap: wrap; gap: 6px; }
+.earlier-head h3 { margin: 0; font-size: calc(14px * var(--size)); }
+.earlier-whole { white-space: pre-wrap; }
+.journey-earlier { margin-left: 6px; }

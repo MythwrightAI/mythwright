@@ -46,10 +46,11 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                     .iter()
                     .map(|line| {
                         // What a behaviour's step did is the factory's bot's doing, and the behaviour is said after
-                        // it, as detail; something said is numbered, as `record comment --reply-to` takes it.
+                        // it, as detail; something said is numbered, as `record comment --reply-to` takes it, and
+                        // so is a change that kept a field's earlier text, as `record earlier` takes it.
                         let via = kernel::worded::through(&line["data"])
                             .map(|behaviour| format!(" · via {behaviour}"));
-                        let said = line["topic"] == "record.commented";
+                        let said = line["topic"] == "record.commented" || line["data"]["earlier"].is_array();
                         let number = if said { format!("#{}", line["seq"]) } else { String::new() };
                         format!(
                             "{}{number}  {}{}",

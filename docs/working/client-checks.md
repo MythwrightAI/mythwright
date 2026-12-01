@@ -279,6 +279,12 @@ part of itself; that one is not run alone.
 - `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
   on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
   to whoever may not apply; and no Features or Card times switch.
+- `earlier.mjs`: a card's body changed twice, its title with the second: each line of its History that says the
+  body changed has Earlier text, the title said from and to on its line; pressed, the body as it changed there,
+  what was taken out and put in marked and counted, Before and After whole (the first's After what the second
+  found, the second's the body now, the title kept with it), and the way back to the card; `mw board history`
+  numbers the line and `mw record earlier` says the same; nothing over anything
+  else nor sideways at a phone's width and in the light theme (`earlier-*.png`).
 - `cardtimes.mjs`: how long each card took with nothing turned on, on a board with no fleet: no Card times switch in
   the board's gear; a card moved to Doing, Review, back and to Done says under its path when it was added and done,
   how long in all, sent back once, worked by Ada and a line for each column it was in; one in Doing says how long so

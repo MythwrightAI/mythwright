@@ -92,6 +92,7 @@ pub const TABLES: &[&str] = &[
     "collections",
     "records",
     "record_history",
+    "record_earlier",
     "board_items",
     "workspaces",
     "workspace_projects",
