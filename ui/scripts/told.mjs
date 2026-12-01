@@ -539,7 +539,7 @@ try {
   await cli('apply', 'leaves-shop-2', '--project', 'shop');
   await waits(page, 2, 'once a second card was left');
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await waits(phone, 2, 'on a phone');
   await tray(phone, 2).first().tap();

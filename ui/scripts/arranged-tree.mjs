@@ -113,7 +113,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     if (how.isMobile) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
     }
     await unfoldAll(page);
@@ -340,7 +340,7 @@ try {
   const narrow = await signedIn({ how: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } });
   await narrow.locator('nav[aria-label="Resources"] [data-project="shop"] .nav-item', { hasText: 'Roadmap' }).first().tap();
   // The panel lies over the page on a phone: put away, the head is seen.
-  if ((await narrow.getByRole('button', { name: 'Collapse the side panel' }).count()) > 0) await narrow.getByRole('button', { name: 'Collapse the side panel' }).first().tap();
+  if ((await narrow.getByRole('button', { name: 'Collapse the side panel', exact: true }).count()) > 0) await narrow.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().tap();
   await sideSettled(narrow);
   await boardHead(narrow, "the board's page on a phone");
   await narrow.screenshot({ path: `${out}/arranged-tree-e4-board-named-phone.png` });

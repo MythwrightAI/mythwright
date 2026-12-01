@@ -240,13 +240,13 @@ try {
   await rail(page, 'Channels').click();
   await channels.waitFor();
   // The side panel folded away, the rail stays, and says it still.
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.shell.side-closed').waitFor();
   await waits(page, 4, 'with the side panel folded away');
   await railed(page, 'with the side panel folded away');
   await page.screenshot({ path: `${out}/inbox-2-rail-folded.png` });
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
   await sideSettled(page);
   await channels.waitFor();
 
@@ -355,7 +355,7 @@ try {
   // The side panel starts put away there, and the rail with it: what brings them says that something waits.
   await phone.locator('.tabs-side.tabs-side-waiting').waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.getByRole('navigation', { name: 'Channels' }).waitFor();
   await waits(phone, 1, 'on a phone');

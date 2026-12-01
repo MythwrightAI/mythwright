@@ -551,7 +551,7 @@ try {
   // On a phone the side panel is put away while something is shown, and brought back by its button, with the rail.
   // It is put away a moment after the window is made narrow: asked straight away whether it shows, it still did,
   // was not brought back, and was gone a moment later (four times in six at the largest size and the most compact density).
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await toResources();
   await boxes("at a phone's width");
@@ -576,8 +576,8 @@ try {
   await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
   const smallPanel = small.locator('nav.sidebar[aria-label="Resources"]');
   const bringBack = async () => {
-    await small.getByRole('button', { name: 'Expand the side panel' }).or(smallPanel).first().waitFor();
-    if ((await smallPanel.count()) === 0) await small.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await small.getByRole('button', { name: 'Expand the side panel', exact: true }).or(smallPanel).first().waitFor();
+    if ((await smallPanel.count()) === 0) await small.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(small);
     const smallRail = small.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await smallRail.getAttribute('aria-pressed')) !== 'true') await smallRail.tap();

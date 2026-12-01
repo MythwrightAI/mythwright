@@ -528,7 +528,7 @@ try {
   // At a phone's width the side panel was put away; it is brought back for what follows.
   await sideSettled(page);
   if ((await page.locator('.shell > .sidebar').count()) === 0) {
-    await page.getByRole('button', { name: 'Expand the side panel' }).click();
+    await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
     await sideSettled(page);
   }
   await page.screenshot({ path: `${out}/beside-5d-flags.png` });
@@ -888,7 +888,7 @@ try {
   await small.getByLabel('Password').fill('correct horse');
   await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
   await small.locator('.panes').waitFor();
-  await small.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await small.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(small);
   const rail = small.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.tap();

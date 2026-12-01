@@ -93,7 +93,7 @@ try {
   };
   // The Resources panel, with Factory unfolded, as a person would find it.
   const resources = async (page, press = 'click') => {
-    if (!(await page.locator('.rail').isVisible())) await page.getByRole('button', { name: 'Expand the side panel' })[press]();
+    if (!(await page.locator('.rail').isVisible())) await page.getByRole('button', { name: 'Expand the side panel', exact: true })[press]();
     await sideSettled(page);
     const railed = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await railed.getAttribute('aria-pressed')) !== 'true') await railed[press]();

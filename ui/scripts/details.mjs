@@ -234,7 +234,7 @@ try {
   await page.screenshot({ path: `${out}/details-4-narrow.png` });
   // At a phone's width the side panel lies over the page: put away first, so that the Tools panel is what is looked at.
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.setViewportSize({ width: 390, height: 844 });
   if ((await page.locator('.context').count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();

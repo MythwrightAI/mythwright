@@ -111,7 +111,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     // A phone's rail is put away with its panel, which is shown by its button.
-    await (how.isMobile ? page.getByRole('button', { name: 'Expand the side panel' }) : page.locator('.rail')).waitFor();
+    await (how.isMobile ? page.getByRole('button', { name: 'Expand the side panel', exact: true }) : page.locator('.rail')).waitFor();
     return page;
   };
   // The boxes of what `selector` picks inside `within`: none lies over another, each is inside it, nothing scrolls sideways.

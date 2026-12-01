@@ -161,7 +161,7 @@ try {
   // The page of a line, opened from the box by what it says.
   const opened = async (page, says, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
       await page.locator('.rail .rail-inbox').first().tap();
     } else await page.locator('.rail .rail-inbox').first().click();

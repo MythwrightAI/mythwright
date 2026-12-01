@@ -242,7 +242,7 @@ try {
     }
     for (const width of [390, 412]) {
       const phone = await signedIn({ width, height: 844 }, scheme, { hasTouch: true, isMobile: true });
-      await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(phone);
       await rail(phone, 'Search').tap();
       await boxOf(phone).waitFor();

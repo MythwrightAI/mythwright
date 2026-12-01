@@ -346,7 +346,7 @@ try {
   // A button at the panel's head, across from what it is called, folds it
   // away for room. What brings it back, showing what it showed, is then
   // where the tabs begin, and not on the rail.
-  const fold = page.getByRole('button', { name: 'Collapse the side panel' });
+  const fold = page.getByRole('button', { name: 'Collapse the side panel', exact: true });
   const head = await page.locator('.sidebar .brand').boundingBox();
   const folds = await fold.boundingBox();
   expect(
@@ -357,7 +357,7 @@ try {
   await fold.click();
   await sideSettled(page);
   expect('the side panel to be gone', (await page.locator('.sidebar').count()) === 0);
-  const unfold = page.getByRole('button', { name: 'Expand the side panel' });
+  const unfold = page.getByRole('button', { name: 'Expand the side panel', exact: true });
   const firstTab = await page.getByRole('tab').first().boundingBox();
   const unfolds = await unfold.boundingBox();
   expect(
@@ -369,9 +369,9 @@ try {
   await sideSettled(page);
   await page.getByRole('navigation', { name: 'Channels' }).waitFor();
   await side(page, 'Resources');
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
   await side(page, 'Channels');

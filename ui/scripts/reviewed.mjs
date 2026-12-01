@@ -180,7 +180,7 @@ try {
   const opened = async (page, how = 'click') => {
     const tray = page.locator('.rail .rail-inbox').first();
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
       await page.locator('.rail .rail-inbox').first().tap();
     } else await tray.click();

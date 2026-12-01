@@ -134,7 +134,7 @@ try {
   };
   const openTopic = async (page, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
     await rail.waitFor();
@@ -269,7 +269,7 @@ try {
   await signIn(small);
   const smallTopic = await openTopic(small, true);
   await smallTopic.locator('.chart-view svg[data-kind="lines"]').first().waitFor();
-  const fold = small.getByRole('button', { name: 'Collapse the side panel' });
+  const fold = small.getByRole('button', { name: 'Collapse the side panel', exact: true });
   if (await fold.count()) await fold.first().tap();
   await sideSettled(small);
   const fits = await small.evaluate(() => {

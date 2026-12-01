@@ -119,7 +119,7 @@ try {
   // The page of the newest line that tells of the agent's ask, opened from the box: each ask is a line of its own.
   const opened = async (page, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       // The rail and the panel slide in together on a phone, and are pressed once they are at rest (`drawer.mjs`).
       await sideSettled(page);
       await page.locator('.rail .rail-inbox').first().tap();

@@ -219,10 +219,10 @@ try {
   for (const [width, height] of [[1280, 860], [1000, 800], [800, 800], [390, 844]]) {
     await page.setViewportSize({ width, height });
     // A screen that has just become a phone's has its side panel put away (`clearSide`), a moment after it is told so.
-    if (width < 760) await page.getByRole('button', { name: 'Expand the side panel' }).waitFor();
+    if (width < 760) await page.getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
     await sideSettled(page);
     if (!(await panel.isVisible())) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).click();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
       await sideSettled(page);
     }
     await panel.waitFor();
@@ -239,7 +239,7 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   if (!(await panel.isVisible())) {
-    await page.getByRole('button', { name: 'Expand the side panel' }).click();
+    await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
     await sideSettled(page);
   }
   await panel.waitFor();
@@ -354,7 +354,7 @@ try {
     await phone.getByLabel('Email').fill('ada@example.com');
     await phone.getByLabel('Password').fill('correct horse');
     await phone.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
-    await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(phone);
     await phone.locator('.sidebar').waitFor();
     // The panel comes as it was last shown: Channels is pressed only where it is another's, since pressed again it would close.
