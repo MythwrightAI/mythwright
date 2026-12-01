@@ -452,10 +452,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     openTab({ kind: 'topic', id: made.id, title: 'Untitled' });
   };
   // What is begun is begun with the cursor in it.
-  const addSummary = () => {
-    setSumming(true);
-    setEditing((was) => focusIn(was, 'summary'));
-  };
   const writeArticle = () => {
     setWriting(true);
     setEditing((was) => focusIn(was, 'body'));
@@ -490,11 +486,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           <Path path={read.path} />
           <div class="topic-head-acts">
             <FollowButton thing={{ kind: 'page', thing: topic.id }} />
-            {parts.addSummary && (
-              <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
-                Add summary
-              </button>
-            )}
             {parts.writeArticle && (
               <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
                 Write an article
