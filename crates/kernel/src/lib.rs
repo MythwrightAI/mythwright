@@ -33,6 +33,7 @@ pub mod gathered;
 pub mod git;
 pub mod given;
 pub mod go;
+pub mod graph;
 pub mod id;
 pub mod inked;
 pub mod inside;

@@ -7,7 +7,7 @@
 //! which keeps a sitting in one revision and puts together what was
 //! changed elsewhere meanwhile (`Topics::save`).
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Error;
@@ -36,6 +36,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/topics/{id}/visuals/pick", post(pick_visuals))
         .route("/projects/{id}/visuals", get(written).put(set_written))
         .route("/topics/{id}/linked", get(linked))
+        .route("/workspaces/{id}/graph", get(graph))
 }
 
 /// Saves what a topic's page says, as the page saves itself while it is
@@ -331,6 +332,18 @@ async fn revisions(
 /// `{ "linked": [...] }`: the pages that link to it, each its id, its title and the wiki it is in, by title.
 async fn linked(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     Ok(Json(json!({ "linked": keeper(&app).linked(&id, &who).await? })))
+}
+
+/// A workspace's things and what links them, as the reader may read them (`topics::graph`): narrowed by `project`
+/// and `kind`, each said once for each of several or with commas between.
+async fn graph(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(said): Query<Vec<(String, String)>>,
+) -> ApiResult<Json<Value>> {
+    let asked = kernel::graph::Asked::read(&said).map_err(Error::invalid)?;
+    Ok(Json(keeper(&app).graph(&id, &asked, &who).await?))
 }
 
 /// Asks the agent that wrote a page of a project, as it writes it, to name the passages a moving picture would help
