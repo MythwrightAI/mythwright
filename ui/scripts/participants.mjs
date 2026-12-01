@@ -103,13 +103,13 @@ export async function participants({ page, out, expect, cli, who }) {
   }
   await page.setViewportSize(usual);
 
-  // ---- behind the @ ---------------------------------------------------------------------------
+  // ---- behind the pill of the agents ----------------------------------------------------------
   // Those who can be asked, the long name among them: the list is as wide as its widest line up to
   // as wide as it may be, so that a name wraps only where the list is that wide.
-  const asking = page.locator('.channel > .split .asking-button');
+  const asking = page.locator('.channel > .split .agents-pill');
   await asking.click();
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
-  await askable.getByRole('menuitem', { name: new RegExp(LONG) }).waitFor();
+  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  await askable.getByRole('group', { name: new RegExp(LONG) }).waitFor();
   const asked = await askable.evaluate((menu) => {
     const most = parseFloat(getComputedStyle(menu).maxWidth);
     // How many lines its words take: a line a row of the boxes the text is laid out in.
@@ -124,8 +124,8 @@ export async function participants({ page, out, expect, cli, who }) {
   });
   const atMost = asked.width >= asked.most - 1;
   const wrapped = asked.lines.filter((one) => one.rows > 1);
-  expect(`behind the @, a line to wrap only where the list is as wide as it may be (${asked.most}px), got ${Math.round(asked.width)}px with ${JSON.stringify(wrapped)}`, atMost || wrapped.length === 0);
-  expect(`behind the @, the list to be no wider than it may be, got ${asked.width} for ${asked.most}`, asked.width <= asked.most + 0.5);
+  expect(`behind the pill, a line to wrap only where the list is as wide as it may be (${asked.most}px), got ${Math.round(asked.width)}px with ${JSON.stringify(wrapped)}`, atMost || wrapped.length === 0);
+  expect(`behind the pill, the list to be no wider than it may be, got ${asked.width} for ${asked.most}`, asked.width <= asked.most + 0.5);
   await page.screenshot({ path: `${out}/channel-20-asking-long.png` });
   await asking.click();
   await askable.waitFor({ state: 'detached' });

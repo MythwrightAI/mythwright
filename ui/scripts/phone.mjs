@@ -253,16 +253,16 @@ async function walk(browser, url, width, whole, problems) {
   await onScreen(page.locator('.composer-box').first(), 'the box to write in');
   await touchable(send, 'what sends a message');
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
-  // Who can be asked is behind one of the tools, however many there are: the list is on the screen, each big enough to touch.
-  const asking = channel.locator('.asking-button');
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  // Who can be asked is behind the pill of the channel's agents over the box: the list is on the screen, each big enough to touch.
+  const asking = channel.locator('.agents-pill');
+  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
   await touchable(asking, 'what lists who can be asked');
   await asking.tap();
   await onScreen(askable, 'the list of who can be asked');
   // Every agent, and after them the factory's own bot, which is asked as they are.
-  const offered = await askable.getByRole('menuitem').evaluateAll((all) => all.map((one) => `${one.querySelector('.asking-bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
+  const offered = await askable.locator('.agents-line').evaluateAll((all) => all.map((one) => `${one.querySelector('.asking-bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
   expect(`every agent to be in the list, and the factory's bot after them, got ${offered}`, offered.slice(0, 5).join() === 'agent:builder,agent:reviewer,agent:planner,agent:tester,agent:writer' && offered.length === 6 && offered[5].startsWith('bot:'));
-  await touchable(askable.getByRole('menuitem').first(), 'one of those who can be asked');
+  await touchable(askable.locator('.agents-ask').first(), 'what asks one of those who can be asked');
   await seen('channel-asking');
   await asking.tap();
   await askable.waitFor({ state: 'detached' });
@@ -379,7 +379,7 @@ async function walk(browser, url, width, whole, problems) {
   await page.getByRole('heading', { name: '# general' }).waitFor();
   // Touching one of those who can be asked begins asking it.
   await asking.tap();
-  await askable.getByRole('menuitem', { name: /builder/ }).tap();
+  await askable.getByRole('group', { name: 'builder' }).getByRole('button', { name: 'Ask' }).tap();
   expect(`touching an agent in the list to begin asking it, and the box holds ${JSON.stringify(await box.inputValue())}`, (await box.inputValue()) === '@builder ');
   await box.fill('');
   await box.evaluate((area) => area.blur());

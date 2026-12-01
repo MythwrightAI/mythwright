@@ -78,6 +78,16 @@ agent:
     - when: ${ event.type == "assistant" }
       each: ${ event.message.content }
       show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
+    # Its plan, the whole list, where it says one (`plan`, its `entries`).
+    # Its documentation names the line in another of its ways of printing
+    # and says its fields are those of the Agent Client Protocol's plan
+    # (`content`, `status`), and shows none: written from that and NOT
+    # tried against the program. Where it says none, none is read.
+    - when: ${ event.type == "plan" }
+      plan:
+        tasks: ${ event.entries }
+        words: ${ task.content }
+        state: '${ task.status == "completed" ? "done" : task.status == "in_progress" ? "doing" : "pending" }'
     # Its last line says how the turn ended, the whole answer, and what it
     # used. Its cost is left out where it cannot say all of it.
     - when: ${ event.type == "result" }

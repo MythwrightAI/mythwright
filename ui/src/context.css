@@ -47,7 +47,6 @@ button.context-member:hover { background: var(--bg2); }
 button.context-name { height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
 button.context-name:hover { background: transparent; text-decoration: underline; }
 .context-doing { font-size: calc(12.5px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.context-doing.working { color: var(--ok); }
 /* What opens it, beside adding a member. Open, it is told from closed by
    its mark alone: the part at the right filled in, in the accent. */
 .context-fold[aria-pressed="true"] svg { color: var(--accent); }

@@ -37,6 +37,8 @@ export interface SetupSlot {
   git?: string;
   web?: boolean;
   outlives?: boolean;
+  /** Whether it is asked to list its steps before it starts; a daemon from before says nothing. */
+  steps?: boolean;
   signins?: string[];
   secrets?: Record<string, string>;
   environment?: string;
@@ -80,6 +82,8 @@ export interface Written {
   git: string;
   web: boolean;
   outlives: boolean;
+  /** Whether it is asked to list its steps before it starts: a sentence more in what it is told. */
+  steps: boolean;
   /** What it draws its sign-in from, a line each, in order. */
   signins: string;
   /** The keys it is handed, `VARIABLE=name` a line each. */
@@ -104,6 +108,7 @@ export function writtenOf(slot: SetupSlot, more: Record<string, string> = {}): W
     git: slot.git || 'read',
     web: slot.web ?? false,
     outlives: slot.outlives ?? false,
+    steps: slot.steps ?? false,
     signins: (slot.signins ?? []).join('\n'),
     secrets: Object.entries(slot.secrets ?? {})
       .map(([variable, name]) => `${variable}=${name}`)
@@ -124,7 +129,7 @@ export function linesOf(text: string): string[] {
 }
 
 /** The params of `std/agent` its form says by name: what a fork takes beside these is `more`. */
-export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'joins', 'leave'];
+export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'joins', 'leave'];
 
 /** What a save sends to `POST /api/agents`: the name, where it works, and everything else as the text's params. */
 export function bodyOf(name: string, written: Written, more: Fields = {}): { name: string; project?: string; environment?: string; params: Fields } {
@@ -142,6 +147,7 @@ export function bodyOf(name: string, written: Written, more: Fields = {}): { nam
     git: written.git,
     web: on(written.web),
     outlives: on(written.outlives),
+    steps: on(written.steps),
     signins: linesOf(written.signins),
     secrets: linesOf(written.secrets),
   };

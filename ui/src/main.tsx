@@ -66,6 +66,8 @@ import './sits.css';
 import './groups.css';
 import './agentlist.css';
 import './agentedit.css';
+import './planbar.css';
+import './agentspill.css';
 import './settingup.css';
 import './channeldocs.css';
 import './posted.css';

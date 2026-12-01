@@ -9,6 +9,7 @@
 // its receipt: who has it, and whether they are at it or it waits.
 
 import { signal } from '@preact/signals';
+import type { PlanTask } from './planbar.ts';
 
 /** A turn not over, as the list of agents and the turn events say it. */
 export interface Held {
@@ -39,6 +40,8 @@ export interface Work {
   turn?: string;
   reply_to?: string | null;
   started?: number | null;
+  /** Its list of tasks, as its program last said it (`agent.planned`). */
+  plan?: PlanTask[];
 }
 
 export type Working = Record<string, Work>;
@@ -66,6 +69,7 @@ export function workingFrom(list: readonly Handed[], before: Working): Working {
       turn: at.turn,
       reply_to: at.reply_to ?? null,
       started: at.started ?? null,
+      ...(had?.plan && had.turn === at.turn ? { plan: had.plan } : {}),
     };
   }
   return now;

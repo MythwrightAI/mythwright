@@ -130,7 +130,34 @@ fn write_when_other(at: &Path, text: &str) -> std::io::Result<()> {
     })
 }
 
+/// The words an agent asked to list its steps before it starts is told
+/// beside its brief (`Slot::steps`), as they ship: one sentence. Whatever
+/// list its program keeps is what the factory reads and shows as it goes
+/// (`extensions::planned`).
+const STEPS: &str = "std/prompts/steps.md";
+
+/// Where a project has words of its own for that, read first.
+const OWN_STEPS: &str = "prompts/steps.md";
+
 impl Agents {
+    /// The words an agent asked to list its steps is told, read as each
+    /// turn begins, so that words changed while the daemon runs are told
+    /// from the next turn: its project's own (`prompts/steps.md` of the
+    /// project's place) where it has them, else the factory's, which are
+    /// those that ship unless the factory made them its own
+    /// (`prompts/steps.md` of its application project, `shaped`). Words
+    /// emptied, or none to be read, add nothing.
+    fn steps_told(&self, slot: &Slot) -> String {
+        let Some(engine) = self.inner.engine.get().and_then(conductor::Downgraded::upgrade) else {
+            return String::new();
+        };
+        let own = slot.project.as_deref().and_then(|project| engine.own_words(project, OWN_STEPS));
+        match own.or_else(|| engine.shipped_words(STEPS)) {
+            Some(words) if !words.trim().is_empty() => format!("\n\n{}", words.trim()),
+            _ => String::new(),
+        }
+    }
+
     /// What an agent is told about itself and the fleet: its brief.
     pub(crate) fn preamble(
         &self,
@@ -171,6 +198,10 @@ impl Agents {
             ),
             None => String::new(),
         };
+        // Only where whoever set it up asked for it: what an agent is
+        // told beside its work is theirs to say, and its program's own
+        // way of working is otherwise left as it is.
+        let steps = if slot.steps { self.steps_told(slot) } else { String::new() };
         format!(
             "You are `{name}`, an agent in a {product} software factory.{place}\n\n\
              You act on the factory with the `{cli}` command, which is on your PATH and already signed in as you. \
@@ -190,7 +221,7 @@ impl Agents {
              `mockups/<name>/`, holding an `index.html` and whatever that page uses beside it. A variant of one is \
              another such folder whose file `mockup.yaml` has the line `of: <the other's folder>`.\n\n\
              Files you create belong in the project directory. Say what you did, briefly: your final message is \
-             posted for the people you are working with.{wall}{handed}{docs}{allowed}{standing}",
+             posted for the people you are working with.{wall}{handed}{docs}{allowed}{steps}{standing}",
             name = slot.name,
             allowed = crate::allowed::told(
                 slot,

@@ -387,6 +387,13 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 (false, true) => json!(false),
                 (false, false) => Value::Null,
             };
+            // Whether it is asked to list its steps before it starts.
+            let steps = match (args.has("steps"), args.has("no-steps")) {
+                (true, true) => return Err("`--steps` and `--no-steps` cannot both be said".into()),
+                (true, false) => json!(true),
+                (false, true) => json!(false),
+                (false, false) => Value::Null,
+            };
             let shown = |flag: &str, none: &str| match (args.has(none), args.values(flag)) {
                 (true, _) => json!([]),
                 (false, said) if said.is_empty() => Value::Null,
@@ -404,6 +411,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 "wall": wall,
                 "outlives": outlives,
                 "web": web,
+                "steps": steps,
                 "reads": shown("reads", "no-reads"),
                 "changes": shown("changes", "no-changes"),
                 "git": args.value("git"),

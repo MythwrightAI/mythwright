@@ -137,6 +137,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["agent", "agents"],
     &["wall", "walls"],
     &["web"],
+    &["steps"],
     &["outlives", "restart", "restarts"],
     &["signin", "signins"],
     &["device", "devices"],

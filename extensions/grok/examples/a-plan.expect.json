@@ -1,0 +1,14 @@
+{
+  "reply": "Adding it up.",
+  "session": "019a2b3c-0000-7000-8000-000000000002",
+  "model": "grok-4.5",
+  "shown": [],
+  "cost_usd": 0.001,
+  "input_tokens": 100,
+  "output_tokens": 4,
+  "failure": null,
+  "plan": [
+    { "words": "Read the cart", "state": "done" },
+    { "words": "Add the total", "state": "doing" }
+  ]
+}
