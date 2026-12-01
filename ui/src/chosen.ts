@@ -11,8 +11,9 @@ import { computed, effect, signal } from '@preact/signals';
 import { spacesRead, workspaces } from './spaces.ts';
 import { active, channels, entered, me, projects, tabKey, tabs, unread } from './store.ts';
 import type { Tab } from './store.ts';
-import { ALL, heldOf, mostWaiting, sameHeld, spaceNear, standing, unseen, waitingIn } from './workspaces.ts';
+import { ALL, heldOf, sameHeld, spaceNear, standing, unseen, waitingIn } from './workspaces.ts';
 import type { Held } from './workspaces.ts';
+import { elsewhereOf } from './bell.ts';
 
 const SAVED = 'client.workspace.held';
 const kept = (actor: string) => `${SAVED}:${actor}`;
@@ -93,8 +94,11 @@ effect(() => {
 /** How many wait unread in channels the panel leaves out, whichever choice they are of. */
 export const outOfSight = computed(() => unseen(channels.value, unread.value, held.value, workspaces.value, projects.value));
 
-/** The workspace where the most wait unread out of sight, where any do: the count at the foot, pressed, shows it. */
-export const mostOutOfSight = computed(() => mostWaiting(channels.value, unread.value, held.value, workspaces.value, projects.value));
+/** The workspaces the panel is not of where anything waits unread in a channel, the most first: what the bell's log lists of them (`bell.ts`). */
+export const elsewhere = computed(() => {
+  const now = held.value;
+  return elsewhereOf(workspaces.value, now.kind === 'space' ? now.id : null, (id) => waiting({ kind: 'space', id }));
+});
 
 /** How many wait unread in the channels of one choice. */
 export function waiting(choice: Held): number {

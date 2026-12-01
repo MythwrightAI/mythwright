@@ -22,7 +22,7 @@ import { readsInbox } from './inboxed.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
+import { dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide } from './store.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
@@ -30,8 +30,10 @@ import { actOnGraph, GRAPH_COMMANDS } from './graphcommands.ts';
 import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
+import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
+import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 
 
@@ -52,6 +54,14 @@ export interface Command extends CommandSpec {
 
 /** The palette of commands, open on what had the keyboard as it was asked for; `null` while it is closed. */
 export const commandsOpen = signal<On | null>(null);
+
+/** Shows the tab of the pane that has the keyboard beside the others of its group: whether there were others to show it beside. */
+export function splitTab(): boolean {
+  const pane = groups(layout.value).find((entry) => entry.id === focused.value);
+  if (inPlace || !me.value || !pane?.active || pane.tabs.length < 2) return false;
+  dockTab(pane.active, pane.id, 'right');
+  return true;
+}
 
 /** Through the tabs of the pane that has the keyboard, and round again. */
 export function turnTabs(step: 1 | -1): boolean {
@@ -167,11 +177,14 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },
   'side.inbox': { run: sideShown('inbox'), offered: readsInbox },
+  'notifications.show': { run: () => toggleBell(), offered: readsInbox },
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
   'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
+  // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
+  'tab.split': { run: splitTab, offered: () => !inPlace },
   'page.down': { run: () => movePage(1) },
   'page.up': { run: () => movePage(-1) },
   'page.top': { run: () => pageEnd(false) },

@@ -25,12 +25,16 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
+  // The log under the bell at the top right (`views/bell.tsx`), which takes nobody anywhere.
+  { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Packages in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Topics in the side panel', context: 'anywhere' },
   // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Topics panel's head.
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
+  // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
+  { id: 'tab.split', name: 'Split: show this tab beside the others', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
   { id: 'page.up', name: 'Up the page', context: 'anywhere' },
   { id: 'page.top', name: 'Top of the page', context: 'anywhere' },
@@ -204,6 +208,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'shift+f6', 'pane.prev'),
   bind('anywhere', 'alt+shift+d', 'drawer.focus'),
   bind('anywhere', 'alt+shift+p', 'pane.page'),
+  bind('anywhere', 'alt+shift+n', 'notifications.show'),
+  bind('anywhere', 'alt+shift+s', 'tab.split', { desktop: true }),
   bind('drawer', 'ctrl+pagedown', 'drawer.tab-next'),
   bind('drawer', 'ctrl+pageup', 'drawer.tab-prev'),
   // Where typing is not expected (a tree, a board, a table's cells) the letters are bound beside the arrows, as Vim's; never

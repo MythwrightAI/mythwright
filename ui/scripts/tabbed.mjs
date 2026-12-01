@@ -421,18 +421,21 @@ try {
   const BACK_NOW = '[Start,Depot,depot-talk,yard,prices.md,Shop*]';
   await page.screenshot({ path: `${out}/tabbed-05-something-of-the-other-opened-here.png` });
 
-  // ---- what waits unread in the other workspace, pressed at the foot: that workspace's tabs
+  // ---- what waits unread in the other workspace, pressed in the bell's log at the top right: that workspace's tabs
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];
   expect('the factory\'s bot to say what it is called', !!bot);
   // Said in a channel that is open in the first workspace's set and is not on the page: it waits unread.
   await cli('post', 'shop-talk', `@${bot} help`);
-  const press = resources.locator('.space-foot .space-out-press');
+  const bell = page.locator('.tabs-tail .bell');
+  await page.waitForFunction(() => /of another workspace$/.test(document.querySelector('.tabs-tail .bell')?.getAttribute('aria-label') ?? ''));
+  await bell.click();
+  const press = page.locator('.bell-log .bell-elsewhere');
   await press.waitFor();
   await press.click();
   await listed(() => showing(resources), 'Front', 'the panel to be of the workspace where something waits, in one press');
   // The channel is showing in that set, so it has come into view and is read: nothing waits any more.
   await listed(groups, FRONT_NOW, 'that workspace\'s tabs');
-  await listed(async () => String(await page.locator('.space-out').count()), '0', 'a channel that came into view by a workspace being shown to be read');
+  await listed(async () => String(/of another workspace$/.test((await bell.getAttribute('aria-label')) ?? '')), 'false', 'a channel that came into view by a workspace being shown to be read');
 
   // ---- a project forgotten, and a channel removed, from a terminal while tabs of theirs are in the set that is not showing
   // The project's page is open here too, as something of another workspace: what is on the page stays open, as it always did.

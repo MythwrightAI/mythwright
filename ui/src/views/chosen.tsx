@@ -1,5 +1,5 @@
 // The foot of a side panel: which workspace the panel is of, said and
-// chosen there, and Help beside it.
+// chosen there. Help is at the top right of the window (`help.tsx`).
 //
 // The panel is bounded by one workspace: its projects are what is
 // listed, each as a project always was, and its channels and theirs. So
@@ -16,14 +16,15 @@
 // workspace showing (where it is called something else and taken away),
 // says where somebody is invited for whoever may invite, and signs out.
 //
-// Beside it, while anything waits unread in a channel of another
-// workspace, is how many: a button of its own, which shows the workspace
-// where the most wait.
+// What waits unread in a channel of another workspace is not said here:
+// it is in the log under the bell at the top right (`bell.tsx`), with
+// what else was addressed to whoever is signed in, and the menu says how
+// many wait in each workspace it offers.
 //
 // A factory always has a workspace, so the strip always says one once
 // they are read. Until then its left says nothing and is nothing to
 // press: an empty list that was never read says nothing of what there
-// is. At its right is Help (`help.tsx`), which is always there.
+// is.
 //
 // Which workspace is showing is one person's own (`chosen.ts`). Choosing
 // changes nothing else: what is open stays open, and what somebody
@@ -34,7 +35,7 @@
 // the pointer crosses to it, and is worked by the keyboard.
 
 import { useRef } from 'preact/hooks';
-import { held, hold, mostOutOfSight, outOfSight, waiting } from '../chosen.ts';
+import { held, hold, waiting } from '../chosen.ts';
 import { counted } from '../help.ts';
 import { workspaces } from '../spaces.ts';
 import { me, openTab, projects, settingsPart, signOut } from '../store.ts';
@@ -43,7 +44,6 @@ import type { Held } from '../workspaces.ts';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
 import { Elevated } from './elevated.tsx';
-import { Help } from './help.tsx';
 import { Face, signs } from './signs.tsx';
 import { forSpace } from './spaces.tsx';
 
@@ -96,16 +96,14 @@ function SpacePick() {
   const all = workspaces.value;
   const now = held.value;
   const name = now.kind === 'space' ? (all.find((one) => one.id === now.id)?.name ?? '') : '';
-  const out = outOfSight.value;
   const open = offeredBy(button.current);
-  const unread = out > 0 ? `, and ${out} unread in ${out === 1 ? 'a channel' : 'channels'} of another` : '';
   return (
     <button
       ref={button}
       class="space-pick"
       aria-haspopup="menu"
       aria-expanded={open}
-      aria-label={`Workspace: ${name}${unread}`}
+      aria-label={`Workspace: ${name}`}
       title={`This panel is of the workspace ${name}: its projects, and the channels that belong to it or to them. Which one it is of is your own choice, kept in this browser.`}
       onClick={(event) => {
         if (open) return putAway();
@@ -122,41 +120,15 @@ function SpacePick() {
   );
 }
 
-/**
- * How many wait unread in channels the panel leaves out, which are those
- * of another workspace: choosing never hides that somebody spoke. It is
- * a button of its own beside the workspace: pressed, the panel is of the
- * workspace where the most of them wait, which is one press to what was
- * said; the menu beside it says how many wait in each.
- */
-function OutOfSight() {
-  const out = outOfSight.value;
-  const most = mostOutOfSight.value;
-  const where = workspaces.value.find((one) => one.id === most);
-  if (out <= 0 || !where) return null;
-  return (
-    <button
-      class="space-out-press"
-      aria-label={`${out} unread in ${out === 1 ? 'a channel' : 'channels'} of another workspace: show ${where.name}`}
-      title={`${out} unread in ${out === 1 ? 'a channel' : 'channels'} this panel leaves out. Press to show ${where.name}, where ${out === 1 ? 'it waits' : 'the most wait'}.`}
-      onClick={() => hold({ kind: 'space', id: where.id })}
-    >
-      <span class="space-out">{out > 99 ? '99+' : out}</span>
-    </button>
-  );
-}
-
-/** The foot of a side panel that lists by workspace: which one it is of with the way to another, and Help. */
+/** The foot of a side panel that lists by workspace: which one it is of, with the way to another. */
 export function SpaceFoot() {
   return (
     <>
       {/* While this person is elevated: how long is left, and End (`elevated.tsx`). */}
       <Elevated />
       <div class="space-foot">
-      {/* Until the workspaces are read there is nothing to say here, and nothing to press: Help keeps its place at the right. */}
+      {/* Until the workspaces are read there is nothing to say here, and nothing to press. */}
       {held.value.kind === 'space' ? <SpacePick /> : <span class="grow" />}
-      <OutOfSight />
-      <Help />
       </div>
     </>
   );

@@ -1,0 +1,234 @@
+// The bell at the top right: in the desktop window at the end of the row
+// of tabs that reaches the window's right, after Split and before the
+// window's own buttons; in a browser at the end of the bar over what is
+// shown. A count on it says how many wait unread in the inbox, in the
+// theme's own text and ground; with none waiting there, a dot says that
+// something waits in a channel of another workspace.
+//
+// Pressed, it drops a log down under itself (`Log`): what was addressed to
+// whoever is signed in, the latest first (their inbox, `inboxed.ts`), and
+// a line for each other workspace where something waits unread. Opening
+// it takes nobody anywhere. A line pressed opens where it happened, as
+// the inbox's line does (`openLine`), has been read, and puts the log
+// away; Mark all read reads every line; Open the inbox at its foot shows
+// the whole box in the side panel.
+//
+// The log lies over the page on the page's body, placed by the bell's box
+// (`placed` in `bell.ts`), so nothing that holds the bell clips it, and it
+// pushes nothing about. It takes the keyboard as it opens: the arrows go
+// between its lines, Home and End to either end, Enter opens one, Escape
+// puts it away and gives the keyboard back to what had it; a press outside
+// it puts it away too. It is the command `notifications.show` (`commandspecs.ts`).
+
+import type { RefObject } from 'preact';
+import { createPortal } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { badgeOf, bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
+import { elsewhere, hold, outOfSight } from '../chosen.ts';
+import { fromOf, headSays, heldStill, lineCalled, wordsOf } from '../inbox.ts';
+import { inbox, lines, readInbox, readsInbox, waiting } from '../inboxed.ts';
+import { attempt, showSide } from '../store.ts';
+import { ago, classes, when } from '../util.ts';
+import { openLine } from './inbox.tsx';
+import { signs } from './signs.tsx';
+
+/** What had the keyboard as the log opened, to be given it back as the log is put away by keys. */
+let before: HTMLElement | null = null;
+
+/** Drops the log down, or puts it away where it is down. */
+export function toggleBell(from?: HTMLElement): boolean {
+  if (!readsInbox()) return false;
+  if (bellOpen.peek()) return (putAway(true), true);
+  before = from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  bellOpen.value = true;
+  // What is shown is the box as it was last read and followed since; a reading that failed while the page could not ask is not.
+  void readInbox();
+  return true;
+}
+
+/** Puts the log away; `back`, with the keyboard given back to what had it before (the bell, where that is gone). */
+function putAway(back: boolean): void {
+  if (!bellOpen.peek()) return;
+  bellOpen.value = false;
+  if (!back) return;
+  const to = before?.isConnected ? before : document.querySelector<HTMLElement>('.bell');
+  before = null;
+  to?.focus();
+}
+
+/** The bell: what waits, said on it, and the log it drops down. Not drawn for whoever has no inbox, since it would list nothing. */
+export function Bell() {
+  const button = useRef<HTMLButtonElement>(null);
+  if (!readsInbox()) return null;
+  const unread = waiting.value;
+  const away = outOfSight.value;
+  const open = bellOpen.value;
+  const called = bellCalled(unread, away);
+  return (
+    <>
+      <button
+        ref={button}
+        class={classes('ghost icon bell', open && 'bell-open')}
+        aria-label={called}
+        title={called}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        // Pressed by the pointer, the keyboard is given back to the bell as the log is put away.
+        onClick={() => toggleBell(button.current ?? undefined)}
+      >
+        {signs.bell(open)}
+        {/* The count lies over the bell's corner: nothing in the row moves as one comes. */}
+        <span class="bell-count" aria-hidden="true">
+          {badgeOf(unread)}
+        </span>
+        {unread <= 0 && away > 0 && <span class="bell-dot" aria-hidden="true" />}
+      </button>
+      {open && createPortal(<Log bell={button} />, document.body)}
+    </>
+  );
+}
+
+/** Where the log is, as the bell's box and the window's size put it. */
+function usePlace(bell: RefObject<HTMLButtonElement | null>): ReturnType<typeof placed> | null {
+  const [place, setPlace] = useState<ReturnType<typeof placed> | null>(null);
+  useLayoutEffect(() => {
+    const put = () => {
+      const box = bell.current?.getBoundingClientRect();
+      if (!box || box.width === 0) return putAway(false);
+      const next = placed(box, window.innerWidth, window.innerHeight);
+      setPlace((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
+    };
+    put();
+    window.addEventListener('resize', put);
+    return () => window.removeEventListener('resize', put);
+  }, []);
+  return place;
+}
+
+/** The log dropped down under the bell. */
+function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const place = usePlace(bell);
+  // While the pointer is on the list it holds still, as the inbox's does: a line told then would push what is under it down.
+  const was = useRef<string[] | null>(null);
+  const [pointed, setPointed] = useState(false);
+  const all = listedOf(lines.value);
+  if (!pointed) was.current = null;
+  else was.current ??= all.lines.map((line) => line.id);
+  const held = was.current ? heldStill(was.current, all.lines) : { lines: all.lines, kept: 0 };
+  const others = elsewhere.value;
+  const unread = waiting.value;
+
+  // A press anywhere but on the log or the bell puts it away, and the press goes on to what it was on.
+  useEffect(() => {
+    const pressed = (event: PointerEvent) => {
+      const at = event.target as Node | null;
+      if (box.current?.contains(at) || bell.current?.contains(at)) return;
+      putAway(false);
+    };
+    document.addEventListener('pointerdown', pressed, true);
+    return () => document.removeEventListener('pointerdown', pressed, true);
+  }, []);
+  // It takes the keyboard as it opens: its first line, or itself where it lists nothing.
+  useLayoutEffect(() => {
+    if (!place) return;
+    const first = box.current?.querySelector<HTMLElement>('.bell-line');
+    (first ?? box.current)?.focus({ preventScroll: true });
+  }, [place !== null]);
+
+  const keyed = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      return putAway(true);
+    }
+    const lined = [...(box.current?.querySelectorAll<HTMLElement>('.bell-line') ?? [])];
+    const to = stepTo(lined.length, lined.indexOf(document.activeElement as HTMLElement), event.key);
+    if (to === null || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    lined[to]!.focus();
+    lined[to]!.scrollIntoView({ block: 'nearest' });
+  };
+  // The keyboard taken elsewhere (by Tab past its end, or a key that went to another pane) puts it away.
+  const left = (event: FocusEvent) => {
+    const to = event.relatedTarget as Node | null;
+    if (to && !box.current?.contains(to) && !bell.current?.contains(to)) putAway(false);
+  };
+
+  if (!place) return null;
+  return (
+    <div
+      ref={box}
+      class="bell-log"
+      role="dialog"
+      aria-label="Notifications"
+      tabIndex={-1}
+      style={{ left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, maxHeight: `${place.maxHeight}px` }}
+      onKeyDown={keyed}
+      onFocusOut={left}
+    >
+      <div class="bell-head">
+        <strong>Notifications</strong>
+        <span class="bell-says faint truncate" role="status">
+          {headSays(unread, held.kept)}
+        </span>
+        <button class="ghost bell-all" disabled={unread <= 0} onClick={() => void attempt(() => inbox.readIn())}>
+          Mark all read
+        </button>
+      </div>
+      <div class="bell-lines" onPointerEnter={(event) => event.pointerType === 'mouse' && setPointed(true)} onPointerLeave={() => setPointed(false)}>
+        {others.map((where) => (
+          <button
+            key={where.id}
+            class="bell-line bell-elsewhere"
+            data-space={where.id}
+            onClick={() => {
+              hold({ kind: 'space', id: where.id });
+              putAway(false);
+            }}
+          >
+            <span class="bell-mark" aria-hidden="true">
+              {signs.chat()}
+            </span>
+            <span class="bell-what truncate">{elsewhereSays(where)}</span>
+            <span class="bell-go faint">Show it</span>
+          </button>
+        ))}
+        {held.lines.map((line) => (
+          <button
+            key={line.id}
+            class={classes('bell-line', line.read === null && 'unread')}
+            data-line={line.id}
+            aria-label={lineCalled(line)}
+            title={when(line.raised)}
+            onClick={() => {
+              putAway(false);
+              openLine(line);
+            }}
+          >
+            <span class="bell-mark" aria-hidden="true" />
+            <span class="bell-what truncate">
+              <strong>{fromOf(line)}</strong> {happened(line)}
+            </span>
+            <span class="bell-when faint">{ago(line.raised)}</span>
+            <span class="bell-words">{wordsOf(line)}</span>
+          </button>
+        ))}
+        {held.lines.length === 0 && others.length === 0 && <p class="bell-none faint">Nothing yet. What names you, what is written to you, and what the factory tells you is listed here.</p>}
+      </div>
+      <div class="bell-foot">
+        {all.more > 0 && <span class="faint">{all.more} more in the inbox</span>}
+        <button
+          class="ghost link bell-inbox"
+          onClick={() => {
+            putAway(false);
+            showSide('inbox', false);
+          }}
+        >
+          Open the inbox
+        </button>
+      </div>
+    </div>
+  );
+}

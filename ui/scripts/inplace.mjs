@@ -16,9 +16,10 @@
 // of the side panel pressed with Ctrl, by the middle button, and "Open in a
 // new tab" of a line's menu each open the thing in a tab of the browser's
 // own, at its address, signed in, the page it was pressed on unchanged. The
-// browser's tab says what shows. With the side panel folded away the bar
-// over what shows holds what brings it back, and at a phone's width it is
-// there always; nothing lies over anything else or scrolls sideways at
+// browser's tab says what shows. The bar over what shows is always there,
+// with Help and the bell at its right (the top right of the window); with
+// the side panel folded away it holds what brings it back too, and at a
+// phone's width that is there always; nothing lies over anything else or scrolls sideways at
 // three widths and a phone's. The environment variables are those of
 // walkthrough.mjs; `LOOK` as every check.
 import { execFile, spawn } from 'node:child_process';
@@ -239,7 +240,16 @@ try {
   // A narrow window may have folded the side panel away: it is brought back as a person would.
   await side('Resources');
   await sideSettled(page);
-  expect('no bar over what shows while the side panel is there', (await page.locator('.placebar').count()) === 0);
+  // The bar is there with the side panel too, holding Help and then the bell at its right, and nothing that brings the panel back.
+  const bar = page.locator('.placebar');
+  expect('the bar over what shows, with nothing in it that brings the side panel back while it is there', (await bar.count()) === 1 && (await bar.getByRole('button', { name: 'Expand the side panel', exact: true }).count()) === 0);
+  const corner = await bar.evaluate((held) => {
+    const end = held.querySelector(':scope > .tabs-tail');
+    const box = (one) => one?.getBoundingClientRect();
+    return { parts: [...(end?.children ?? [])].map((one) => one.className), right: box(end)?.right ?? 0, bar: box(held).right, width: window.innerWidth };
+  });
+  expect(`Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 2 && corner.parts[0].includes('tabs-help') && corner.parts[1].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
+  await page.screenshot({ path: `${out}/inplace-4-bar.png` });
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await sideSettled(page);
   await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();

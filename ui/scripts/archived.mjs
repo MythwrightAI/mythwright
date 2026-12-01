@@ -232,7 +232,7 @@ try {
   await theirs.locator('.channel .message', { hasText: 'a marker' }).waitFor();
   expect('nothing of what was refused on either page', !(await theirs.locator('body').innerText()).match(/sloe|medlar/) && !(await page.locator('body').innerText()).match(/sloe|medlar/));
   expect(`nothing counted as waiting unread on Nell's page, got ${await other.locator('.count').count()}`, (await other.locator('.count').count()) === 0);
-  expect('nothing out of sight said to wait', (await theirs.locator('.space-out').count()) === 0);
+  expect('nothing out of sight said to wait', (await theirs.locator('.bell-dot').count()) === 0 && !/of another workspace$/.test(await theirs.evaluate(() => document.querySelector('.tabs-tail .bell')?.getAttribute('aria-label') ?? '')));
 
   // ── Found ───────────────────────────────────────────────────────────────
   // By the panel's box, under the Archived part, held open though it was folded on her page.
