@@ -227,8 +227,10 @@ function useOverColumn(line: { current: HTMLDivElement | null }) {
       const style = getComputedStyle(main);
       const line = head.getBoundingClientRect();
       const headStyle = getComputedStyle(head);
-      const left = column.left + parseFloat(style.paddingLeft) - (line.left + parseFloat(headStyle.paddingLeft));
-      const right = line.right - parseFloat(headStyle.paddingRight) - (column.right - parseFloat(style.paddingRight));
+      // Never past the head's own edges: nothing of the page scrolls sideways for it.
+      const [padLeft, padRight] = [parseFloat(headStyle.paddingLeft), parseFloat(headStyle.paddingRight)];
+      const left = Math.max(-padLeft, column.left + parseFloat(style.paddingLeft) - (line.left + padLeft));
+      const right = Math.max(-padRight, line.right - padRight - (column.right - parseFloat(style.paddingRight)));
       const px = (value: number) => `${Math.round(value * 100) / 100}px`;
       tools.style.setProperty('--over-left', px(left));
       tools.style.setProperty('--over-right', px(right));
@@ -240,6 +242,8 @@ function useOverColumn(line: { current: HTMLDivElement | null }) {
     };
     place();
     sized.observe(page);
+    // The head's own room changing (the drawer opened beside it while something is written) moves where the line is.
+    if (tools.parentElement) sized.observe(tools.parentElement);
     const article = page.querySelector('.topic-article');
     if (article) sized.observe(article);
     // The Contents shown or hidden, the column made or put away, and how a page is read chosen.
