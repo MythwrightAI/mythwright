@@ -118,6 +118,7 @@ pub(crate) fn changed_said(
         "secrets_marked": changed.secrets_marked,
         "deploy": changed.deploy,
         "rules": changed.rules,
+        "members": changed.members,
         "by": by.actor(),
         "by_name": by.name,
     })

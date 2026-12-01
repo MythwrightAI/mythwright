@@ -20,7 +20,8 @@ export type { Device, HubLink } from './devices.ts';
 import type { Graph } from './graph/shapes.ts';
 import type { Brought } from './brought.ts';
 import type { Route } from './tryroute.ts';
-import type { Kept, SavedData, SavedRequest } from './saved.ts';
+import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
+export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
@@ -981,20 +982,3 @@ export const api = {
   runRequest: (project: string, id: string, asked: { environment?: string; as?: string }) =>
     call<{ request: string; response: Kept; answer: SentAnswer }>('POST', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}/run`, asked),
 };
-
-/** What came back from a saved request sent through the daemon, each secret written as its name. */
-export interface SentAnswer {
-  status: number;
-  ms: number;
-  size: number;
-  headers: [string, string][];
-  text: string;
-  cut: boolean;
-  /** Who it was sent as, by name. */
-  as: string;
-  /** What was sent: its method and path, each secret written as its name. */
-  sent: string;
-  /** What came of each of its checks, a line each, and whether every one held: nothing where it checks nothing. */
-  checks: string[];
-  passed: boolean | null;
-}

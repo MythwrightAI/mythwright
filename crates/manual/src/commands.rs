@@ -97,6 +97,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("caller", &["callers"]),
     ("device", &["devices"]),
     ("store", &[]),
+    ("site", &[]),
     ("credential", &[]),
 ];
 
@@ -106,6 +107,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
 pub const TOPICS: &[&[&str]] = &[
     &["views", "view"],
     &["stores", "store"],
+    &["site"],
     &["api", "http"],
     &["packages", "package"],
     &["record", "records"],

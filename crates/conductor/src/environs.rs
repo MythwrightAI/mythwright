@@ -16,7 +16,7 @@ pub use environments::project::{
 };
 use environments::rules::Entering;
 use kernel::{Principal, PrincipalKind, Result, Source};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::engine::{Engine, Live};
 use crate::{Apply, InstanceInfo};
@@ -135,6 +135,32 @@ impl Engine {
         kept::remove((&keeper.inner.own, held), project, name, (alive, agents), (by, source)).await
     }
 
+    /// Who `project`'s environments as a whole are kept to
+    /// (`environments::members`): nobody, for open.
+    pub async fn environments_page(&self, project: &str) -> Result<Vec<String>> {
+        environments::members::page_of(&self.keeper_of(project).await.inner.own, project).await
+    }
+
+    /// Says who `project`'s environments as a whole are kept to, by
+    /// `change` of who they are now (`environments::members::say_page`).
+    pub async fn say_environments_page(
+        &self,
+        project: &str,
+        change: impl FnOnce(&[String]) -> Result<Vec<String>>,
+        by: &Principal,
+        source: Source,
+    ) -> Result<Vec<String>> {
+        let keeper = self.keeper_of(project).await;
+        environments::members::say_page(
+            (&keeper.inner.own, &self.inner.environs),
+            project,
+            change,
+            by,
+            source,
+        )
+        .await
+    }
+
     /// What is held of every project's environments, with the turn at
     /// changing them (`environments::held`).
     pub fn environments(&self) -> &std::sync::Arc<environments::held::Held> {
@@ -160,7 +186,8 @@ impl Engine {
             return Ok(());
         };
         let by = request.principal.actor();
-        let entering = Entering::of(&by, &request.params, caller.and_then(|step| step.run.as_deref()));
+        let entering = Entering::of(&by, &request.params, caller.and_then(|step| step.run.as_deref()))
+            .managing(request.principal.can(environments::members::MANAGES));
         self.inner.environs.holding(existing.project.as_deref(), named, Some(entering)).await.map(drop)
     }
 
@@ -173,8 +200,10 @@ impl Engine {
         caller: Option<&Source>,
     ) -> Result<Option<tokio::sync::MutexGuard<'_, ()>>> {
         let by = info.principal.actor();
-        let entering =
-            enters.then(|| Entering::of(&by, &info.params, caller.and_then(|step| step.run.as_deref())));
+        let manages = info.principal.can(environments::members::MANAGES);
+        let entering = enters.then(|| {
+            Entering::of(&by, &info.params, caller.and_then(|step| step.run.as_deref())).managing(manages)
+        });
         self.inner.environs.holding(info.project.as_deref(), &info.environment, entering).await
     }
 
@@ -187,7 +216,20 @@ impl Engine {
         environment: &str,
         principal: &Principal,
     ) -> Value {
+        // An agent the environment is kept from reads its name and nothing of it.
+        if principal.kind == PrincipalKind::Agent && !self.admits(project, environment, principal) {
+            return serde_json::json!({ "name": environment, "vars": {} });
+        }
         self.inner.environs.view(project, environment, principal.kind == PrincipalKind::Agent)
+    }
+
+    /// Whether `principal` is let into `project`'s `environment` by who it
+    /// is kept to: anybody, under none.
+    fn admits(&self, project: Option<&str>, environment: &str, principal: &Principal) -> bool {
+        match project.filter(|_| !environment.is_empty()) {
+            Some(project) => self.inner.environs.admits(project, environment, &principal.actor()),
+            None => true,
+        }
     }
 
     /// The same, of an instance in hand.
@@ -201,6 +243,12 @@ impl Engine {
     pub(crate) fn secret_for(&self, live: &Live, name: &str) -> std::result::Result<String, String> {
         let meta = live.meta();
         let agent = meta.principal.kind == PrincipalKind::Agent;
+        if agent && !self.admits(meta.project.as_deref(), &meta.environment, &meta.principal) {
+            return Err(environments::rules::not_a_member(
+                meta.project.as_deref().unwrap_or_default(),
+                &meta.environment,
+            ));
+        }
         self.inner.environs.secret(meta.project.as_deref(), &meta.environment, name, agent)
     }
 
@@ -235,5 +283,98 @@ impl Engine {
                 Ok((kept::none_named(&self.keeper_of(&project).await.inner.own, &project).await?, false))
             }
         }
+    }
+}
+
+/// The key an environment's deploy is applied under in its project.
+pub fn deploy_key(environment: &str) -> String {
+    format!("deploy-{environment}")
+}
+
+impl Engine {
+    /// What is read of `project` once to say what each of its environments
+    /// last ran: its latest runs, and the instances alive and lately made,
+    /// each as far as `last` bounds it.
+    pub async fn environments_read(&self, project: &str) -> Option<last::Read> {
+        let of = |live_only| crate::InstanceFilter {
+            live_only,
+            project: Some(project.to_string()),
+            limit: last::THINGS,
+            ..crate::InstanceFilter::default()
+        };
+        let newest = self.instances(of(false)).await.ok()?;
+        // Of each run only its id, its instance, when it began and how it went are taken: nothing of what set
+        // it off or what its steps gave, which only `api::handed` hands out (the API suite's `told.rs`).
+        let runs = self.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;
+        let whole = newest.len() < last::THINGS && runs.len() < last::RUNS;
+        let mut seen = std::collections::HashSet::new();
+        let things = self.instances(of(true)).await.ok()?.into_iter().chain(newest);
+        let things = things.filter(|one| seen.insert(one.id.clone())).map(|one| last::Thing {
+            live: one.status.is_live(),
+            by_name: one.principal.name,
+            id: one.id,
+            parent: one.parent,
+            environment: one.environment,
+            behaviour: one.behaviour,
+            key: one.key,
+        });
+        let runs = runs.into_iter().map(|run| last::Once {
+            status: run.status.as_str().to_string(),
+            id: run.id,
+            instance: run.instance,
+            started: run.started,
+        });
+        Some(last::Read { runs: runs.collect(), things: things.collect(), whole })
+    }
+
+    /// The run of an environment's deploy that is newer than what the
+    /// environment keeps of its last, said as what it keeps is: the newest
+    /// instance under its key (`deploy-<env>`) of the behaviour it says or
+    /// last ran, and the newest run of that instance's steps, where that is
+    /// not the run kept. The branch is what the instance was handed, and the
+    /// commit too where it takes one; otherwise the commit is not known, and
+    /// is said as nothing.
+    pub async fn deploy_newer(&self, project: &str, shown: &Value) -> Option<Value> {
+        let key = deploy_key(shown["name"].as_str()?);
+        let kept = &shown["ran"];
+        let mut names: Vec<&str> =
+            [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
+        names.dedup();
+        let mut newest: Option<crate::InstanceInfo> = None;
+        for behaviour in names {
+            let filter = crate::InstanceFilter {
+                project: Some(project.to_string()),
+                behaviour: Some(behaviour.to_string()),
+                roots_only: true,
+                limit: 50,
+                ..crate::InstanceFilter::default()
+            };
+            for one in self.instances(filter).await.ok()? {
+                if one.key == key && newest.as_ref().is_none_or(|was| one.created > was.created) {
+                    newest = Some(one);
+                }
+            }
+        }
+        let instance = newest?;
+        // Only its id, its flow and when it began are taken: how it went is read through `api::handed` after.
+        let runs = self.runs(&instance.id, 20).await.ok()?;
+        let run = runs.into_iter().find(|run| run.flow == "main")?;
+        let same = kept["instance"].as_str() == Some(instance.id.as_str())
+            && kept["run"].as_str() == Some(run.id.as_str());
+        if same {
+            return None;
+        }
+        let param =
+            |name: &str| instance.params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+        Some(json!({
+            "branch": param("branch"),
+            "commit": param("commit"),
+            "blueprint": instance.behaviour,
+            "at": run.started,
+            "by": instance.principal.actor(),
+            "by_name": instance.principal.name,
+            "instance": instance.id,
+            "run": run.id,
+        }))
     }
 }

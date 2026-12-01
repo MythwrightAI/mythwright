@@ -3497,6 +3497,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "manual",
  "rusqlite",
  "serde",
  "serde_json",

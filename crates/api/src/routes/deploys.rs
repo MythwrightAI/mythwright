@@ -46,7 +46,7 @@ pub fn routes() -> Router<App> {
 
 /// The key an environment's deploy is applied under in its project.
 pub fn key_of(environment: &str) -> String {
-    format!("deploy-{environment}")
+    conductor::environs::deploy_key(environment)
 }
 
 /// The project's folder where it is a repository of its own
@@ -90,6 +90,7 @@ async fn say_deploy(
 ) -> ApiResult<Json<Value>> {
     environments::asked::may_change(&who)?;
     app.studio.projects.get(&id).await?;
+    super::environments::seen(&app, &who, &id, &name).await?;
     let behaviour = match body.get("blueprint") {
         None => return Err(Error::invalid("`blueprint` is needed: its name, or null for none").into()),
         Some(Value::Null) => None,
@@ -101,7 +102,7 @@ async fn say_deploy(
         if let Some(why) = conductor::environs::deploy_refused(behaviour) {
             return Err(Error::invalid(why).into());
         }
-        if app.engine.behaviour_params(behaviour).is_none() {
+        if app.engine.behaviour_params_in(behaviour, Some(&id)).is_none() {
             return Err(Error::not_found(format!(
                 "there is no blueprint `{behaviour}` for `{id}`: load one of your own (`{} blueprint load`), \
                  or name one that ships",
@@ -131,15 +132,11 @@ async fn run(
     who.require("blueprints:run")?;
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
-    let environment = app
-        .engine
-        .environment_of(&id, &name)
-        .await?
-        .ok_or_else(|| environments::asked::missing(&id, &name))?;
+    let environment = super::environments::seen(&app, &who, &id, &name).await?;
     let Some(behaviour) = environment.deploy.clone() else {
         return Err(Error::invalid(format!(
-            "`{name}` says no blueprint it is loaded by, so there is nothing to run: `{} project environment {id} \
-             {name} deploy <blueprint>` says one",
+            "`{name}` has no builder chosen, so there is nothing to run: `{} project environment {id} {name} \
+             builder <name>` chooses one, and `builder new` makes one",
             brand::CLI
         ))
         .into());
@@ -159,11 +156,11 @@ async fn run(
     // say nothing of why it was handed one.
     let declared: Vec<String> = app
         .engine
-        .behaviour_params(&behaviour)
+        .behaviour_params_in(&behaviour, Some(&id))
         .ok_or_else(|| {
             Error::not_found(format!(
                 "there is no blueprint `{behaviour}` for `{id}` any more, which `{name}` says it is loaded by: \
-                 load it again, or say another (`{} project environment {id} {name} deploy <blueprint>`)",
+                 load it again, or choose another (`{} project environment {id} {name} builder <name>`)",
                 brand::CLI
             ))
         })?
@@ -226,7 +223,7 @@ async fn run(
 /// has answered, and a daemon stopped between the two leaves it naming the
 /// run before. So the run of its deploy that is there (the newest of its
 /// key's instance) stands over what is kept where it is newer
-/// ([`newer_than_kept`]): what is shown is never older than what ran.
+/// (`Engine::deploy_newer`): what is shown is never older than what ran.
 pub async fn with_ran(
     app: &App,
     who: &kernel::Principal,
@@ -234,7 +231,7 @@ pub async fn with_ran(
     under: Option<&last::Read>,
     mut shown: Value,
 ) -> Value {
-    if let Some(newer) = newer_than_kept(app, project, &shown).await {
+    if let Some(newer) = app.engine.deploy_newer(project, &shown).await {
         shown["ran"] = newer;
     }
     if let Some(run) = shown["ran"]["run"].as_str().map(str::to_string)
@@ -259,88 +256,11 @@ pub async fn with_ran(
 }
 
 /// What is read of `project` once to say what each of its environments
-/// last ran: its latest runs, and the instances alive and lately made,
-/// each as far as `last` bounds it. Only for whoever may be told what
-/// runs (`blueprints:read`, as listing it takes); nothing for anybody else.
+/// last ran (`Engine::environments_read`): only for whoever may be told
+/// what runs (`blueprints:read`, as listing it takes); nothing for anybody else.
 pub async fn under(app: &App, who: &kernel::Principal, project: &str) -> Option<last::Read> {
     if !who.can("blueprints:read") {
         return None;
     }
-    let of = |live_only| conductor::InstanceFilter {
-        live_only,
-        project: Some(project.to_string()),
-        limit: last::THINGS,
-        ..conductor::InstanceFilter::default()
-    };
-    let newest = app.engine.instances(of(false)).await.ok()?;
-    let runs = app.engine.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;
-    let whole = newest.len() < last::THINGS && runs.len() < last::RUNS;
-    let mut seen = std::collections::HashSet::new();
-    let things = app.engine.instances(of(true)).await.ok()?.into_iter().chain(newest);
-    let things = things.filter(|one| seen.insert(one.id.clone())).map(|one| last::Thing {
-        live: one.status.is_live(),
-        by_name: one.principal.name,
-        id: one.id,
-        parent: one.parent,
-        environment: one.environment,
-        behaviour: one.behaviour,
-        key: one.key,
-    });
-    let runs = runs.into_iter().map(|run| last::Once {
-        status: run.status.as_str().to_string(),
-        id: run.id,
-        instance: run.instance,
-        started: run.started,
-    });
-    Some(last::Read { runs: runs.collect(), things: things.collect(), whole })
-}
-
-/// The run of an environment's deploy that is newer than what the
-/// environment keeps of its last, said as what it keeps is: the newest
-/// instance under its key (`deploy-<env>`) of the behaviour it says or
-/// last ran, and the newest run of that instance's steps, where that is
-/// not the run kept. The branch is what the instance was handed, and the
-/// commit too where it takes one; otherwise the commit is not known, and
-/// is said as nothing.
-async fn newer_than_kept(app: &App, project: &str, shown: &Value) -> Option<Value> {
-    let key = key_of(shown["name"].as_str()?);
-    let kept = &shown["ran"];
-    let mut names: Vec<&str> =
-        [shown["deploy"].as_str(), kept["blueprint"].as_str()].into_iter().flatten().collect();
-    names.dedup();
-    let mut newest: Option<conductor::InstanceInfo> = None;
-    for behaviour in names {
-        let filter = conductor::InstanceFilter {
-            project: Some(project.to_string()),
-            behaviour: Some(behaviour.to_string()),
-            roots_only: true,
-            limit: 50,
-            ..conductor::InstanceFilter::default()
-        };
-        for one in app.engine.instances(filter).await.ok()? {
-            if one.key == key && newest.as_ref().is_none_or(|was| one.created > was.created) {
-                newest = Some(one);
-            }
-        }
-    }
-    let instance = newest?;
-    let runs = app.engine.runs(&instance.id, 20).await.ok()?;
-    let run = runs.into_iter().find(|run| run.flow == "main")?;
-    let same = kept["instance"].as_str() == Some(instance.id.as_str())
-        && kept["run"].as_str() == Some(run.id.as_str());
-    if same {
-        return None;
-    }
-    let param =
-        |name: &str| instance.params.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
-    Some(json!({
-        "branch": param("branch"),
-        "commit": param("commit"),
-        "blueprint": instance.behaviour,
-        "at": run.started,
-        "by": instance.principal.actor(),
-        "by_name": instance.principal.name,
-        "instance": instance.id,
-        "run": run.id,
-    }))
+    app.engine.environments_read(project).await
 }

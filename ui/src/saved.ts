@@ -201,3 +201,20 @@ export function checksSaid(data: Pick<AnswerData, 'checks'>): string | null {
   const passed = lines.filter((line) => checkCame(line).passed).length;
   return `${passed} of ${lines.length} ${lines.length === 1 ? 'check' : 'checks'} passed`;
 }
+
+/** What came back from a saved request sent through the daemon, each secret written as its name. */
+export interface SentAnswer {
+  status: number;
+  ms: number;
+  size: number;
+  headers: [string, string][];
+  text: string;
+  cut: boolean;
+  /** Who it was sent as, by name. */
+  as: string;
+  /** What was sent: its method and path, each secret written as its name. */
+  sent: string;
+  /** What came of each of its checks, a line each, and whether every one held: nothing where it checks nothing. */
+  checks: string[];
+  passed: boolean | null;
+}

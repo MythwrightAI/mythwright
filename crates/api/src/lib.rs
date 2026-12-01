@@ -64,7 +64,7 @@ pub use state::App;
 pub use pages::releases;
 pub use served::client as ui;
 pub use served::client::within as client_file;
-pub use served::{drain, resuming, sent, store};
+pub use served::{drain, plain, resuming, sent, store};
 
 /// How often measurements are written to disk, where any are worth a
 /// write (`Journal::flush_metrics_when_due`).
@@ -481,7 +481,7 @@ impl Node {
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
         restarting::register(&mut registry, restarting.clone(), agents.clone());
-        documented::register(&mut registry, studio.clone());
+        served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry);
         design::actions::register(&mut registry, studio.projects.clone());

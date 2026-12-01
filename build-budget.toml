@@ -139,6 +139,8 @@ clean_dev_s = 300
 # elevation), pins of a channel's Tools panel, a workspace's graph, card
 # types described, the thin MCP door and the packages for two more agent
 # programs; the command line's suite came down from 78.7 s meanwhile.
+# Cards 708 and 709 (an environment's builders, members of environments,
+# `site serve`) came in under the same figure.
 # What is still owed is as above: the simulation's wall time, and card 627.
 test_run_s = 450
 

@@ -16,8 +16,9 @@
 //! ([`last`]), and what each holds to as something comes to run under
 //! it ([`rules`]); and what a project's feature flag says in one of
 //! them, its variable written with what is said of it ([`flagged`]);
-//! what is asked of one over the API, as plain values ([`asked`]); and
-//! `{{name}}` filled from one as something is sent ([`filled`]).
+//! what is asked of one over the API, as plain values ([`asked`]);
+//! `{{name}}` filled from one as something is sent ([`filled`]); and who
+//! sees them, the page of them as a whole and each one ([`members`]).
 
 pub mod asked;
 pub mod events;
@@ -27,5 +28,6 @@ pub mod flagged;
 pub mod held;
 pub mod kept;
 pub mod last;
+pub mod members;
 pub mod project;
 pub mod rules;

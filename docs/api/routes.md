@@ -293,9 +293,13 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects/{id}/environments` | `projects:read` (an agent sees what is marked for agents) | A project's environments. |
+| `GET /api/projects/{id}/environments` | `projects:read` (an agent sees what is marked for agents); refused where they are kept to members and whoever asks is not one | A project's environments that whoever asks may see, with who they are kept to as a whole (`members`) and whether whoever asks manages them (`manages`). |
+| `PUT /api/projects/{id}/environments/members` | `environments:secrets` | Who the project's environments as a whole are kept to: `members` (everybody; empty for open) or `add` and `remove`, each a person by name, email or id, or an agent by its name. |
+| `PUT /api/projects/{id}/environments/{environment}/members` | `environments:secrets` | The same, of one environment. |
+| `GET /api/projects/{id}/builders` | `projects:read` | The project's blueprints that take a `branch` (its own, then the factory's), each with its `description`, and the `shapes` New makes. |
+| `POST /api/projects/{id}/builders` | `blueprints:run`; with `environment`, `projects:write`, `shell`, `secrets:use` | New: writes a builder of `shape` (`command`, `service`, `site`, `image`) called `name` with its `fields` as a blueprint of the project's own, loads it, and chooses it for `environment` where one is named. |
 | `POST /api/projects/{id}/environments` | `projects:write`, `shell`, `secrets:use` | Makes an environment: `name`. |
-| `GET /api/projects/{id}/environments/{environment}` | `projects:read` | One environment, its variables and its last deploy. |
+| `GET /api/projects/{id}/environments/{environment}` | `projects:read`; not there for whoever it is kept from | One environment, its variables, who it is kept to (`members`) and its last deploy. |
 | `GET /api/projects/{id}/environments/{environment}/remove` | `projects:write`, `shell`, `secrets:use` | What removing it would take, and what stands in the way. |
 | `DELETE /api/projects/{id}/environments/{environment}` | `projects:write`, `shell`, `secrets:use`; `environments:secrets` where it has secrets | Removes an environment, with its variables and secrets. |
 | `PUT /api/projects/{id}/environments/{environment}/vars/{var}` | `projects:write`, `shell`, `secrets:use` | Sets a variable's `value`, and whether agents get it (`agents`). |
@@ -305,7 +309,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `PUT /api/projects/{id}/environments/{environment}/secrets/{name}/agents` | `environments:secrets` | Sets what agents get a secret as (`agents`), or that they do not. |
 | `DELETE /api/projects/{id}/environments/{environment}/secrets/{name}` | `environments:secrets` | Removes a secret and its value. |
 | `PUT /api/projects/{id}/environments/{environment}/rules` | `environments:secrets` | Who must `approve` a change, and which `branches` may be deployed. |
-| `PUT /api/projects/{id}/environments/{environment}/deploy` | `projects:write`, `shell`, `secrets:use` | The `blueprint` the environment is deployed by, or none. |
+| `PUT /api/projects/{id}/environments/{environment}/deploy` | `projects:write`, `shell`, `secrets:use` | Its builder: the `blueprint` the environment is deployed by (one of the project's that takes a branch), or none. |
 | `POST /api/projects/{id}/environments/{environment}/run` | `blueprints:run`, `projects:read` | Deploys a `branch` to the environment. |
 | `GET /api/projects/{id}/flags` | `projects:read`, and the flags table's own | A project's feature flags, with their value in each environment. |
 | `PUT /api/projects/{id}/flags/{flag}/{environment}` | `projects:write` | Sets a flag's `value` in an environment, or asks whoever must approve. |

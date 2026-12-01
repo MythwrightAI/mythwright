@@ -277,7 +277,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // ---- taken away from a terminal: with its drawer open, and while its tab was away ----------
-  await panel.locator('tr[data-environment="prod"]').click();
+  await panel.locator('tr[data-environment="prod"] td').first().click();
   await drawer.locator('[data-opened="prod"]').waitFor();
   await cli('project', 'environment', 'shop', 'prod', 'remove');
   await page.locator('.drawer').waitFor({ state: 'detached' });
@@ -286,7 +286,7 @@ try {
   await fillsPage(page, 'the environments page', page.locator('.envs-body'), { ready: panel.locator('tr[data-environment]'), shot: `${out}/projectenvs-filled` });
   await panel.locator('tr[data-environment="prod"]').waitFor({ state: 'detached' });
   await cli('project', 'environment', 'shop', 'qa', 'add');
-  await panel.locator('tr[data-environment="qa"]').click();
+  await panel.locator('tr[data-environment="qa"] td').first().click();
   await drawer.locator('[data-opened="qa"]').waitFor();
   await page.locator('.tab:not([aria-selected="true"])').first().click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
@@ -341,7 +341,7 @@ try {
   // What it last ran is what was applied under it, with no Run: said as what was applied, beside what runs
   // under it, and the one with nothing under it and no blueprint it is loaded by says the command that names one.
   await panel.locator('tr[data-environment="staging"] [data-last-run]', { hasText: /^std\/board(@\d+)?( as \S+)?, (running|went well), by Ada, / }).waitFor();
-  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop prod deploy <blueprint>` names one$/ }).waitFor();
+  await panel.locator('tr[data-environment="prod"] [data-last-run]', { hasText: /^nothing has run under it, and no builder is chosen to load it from a branch: `\S+ project environment shop prod builder <name>` chooses one$/ }).waitFor();
   expect('nothing said never to have run beside something running', !(await panel.innerText()).includes('never run'));
   await page.screenshot({ path: `${out}/projectenvs-7-last-run.png` });
   for (const [width, height] of [[1280, 860], [900, 800], [640, 800], [390, 844]]) {
@@ -354,7 +354,7 @@ try {
     }
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  if ((await drawer.locator('[data-opened="staging"]').count()) === 0) await panel.locator('tr[data-environment="staging"]').click();
+  if ((await drawer.locator('[data-opened="staging"]').count()) === 0) await panel.locator('tr[data-environment="staging"] td').first().click();
   await drawer.locator('[data-opened="staging"]').getByRole('button', { name: 'Remove this environment…', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Remove staging?' }).waitFor();
   await dialog.getByText(/run under the environment .staging./).waitFor();
@@ -424,7 +424,7 @@ try {
   if ((await theirs.getByRole('button', { name: 'Resources', exact: true }).getAttribute('aria-pressed')) !== 'true') await theirs.getByRole('button', { name: 'Resources', exact: true }).click();
   await unfoldAll(theirs);
   await theirs.locator('.nav [data-project="shop"]').getByText('Environments', { exact: true }).click();
-  await theirs.locator('.envs-page tr[data-environment="staging"]').click();
+  await theirs.locator('.envs-page tr[data-environment="staging"] td').first().click();
   const shown = drawerAtRest(theirs).locator('[data-opened="staging"] [data-rules]');
   await shown.locator('[data-rule="approve"] [data-said]', { hasText: 'Grace approves what goes under it' }).waitFor();
   await shown.locator('[data-rule="branches"] [data-said]', { hasText: 'Only main and release/* may be run under it.' }).waitFor();
@@ -433,7 +433,7 @@ try {
   await theirs.screenshot({ path: `${out}/projectenvs-12-rules-read.png` });
   await graces.close();
 
-  await panel.locator('tr[data-environment="prod"]').click();
+  await panel.locator('tr[data-environment="prod"] td').first().click();
   await drawer.locator('[data-opened="prod"]').getByRole('button', { name: 'Remove this environment…', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Remove prod?' }).waitFor();
   // Pressed once what goes with it is read: the button waits until it is open.
