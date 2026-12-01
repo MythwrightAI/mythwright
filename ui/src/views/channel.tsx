@@ -38,6 +38,7 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
+import { Receipts } from './receipt.tsx';
 import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
@@ -545,6 +546,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
           </div>
         )}
         {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
         {more && (
           <button class="ghost link said-more" aria-expanded={opened} onClick={() => setOpened(!opened)}>

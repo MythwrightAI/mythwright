@@ -45,11 +45,14 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.queued", "A turn was put in an agent's queue.")
             .maybe("project", String, "the project its agent is in, where it is in one")
-            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it"),
+            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .maybe("channel", String, "the channel it answers in")
+            .maybe("reply_to", String, "the message it answers, where a message asked for it"),
         turn("agent.turn.started", "An agent began a turn.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("channel", String, "the channel it answers in")
+            .maybe("reply_to", String, "the message it answers, where a message asked for it")
             .maybe("thread", String, "the conversation it is part of: for a card, `lane:<card>`, `plan:<card>` or `review:<card>:<seat>`")
             .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.

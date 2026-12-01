@@ -26,6 +26,7 @@ pub mod apart;
 mod asked;
 mod assign;
 pub mod assigned;
+mod athand;
 mod builtin;
 pub mod carded;
 mod chosen;
@@ -102,6 +103,7 @@ pub use deciding::{
     begun, column, counted, decided, reviews, rounds, segments, spent, tally, turn, unkept, work,
 };
 
+pub use athand::{Hand, Held};
 pub use builtin::FleetUp;
 pub use deciding::picks::Order;
 pub use external::{Invitation, Invite, Joined, Standing};
