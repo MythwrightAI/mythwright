@@ -129,10 +129,10 @@ try {
   await shown(analytics, 'the Analytics page');
   // Its parts are tabs: Views first, then Members, Card times (a board's) and History.
   const tabTo = async (on, name) => {
-    await on.locator('.analytics-page').getByRole('tab', { name, exact: true }).click();
+    await on.locator('.analytics-page .analytics-tabs').getByRole('tab', { name, exact: true }).click();
     await on.locator(`.analytics-page [role="tabpanel"][aria-label="${name}"]`).waitFor({ timeout: 10000 });
   };
-  const tabsSaid = await analytics.getByRole('tab').allInnerTexts();
+  const tabsSaid = await analytics.locator('.analytics-tabs').getByRole('tab').allInnerTexts();
   expect(`its parts as tabs, got ${tabsSaid.join(' | ')}`, tabsSaid.join(' | ') === 'Views | Members | Card times | History');
   await shown(page.locator('.tab', { hasText: 'Shop board analytics' }), 'a tab of its own, called after the board');
 
@@ -210,7 +210,7 @@ try {
   const phone = await signedIn(`${url}/shop/board`, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await shown(phone.locator('button.head-analytics'), 'Analytics on a phone');
   await phone.locator('button.head-analytics').tap();
-  await phone.locator('.analytics-page').getByRole('tab', { name: 'History', exact: true }).tap();
+  await phone.locator('.analytics-page .analytics-tabs').getByRole('tab', { name: 'History', exact: true }).tap();
   await shown(phone.locator('.analytics-page .analytics-line').nth(3), 'the feed on a phone');
   await laid(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/analysed-04-phone${looked}.png`, fullPage: true });
