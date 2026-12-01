@@ -70,6 +70,21 @@ export function heardBoth(was: Heard | undefined, now: Heard): Heard {
 }
 
 /**
+ * What was heard, with what was taken to be asked about and not answered
+ * (`taken`, heard before it) put back: so that a reading that never came
+ * (dropped on its way, the daemon away a moment) leaves nothing drawn as
+ * it was before what it was asked for.
+ */
+export function heardAgain(now: Record<string, Heard>, taken: Record<string, Heard>): Record<string, Heard> {
+  const both = { ...now };
+  for (const [id, kind] of Object.entries(taken)) both[id] = now[id] ? heardBoth(kind, now[id]) : kind;
+  return both;
+}
+
+/** How many times running what was heard is asked about again where it is not answered, before the next word of a change asks. */
+export const SEE_TRIES = 3;
+
+/**
  * Whether a row would stand elsewhere now: where the view is sorted by a
  * column or gathered by one and what the row says there changed. A view
  * nobody sorts is read by the number each row was given, which never

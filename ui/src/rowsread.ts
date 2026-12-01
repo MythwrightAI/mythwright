@@ -34,7 +34,7 @@ import type { Answer, Asked, Counted, Read } from './rowsapi.ts';
 import { useEvents } from './ui.tsx';
 import { countOf, fromOf, keptRead, keyOf, kept, LIMIT, markOf, missing, readOf } from './window.ts';
 import type { Asking, Next, Run } from './window.ts';
-import { bandOfRow, GATHER, heardBoth, MANY, NONE, seenOf } from './rowslive.ts';
+import { bandOfRow, GATHER, heardAgain, heardBoth, MANY, NONE, SEE_TRIES, seenOf } from './rowslive.ts';
 import type { Heard, Live } from './rowslive.ts';
 import { useKeptRef } from './views/returned.tsx';
 
@@ -107,6 +107,8 @@ interface Held {
   /** The ids heard and not yet asked about, an id asked about now, and what was counted of the changes. */
   heard: Record<string, Heard>;
   seeing: boolean;
+  /** How many times running asking about what was heard was not answered. */
+  unanswered: number;
   live: Live;
   mine: Set<string>;
   /** How many ids were heard, and when each was last: a window asked before an id was heard may hold it as it was. */
@@ -130,7 +132,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
   const draw = () => state.alive && drawAgain((n) => n + 1);
   const held = useKeptRef<Held>(keep, {
     mark: '', counted: null, bands: {}, error: null, wanted: {}, asking: new Set(), stale: new Set(), counting: false, recount: false, turn: 0,
-    heard: {}, seeing: false, live: NONE, mine: new Set(), said: 0, lately: new Map(), placed: null, marked: null,
+    heard: {}, seeing: false, unanswered: 0, live: NONE, mine: new Set(), said: 0, lately: new Map(), placed: null, marked: null,
     now: { project, name, asking, mark, on, draw },
   }).current;
   held.now = { project, name, asking, mark, on, draw };
@@ -237,6 +239,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     rowsApi.seen(project, name, asked(null), ids).then(
       (answer) => {
         held.seeing = false;
+        held.unanswered = 0;
         if (held.mark !== mark) return see();
         const runs = Object.fromEntries(Object.entries(held.bands).map(([key, band]) => [key, band.runs]));
         const by = (asking.says as { group?: string | null } | null)?.group ?? null;
@@ -254,6 +257,11 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
       },
       () => {
         held.seeing = false;
+        // Not answered (dropped on its way, as a browser drops what is in flight when the network changes, or the
+        // daemon away a moment): what it asked about is asked again, or a row changed twice in a moment stays drawn as
+        // the first change left it until it changes again. A few times, and then at the next word of a change.
+        held.heard = heardAgain(held.heard, heard);
+        if (++held.unanswered <= SEE_TRIES) soonSee();
       },
     );
   };

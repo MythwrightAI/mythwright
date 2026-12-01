@@ -427,7 +427,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Nothing moves the rows but that press, the reader's own changes included (`mine`; rows they
   removed from the view are removed, `dropped`; a CSV import is read again). A window answered
   after a row it holds was heard of fetches that row again (`lately`, `Arriving` by arrival
-  order).
+  order). An asking about ids heard that is never answered (dropped on its way, as a browser
+  drops what is in flight when the network changes) puts them back and is asked again, up to
+  `SEE_TRIES` times running, then at the next word of a change (`heardAgain`): it took them
+  with it, and a row changed twice in a moment stayed drawn as the first change left it
+  (`quickedits.mjs`).
 - Search and Ctrl+G go-to-row are in the table's head (`views/rowsfind.tsx`). A table declared
   again is re-read whole shortly after.
 - **Whatever still needs every row reads them only while the table has at most `WHOLE` rows**
