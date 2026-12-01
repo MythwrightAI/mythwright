@@ -127,6 +127,13 @@ try {
   await opener.click();
   const analytics = page.locator('.analytics-page');
   await shown(analytics, 'the Analytics page');
+  // Its parts are tabs: Views first, then Members, Card times (a board's) and History.
+  const tabTo = async (on, name) => {
+    await on.locator('.analytics-page').getByRole('tab', { name, exact: true }).click();
+    await on.locator(`.analytics-page [role="tabpanel"][aria-label="${name}"]`).waitFor({ timeout: 10000 });
+  };
+  const tabsSaid = await analytics.getByRole('tab').allInnerTexts();
+  expect(`its parts as tabs, got ${tabsSaid.join(' | ')}`, tabsSaid.join(' | ') === 'Views | Members | Card times | History');
   await shown(page.locator('.tab', { hasText: 'Shop board analytics' }), 'a tab of its own, called after the board');
 
   // Who looked: Ada (this page), Nell and the agent, each with their views.
@@ -145,6 +152,7 @@ try {
   expect('a bar of today s views', (await today.locator('rect.views-bar').count()) === 1);
 
   // Who did what, counted, and sorted by a column.
+  await tabTo(page, 'Members');
   const ada = analytics.locator('.analytics-who tr', { hasText: 'Ada' });
   await shown(ada, 'Ada in Who did what');
   const adaCells = await ada.locator('td').allInnerTexts();
@@ -159,6 +167,7 @@ try {
   expect(`one who commented first, got ${first}`, first === 'Nell' || first === 'scout');
 
   // Everything that happened, newest first, and held to Nell.
+  await tabTo(page, 'History');
   const lines = analytics.locator('.analytics-feed .analytics-line');
   await shown(lines.nth(5), 'every card s history');
   expect('the newest first: what scout said on shop-3', (await lines.first().innerText()).includes('Cups come in threes.'));
@@ -201,6 +210,7 @@ try {
   const phone = await signedIn(`${url}/shop/board`, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await shown(phone.locator('button.head-analytics'), 'Analytics on a phone');
   await phone.locator('button.head-analytics').tap();
+  await phone.locator('.analytics-page').getByRole('tab', { name: 'History', exact: true }).tap();
   await shown(phone.locator('.analytics-page .analytics-line').nth(3), 'the feed on a phone');
   await laid(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/analysed-04-phone${looked}.png`, fullPage: true });

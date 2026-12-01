@@ -118,6 +118,7 @@ try {
 
   // ── Every card's, on the board's Analytics ──
   await page.locator('.head-acts button.head-analytics').click();
+  await page.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).click();
   const section = page.locator('.analytics-page .analytics-times');
   await section.locator('tbody tr').nth(2).waitFor({ timeout: 20000 });
   const heads = await section.locator('thead th').allTextContents();
@@ -150,6 +151,7 @@ try {
   await phone.screenshot({ path: `${out}/cardtimes-4-phone.png` });
   await phone.keyboard.press('Escape');
   await phone.locator('button.head-analytics').tap();
+  await phone.locator('.analytics-page').getByRole('tab', { name: 'Card times', exact: true }).tap();
   await phone.locator('.analytics-page .analytics-times tbody tr').nth(1).waitFor({ timeout: 20000 });
   await laid(phone, '.analytics-page', "on Analytics at a phone's width");
   await phone.screenshot({ path: `${out}/cardtimes-5-phone-analytics.png`, fullPage: true });
