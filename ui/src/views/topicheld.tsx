@@ -20,7 +20,7 @@
 
 import { createContext } from 'preact';
 import type { RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
 import { pressOf } from '../topicediting.ts';
 import type { DocName } from '../topicediting.ts';
@@ -196,6 +196,67 @@ export function SavedMark({ held }: { held: ReturnType<typeof useHolding> }) {
  * and Ctrl or Cmd, Alt and M do (`comment.add`), and with none chosen on the page as a whole (`onComment`: its drawer's
  * Comments, the box there given the keyboard).
  */
+/**
+ * Stands the line of tools over the article's reading column, its edges the column's text's and its buttons in its
+ * middle, wherever the column stands (at the left, centred, full width, beside its Contents or not), measured from
+ * the column's box as anything moves it: the page's width, the column, its Contents, how it is read, the drawer.
+ * At a phone's width, and on a page with no article, it stays at the head's left.
+ */
+function useOverColumn(line: { current: HTMLDivElement | null }) {
+  useLayoutEffect(() => {
+    const tools = line.current;
+    const page = tools?.closest<HTMLElement>('.topic-page');
+    if (!tools || !page) return;
+    let frame = 0;
+    let watched: Element | null = null;
+    const sized = new ResizeObserver(() => soon());
+    const place = () => {
+      const main = page.querySelector<HTMLElement>('.topic-article-main');
+      const head = tools.parentElement;
+      if (main !== watched) {
+        if (watched) sized.unobserve(watched);
+        if (main) sized.observe(main);
+        watched = main;
+      }
+      if (!main || !head || window.matchMedia('(max-width: 760px)').matches) {
+        tools.classList.remove('over-column');
+        return;
+      }
+      // How far in from each side of the head's line the column's text begins and ends: the line's own room either side.
+      const column = main.getBoundingClientRect();
+      const style = getComputedStyle(main);
+      const line = head.getBoundingClientRect();
+      const headStyle = getComputedStyle(head);
+      const left = column.left + parseFloat(style.paddingLeft) - (line.left + parseFloat(headStyle.paddingLeft));
+      const right = line.right - parseFloat(headStyle.paddingRight) - (column.right - parseFloat(style.paddingRight));
+      const px = (value: number) => `${Math.round(value * 100) / 100}px`;
+      tools.style.setProperty('--over-left', px(left));
+      tools.style.setProperty('--over-right', px(right));
+      tools.classList.add('over-column');
+    };
+    const soon = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    sized.observe(page);
+    const article = page.querySelector('.topic-article');
+    if (article) sized.observe(article);
+    // The Contents shown or hidden, the column made or put away, and how a page is read chosen.
+    const changed = new MutationObserver(soon);
+    if (article) changed.observe(article, { childList: true });
+    changed.observe(page, { childList: true });
+    changed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-read-page', 'data-read-width', 'data-read-text'] });
+    window.addEventListener('resize', soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      sized.disconnect();
+      changed.disconnect();
+      window.removeEventListener('resize', soon);
+    };
+  }, []);
+}
+
 export function EditingTools({ held, onComment }: { held: ReturnType<typeof useHolding>; onComment?: () => void }) {
   const comment = () => {
     // Pressed, the keyboard stays where it was (`onMouseDown` below): in a document, with what is chosen in it.
@@ -204,8 +265,10 @@ export function EditingTools({ held, onComment }: { held: ReturnType<typeof useH
     if (inDoc && runCommand('comment.add', { el: inDoc, here: contextsAt(inDoc) })) return;
     onComment?.();
   };
+  const line = useRef<HTMLDivElement>(null);
+  useOverColumn(line);
   return (
-    <div class="topic-editing-tools">
+    <div ref={line} class="topic-editing-tools">
       <Formatting apply={held.use} offers={TOOLS} />
       {onComment && (
         <>

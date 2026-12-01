@@ -1,0 +1,173 @@
+// The tools of what is written in a topic stand over its reading column
+// (`EditingTools` in `views/topicheld.tsx`), not over its Contents.
+//
+//   DAEMON=../target/debug/factory node scripts/toolsline.mjs [out-dir]
+//
+// Ada writes in a long article, with its Contents beside it. The line of
+// tools under the title has the column's left and right edges and its
+// middle, by their boxes, in every way a page may stand (nothing chosen,
+// Left, Centred, Full width), with the Contents shown and hidden, with the
+// drawer open, and held at the top of the page as it is scrolled while she
+// writes. At a phone's width it stays at the head's left, as it always was.
+// The environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`
+// among them).
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { endsWithThis } from './ends.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'toolsline-data');
+const home = join(out, 'toolsline-home');
+const looked = `${process.env.LOOK ? '-looked' : ''}${process.env.SCHEME === 'light' ? '-light' : ''}`;
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+const PARAGRAPH = 'A ledger of quinces is kept by the season, each crate weighed as it comes in and again as it goes out, so that what was lost between the two is known by the week.';
+
+let failed = null;
+let shownLast = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('topic', 'make', 'The ledger', '--body', Array.from({ length: 6 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH}\n\n${PARAGRAPH}`).join('\n\n'));
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const shown = async (locator, what) => {
+    await locator.waitFor({ timeout: 10000 }).catch(() => {
+      throw new Error(`expected ${what}`);
+    });
+  };
+  const signedIn = async (how) => {
+    const context = await browser.newContext({ ...how, colorScheme: process.env.SCHEME ?? 'dark' });
+    const page = await context.newPage();
+    shownLast = page;
+    page.on('pageerror', (err) => problems.push(err.message));
+    await page.goto(`${url}/topic/The ledger`);
+    await page.getByLabel('Email').fill('ada@example.com');
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await shown(page.locator('.topic-post .ProseMirror p').first(), 'the article, written in place');
+    return page;
+  };
+  /** Somebody's way of reading, kept with the account and worn by the page as it hears of it. */
+  const reading = async (on, setting) => {
+    await on.evaluate((setting) => fetch('/api/appearance', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-page-key': localStorage.getItem('page-key') ?? '' }, body: JSON.stringify(setting) }), setting);
+    await on.waitForFunction((page) => (document.documentElement.dataset.readPage ?? 'unset') === (page ?? 'unset'), setting.page ?? null);
+    await on.waitForFunction((hidden) => (document.querySelector('.topic-article-contents nav.contents') === null) === hidden, setting.contents === 'hidden');
+  };
+  /** Writing in the article: the caret in its first paragraph, the head held with its tools. */
+  const writing = async (on) => {
+    await on.locator('.topic-post .ProseMirror p').first().click();
+    await shown(on.locator('.topic-page-head.is-writing'), 'the head held with its tools while she writes');
+  };
+  // The line's box and the column's text, once what moved has been laid out and the line placed after it.
+  const boxes = (on) =>
+    on.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const tools = document.querySelector('.topic-editing-tools').getBoundingClientRect();
+              const main = document.querySelector('.topic-article-main');
+              const box = main.getBoundingClientRect();
+              const style = getComputedStyle(main);
+              const left = box.left + parseFloat(style.paddingLeft);
+              const right = box.right - parseFloat(style.paddingRight);
+              done({ tools: { left: tools.left, right: tools.right, middle: (tools.left + tools.right) / 2 }, column: { left, right, middle: (left + right) / 2 } });
+            }),
+          ),
+        ),
+    );
+  const over = async (on, what) => {
+    const { tools, column } = await boxes(on);
+    expect(`the tools over the column ${what}: tools ${JSON.stringify(tools)}, column ${JSON.stringify(column)}`, Math.abs(tools.middle - column.middle) <= 1.5 && Math.abs(tools.left - column.left) <= 1.5 && Math.abs(tools.right - column.right) <= 1.5);
+  };
+
+  const page = await signedIn({ viewport: { width: 1600, height: 900 } });
+  await writing(page);
+  await over(page, 'with nothing chosen');
+  await page.screenshot({ path: `${out}/toolsline-01-usual${looked}.png` });
+  const LAYOUTS = [
+    ['at the left', { page: 'left' }],
+    ['centred', { page: 'centred' }],
+    ['at full width', { page: 'full' }],
+    ['with nothing chosen again', {}],
+  ];
+  for (const [what, setting] of LAYOUTS) {
+    for (const contents of ['shown', 'hidden']) {
+      await reading(page, { ...setting, contents });
+      await writing(page);
+      await over(page, `${what}, its Contents ${contents}`);
+    }
+  }
+  await reading(page, { page: 'centred', contents: 'shown' });
+  await writing(page);
+  await page.screenshot({ path: `${out}/toolsline-02-centred${looked}.png` });
+
+  // Held at the top as the page scrolls while she writes.
+  await page.locator('.topic-post .ProseMirror p').nth(8).click();
+  await page.mouse.wheel(0, 900);
+  await page.waitForFunction(() => {
+    const head = document.querySelector('.topic-page-head.is-writing')?.getBoundingClientRect();
+    const view = document.querySelector('.view')?.getBoundingClientRect();
+    return head && view && document.querySelector('.view').scrollTop + document.querySelector('.topic-page').scrollTop > 300 && Math.abs(head.top - view.top) < 2;
+  });
+  await over(page, 'held at the top of the page');
+  await page.screenshot({ path: `${out}/toolsline-03-held${looked}.png` });
+
+  // With the drawer open over the page.
+  await page.locator('.topic-top .topic-drawer-open').click();
+  await page.locator('.drawer[data-rest]').waitFor();
+  await over(page, 'with the drawer open');
+  await page.keyboard.press('Escape');
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+
+  // ── At a phone's width: at the head's left, as it always was ────────────
+  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await phone.locator('.topic-post .ProseMirror p').first().tap();
+  await shown(phone.locator('.topic-page-head.is-writing'), 'on a phone, the head held with its tools');
+  const [tools, head] = await phone.evaluate(() => [document.querySelector('.topic-editing-tools').getBoundingClientRect().left, document.querySelector('.topic-page-head').getBoundingClientRect().left + parseFloat(getComputedStyle(document.querySelector('.topic-page-head')).paddingLeft)]);
+  expect(`on a phone, the tools at the head's left, got ${tools} for ${head}`, Math.abs(tools - head) <= 1.5);
+  const sideways = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(`nothing to scroll sideways on a phone, got ${sideways}`, sideways <= 0);
+  await phone.screenshot({ path: `${out}/toolsline-04-phone${looked}.png` });
+
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+  await shownLast?.screenshot({ path: `${out}/toolsline-failed${looked}.png` }).catch(() => undefined);
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);
