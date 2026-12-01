@@ -14,7 +14,7 @@
 // Details, saying where it is. A tracked question is talked
 // out, so it is a thread whatever its post says: no tabs, its post drawn
 // over its replies, written in place, and neither Add post nor Write an
-// article offered. Ada adds a summary from its head, which brings its band
+// article offered. Ada adds a summary from over its title, which brings its band
 // at the top, writes it, and adds to the post, each written as blocks and
 // saving itself, the head saying Saved, through the topic's own door: the
 // terminal reads both, and Nell's page shows both with nothing read again.
@@ -35,7 +35,7 @@
 // The second has no status and a post, so it is an article: the article
 // alone, no tabs, no status and no Add status at its head, and its gear
 // there opening the drawer at Details, which offers Add status. Its
-// summary, added from its head, is a band at the article's top. In the
+// summary, added from over its title, is a band at the article's top. In the
 // drawer's Comments, which the address bar then says (`#comments`), replies
 // two deep and one from a terminal, Comments counting them, none of them to
 // be marked as the answer. Its status set in Details (Standing) shows by
@@ -232,9 +232,9 @@ try {
   const ours = page.locator(`.topic-page[data-topic="${question}"]`);
   await titledAs(ours, TITLE, 'the topic opened from its line, headed by its title, written in place');
   await threaded(page, question, 'a question tracked as open, whose post says something');
-  // Its summary's band stands at its start for whoever may change it, saying nothing yet, ready to write in.
-  await shown(page, ours.locator('.topic-summary'), "the summary's band, there from the start for whoever may change it");
-  expect("the summary's band saying nothing yet", (await ours.locator('.topic-summary').innerText()).trim() === '' || (await ours.locator('.topic-summary .ProseMirror').innerText()).trim() === '');
+  // Its summary is hidden until it is written: no band, and Add summary offered over the title with Add icon and Add cover.
+  expect('no summary band until one is written', (await ours.locator('.topic-summary').count()) === 0);
+  expect('Add summary offered over the title', await offered(ours, 'Add summary'));
   expect('its head to say how it stands, and no more where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').count()) === 0);
   // How it stands, pressed, opens its drawer at Details, which says where it is; a thread's drawer has no Comments.
   await ours.locator('.topic-page-head .topic-status').click();
@@ -371,8 +371,8 @@ try {
     throw new Error('expected Add post offered no more once the post says something');
   });
   await threaded(page, bare, 'the question still a thread once its post is saved');
-  // Its summary's band over it, as it stands for whoever may change it.
-  expect(`the thread's parts with its post, got ${await partsIn(asked)}`, (await partsIn(asked)) === 'Summary | Post | Replies');
+  // No summary band over it: none is written yet.
+  expect(`the thread's parts with its post, got ${await partsIn(asked)}`, (await partsIn(asked)) === 'Post | Replies');
   expect('the terminal to read the post', (await cli('record', 'show', bare)).stdout.includes('Measured on the release build.'));
 
   // ── The article: no status, and a post that says something ──────────────
