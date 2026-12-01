@@ -144,7 +144,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (`format.bold`, `tab.next`, `search.everything`), a name, and the context it applies in: `anywhere`,
   `page`, `side`, `board`, `table`, `canvas` (a design canvas, where the keyboard is on it and not in
   a box or on a button of it), `player` (a prototype being played: the canvas's keys are not heard
-  there), `card`, `editor` (a box being written in) or `selection` (words chosen
+  there), `visual` (a visual or a simulation being played, where the keyboard is on it), `card`, `editor` (a box being written in) or `selection` (words chosen
   in one), `tree` (a line of a side panel's tree) and `drawer` (the keyboard in the drawer), from the widest to the
   narrowest, and Vim mode's four (below). A design canvas's commands are its own list
   (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
@@ -252,6 +252,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   none of the page's contexts apply in it (`contextsAt`).
 - **Vim mode** keeps the same words: its `vim` context is the page's (j and k move it), and a tree, a board and a table,
   narrower, answer j, k, h, l, `g g` and G as theirs. With it off the letters are bound only where nothing is typed.
+- **Visuals and simulations** (`simframes.ts`, `simcommands.ts`, the `visual` context): `] v` and `[ v` go between a
+  page's visuals and the pages drawn among its words, and each is played by keys where it has the keyboard, through a
+  `postMessage` protocol the page in the frame follows: [visuals.md](visuals.md).
 - **Checks**: `keyspanes`, `keystree`, `keysboard`, `keysgrid` and `keysmenus` walk each place with a guard that fails
   on any press, movement or wheel of the pointer (`keysrig.mjs`).
 

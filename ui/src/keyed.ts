@@ -70,6 +70,9 @@ export function contextsAt(element: Element | null): Set<Context> {
     if (at?.closest('.player')) {
       if (!typingIn(at) && !at.closest('select, input, textarea')) here.add('player');
     } else if (at?.closest('.canvas') && !typingIn(at) && !at.closest('button, a, summary, [role="tab"]')) here.add('canvas');
+    // A visual or a simulation being played, on the drawer's stage or drawn among a page's words: its keys are the
+    // `visual` context's where the keyboard is on it, and not on a button or a box of it, which answer their own.
+    if (at?.closest('.visual-stage, .live-among') && !at.closest('button, a, input, select, textarea, summary, [role="separator"]')) here.add('visual');
     if (at?.closest('[data-card]')) here.add('card');
     if (at?.closest('.main > .drawer')) here.add('drawer');
   }

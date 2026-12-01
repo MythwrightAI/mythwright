@@ -452,4 +452,5 @@ Read the one for the area you change.
 - [client-panels.md](docs/working/client-panels.md): the side panel and page heads.
 - [client-tables.md](docs/working/client-tables.md): tables, views, columns and comments in the client.
 - [client-checks.md](docs/working/client-checks.md): every headless-browser check, one line each.
+- [visuals.md](docs/working/visuals.md): how a page's visuals and simulations are played by keys, and the protocol a page in a frame follows for it.
 - [design.md](docs/working/design.md): a project's design library: tokens, components, the tree of nodes, the renderer, the Design page.

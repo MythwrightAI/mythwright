@@ -21,7 +21,9 @@ import { agents, attempt, openTab } from '../store.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { topicsApi } from '../topicsread.ts';
 import { when } from '../util.ts';
-import { costSaid, lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing, timeOf } from '../visuals.ts';
+import { costSaid, lineIn, lineOf, makerOf, ofSection, ofWords, pagesOfSection, standing } from '../visuals.ts';
+import { fullSim, heardAt, OPEN_VISUAL, simHeard, takeStageWanted, tellSim } from '../simframes.ts';
+import { stateSaid } from '../simproto.ts';
 import type { Visual } from '../visuals.ts';
 import type { Part } from '../write/handle.ts';
 import { LiveFrame, useDrawn } from './livepage.tsx';
@@ -86,6 +88,20 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
     setShown(id);
     openVisual();
   };
+  // A stop of the page opened by keys (`simframes.ts`): one of its visuals, by its id or its file, shown in the drawer.
+  const latest = useRef({ all, show });
+  latest.current = { all, show };
+  useEffect(() => {
+    const heard = (event: Event) => {
+      const asked = (event as CustomEvent<{ page: string; visual: string; opened: boolean }>).detail;
+      const found = latest.current.all.find((one) => one.status === 'made' && (one.id === asked.visual || `${one.project}:${one.file}` === asked.page));
+      if (!found) return;
+      asked.opened = true;
+      latest.current.show(found.id);
+    };
+    window.addEventListener(OPEN_VISUAL, heard);
+    return () => window.removeEventListener(OPEN_VISUAL, heard);
+  }, []);
   const linked = (heading: string) => pagesOfSection(topic?.body ?? '', heading, topic?.project ?? null, window.location.origin);
   const ask = async (body: Record<string, unknown>) => {
     if (!topic) return;
@@ -127,7 +143,9 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
 
 /**
  * The visual playing: the project's page it is (`LiveFrame`, drawn again as the project's files change, so that one
- * just written is shown once it is there), and the drawer's play, pause and scrub bar, which it says where it is to.
+ * just written is shown once it is there), and the drawer's play, pause and scrub bar, which tell it by the protocol
+ * (`simproto.ts`) and follow what it says of itself. The stage takes the keyboard where it was opened by keys, and is
+ * played by them there (the `visual` context, `simcommands.ts`).
  */
 function Playing({ project, visual }: { project: string; visual: Visual }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -136,29 +154,22 @@ function Playing({ project, visual }: { project: string; visual: Visual }) {
   useEffect(() => {
     const said = () => setFull(document.fullscreenElement !== null && document.fullscreenElement === stage.current);
     document.addEventListener('fullscreenchange', said);
+    if (takeStageWanted()) stage.current?.focus();
     return () => document.removeEventListener('fullscreenchange', said);
   }, []);
   const [drawn] = useDrawn(project);
-  const [time, setTime] = useState({ at: 0, playing: false });
-  const frame = () => stage.current?.querySelector('iframe')?.contentWindow ?? null;
-  useEffect(() => {
-    const heard = (event: MessageEvent) => {
-      if (!event.source || event.source !== frame()) return;
-      const said = timeOf(event.data);
-      if (said) setTime(said);
-    };
-    window.addEventListener('message', heard);
-    return () => window.removeEventListener('message', heard);
-  }, []);
-  const tell = (said: Record<string, unknown>) => frame()?.postMessage(said, '*');
+  void simHeard.value;
+  const sim = heardAt(stage.current);
+  const at = sim?.state.at ?? 0;
+  const playing = sim?.state.playing ?? false;
   return (
-    <div class="visual-stage" ref={stage}>
+    <div class="visual-stage" ref={stage} tabIndex={0} data-keys-apart="" role="group" aria-label="The visual, played by keys">
       <div class="visual-frame">
         <LiveFrame project={project} path={visual.file} drawn={drawn + visual.at} />
       </div>
       <div class="visual-controls">
-        <button type="button" class="ghost visual-play" aria-label={time.playing ? 'Pause' : 'Play'} onClick={() => tell({ visual: time.playing ? 'pause' : 'play' })}>
-          {time.playing ? '❚❚' : '▶'}
+        <button type="button" class="ghost visual-play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => tellSim(stage.current, 'toggle')}>
+          {playing ? '❚❚' : '▶'}
         </button>
         <input
           type="range"
@@ -166,15 +177,12 @@ function Playing({ project, visual }: { project: string; visual: Visual }) {
           aria-label="How far through"
           min={0}
           max={1000}
-          value={Math.round(time.at * 1000)}
-          onInput={(event) => tell({ visual: 'seek', at: Number(event.currentTarget.value) / 1000 })}
+          value={Math.round(at * 1000)}
+          disabled={sim !== null && sim.state.at === null}
+          onInput={(event) => tellSim(stage.current, 'seek', Number(event.currentTarget.value) / 1000)}
         />
-        <button
-          type="button"
-          class="ghost visual-full"
-          aria-pressed={full}
-          onClick={() => void (full ? document.exitFullscreen() : stage.current?.requestFullscreen?.())?.catch(() => {})}
-        >
+        {sim && <span class="sim-said faint" aria-live="polite">{stateSaid(sim.state)}</span>}
+        <button type="button" class="ghost visual-full" aria-pressed={full} onClick={() => fullSim(stage.current)}>
           {full ? 'Exit full screen' : 'Full screen'}
         </button>
       </div>

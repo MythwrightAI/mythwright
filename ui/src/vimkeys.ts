@@ -43,6 +43,8 @@ export function vimBox(element: Element, buffer: Buffer): () => void {
 
 function boxedAt(element: Element | null): Boxed | null {
   for (let at = element; at; at = at.parentElement) {
+    // What answers keys of its own inside a box (a page drawn among a page's words) is no part of the box Vim works in.
+    if (at.hasAttribute('data-keys-apart')) return null;
     const found = boxes.get(at);
     if (found) return found;
   }
