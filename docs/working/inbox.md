@@ -765,7 +765,22 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`; routes by `inbox.rs` (API
+- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706) is another door to the same
+  box, at the top right of the window after Help (`client-panels.md`, *The foot and Help*), for
+  whoever reads an inbox. Its count is what waits unread (`waiting`), in the theme's text on its
+  ground, never the accent; with nothing waiting in the box, a dot says something waits in a
+  channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it drops a log
+  down under itself on the page's body (`placed`: right edge at the bell's, inside the window with
+  an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The log lists the
+  box's lines as it gives them, the latest first (`listedOf`: an archived conversation left to the
+  inbox, at most `LISTED`), each who it is from and what happened (`happened`), when, and its
+  words; under its head a line per other workspace where something waits, which shows it. It takes
+  the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one, Escape
+  puts it away and gives the keyboard back; a press outside puts it away. A line pressed is opened
+  and read as the inbox's (`openLine`); Mark all read reads all; Open the inbox shows the box in
+  the side panel. It holds still while pointed at (`heldStill`), and reads the box once as it
+  drops down; nothing else is read for it.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`; routes by `inbox.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
 ## Conversations

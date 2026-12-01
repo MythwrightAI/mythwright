@@ -227,7 +227,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Ctrl and W); `drawer.focus` (Alt, Shift and D) and `pane.page` (Alt, Shift and P). A pane gone to gives the keyboard
   to where it was in it last, or to its own place. Escape that closes the drawer from inside it gives the keyboard back
   to the page. Ctrl and Page Down or Up turn the drawer's tabs while it has the keyboard (the `drawer` context).
-- **Trees** of the side panel (`treekeys.ts`, the `tree` context): the WAI-ARIA tree's roving tabindex, `aria-level`
+- **Trees** of the side panel, and one drawn on a page as the panel draws its own (`.page-tree`: a project's
+  Repo page) (`treekeys.ts`, the `tree` context): the WAI-ARIA tree's roving tabindex, `aria-level`
   and `aria-expanded`, said on the lines as they change (they stay buttons: everything finds them as buttons; a line
   with a toggle leaves `aria-expanded` to it, so it is read once). j, k and
   the arrows; l or Right unfolds, goes in, or opens a line nothing folds under; h or Left folds or goes up; Enter
@@ -303,8 +304,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a middle click (`opensApart`), opens it in a new browser tab at its address (`openApart`, in
   `address.ts`), as does "Open in a new tab" in a line's menu (`views/newtab.tsx`).
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
-  nothing. A bar over what shows (`PlaceBar`) appears only while the side panel is folded away,
-  and always on a phone (`barShown`). The browser tab's title says what shows (`titleShowing`).
+  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
+  right (`barShown`, handed that it holds them), and what brings the side panel back while it is
+  folded away.
+- **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
+  window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
+  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
+  (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.
