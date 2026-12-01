@@ -117,9 +117,6 @@
   .space-pick { min-height: calc(44px * var(--tall)); }
   .space-said > strong { font-size: calc(16px * var(--size)); }
   .space-face { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); font-size: calc(14px * var(--size)); }
-  .foot-help { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); }
-  .space-out { min-width: 24px; height: calc(22px * var(--tall)); border-radius: calc(11px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(22px * var(--tall)); }
-  .space-out-press { min-width: 40px; height: calc(40px * var(--tall)); }
   .space-foot { padding: 6px 8px; }
   /* A menu's lines are a finger's height where a finger chooses. */
   .row-menu button { height: calc(40px * var(--tall)); font-size: calc(15px * var(--size)); }

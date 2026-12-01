@@ -56,7 +56,9 @@ import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
 import { forgetReturned } from './returned.ts';
 import { channelsWait } from './conversed.ts';
-import { lineSentence, lineTitle, readsInbox, waiting as inboxWaits } from './inboxed.ts';
+import { lineSentence, lineTitle } from './inboxed.ts';
+import { Bell } from './views/bell.tsx';
+import { Help } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { titleShowing } from './profiles.ts';
@@ -182,7 +184,8 @@ export function Workbench() {
     .sort((a, b) => (a.key < b.key ? -1 : 1));
 
   // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
-  const bar = !inPlace || barShown(side.value !== null, phone.value);
+  // Help and the bell are always at its right, so it is always drawn.
+  const bar = !inPlace || barShown(side.value !== null, phone.value, true);
   return (
     <div
       class={classes('panes', dragging && 'dragging', inPlace && 'in-place', inPlace && !bar && 'barless')}
@@ -234,8 +237,8 @@ export function Workbench() {
  */
 function PlaceBar({ shown }: { shown: Tab | undefined }) {
   const said = shown ? tabTitle(shown) : null;
-  // With the panel away so is the rail, on a phone, and with it the mark that something waits: it is here instead.
-  const waiting = phone.value && (channelsWait(channels.value, unread.value) || (readsInbox() && inboxWaits.value > 0));
+  // With the panel away so is the rail, on a phone, and with it the mark that something waits in a channel: it is here instead.
+  const waiting = phone.value && channelsWait(channels.value, unread.value);
   return (
     <div class="placebar">
       {side.value === null && <SideFold class={classes('tabs-side', waiting && 'tabs-side-waiting')} />}
@@ -246,6 +249,11 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
           {edited.value.has(tabKey(shown!)) && <span class="tab-edited" role="img" aria-label="not saved" title="Not saved" />}
         </span>
       )}
+      <span class="grow" />
+      <span class="tabs-tail">
+        <Help />
+        <Bell />
+      </span>
     </div>
   );
 }
@@ -273,12 +281,12 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of Split at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of Help and the bell at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
-    const split = strip?.querySelector<HTMLElement>('.tabs-split')?.offsetWidth ?? 0;
-    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - split, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
+    const tail = strip?.querySelector<HTMLElement>('.tabs-tail')?.offsetWidth ?? 0;
+    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - tail, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
@@ -292,8 +300,11 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     strip.addEventListener('wheel', turned, { passive: false });
     return () => strip.removeEventListener('wheel', turned);
   }, []);
-  // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel or in the inbox: it is here instead.
-  const waiting = narrow && (channelsWait(channels.value, unread.value) || (readsInbox() && inboxWaits.value > 0));
+  // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel: it is here instead. What
+  // waits in the inbox is on the bell.
+  const waiting = narrow && channelsWait(channels.value, unread.value);
+  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
   return (
     <div
       class={classes('tabs', focused.value === entry.id && 'focused')}
@@ -368,17 +379,12 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
         );
       })}
       <span class={classes('tabs-end', here && here.before === null && 'drop-before')} />
-      {entry.tabs.length > 1 && entry.active && !narrow && (
-        <button
-          class="ghost icon tabs-split"
-          aria-label="Split"
-          title="Show this tab beside the others"
-          onClick={() => dockTab(entry.active!, entry.id, 'right')}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2.5 3h11v10h-11zM8 3v10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-          </svg>
-        </button>
+      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
+      {topRight && (
+        <span class="tabs-tail">
+          <Help />
+          <Bell />
+        </span>
       )}
     </div>
   );

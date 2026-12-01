@@ -1,5 +1,6 @@
-// Help, at the foot of the side panel: a round button beside the
-// workspace, and the menu it opens.
+// Help, at the top right of the window: a button in the row of tabs that
+// reaches the window's right (or the bar over what is shown, in a
+// browser), with the bell after it, and the menu it opens.
 //
 // The menu holds the way back to the Setup Guide, a way to ask for
 // support or report a problem, and what is new. The guide is the start
@@ -16,7 +17,8 @@
 // been shown the list at.
 //
 // The menu is the one the rows of the panel open (`RowMenu`), opened
-// upward as the workspace's is.
+// downward from the top of the window, its right edge at the button's so
+// that it stays inside the window.
 
 import { useRef } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -100,7 +102,10 @@ function offered(): (Offered | Said)[] {
   return lines;
 }
 
-/** The round button at the right of the panel's foot, with a dot on it while something is new. */
+/** How wide the menu is. */
+const WIDE = 288;
+
+/** The button at the top right, before the bell, with a dot on it while something is new. */
 export function Help() {
   const button = useRef<HTMLButtonElement>(null);
   const open = offeredBy(button.current);
@@ -108,7 +113,7 @@ export function Help() {
   return (
     <button
       ref={button}
-      class="foot-help"
+      class="ghost icon tabs-help"
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={fresh ? 'Help: there is something new' : 'Help'}
@@ -117,13 +122,14 @@ export function Help() {
         if (open) return putAway();
         const at = event.currentTarget.getBoundingClientRect();
         void readSystem();
-        offer({ x: at.left, y: at.top - 4 }, offered(), { up: true, wide: 288, label: 'Help', from: event.currentTarget });
+        // Down from the top of the window, its right edge at the button's: the menu keeps itself inside the window's left.
+        offer({ x: at.right - WIDE - 4, y: at.bottom + 4 }, offered(), { wide: WIDE, label: 'Help', from: event.currentTarget });
         // Shown the list, what is newest is new no longer.
         sawReleases();
       }}
     >
       {signs.question()}
-      {fresh && <span class="foot-new" aria-hidden="true" />}
+      {fresh && <span class="help-new" aria-hidden="true" />}
     </button>
   );
 }
