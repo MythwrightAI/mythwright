@@ -122,9 +122,12 @@ mw package add claude
 mw agent list
 ```
 
-`claude`, `codex` and `kimi` come with the program. Install the package
-before the first project is made: a new project's agents run on the first
-package installed whose program is on the machine. A program that has no
+`claude`, `codex`, `kimi`, `cursor-agent` (Cursor's command line) and
+`grok` (xAI's Grok Build) come with the program; the last two are written
+from their documentation and have not yet been run against their
+programs. Install the package before the first project is made: a new
+project's agents run on the first package installed whose program is on
+the machine. A program that has no
 package here is brought in as [docs/own-agent.md](docs/own-agent.md) says.
 
 An agent's program is started behind a wall, which on Linux is held by

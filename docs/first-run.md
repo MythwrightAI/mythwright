@@ -59,8 +59,8 @@ given a card, it says it cannot do that work, and what would.
 
 A real agent comes as an extension package. **Extensions**, on the rail
 at the left, has an Install button for each package that came with the
-program (Claude Code, Codex and Kimi among them); `mw package add
-claude` does the same. The agent is then one of the choices when an
+program (Claude Code, Codex, Kimi, Cursor's command line and Grok Build
+among them); `mw package add claude` does the same. The agent is then one of the choices when an
 agent is added, with its models listed as that tool lists them (see
 [extensions.md](extensions.md), and [own-agent.md](own-agent.md) for a
 program that has no package here). The tool itself must be installed on
