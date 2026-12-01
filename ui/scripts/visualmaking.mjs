@@ -201,7 +201,7 @@ try {
     expect('no label on the plan', !(await making.locator('.making-plan').textContent()).includes('Plan:'));
     await shown(making.locator('.making-skeleton li', { hasText: 'Each step says where' }), 'a skeleton of the plan where nothing of the page is written');
     await shown(making.locator('.making-elapsed'), 'how long it has taken');
-    expect('the cost said to come when its turn ends', (await making.locator('.making-cost').textContent()).includes('when its turn ends'));
+    expect('no cost said while it is made: it is not shown by default', (await making.locator('.making-cost').count()) === 0);
     await shown(drawerAtRest(page), 'the drawer at rest');
     const crowdedNow = await pageCrowded(page, '.topic-page');
     expect(`nothing of the page over anything else while it is made: ${crowdedNow.join('; ')}`, crowdedNow.length === 0);
@@ -219,7 +219,7 @@ try {
     await shown(pane.locator('.visual-stage[data-sim="sim"]'), 'the visual made, in a frame that answers', 30000);
     await shown(pane.locator('.visual-stage .sim-said', { hasText: 'Playing' }), 'the visual playing at once');
     const strip = await pane.locator('.visual-strip').textContent();
-    expect(`its cost in the strip, got ${strip}`, strip.includes('$0.03'));
+    expect(`no cost in the strip: it is not shown by default, got ${strip}`, !strip.includes('$0.03') && !/Cost/.test(strip));
     const wrong = await pageCrowded(page, '.topic-page');
     expect(`nothing of the page over anything else: ${wrong.join('; ')}`, wrong.length === 0);
     await shot('playing');

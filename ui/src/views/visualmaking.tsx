@@ -2,7 +2,7 @@
 // the agent goes through them, its plan as it says it, a sketch of the page
 // as it is written (drawn with no script from what is written so far where
 // something of it shows, else the plan's sentences as a skeleton), how long
-// it has taken and what it cost once its turn says, and Stop. What it shows
+// it has taken, and Stop (what it cost is not shown by default). What it shows
 // comes from the turn's own events (`making.ts`), followed from the client's
 // start (`watching.ts`) and never asked for again; only the clock beside it
 // ticks.
@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useEvents } from '../ui.tsx';
 import { attempt } from '../store.ts';
-import { costSaid, makerOf, standing } from '../visuals.ts';
+import { makerOf, standing } from '../visuals.ts';
 import type { Visual } from '../visuals.ts';
 import { elapsedSaid, partialOf, planOf, sketchOf, STAGE_SAID, STAGES, stageOf, threadOf } from '../making.ts';
 import { topicsApi } from '../topicsread.ts';
@@ -30,7 +30,6 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
   const plan = planOf(watched.said);
   const sketch = sketchOf(partialOf(watched.said));
   const reached = STAGES.indexOf(stage);
-  const cost = watched.ended ? costSaid(watched.cost) : '';
   return (
     <div class="visual-making" data-stage={stage}>
       <p class="visual-standing" role="status">
@@ -64,8 +63,6 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
           <time class="making-elapsed">{elapsedSaid(now - visual.at)}</time>
           {' · '}
           {makerOf(visual)}
-          {' · '}
-          <span class="making-cost">{cost ? `cost ${cost}` : watched.ended ? 'its program said no cost' : 'cost said when its turn ends'}</span>
         </span>
         <span class="grow" />
         {mayStop && (
