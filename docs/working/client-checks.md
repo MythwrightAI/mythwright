@@ -174,7 +174,10 @@ part of itself; that one is not run alone.
 - `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
   their own, aligned by their boxes at every depth; empty lines unfolded saying Nothing inside; a
   table, Docs and Environments read as unfolded and their rows opened; Left and Right; folds kept;
-  Collapse all and Expand all; a phone's width. `SHOTS=<dir>` puts the picture of the panel there too.
+  Collapse all and Expand all; a phone's width; Shop's tables read again after a reading failed once
+  (`page.route`), and, failed every time, said under Shop and read at the next event or by Try again
+  (card 689). Every page's reads of the API are recorded, and a failure names those of tables and those
+  that failed or were never answered. `SHOTS=<dir>` puts the picture of the panel there too.
 - `inside.mjs`: Environments, Pipelines, Blueprints and Git unfolded into a project's two
   environments, the pipeline its triggers name, its running blueprints and its two branches, each
   saying how it stands (a branch ahead of what it follows); an environment's state and the

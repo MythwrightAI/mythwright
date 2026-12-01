@@ -88,8 +88,9 @@ export const indexing = signal<Progress | null>(null);
 export const fileVersions = signal<Record<string, number>>({});
 /** What the daemon last said of each file that changed, keyed `project:path`: how large it is and when it was written, or that it is gone (`resaved.ts`). */
 export const fileHeard = signal<Record<string, Heard>>({});
-/** What blueprints have declared for each project: its board, once one has made it. */
-export const collections = signal<Record<string, Collection[]>>({});
+// What blueprints have declared for each project, and its reading asked again where it failed (`tablesread.ts`).
+import { collections, forgetTables, forgetTablesOf, refreshCollections } from './tablesread.ts';
+export { collections, refreshCollections, tablesChangedHere } from './tablesread.ts';
 /** Whether a project has a board. None does until a blueprint makes it one. */
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
@@ -661,35 +662,6 @@ export async function refreshProjects(): Promise<void> {
   }
 }
 
-// Which reading of each project's tables was last asked for, and which is in.
-const tablesAsked: Record<string, number> = {};
-const tablesIn: Record<string, number> = {};
-// How many changes to each project's tables this page has had answered (a view saved): a reading
-// asked for before one and in after it says how the tables were, and is taken again (`inturn.ts`).
-const tablesChanged: Record<string, number> = {};
-/** A change this page made to one of a project's tables was answered. */
-export function tablesChangedHere(project: string): void {
-  tablesChanged[project] = (tablesChanged[project] ?? 0) + 1;
-}
-
-/** Reads what a project's blueprints have declared for it. */
-export async function refreshCollections(project: string): Promise<void> {
-  const asked = (tablesAsked[project] = (tablesAsked[project] ?? 0) + 1);
-  const changes = tablesChanged[project] ?? 0;
-  try {
-    // Read first and put in afterwards: two projects are read at once, and
-    // what the others' were is whatever it is when this one's has come.
-    const declared = await api.collections(project);
-    // One asked for before the reading that is in says how the tables were before it.
-    if (asked < (tablesIn[project] ?? 0)) return;
-    if (changes !== (tablesChanged[project] ?? 0)) return void refreshCollections(project);
-    tablesIn[project] = asked;
-    collections.value = { ...collections.value, [project]: declared };
-  } catch {
-    /* it keeps what it had: a project that is gone is taken out by its own event */
-  }
-}
-
 export async function refreshTree(project: string): Promise<void> {
   try {
     const entries = await api.tree(project);
@@ -739,8 +711,7 @@ stream.on(['project.created', 'project.removed', 'project.trusted', 'project.unt
   if (event.topic === 'project.removed') {
     const { [event.data.project]: _gone, ...rest } = trees.value;
     trees.value = rest;
-    const { [event.data.project]: _had, ...others } = collections.value;
-    collections.value = others;
+    forgetTablesOf(event.data.project);
   }
 });
 
@@ -958,7 +929,7 @@ function leave(): void {
   channels.value = [];
   agents.value = [];
   trees.value = {};
-  collections.value = {};
+  forgetTables();
   messages.value = {};
   tabs.value = [{ kind: 'home' }];
   layout.value = group('g1', ['home']);

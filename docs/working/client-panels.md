@@ -76,6 +76,12 @@ checks in `client-checks.md`.
 
 ## A project's outline
 
+- What a project lists of its tables is read by `ui/src/tablesread.ts` (`refreshCollections`). A
+  reading that fails is asked again three times, each after longer (`againAfter`), then at the next
+  word the stream brings, and as the stream comes back; until one comes in, the project says under
+  it that its tables could not be read, with Try again (`views/projecttree.tsx`). Before (card 689),
+  a page that missed one reading lacked that project's tables until it was opened again.
+
 - How a project's things are arranged in the side panel is its **outline**, kept by the factory for
   everybody who reads the project (`kernel::outline` for the plain values, the `outline` crate for
   the keeper, `ui/src/outline.ts` for the client).
