@@ -628,6 +628,10 @@ impl Engine {
         again: Option<u64>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
+            // What is applied runs with what its applier holds at rest,
+            // however they asked (`kernel::Principal::for_later`).
+            let mut request = request;
+            request.principal = request.principal.for_later();
             request.principal.require("blueprints:run")?;
             let (caller, asker) = match caller {
                 Some((step, asker)) => (Some(step), asker),

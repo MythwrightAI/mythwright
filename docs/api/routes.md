@@ -39,10 +39,19 @@ How to read the tables:
 | `POST /api/auth/once/asked` | none | A challenge (`nonce`) to prove the data folder can be read. |
 | `POST /api/auth/once/proved` | none (a `proof` made with the installation's secret) | The owner's sign-in link, for a `nonce` proved. |
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
-| `GET /api/me` | signed in | Who is asking: principal, actor, account, tier, whether they may invite. |
+| `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, tier, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
+| `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
+| `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
+| `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |
+| `GET /api/elevations` | person (`all=true`: `admin`) | The record of elevated access, newest first, each with what was done in it: one's own, or everybody's. `limit`. |
 | `GET /api/routes` | signed in | Every route the daemon serves, by area, as this page writes it: `method`, `path`, the `scope` it takes (and the `scopes` it names), what it `does`, and an `example` (the path and body sent, and the answer) where the guide writes one out; and `sender`, the program the guide sends its requests with. |
 | `PUT /api/me/name` | person, holding everything their account holds | Names the account: `name`. |
 | `PUT /api/me/password` | person, holding everything their account holds | Sets a password on an account that has none: `password`, `email`. |
+
+A request sent with the owner's session and `x-elevate: <nonce>.<proof>`
+(a nonce from `POST /api/auth/once/asked`, proved with the data folder) is
+elevated for itself alone. A refusal for want of elevated access is `403`
+with the kind `elevate`.
 
 ## Keys, accounts and groups
 
@@ -54,16 +63,16 @@ How to read the tables:
 | `DELETE /api/credentials/{id}` | the key's maker, or `admin` | Withdraws a key and every key made with it, and stops what they applied unless `leave=true`. |
 | `POST /api/credentials/{id}/roll` | the key's maker, `admin`, or the key itself | Gives a key a new token; the old one is refused from then. |
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
-| `PUT /api/accounts/{id}/given/{scope}` | `admin`, holding `{scope}` | Gives a person one scope beyond their role. |
-| `DELETE /api/accounts/{id}/given/{scope}` | `admin` | Takes a given scope away, from the person and from their keys. |
+| `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
+| `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
 | `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d). |
 | `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
-| `POST /api/groups` | `admin` | Makes a group: `name`, `holds`. |
-| `PATCH /api/groups/{group}` | `admin` | Renames a group (`name`) or changes what it holds (`holds`). |
-| `DELETE /api/groups/{group}` | `admin` | Removes a group. |
-| `POST /api/groups/{group}/members` | `admin`, holding all the group holds | Puts a person or an agent in a group: `who`. |
-| `DELETE /api/groups/{group}/members/{member}` | `admin` | Takes a member out of a group. |
+| `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |
+| `PATCH /api/groups/{group}` | `admin` and `elevated:grant` | Renames a group (`name`) or changes what it holds (`holds`). |
+| `DELETE /api/groups/{group}` | `admin` and `elevated:grant` | Removes a group. |
+| `POST /api/groups/{group}/members` | `admin` and `elevated:grant`, holding all the group holds | Puts a person or an agent in a group: `who`. |
+| `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
 
 ## Events
 
@@ -87,7 +96,7 @@ How to read the tables:
 | `GET /api/projects/{id}` | `projects:read` | One project. |
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
 | `DELETE /api/projects/{id}` | `projects:write`; `blueprints:run` while something runs for it; `admin` and `agents:write` while it has agents | Forgets a project into the Trash, leaving its files. |
-| `POST /api/projects/{id}/trust` | `admin` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
+| `POST /api/projects/{id}/trust` | `admin`; trusting, also `elevated:grant` | Whether the project's own files may stand in for shipped blueprints: `trusted`. |
 | `POST /api/projects/{id}/move` | `projects:write`; `admin` outside the factory's own place for projects | Moves the project's folder to `to`, a whole path that is not there or is an empty folder; refused while something works in it, naming what. Answers the project, `moved` (where it was, whether it was copied, its worktrees) and `said`. |
 | `POST /api/projects/{id}/scan` | `projects:read` | Reads the project's folder again and says what changed. |
 | `GET /api/projects/{id}/tree` | `projects:read` | The project's files and folders, less what a private table keeps. |
@@ -304,14 +313,14 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/projects/{id}/flags/{flag}/compare` | `blueprints:run` | Starts a flag given to a share as a comparison: `environment`, `blueprint`, `per`, `counts`. |
 | `GET /api/profiles` | `fleet:read` | The other factories on this device, and where each is opened. |
 | `GET /api/environments` | `fleet:read` | The same, by the name it had before. |
-| `POST /api/profiles/{name}/reset` | `admin` | Another profile on this device started over: its factory stopped, and its data folder put aside, dated, beside where it was. Never this factory, nor the factory's own folder. |
+| `POST /api/profiles/{name}/reset` | `admin` and `elevated:erase` | Another profile on this device started over: its factory stopped, and its data folder put aside, dated, beside where it was. Never this factory, nor the factory's own folder. |
 
 ## Agents and packages
 
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
-| `POST /api/agents` | `agents:write`, each scope it gives; more for what it lets the agent do | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`. |
+| `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`. |
 | `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
@@ -431,9 +440,11 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/secrets/{name}` | `admin` | Removes a secret. |
 | `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept. |
 | `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place. |
-| `DELETE /api/trash/{id}` | what removing it took | Removes it for good. |
+| `DELETE /api/trash/{id}` | what removing it took, and `elevated:erase` | Removes it for good. |
 | `GET /api/system/trash` | `admin` | How long the Trash keeps things. |
-| `POST /api/system/trash` | `admin` | Sets that: `days`, a number or `always`. |
+| `POST /api/system/trash` | `admin`; fewer days than now, also `elevated:erase` | Sets that: `days`, a number or `always`. |
+| `GET /api/system/elevation` | signed in | How many minutes elevated access lasts, and the fewest and most it may. |
+| `PUT /api/system/elevation` | `elevated:grant` | Says it: `minutes`, from 1 to 60. |
 
 ## The daemon, its device and its fleet
 

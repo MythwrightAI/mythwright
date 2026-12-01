@@ -26,6 +26,7 @@ mod devices;
 mod docs;
 mod drained;
 mod earlier;
+mod elevated;
 mod environs;
 mod examples;
 mod extensions;
@@ -230,6 +231,8 @@ async fn act(args: &Args) -> ExitCode {
         "login" => opened::login(&client, args).await,
         "logout" => work::logout(&client, args).await,
         "whoami" => work::whoami(&client).await,
+        "elevate" => elevated::elevate(&client, args).await,
+        "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
         "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,

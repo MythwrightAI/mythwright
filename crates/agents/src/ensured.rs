@@ -137,6 +137,11 @@ impl Agents {
     /// written: the slot as it would be, with the turn at choosing held.
     async fn said(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Ready<'_>> {
         by.require("agents:write")?;
+        // An agent never holds what is held only while elevated, whoever
+        // gives it (`kernel::principal::refuse_kept`).
+        if let Some(scopes) = &spec.scopes {
+            kernel::principal::refuse_kept(scopes, "an agent")?;
+        }
         let channel = spec.channel.clone();
 
         // Telling an agent to draw a sign-in hands its program a secret.

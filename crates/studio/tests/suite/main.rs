@@ -85,6 +85,7 @@ pub fn ada() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -95,6 +96,7 @@ pub fn agent(name: &str, scopes: &[&str]) -> Principal {
         name: name.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 

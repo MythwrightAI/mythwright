@@ -50,6 +50,13 @@ pub(crate) async fn person(rig: &Rig, name: &str) -> Person {
     }
 }
 
+/// The rig's owner elevated, as they confirm it's them with their password:
+/// what reads a kept channel they are not in (`elevated:read`), for the
+/// rest of a test, which is far shorter than its minutes.
+pub(crate) async fn elevated(rig: &Rig) {
+    rig.send("/api/me/elevate", json!({ "password": "correct horse" })).await;
+}
+
 /// Signs `name` in to a factory that has their account: their session.
 pub(crate) async fn signed_in(rig: &Rig, name: &str) -> String {
     let body =
@@ -181,6 +188,8 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     // Mira, who will be in the channel; Nell, who holds what a person is
     // given and is not; somebody who manages the factory with a key that

@@ -211,6 +211,8 @@ page commands/design.md
 page commands/device.md
 page commands/docs.md
 page commands/down.md
+page commands/elevate.md
+page commands/elevations.md
 page commands/emit.md
 page commands/events.md
 page commands/example.md
@@ -364,6 +366,10 @@ page events/drafted.kept.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
+page events/identity.elevation.began.md
+page events/identity.elevation.did.md
+page events/identity.elevation.ended.md
+page events/identity.elevation.minutes.md
 page events/identity.given.md
 page events/identity.group.held.md
 page events/identity.group.joined.md
@@ -577,6 +583,7 @@ page help/design.md
 page help/device.md
 page help/docs.md
 page help/down.md
+page help/elevate.md
 page help/emit.md
 page help/environment.md
 page help/events.md

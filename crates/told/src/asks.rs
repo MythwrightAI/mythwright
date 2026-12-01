@@ -126,6 +126,7 @@ impl Ask {
             name: text("name"),
             scopes: Vec::new(),
             key: self.asker["key"].as_str().map(str::to_string),
+            held_back: Vec::new(),
         }
     }
 

@@ -644,6 +644,9 @@ pub fn may_set<'a>(
     for field in collection.fields.iter().filter(|field| field.takes_each) {
         let (name, table, who) = (&field.name, &collection.name, &by.name);
         let said = record.get(name).map(scopes).unwrap_or_default();
+        // What it gives is given to something that acts later: never what
+        // is held only while elevated.
+        kernel::principal::refuse_kept(&said, &format!("what `{name}` of `{table}` gives"))?;
         let gives = if said.is_empty() { &field.unsaid } else { &said };
         let Some(scope) = gives.iter().find(|scope| !by.can(scope)) else { continue };
         let written = held.get(name.as_str()).is_some_and(|was| !kernel::principal::covers(was, scope));

@@ -57,6 +57,7 @@ impl Identity {
     /// left as it is and nothing is said.
     pub async fn give(&self, id: &str, scope: &str, by: &Principal) -> Result<Given> {
         by.require("admin")?;
+        by.require("elevated:grant")?;
         if !named(scope) {
             return Err(Error::invalid(format!(
                 "`{scope}` is not a scope this factory checks: a scope is an area, such as `board`, or one thing \
@@ -107,6 +108,7 @@ impl Identity {
     /// refused.
     pub async fn take(&self, id: &str, scope: &str, by: &Principal) -> Result<Given> {
         by.require("admin")?;
+        by.require("elevated:grant")?;
         let (id, scope, actor) = (id.to_string(), scope.to_string(), actor_of(by));
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();

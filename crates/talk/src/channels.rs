@@ -541,6 +541,8 @@ impl Channels {
     /// factory would carry a channel nobody can open.
     pub async fn remove(&self, channel: &str, by: &Principal) -> Result<Channel> {
         by.require("admin")?;
+        // It cannot be put back: done elevated.
+        by.require("elevated:erase")?;
         let found = self.found(channel, by).await?;
         let _turn = self.memory.changing().await;
         // Who is in it as it goes, which is who is told that it went.

@@ -10,6 +10,7 @@
 
 mod help;
 mod help_copies;
+mod help_elevated;
 mod help_first;
 mod help_more;
 mod help_who;

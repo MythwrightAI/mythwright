@@ -65,6 +65,41 @@ pub fn events() -> Vec<EventSpec> {
         .field("scope", String, "what was taken away")
         .field("given", List, "everything they are given now")
         .field("keys", Int, "how many of their keys held it, and hold it no longer"),
+        EventSpec::new(
+            "identity.elevation.began",
+            "Somebody confirmed again who they are, and holds what is held only while elevated until it ends: \
+             heard by them alone. Kept in the record of elevated access too.",
+        )
+        .field("elevation", String, "the elevation's id, which what was done in it is written down under")
+        .field("account", String, "whose account")
+        .field("proved", String, "how: `password`, `data folder`, or `data folder, for a page`")
+        .field("until", Int, "when it ends by itself, in milliseconds since the epoch")
+        .maybe("once", Bool, "it was for one request alone, from a terminal on this machine"),
+        EventSpec::new(
+            "identity.elevation.ended",
+            "Somebody's elevated access ended, and their session holds what it holds at rest again: heard by them \
+             alone.",
+        )
+        .field("elevation", String, "the elevation's id")
+        .field("account", String, "whose account")
+        .field(
+            "how",
+            String,
+            "`expired`, `ended` (by them), `signed out`, `elevated again`, or `stopped` (the daemon stopped while it \
+             lasted)",
+        ),
+        EventSpec::new(
+            "identity.elevation.did",
+            "Somebody elevated changed something: every change made with elevated access, the dangerous acts \
+             among them, is said and kept in the record. Heard by whoever manages the factory.",
+        )
+        .field("elevation", String, "the elevation it was made under")
+        .field("account", String, "whose account")
+        .field("method", String, "how it was asked: `POST`, `PUT`, `PATCH` or `DELETE`")
+        .field("route", String, "the route it was asked at, as it is written (`/api/groups/{group}`): the address is kept in the record, read by the route")
+        .field("status", Int, "how the daemon answered"),
+        EventSpec::new("identity.elevation.minutes", "How many minutes elevated access lasts was said.")
+            .field("minutes", Int, "how many, from the next elevation on"),
         EventSpec::new("identity.group.made", "A group of people and agents was made, by whoever manages the factory.")
             .field("group", String, "the group's id")
             .field("name", String, "what it is called"),
@@ -190,6 +225,12 @@ pub fn events() -> Vec<EventSpec> {
             // (`/people`); what a group holds is the factory's manager's.
             ("identity.group", "channels:read"),
             ("identity.group.held", "admin"),
+            // One's own elevation is heard by oneself alone, by what each
+            // event takes (`member:own:<actor>`), as anybody signed in;
+            // the record of everybody's is read by `admin`.
+            ("identity.elevation", "inbox:read"),
+            ("identity.elevation.minutes", "admin"),
+            ("identity.elevation.did", "admin"),
             ("theme", crate::themes::READ),
             ("arranged", crate::arranged::READ),
             // One's own draft of a view is heard as the tables it is of are listed.

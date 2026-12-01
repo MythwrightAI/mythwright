@@ -342,6 +342,12 @@ its section *What is not held yet* has the full list.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
+- **Whoever holds the machine holds the factory.** What can be done that
+  cannot be undone, or that hands power on, asks its owner to confirm
+  it's them first and is held only for a few minutes, and a key or an
+  agent never holds it; but whoever can read the data folder can read
+  everything in it, and a command a blueprint runs can too. Encrypting
+  what each person keeps private is for hosted teams, later.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.

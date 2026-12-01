@@ -20,6 +20,7 @@ fn ada() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 

@@ -41,6 +41,7 @@ pub fn ada() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -488,6 +489,7 @@ impl Rig {
             name: "builder-1".into(),
             scopes: vec!["fleet".into()],
             key: None,
+            held_back: Vec::new(),
         };
         let wire = Arc::new(Wire {
             hub: Mutex::new(hub.gateway.clone()),

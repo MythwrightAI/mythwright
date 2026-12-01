@@ -613,6 +613,10 @@ async fn another_profile_is_started_over_from_this_ones_settings_and_never_this_
             (response.status(), response.json::<Value>().await.unwrap_or_default())
         }
     };
+    // Starting one over cannot be put back from here: its owner confirms it's them first.
+    let (status, said) = reset(&prod, "dev1", &prod.token).await;
+    assert_eq!((status, said["error"]["kind"].as_str()), (StatusCode::FORBIDDEN, Some("elevate")), "{said}");
+    prod.send("/api/me/elevate", json!({ "password": "correct horse" })).await;
     // Not the factory asked, which cannot start itself over.
     let (status, said) = reset(&prod, "prod", &prod.token).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");

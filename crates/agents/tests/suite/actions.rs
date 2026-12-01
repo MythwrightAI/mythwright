@@ -359,6 +359,7 @@ async fn doing_a_packages_action_takes_leave_to_use_that_package_and_not_a_shell
         name: "builder".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     let source = || doing("asked", "example.status", json!({}));
 

@@ -17,6 +17,9 @@ pub enum ErrorKind {
     Denied,
     /// The caller is not signed in.
     Unauthenticated,
+    /// The caller holds what this takes only while elevated, and is not
+    /// elevated now: confirming who they are again lets them.
+    Elevate,
     /// The request conflicts with the current state.
     Conflict,
     /// Something needed could not be reached or timed out. Try again later.
@@ -32,6 +35,7 @@ impl ErrorKind {
             ErrorKind::Invalid => "invalid",
             ErrorKind::Denied => "denied",
             ErrorKind::Unauthenticated => "unauthenticated",
+            ErrorKind::Elevate => "elevate",
             ErrorKind::Conflict => "conflict",
             ErrorKind::Unavailable => "unavailable",
             ErrorKind::Internal => "internal",
@@ -66,6 +70,10 @@ impl Error {
 
     pub fn unauthenticated(message: impl Into<String>) -> Self {
         Self::new(ErrorKind::Unauthenticated, message)
+    }
+
+    pub fn elevate(message: impl Into<String>) -> Self {
+        Self::new(ErrorKind::Elevate, message)
     }
 
     pub fn conflict(message: impl Into<String>) -> Self {

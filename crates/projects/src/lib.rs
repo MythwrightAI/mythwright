@@ -269,6 +269,12 @@ impl Projects {
     /// there, with the authority of whoever applies it.
     pub async fn trust(&self, id: &str, trusted: bool, by: &Principal) -> Result<Project> {
         by.require("admin")?;
+        // What the files of a repository agents write in then do runs as
+        // whoever applies it: handing power on, done elevated. Taking the
+        // trust back hands nothing on.
+        if trusted {
+            by.require("elevated:grant")?;
+        }
         self.dir(id)?;
         let lookup = id.to_string();
         self.journal
@@ -526,6 +532,17 @@ impl Projects {
                  keeps projects",
                 path.display(),
                 data.display()
+            )));
+        }
+        // Nor where the command line keeps its sessions: a project's files
+        // are shown to its agents, and a session kept there would be too.
+        let settings = real(&brand::config_dir());
+        if kernel::whole::within(&settings, &path) || kernel::whole::within(&path, &settings) {
+            return Err(Error::invalid(format!(
+                "{} holds, or is inside, where the command line keeps its sessions ({}), and a project there \
+                 would show them to its agents. Choose a folder that is the project's alone",
+                path.display(),
+                settings.display()
             )));
         }
         Ok(())

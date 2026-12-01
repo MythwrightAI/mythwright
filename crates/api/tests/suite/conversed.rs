@@ -134,6 +134,8 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
     let (mira, nell, odo) = (person(rig, "Mira").await, person(rig, "Nell").await, person(rig, "Odo").await);

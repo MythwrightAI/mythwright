@@ -23,7 +23,7 @@ async fn an_open_channel_is_kept_to_whoever_is_in_it_and_a_kept_one_is_opened_ag
     let (channels, journal) = (&rig.channels, &rig.journal);
     let (mira, nell, otto) =
         (who("mira", &["channels"]), who("nell", &["channels"]), who("otto", &["channels"]));
-    let owner = who("owen", &["channels", "private", "admin"]);
+    let owner = who("owen", &["channels", "elevated:read", "admin"]);
     let told = |who: &Principal, event: &Event| journal.may_tell(who, event);
     let open = channels.create("general", Some("shop"), "everything", &mira).await.unwrap();
     channels.join(&writes(channels, "general", &mira).await, "general", "user:nell", "nell").await.unwrap();
@@ -191,7 +191,7 @@ async fn whether_a_kept_channels_agents_are_asked_nowhere_else_is_said_of_it_aft
     // Opened again, one that held its agents holds nobody.
     channels.leave(&to_other, &other.id, "agent:scribe").await.unwrap();
     channels.hold_alone(&to_kept, &kept.id, true, &mira).await.unwrap();
-    let owner = who("owen", &["channels", "private"]);
+    let owner = who("owen", &["channels", "elevated:read"]);
     let opened = channels.open_again(&writes(channels, &kept.id, &owner).await, &kept.id, None, &owner).await;
     assert!(!opened.unwrap().alone && channels.alone_in("agent:scribe").is_none());
     assert!(!channels.get(&own(), "pay-review").await.unwrap().alone);
@@ -263,7 +263,7 @@ async fn a_channel_is_made_with_who_is_in_it_and_somebody_leaves_by_asking_but_n
     assert_eq!(open_members(channels, &kept.id).await.len(), 2, "its maker and the bot");
     assert!(journal.may_tell(&mira, &left), "still told, being in it still");
     // Whoever reads everything and is not in it is not in it to leave.
-    let owner = who("owen", &["channels", "private"]);
+    let owner = who("owen", &["channels", "elevated:read"]);
     let outside = channels.step_out(&writes(channels, &kept.id, &owner).await, &kept.id, &owner).await;
     assert_eq!(outside.unwrap_err().kind, ErrorKind::Invalid);
     assert_eq!(of(&rig, &kept.id).await.pop().unwrap().seq, left.seq, "nothing is said of a leaving refused");
@@ -290,7 +290,7 @@ async fn a_step_finds_the_kept_channel_it_asked_for_before_or_one_kept_since_and
     let rig = Rig::new().await;
     let channels = &rig.channels;
     let (mira, nell) = (who("mira", &["channels"]), who("nell", &["channels"]));
-    let owner = who("owen", &["channels", "private"]);
+    let owner = who("owen", &["channels", "elevated:read"]);
     let kept = |name: &'static str, project: Option<&'static str>| Asked {
         name,
         project,
@@ -345,7 +345,7 @@ async fn a_channel_is_kept_opened_and_told_of_its_agents_with_what_is_said_of_it
     let rig = Rig::new().await;
     let (channels, journal) = (&rig.channels, &rig.journal);
     let (mira, otto) = (who("mira", &["channels"]), who("otto", &["channels"]));
-    let owner = who("owen", &["channels", "private"]);
+    let owner = who("owen", &["channels", "elevated:read"]);
     let open = channels.create("general", None, "", &mira).await.unwrap();
     let kept = channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     channels.bring(&writes(channels, &kept.id, &mira).await, &kept.id, "scribe").await.unwrap();

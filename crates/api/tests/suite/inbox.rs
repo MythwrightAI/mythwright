@@ -63,6 +63,8 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     // Keys that hold less: one of Nell's that reads channels and no box,

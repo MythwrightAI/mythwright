@@ -41,6 +41,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "arranged" | "drafted" => "kept.account",
         "clocked" | "appearance" | "keymaps" => "kept.account",
         "group_members" => "kept.actor",
+        // What was done while somebody was elevated, by the elevation.
+        "elevated_did" => "kept.elevation",
         // What somebody follows, and what changed in it, by who.
         "follows" | "follow_changes" => "kept.who",
         "workspace_channels" => "kept.channel",

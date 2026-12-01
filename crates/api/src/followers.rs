@@ -21,7 +21,14 @@ pub(crate) fn may(app: &App) -> Arc<May> {
     Arc::new(move |actor: &str, held: &[String], topic: &str, takes: Option<&str>| {
         let (kind, id) = actor.split_once(':').unwrap_or(("user", actor));
         let kind = if kind == "agent" { PrincipalKind::Agent } else { PrincipalKind::User };
-        let who = Principal { kind, id: id.into(), name: id.into(), scopes: held.to_vec(), key: None };
+        let who = Principal {
+            kind,
+            id: id.into(),
+            name: id.into(),
+            scopes: held.to_vec(),
+            key: None,
+            held_back: Vec::new(),
+        };
         let event = Event {
             seq: 0,
             ts: 0,

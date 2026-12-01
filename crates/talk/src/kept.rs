@@ -105,8 +105,10 @@ pub const READ: &str = "channels:read";
 /// What saying something in one takes.
 pub const WRITE: &str = "channels:write";
 /// What reads every kept channel, a member or not: the factory's owner
-/// holds it. The second half of [`reads`].
-const EVERYTHING: &str = "private";
+/// holds it, and only while elevated (`people::elevated`), since reading
+/// what is kept from one is a person's to do on purpose. The second half
+/// of [`reads`].
+pub const EVERYTHING: &str = "elevated:read";
 /// What stands between the channel and each actor an event is also for.
 pub(crate) const ALSO: char = ';';
 
@@ -513,7 +515,23 @@ impl Channels {
     /// as the tables have it, and for one that is kept the one question.
     pub async fn found(&self, lookup: &str, by: &Principal) -> Result<Channel> {
         let channel = self.row(lookup).await?;
-        if channel.is_there_for(by, &self.memory) { Ok(channel) } else { Err(missing(lookup)) }
+        if channel.is_there_for(by, &self.memory) {
+            return Ok(channel);
+        }
+        // One whoever asks reads once elevated is said to be so, to them
+        // alone, who would find it then: what to do is theirs to be told.
+        if by.holds_back(EVERYTHING) {
+            let once = Principal { scopes: [by.scopes.clone(), by.held_back.clone()].concat(), ..by.clone() };
+            if channel.is_there_for(&once, &self.memory) {
+                return Err(Error::elevate(format!(
+                    "#{} is kept to its members, and reading it as somebody who is not takes elevated access \
+                     (`{EVERYTHING}`). Confirm it's you (your password in the client, or the command line's \
+                     `elevate` in a terminal on this machine) and ask again",
+                    channel.title.as_deref().unwrap_or(&channel.name)
+                )));
+            }
+        }
+        Err(missing(lookup))
     }
 
     /// Leave for `by` to read `channel`, named by id or by name.

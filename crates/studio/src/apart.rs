@@ -56,6 +56,10 @@ pub const TABLES: &[(&str, Told)] = &[
     ("sessions", Told::Factory),
     ("credentials", Told::Factory),
     ("invites", Told::Factory),
+    // The record of elevated access, and what was done in each: the
+    // factory's, and it goes into a copy whole, as its history does.
+    ("elevations", Told::Factory),
+    ("elevated_did", Told::Factory),
     // The themes somebody made, and the one they chose: kept with their
     // account, and nobody's project's.
     ("themes", Told::Factory),

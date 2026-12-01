@@ -23,6 +23,7 @@ mod cut;
 mod daemon;
 mod documented;
 mod drained;
+mod elevated;
 mod environed;
 mod everywhere;
 mod external;

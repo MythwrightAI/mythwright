@@ -35,6 +35,7 @@ mod conversed;
 mod deploys;
 mod designed;
 mod devices;
+pub(crate) mod elevated;
 mod environments;
 mod examples;
 mod experiments;
@@ -143,6 +144,7 @@ pub fn router(app: App) -> Router {
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
+        .merge(elevated::routes())
         .merge(bot::routes())
         .merge(devices::routes())
         .merge(profiles::routes())
@@ -176,6 +178,9 @@ pub fn router(app: App) -> Router {
         // What changes anything waits while the daemon takes up what it
         // was doing; the rest is answered at once (`resuming`).
         .layer(middleware::from_fn_with_state(app.clone(), holds))
+        // Who did what while elevated is written down after it is
+        // answered, and one request may be elevated by itself (`elevated`).
+        .layer(middleware::from_fn_with_state(app.clone(), elevated::layer))
         // Before any route, and measured like any other: whether this was
         // asked of this daemon at all (`guard`).
         .layer(middleware::from_fn_with_state(app.names.clone(), served::guard::guard))
@@ -408,7 +413,8 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
 }
 
-async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
+    let who = crate::state::who(&parts, &app).await?;
     let account = match who.kind {
         kernel::PrincipalKind::User => app.studio.identity.account(&who.id).await.ok(),
         _ => None,
@@ -420,11 +426,18 @@ async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
         Some(account) => app.studio.identity.has_password(&account.id).await?,
         None => false,
     };
+    // Until when this session is elevated, and how it was proved: nothing
+    // where it is not (`people::elevated`).
+    let elevation = match crate::state::token_of(&parts, &app.place.cookie) {
+        Some(token) if who.key.is_none() => app.studio.identity.elevation(&token).await?,
+        _ => None,
+    };
     Ok(Json(json!({
         "principal": who,
         "actor": who.actor(),
         "account": account,
         "password": password,
+        "elevation": elevation,
         "tier": tier,
         "can_invite": tier.allows_team() && who.can("admin"),
     })))

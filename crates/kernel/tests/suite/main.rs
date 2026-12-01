@@ -172,6 +172,7 @@ fn scopes_grant_by_area_verb_or_wildcard() {
         name: "builder".into(),
         scopes: vec!["board".into(), "channels:read".into()],
         key: None,
+        held_back: Vec::new(),
     };
     assert!(agent.can("board:write") && agent.can("board:read"));
     assert!(agent.can("channels:read") && !agent.can("channels:write"));
@@ -220,6 +221,7 @@ fn leave_to_use_one_extension_package_is_not_leave_for_another_or_for_a_shell() 
         name: "builder".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     let one = with(&["extensions:example"]);
     assert!(one.can("extensions:example"));
@@ -373,6 +375,7 @@ fn every_scope_the_system_checks_is_in_one_area_and_holding_the_area_holds_each_
         name: "a".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     let whole = holds(&["board"]);
     assert!(board.verbs.iter().all(|verb| whole.can(&format!("board:{}", verb.verb))));

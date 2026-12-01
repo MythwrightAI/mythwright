@@ -401,6 +401,7 @@ impl Agents {
                         name: name.clone(),
                         scopes: Vec::new(),
                         key: None,
+                        held_back: Vec::new(),
                     },
                 };
                 // What its program said it was refused as it worked is
