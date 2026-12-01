@@ -96,7 +96,15 @@ export function FindBox({ typed, onTyped, what = 'card' }: { typed: string; onTy
   }, []);
   return (
     <div class={classes('view-find', open && 'open')} ref={here}>
-      <button type="button" class="ghost icon board-act view-find-button" aria-label={`Search ${what}s`} title={`Search ${what}s (Ctrl F)`} aria-expanded={open} onClick={() => (open && typed === '' ? setOpen(false) : toBox())}>
+      <button type="button" class="ghost icon board-act view-find-button" aria-label={`Search ${what}s`} title={`Search ${what}s (Ctrl F)`} aria-expanded={open}
+        // Pressed, the box keeps the keyboard until the press is done: it would otherwise put itself away as it lost it, and
+        // the press open it again. Pressed while open, it is put away and what was typed with it, as Escape does.
+        onMouseDown={(event) => open && event.preventDefault()}
+        onClick={() => {
+          if (!open) return toBox();
+          onTyped('');
+          setOpen(false);
+        }}>
         {signs.seek()}
       </button>
       {open && (
