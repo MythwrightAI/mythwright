@@ -431,6 +431,11 @@ part of itself; that one is not run alone.
   after three turns, nothing written. Dark at 1440 wide, then light at 390, nothing wider than the
   phone and nothing crowded. Needs `STANDIN` (`cargo test -p cli --no-run` builds it).
 - `files.mjs`: browsing a project's Repo, and making files and folders.
+- `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
+  in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
+  words, a press fetched its data) as it opens, under a new way in twice as each was about to run
+  out (the first refusing its files by then), and after the daemon was stopped and started again
+  at the same address (the ways in from before refused).
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again
   when its engine changes on the disk, its Source, a browser tab of its own; a document's line that

@@ -43,9 +43,12 @@ use kernel::{Error, Principal, Result};
 use studio::Studio;
 use studio::projects::{MAX_RAW_BYTES, resolve};
 
-/// How long a way in lasts, in milliseconds. Asked for again, one with
+/// How long a way in lasts, in milliseconds, unless the factory was
+/// started saying otherwise (`Ways::lasting`). Asked for again, one with
 /// more than half of that left is given again, so that a page that shows
-/// many mockups, or shows them often, does not make many.
+/// many mockups, or shows them often, does not make many. A page shown
+/// longer asks for a new one before its own runs out (the client's
+/// `LiveFrame`).
 pub const LASTS_MS: i64 = 60 * 60 * 1000;
 
 /// How many ways in are kept at once. Past it, the ones that have run out
@@ -104,6 +107,8 @@ pub struct Way {
 #[derive(Default)]
 pub struct Ways {
     held: Mutex<HashMap<String, Way>>,
+    /// How long each lasts where it is not `LASTS_MS`; nothing for that.
+    lasts: std::sync::atomic::AtomicI64,
     /// Told each time a way in to a project's pages is opened anew, so
     /// that what follows the folders of projects whose pages are open
     /// follows its project's too (`crate::pages::follow`).
@@ -111,6 +116,22 @@ pub struct Ways {
 }
 
 impl Ways {
+    /// Has each way in opened from here last `ms`, where that is more
+    /// than nothing: for a factory started saying so (`--way-lasts`),
+    /// which is how a page left open past its way in is tried without
+    /// waiting an hour.
+    pub fn lasting(&self, ms: Option<i64>) {
+        self.lasts.store(ms.filter(|ms| *ms > 0).unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// How long a way in opened now lasts.
+    pub fn lasts_ms(&self) -> i64 {
+        match self.lasts.load(std::sync::atomic::Ordering::Relaxed) {
+            0 => LASTS_MS,
+            ms => ms,
+        }
+    }
+
     /// A way in to one mockup's folder: its name, and when it runs out.
     pub fn open(&self, project: &str, folder: &str, now: i64) -> (String, i64) {
         self.open_as(Kind::Mockup, project, folder, None, now)
@@ -127,13 +148,14 @@ impl Ways {
         reader: Option<&Principal>,
         now: i64,
     ) -> (String, i64) {
+        let lasts = self.lasts_ms();
         let mut held = self.held.lock().expect("ways lock");
         let there = held.iter().find(|(_, way)| {
             way.kind == kind
                 && way.project == project
                 && way.folder == folder
                 && way.reader.as_ref() == reader
-                && way.until - now > LASTS_MS / 2
+                && way.until - now > lasts / 2
         });
         if let Some((name, way)) = there {
             return (name.clone(), way.until);
@@ -152,14 +174,14 @@ impl Ways {
             project: project.to_string(),
             folder: folder.to_string(),
             reader: reader.cloned(),
-            until: now + LASTS_MS,
+            until: now + lasts,
         };
         held.insert(name.clone(), way);
         drop(held);
         if kind == Kind::Page {
             self.opened.notify_one();
         }
-        (name, now + LASTS_MS)
+        (name, now + lasts)
     }
 
     /// The project and folder a way in to a mockup leads to, while it lasts.

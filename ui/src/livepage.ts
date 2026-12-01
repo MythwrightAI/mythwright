@@ -32,6 +32,23 @@ export const EMBED_HEIGHT = 640;
 export const LEAST = 160;
 export const MOST = 4000;
 
+/** How long before a page's way in runs out it asks for a new one, at the most: five minutes. */
+export const RENEW_BEFORE = 5 * 60 * 1000;
+
+/**
+ * How long a page shown under a way in that has `left` milliseconds to go
+ * waits before it asks for a new one: before it runs out, by five minutes
+ * or a quarter of what is left, whichever is less, so that the way the
+ * daemon gives is a new one and not the same (it gives the same while more
+ * than half is left). Asked again at once where it has run out; never where
+ * the daemon said nothing of when it does.
+ */
+export function renewIn(left: number): number | null {
+  if (!Number.isFinite(left)) return null;
+  if (left <= 0) return 0;
+  return Math.round(left - Math.min(RENEW_BEFORE, left / 4));
+}
+
 /** A height held to what a page among words may be. */
 export function heldHeight(height: number): number {
   return Math.round(Math.min(MOST, Math.max(LEAST, height)));

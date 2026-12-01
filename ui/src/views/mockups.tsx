@@ -23,6 +23,7 @@ import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
 import { Titled } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { useWayIn } from './livepage.tsx';
 
 /** What of a page of mockups is kept while its tab is not showing: which is open, what is beside it, how wide. */
 interface Shown {
@@ -240,23 +241,12 @@ function Pane({ row, across, drawn, named }: { row: Row; across: number | null; 
 
 /**
  * A mockup, in a frame that is a place of its own. Its address is a way
- * in to its files that is asked for as it is shown; `drawn` moves when
+ * in to its files that is asked for as it is shown, and again before it
+ * runs out and as the daemon starts again (`useWayIn`); `drawn` moves when
  * one of its files has changed, and the frame is then drawn again.
  */
 function Frame({ id, title, drawn, small }: { id: string; title: string; drawn: number; small?: boolean }) {
-  const [way, setWay] = useState<string | null>(null);
-  const [why, setWhy] = useState('');
-  useEffect(() => {
-    let live = true;
-    setWhy('');
-    api.way(id).then(
-      (found) => live && setWay(found.path),
-      (failed: unknown) => live && setWhy(failed instanceof Error ? failed.message : String(failed)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [id]);
+  const { way, why } = useWayIn(() => api.way(id), [id]);
   if (why) return <div class="mockup-missing faint">{why}</div>;
   if (!way) return <div class="mockup-missing faint">Opening</div>;
   return <iframe key={`${way}:${drawn}`} class={small ? 'mockup-small' : 'mockup-frame'} title={title} sandbox="allow-scripts allow-forms allow-modals" src={way} tabIndex={small ? -1 : 0} />;

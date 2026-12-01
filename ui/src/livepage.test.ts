@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { EMBED_HEIGHT, heightOf, keptAs, LEAST, linesOf, MOST, pageOfLink, redraws, servedAt } from './livepage.ts';
+import { EMBED_HEIGHT, heightOf, keptAs, LEAST, linesOf, MOST, pageOfLink, redraws, RENEW_BEFORE, renewIn, servedAt } from './livepage.ts';
 import { spans } from './prose.ts';
 
 const origin = 'http://127.0.0.1:7700';
@@ -68,4 +68,24 @@ test('a line of words that is nothing but a link to a page is taken out as the p
   const plain = spans('See [the simulator](/sim/run/web/index.html) here.\nAnd [elsewhere](https://example.com).');
   assert.deepEqual(linesOf(plain, pageOf), [{ words: plain }]);
   assert.deepEqual(linesOf(spans('[the docs](https://example.com/a)'), pageOf), [{ words: spans('[the docs](https://example.com/a)') }]);
+});
+
+test('a page asks for a new way in before its own runs out, past half of it, and at once where it has run out', () => {
+  assert.equal(RENEW_BEFORE, 300_000);
+  const hour = 60 * 60 * 1000;
+  const cases: [string, number, number | null][] = [
+    ['an hour: five minutes before it runs out', hour, hour - 300_000],
+    ['half an hour left (asked again a while on): five minutes before', hour / 2, hour / 2 - 300_000],
+    ['eight seconds (a factory told so): two before, past half', 8000, 6000],
+    ['four minutes: a minute before', 240_000, 180_000],
+    ['a moment', 1, 1],
+    ['run out already: at once', 0, 0],
+    ['past it: at once', -500, 0],
+    ['nothing said of when', Number.NaN, null],
+  ];
+  for (const [said, left, wanted] of cases) {
+    assert.equal(renewIn(left), wanted, said);
+    // What is left when it asks is less than half, so that the daemon gives a new one.
+    if (wanted !== null && left > 0) assert.ok(left - wanted < left / 2 + 1, said);
+  }
 });

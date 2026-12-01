@@ -48,8 +48,11 @@ pub fn routes() -> Router<App> {
 async fn way(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let id = body["id"].as_str().ok_or_else(|| Error::invalid("say which mockup, as `id`"))?;
     let (collection, folder) = mockup(&app.studio, &who, id).await?;
-    let (name, until) = app.ways.open(&collection.project, &folder, app.journal.now_ms());
-    Ok(Json(json!({ "path": way_into(&name), "address": format!("/mockups/{id}"), "expires": until })))
+    let now = app.journal.now_ms();
+    let (name, until) = app.ways.open(&collection.project, &folder, now);
+    Ok(Json(
+        json!({ "path": way_into(&name), "address": format!("/mockups/{id}"), "expires": until, "left": until - now }),
+    ))
 }
 
 /// Gives whoever may read a project's files a way in to its pages, for
@@ -62,10 +65,13 @@ async fn page_way(
     let said =
         |key: &str| body[key].as_str().ok_or_else(|| Error::invalid(format!("say which page, as `{key}`")));
     let (project, path) = (said("project")?, said("path")?);
-    let (name, until) =
-        pages::open(&app.studio, &app.ways, &who, project, path, app.journal.now_ms()).await?;
+    let now = app.journal.now_ms();
+    let (name, until) = pages::open(&app.studio, &app.ways, &who, project, path, now).await?;
     let (path, address) = (pages::under(&name, path), pages::address_of(project, path));
-    Ok(Json(json!({ "path": path, "address": address, "expires": until })))
+    // How long it has left, as well as when that is: a page that shows it
+    // asks for a new one before then by its own clock, which need not be
+    // the daemon's (a device elsewhere).
+    Ok(Json(json!({ "path": path, "address": address, "expires": until, "left": until - now })))
 }
 
 /// A mockup's own address: for whoever is signed in and may read it, the

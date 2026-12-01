@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, shown as saying } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { CHANGES, EMBED_HEIGHT, heldHeight, keptAs, redraws, servedAt } from '../livepage.ts';
+import { CHANGES, EMBED_HEIGHT, heldHeight, keptAs, redraws, renewIn, servedAt } from '../livepage.ts';
 import { WIDTHS, widthCalled } from '../mockups.ts';
 import { openFolder, openTab, projectName } from '../store.ts';
 import { useEvents } from '../ui.tsx';
@@ -31,26 +31,55 @@ export function useDrawn(project: string): [number, () => void] {
 /**
  * A page, in a frame that is a place of its own, from a way in asked for
  * as it is shown and asked again as it is drawn again (so that one that
- * ran out while it was open is not what is drawn again).
+ * ran out while it was open is not what is drawn again). A way in lasts a
+ * while and is kept by the daemon in memory alone: what the page fetches
+ * after its way in ran out, or after the daemon started again, is refused,
+ * and drawn again then it came without its scripts and styles. So a new
+ * one is asked for before its own runs out (`renewIn`) and whenever the
+ * daemon has started again (`system.started`, a stored event a page cut
+ * off meanwhile is told as its stream resumes), and the page drawn again
+ * under it.
  */
 export function LiveFrame({ project, path, drawn, height }: { project: string; path: string; drawn: number; height?: number }) {
-  const [way, setWay] = useState<string | null>(null);
+  const { way, why } = useWayIn(() => api.pageWay(project, path), [project, path, drawn]);
+  const style = height ? { height: `${height}px` } : undefined;
+  if (why) return <div class="live-missing faint" style={style}>{why}</div>;
+  if (!way) return <div class="live-missing faint" style={style}>Opening</div>;
+  // Under a new way in it is another frame, drawn from the start; under the same one, as it was.
+  return <iframe key={`${way}:${drawn}`} class="live-frame" title={`${path} running`} sandbox="allow-scripts allow-forms allow-modals" src={way} style={style} />;
+}
+
+/**
+ * A way in, asked by `ask` as it is first wanted and whenever `asked`
+ * changes, and again before it runs out and whenever the daemon has started
+ * again (`LiveFrame` says why): where it is, or why it could not be had.
+ * A mockup's frame is shown through one the same way.
+ */
+export function useWayIn(ask: () => Promise<{ path: string; left: number }>, asked: unknown[]): { way: string | null; why: string } {
+  const [way, setWay] = useState<{ path: string; left: number } | null>(null);
   const [why, setWhy] = useState('');
+  const [renewed, setRenewed] = useState(0);
+  const renew = () => setRenewed((was) => was + 1);
+  // And where the stream says it may have missed something, the daemon may have started again meanwhile.
+  useEvents(['system.started'], renew, [], renew);
   useEffect(() => {
     let live = true;
     setWhy('');
-    api.pageWay(project, path).then(
-      (found) => live && setWay(found.path),
+    ask().then(
+      (found) => live && setWay({ path: found.path, left: found.left }),
       (failed: unknown) => live && setWhy(failed instanceof Error ? failed.message : String(failed)),
     );
     return () => {
       live = false;
     };
-  }, [project, path, drawn]);
-  const style = height ? { height: `${height}px` } : undefined;
-  if (why) return <div class="live-missing faint" style={style}>{why}</div>;
-  if (!way) return <div class="live-missing faint" style={style}>Opening</div>;
-  return <iframe key={`${way}:${drawn}`} class="live-frame" title={`${path} running`} sandbox="allow-scripts allow-forms allow-modals" src={way} style={style} />;
+  }, [...asked, renewed]);
+  useEffect(() => {
+    const wait = way ? renewIn(way.left) : null;
+    if (wait === null) return;
+    const timer = window.setTimeout(renew, wait);
+    return () => window.clearTimeout(timer);
+  }, [way]);
+  return { way: way?.path ?? null, why };
 }
 
 /** Where a page is in its project: the project and each folder open the project's files there, and the file's name opens its source. */
