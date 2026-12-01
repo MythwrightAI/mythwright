@@ -39,6 +39,7 @@ mod keyed;
 mod keys;
 mod kinds;
 mod library;
+mod mcp;
 mod mirrored;
 mod opened;
 mod outlined;
