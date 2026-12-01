@@ -183,9 +183,11 @@ try {
     await scrollTo(root, biggest, to);
     await frames(4);
     const now = (await scrollers(root)).find((one) => one.sign === biggest.sign && one.nth === biggest.nth);
-    return now ? { sign: now.sign, nth: now.nth, top: now.top } : null;
+    return now ? { sign: now.sign, nth: now.nth, top: now.top, most: now.most } : null;
   };
   const scrolledAt = async (root, which) => (await scrollers(root)).find((one) => one.sign === which.sign && one.nth === which.nth)?.top ?? 0;
+  /** How far a part that scrolls can be scrolled now: how long what it holds is, for a check that finds it elsewhere. */
+  const mostAt = async (root, which) => (await scrollers(root)).find((one) => one.sign === which.sign && one.nth === which.nth)?.most ?? 0;
 
   // What is at the top of a part that scrolls, a little in from its corner: what the reader sees first there.
   const atTop = (root, which) =>
@@ -404,7 +406,7 @@ try {
       // view in view, the same thing at its top.
       const now = await scrolledAt('.view', scrolled);
       const seen = await atTop('.view', scrolled);
-      if (Math.abs(now - scrolled.top) > 4 && seen !== scrolled.seen) row.lost.push(`scroll (${scrolled.top} then ${now}, "${scrolled.seen}" at its top then "${seen}")`);
+      if (Math.abs(now - scrolled.top) > 4 && seen !== scrolled.seen) row.lost.push(`scroll (${scrolled.top} then ${now}, "${scrolled.seen}" at its top then "${seen}", ${scrolled.most} then ${await mostAt('.view', scrolled)} to scroll)`);
     } else row.note = 'nothing to scroll';
     if (sub !== undefined) {
       const now = await one.sub();
