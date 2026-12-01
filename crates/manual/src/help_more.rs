@@ -616,14 +616,15 @@ reading the records and writing the project's files."
 pub fn kinds() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} board kinds <project> | kinds add <project> <name> [--colour C] [--icon I] | kinds take|decline <project> <name>...
+        "{cli} board kinds <project> | kinds add <project> <name> [--description D] [--colour C] [--icon I] | kinds take|decline <project> <name>...
 {cli} board parts <card>
 
 What kind a card is, and what it is part of. A board keeps its own kinds
-of card, rows of the table beside it called `kinds` (each a name, and a
-colour and an icon to draw it with), changed as any rows are and said in
-the board's settings file. A board made now starts with Feature, Task, Bug
-and Issue. A card's `kind` is one of them, or none, and nothing is done
+of card, rows of the table beside it called `kinds` (each a name, a line
+saying what it is for, and a colour and an icon to draw it with), changed
+as any rows are and said in the board's settings file; the client calls
+them card types, listed in the board's Settings. A board made now starts
+with Feature (\"A new capability or request\"), Task, Bug and Issue. A card's `kind` is one of them, or none, and nothing is done
 differently for any kind: it is what the board's people make of it.
 
 A kind that ships is given to a board once. One taken away or called

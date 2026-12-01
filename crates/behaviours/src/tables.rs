@@ -263,6 +263,12 @@ pub fn declared() -> Vec<Declared> {
             fields: crate::board::fields(json!(crate::board::COLUMNS)),
             history: crate::board::history(),
         },
+        Declared {
+            behaviour: crate::board::NAME,
+            name: crate::board::KINDS,
+            fields: crate::board::kind_fields(),
+            history: crate::board::kinds_table()["history"].clone(),
+        },
         fleet("agents", agents(&Value::Null)),
         fleet("stages", stages(&Value::Null)),
         fleet("segments", segments(&Value::Null)),

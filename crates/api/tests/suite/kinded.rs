@@ -384,3 +384,83 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
     let again = rig.read("/api/board/shop").await["items"].as_array().unwrap().len();
     assert_eq!(again, items.len());
 }
+
+/// The description of each of the board's kinds, by title, where it has one.
+async fn described(rig: &Rig) -> Vec<(String, Option<String>)> {
+    let read = rig.read("/api/board/shop/kinds").await;
+    read["kinds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            let title = one["data"]["title"].as_str().unwrap().to_string();
+            (title, one["data"]["description"].as_str().map(str::to_string))
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_new_boards_kinds_each_say_what_they_are_for_and_a_kind_is_added_with_a_description() {
+    let rig = Rig::new().await;
+    board(&rig).await;
+    let said = |title: &str, description: &str| (title.to_string(), Some(description.to_string()));
+    assert_eq!(
+        described(&rig).await,
+        [
+            said("Feature", "A new capability or request"),
+            said("Task", "A specific piece of work"),
+            said("Bug", "Something isn't working"),
+            said("Issue", "A problem or question to look into"),
+        ]
+    );
+    let field = field(&rig, "kinds", "description").await.expect("a kind has a description");
+    assert_eq!(field["kind"], "text", "{field}");
+    let body = json!({ "add": "Epic", "description": "A large body of work", "colour": "rose" });
+    let added = rig.send("/api/board/shop/kinds", body).await;
+    assert_eq!(added["added"][0]["data"]["description"], "A large body of work", "{added}");
+    assert_eq!(described(&rig).await[4], said("Epic", "A large body of work"));
+}
+
+#[tokio::test]
+async fn kinds_made_before_descriptions_are_given_the_field_and_those_that_ship_their_description_once() {
+    let mut rig = Rig::new().await;
+    board(&rig).await;
+    rig.send("/api/board/shop/kinds", json!({ "add": "Spike" })).await;
+    let bug = kind(&rig, "Bug").await;
+    let renamed = json!({ "fields": { "title": "Defect" } });
+    rig.call(Method::PATCH, &format!("/api/records/{bug}"), Some(&rig.token), Some(renamed)).await;
+    // As a version before descriptions left it: no such field, and no row saying one.
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    let db = rusqlite::Connection::open(&file).unwrap();
+    let read = "SELECT fields FROM collections WHERE project = 'shop' AND name = 'kinds'";
+    let fields: String = db.query_row(read, [], |row| row.get(0)).unwrap();
+    let mut fields: Vec<Value> = serde_json::from_str(&fields).unwrap();
+    fields.retain(|field| field["name"] != "description");
+    let write = "UPDATE collections SET fields = ?1 WHERE project = 'shop' AND name = 'kinds'";
+    db.execute(write, [serde_json::to_string(&fields).unwrap()]).unwrap();
+    let rows = "UPDATE records SET data = json_remove(data, '$.description') WHERE collection = 'kinds'";
+    db.execute(rows, []).unwrap();
+    drop(db);
+    rig.start().await;
+
+    // Each that ships is described as it ships, whatever it is called now; one of the board's own is not.
+    assert!(field(&rig, "kinds", "description").await.is_some());
+    let said = |title: &str, description: Option<&str>| (title.to_string(), description.map(str::to_string));
+    assert_eq!(
+        described(&rig).await,
+        [
+            said("Feature", Some("A new capability or request")),
+            said("Task", Some("A specific piece of work")),
+            said("Defect", Some("Something isn't working")),
+            said("Issue", Some("A problem or question to look into")),
+            said("Spike", None),
+        ]
+    );
+    // Once: a description taken away stays so across a start.
+    let task = kind(&rig, "Task").await;
+    let cleared = json!({ "fields": { "description": null } });
+    rig.call(Method::PATCH, &format!("/api/records/{task}"), Some(&rig.token), Some(cleared)).await;
+    rig.restart().await;
+    assert_eq!(described(&rig).await[1], said("Task", None));
+}

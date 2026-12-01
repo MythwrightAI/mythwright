@@ -47,7 +47,7 @@ async fn listed(
     Ok(Json(json!({ "kinds": kinds, "offered": offered })))
 }
 
-/// `{ "add": "<name>", "colour": …, "icon": … }`, `{ "take": [<name>…] }`
+/// `{ "add": "<name>", "description": …, "colour": …, "icon": … }`, `{ "take": [<name>…] }`
 /// or `{ "decline": [<name>…] }`.
 async fn changed(
     State(app): State<App>,
@@ -75,7 +75,7 @@ async fn changed(
             None => {
                 let mut row = Map::new();
                 row.insert("title".into(), json!(name));
-                for cell in ["colour", "icon"] {
+                for cell in ["description", "colour", "icon"] {
                     if let Some(said) = body.get(cell).and_then(Value::as_str).filter(|said| !said.is_empty())
                     {
                         row.insert(cell.into(), json!(said));
