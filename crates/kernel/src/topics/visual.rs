@@ -8,7 +8,7 @@
 //! blueprint that asks an agent (`std/visualise`) says how each went.
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 /// The field of a topic its visuals are kept in, in the order they were asked for.
 pub const VISUALS: &str = "visuals";
@@ -197,15 +197,30 @@ pub fn again(
     Some(now)
 }
 
-/// Where whether a project's pages are given visuals as they are written is kept: the factory's journal, by project.
+/// Where whether a project's pages are given visuals as they are written was kept before it was a row of the project's
+/// settings ([`TABLE`]): the factory's journal, by project. Read once, as the row is first given, and never written.
 pub const WRITTEN: &str = "visuals.written";
+
+/// The table of a project's settings that says it, beside its board: one row ([`ROW`]) of whether a page's writer picks
+/// passages for visuals as it writes or revises a page (`on`) and how many at most a page (`most`), mirrored in the
+/// project's `pages` settings file. A model of its own ([`MODEL`]), so that every door that writes a row checks it.
+pub const TABLE: &str = "page-visuals";
+
+/// The model its rows are, by which a value of one is checked ([`fits`]) wherever it is written.
+pub const MODEL: &str = "page-visuals";
+
+/// What the setting is called, its table and its one row: what a person finds it by.
+pub const ROW: &str = "Visuals picked as a page is written";
+
+/// What is said beneath it wherever it is shown: the most is of what a writer picks by itself, never of what is asked.
+pub const NEVER_LIMITED: &str = "Asking for a visual at will is never limited: Visualise, Ask for a simulation, Make \
+                                 again and Ask for changes each make one whatever this says.";
 
 /// The most visuals a page is given as it is written, whatever is asked: each is an agent's turn.
 pub const MOST_WRITTEN: u32 = 10;
 
-/// Whether a project's pages are given visuals as they are written (an agent that writes one names the passages a
-/// moving picture would help most, and each is made), and how many at most a page. On, and three, where it was never
-/// set.
+/// Whether a page's writer picks the passages a moving picture would help most as it writes or revises the page, each
+/// made a visual, and how many at most a page. On, and three, where it was never set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Written {
     pub on: bool,
@@ -218,9 +233,71 @@ impl Default for Written {
     }
 }
 
-/// What a project keeps of it, read: as it was never set where it keeps nothing it reads.
+/// What the journal kept of it before it was a row, read: as it was never set where it kept nothing it reads.
 pub fn written_of(kept: Option<&Value>) -> Written {
     kept.and_then(|kept| serde_json::from_value(kept.clone()).ok()).unwrap_or_default()
+}
+
+/// A whole number a value says, where it says one: a number written as `3.0` is three.
+fn whole(said: &Value) -> Option<u64> {
+    said.as_u64().or_else(|| said.as_f64().filter(|n| *n >= 0.0 && n.fract() == 0.0).map(|n| n as u64))
+}
+
+/// Its row as the project's settings keep it, read: a cell that says nothing is as it is where it was never set, and
+/// a most past what is allowed (written before it was checked) is the most allowed.
+pub fn written_of_row(row: &Map<String, Value>) -> Written {
+    let usual = Written::default();
+    let on = row.get("on").and_then(Value::as_bool).unwrap_or(usual.on);
+    let most =
+        row.get("most").and_then(whole).map_or(usual.most, |most| most.min(u64::from(MOST_WRITTEN)) as u32);
+    Written { on, most }
+}
+
+/// The row a project is first given: as the journal kept it for the project before (`kept`), else on and three.
+pub fn first_row(kept: Option<&Value>) -> Map<String, Value> {
+    let written = written_of(kept);
+    let mut row = Map::new();
+    row.insert("title".into(), Value::from(ROW));
+    row.insert("on".into(), Value::from(written.on));
+    row.insert("most".into(), Value::from(written.most));
+    row
+}
+
+/// The table as a project is given it ([`TABLE`]): declared by the program, changed by whoever may change the project.
+pub fn table() -> Value {
+    serde_json::json!({
+        "name": TABLE,
+        "title": ROW,
+        "description": "Whether a page's writer picks passages for visuals as it writes or revises it, and how many at \
+                        most a page. Asking for a visual at will is never limited.",
+        "model": MODEL,
+        "takes": "projects:write",
+        "beside": "board",
+        "fields": {
+            "title": { "type": "text", "required": true },
+            "on": { "type": "flag" },
+            "most": { "type": "number" },
+        },
+        "views": { TABLE: { "kind": "table" } },
+    })
+}
+
+/// Whether a cell of its row (`name`), as the row holds it once changed, is what the setting allows: a sentence of
+/// what it may be where it is not. Asked at every door that writes a row (`typed::models::PAGE_VISUALS`).
+pub fn fits(row: &Map<String, Value>, name: &str) -> Result<(), String> {
+    match (name, row.get(name)) {
+        (_, None | Some(Value::Null)) => Ok(()),
+        ("on", Some(Value::Bool(_))) => Ok(()),
+        ("on", Some(other)) => Err(format!(
+            "`on` of {ROW:?} is true or false, whether a page's writer picks visuals as it writes; not {other}"
+        )),
+        ("most", Some(said)) if whole(said).is_some_and(|most| most <= u64::from(MOST_WRITTEN)) => Ok(()),
+        ("most", Some(said)) => Err(format!(
+            "`most` of {ROW:?} is how many visuals a page's writer picks at most as it writes, from 0 to \
+             {MOST_WRITTEN}; not {said}"
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// The setting once `on` and `most` are said of it, each where it is said, checked.
@@ -230,17 +307,17 @@ pub fn written_set(now: Written, on: Option<&Value>, most: Option<&Value>) -> Re
         Some(Value::Bool(on)) => *on,
         Some(other) => {
             return Err(format!(
-                "`on` is true or false, whether visuals are made as pages are written; not {other}"
+                "`on` is true or false, whether a page's writer picks visuals as it writes; not {other}"
             ));
         }
     };
     let most = match most {
         None | Some(Value::Null) => now.most,
-        Some(said) => match said.as_u64().filter(|most| *most <= u64::from(MOST_WRITTEN)) {
+        Some(said) => match whole(said).filter(|most| *most <= u64::from(MOST_WRITTEN)) {
             Some(most) => most as u32,
             None => {
                 return Err(format!(
-                    "`most` is how many visuals a page is given at most as it is written, from 0 to {MOST_WRITTEN}; not {said}"
+                    "`most` is how many visuals a page's writer picks at most as it writes, from 0 to {MOST_WRITTEN}; not {said}"
                 ));
             }
         },

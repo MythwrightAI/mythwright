@@ -7,16 +7,21 @@
 //! (`kind: pick`), which says each passage through `topic.visualise`; asked
 //! of a page by hand too (`POST /api/topics/<id>/visuals/pick`).
 //!
-//! Whether a project's pages are given them, and how many at most a page,
-//! is a setting of the project's, kept in the factory's journal and changed
-//! with what is said of it as one write (`topic.visuals.written`).
+//! Whether a page's writer picks them, and how many at most a page, is a
+//! setting of the project's: the one row of its table `page-visuals`
+//! (`kernel::topics::visual::TABLE`), beside its board, mirrored in its
+//! `pages` settings file and changed wherever a row is (a cell, the file,
+//! `topic visuals`), each checked as the model says. A project is given the
+//! table as its board is made, and one from before as the daemon starts,
+//! with what the journal kept of it then. The most is of what a writer picks
+//! by itself: asking for a visual at will is never limited by it.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
-use kernel::topics::visual::{self, FAILED, VISUALS, WRITTEN, Written};
-use kernel::{Error, Principal, Result, Source};
+use kernel::topics::visual::{self, FAILED, ROW, TABLE, VISUALS, WRITTEN, Written};
+use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 use studio::models::Topic;
 
@@ -24,13 +29,51 @@ use crate::Topics;
 use crate::visuals::{Asking, BEHAVIOUR};
 
 impl Topics {
-    /// Whether the project's pages are given visuals as they are written, and how many at most a page.
+    /// Whether a page's writer picks visuals as it writes a page of the project, and how many at most a page: as its
+    /// row says, and as it is where it was never set.
     pub async fn written(&self, project: &str, by: &Principal) -> Result<Written> {
         by.require("projects:read")?;
-        Ok(visual::written_of(self.journal.kv_get(WRITTEN, project).await?.as_ref()))
+        Ok(self.written_now(project).await?.0)
     }
 
-    /// Sets it, as whoever may change the project: `on` and `most` where each is said. What it is now.
+    /// The setting as its row says now, with the row where there is one.
+    async fn written_now(&self, project: &str) -> Result<(Written, Option<String>)> {
+        if self.studio.collections.find(project, TABLE).await?.is_none() {
+            return Ok((Written::default(), None));
+        }
+        let rows = self.studio.records.list(project, TABLE, &Principal::system()).await?;
+        let row = rows
+            .iter()
+            .find(|row| row.data.get("title").and_then(Value::as_str) == Some(ROW))
+            .or(rows.first());
+        Ok(row.map_or((Written::default(), None), |row| {
+            (visual::written_of_row(&row.data), Some(row.id.clone()))
+        }))
+    }
+
+    /// Gives the project the table of the setting and its row, where it has neither: the row as the journal kept the
+    /// setting before it was one, else on and three. What its row is.
+    pub async fn given_written(&self, project: &str) -> Result<String> {
+        let system = Principal::system();
+        if self.studio.collections.find(project, TABLE).await?.is_none() {
+            let table = visual::table();
+            let declared =
+                table.as_object().ok_or_else(|| Error::internal("the table of visuals is no object"))?;
+            let spec = studio::declared(declared, "topics")?;
+            self.studio.collections.ensure(project, TABLE, spec, None, &system).await?;
+        }
+        if let (_, Some(row)) = self.written_now(project).await? {
+            return Ok(row);
+        }
+        let kept = self.journal.kv_get(WRITTEN, project).await?;
+        // Kept as its first row: two at once give it once.
+        let row =
+            self.studio.records.keep((project, TABLE, 1), visual::first_row(kept.as_ref()), &system, None);
+        Ok(row.await?.id)
+    }
+
+    /// Sets it, as whoever may change the project: `on` and `most` where each is said, written to its row. What it is
+    /// now.
     pub async fn set_written(
         &self,
         project: &str,
@@ -40,17 +83,14 @@ impl Topics {
     ) -> Result<Written> {
         by.require("projects:write")?;
         self.studio.projects.get(project).await?;
-        let now = visual::written_set(self.written(project, by).await?, on, most).map_err(Error::invalid)?;
-        let (kept, key) = (json!(now), project.to_string());
-        let said = json!({ "project": project, "on": now.on, "most": now.most, "by": by.actor() });
-        let source = Source::actor(by.actor());
-        self.journal
-            .write(move |writing| {
-                writing.keep(WRITTEN, &key, &kept)?;
-                writing.say_here("topic.visuals.written", source, said)
-            })
-            .await?;
-        Ok(now)
+        let now =
+            visual::written_set(self.written_now(project).await?.0, on, most).map_err(Error::invalid)?;
+        let row = self.given_written(project).await?;
+        let mut cells = Map::new();
+        cells.insert("on".into(), json!(now.on));
+        cells.insert("most".into(), json!(now.most));
+        let written = self.studio.records.update(&row, cells, by, None).await?;
+        Ok(visual::written_of_row(&written.data))
     }
 
     /// Asks the agent `writer` (the project's tutor where none is named) to name the passages of a page a moving
@@ -64,18 +104,24 @@ impl Topics {
                 "this factory runs no blueprints, and no agent can be asked for visuals",
             ));
         };
-        let written = visual::written_of(self.journal.kv_get(WRITTEN, &project).await?.as_ref());
+        // The table is there for the blueprint to read the setting from as it asks.
+        self.given_written(&project).await?;
+        let written = self.written_now(&project).await?.0;
         let have =
             visual::visuals_of(found.data.get(VISUALS)).iter().filter(|one| one.status != FAILED).count();
         let most = visual::to_pick(written, have);
         if most == 0 {
             let why = if written.on {
                 format!(
-                    "this page has the {} visuals its project gives a page as it is written",
+                    "this page has the {} visuals its writer picks at most as it is written; asking for one at will \
+                     is never limited",
                     written.most
                 )
             } else {
-                format!("the pages of {project} are given no visuals as they are written: turn it on first")
+                format!(
+                    "no visuals are picked as the pages of {project} are written: turn {ROW:?} on first; asking for \
+                     one at will is never limited"
+                )
             };
             return Err(Error::invalid(why));
         }
@@ -104,7 +150,8 @@ impl Topics {
             ("kind", json!("pick")),
             ("around", json!(found.data.get("body").and_then(Value::as_str).unwrap_or_default())),
             ("agent", json!(writer)),
-            ("most", json!(most)),
+            // What it reads the most from is the setting's row (`TABLE`): it is told how many the page has.
+            ("have", json!(have)),
             ("asked_at", json!(self.journal.clock().now_ms())),
         ] {
             params.insert(name.into(), value);
@@ -121,8 +168,7 @@ impl Topics {
         let system = Principal::system();
         let Ok(found) = self.find(topic, &system).await else { return };
         let Ok(project) = self.project_of(&found).await else { return };
-        let written =
-            visual::written_of(self.journal.kv_get(WRITTEN, &project).await.ok().flatten().as_ref());
+        let Ok((written, _)) = self.written_now(&project).await else { return };
         if !written.on {
             return;
         }

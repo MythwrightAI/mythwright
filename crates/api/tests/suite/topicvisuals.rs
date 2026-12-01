@@ -282,8 +282,10 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
         .call(Method::PUT, "/api/projects/quiet/visuals", Some(&rig.token), Some(json!({ "on": false })))
         .await;
     assert_eq!((status, quiet), (StatusCode::OK, json!({ "on": false, "most": 3 })));
-    rig.event("topic.visuals.written", |event| event.data["project"] == "quiet" && event.data["on"] == false)
-        .await;
+    rig.event("record.updated", |event| {
+        event.data["project"] == "quiet" && event.data["collection"] == "page-visuals"
+    })
+    .await;
     let (status, refused) = rig
         .call(Method::PUT, "/api/projects/learn/visuals", Some(&rig.token), Some(json!({ "most": 11 })))
         .await;
@@ -338,7 +340,7 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
         Some(3),
         "only as many as it lacked"
     );
-    for (page, says) in [(learn, "the 3 visuals"), (quiet, "given no visuals")] {
+    for (page, says) in [(learn, "the 3 visuals"), (quiet, "no visuals are picked")] {
         let (status, refused) = rig
             .call(
                 Method::POST,
@@ -350,4 +352,138 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
         assert!(refused.to_string().contains(says), "{refused}");
     }
+}
+
+/// The one row of `project`'s setting of visuals picked as its pages are written, once its board has given it.
+async fn picked_row(rig: &Rig, project: &str) -> Value {
+    rig.event("record.created", |event| {
+        event.data["project"] == project && event.data["collection"] == "page-visuals"
+    })
+    .await;
+    let rows = rig.read(&format!("/api/collections/{project}/page-visuals/records")).await;
+    let rows = rows["records"].as_array().cloned().unwrap_or_default();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    rows[0].clone()
+}
+
+#[tokio::test]
+async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_mirrored_in_its_file_and_checked_at_every_door()
+ {
+    let rig = Rig::with("api-visual-setting", |config, _| {
+        config.adapters.push(("visualiser".into(), crate::standin::argv(PICKS_OR_PAGE)));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    let made = rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    let dir = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    rig.board("learn").await;
+    rig.send("/api/topics", json!({ "title": "Notes", "body": "First.", "project": "learn" })).await;
+    for (name, role) in [("tutor", "tutor"), ("writer", "writer")] {
+        rig.send(
+            "/api/agents",
+            json!({ "name": name, "adapter": "visualiser", "project": "learn", "role": role }),
+        )
+        .await;
+    }
+
+    // Given beside its board as the board is made: on, three, called what it is.
+    let row = picked_row(&rig, "learn").await;
+    assert_eq!(
+        (&row["data"]["title"], &row["data"]["on"], &row["data"]["most"]),
+        (&json!("Visuals picked as a page is written"), &json!(true), &json!(3))
+    );
+    let tables = rig.read("/api/collections?project=learn").await;
+    let table =
+        tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "page-visuals").cloned();
+    assert_eq!(table.as_ref().map(|one| one["beside"].clone()), Some(json!("board")), "{tables}");
+    assert_eq!(rig.read("/api/projects/learn/visuals").await, json!({ "on": true, "most": 3 }));
+
+    // Mirrored in the project's `pages` settings file, which says it is never a limit on asking.
+    let text = rig.send("/api/projects/learn/settings/pages/export", json!({})).await["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(text.contains("never limited"), "{text}");
+    assert!(
+        text.contains(
+            "[[page-visuals]]\ntitle = \"Visuals picked as a page is written\"\nmost = 3\non = true\n"
+        ),
+        "{text}"
+    );
+    // The file applied with another most sets it; the route, the CLI's door, says so.
+    let fewer = text.replacen("most = 3", "most = 1", 1);
+    let body = json!({ "text": fewer, "over": false });
+    let (status, applied) = rig
+        .call(Method::POST, "/api/projects/learn/settings/pages/apply", Some(&rig.token), Some(body))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    assert_eq!(rig.read("/api/projects/learn/visuals").await, json!({ "on": true, "most": 1 }));
+    // Past ten is refused by the file, naming its line, and by a cell written as the client writes one.
+    let many = fewer.replacen("most = 1", "most = 11", 1);
+    // Named by the row it is a cell of.
+    let line = many.lines().position(|line| line == "[[page-visuals]]").unwrap() + 1;
+    let body = json!({ "text": many, "over": true });
+    let (status, refused) = rig
+        .call(Method::POST, "/api/projects/learn/settings/pages/apply", Some(&rig.token), Some(body))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let why = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(why.contains(&format!("line {line}")) && why.contains("from 0 to 10"), "{why}");
+    let id = row["id"].as_str().unwrap();
+    let cell = json!({ "fields": { "most": 12 } });
+    let (status, refused) =
+        rig.call(Method::PATCH, &format!("/api/records/{id}"), Some(&rig.token), Some(cell)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert_eq!(rig.read("/api/projects/learn/visuals").await, json!({ "on": true, "most": 1 }));
+    // A whole number written as the client may write one is that number; the route, the CLI's door, writes the row.
+    let cell = json!({ "fields": { "most": 2.0 } });
+    let mark = rig.mark();
+    let (status, two) =
+        rig.call(Method::PATCH, &format!("/api/records/{id}"), Some(&rig.token), Some(cell)).await;
+    assert_eq!(status, StatusCode::OK, "{two}");
+    assert_eq!(rig.read("/api/projects/learn/visuals").await, json!({ "on": true, "most": 2 }));
+    rig.event("settings.written", |event| event.seq > mark && event.data["kind"] == "pages").await;
+    let mark = rig.mark();
+    let (status, set) = rig
+        .call(Method::PUT, "/api/projects/learn/visuals", Some(&rig.token), Some(json!({ "most": 1 })))
+        .await;
+    assert_eq!((status, set), (StatusCode::OK, json!({ "on": true, "most": 1 })));
+    rig.event("settings.written", |event| event.seq > mark && event.data["kind"] == "pages").await;
+    let file = std::fs::read_to_string(dir.join(brand::ID).join("pages/learn.toml")).unwrap_or_default();
+    assert!(file.contains("most = 1\non = true\n"), "{file}");
+
+    // A writer's page is then given one visual, the first it names of two.
+    let token = std::fs::read_to_string(rig.dir.join("data/slots/writer/token")).unwrap().trim().to_string();
+    let body = "# Linear maps\n\nA matrix **moves** every point of the plane.\n\nEach column says where one of the unit steps lands.";
+    let write = |title: &str| json!({ "title": title, "body": body, "project": "learn" });
+    let mark = rig.mark();
+    let (status, page) = rig.call(Method::POST, "/api/topics", Some(&token), Some(write("Maps"))).await;
+    assert_eq!(status, StatusCode::OK, "{page}");
+    let one = page["id"].as_str().unwrap().to_string();
+    let picked = format!("pick-{one}");
+    rig.event("instance.finished", |event| event.seq > mark && event.data["key"] == picked.as_str()).await;
+    standing(&rig, &one, "v1", "made").await;
+    let read = rig.read(&format!("/api/topics/{one}")).await;
+    assert_eq!(read["topic"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "{read}");
+
+    // Off, a writer's page is given none; asking for one at will is never limited.
+    rig.call(Method::PUT, "/api/projects/learn/visuals", Some(&rig.token), Some(json!({ "on": false })))
+        .await;
+    let mark = rig.mark();
+    let (_, page) = rig.call(Method::POST, "/api/topics", Some(&token), Some(write("More maps"))).await;
+    let none = page["id"].as_str().unwrap().to_string();
+    let asked = rig
+        .send(&format!("/api/topics/{none}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    assert_eq!(asked["visual"]["id"], "v1", "{asked}");
+    standing(&rig, &none, "v1", "made").await;
+    let started = rig
+        .said(journal::EventQuery { after: mark, topics: "instance.started".into(), ..Default::default() })
+        .await;
+    assert!(
+        !started.iter().any(|event| event.data["key"] == format!("pick-{none}").as_str()),
+        "no writer asked to pick: {started:?}"
+    );
+    let read = rig.read(&format!("/api/topics/{none}")).await;
+    assert_eq!(read["topic"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "only the one asked for");
 }

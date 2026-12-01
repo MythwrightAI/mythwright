@@ -15,7 +15,17 @@
 // the drawer's Visual at it, saying what it shows; Quiet's page has none.
 // The drawer's Visual sets how many a page is given at most, and turns it
 // off, as `mw topic visuals` reads it. In dark and in light, and at a
-// phone's width. No agent's real program is run.
+// phone's width.
+//
+// And it is a project setting (card 688), Visuals picked as a page is
+// written: found by the palette on Learn's page, where it is set to one at
+// most, which `mw topic visuals`, `mw settings show learn pages` and the
+// file `mw settings export` writes all say, with the line that asking at
+// will is never limited; opened as the table it is a row of; found by
+// Search everything as `visuals`. Learn's writer then writes a page and
+// one of the two passages it names is made a visual; turned off, the next
+// page it writes is given none, and Visualise on the bar over its words
+// still makes one. No agent's real program is run.
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -192,13 +202,94 @@ try {
       await most.fill('2');
       await most.press('Tab');
       await until('the most set to 2', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('up to 2'));
-      const on = page.getByRole('checkbox', { name: "Visuals as this project's pages are written" });
+      const on = page.getByRole('checkbox', { name: 'Visuals picked as a page is written', exact: true });
+      await shown(page.locator('.visual-written .visual-never', { hasText: 'Asking for a visual at will is never limited' }), 'the line beneath it: asking for one is never limited');
       await on.uncheck();
-      await until('turned off', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('no visuals'));
+      await until('turned off', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes(': off.'));
       await shown(page.locator('.visual-written input[type="number"]:disabled'), 'how many at most put away while it is off');
       await on.check();
       await until('turned on again', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('up to 2'));
     }
+    await context.close();
+  }
+  // ---- a project setting: found by the palette, mirrored in the settings file, read as a writer writes ----------------
+  {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    const page = await context.newPage();
+    shownLast = page;
+    page.on('pageerror', (err) => problems.push(err.message));
+    await page.goto(`${url}/learn`);
+    await page.getByLabel('Email').fill('ada@example.com');
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.locator('.rail').waitFor();
+    // The palette, on Learn's page: the setting by its name.
+    await page.keyboard.press('Control+Shift+KeyP');
+    const command = page.getByRole('combobox', { name: 'Command', exact: true });
+    await command.fill('visuals');
+    await shown(page.locator('[data-command="visuals.picked"][aria-selected="true"]', { hasText: 'Visuals picked as a page is written' }), 'the setting found in the palette by `visuals`');
+    await command.press('Enter');
+    const setting = page.getByRole('group', { name: 'Visuals picked as a page is written', exact: true });
+    await shown(setting, 'the setting in the drawer, for the project in front');
+    await shown(setting.locator('.visual-never', { hasText: 'never limited' }), 'the line beneath it: asking for one is never limited');
+    const most = setting.getByRole('spinbutton', { name: 'How many at most a page' });
+    await most.fill('1');
+    await most.press('Tab');
+    await until('the most set to 1 as the command line reads it', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes('on, up to 1 a page'));
+    // As `mw settings` says it, and as its file in Learn's folder says it once asked for.
+    const said = (await cli('settings', 'show', 'learn', 'pages')).stdout;
+    expect(`the setting in \`mw settings show learn pages\`, got ${said}`, said.includes('[[page-visuals]]') && said.includes('title = "Visuals picked as a page is written"\nmost = 1\non = true') && said.includes('never limited'));
+    await cli('settings', 'export', 'learn', 'pages');
+    const learn = JSON.parse((await cli('project', 'list', '--json')).stdout).projects.find((one) => one.id === 'learn');
+    const file = await readFile(join(learn?.path ?? join(data, 'projects', 'learn'), ID, 'pages', 'learn.toml'), 'utf8');
+    expect(`the TOML file saying it, got ${file}`, file === said);
+    await page.screenshot({ path: `${out}/visualpicks-setting.png` });
+    // The table it is a row of, opened from it.
+    await setting.locator('xpath=..').getByRole('button', { name: "Open it as a table of Learn's settings", exact: true }).click();
+    await shown(page.locator('.drawer').getByText('Visuals picked as a page is written').first(), 'the table of the setting, its row');
+    await page.keyboard.press('Escape');
+    // Search everything finds it by `visuals`.
+    await page.keyboard.press('Control+KeyK');
+    await page.getByRole('textbox', { name: 'Search', exact: true }).fill('visuals picked');
+    await shown(page.getByRole('option', { name: /Visuals picked as a page is written/ }).first(), 'the setting found by Search everything');
+    await page.keyboard.press('Escape');
+
+    // A page its writer writes is given as many as the setting says: one of the two it names.
+    const finished = async (title) => {
+      const id = JSON.parse((await cli('topic', 'show', title, '--json')).stdout).topic.id;
+      const ended = (await cli('events', '--topics', 'instance.finished', '--limit', '200', '--json')).stdout;
+      return ended.split('\n').filter(Boolean).some((line) => JSON.parse(line).data?.key === `pick-${id}`);
+    };
+    await cli('post', 'writing', '@writer Write the page "Shards" in learn.');
+    await until('the passages of Shards named, and the asking ended', async () => (await visualsOf('Shards')) !== null && (await finished('Shards')));
+    await until('one visual of Shards made', async () => ((await visualsOf('Shards')) ?? []).some((one) => one.status === 'made'));
+    expect(`one visual of the two passages named, got ${JSON.stringify(await visualsOf('Shards'))}`, (await visualsOf('Shards')).length === 1);
+
+    // Off: the next page is given none, and Visualise on the bar over its words still makes one.
+    await page.keyboard.press('Control+Shift+KeyP');
+    await command.fill('visuals picked');
+    await shown(page.locator('[data-command="visuals.picked"][aria-selected="true"]'), 'the setting first in the palette');
+    await command.press('Enter');
+    await setting.getByRole('checkbox', { name: 'Visuals picked as a page is written', exact: true }).uncheck();
+    await until('turned off', async () => (await cli('topic', 'visuals', 'learn')).stdout.includes(': off.'));
+    await cli('post', 'writing', '@writer Write the page "Replicas" in learn.');
+    await until('Replicas written', async () => (await visualsOf('Replicas')) !== null);
+    await page.goto(`${url}/topic/${encodeURIComponent('Replicas')}`);
+    const words = page.locator('.topic-post .ProseMirror p', { hasText: 'A queue grows' });
+    await shown(words, 'Replicas written in place');
+    await words.evaluate((paragraph) => {
+      const text = paragraph.firstChild;
+      paragraph.closest('.ProseMirror').focus();
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, 'A queue grows'.length);
+      document.getSelection().removeAllRanges();
+      document.getSelection().addRange(range);
+    });
+    const bar = page.locator('.select-bar:not([hidden])');
+    await bar.getByRole('button', { name: 'Visualise', exact: true }).click();
+    await until('the visual asked for at will made', async () => ((await visualsOf('Replicas')) ?? []).some((one) => one.status === 'made'));
+    expect(`only the visual asked for at will, got ${JSON.stringify(await visualsOf('Replicas'))}`, (await visualsOf('Replicas')).length === 1 && !(await finished('Replicas')));
     await context.close();
   }
   await browser.close();

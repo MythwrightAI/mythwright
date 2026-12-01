@@ -370,7 +370,7 @@ through).
 ## The settings files
 
 ```sh
-mw settings export shop                # the project's team, board, pipelines and hosting written as TOML files
+mw settings export shop                # the project's team, board, pipelines, pages and hosting written as TOML files
 mw settings show shop board            # one, as the rows say it now
 mw settings apply shop board           # the file applied to the rows, as one write, or nothing with why
 mw settings versions shop board        # what changed at each version, and who changed it

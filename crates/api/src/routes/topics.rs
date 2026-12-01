@@ -348,6 +348,28 @@ pub(crate) async fn follow_writers(app: App) {
     }
 }
 
+/// Gives a project with a board the table of its setting of visuals picked as its pages are written, beside the
+/// board (`topics::picked`): each as its board is made, and every one there is as the node starts, which gives a
+/// project from before its row as the journal kept the setting.
+pub(crate) async fn follow_boards(app: App) {
+    let mut heard = app.journal.follow_every(app.journal.now(), "collection.ensured");
+    if let Ok(projects) = app.studio.projects.list().await {
+        for project in projects {
+            if matches!(app.studio.collections.find(&project.id, studio::board::BOARD).await, Ok(Some(_))) {
+                let _ = keeper(&app).given_written(&project.id).await;
+            }
+        }
+    }
+    while let Ok(event) = heard.next().await {
+        if said(&event.data, "name") != Some(studio::board::BOARD) {
+            continue;
+        }
+        if let Some(project) = said(&event.data, "project") {
+            let _ = keeper(&app).given_written(project).await;
+        }
+    }
+}
+
 /// Keeps every topic somewhere there is as projects and workspaces are
 /// taken away: told by what is said of each, and asked again at once.
 pub(crate) async fn follow_places(app: App) {

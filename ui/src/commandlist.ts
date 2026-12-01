@@ -27,6 +27,7 @@ import { goStop } from './simframes.ts';
 import { drawerTabs, paneFocus, paneRound, paneTo } from './panekeys.ts';
 import { treeBeside, treeMenu, treeMoved } from './treekeys.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
+import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 
 
@@ -228,6 +229,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
       return true;
     },
   },
+  'visuals.picked': { run: visualsSettingInFront, offered: () => projectInFront() !== null },
   'colour.light': { run: colour('light') },
   'colour.dark': { run: colour('dark') },
   'colour.automatic': { run: colour('automatic') },

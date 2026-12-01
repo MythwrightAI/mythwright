@@ -86,13 +86,22 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
   );
 }
 
+/** What the setting is called, wherever it is shown (`kernel::topics::visual::ROW`). */
+export const PICKED_SAID = 'Visuals picked as a page is written';
+/** What is said beneath it: the most is of what a writer picks by itself. */
+export const NEVER_LIMITED = 'Asking for a visual at will is never limited: Visualise, Ask for a simulation, Make again and Ask for changes each make one whatever this says.';
+/** The table of the project's settings that holds it, beside its board. */
+export const PICKED_TABLE = 'page-visuals';
+
 /**
- * Whether the project's pages are given visuals as they are written (an agent that writes one names the passages a
- * moving picture would help most, and each is made: `topics::picked`), and how many at most a page; read once, and
- * followed as it is set.
+ * Whether a page's writer picks the passages a moving picture would help most as it writes or revises a page of the
+ * project, each made a visual (`topics::picked`), and how many at most a page: the one row of the project's
+ * `page-visuals` table, read once and followed as that row is written, from here or anywhere else (a cell, the settings
+ * file, `topic visuals`).
  */
 export function AsWritten({ project }: { project: string }) {
   const [now, setNow] = useState<{ on: boolean; most: number } | null>(null);
+  const read = () => void attempt(() => topicsApi.written(project)).then((read) => read && setNow(read));
   useEffect(() => {
     let live = true;
     void attempt(() => topicsApi.written(project)).then((read) => live && read && setNow(read));
@@ -100,20 +109,21 @@ export function AsWritten({ project }: { project: string }) {
       live = false;
     };
   }, [project]);
-  useEvents('topic.visuals.written', (event) => event.data.project === project && setNow({ on: event.data.on === true, most: Number(event.data.most) }), [project]);
+  useEvents(['record.updated', 'record.created'], (event) => event.data.project === project && event.data.collection === PICKED_TABLE && read(), [project]);
   if (!now) return null;
   const set = (body: { on?: boolean; most?: number }) => void attempt(() => topicsApi.setWritten(project, body)).then((read) => read && setNow(read));
   return (
-    <div class="visual-written">
+    <div class="visual-written" role="group" aria-label={PICKED_SAID}>
       <label>
         <input type="checkbox" checked={now.on} onChange={(event) => set({ on: event.currentTarget.checked })} />
-        <span>Visuals as this project's pages are written</span>
+        <span>{PICKED_SAID}</span>
       </label>
       <label class="faint">
         <span>at most</span>
         <input type="number" min={0} max={10} value={now.most} disabled={!now.on} aria-label="How many at most a page" onChange={(event) => set({ most: Number(event.currentTarget.value) })} />
         <span>a page</span>
       </label>
+      <p class="faint visual-never">{NEVER_LIMITED}</p>
     </div>
   );
 }

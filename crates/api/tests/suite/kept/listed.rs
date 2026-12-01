@@ -172,6 +172,13 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/topics.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"collection.ensured\");",
+        1,
+        "a project whose board was declared, so that it is given the table of its setting of visuals picked as its \
+         pages are written: one topic, never a private table's records, and nothing of it is handed to anybody",
+    ),
+    (
+        "crates/api/src/routes/topics.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
         1,
         "who wrote a page of a project, so that its writer, where it is an agent, is asked as the factory for the \

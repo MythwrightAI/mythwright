@@ -55,3 +55,5 @@
 .visual-written { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--size)); }
 .visual-written label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .visual-written input[type='number'] { width: 4.5em; }
+/* Beneath it, a line of its own: asking for a visual at will is never limited by it. */
+.visual-written .visual-never { flex-basis: 100%; margin: 0; }

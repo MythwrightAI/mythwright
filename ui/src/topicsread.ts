@@ -106,7 +106,7 @@ export const topicsApi = {
   /** Asks one of the page's project's agents for a visual of it, or for one of its visuals again (`again`, with the changes `asked`): the visual, being made. */
   visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/topics/${at(topic)}/visuals`, body),
   /** Takes one of a page's visuals away, its file into the Trash. */
-  /** Whether a project's pages are given visuals as they are written, and how many at most a page; and that set. */
+  /** Visuals picked as a page of a project is written: whether, and how many at most a page (the row of its `page-visuals`); and that set. */
   written: (project: string) => call<{ on: boolean; most: number }>('GET', `/projects/${encodeURIComponent(project)}/visuals`),
   setWritten: (project: string, body: { on?: boolean; most?: number }) => call<{ on: boolean; most: number }>('PUT', `/projects/${encodeURIComponent(project)}/visuals`, body),
   /** Stops a visual being made, and its agent's turn with it. */

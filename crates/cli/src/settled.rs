@@ -19,7 +19,7 @@ use crate::client::{Client, encode};
 use crate::work::{list, show, text};
 
 /// The kinds of file there are, as the daemon calls them.
-const KINDS: &[&str] = &["team", "board", "pipelines", "hosting"];
+const KINDS: &[&str] = &["team", "board", "pipelines", "pages", "hosting"];
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.need(1, "what to do: list, show, versions, export, apply or follow")?;
@@ -36,12 +36,12 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &listed, || said(&listed));
         }
         "show" => {
-            let kind = args.need(3, "which file: team, board, pipelines or hosting")?;
+            let kind = args.need(3, "which file: team, board, pipelines, pages or hosting")?;
             let shown = client.get(&format!("{base}/{kind}")).await?;
             show(client, &shown, || text(&shown, "text").trim_end().to_string());
         }
         "versions" => {
-            let kind = args.need(3, "which file: team, board, pipelines or hosting")?;
+            let kind = args.need(3, "which file: team, board, pipelines, pages or hosting")?;
             let shown = client.get(&format!("{base}/{kind}")).await?;
             show(client, &shown, || {
                 let lines: Vec<String> = list(&shown["versions"])
@@ -99,7 +99,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let kinds = match (kind, &from) {
                 (Some(kind), _) => vec![kind.to_string()],
                 (None, Some(_)) => {
-                    return Err("say which file it is: team, board, pipelines or hosting".into());
+                    return Err("say which file it is: team, board, pipelines, pages or hosting".into());
                 }
                 (None, None) => listed_kinds(client, &base).await?,
             };

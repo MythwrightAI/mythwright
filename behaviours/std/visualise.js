@@ -18,7 +18,7 @@
 
 var meta = {
   name: "std/visualise",
-  version: 3,
+  version: 4,
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
@@ -33,10 +33,10 @@ var meta = {
     { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some." },
     { name: "again", kind: "flag", default: false, says: "Whether it is made again, from the one made before." },
     { name: "shows", kind: "text", default: "", says: "What it is to show and why that helps, where the page's writer named its passage." },
-    { name: "most", kind: "number", default: 3, says: "With `pick`: how many passages the writer names at most." },
+    { name: "have", kind: "number", default: 0, says: "With `pick`: how many visuals the page has, counted against the most its project's setting says (`page-visuals`)." },
     { name: "asked_at", kind: "number", default: 0, says: "When it was asked for, which its outcome says, so that a late answer to an asking since replaced changes nothing." },
   ],
-  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise"],
+  does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read"],
   holds: ["agents", "records", "projects"],
   ends: ["made", "failed", "picked"],
   cases: [
@@ -122,10 +122,11 @@ var meta = {
       answer: { end: "failed" },
     },
     {
-      name: "a page's writer is asked to name its passages, and a visual is asked for of each it names, no more than the most",
+      name: "a page's writer is asked to name its passages, and a visual is asked for of each it names, no more than the setting's most less what the page has",
       view: {
-        about: about({ kind: "pick", agent: "writer", most: 2, around: "A queue grows.\n\nOne asks forty." }),
+        about: about({ kind: "pick", agent: "writer", have: 1, around: "A queue grows.\n\nOne asks forty." }),
         done: [
+          { key: "setting", do: "rows.read", status: "ended", output: { rows: [{ id: "learn-page-visuals-1", title: "Visuals picked as a page is written", on: true, most: 3 }] } },
           { key: "asks", do: "text.put", status: "ended", output: { text: "Name them." } },
           { key: "turn", do: "agent.task", status: "ended", output: { available: true, slot: "writer", reply:
             "PASSAGE: A queue grows.\nSHOWS: Requests pile up faster than they leave.\n\nPASSAGE: One asks forty.\nSHOWS: A fan-out waits on its slowest.\nPASSAGE: A third.\nSHOWS: Too many." } },
@@ -133,6 +134,7 @@ var meta = {
         ],
       },
       answer: { do: [
+        { key: "setting", must: true, do: "rows.read", with: { project: "learn", collection: "page-visuals", fill: { on: true, most: 3 } } },
         { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise/pick.md", with: {
           title: "Frogs", body: "A queue grows.\n\nOne asks forty.", most: "2",
         } }] } },
@@ -153,9 +155,26 @@ var meta = {
       view: {
         about: about({ kind: "pick" }),
         done: [
+          { key: "setting", do: "rows.read", status: "ended", output: { rows: [] } },
           { key: "asks", do: "text.put", status: "ended", output: { text: "Name them." } },
           { key: "turn", do: "agent.task", status: "ended", output: { available: true, slot: "learn-tutor-1", reply: "None of it would." } },
         ],
+      },
+      answer: { end: "picked" },
+    },
+    {
+      name: "where the setting is off, or the page has its most, the writer is asked nothing",
+      view: {
+        about: about({ kind: "pick", have: 2 }),
+        done: [{ key: "setting", do: "rows.read", status: "ended", output: { rows: [{ id: "learn-page-visuals-1", title: "Visuals picked as a page is written", on: true, most: 2 }] } }],
+      },
+      answer: { end: "picked" },
+    },
+    {
+      name: "a setting turned off asks for none however few the page has",
+      view: {
+        about: about({ kind: "pick" }),
+        done: [{ key: "setting", do: "rows.read", status: "ended", output: { rows: [{ id: "learn-page-visuals-1", title: "Visuals picked as a page is written", on: false, most: 3 }] } }],
       },
       answer: { end: "picked" },
     },
@@ -167,7 +186,7 @@ function about(more) {
   var all = {
     project: "learn", topic: "@-topics-3", title: "Frogs", visual: "v1", file: "visuals/frogs-1.html", kind: "passage",
     passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", agent: "", asked: "", again: false, asked_at: 7,
-    shows: "", most: 3,
+    shows: "", have: 0,
   };
   for (var key in more) all[key] = more[key];
   return all;
@@ -203,10 +222,23 @@ function picksOf(reply, most) {
   return picks;
 }
 
+// The setting's row (`kernel::topics::visual`: `ROW`, `MOST_WRITTEN`) read: none where it is off, never past ten,
+// less the visuals the page has.
+function pickedAtMost(rows, have) {
+  var row = rows.filter(function (one) { return one.title === "Visuals picked as a page is written"; })[0] || rows[0];
+  if (row && row.on === false) return 0;
+  var most = row && typeof row.most === "number" ? Math.floor(row.most) : 3;
+  return Math.max(0, Math.min(most, 10) - have);
+}
+
 // A page's writer asked to name the passages to make visuals of, and a visual asked for of each.
 function pick(view, about) {
   var steps = new Steps(view);
-  var most = Number(about.most) || 0;
+  // How many at most: what the project's setting says (on, three, where it says nothing), less what the page has.
+  var read = steps.need("setting", "rows.read", { project: about.project, collection: "page-visuals", fill: { on: true, most: 3 } });
+  if (!read) return steps.answer();
+  var most = pickedAtMost(read.rows || [], Number(about.have) || 0);
+  if (most === 0) return { end: "picked" };
   var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise/pick.md", with: {
     title: about.title, body: about.around, most: String(most),
   } }] });

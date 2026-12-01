@@ -1,7 +1,7 @@
 //! A settings file as text, and as the rows it says.
 //!
 //! A file is of one kind ([`KINDS`]: the team, the board, the pipelines,
-//! the hosting), a table of rows for each table of the project it
+//! the pages, the hosting), a table of rows for each table of the project it
 //! mirrors, each row written `[[agents]]` with a cell to a line. A row is
 //! known by its title (its `name` where its table has no title), so a
 //! file names no record's number and carries from one project to
@@ -67,6 +67,16 @@ pub const KINDS: &[Kind] = &[
         folder: "pipelines",
         tables: &["triggers"],
         about: "What runs the project's pipelines, and when.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
+        name: "pages",
+        folder: "pages",
+        tables: &[kernel::topics::visual::TABLE],
+        about: "How the project's pages are written: whether a page's writer picks the passages a moving picture \
+                would help most as it writes or revises the page, each made a visual, and how many at most a page. \
+                Asking for a visual at will is never limited.",
         columns: false,
         channel: false,
     },

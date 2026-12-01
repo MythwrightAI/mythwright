@@ -296,8 +296,25 @@ pub const RESPONSE: Model = Model {
     fits: None,
 };
 
+/// What a project's setting of visuals picked as its pages are written is (`kernel::topics::visual::TABLE`): the one
+/// row the keeper of topics reads before a writer is asked for passages, and `std/visualise` reads after, checked
+/// at every door that writes it (a cell, a settings file, `topic visuals`).
+pub const PAGE_VISUALS: Model = Model {
+    name: kernel::topics::visual::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "on", kind: "flag", required: false, own: false },
+        Has { name: "most", kind: "number", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    // Whether it is on, and how many at most, from 0 to `MOST_WRITTEN`.
+    fits: Some(kernel::topics::visual::fits),
+};
+
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE];
+pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.
