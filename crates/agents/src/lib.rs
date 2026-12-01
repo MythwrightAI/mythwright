@@ -71,6 +71,7 @@ mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
+pub mod timeline;
 mod together;
 mod told;
 mod topical;

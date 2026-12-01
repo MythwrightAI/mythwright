@@ -65,6 +65,10 @@ pub struct Timed {
     pub worked: Vec<String>,
 }
 
+/// The column cards are worked in where nothing says another: whoever
+/// moves a card there by hand worked it.
+pub const WORKING: &str = "doing";
+
 /// Every word [`timed`] can answer.
 pub const TIMED_WORDS: &[&str] = &["done", "on", "unread"];
 

@@ -36,3 +36,11 @@
 .path-pulse { fill: var(--accent); animation: path-pulse 1.4s ease-in-out infinite; }
 @keyframes path-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .path-pulse { animation: none; } }
+/* How long it took, under its path (`cardtimes.tsx`). */
+.card-times { display: grid; gap: 4px; min-width: 0; }
+.card-times h3 { margin: 0; font-size: calc(13px * var(--size)); }
+.card-times-said { margin: 0; }
+.card-times-columns { border-collapse: collapse; font-variant-numeric: tabular-nums; max-width: 100%; }
+.card-times-columns th { text-align: left; font-weight: 500; color: var(--dim); padding: 2px 16px 2px 0; }
+.card-times-columns td { padding: 2px 0; }
+.card-times-columns tr.here th, .card-times-columns tr.here td { color: var(--accent); }

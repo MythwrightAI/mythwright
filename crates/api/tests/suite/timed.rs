@@ -1,5 +1,5 @@
-//! How long each card took: a project given its table of that from its
-//! board's page, the cards done before filled in once from their
+//! How long each card took, as a table a project was given before card
+//! times were on every card (`timeline.rs`): it keeps it, the cards done before filled in once from their
 //! histories, a card worked by hand written as it comes to the last
 //! column and written again when it comes there again, and nothing kept
 //! twice by asking again. What is kept is counted, never scored.
@@ -24,6 +24,11 @@ async fn shop() -> (Rig, ManualClock) {
     let rig = Rig::owned(rig).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
     (rig, clock)
+}
+
+/// What a project that was given card times keeps them by, applied by name.
+fn keeps() -> Value {
+    json!({ "blueprint": "std/timed", "project": "shop", "params": { "project": "shop" }, "wait": true })
 }
 
 async fn add(rig: &Rig, title: &str) -> String {
@@ -76,24 +81,20 @@ async fn rows(rig: &Rig) -> usize {
 #[tokio::test]
 async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_last_column() {
     let (rig, clock) = shop().await;
-    // It is offered where the cards are, needing nothing but a board.
+    // It is no setting a project is offered: every card's times are on it
+    // (`timeline.rs`). A project that was given the table keeps it, and
+    // what keeps it, which is applied by its name.
     let meta = rig.read("/api/meta").await;
-    let offered =
-        meta["project_starts"].as_array().unwrap().iter().find(|one| one["name"] == "timed").cloned();
-    let offered = offered.expect("card times are offered");
-    assert_eq!(
-        (offered["offered"].clone(), offered["on"].clone()),
-        (json!("board"), json!(false)),
-        "{offered}"
-    );
+    let starts = meta["project_starts"].as_array().unwrap();
+    assert!(!starts.iter().any(|one| one["name"] == "timed" || one["blueprint"] == "std/timed"), "{meta}");
 
     // A card done before the project had it.
     let early = add(&rig, "Sell the first loaf").await;
     after(&rig, &clock, 30, &early, "doing").await;
     after(&rig, &clock, 45, &early, "done").await;
 
-    let given = rig.send("/api/projects/shop/starts", json!({ "names": ["timed"] })).await;
-    assert!(given["left"].is_null(), "{given}");
+    let given = rig.send("/api/apply", keeps()).await;
+    assert!(given["finished"].is_object(), "{given}");
     // Filled in once, from its history.
     let kept = row(&rig, &early, |row| row["total"] == json!(75)).await;
     assert_eq!(kept["in_backlog"], json!(30), "{kept}");
@@ -153,7 +154,7 @@ async fn how_long_each_card_took_is_kept_from_its_history_as_it_comes_to_the_las
 
     // Applied again for the project, the cards done are filled in again
     // and nothing is kept twice.
-    let instance = given["timed"].as_str().unwrap().to_string();
+    let instance = given["instance"].as_str().unwrap().to_string();
     let applied =
         rig.send(&format!("/api/instances/{instance}/apply"), json!({ "force": true, "wait": true })).await;
     assert!(applied["finished"].is_object(), "its steps ran again: {applied}");
@@ -251,7 +252,7 @@ async fn steps_of_a_move(rig: &Rig, stepping: &Stepping, card: &str, column: &st
 /// board's, and is held by `costed.rs`.)
 async fn steps_for_one_done(done: usize) -> u64 {
     let (rig, _clock) = shop().await;
-    rig.send("/api/projects/shop/starts", json!({ "names": ["timed"] })).await;
+    rig.send("/api/apply", keeps()).await;
     for at in 0..done {
         let before = rig.mark();
         let card = rig

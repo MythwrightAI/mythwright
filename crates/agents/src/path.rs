@@ -73,6 +73,7 @@ impl Agents {
         };
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let now = self.now_on(id, &turns, &lines, &assignee).await?;
+        let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let past = been(&columns, &said, &card.card.status, &assignee, &rounds);
         Ok(json!({
@@ -84,6 +85,7 @@ impl Agents {
             "expected": ahead(&asked),
             "tried": over,
             "now": now,
+            "times": times,
         }))
     }
 

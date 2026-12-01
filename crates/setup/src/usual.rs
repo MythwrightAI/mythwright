@@ -1,7 +1,8 @@
 //! What a new project may start with: a board, which is where work is
 //! written up; a fleet, which is where it is said who works it; a
-//! library, its documents as pages; and, asked for, its card times, its
-//! A/B tests, its pipelines and its environments.
+//! library, its documents as pages; and, asked for, its A/B tests, its
+//! pipelines and its environments. How long each card took is no part of
+//! it: every card's is read from its history (`agents::timeline`).
 //!
 //! None of it is listed here. Setting a project up is a behaviour,
 //! `std/project`, applied for the project as whoever adds it, and what it

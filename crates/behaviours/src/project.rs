@@ -40,12 +40,9 @@ pub fn rows() -> Value {
             "says": "A library of the project's documents: the Markdown files of its docs folder as pages, with two to begin with.",
             "blueprint": "std/docs", "table": "docs",
         },
-        {
-            "name": "timed", "title": "Card times", "said": "card times",
-            "says": "How long each card took: from being added to done, in each column, how often it was sent back and who worked it, a row for each card that is done.",
-            "blueprint": "std/timed", "on": false, "needs": ["board"], "why": "it is read from the board's cards",
-            "table": "timed", "told": ["project"], "offered": "board",
-        },
+        // How long each card took is no setting: every card's times are on it
+        // and on its board's Analytics (`agents::timeline`). A project that
+        // was given them keeps its table and what keeps it (`std/timed`).
         {
             "name": "ab", "title": "A/B testing", "said": "A/B testing",
             "says": "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.",
