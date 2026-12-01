@@ -590,9 +590,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Its SVG goes in as the library hands it (cleaned by its DOMPurify); its `viewBox` is then
   fitted to what it draws (`trimmedBox`, measured once laid out, a gantt's today line left out)
   and its width decided by `diagramWidth` from that width, the column's and the middle size of
-  its words (`typicalText`): fitted while they stay at `READABLE` (11px) or more, else drawn
-  where they are that and scrolled in its box, drawn again as the column changes width (a
-  `ResizeObserver`, no timer). The box is `role="img"`, named by `diagramName` (its `accTitle`,
+  its words (`typicalText`): made as small as the column where it is at most `MOST_FITTED` (1.6)
+  times as wide and its words stay at `READABLE` (10px) or more, else drawn as large as it was,
+  opened at its left edge and scrolled in its box, the shade only at the side with more; drawn
+  again as the column changes width (a `ResizeObserver`, no timer). Drawn between the two, it was
+  neither whole nor readable. The same in the editor's drawing (`write/drawn.ts`), which is this
+  component; Full screen draws it as large as the screen holds it whole. The box is `role="img"`, named by `diagramName` (its `accTitle`,
   front-matter `title:` or a gantt's or pie's `title` line); pressed, or Open, shows a copy as
   large as it was drawn in a `Modal` on the page's body (the article is a container, which would
   hold anything fixed inside it); Code shows the `CodeBox`. One that fails is its code with

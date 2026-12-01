@@ -11,9 +11,10 @@
 // What it draws is the library's SVG, made with nothing of it run and
 // nothing it says taken as markup (`strict`), and cleaned by the library
 // before it is handed over, in the page's own colours (`diagramColours`).
-// Its box is fitted to what it draws (`trimmedBox`). It is as wide as the
-// column where its words still read so, and drawn where they read and
-// scrolled sideways in its box past that, with a shade at the edge that has
+// Its box is fitted to what it draws (`trimmedBox`). One up to 1.6 times
+// as wide as the column is made as small as the column, where its words
+// still read so; one wider is drawn as large as it was, opened at its left
+// edge and scrolled sideways in its box, with a shade at the edge that has
 // more (`diagramWidth`, `moreAt`). Pressed, or by Open under it, it opens
 // whole over the page, as large as it was drawn, as a picture opens whole;
 // nothing is fetched for it. Full screen under it has it fill the screen,
@@ -179,6 +180,8 @@ export function Diagram({ text, code }: { text: string; code: ComponentChildren 
       frame.toggleAttribute('data-scrolls', drawnTo.scrolls);
     };
     fit();
+    // One that scrolls is opened at its left edge, where it begins, whatever the box was scrolled to as it was drawn before.
+    scroller.scrollLeft = 0;
     const watched = new ResizeObserver(fit);
     watched.observe(scroller);
     return () => watched.disconnect();
