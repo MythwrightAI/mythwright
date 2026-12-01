@@ -88,7 +88,7 @@ test('a thing\'s fold is the Resources panel\'s, and the Repo keeps the name its
 
 test('Collapse all folds every thing again', () => {
   const kept = [projectFold('shop'), thingFold('shop', 'environments'), thingFold('shop', 'board'), 'channel:c1'];
-  assert.deepEqual(foldedAll(kept), ['channel:c1', 'section:projects:folded', 'section:factory:folded']);
+  assert.deepEqual(foldedAll(kept), ['channel:c1', 'section:pinned:folded', 'section:projects:folded', 'section:factory:folded']);
 });
 
 test('Expand all unfolds a thing whose rows were read and are some, and asks for nothing else', () => {
