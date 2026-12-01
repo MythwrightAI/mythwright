@@ -30,6 +30,8 @@ const TAKES_VALUE: &[&str] = &[
     "heading",
     "again",
     "changes",
+    // A visual being made, stopped with its agent's turn (`topic visualise --stop`).
+    "stop",
     // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
     "select",
     "workers",

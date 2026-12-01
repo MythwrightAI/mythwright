@@ -70,6 +70,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells"),
         turn("agent.output", "Something an agent's program printed as it worked.")
             .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .field("text", String, "what it printed")
             .passing(),
         signin("agent.signin.added", "A sign-in was given to the factory to hold.")

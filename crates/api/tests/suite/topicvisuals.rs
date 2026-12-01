@@ -151,3 +151,56 @@ async fn with_no_tutor_a_visual_is_said_not_made_and_why_and_a_page_of_no_projec
         assert!(answer.to_string().contains(says), "{answer}");
     }
 }
+
+#[tokio::test]
+async fn a_visual_is_asked_in_a_conversation_of_its_own_which_its_page_follows_and_stopped_its_agents_turn_ends() {
+    let rig = Rig::with("api-visual-stop", |config, dir| {
+        // The tutor says what it plans, and waits there until it is let go: it is stopped before then.
+        let at = dir.join("hold").display().to_string();
+        let said = ["swallow", "say", "Plan: a grid turns.", "held", &at, "tutor", "say", "```html", "say", "<p>late</p>", "say", "```"];
+        config.adapters.push(("visualiser".into(), crate::standin::argv(&said)));
+    })
+    .await;
+    crate::hold(&rig.dir.join("hold"));
+    let rig = Rig::owned(rig).await;
+    let topic = page(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    let asked = rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." })).await;
+    let at = asked["visual"]["at"].as_i64().unwrap();
+
+    // Its turn is of the visual's own conversation, by which the page knows it.
+    let thread = format!("visual:{topic}:v1:{at}");
+    let started = rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
+    let turn = started.data["turn"].as_str().unwrap().to_string();
+
+    // Stopped: the page says so and by whom, and the agent's turn is ended, called off.
+    let stopped = rig.send(&format!("/api/topics/{topic}/visuals/v1/stop"), json!({})).await;
+    let one = visual_of(&stopped, "v1");
+    assert_eq!(one["status"], "failed", "{stopped}");
+    assert!(one["why"].as_str().unwrap_or_default().starts_with("Stopped by"), "{one}");
+    let finished = rig.event("agent.turn.finished", |event| event.data["turn"] == turn.as_str()).await;
+    assert_eq!((finished.data["ok"].as_bool(), finished.data["called_off"].as_bool()), (Some(false), Some(true)));
+    let dir = rig.node().app.studio.projects.dir_of("learn").unwrap();
+    assert!(!dir.join("visuals/linear-maps-1.html").exists(), "nothing written of a turn stopped");
+
+    // Nothing is stopped that is not being made.
+    let (status, again) =
+        rig.call(Method::POST, &format!("/api/topics/{topic}/visuals/v1/stop"), Some(&rig.token), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{again}");
+    assert!(again.to_string().contains("nothing to stop"), "{again}");
+}
+
+/// The visual `id` of a page as an answer holds it.
+fn visual_of(page: &Value, id: &str) -> Value {
+    page["data"]["visuals"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|one| one.as_str().map_or(one.clone(), |text| serde_json::from_str(text).unwrap_or_default()))
+        .find(|one| one["id"] == id)
+        .unwrap_or_default()
+}

@@ -830,8 +830,8 @@ impl Agents {
                 None => keys.unsaid(said),
             };
             let shown = unsaid.clone();
-            let (progress_journal, progress_slot, progress_turn) =
-                (journal.clone(), slot.name.clone(), turn.id.clone());
+            let (progress_journal, progress_slot, progress_turn, progress_thread) =
+                (journal.clone(), slot.name.clone(), turn.id.clone(), turn.thread.clone());
             // Whose the agent is goes with what it prints, as with
             // everything said of it: nothing here names an instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
@@ -861,6 +861,10 @@ impl Agents {
                         json!({ "slot": progress_slot, "turn": progress_turn, "text": shown(text) });
                     if let Some(project) = &progress_project {
                         data["project"] = json!(project);
+                    }
+                    // Which conversation it is of, so that whoever follows one knows its words from the first.
+                    if !progress_thread.is_empty() {
+                        data["thread"] = json!(progress_thread);
                     }
                     // Of a turn of a kept channel, to that channel's members.
                     let source =

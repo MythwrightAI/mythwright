@@ -15,8 +15,10 @@ ${around}
 
 ${changes}
 
-Answer with one page of HTML, whole, in a block of code marked `html`, and
-nothing of it anywhere else. It is kept as `${file}` and shown in a frame of
+Begin your answer with a line that starts `Plan:` and says, in one to three
+sentences, what the picture will show and how it moves: it is shown to the
+reader as the page is drawn. Then answer with one page of HTML, whole, in a
+block of code marked `html`, and nothing of it anywhere else. It is kept as `${file}` and shown in a frame of
 its own:
 
 - It stands alone: its styles and scripts are in it, and it fetches nothing

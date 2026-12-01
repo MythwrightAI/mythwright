@@ -106,6 +106,8 @@ export const topicsApi = {
   /** Asks one of the page's project's agents for a visual of it, or for one of its visuals again (`again`, with the changes `asked`): the visual, being made. */
   visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/topics/${at(topic)}/visuals`, body),
   /** Takes one of a page's visuals away, its file into the Trash. */
+  /** Stops a visual being made, and its agent's turn with it. */
+  stopVisual: (topic: string, visual: string) => call<Handed>('POST', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}/stop`, {}),
   unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
   /** Whoever asks follows it, or follows it no longer. */
   follow: (topic: string, follows: boolean) => call<Handed>('POST', `/topics/${at(topic)}/follow`, { follows }),
