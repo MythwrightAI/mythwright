@@ -14,9 +14,9 @@
 // tab hidden, the window closed, another tab shown. Each save says the
 // page's sitting, named afresh as the page is opened and each time it is
 // left, so that one sitting is one revision (`kernel::topics::folds`).
-// Where a save was put together with a change made elsewhere and both
-// changed the same lines, both are kept, the page's first, and the page
-// says so (`.topic-merged`).
+// Where a save and a change made elsewhere changed the same lines
+// differently, nothing is written: the document asks whoever writes it to
+// choose (`topicchoose.tsx`).
 
 import { createContext } from 'preact';
 import type { RefObject } from 'preact';
@@ -26,7 +26,7 @@ import { pressOf } from '../topicediting.ts';
 import type { DocName } from '../topicediting.ts';
 import { savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
-import type { Version } from '../topicsread.ts';
+import type { Choosing, Version } from '../topicsread.ts';
 import { Formatting } from './formatting.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
@@ -38,10 +38,10 @@ export interface Field {
   use(tool: Tool): void;
 }
 
-/** What a save of one document came to: the text as the daemon keeps it, and how many places both it and a change made elsewhere changed. */
+/** What a save of one document came to: the text as the daemon keeps it, and, where it and a change made elsewhere changed the same lines differently and nothing was written, what to choose between. */
 export interface Kept {
   text: string;
-  conflicts: number;
+  choose: Choosing | null;
 }
 
 /** What the page hands each of its documents. */
@@ -83,7 +83,6 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
   const [states, setStates] = useState<Partial<Record<DocName, SaveState>>>({});
   const [ever, setEver] = useState(false);
   const [writing, setWriting] = useState(false);
-  const [merged, setMerged] = useState(0);
   const sitting = useRef(sittingName(Date.now(), Math.random()));
   const saving = useRef(saver);
   saving.current = saver;
@@ -99,11 +98,7 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
       if (state === 'saving') setEver(true);
     },
     saveAll: () => void all(false),
-    save: async (name, text, base, leaving, live) => {
-      const kept = await saving.current(name, text, base, sitting.current, leaving, live);
-      if (kept && kept.conflicts > 0) setMerged((was) => was + kept.conflicts);
-      return kept;
-    },
+    save: (name, text, base, leaving, live) => saving.current(name, text, base, sitting.current, leaving, live),
   }).current;
   // Left (hidden, closed, put away), everything typed is saved, and what is typed after is another sitting.
   useEffect(() => {
@@ -183,7 +178,7 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
   }, [writes]);
   const use = (tool: Tool) => (fields.current.get(last.current) ?? [...fields.current.values()][0])?.current.use(tool);
   const said = savedSaid(Object.values(states).filter((state): state is SaveState => state !== undefined), ever);
-  return { holding, said, writing, merged, settled: () => setMerged(0), use };
+  return { holding, said, writing, use };
 }
 
 /** How saving stands, at the head: nothing until something is typed. */
@@ -227,17 +222,3 @@ export function EditingTools({ held, onComment }: { held: ReturnType<typeof useH
   );
 }
 
-/** Said where a save was put together with a change made elsewhere and both changed the same lines: both are kept, and nothing is lost. */
-export function MergedNotice({ held }: { held: ReturnType<typeof useHolding> }) {
-  if (held.merged === 0) return null;
-  return (
-    <p class="topic-merged" role="status">
-      <span>
-        Somebody else changed the same lines while you wrote. Both are kept, yours first: take out what is not wanted. The page's History has each as it was.
-      </span>
-      <button type="button" class="ghost" onClick={held.settled}>
-        OK
-      </button>
-    </p>
-  );
-}

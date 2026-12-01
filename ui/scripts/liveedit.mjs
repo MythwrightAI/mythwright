@@ -12,8 +12,8 @@
 // the browser's own save is kept from happening. A change made from a
 // terminal while nothing is typed comes into the editor where it is, the
 // editor the same element; one made while something typed is on its way is
-// put together with it, both kept; and one to the same lines keeps both, the
-// page's first, the page saying so. Bold from the bar over words chosen
+// put together with it, both kept; and one to the same lines writes nothing
+// of either, and the page asks which each such place says, and saves that. Bold from the bar over words chosen
 // changes those words and nothing else is drawn anew (the article is the same
 // element before and after, and after it is saved); words chosen across two
 // paragraphs have the bar, and Italic leans both. At a phone's width the
@@ -242,9 +242,9 @@ try {
   open();
   await kept(page, "body.includes('The very first paragraph,') && body.includes('Mine at the end.')", 'both changes put together');
   await shown(writer.locator('p', { hasText: 'The very first paragraph,' }), 'the change made meanwhile in the editor beside what was typed');
-  expect('no notice where the two did not meet', (await page.locator('.topic-merged').count()) === 0);
+  expect('nothing to choose where the two did not meet', (await page.locator('.topic-choose').count()) === 0);
   await same('once two changes were put together');
-  // Both changing the same lines: both kept, the page's first, and said.
+  // Both changing the same lines: nothing written, and she chooses which each place says.
   release = new Promise((then) => (open = then));
   await after(page, 'Mine at the end.');
   await page.keyboard.type(' And mine.');
@@ -252,12 +252,17 @@ try {
   now = await bodyNow();
   await elsewhere(now.replace('Mine at the end.', 'Theirs at the end.'));
   open();
-  await shown(page.locator('.topic-merged', { hasText: 'Both are kept, yours first' }), 'the page saying both changed the same lines');
-  await kept(page, "body.includes('Mine at the end. And mine.') && body.includes('Theirs at the end.') && body.indexOf('And mine.') < body.indexOf('Theirs at the end.')", 'both kept, the page’s first');
-  await shown(writer.locator('p', { hasText: 'Theirs at the end.' }), 'theirs in the editor beside mine');
+  const choosing = page.locator('.topic-choose');
+  await shown(choosing.getByRole('radio', { name: /Theirs.*Theirs at the end\./ }), 'the page asking which the place both changed says, theirs among them');
+  await shown(choosing.getByRole('radio', { name: /Yours.*And mine\./ }), 'and hers');
+  await kept(page, "body.includes('Theirs at the end.') && !body.includes('And mine.')", 'what was there, nothing of either written twice');
   await page.screenshot({ path: `${out}/liveedit-02-both${looked}.png` });
-  await page.locator('.topic-merged').getByRole('button', { name: 'OK' }).click();
-  await gone(page.locator('.topic-merged'), 'the notice put away once seen');
+  expect('Save waiting for a choice', await choosing.getByRole('button', { name: 'Save what you chose' }).isDisabled());
+  await choosing.getByRole('radio', { name: /Yours/ }).click();
+  await choosing.getByRole('button', { name: 'Save what you chose' }).click();
+  await gone(choosing, 'the choice put away once made');
+  await kept(page, "body.includes('Mine at the end. And mine.') && !body.includes('Theirs at the end.')", 'hers, as she chose');
+  await shown(writer.locator('p', { hasText: 'Mine at the end. And mine.' }), 'what she chose in the editor');
   release = null;
   await page.unroute('**/api/topics/*');
 

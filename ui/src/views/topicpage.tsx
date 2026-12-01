@@ -101,7 +101,7 @@ import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { signs } from './signs.tsx';
-import { EditingTools, HeldBy, MergedNotice, SavedMark, useHolding } from './topicheld.tsx';
+import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 import { OnWordsOf, useTopicWords } from './topicwords.tsx';
@@ -375,7 +375,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       void readTopics();
       void readIt();
       const now = wholeOf(saved.topic);
-      return { text: name === 'body' ? now.body : now.summaryWhole, conflicts: saved.conflicts?.[name] ?? 0 };
+      return { text: name === 'body' ? now.body : now.summaryWhole, choose: saved.conflicts?.[name] ?? null };
     } catch {
       return null;
     }
@@ -536,7 +536,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           {mayChange && <SavedMark held={held} />}
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
-        <MergedNotice held={held} />
         {parts.article ? (
           <OnWordsOf.Provider value={mayChange ? onWords.words : null}>
           <VisualsOf.Provider value={mayChange ? visuals : null}>

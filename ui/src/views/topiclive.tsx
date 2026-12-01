@@ -59,6 +59,9 @@ export interface Live {
 
 export const LiveOf = createContext<Live | null>(null);
 
+/** Each topic's page that last said it goes, by the topic, until the daemon answered: what a page opened after waits for. */
+const going = new Map<string, Promise<unknown>>();
+
 /**
  * A topic's page written together: what its documents write through (`live`, nothing until the topic is known), and
  * the faces of everybody else here. `writes`: whether whoever reads it may change it; `me`: who they are, as an actor.
@@ -71,6 +74,13 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
   const watchers = useRef(new Set<() => void>());
   const last = useRef<Record<string, unknown>>({ field: null, anchor: null, head: null, version: 0 });
   const timer = useRef(0);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   const topicNow = useRef(topic);
   topicNow.current = topic;
   const mine = useRef(me);
@@ -80,23 +90,31 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
     setPresent(all);
     for (const then of watchers.current) then();
   };
+  // Pages heard going: an answer asked before the daemon heard one go, and come after, does not bring it back (a tab
+  // shown again is another page of the same browser, and the one it was is gone; counted here, it would be the one
+  // that saves, and nothing would be saved).
+  const goneAway = useRef(new Set<string>());
   const said = (answer: { here: unknown[] } | null) => {
-    if (answer) keep(answer.here.map(presentOf).filter((one): one is Present => one !== null));
+    if (answer) keep(answer.here.map(presentOf).filter((one): one is Present => one !== null && !goneAway.current.has(one.client)));
   };
   const tell = () => {
     const at = topicNow.current;
     if (!at) return;
-    topicsApi.here(at, { client, ...last.current }).then(said, () => undefined);
+    // After the page this one takes the place of (the same tab, shown again) has said it goes, so that the daemon does
+    // not hand that one back as here.
+    void (going.get(at) ?? Promise.resolve()).then(() => topicsApi.here(at, { client, ...last.current }).then(said, () => undefined));
   };
   // Here as the page opens, every so often while it is, and gone as it goes.
   useEffect(() => {
     if (!topic) return;
     tell();
     const every = window.setInterval(tell, HERE_EVERY_MS);
-    const gone = () => void topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined);
+    const gone = () => void going.set(topic, topicsApi.here(topic, { client, gone: true }, true).catch(() => undefined));
     window.addEventListener('pagehide', gone);
     return () => {
       window.clearInterval(every);
+      // Where its cursor came to, said a moment after it stopped, is not said after it went: that would bring it back.
+      window.clearTimeout(timer.current);
       window.removeEventListener('pagehide', gone);
       gone();
     };
@@ -108,6 +126,7 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       if (!topic || data.record !== topic) return;
       if (event.topic === 'topic.live.here') {
         const one = presentOf(data);
+        if (one && data.gone === true) goneAway.current.add(one.client);
         if (one && one.client !== client) keep(withHere(now.current, one, data.gone === true));
         return;
       }
@@ -130,6 +149,7 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       const at = topicNow.current;
       if (!at) return null;
       try {
+        await going.get(at);
         const joined = await topicsApi.join(at, field, client);
         said(joined);
         return joined;
@@ -143,6 +163,8 @@ export function useLive(topic: string | null, writes: boolean, me: string) {
       return topicsApi.steps(at, { field, room, client, version, steps }).catch(() => null);
     },
     here: (field, anchor, head, version) => {
+      // An editor put away as the page goes says where its cursor came to after the page said it went: not said.
+      if (!mounted.current) return;
       last.current = { field, anchor, head, version };
       // Said a moment after it stops moving, so that a cursor carried across a line says where it came to once.
       window.clearTimeout(timer.current);

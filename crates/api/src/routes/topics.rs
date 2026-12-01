@@ -40,8 +40,11 @@ pub(super) fn routes() -> Router<App> {
 /// them), `base` (what the page began from of the documents it saves: its
 /// body, its summary), and `sitting` (the page's name for this sitting,
 /// letters, digits and dashes). Answers the topic as it is now, and, where
-/// a document was changed elsewhere and both changed the same lines,
-/// `conflicts`: how many such places each has, both kept, the page's first.
+/// a document was changed elsewhere and both changed the same lines
+/// differently, `conflicts`: nothing is written, and each such document is
+/// handed back by its field with what it says now (`there`) and its places
+/// (`places`: `{"agreed"}` or `{"mine", "was", "theirs"}`), to choose and
+/// save again with `there` as the base.
 async fn save(
     State(app): State<App>,
     Auth(who): Auth,

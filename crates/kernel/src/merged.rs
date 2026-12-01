@@ -175,10 +175,26 @@ fn merging(
     new: &str,
     both: impl Fn(&mut String, &[&str], &[&str], &[&str]),
 ) -> Merged {
+    let mut text = String::new();
+    let conflicts = walked(base, theirs, new, |part| match part {
+        Part::Agreed(lines) => text.push_str(lines),
+        Part::Both(mine, was, now) => both(&mut text, mine, was, now),
+    });
+    Merged { text, conflicts }
+}
+
+/// What a walk through three texts comes to at each place: what they come to where they agree, or each side and
+/// what both began from where both changed it differently.
+enum Part<'a> {
+    Agreed(&'a str),
+    Both(&'a [&'a str], &'a [&'a str], &'a [&'a str]),
+}
+
+/// Walks three texts a line at a time, telling `take` each place: how many places both sides changed differently.
+fn walked(base: &str, theirs: &str, new: &str, mut take: impl FnMut(Part<'_>)) -> usize {
     let (lb, lt, ln) = (lines(base), lines(theirs), lines(new));
     let in_theirs = matched(&steps(&lb, &lt), lb.len());
     let in_new = matched(&steps(&lb, &ln), lb.len());
-    let mut out = String::new();
     let mut conflicts = 0;
     let (mut i, mut t, mut n) = (0, 0, 0);
     loop {
@@ -190,20 +206,50 @@ fn merging(
         };
         let (was, mine, now) = (&lb[i..k], &lt[t..tk], &ln[n..nk]);
         if mine == was || mine == now {
-            out.push_str(&now.concat());
+            take(Part::Agreed(&now.concat()));
         } else if now == was {
-            out.push_str(&mine.concat());
+            take(Part::Agreed(&mine.concat()));
         } else {
             conflicts += 1;
-            both(&mut out, mine, was, now);
+            take(Part::Both(mine, was, now));
         }
         if stable.is_none() {
             break;
         }
-        out.push_str(lb[k]);
+        take(Part::Agreed(lb[k]));
         (i, t, n) = (k + 1, tk + 1, nk + 1);
     }
-    Merged { text: out, conflicts }
+    conflicts
+}
+
+/// A place of two texts put together from what both began from.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(untagged)]
+pub enum Place {
+    /// What it says where the two agree, or where only one changed it.
+    Agreed { agreed: String },
+    /// Where both changed it differently: what `mine` says there, what it said before, and what `theirs` says.
+    Both { mine: String, was: String, theirs: String },
+}
+
+/// `mine` and `theirs`, each changed from `base`, as the places they come to
+/// in order: each run of what they agree on one place, and each place both
+/// changed differently one of its own, for whoever is to choose there.
+/// Put back together with every place's `agreed`, or one side of it, it is a
+/// text again.
+pub fn places(base: &str, mine: &str, theirs: &str) -> Vec<Place> {
+    let mut out: Vec<Place> = Vec::new();
+    walked(base, mine, theirs, |part| match part {
+        Part::Agreed("") => {}
+        Part::Agreed(lines) => match out.last_mut() {
+            Some(Place::Agreed { agreed }) => agreed.push_str(lines),
+            _ => out.push(Place::Agreed { agreed: lines.to_string() }),
+        },
+        Part::Both(mine, was, theirs) => {
+            out.push(Place::Both { mine: mine.concat(), was: was.concat(), theirs: theirs.concat() })
+        }
+    });
+    out
 }
 
 /// The lines, the last ended where it was not: what a mark follows begins

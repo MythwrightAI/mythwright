@@ -389,10 +389,12 @@ impl Topics {
     /// it saves (its body, its summary), and the `sitting` it is part of
     /// (`kernel::topics::folds`). Where a document was changed elsewhere
     /// meanwhile (another person, an agent's whole text), the two are put
-    /// together a line at a time (`kernel::merged`), and where both changed
-    /// the same lines both are kept, the page's first: what each came to is
-    /// handed back, with how many such places each has (`conflicts`), for
-    /// the page to say so and draw what was put together.
+    /// together a line at a time (`kernel::merged`). Where both changed the
+    /// same lines differently nothing is written, and never both kept
+    /// silently: each such document is handed back (`conflicts`) with what
+    /// it says now (`there`) and its places (`kernel::merged::places`),
+    /// each place both changed with both sides, for whoever saves to
+    /// choose and save again from what is there now.
     pub async fn save(
         &self,
         named: &str,
@@ -419,9 +421,15 @@ impl Topics {
             }
             let merged = kernel::merged::merge_both(began, mine, there);
             if merged.conflicts > 0 {
-                conflicts.insert(field.to_string(), json!(merged.conflicts));
+                conflicts.insert(
+                    field.to_string(),
+                    json!({ "there": there, "places": kernel::merged::places(began, mine, there) }),
+                );
             }
             fields.insert(field.to_string(), json!(merged.text));
+        }
+        if !conflicts.is_empty() {
+            return Ok((now, conflicts));
         }
         let says = fields.clone();
         let record = match self.studio.records.checked(&found.id, fields, by).await? {

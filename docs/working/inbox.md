@@ -262,14 +262,26 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
   person, an agent's whole text through `record set`), the daemon puts the
-  two together a line at a time (`kernel::merged::merge_both`, the merge
-  `shaped` uses), and where both changed the same lines keeps both, the
-  page's first, answering `conflicts`; the page then shows what it came to
-  and says so (`.topic-merged`). Nothing is lost: History has each as it
-  was. The page knows whether anything was typed by comparing with the base
-  in the editor's own way of writing (`normal`), so that a text another
-  wrote another way is not saved again for that alone; a save answered
-  while more was typed saves again from what it sent (`afterSave`).
+  two together a line at a time (`kernel::merged`, the merge `shaped`
+  uses). Where both changed the same lines differently nothing is written
+  and both are never kept silently: the answer's `conflicts` hands back each
+  such document, what it says now (`there`) and its places
+  (`kernel::merged::places`), and the page asks which each place says
+  (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
+  saves what was chosen from `there`. The editor writes back every block
+  nobody changed as the very text it was read from (`keptDoc` in
+  `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
+  and a block written again marks a character only where it would read
+  otherwise (`escaped` in `write/markdown.ts`): a page opened and left is
+  the same text byte for byte. A document that says what it began from
+  saves nothing, forced or not: a sitting with no typing never saves. A
+  change made elsewhere while nothing is typed is taken in as it is, its
+  base with it: the page that saves puts it into the editor as its own
+  steps, sent to the others. A page that goes says so before the page that
+  takes its place (the same tab shown again) says it is here, and says
+  nothing after (`topiclive.tsx`), so that a page gone is never the one
+  that saves. `keptbytes.mjs` checks it; a save answered while more was
+  typed saves again from what it sent (`afterSave`).
 - **What the daemon keeps that the page did not type** (a change made
   elsewhere while nothing is typed, or what a save was put together as) is
   put into the editor as a change of only what differs (`replace` on the

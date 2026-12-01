@@ -105,8 +105,8 @@ async fn ten_minutes_of_quiet_ends_a_sitting() {
 }
 
 #[tokio::test]
-async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_changed_a_line_both_are_kept()
-{
+async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_changed_a_line_nothing_is_written_till_one_is_chosen()
+ {
     let rig = Rig::new().await;
     let began = "One.\n\nTwo.\n\nThree.\n";
     let page = id(&rig.send("/api/topics", json!({ "title": "Together", "body": began })).await);
@@ -125,22 +125,37 @@ async fn a_document_changed_elsewhere_meanwhile_is_put_together_and_where_both_c
     assert_eq!(answer["topic"]["data"]["body"], "One.\n\nTwo, said again.\n\nThree.\n\nFour.\n");
     assert!(answer.get("conflicts").is_none(), "{answer}");
 
-    // Both change the same line: both are kept, the page's first, and said.
+    // Both change the same line: nothing is written, and each side of it is handed back to choose between.
     let now = "One.\n\nTwo, said again.\n\nThree.\n\nFour.\n";
+    let theirs = "One.\n\nTwo, said again.\n\nThree, by the agent.\n\nFour.\n";
     let (status, _) = rig
         .call(
             Method::PATCH,
             &format!("/api/records/{page}"),
             Some(&rig.token),
-            Some(json!({ "fields": { "body": "One.\n\nTwo, said again.\n\nThree, by the agent.\n\nFour.\n" } })),
+            Some(json!({ "fields": { "body": theirs } })),
         )
         .await;
     assert_eq!(status, StatusCode::OK);
-    let answer =
-        saved(&rig, &page, "One.\n\nTwo, said again.\n\nThree, by the page.\n\nFour.\n", now, "s-page").await;
-    assert_eq!(answer["conflicts"], json!({ "body": 1 }), "{answer}");
-    let body = answer["topic"]["data"]["body"].as_str().unwrap();
-    assert_eq!(body, "One.\n\nTwo, said again.\n\nThree, by the page.\n\nThree, by the agent.\n\nFour.\n");
+    let mine = "One.\n\nTwo, said again.\n\nThree, by the page.\n\nFour.\n";
+    let answer = saved(&rig, &page, mine, now, "s-page").await;
+    assert_eq!(answer["topic"]["data"]["body"], theirs, "nothing written, both never kept: {answer}");
+    assert_eq!(
+        answer["conflicts"],
+        json!({ "body": {
+            "there": theirs,
+            "places": [
+                { "agreed": "One.\n\nTwo, said again.\n\n" },
+                { "mine": "Three, by the page.\n", "was": "Three.\n", "theirs": "Three, by the agent.\n" },
+                { "agreed": "\nFour.\n" },
+            ],
+        } }),
+        "{answer}"
+    );
+    // What was chosen, saved from what is there now, is written as it is.
+    let answer = saved(&rig, &page, mine, theirs, "s-page").await;
+    assert!(answer.get("conflicts").is_none(), "{answer}");
+    assert_eq!(answer["topic"]["data"]["body"], mine);
 }
 
 #[tokio::test]

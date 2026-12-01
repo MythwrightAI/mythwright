@@ -27,7 +27,8 @@ import { LiveOf } from './topiclive.tsx';
 import { OnWordsOf, useToWords } from './topicwords.tsx';
 import { usePutUnder, VisualsOf } from './topicvisual.tsx';
 import type { Live } from './topiclive.tsx';
-import type { Joined } from '../topicsread.ts';
+import type { Choosing, Joined } from '../topicsread.ts';
+import { ChooseBetween } from './topicchoose.tsx';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
@@ -116,10 +117,14 @@ export function DocField(props: {
   };
   const same = () => showing.current === (shown.current ?? base.current);
 
-  /** `force`: saved though nothing was typed, and by whichever page: to put together what was changed elsewhere, or as the room is joined afresh. */
+  /**
+   * `force`: saved by whichever page, though it is written with others: to put together what was changed elsewhere, or
+   * as the room is joined afresh. Never where it says what it began from (nothing was typed: a sitting with no typing
+   * saves nothing), nor while a choice is asked between what was written here and elsewhere.
+   */
   const save = async (leaving: boolean, force = false) => {
     window.clearTimeout(timer.current);
-    if (!holding || (same() && !force)) return;
+    if (!holding || same() || choosingNow.current) return;
     // Written with others, one page saves, of the document as the room has it: its own steps taken first.
     if (together && !force) {
       if (!live.leads()) return stated(editor.current?.sendable() ? 'saving' : 'saved');
@@ -141,6 +146,12 @@ export function DocField(props: {
     const kept = await holding.save(props.name, text, base.current, leaving, together && editor.current ? { room: room.current, version: editor.current.version() } : undefined);
     flying.current = false;
     if (!kept) return stated('failed');
+    // Both it and somebody else changed the same lines differently: nothing was written, and whoever writes it chooses.
+    if (kept.choose) {
+      choosingNow.current = kept.choose;
+      setChoosing(kept.choose);
+      return stated('waiting');
+    }
     // What the daemon kept took in whatever was changed elsewhere before it; anything after is read again behind it.
     pending.current = false;
     const after = afterSave(text, props.kept ? props.kept(showing.current) : showing.current, kept.text);
@@ -166,6 +177,26 @@ export function DocField(props: {
   };
   const latest = useRef(save);
   latest.current = save;
+  // What is chosen between where a save and a change made elsewhere changed the same lines (`topicchoose.tsx`): put in
+  // the editor, and saved from what is there now.
+  const [choosing, setChoosing] = useState<Choosing | null>(null);
+  const choosingNow = useRef<Choosing | null>(null);
+  const settle = (text: string) => {
+    const there = choosingNow.current?.there;
+    if (there === undefined) return;
+    choosingNow.current = null;
+    setChoosing(null);
+    base.current = there;
+    const handle = editor.current;
+    if (handle) {
+      replacing.current = true;
+      handle.replace(text, together);
+      replacing.current = false;
+      showing.current = handle.written();
+      shown.current = handle.normal(there);
+    } else showing.current = text;
+    void latest.current(false, true);
+  };
   // What it is written in, held as tall as what was drawn while the room was joined until the editor that has the
   // room's is made (`Joining`).
   const wrap = useRef<HTMLDivElement>(null);
@@ -184,6 +215,8 @@ export function DocField(props: {
     if (own > 0) handle.confirm(own);
     const theirs = after.slice(own);
     if (theirs.length > 0 && !handle.receive(theirs.map((one) => one.step))) void rejoin();
+    // Where the room's steps came to what is kept, it is written back as that, byte for byte.
+    else handle.keepAs(read.current);
   };
   // This page's steps, sent to the room one lot at a time.
   const pushing = useRef(false);
@@ -255,6 +288,7 @@ export function DocField(props: {
       if (heard.room !== room.current) void check();
       else if (heard.from > at) void check();
       else if (heard.from === at && !now.receive(heard.steps)) void rejoin();
+      else if (heard.from === at) now.keepAs(read.current);
     });
     const watching = live.watch(() => editor.current?.cursors(live.cursors(props.name)));
     return () => {
@@ -275,9 +309,24 @@ export function DocField(props: {
     // put together by the page that saves, as a save, and sent to the others as steps.
     if (together) {
       if (!fresh || props.saved === base.current) return;
-      // The page that saves puts it together with what the room has, as a save; any other asks whether the room is
-      // still the one it is in (saved by a page in another, the daemon was started again), and joins that one where not.
-      // Its base stays what its document was begun from: what it then saves is put together with what is kept.
+      const handle = editor.current;
+      // Nothing typed here: the change made elsewhere is taken in as it is, its base with it, and nothing is saved for
+      // it. The page that saves puts it into the editor as its own steps, which the room sends to the others; any other
+      // is brought it by those, and asks whether the room is still the one it is in.
+      if (handle && same() && handle.unsent() === 0 && !flying.current && !choosingNow.current) {
+        base.current = props.saved;
+        if (live.leads()) {
+          replacing.current = true;
+          handle.replace(props.saved, true);
+          replacing.current = false;
+          showing.current = handle.written();
+          void push();
+        } else void check();
+        shown.current = handle.normal(props.saved);
+        return;
+      }
+      // Something typed: the page that saves puts it together with what is kept, by a save (or asks whoever writes it to
+      // choose, where both changed the same lines); its base stays what its document was begun from.
       if (live.leads()) void latest.current(false, true);
       else void check();
       return;
@@ -357,6 +406,7 @@ export function DocField(props: {
         props.onLeave();
       }}
     >
+      {choosing && <ChooseBetween choosing={choosing} onChosen={settle} />}
       {joined === null && editorHere() ? (
         // Joining the room: the document as it was saved, drawn by an editor as the one that has the room's will draw
         // it, so that nothing moves as that one takes its place (a tab shown again is where it was scrolled from its
