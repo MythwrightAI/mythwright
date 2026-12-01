@@ -1,0 +1,20 @@
+{
+  "reply": "Done.",
+  "session": "0f1e2d3c-0000-4000-8000-000000000002",
+  "model": "example-model",
+  "shown": [
+    "Three things to do.",
+    "[TodoWrite]",
+    "[Read]",
+    "[TodoWrite]"
+  ],
+  "cost_usd": 0.01,
+  "input_tokens": 10,
+  "output_tokens": 3,
+  "failure": null,
+  "plan": [
+    { "words": "Read the cart", "state": "done" },
+    { "words": "Add the total", "state": "doing" },
+    { "words": "Run the tests", "state": "pending" }
+  ]
+}

@@ -660,6 +660,13 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                  before it looks something up or fetches a page is told it need not, where its package says how; \
                  turning it on takes `shell`. A new agent's may not; said as nothing, it is as it was",
             )
+            .arg(
+                "steps",
+                T::String,
+                "whether it is asked to list its steps before it starts and keep the list as it goes: `on` or \
+                 `off`. With it on, one sentence asking that is added to what it is told, and its program's own \
+                 list is turned on where its package says how. A new agent is not; said as nothing, it is as it was",
+            )
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -698,6 +705,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 secrets: listed(&args, "secrets"),
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
+                steps: crate::running::said_of_steps(args.get("steps"))?,
             };
             // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.

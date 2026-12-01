@@ -52,6 +52,12 @@ pub fn behaviour() -> Stands {
             "Whether each one's program goes on without the daemon: `on` or `off`.",
         ),
         ("web", "text", text(""), "Whether each one's program may use the web unasked: `on` or `off`."),
+        (
+            "steps",
+            "text",
+            text(""),
+            "Whether each one is asked to list its steps before it starts: `on` or `off`.",
+        ),
         ("adapter", "text", text(""), "What runs them; the device's usual, if empty."),
         ("model", "text", text(""), "Which model, where there is a choice."),
         ("channel", "text", text(""), "A channel they listen in; none, if empty."),
@@ -111,7 +117,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "name": names[nth], "role": a("role"), "rank": a("rank"), "instructions": instructions,
             "permission": a("permission"), "holds": a("holds"), "wall": a("wall"), "reads": a("reads"),
             "changes": a("changes"), "git": a("git"), "secrets": a("secrets"), "outlives": a("outlives"),
-            "web": a("web"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
+            "web": a("web"), "steps": a("steps"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
             "reports": a("reports"), "signins": a("signins"),
         });
         let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });

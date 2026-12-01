@@ -310,6 +310,7 @@ impl Agents {
             secrets,
             outlives,
             web,
+            steps: spec.steps.or(existing.as_ref().map(|slot| slot.steps)).unwrap_or(false),
             // Brought in again, one that was stopped is in and one that
             // was leaving stays; told only what it holds, it is as it was.
             active: !standing || existing.as_ref().is_none_or(|slot| slot.active),
@@ -359,7 +360,7 @@ impl Agents {
             .db()
             .call(move |connection| {
                 connection.execute(
-                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)"),
+                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)"),
                     params![
                         row.name,
                         row.adapter,
@@ -383,7 +384,8 @@ impl Agents {
                         row.outlives,
                         row.web,
                         row.since,
-                        row.environment
+                        row.environment,
+                        row.steps
                     ],
                 )
             })

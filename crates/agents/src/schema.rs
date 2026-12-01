@@ -248,4 +248,12 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- nought: the column is added and no row is written.
     ALTER TABLE turns ADD COLUMN cost_said INTEGER;
 ",
+    "
+    -- Whether a slot's agent is asked to list its steps before it starts
+    -- and keep the list as it goes: a sentence more in what it is told,
+    -- and its program's own list turned on where its package says how.
+    -- Off unless somebody says so, for a slot from before as for a new
+    -- one, since it changes what the agent is told.
+    ALTER TABLE slots ADD COLUMN steps INTEGER NOT NULL DEFAULT 0;
+",
 ];

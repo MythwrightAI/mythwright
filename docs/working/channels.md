@@ -296,7 +296,14 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`MemberCard`), then the one pressed. Which blueprint had the bot post is
   shown there, never in the channel. A model on an agent's card is the
   provider's name, else the chosen name, else the reported id made readable
-  (`readable` in `ui/src/modelsaid.ts`).
+  (`readable` in `ui/src/modelsaid.ts`). An agent's card says what it is
+  doing as a bar of its steps, or a thin one where it listed none (*What an
+  agent is doing* in `docs/working/client.md`).
+- A person writing in a channel, or a thread of it, is said to everybody
+  else there as it is: `POST /api/channels/{id}/typing` (whoever may write
+  in it; a person only, never an agent) says `channel.typing`, kept nowhere,
+  said as anything of the channel is (`talk::typing`). Archived, nothing is
+  said. Played by the API suite's `tasklists.rs`.
 
 ### What runs in a channel
 

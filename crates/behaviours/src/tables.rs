@@ -38,7 +38,7 @@ pub fn agents(project: &Value) -> Value {
             { "Who they are": ["role", "count", "rank"] },
             { "What they are told": ["prompt", "told", "listens", "plans"] },
             { "What they may ask": ["holds"] },
-            { "How their program works": ["permission", "adapter", "model", "outlives", "web"] },
+            { "How their program works": ["permission", "adapter", "model", "outlives", "web", "steps"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
         ],
         "fields": {
@@ -61,6 +61,7 @@ pub fn agents(project: &Value) -> Value {
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            "steps": { "type": "choice", "of": ["on", "off"] },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },

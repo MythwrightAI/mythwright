@@ -107,6 +107,12 @@ pub fn said_of_the_web(web: Option<&serde_json::Value>) -> kernel::Result<Option
     on_or_off(web, "whether an agent may use the `web` unasked")
 }
 
+/// Whether an agent is asked to list its steps before it starts, said the
+/// same way.
+pub fn said_of_steps(steps: Option<&serde_json::Value>) -> kernel::Result<Option<bool>> {
+    on_or_off(steps, "whether an agent is asked to list its `steps`")
+}
+
 /// Something of a slot that is on or off, as a behaviour, a row or a
 /// request says it; `what` is how a refusal names it.
 fn on_or_off(said: Option<&serde_json::Value>, what: &str) -> kernel::Result<Option<bool>> {

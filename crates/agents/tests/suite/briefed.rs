@@ -476,3 +476,28 @@ async fn an_agent_is_told_in_its_brief_what_its_slot_lets_it_do_and_told_again_w
     assert!(written.contains("  search: search the knowledge base\n"), "{written}");
     assert!(written.contains("Of that you hold `search` by the groups you are in"), "{written}");
 }
+
+#[tokio::test]
+async fn an_agent_is_asked_to_list_its_steps_only_once_somebody_turns_that_on_and_not_after_it_is_off() {
+    let (walls, _) = showing_its_home();
+    let briefed = Briefed::holding(walls, APART).await;
+    let file = briefed.own.join(".standin/brief.md");
+    let asked = "write the steps you will take as a to-do list";
+    briefed.asks("lane:shop-1", "Look.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(!written.contains(asked), "nothing is added to what an agent is told unless asked: {written}");
+
+    let on = |steps| SlotSpec { name: "builder".into(), steps: Some(steps), ..SlotSpec::default() };
+    assert!(briefed.rig.agents.ensure(on(true), &ada()).await.unwrap().steps);
+    briefed.asks("lane:shop-1", "Look again.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(written.matches(asked).count(), 1, "one sentence more: {written}");
+
+    // Brought up again saying nothing of it, it is as it was.
+    let unsaid = SlotSpec { name: "builder".into(), ..SlotSpec::default() };
+    assert!(briefed.rig.agents.ensure(unsaid, &ada()).await.unwrap().steps);
+    assert!(!briefed.rig.agents.ensure(on(false), &ada()).await.unwrap().steps);
+    briefed.asks("lane:shop-1", "Look once more.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(!written.contains(asked), "turned off, nothing is added again: {written}");
+}

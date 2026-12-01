@@ -76,6 +76,8 @@ agent:
     # and a tool that has no such key is a `function` with its name.
     - when: ${ event.type == "tool_call" && event.subtype == "started" }
       show: '${ "[" + (event.tool_call.function.name ?? replace(keys(event.tool_call)[0], "ToolCall", "")) + "]" }'
+    # No list of tasks is read: what was read of its documentation
+    # (2026-12-01) shows none among what it prints.
     # Its last line says how the turn ended, and holds the whole answer.
     # What a turn used is not said in what was read; it is left unreported.
     - when: ${ event.type == "result" }

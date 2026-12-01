@@ -125,6 +125,19 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what the channel is called, where it is kept to its members")
         .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
+            "channel.typing",
+            "A person is writing in a channel just now, something in the box and not yet sent: said every few \
+             seconds while they are, and forgotten by whoever hears it a moment after it was last said. Kept nowhere.",
+        )
+        .field("channel", String, "the channel's id")
+        .field("name", String, "its name: for one kept to its members, its own id")
+        .field("by", String, "who is writing, as an actor")
+        .field("by_name", String, "who is writing, by name")
+        .maybe("thread", String, "the message whose thread they write in, where they write in one")
+        .maybe("title", String, "what the channel is called, where it is kept to its members")
+        .maybe("project", String, "the project the channel belongs to")
+        .passing(),
+        EventSpec::new(
             "channel.attachment.placed",
             "Something attached to a message as a copy was written among a project's files, and the message names \
              that file from then on.",

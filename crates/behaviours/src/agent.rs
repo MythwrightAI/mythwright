@@ -51,6 +51,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
         ("signins", "list", list(), "What it draws its sign-in from, in order."),
         ("outlives", "text", text(""), "Whether its program goes on without the daemon: `on` or `off`."),
         ("web", "text", text(""), "Whether its program may use the web unasked: `on` or `off`."),
+        (
+            "steps",
+            "text",
+            text(""),
+            "Whether it is asked to list its steps before it starts: `on` or `off`. On, a sentence more is in what it is told.",
+        ),
         ("joins", "text", text(""), "A channel it is brought into, to listen in; none, if empty."),
         (
             "reports",
@@ -98,7 +104,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "adapter": a("adapter"), "model": a("model"), "permission_mode": a("permission"), "scopes": a("holds"),
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
-        "channel": a("joins"), "reports": a("reports"),
+        "steps": a("steps"), "channel": a("joins"), "reports": a("reports"),
     });
     steps.must("agent", "agent.ensure", with)?;
     Some(())
