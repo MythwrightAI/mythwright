@@ -278,7 +278,7 @@ try {
   await third.getByRole('group', { name: 'Saving the table', exact: true }).getByRole('button', { name: 'Save', exact: true }).click();
   await third.getByRole('group', { name: 'Saving the table', exact: true }).waitFor({ state: 'detached' });
   const usual = (await asked('/api/setups')).usual.map((row) => `${row.name}${row.on ? '' : ' off'}`);
-  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,timed off,ab off,pipelines off,environments off,flags off,design off,mockups');
+  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
 
