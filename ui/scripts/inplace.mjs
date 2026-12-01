@@ -11,8 +11,8 @@
 // it was left (the board's drawer given back to it); the page read again at
 // an address shows that thing. Something half written in a document is
 // kept when it is left by Back and is there by Forward, with nothing asked;
-// left by a press in place, the reader is asked first, Stay keeping it
-// there and Discard them going on and leaving it read anew by Back. A line
+// left by a press in place, it saves itself, as a document does, nobody
+// is asked, and Back finds it as it was saved. A line
 // of the side panel pressed with Ctrl, by the middle button, and "Open in a
 // new tab" of a line's menu each open the thing in a tab of the browser's
 // own, at its address, signed in, the page it was pressed on unchanged. The
@@ -193,22 +193,15 @@ try {
   expect('nobody asked anything by Back', (await page.getByRole('dialog').count()) === 0);
   await page.goForward();
   await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
-  // Left by a press in place, the reader is asked first.
+  // Left by a press in place, nobody is asked: a document saves itself as it is left, as a topic does, and is read
+  // back as it was saved.
   await side('Resources');
   await resources.getByRole('button', { name: /^\W*Activity$/ }).click();
-  const asked = page.getByRole('dialog');
-  await asked.getByText('has changes that are not saved').waitFor();
-  await page.screenshot({ path: `${out}/inplace-3-asked-before-leaving.png` });
-  const inDialog = await pageCrowded(page, '.modal');
-  expect(`nothing of the question over anything else of it or outside the window: ${inDialog.join('; ')}`, inDialog.length === 0);
-  await asked.getByRole('button', { name: 'Stay', exact: true }).click();
-  await showing('/shop/repo/notes.md', 'file:shop:notes.md', 'the document still showing once Stay is pressed');
-  await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
-  await resources.getByRole('button', { name: /^\W*Activity$/ }).click();
-  await asked.getByRole('button', { name: 'Discard them', exact: true }).click();
-  await showing('/activity', 'activity', 'Activity, once what was written is discarded');
+  await showing('/activity', 'activity', 'Activity, the document left with nothing asked');
+  expect('nobody asked anything by a press in place', (await page.getByRole('dialog').count()) === 0);
+  await page.screenshot({ path: `${out}/inplace-3-left-saved.png` });
   await page.goBack();
-  await page.locator('.view .writer h1', { hasText: /^Notes$/ }).waitFor();
+  await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
 
   // ---- a new tab of the browser's own: Ctrl, the middle button, and the line's menu
   const opened = async (press, path, what) => {
