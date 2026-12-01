@@ -155,8 +155,8 @@ part of itself; that one is not run alone.
   and middle the column text's), at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
-- `passageask.mjs`: three paragraphs and a list chosen: Comment and Ask on the bar; Ask begins the
-  passage's card with the stand-in tutor named, its answer under it; every block marked, the card beside
+- `passagecomment.mjs`: three paragraphs and a list chosen: Comment on the bar and no Ask; the tutor
+  named with @ and Tab in the passage's card, its answer under it; every block marked, the card beside
   the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).
 - `turnsunder.mjs`: stand-ins asked on words: one held by the check said answering with a turning mark
   and its time, in the margin and the drawer, gone once let go and answered; one that fails says why

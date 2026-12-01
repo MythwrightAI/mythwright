@@ -447,7 +447,6 @@ export function DocField(props: {
           onSelect={(anchor, head) => live?.here(props.name, anchor, head, editor.current?.shownAt() ?? 0)}
           onBegin={onWords?.begin}
           onOpen={onWords?.open}
-          onAsk={onWords?.ask}
           marked={ownMarks}
           part={ownPart || undefined}
           beside={onWords?.beside}

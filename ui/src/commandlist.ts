@@ -268,14 +268,6 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
       return box.comment();
     },
   },
-  'topic.ask': {
-    run: (on) => {
-      const box = answerOf(on.el);
-      if (!box?.ask) return false;
-      box.focus?.();
-      return box.ask();
-    },
-  },
   'topic.visualise': {
     run: (on) => {
       const box = answerOf(on.el);

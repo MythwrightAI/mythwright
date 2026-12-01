@@ -378,22 +378,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and M do; with nothing chosen it opens the drawer's Comments, its box
   given the keyboard, to say something of the page as a whole.
   `commenttool.mjs` checks it.
-- **A whole passage takes a comment, and Ask asks an agent about it.**
+- **A whole passage takes a comment.**
   Words chosen over several blocks (paragraphs, a list, code) are an
   anchor whose `quote` is the passage, a line for each block
   (`kernel::anchor`, at most `MOST_PASSAGE` characters; `passageOf` and
   `passageFound` in `anchors.ts`, with cases): found again by its lines in
   order, under the same headings first, then by its first and last lines
   where something between changed; marked over every block, its card
-  beside its first line (`rangeOf`). The bar over words chosen has Ask
-  beside Comment (also the command `topic.ask`, no key of its own,
-  bindable in Vim's Visual mode): it begins the comment with the agent
-  named in its box (`askedof.ts`: the one asked last, else the page's
-  project's tutor, an agent in the role `tutor`, else a tutor of no
-  project, else the project's first agent), changeable by `@`; the agent
-  answers under it as a named agent does. Who was asked last is kept in
-  this browser under the account (`askedkept.ts`). `passageask.mjs`
-  checks it with a stand-in tutor.
+  beside its first line (`rangeOf`). There is no Ask apart from Comment
+  (the owner's word, 2026-12-01): an agent named with `@` in a comment
+  answers under it as a named agent does. `passagecomment.mjs` checks it
+  with a stand-in tutor.
 - **A comment shows an agent working on its answer** (`ui/src/replying.ts`
   with its cases, `replyingkept.ts`, `views/turnsunder.tsx`): under the
   last comment of a conversation an agent was asked in, followed from

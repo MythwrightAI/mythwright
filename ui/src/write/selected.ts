@@ -35,10 +35,6 @@ export interface Commenting {
   begin(anchor: Anchor, at: () => Box): void;
   /** The comments of a mark are opened: the mark is where `at` says. */
   open(seqs: number[], anchor: Anchor, at: () => Box): void;
-  /** Whether an agent may be asked about words chosen, in a comment that names it (a topic's article). */
-  asks?(): boolean;
-  /** A comment is begun on these words that asks an agent about them, the agent named in its box. */
-  ask?(anchor: Anchor, at: () => Box): void;
   /** Whether an agent may be asked for a visual of words chosen (a topic's article). */
   visualises?(): boolean;
   /** A visual is asked for of these words, which say `words`. */
