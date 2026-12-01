@@ -27,8 +27,11 @@ import { tabKey } from './tab.ts';
 /** A line of a tree: a thing's name, a part's heading, somebody of a channel. */
 export const TREE_LINE = 'button.nav-item, button.section-fold, button.nav-who, .nav-who[role="button"]';
 
-/** The tree `element` is in, where it is a tree of the side panel. */
-const treeOf = (element: Element | null): HTMLElement | null => (element?.closest('.sidebar .nav') as HTMLElement | null) ?? null;
+/**
+ * The tree `element` is in, where it is a tree of the side panel, or one drawn on a page as the side panel draws its
+ * own (`.page-tree`: a project's folder on its Repo page, `views/repotree.tsx`).
+ */
+const treeOf = (element: Element | null): HTMLElement | null => (element?.closest('.sidebar .nav, .page-tree') as HTMLElement | null) ?? null;
 
 /** The line of a tree that `element` is, or is in: none outside one. */
 export function lineAt(element: Element | null): HTMLElement | null {
@@ -132,7 +135,7 @@ const asLine =
   (tree: HTMLElement) =>
   (line: HTMLElement): TreeLine => ({ level: levelOf(line, tree), open: openOf(line), name: (line.querySelector('.truncate')?.textContent ?? line.textContent ?? '').trim() });
 
-/** Keeps a tree of the side panel as a tree is kept, until the function this hands back is called. */
+/** Keeps a tree of the side panel, or one on a page, as a tree is kept, until the function this hands back is called. */
 export function keepTree(tree: HTMLElement): () => void {
   // Said as the lines change, before they are drawn: a line is never seen without its level.
   const seen = new MutationObserver(() => tidy(tree));

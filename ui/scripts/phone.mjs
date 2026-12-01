@@ -739,9 +739,9 @@ async function walk(browser, url, width, whole, problems) {
     // A project's files, and one of them.
     await resources();
     await nav.getByText('Repo', { exact: true }).tap();
-    await page.locator('.view tr.clickable').first().waitFor();
+    await page.locator('.view .repo-line').first().waitFor();
     await seen('files');
-    await page.locator('.view tr.clickable', { hasText: 'README.md' }).tap();
+    await page.locator('.view .repo-line .nav-item', { hasText: 'README.md' }).tap();
     await page.waitForTimeout(600);
     await seen('file');
 
