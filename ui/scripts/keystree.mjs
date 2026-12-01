@@ -7,7 +7,7 @@
 // used (any press, movement or wheel of it fails the step): Resources is
 // shown by its key and F6 goes to its tree, where one line can be tabbed
 // to and every line says its level, and those that fold whether they are
-// unfolded. j and k, and the arrows, go line by line; Home and End, and
+// unfolded (by their toggle, where they have one). j and k, and the arrows, go line by line; Home and End, and
 // g g and G, to the ends; l unfolds Garden and goes into it, h goes back
 // up and folds it; letters typed go to the name they begin. Enter opens a
 // board, o opens another beside it in a split. Shift and F10 opens a
@@ -29,7 +29,7 @@ try {
     page.evaluate(() =>
       [...document.querySelectorAll('.shell > .sidebar .nav :is(button.nav-item, button.section-fold)')]
         .filter((one) => one.getClientRects().length > 0)
-        .map((one) => ({ name: (one.querySelector('.truncate')?.textContent ?? one.textContent).trim(), level: one.getAttribute('aria-level'), tab: one.getAttribute('tabindex'), open: one.getAttribute('aria-expanded'), focused: one === document.activeElement })),
+        .map((one) => ({ name: (one.querySelector('.truncate')?.textContent ?? one.textContent).trim(), level: one.getAttribute('aria-level'), tab: one.getAttribute('tabindex'), open: one.getAttribute('aria-expanded') ?? one.parentElement?.querySelector(':scope > button.nav-twist[aria-expanded]')?.getAttribute('aria-expanded') ?? null, focused: one === document.activeElement })),
     );
   const on = async (page) => (await lines(page)).find((one) => one.focused)?.name ?? null;
 
