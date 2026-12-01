@@ -36,6 +36,7 @@ mod gitseen;
 mod grouped;
 mod inbox;
 mod joined;
+mod keymapped;
 mod kinded;
 mod membered;
 mod moved;
@@ -265,6 +266,7 @@ async fn act(args: &Args) -> ExitCode {
         "settings" => settled::run(&client, args).await,
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,
+        "keymap" => keymapped::run(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

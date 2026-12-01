@@ -23,7 +23,7 @@ running it
   profiles                            the factories here that have a profile, as prod and dev1 (help profile)
 
 signing in
-  register | login | logout [--everywhere] | whoami | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d]   keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register
+  register | login | logout [--everywhere] | whoami | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] | keymap [set|unbind|reset <keys> [<command>] [--context C]]   keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register | the keys you bound to the client's commands yourself (help keymap)
 
 projects
   project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off]     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines and hosting as TOML files of its folder, each written from the other (help settings)
@@ -382,6 +382,7 @@ Exits 1 if the run fails.",
         "flag" | "flags" => crate::help_more::flag(),
         "settings" => crate::help_more::settings(),
         "part" => crate::help_more::part(),
+        "keymap" => crate::help_more::keymap(),
         "search" => crate::help_more::search(),
         "rules" | "rule" => crate::help_more::rules(),
         "workers" | "worker" | "threads" => format!(

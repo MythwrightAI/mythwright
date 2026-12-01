@@ -168,6 +168,13 @@ pub fn events() -> Vec<EventSpec> {
         .field("owner", String, "whose setting it is, as an actor")
         .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface` and `folds`, each a word")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
+        EventSpec::new(
+            "keymap.kept",
+            "Somebody changed the keys they bound to the client's commands themselves: heard by them alone.",
+        )
+        .field("owner", String, "whose keymap it is, as an actor")
+        .field("keymap", List, "the keymap as it now is: sections, each a `context` and its `bindings` of keys to a command, or to null")
+        .field("nth", Int, "how many times it has been written, which grows with each write"),
     ];
     // What is said of an account is the owner's to hear; what is said of
     // themes is for whoever may read their own, and each event of one
@@ -187,6 +194,7 @@ pub fn events() -> Vec<EventSpec> {
             ("drafted", "projects:read"),
             ("clock", crate::clocked::READ),
             ("appearance", crate::appearance::READ),
+            ("keymap", crate::keymap::READ),
         ],
     )
 }

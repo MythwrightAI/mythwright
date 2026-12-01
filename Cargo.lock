@@ -485,6 +485,7 @@ dependencies = [
  "kernel",
  "manual",
  "notify",
+ "people",
  "reqwest",
  "rustix",
  "search",

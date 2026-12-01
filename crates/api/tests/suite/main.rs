@@ -138,6 +138,7 @@ mod kept;
 mod kept_agents;
 mod kept_door;
 mod keyed;
+mod keymap;
 mod kinded;
 mod labels;
 mod lanes;

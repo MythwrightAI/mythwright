@@ -1165,3 +1165,16 @@ matched as a whole word, since a two-letter program name is inside half
 the words there are; a longer one is matched anywhere. That applies to
 the tests too, which is why what a package's blueprints do is tested in
 the package, not in the application's tests.
+
+## Commands and keys a package brings (to come)
+
+Every action of the client is a command with an id (`format.bold`,
+`tab.next`), and keys are bound to commands per context in layers: the
+client's, then a package's, then the person's own, kept with their account
+(Settings › Keys, `mw keymap`). A package will add commands and bindings of
+its own through its manifest, as a layer between the client's keys and the
+person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
+whose bindings say `layer: "package"`, and the person's own keys still come
+before it, as an editor's user keymap comes before an extension's. Nothing
+of a manifest says commands or keys yet; a keymap's form, and what a binding
+is, is in `docs/working/client.md`, *Commands and keymaps*.

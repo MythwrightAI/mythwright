@@ -7,7 +7,8 @@
 //! (how whoever asks arranged the side panel for themselves), `views`
 //! (the views of a table as whoever asks sees them), `clocked`
 //! (how a time is written for whoever asks), `appearance` (how what they
-//! read looks for them),
+//! read looks for them), `keymap` (the keys they bound to the client's
+//! commands themselves),
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
@@ -45,6 +46,7 @@ mod grouped;
 mod holding;
 mod inbox;
 mod kept;
+mod keymap;
 mod kinds;
 mod lanes;
 mod membered;
@@ -130,6 +132,7 @@ pub fn router(app: App) -> Router {
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
+        .merge(keymap::routes())
         .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())

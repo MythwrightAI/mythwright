@@ -68,6 +68,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("clocked", Told::Factory),
     // How what somebody reads looks for them: kept with their account.
     ("appearance", Told::Factory),
+    // The keys somebody bound to the client's commands: kept with their account.
+    ("keymaps", Told::Factory),
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),
