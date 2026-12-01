@@ -328,6 +328,19 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `DELETE /api/signins/{name}` | `admin` | Removes a sign-in and its value. |
 | `POST /api/signins/{name}/restore` | `admin` | A sign-in put aside may be used again at once. |
 
+## A page's blocks of code
+
+Each of these answers `404`, saying running blocks is off, while no package that says runners is installed
+(`docs/extensions.md`, *Running a page's blocks of code*).
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/code` | signed in | Whether running blocks is on: the `package`, each runner (`languages`, `tool`, `ready`, `why`, `gpu`), the `limits`, the `wall`, the `gpu`'s name, and what the asker `allowed` once. |
+| `GET /api/code/runs` | reading the page | The last run of each block of `?page=` (`topic:<id>`, `file:<project>:<path>`), as its project keeps them for the asker. |
+| `POST /api/code/run` | `extensions:<package>`, and reading the page | Runs a block behind the wall: `page`, `block`, `code` and `language` where it is written now, `allow`, `seconds`. Its `run`, or what is to be asked first (`asks`, `said`). |
+| `GET /api/code/projects/{project}` | `projects:read` | Whether the project keeps runs for `all` who read it or for who ran each (`own`). |
+| `PUT /api/code/projects/{project}` | `projects:write` | Sets that: `shown`. |
+
 ## Channels and messages
 
 | Route | Scope | What it does |
