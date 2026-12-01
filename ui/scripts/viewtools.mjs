@@ -207,7 +207,13 @@ try {
   // ── Board's filter and search are Board's ──
   await filterBy('Label', 'ui');
   await shown('shop-1 shop-3', 'Board held to the label ui');
-  await tools.getByRole('button', { name: 'Search cards', exact: true }).click();
+  // The magnifier opens the box, pressed again puts it away, and again opens it.
+  const magnifier = tools.getByRole('button', { name: 'Search cards', exact: true });
+  await magnifier.click();
+  await findBox.waitFor();
+  await magnifier.click();
+  await findBox.waitFor({ state: 'detached' });
+  await magnifier.click();
   await findBox.fill('cart');
   await shown('shop-1', 'Board searched for "cart"');
   expect(`Board's chip, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui');
