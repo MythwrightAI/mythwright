@@ -538,11 +538,15 @@ function useWindowed(
     if (props.wrap && lines.length > 0 && Object.values(odd).every((list) => list.length === 0)) each = tall(lines[0]!);
     if (each !== sizes.each || head !== sizes.head || JSON.stringify(odd) !== JSON.stringify(sizes.odd)) setSizes({ each, head, odd });
     // Not every row is drawn: a column the view says nothing of is kept as wide as it has been, so that it does not narrow as rows pass.
+    // What is kept is what was measured rounded down: the head is measured with what was kept as its least width, and a
+    // column drawn a fraction wider than that (as the agents' table in the drawer was, while its rows were being read) was
+    // rounded up into a least a pixel wider, drawn a fraction wider again, and so on, a layout of the page each time, in
+    // one task: two thousand times over, the page answered nothing for twenty seconds on a busy machine.
     if (lines.length < count) {
       const most: Record<string, number> = {};
       box.querySelectorAll<HTMLElement>('thead tr:last-child th[data-column]').forEach((th) => {
         const name = th.dataset.column!;
-        if (!th.classList.contains('sized')) most[name] = Math.ceil(th.getBoundingClientRect().width);
+        if (!th.classList.contains('sized')) most[name] = Math.floor(th.getBoundingClientRect().width);
       });
       widest(most);
     }

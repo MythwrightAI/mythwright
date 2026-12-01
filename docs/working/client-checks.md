@@ -57,7 +57,8 @@ are in `client.md`.
   settings of its own), `built.ts`, `windowed.ts`, `looked.ts`, `ends.mjs` (`endsWithThis`: the
   daemon is stopped however the check exits, and leftover processes fail it).
 - `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`), `entering.mjs`
-  (`beforeEntering`), `gear.mjs` (`gearLine`, `tablesRead`), `topicdrawer.mjs` (`openPane`,
+  (`beforeEntering`), `gear.mjs` (`gearLine`, which says what the page held and how long its thread was held where
+  the menu was not put away in time, `tablesRead`), `topicdrawer.mjs` (`openPane`,
   `inPane`, `paneTab`, `closePane`: a topic's drawer by its gear and its tabs, at rest),
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
