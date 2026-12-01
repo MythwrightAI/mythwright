@@ -4692,6 +4692,7 @@ What still runs on a timer, in full:
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream | 20 s | pages and links that are open |
 | A topic's page open saying it is still there (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`) | 30 s | topic pages open |
+| A project's page or a mockup shown asking for a new way in before its own runs out (`useWayIn` and `renewIn` in the client's `views/livepage.tsx`; in the page, not the daemon, which keeps a way in an hour, `served::ways::LASTS_MS`, and none across a restart, which the page is told of by `system.started`) | once a way in, five minutes before it runs out | pages and mockups shown |
 | A lock another git holds in a repository the daemon writes in (in the world's time and not on the conductor's clock: it is that program's, let go of in that time, `kernel::git::Waited`) | every 100 ms, for 10 s at most, while it is held | nothing |
 | A starting daemon, for the lock on its folder, and for an address in use that a daemon of its own may still have, or was served at when it was killed (`Node::start`, `served::listening::listen_at`) | every 25 ms, for 2 s at most, once at a start | nothing |
 | A stopping daemon, for its address to be let go of by a program it was starting (`Node::stop`, `served::listening::let_go_of`; Unix's) | every 25 ms, for 2 s at most, once as it stops and only while something answers there | nothing |

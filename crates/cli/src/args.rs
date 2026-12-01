@@ -33,6 +33,8 @@ const TAKES_VALUE: &[&str] = &[
     // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
     "select",
     "workers",
+    // How long a way in to a page lasts, in seconds (`serve`, `up`).
+    "way-lasts",
     "env",
     "profile",
     "token",

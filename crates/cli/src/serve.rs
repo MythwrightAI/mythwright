@@ -37,6 +37,7 @@ const DAEMON_FLAGS: &[&str] = &[
     "walls",
     "workers",
     "workspace",
+    "way-lasts",
 ];
 
 /// What a daemon ends with where it was not started and would not be
@@ -151,6 +152,18 @@ fn config(args: &Args) -> Result<Config, String> {
         None | Some("on") => true,
         Some("off") => false,
         Some(other) => return Err(format!("`--workspace` is `on` or `off`, and not `{other}`")),
+    };
+    // How long a way in to a page lasts, where not an hour: to see what a page left open past its way in does.
+    config.way_lasts_ms = match args.value("way-lasts") {
+        None => None,
+        Some(told) => match told.parse::<u32>() {
+            Ok(seconds) if seconds > 0 => Some(i64::from(seconds) * 1000),
+            _ => {
+                return Err(format!(
+                    "`--way-lasts` is how many seconds a way in to a page lasts, a number from 1 up, and not `{told}`"
+                ));
+            }
+        },
     };
     config.note = args.value("note").map(str::to_string).filter(|note| !note.trim().is_empty());
     // What every page says across its top in place of what it would (`folders::across`), kept from then on.

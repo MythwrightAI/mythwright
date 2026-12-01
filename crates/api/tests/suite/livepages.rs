@@ -285,3 +285,57 @@ async fn a_page_belongs_to_nowhere_and_its_way_in_opens_nothing_of_the_api() {
     let bare = fetch(&rig, &format!("/pages/in/{name}")).await;
     assert_eq!(bare.headers()[header::LOCATION], format!("/pages/in/{name}/"));
 }
+
+#[tokio::test]
+async fn a_way_in_says_how_long_it_has_left_and_one_asked_for_past_half_of_it_is_new_while_the_old_runs_out()
+{
+    // A factory told its ways in last eight seconds (`--way-lasts 8`), on a clock the test moves.
+    let clock = kernel::ManualClock::new();
+    let moved = clock.clone();
+    let rig = Rig::owned(
+        Rig::with("api-wayslast", |config, _| {
+            config.clock = Some(std::sync::Arc::new(moved));
+            config.way_lasts_ms = Some(8_000);
+        })
+        .await,
+    )
+    .await;
+    sim(&rig).await;
+    let (status, first) = way(&rig, Some(&rig.token), "web/index.html").await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    assert_eq!(first["left"], 8_000, "{first}");
+    let first = first["path"].as_str().unwrap().to_string();
+    assert_eq!(beside(&rig, &first, "web/style.css").await.0, StatusCode::OK);
+
+    // Asked again with more than half left, it is the same one, with what it has left.
+    clock.advance(std::time::Duration::from_secs(3));
+    let (_, again) = way(&rig, Some(&rig.token), "web/index.html").await;
+    assert_eq!(again["path"], first.as_str(), "{again}");
+    assert_eq!(again["left"], 5_000, "{again}");
+
+    // Asked as a page shown under it asks, past half of it: a new one, lasting as long, and the old still serving.
+    clock.advance(std::time::Duration::from_secs(3));
+    let (_, renewed) = way(&rig, Some(&rig.token), "web/index.html").await;
+    let renewed_path = renewed["path"].as_str().unwrap().to_string();
+    assert_ne!(renewed_path, first, "a new way in, past half of the old one");
+    assert_eq!(renewed["left"], 8_000, "{renewed}");
+    assert_eq!(
+        beside(&rig, &first, "web/main.js").await.0,
+        StatusCode::OK,
+        "the old one serves until it runs out"
+    );
+
+    // Once the old has run out its page and every file of it are refused, and the new one serves them all.
+    clock.advance(std::time::Duration::from_secs(3));
+    for file in ["web/index.html", "web/style.css", "web/main.js", "sim/engine.js"] {
+        assert_eq!(
+            beside(&rig, &first, file).await.0,
+            StatusCode::NOT_FOUND,
+            "{file} under the way in that ran out"
+        );
+        assert_eq!(beside(&rig, &renewed_path, file).await.0, StatusCode::OK, "{file} under the new way in");
+    }
+    // The page itself is never kept by the browser, so a way in that ran out is never drawn from its cache.
+    let page = fetch(&rig, &renewed_path).await;
+    assert_eq!(page.headers()[header::CACHE_CONTROL], "no-store");
+}

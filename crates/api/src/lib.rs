@@ -207,6 +207,11 @@ pub struct Config {
     /// answering (`resuming::Held`): for a test that asks it things
     /// meanwhile. Never said for a factory that is run.
     pub held: Option<Arc<resuming::Held>>,
+    /// How long a way in to a page or a mockup lasts, in milliseconds,
+    /// where it is not an hour (`served::ways::LASTS_MS`): said by
+    /// whoever starts the factory (`--way-lasts`), to see what a page
+    /// left open past its way in does.
+    pub way_lasts_ms: Option<i64>,
 }
 
 impl Config {
@@ -240,6 +245,7 @@ impl Config {
             commits_first: false,
             gives_workspace: false,
             held: None,
+            way_lasts_ms: None,
         }
     }
 }
@@ -594,6 +600,7 @@ impl Node {
             place,
             (behaviours, brought, shaped),
         );
+        app.ways.lasting(config.way_lasts_ms);
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits
         // until that is done (`resuming`). Each request with where it came

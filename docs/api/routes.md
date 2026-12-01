@@ -488,12 +488,12 @@ These are pages a browser opens by their address, not for a service.
 | `GET /library/{project}/{name}` | none: it only sends on | Sends the browser on to the library's address with `/` at its end. |
 | `GET /library/{project}/{name}/` | `records:read`, the table's own | A library's front page. |
 | `GET /library/{project}/{name}/{*path}` | `records:read`, the table's own | A page of a library, or a file beside its pages. |
-| `POST /api/mockups/way` | `records:read`, the table's own | Opens a way in to a mockup for a while: `id`; its `path`. |
+| `POST /api/mockups/way` | `records:read`, the table's own | Opens a way in to a mockup for a while: `id`; its `path`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`). |
 | `GET /mockups/{id}` | `records:read`, the table's own | Opens a way in and sends the browser there. |
 | `GET /mockups/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /mockups/in/{name}/` | none: the way in, for as long as it lasts | A mockup's page, in a sandbox. |
 | `GET /mockups/in/{name}/{*path}` | none: the way in | A file of the mockup's folder, in a sandbox. |
-| `POST /api/pages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, and its `address`. |
+| `POST /api/pages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, its `address`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`), by which a page shown longer asks for a new one. |
 | `GET /pages/{project}/{*path}` | `projects:read`, and what a table keeps private | A page's own address: opens a way in and sends the browser to the page under it. |
 | `GET /pages/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |
