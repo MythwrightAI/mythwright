@@ -255,6 +255,8 @@ impl Engine {
             ..crate::InstanceFilter::default()
         };
         let newest = self.instances(of(false)).await.ok()?;
+        // Of each run only its id, its instance, when it began and how it went are taken: nothing of what set
+        // it off or what its steps gave, which only `api::handed` hands out (the API suite's `told.rs`).
         let runs = self.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;
         let whole = newest.len() < last::THINGS && runs.len() < last::RUNS;
         let mut seen = std::collections::HashSet::new();
@@ -306,6 +308,7 @@ impl Engine {
             }
         }
         let instance = newest?;
+        // Only its id, its flow and when it began are taken: how it went is read through `api::handed` after.
         let runs = self.runs(&instance.id, 20).await.ok()?;
         let run = runs.into_iter().find(|run| run.flow == "main")?;
         let same = kept["instance"].as_str() == Some(instance.id.as_str())
