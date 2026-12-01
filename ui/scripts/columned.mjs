@@ -571,6 +571,8 @@ try {
   await page.locator('tr[data-row="shop-agents-1"]').getByText('ours', { exact: true }).waitFor();
   // A declared column of the fleet's says the fleet reads it, and offers nothing that would change it.
   await open(page, 'Count');
+  // What declares the table is learnt as the menu first asks, and its line is drawn once it is known.
+  await menu(page).locator('button.headmenu-whose').waitFor();
   const fleets = await said(page);
   expect(`a column the fleet declares to say so and offer no change of type and no delete, got ${fleets.join(' | ')}`, fleets.some((one) => one.startsWith('This column is read by ')) && !fleets.includes('Change type') && !fleets.includes('Delete column'));
   await laidOut(page, '.headmenu', 'the menu of a column the fleet declares');
