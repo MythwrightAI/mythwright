@@ -28,6 +28,7 @@ import { elsewhere, hold, outOfSight } from '../chosen.ts';
 import { fromOf, headSays, heldStill, lineCalled, wordsOf } from '../inbox.ts';
 import { inbox, lines, readInbox, readsInbox, waiting } from '../inboxed.ts';
 import { attempt, showSide } from '../store.ts';
+import { tabRound } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
 import { openLine } from './inbox.tsx';
 import { signs } from './signs.tsx';
@@ -142,6 +143,8 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
       event.stopPropagation();
       return putAway(true);
     }
+    // Tab goes round inside it, as in every dialog here; Escape is the way out.
+    if (event.key === 'Tab' && box.current) return tabRound(event, box.current);
     const lined = [...(box.current?.querySelectorAll<HTMLElement>('.bell-line') ?? [])];
     const to = stepTo(lined.length, lined.indexOf(document.activeElement as HTMLElement), event.key);
     if (to === null || event.altKey || event.ctrlKey || event.metaKey) return;
