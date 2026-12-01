@@ -88,6 +88,17 @@ try {
   await page.getByRole('heading', { name: 'API', level: 1 }).waitFor();
   const savedList = page.locator('.api-saved');
   await savedList.locator('.api-saved-none').waitFor();
+  // The page's gear opens its drawer at Settings, where which project's saved requests it shows is chosen, and Details.
+  expect(`the Saved section says whose, got ${await savedList.locator('.api-saved-in').textContent()}`, (await savedList.locator('.api-saved-in').textContent()) === 'in shop');
+  await page.locator('.api-top').getByRole('button', { name: 'Settings and details', exact: true }).click();
+  const apiDrawer = page.locator('.drawer .api-drawer');
+  await apiDrawer.getByText('Saved requests from', { exact: true }).waitFor();
+  expect('only Shop offered while it is the one project', (await apiDrawer.locator('select option').count()) === 1);
+  await apiDrawer.getByRole('tab', { name: 'Details', exact: true }).click();
+  await apiDrawer.getByText('From a terminal', { exact: true }).waitFor();
+  await page.screenshot({ path: `${out}/savedrequests-0-api-drawer.png` });
+  await page.locator('.api-top').getByRole('button', { name: 'Settings and details', exact: true }).click();
+  await apiDrawer.waitFor({ state: 'detached' });
 
   // Tried with `{{card}}` for its `{id}`: not saved and under no environment, it says to choose one.
   await page.getByRole('searchbox', { name: 'Find a route' }).fill('GET /api/records/{id}');

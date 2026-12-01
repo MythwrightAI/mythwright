@@ -128,6 +128,7 @@ try {
     await page.locator('.nav').getByText('Activity', { exact: true }).click();
     // The factory's log says when it started, and why, as it was told. It is the factory's own and no workspace's: every workspace is what shows it.
     await page.getByLabel(/^What is shown of /).selectOption({ label: 'All workspaces' });
+    await page.getByRole('tab', { name: 'Log', exact: true }).click();
     const started = page.locator('.factory-log tr', { hasText: 'Started' }).first();
     await started.waitFor();
     expect(`the log to say why the daemon was started, and it says ${JSON.stringify(await started.innerText())}`, (await started.innerText()).includes(NOTE));

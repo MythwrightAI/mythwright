@@ -1,5 +1,5 @@
-// What is running and what has run: instances as a tree, then recent runs,
-// and for the factory as a whole, what it has to say for itself.
+// What is running and what has run, a tab each: instances as a tree, recent
+// runs, and for the factory as a whole its Log, what it has to say for itself.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -18,6 +18,16 @@ import { ago, duration, when } from '../util.ts';
 import { Narrow } from './narrow.tsx';
 import { showDetails } from './instance.tsx';
 import { Running } from './running.tsx';
+import { useKept } from './returned.tsx';
+import { reveal, sideways } from './sideways.ts';
+
+/** The tabs of the Activity page. */
+type ActivityTab = 'instances' | 'runs' | 'log';
+const TABS: [ActivityTab, string][] = [
+  ['instances', 'Instances'],
+  ['runs', 'Recent runs'],
+  ['log', 'Log'],
+];
 
 export function Activity() {
   // Everything, or only what was applied for the projects what was chosen
@@ -29,6 +39,12 @@ export function Activity() {
   const [instances, setInstances] = useState<Instance[] | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [scope, setScope] = useState<'live' | 'all'>('live');
+  // Its parts as tabs: Instances, Recent runs, and the factory's Log where it is shown for everything; kept with the tab.
+  const [tab, setTab] = useKept<ActivityTab>('activity.tab', 'instances');
+  const tabs = TABS.filter(([one]) => one !== 'log' || of.kind === 'everything');
+  const showing = tabs.some(([one]) => one === tab) ? tab : 'instances';
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => reveal(row.current), [showing]);
 
   // What was asked for last is what is drawn: an answer for what was shown before, in after it, is not.
   const asked = useRef(0);
@@ -64,16 +80,29 @@ export function Activity() {
       <div class="view-head">
         <h1>Activity</h1>
         <Narrow />
-        <Pills
-          value={scope}
-          options={[
-            ['live', 'Running'],
-            ['all', 'All'],
-          ]}
-          onChange={setScope}
-        />
+        {/* Running or all: of the instances, and shown with them. */}
+        {showing === 'instances' && (
+          <Pills
+            value={scope}
+            options={[
+              ['live', 'Running'],
+              ['all', 'All'],
+            ]}
+            onChange={setScope}
+          />
+        )}
+        <div class="view-tabs tabs-ruled activity-tabs">
+          <div class="view-tabs-list" role="tablist" aria-label="Activity" ref={row} onWheel={sideways}>
+            {tabs.map(([one, called]) => (
+              <button key={one} type="button" role="tab" class="view-tab activity-tab" data-activity-tab={one} aria-selected={one === showing} onClick={() => setTab(one)}>
+                {called}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div class="view-body stack" style="gap:20px">
+        {showing === 'instances' && (
         <div class="panel">
           <div class="panel-head">
             <h2>Instances</h2>
@@ -140,7 +169,9 @@ export function Activity() {
             </table>
           )}
         </div>
+        )}
 
+        {showing === 'runs' && (
         <div class="panel">
           <div class="panel-head">
             <h2>Recent runs</h2>
@@ -181,9 +212,10 @@ export function Activity() {
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Of the factory and of no project, so it is not shown for some. */}
-        {of.kind === 'everything' && (
+        {showing === 'log' && of.kind === 'everything' && (
           <div class="panel factory-log">
             <div class="panel-head">
               <h2>Log</h2>

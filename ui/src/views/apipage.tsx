@@ -3,14 +3,21 @@
 // /api/routes`), narrowed by what is typed in its box, each with Try,
 // which opens it in the drawer (`tryroute.tsx`); a project's saved
 // requests by folder (`savedlist.tsx`); and what was sent from the page,
-// each opened again from there.
+// each opened again from there. Its top row is a topic's (`pagetop.tsx`),
+// the gear opening the drawer at Settings (which project's saved requests
+// it shows) and Details (where the API is, and how it is asked from a
+// terminal).
 
+import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { drawer, meta, projects } from '../store.ts';
 import { areasOf, narrowed } from '../tryroute.ts';
 import type { Route } from '../tryroute.ts';
 import { readRoutes, routesServed } from '../trysent.ts';
 import { Empty } from '../ui.tsx';
-import { SavedList } from './savedlist.tsx';
+import { LinkButton, PinButton, Titled } from './pagehead.tsx';
+import { DrawerGear, DrawerTabs, openPageDrawer, pageOfDrawer, PageTop } from './pagetop.tsx';
+import { savedIn, savedShown, SavedList } from './savedlist.tsx';
 import { openTry, Ticked, TriedList } from './tryroute.tsx';
 
 export function ApiPage() {
@@ -23,12 +30,26 @@ export function ApiPage() {
   if (trouble) return <Empty title="The routes could not be read">{trouble}</Empty>;
   if (!all) return <div class="empty">Reading the routes</div>;
   const shown = narrowed(all, typed);
+  const open = pageOfDrawer(drawer.value) === OF;
+  const openAt = (at: ApiPane) => {
+    apiPane.value = at;
+    if (!open) openPageDrawer(OF, { title: 'API', body: () => <ApiDrawer /> });
+  };
   return (
     <div class="api-page">
-      <div class="view-head">
-        <h1 class="grow">API</h1>
-        <span class="muted">{shown.length === all.length ? `${all.length} routes` : `${shown.length} of ${all.length} routes`}</span>
-      </div>
+      <PageTop
+        class="api-top"
+        where={
+          <Titled>
+            <h1 class="api-title">API</h1>
+          </Titled>
+        }
+      >
+        <span class="muted api-count">{shown.length === all.length ? `${all.length} routes` : `${shown.length} of ${all.length} routes`}</span>
+        <LinkButton tab={{ kind: 'api' }} />
+        <PinButton tab={{ kind: 'api' }} />
+        <DrawerGear open={open} label={API_GEAR} onPress={() => (open ? (drawer.value = null) : openAt(apiPane.value))} />
+      </PageTop>
       <div class="view-body stack" style="gap:16px">
         <p class="muted api-said">
           Every route this factory serves, as its API guide writes it down, with the scope a key needs for it. Try sends one from this page to this factory and nowhere else, as you or as one of your keys.
@@ -77,5 +98,72 @@ function RouteRow({ route }: { route: Route }) {
         <Ticked text={route.does} />
       </td>
     </tr>
+  );
+}
+
+/** The thing the API page's drawer is of, and what its gear is called. */
+const OF = 'api';
+const API_GEAR = 'Settings and details';
+
+/** A tab of the API page's drawer, the one last open kept while the program runs. */
+type ApiPane = 'settings' | 'details';
+const PANES: { id: ApiPane; name: string }[] = [
+  { id: 'settings', name: 'Settings' },
+  { id: 'details', name: 'Details' },
+];
+const apiPane = signal<ApiPane>('settings');
+
+/** The API page's drawer: Settings (which project's saved requests it shows) and Details. */
+function ApiDrawer() {
+  const shown = apiPane.value;
+  return (
+    <div class="record-tabs topic-drawer api-drawer" data-pane={shown}>
+      <DrawerTabs panes={PANES} shown={shown} label={API_GEAR} kind="api" of={OF} onChoose={(pane) => (apiPane.value = pane)} />
+      <div role="tabpanel" id={`api-${shown}-${OF}`} aria-labelledby={`api-pane-${shown}-${OF}`}>
+        {shown === 'settings' ? <ApiSettings /> : <ApiDetails />}
+      </div>
+    </div>
+  );
+}
+
+/** Which project's saved requests the page shows. */
+function ApiSettings() {
+  if (projects.value.length === 0) return <p class="faint">No project yet: requests are saved in a project.</p>;
+  return (
+    <dl class="topic-details-list api-settings">
+      <dt id="api-saved-in">Saved requests from</dt>
+      <dd>
+        <select aria-labelledby="api-saved-in" value={savedShown()} onChange={(event) => (savedIn.value = event.currentTarget.value)}>
+          {projects.value.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
+            </option>
+          ))}
+        </select>
+      </dd>
+    </dl>
+  );
+}
+
+/** Where the API is, how many routes it serves, and how it is asked from a terminal. */
+function ApiDetails() {
+  const cli = meta.value?.cli ?? 'mw';
+  const count = routesServed.value?.length ?? 0;
+  return (
+    <dl class="topic-details-list api-details">
+      <dt>Address</dt>
+      <dd>
+        <code>{`${location.origin}/api`}</code>
+      </dd>
+      <dt>Routes</dt>
+      <dd>{count}</dd>
+      <dt>From a terminal</dt>
+      <dd>
+        <code>{`${cli} api GET /api/me`}</code>
+        <span class="faint">sent as the terminal is signed in</span>
+      </dd>
+      <dt>A key</dt>
+      <dd class="faint">Sent with the header Authorization: Bearer and the key&apos;s token; Try sends as you or as one of your keys.</dd>
+    </dl>
   );
 }
