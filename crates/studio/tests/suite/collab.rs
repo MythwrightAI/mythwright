@@ -24,7 +24,8 @@ async fn cards_are_numbered_per_project_and_moving_one_is_an_event() {
     let event = &rig.events("board.item.moved").await[0];
     assert_eq!(
         event.data,
-        json!({ "id": "shop-1", "project": "shop", "title": "Add a cart", "from": "draft", "to": "ready", "by": "user:ada" })
+        // Which of its moves this is: the first.
+        json!({ "id": "shop-1", "project": "shop", "title": "Add a cart", "from": "draft", "to": "ready", "by": "user:ada", "moves": 1 })
     );
 
     let err = board.move_to("shop-1", "shipped", None, &ada()).await.unwrap_err();

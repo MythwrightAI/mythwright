@@ -135,12 +135,14 @@ impl Board {
         // it there: whatever reads the row next knows it, whoever has
         // heard of the move by then. A board whose own behaviour keeps
         // something else under that name is left what it keeps.
+        let mut counted = None;
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =
                 if through.is_some() { "blueprint" } else { actor.split(':').next().unwrap_or_default() };
             let words = note.map(str::trim).unwrap_or_default().to_string();
             card.moved =
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
+            counted = Some(moves + 1);
         }
         record.data = card.data();
         // That it moved is kept in the write that puts it there: stopped
@@ -167,6 +169,9 @@ impl Board {
             }
             if give > 0 {
                 data["given"] = json!(give);
+            }
+            if let Some(moves) = counted {
+                data["moves"] = json!(moves);
             }
             let told = match (through, said) {
                 (None, Some(said)) => (Source::actor(said), data),
