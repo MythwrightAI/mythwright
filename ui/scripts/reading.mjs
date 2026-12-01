@@ -354,8 +354,9 @@ try {
   await shown(table, 'the table again');
   const writes = await signedIn(at('Meditation'), DESK, true);
   const editor = article(writes).locator('.topic-post .ProseMirror');
-  await shown(editor.locator('pre.writer-table'), 'the table in the editor as its text');
-  expect('the table kept whole in the editor', (await editor.locator('pre.writer-table').innerText()) === TABLE);
+  // Drawn as a table where the caret is not in it (`write/drawn.ts`), its text kept whole under the drawing.
+  await shown(editor.locator('.writer-drawn[data-drawn="table"]'), 'the table drawn in the editor');
+  expect('the table kept whole in the editor', (await editor.locator('pre.writer-table').textContent()) === TABLE);
   await writes.screenshot({ path: shot('10-editing') });
   await editor.locator('p').last().click();
   await writes.keyboard.press('End');

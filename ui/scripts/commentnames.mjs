@@ -162,7 +162,7 @@ try {
   await shown(box, "the card's box for an answer, once the comment is said");
   await offersScout(page, box, "the card's box for an answer");
   await page.keyboard.press('Escape');
-  await page.locator('.topic-page-head').getByRole('button', { name: 'Details, comments and history' }).click();
+  await page.locator('.topic-top').getByRole('button', { name: 'Details, comments and history' }).click();
   await page.getByRole('tab', { name: /Comments/ }).click();
   await offersScout(page, page.getByRole('textbox', { name: 'Reply to the topic' }), "the drawer's Comments");
   await page.evaluate(() => (location.hash = '#/board/learn'));

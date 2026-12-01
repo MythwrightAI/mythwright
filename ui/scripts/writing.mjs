@@ -165,10 +165,11 @@ try {
   await page.getByRole('tab', { name: 'Write' }).click();
   await doc.locator('h2', { hasText: 'Plan' }).waitFor();
 
-  // A table is opened as blocks, kept as the text it was written as.
+  // A table is opened as blocks, drawn as a table and kept as the text it was written as.
   await page.locator('.nav').getByText('prices.md').click();
   await doc.locator('h1', { hasText: 'Prices' }).waitFor();
-  await doc.locator('pre.writer-table', { hasText: '| Mug | 9 |' }).waitFor();
+  await doc.locator('.writer-drawn[data-drawn="table"]', { hasText: 'Mug' }).waitFor();
+  await doc.locator('pre.writer-table', { hasText: '| Mug | 9 |' }).waitFor({ state: 'attached' });
   expect('a table not to be taken for something blocks cannot keep', (await page.locator('.doc-note').count()) === 0);
   await page.screenshot({ path: `${out}/writing-5-table.png` });
 

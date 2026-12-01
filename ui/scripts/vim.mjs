@@ -198,7 +198,7 @@ try {
   await page.screenshot({ path: `${out}/vim-3-normal-dark.png` });
 
   // ── Escape in Insert mode leaves the drawer; in Normal mode it closes it ──
-  await page.locator('.topic-page-head .topic-drawer-open').click();
+  await page.locator('.topic-top .topic-drawer-open').click();
   await page.locator(DRAWER_AT_REST).waitFor();
   await caretAt(page, 'Spare line.');
   await page.keyboard.type('ix');
