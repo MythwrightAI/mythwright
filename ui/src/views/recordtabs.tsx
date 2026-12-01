@@ -11,7 +11,9 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { api } from '../api.ts';
 import type { HistoryLine } from '../api.ts';
+import { attempt } from '../store.ts';
 import { COMMENTS as ASKED_COMMENTS, tabAsked } from '../cardasked.ts';
 import { tabCalled } from '../recordfiles.ts';
 import { countSaid, countsOf } from '../tabcounts.ts';
@@ -173,7 +175,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       {current === COMMENTS && (
         <div class="journey talked">
           {head}
-          {said(<SaidPanel lines={lines} box={box} at={held} reply={reply} />)}
+          {said(<SaidPanel lines={lines} box={box} at={held} reply={reply} asking={{ thread: `card:${record}`, again: (words) => attempt(() => api.say(record, words)) }} />)}
         </div>
       )}
       {current === HISTORY && (

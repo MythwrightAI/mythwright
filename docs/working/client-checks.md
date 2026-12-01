@@ -141,6 +141,10 @@ part of itself; that one is not run alone.
 - `passageask.mjs`: three paragraphs and a list chosen: Comment and Ask on the bar; Ask begins the
   passage's card with the stand-in tutor named, its answer under it; every block marked, the card beside
   the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).
+- `turnsunder.mjs`: stand-ins asked on words: one held by the check said answering with a turning mark
+  and its time, in the margin and the drawer, gone once let go and answered; one that fails says why
+  with Try again, which asks again; a stopped one said at once to answer nobody; a card's Comments; a
+  phone's width (`STANDIN`).
 - `threadfold.mjs`: a thread of four folded in its margin card (its first, "1 more", the one naming
   her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
   of each other and the second moved down; kept after a reload; folded again by the command from the

@@ -25,6 +25,8 @@ import { classes } from '../util.ts';
 import type { Placed } from '../write/writer.tsx';
 import { AddComment } from './comments.tsx';
 import { FoldedComments } from './threadfolded.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
+import { isTopicId } from '../topicpage.ts';
 import { useJourney } from './journey.tsx';
 
 /** A mark's comments, or a comment begun on words chosen: what they are about, each said, and the line one is added by. */
@@ -56,6 +58,14 @@ export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { r
       </div>
       {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
       {list.length > 0 && <FoldedComments list={list} record={record} />}
+      {/* How an agent asked here stands: a topic's thread of comments on words is its conversation. */}
+      {first !== undefined && isTopicId(record) && (
+        <TurnsUnder
+          thread={`topic:${record}:${first}`}
+          last={list.findLast(({ line }) => line.actor?.startsWith('user:'))?.said.words ?? null}
+          again={(words) => attempt(() => api.say(record, words, false, thread.anchor, first))}
+        />
+      )}
       {!quiet && <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />}
     </section>
   );

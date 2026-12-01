@@ -35,6 +35,7 @@ import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
 import { ReplyBox } from './replybox.tsx';
 import type { Replying } from './replybox.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
 
 /** What a history says where nothing of it has been kept. */
 const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once what keeps the board says what that is; apply it again and what has already happened is filled in.";
@@ -197,7 +198,8 @@ export function Lines({ lines, children, empty }: { lines: HistoryLine[] | null;
  * comment asked for while the history is still being read again, one said a
  * moment ago, is brought into view when it comes).
  */
-export function SaidPanel({ lines, box, at, reply }: { lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; reply?: Replying | null }) {
+/** `asking`: where agents are asked in what is said on it (a card's comments), the conversation and what says words there again. */
+export function SaidPanel({ lines, box, at, reply, asking }: { lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; reply?: Replying | null; asking?: { thread: string; again: (words: string) => Promise<unknown> } }) {
   const bot = speaker.value?.name ?? null;
   const said = lines && comments(lines);
   const threads = said ? threadsOf(said) : null;
@@ -218,6 +220,7 @@ export function SaidPanel({ lines, box, at, reply }: { lines: HistoryLine[] | nu
           ))}
         </div>
       )}
+      {asking && said && <TurnsUnder thread={asking.thread} last={said.findLast(({ line }) => line.actor?.startsWith('user:'))?.said.words ?? null} again={asking.again} />}
     </div>
   );
 }
