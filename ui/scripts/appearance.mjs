@@ -164,7 +164,7 @@ try {
       },
       [a.toString('base64'), b.toString('base64')],
     );
-  const button = (on) => on.locator('.view-head').getByRole('button', { name: 'Appearance', exact: true });
+  const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Appearance', exact: true });
   const line = (on, name) => on.getByRole('menuitemradio', { name, exact: true });
 
   const page = await signedIn();
