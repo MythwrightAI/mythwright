@@ -61,6 +61,7 @@ mod ruled;
 mod session_kept;
 mod shifted;
 mod signins;
+mod sited;
 mod sought;
 mod spaces;
 mod standin;
