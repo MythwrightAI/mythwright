@@ -63,12 +63,14 @@ body.outline-carrying, body.outline-carrying * { cursor: grabbing; user-select: 
 .table-layouts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .table-layouts legend { padding: 0; margin-bottom: 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
 .table-layouts label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
-/* A line of the side panel out of sight is not laid out (`content-visibility`), standing by its last height or its
-   usual one: dragging the panel's edge lays out the panel at every frame (`views/sideedge.tsx`), and a long tree was
-   most of what that cost. Not while pointed at or holding the keyboard, so that nothing of it is cut off then.
-   Only where the panel has that edge, beside the page: on a phone (`phone.css`) it has none, and its lines are taller. */
+/* While an edge is held (`edge-held`, `held.ts`), a line of the side panel out of sight is not laid out
+   (`content-visibility`), standing by its usual height: dragging the panel's edge lays out the panel at every frame
+   (`views/sideedge.tsx`), and a long tree was most of what that cost. Only then: left on as the panel scrolls, a line
+   coming into sight was drawn a frame after it got there, and showed as an empty, black patch (`sidescroll.mjs`).
+   Nothing scrolls while an edge is held. Not while pointed at or holding the keyboard, so that nothing of it is cut
+   off then. Only where the panel has that edge, beside the page: on a phone (`phone.css`) it has none. */
 @media not ((max-width: 760px) or ((pointer: coarse) and (max-height: 520px))) {
-  .nav :is(.nav-line, .nav-row):not(:hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto calc(27px * var(--tall)); }
+  .edge-held .nav :is(.nav-line, .nav-row):not(:hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto calc(27px * var(--tall)); }
 }
 
 /* The client's own furniture (the rail, the side panel's lines, the tabs) is never selected as text: a selection begun

@@ -475,8 +475,9 @@ button.link:hover { background: none; text-decoration: underline; }
    (who somebody is, a dialog) is laid out as it always was: what is laid out only in sight is cut off at its edges and
    holds what is fixed inside it, and what is shown on its upper edge, and a card over the page, are neither. */
 .messages > .message.said-far:not(:hover, :focus-within, .picked, :has(.who-card, .scrim)) { content-visibility: auto; }
-/* A line of the Tools panel's list of a board's cards, the same (`Plan` in `views/context.tsx`). */
-.plan-row { content-visibility: auto; contain-intrinsic-size: auto calc(28px * var(--tall)); }
+/* A line of the Tools panel's list of a board's cards, the same while an edge is held, and only then: scrolled, it was
+   drawn a frame late (`Plan` in `views/context.tsx`; `folding.css` says why). */
+.edge-held .plan-row:not(:hover, :focus-visible) { content-visibility: auto; contain-intrinsic-size: auto calc(28px * var(--tall)); }
 .plan-more { height: auto; padding: 3px 6px; font-size: calc(12px * var(--size)); }
 /* Under the latest of what a bot says again and again: how many like it came before, shown by a press (`folded.ts`). */
 .message .earlier-updates { display: block; height: auto; padding: 2px 0; font-size: calc(12px * var(--size)); }
