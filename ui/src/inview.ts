@@ -7,9 +7,11 @@
 //
 // A channel of a few thousand messages, and the Tools panel's list of a
 // board's cards beside it, were laid out whole at every width the panel's
-// edge was dragged through. Now each message and each line of such a list
-// is laid out by the browser only while it is near the screen
-// (`content-visibility: auto`, in the style sheet), and stands for itself
+// edge was dragged through. Now, while an edge is held (`edge-held`,
+// `held.ts`), each message and each line of such a list is laid out by the
+// browser only while it is near the screen (`content-visibility: auto`, in
+// the style sheet; only then, for what is left out comes into sight a
+// frame late as a list scrolls, an empty patch), and stands for itself
 // out of sight by a size kept for it (`contain-intrinsic-size`).
 //
 // The size it stands by is the one it last had when it was laid out,

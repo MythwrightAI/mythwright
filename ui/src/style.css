@@ -468,13 +468,12 @@ button.link:hover { background: none; text-decoration: underline; }
 .message { display: grid; grid-template-columns: var(--said-face) 1fr; gap: var(--said-gap); padding: calc(7px * var(--density)) var(--said-pad); border-radius: calc(8px * var(--round)); }
 .message:hover { background: var(--bg1); }
 .message { position: relative; }
-/* What is said out of sight is not laid out: with a few thousand things said, a drag of the panel's edge laid every
-   one of them out at each width, and so did a page that only scrolled. Each stands, out of sight, as tall as it was last
-   laid out (`inview.ts`, on the message); the newest fifty are always laid out (`said-far` is the rest), so that a list kept
-   at its foot is as tall there as it is. One being pointed at, in which the keyboard is, or with something open over it
-   (who somebody is, a dialog) is laid out as it always was: what is laid out only in sight is cut off at its edges and
-   holds what is fixed inside it, and what is shown on its upper edge, and a card over the page, are neither. */
-.messages > .message.said-far:not(:hover, :focus-within, .picked, :has(.who-card, .scrim)) { content-visibility: auto; }
+/* While an edge is held (`edge-held`, `held.ts`), and only then, what is said out of sight is not laid out (a drag laid
+   thousands out at each width), standing as tall as it last was (`inview.ts`); the newest fifty always are (`said-far`
+   is the rest). Left on as a channel scrolled, a message coming into sight was drawn a frame late, empty, black in the
+   desktop window's WebKit (`channelscroll.mjs`). One pointed at, holding the keyboard or with something open over it is
+   laid out as ever: what is laid out only in sight is cut off at its edges. */
+.edge-held .messages > .message.said-far:not(:hover, :focus-within, .picked, :has(.who-card, .scrim)) { content-visibility: auto; }
 /* A line of the Tools panel's list of a board's cards, the same while an edge is held, and only then: scrolled, it was
    drawn a frame late (`Plan` in `views/context.tsx`; `folding.css` says why). */
 .edge-held .plan-row:not(:hover, :focus-visible) { content-visibility: auto; contain-intrinsic-size: auto calc(28px * var(--tall)); }

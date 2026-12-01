@@ -914,10 +914,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 ## Long lists and repeated messages
 
-- **What is out of sight is not laid out** (`ui/src/inview.ts`): each message of a channel or
-  thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest are `said-far`), and,
-  while an edge is held, each line of the Tools panel's card list and of the side panel's tree
-  (`folding.css` says why only then), uses `content-visibility: auto`, standing out of
+- **What is out of sight is not laid out while an edge is held** (`ui/src/inview.ts`): each
+  message of a channel or thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest
+  are `said-far`), each line of the Tools panel's card list and of the side panel's tree, uses
+  `content-visibility: auto` then and only then (`folding.css`, `style.css`): left on as a list
+  scrolled, what came into sight was drawn a frame after it got there, an empty patch, black in
+  the desktop window's WebKit (`sidescroll.mjs`, `channelscroll.mjs`). A channel draws the newest
+  two hundred it reads and what arrives after (`api.messages`), and is otherwise laid out whole.
+  Each stands out of
   sight as tall as it was last laid out, kept by identity (`standsBy`, `useKeptSizes`), so a
   redrawn list has the same height and pixel positions.
 - **A column of the board laid out in columns draws only the cards in its sight** and as much
