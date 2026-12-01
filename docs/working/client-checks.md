@@ -445,6 +445,17 @@ part of itself; that one is not run alone.
   sentence on the canvas while the designer is asked again, and on the card once it has failed
   after three turns, nothing written. Dark at 1440 wide, then light at 390, nothing wider than the
   phone and nothing crowded. Needs `STANDIN` (`cargo test -p cli --no-run` builds it).
+- `designsite.mjs`: a website made of the screens (`docs/working/design.md`, *Websites*), by the
+  files and by the boxes: the home screen framed at each breakpoint by Alt+B, the tablet frame 768
+  wide; a padding set on the hero in the tablet frame written at `tablet` and drawn there (and on
+  the phone frame, from the widest down) while the desktop frame keeps its own, the field marked.
+  On the Site tab, a site made, pages added at their routes, a post page bound to the posts table
+  by its slug; a route twice refused in its sentence. The live preview listing the real records
+  and a post's page drawn from its record; the contact form refused in its sentences by the page's
+  script, then sent and kept as a record of leads, seen in the client's table. Publish, then the
+  published `index.html` opened from the folder: no script errors, headings in order, `lang` said,
+  no script; the published contact page's form refusing in its sentence. The Site tab in the other
+  scheme; nothing crowded at 390 wide.
 - `files.mjs`: browsing a project's Repo, and making files and folders.
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its

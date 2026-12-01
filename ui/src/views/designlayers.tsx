@@ -5,7 +5,7 @@
 // board (Alt+L), and each line by Tab.
 
 import type { Page } from '../designscreen.ts';
-import { componentOfKey } from '../designscreen.ts';
+import { breakpointOfKey, componentOfKey } from '../designscreen.ts';
 import type { Node } from '../designtree.ts';
 
 export interface LayersProps {
@@ -22,7 +22,7 @@ export interface LayersProps {
 }
 
 /** What a node's line says of its kind. */
-const MARK: Record<Node['kind'], string> = { frame: '▢', text: 'T', image: '▨', instance: '◇', slot: '⬚' };
+const MARK: Record<Node['kind'], string> = { frame: '▢', text: 'T', image: '▨', instance: '◇', slot: '⬚', form: '▤', input: '⌨', select: '▾', checkbox: '☑', submit: '⏎' };
 
 function NodeLines({ node, screen, picked, onNode }: { node: Node; screen: string; picked: LayersProps['picked']; onNode: LayersProps['onNode'] }) {
   return (
@@ -70,6 +70,7 @@ export function Layers({ pages, page, screens, selected, picked, onPage, onFrame
                   {componentOfKey(frame.screen) !== null ? '◆' : '#'}
                 </span>
                 {read?.title ?? componentOfKey(frame.screen) ?? frame.screen}
+                {breakpointOfKey(frame.screen) !== null && <span class="faint"> · {breakpointOfKey(frame.screen)}</span>}
               </button>
               {read && (
                 <ul>

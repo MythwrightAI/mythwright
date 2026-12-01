@@ -202,6 +202,7 @@ words for each. `{cli} project tree <project>` lists what there is."
 {cli} design accept <card>
 {cli} design changes <card> <words...>
 {cli} design reject <card>
+{cli} design publish <project> [--to <folder>]
 
 Gives a project a design library: tokens with light and dark; a button,
 an input, a card and a nav bar drawn with them; a sign-in screen made of
@@ -236,7 +237,18 @@ over what a person changed meanwhile: where both changed the same node,
 the person's change is kept and the card says so. `changes` asks the
 designer again with the words; `reject` writes nothing. Each is the
 blueprint `std/design`, as the canvas's Ask the designer and the card's
-buttons are."
+buttons are.
+
+`publish` writes the project's site (`design/site.json`: its pages, each a
+route and the screen it draws, its navigation and its not-found screen)
+as plain files: each page's HTML, one style sheet of the tokens with each
+breakpoint a media query, the pictures it shows, a sitemap and
+`robots.txt`; a page bound to a table once for each record, drawn from
+what you may read. By default into the project's `site/`, what was there
+from before and is gone put in the Trash; with `--to`, into that folder
+here. What is not right (a heading that skips a level, a picture with no
+words, a form sent nowhere) is said after. A pipeline publishes with the
+action `design.publish`."
         ),
         _ => return None,
     })

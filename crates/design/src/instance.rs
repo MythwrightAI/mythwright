@@ -349,6 +349,12 @@ fn flat(node: &Value, with: &Flattening) -> Option<Value> {
     if !style.is_empty() {
         out.insert("style".into(), Value::Object(style));
     }
+    // What it says at each breakpoint, and the table it is repeated for, go with it as they are.
+    for key in ["at", "repeat"] {
+        if let Some(said) = map.get(key).filter(|said| said.is_object()) {
+            out.insert(key.into(), said.clone());
+        }
+    }
     if let Some(slot) = map.get("slot").filter(|slot| slot.is_string()) {
         out.insert("slot".into(), slot.clone());
     }
@@ -422,6 +428,19 @@ pub fn resolve(instance: &Value, components: &BTreeMap<String, Value>) -> Resolv
             style.extend(mapping(instance.get("style")));
             if !style.is_empty() {
                 out.insert("style".into(), Value::Object(style));
+            }
+            // The instance's own style at each breakpoint over its component's top node's there.
+            let mut at = mapping(out.get("at"));
+            for (name, said) in mapping(instance.get("at")) {
+                let mut both = mapping(at.get(&name));
+                both.extend(mapping(Some(&said)));
+                at.insert(name, Value::Object(both));
+            }
+            if !at.is_empty() {
+                out.insert("at".into(), Value::Object(at));
+            }
+            if let Some(repeat) = instance.get("repeat").filter(|said| said.is_object()) {
+                out.insert("repeat".into(), repeat.clone());
             }
             match instance.get("slot").filter(|slot| slot.is_string()) {
                 Some(slot) => out.insert("slot".into(), slot.clone()),

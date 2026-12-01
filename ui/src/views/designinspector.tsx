@@ -15,7 +15,11 @@
 import { useRef, useState } from 'preact/hooks';
 import { nodeAt } from '../designcomponents.ts';
 import type { Written } from '../designedit.ts';
-import { BLANKS, instanceOf, pathTo, placeOf, withName } from '../designedit.ts';
+import { BLANKS, instanceOf, pathTo, placeOf, withName, withStyleThere } from '../designedit.ts';
+import type { Breakpoint } from '../designbreakpoints.ts';
+import { below, breakpointsOf, isBase, styleAt } from '../designbreakpoints.ts';
+import { breakpointOfKey, fileKeyOf } from '../designscreen.ts';
+import type { Style } from '../designtree.ts';
 import { innerNode, innerOf, isInner, withPropAt, withStyleAt } from '../designinstance.ts';
 import { resolved } from '../designlib.ts';
 import type { Library } from '../designrender.ts';
@@ -65,12 +69,18 @@ interface FieldProps {
   value: Json | undefined;
   tokens: Tokens | null;
   writes: boolean;
-  /** Whether it is an override of the instance the node is inside. */
+  /** Whether it is an override of the instance the node is inside, or said at the breakpoint edited. */
   overridden?: boolean;
+  /** The breakpoint edited, where it is not the base: what is changed is said there. */
+  at?: string | null;
 }
 
+/** `property` of the node `id` set (null: taken away) where it is edited: at a breakpoint, or as its own style or an override. */
+const styled = (editor: Editor, screen: string, id: string, at: string | null | undefined, property: string, value: Json | null) =>
+  editor.apply(screen, (was) => (at ? withStyleThere(was, id, at, property, value) : withStyleAt(was, id, property, value)), [id]);
+
 /** One style property's field: words to choose from, or a value with the tokens of its type offered. */
-function StyleField({ editor, screen, id, property, value, tokens, writes, overridden }: FieldProps) {
+function StyleField({ editor, screen, id, property, value, tokens, writes, overridden, at }: FieldProps) {
   const takes = PROPERTIES[property];
   const shown = value === undefined || value === null ? '' : String(value);
   const [text, setText] = useState(shown);
@@ -89,7 +99,7 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
       if (why) return setWrong(why);
     }
     setWrong(null);
-    editor.apply(screen, (was) => withStyleAt(was, id, property, next), [id]);
+    styled(editor, screen, id, at, property, next);
   };
   const label = `${property}`;
   const colour = takes && 'tokens' in takes && takes.tokens.includes('color');
@@ -149,18 +159,18 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
         </p>
       )}
       {!wrong && literal && <p class="inspect-warn">A colour of its own, not a token: a token keeps it the same wherever it is used.</p>}
-      {overridden && <Overridden label={property} writes={writes} onReset={() => editor.apply(screen, (was) => withStyleAt(was, id, property, null), [id])} />}
+      {overridden && <Overridden label={property} writes={writes} onReset={() => styled(editor, screen, id, at, property, null)} />}
     </div>
   );
 }
 
 /** Width or height: as wide as what is in it, as wide as its parent, or so many pixels. */
-function SizeField({ editor, screen, id, property, value, writes, overridden }: Omit<FieldProps, 'tokens'>) {
+function SizeField({ editor, screen, id, property, value, writes, overridden, at }: Omit<FieldProps, 'tokens'>) {
   const said = value === undefined || value === null ? '' : String(value);
   const mode = said === '' ? 'hug' : said === '100%' ? 'fill' : 'fixed';
   const [text, setText] = useState(said);
   useChanged(() => setText(said), `${id}\u0000${said}`);
-  const set = (next: Json | null) => editor.apply(screen, (was) => withStyleAt(was, id, property, next), [id]);
+  const set = (next: Json | null) => styled(editor, screen, id, at, property, next);
   return (
     <div class="inspect-field inspect-size" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
@@ -226,7 +236,13 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
   }
   const id = chosen?.nodes.length === 1 ? chosen.nodes[0]! : null;
   const node = screen && id ? nodeAt(screen, id, library.components) : null;
-  const style = isMapping(node?.style) ? node.style : {};
+  // The breakpoint edited: a screen's frame at a breakpoint edits what it says there; its own frame, and the widest, the style itself.
+  const breakpoints = breakpointsOf(library.tokens);
+  const editing = chosen && breakpoints.length ? (breakpointOfKey(chosen.screen) ?? breakpoints.at(-1)!.name) : null;
+  const there = id && !isInner(id) && !isBase(breakpoints, editing) ? editing : null;
+  const atAll = (isMapping(node?.at) ? node.at : {}) as Record<string, Style>;
+  const atHere = there && isMapping(atAll[there]) ? atAll[there]! : {};
+  const style = isMapping(node?.style) ? (styleAt(node.style as Style, atAll, breakpoints, there) as Record<string, Json>) : {};
   const props = isMapping(node?.props) ? node.props : {};
   // Inside an instance: what of it is overridden, and the instance it is inside.
   const inner = screen && id && isInner(id) ? innerNode(screen, id, library.components) : null;
@@ -288,6 +304,7 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
             <p class="faint inspect-kind">
               {String(node.kind)} · {id}
             </p>
+            {editing !== null && <BreakpointSaid breakpoints={breakpoints} editing={editing} there={there} inner={!!inner} frame={fileKeyOf(chosen.screen)} />}
             {inner && (
               <p class="inspect-inside">
                 Inside {typeof owner?.name === 'string' ? owner.name : innerOf(id).owner}, an instance of {inner.component}: what is changed here is its override.
@@ -300,7 +317,7 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
             <div class="inspect-part">
               <h4>Size</h4>
               {['width', 'height'].map((property) => (
-                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle} />
+                <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
               ))}
             </div>
             {PARTS.filter(([title]) => title !== 'Layout' || node.kind === 'frame' || node.kind === 'slot').map(([title, list]) => (
@@ -309,7 +326,7 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
                 {list
                   .filter((property) => title !== 'Position' || property === 'position' || style.position === 'absolute' || style.position === 'relative')
                   .map((property) => (
-                    <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} overridden={property in overStyle} />
+                    <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
                   ))}
               </div>
             ))}
@@ -317,5 +334,20 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
         )}
       </section>}
     </aside>
+  );
+}
+
+/** Which breakpoint is edited, and what a change there reaches. */
+function BreakpointSaid({ breakpoints, editing, there, inner, frame }: { breakpoints: Breakpoint[]; editing: string; there: string | null; inner: boolean; frame: string }) {
+  const upTo = there ? below(breakpoints, there) : null;
+  return (
+    <p class="inspect-breakpoint" data-breakpoint={editing} data-base={there ? undefined : 'true'}>
+      Editing <strong>{editing}</strong>
+      {there
+        ? `: what is changed here is said at ${editing}, under ${upTo ?? 0} pixels wide, and narrower unless they say otherwise. Fields marked are ${editing}'s own.`
+        : inner
+          ? ': an override inside an instance is for every width.'
+          : `: the style of ${frame} itself, at every width a narrower breakpoint says nothing of.`}
+    </p>
   );
 }

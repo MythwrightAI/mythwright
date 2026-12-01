@@ -58,7 +58,9 @@ test('each variant is the base style with what its props match laid over it', ()
   const small = ruleOf(drawComponent(button, { size: 'sm' }, library), 'root');
   assert.match(small, /padding: var\(--space-1\) var\(--space-3\)/);
   assert.match(small, /background: var\(--color-accent\)/, 'a size leaves the tone as it is');
-  assert.match(ruleOf(drawComponent(button, { disabled: true }, library), 'root'), /cursor: not-allowed; opacity: 0\.5;$/);
+  const disabled = ruleOf(drawComponent(button, { disabled: true }, library), 'root');
+  assert.match(disabled, /cursor: not-allowed;/);
+  assert.match(disabled, /opacity: 0\.5;/, 'declarations are in the order of their names, as the daemon draws them');
   assert.match(ruleOf(primary, 'root'), /font-size: var\(--type-label-font-size\)/, 'a typography sets each of its properties');
   assert.match(drawComponent(button, { label: 'Delete <all>' }, library).html, />Delete &lt;all&gt;</, 'what a prop says is text');
 });

@@ -32,6 +32,7 @@ pub const SAID: &[&str] = &[
     "key",
     "do",
     "to",
+    "route",
     "variant",
     "url",
     "position",
@@ -73,7 +74,7 @@ pub const LONGEST: f64 = 60_000.0;
 /// What an interaction that does `action` may say beside `on` and `do`.
 fn takes(action: &str) -> &'static [&'static str] {
     match action {
-        "navigate" => &["to", "transition"],
+        "navigate" => &["to", "route", "transition"],
         "overlay" => &["to", "position", "backdrop", "closeOutside", "transition"],
         "close" | "back" => &["transition"],
         "scroll" => &["to"],
@@ -263,7 +264,24 @@ fn interaction(who: &str, map: &Map<String, Value>, against: Against) -> Result<
     {
         return Err(format!("{who} says `{other}`, which an interaction that does `{action}` does not."));
     }
-    if own.contains(&"to") {
+    if let (true, Some(route)) = (action == "navigate", map.get("route")) {
+        if let Some(to) = map.get("to") {
+            return Err(format!(
+                "{who} goes to `{}` and to the route `{}`: say one, the screen in `to` or the page's route in `route`.",
+                values::shown(to),
+                values::shown(route)
+            ));
+        }
+        let fine = route
+            .as_str()
+            .is_some_and(|route| crate::site::route_wrong(route).is_none() && !route.contains(':'));
+        if !fine {
+            return Err(format!(
+                "{who}'s `route` is `{}`, which is no page's route: write one with no param, like `/pricing`.",
+                values::shown(route)
+            ));
+        }
+    } else if own.contains(&"to") {
         match map.get("to") {
             None => return Err(format!("{who} does `{action}` to nothing: say where in `to`.")),
             Some(Value::String(to)) if values::is_name(to) => {}
@@ -444,7 +462,8 @@ fn named(
         let to = one.get("to").and_then(Value::as_str).unwrap_or_default();
         let gone = reach.screens.is_some_and(|screens| !screens.iter().any(|one| one == to));
         match one.get("do").and_then(Value::as_str).unwrap_or_default() {
-            "navigate" if gone => {
+            // A route is the site's, which is checked as it is published.
+            "navigate" if gone && one.get("route").is_none() => {
                 return Err(format!("{who} goes to `{to}`, which is no screen of the project."));
             }
             "overlay" if gone => {

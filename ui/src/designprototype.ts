@@ -13,10 +13,11 @@ import { missing } from './designtokens.ts';
 import type { Against } from './designtree.ts';
 import type { Json, TokenType } from './designvalues.ts';
 import { isColour, isCubicBezier, isDuration, isMapping, isName, listed, reference, shown, sortedKeys } from './designvalues.ts';
+import { routeWrong } from './designsite.ts';
 
 export const TRIGGERS = ['tap', 'hover', 'press', 'after', 'key'] as const;
 export const ACTIONS = ['navigate', 'overlay', 'close', 'back', 'scroll', 'swap', 'link'] as const;
-export const SAID = ['on', 'delay', 'key', 'do', 'to', 'variant', 'url', 'position', 'backdrop', 'closeOutside', 'transition'];
+export const SAID = ['on', 'delay', 'key', 'do', 'to', 'route', 'variant', 'url', 'position', 'backdrop', 'closeOutside', 'transition'];
 export const TRANSITIONS = ['instant', 'dissolve', 'move-in', 'move-out', 'push', 'slide-in', 'slide-out', 'smart'] as const;
 export const MOVING = ['move-in', 'move-out', 'push', 'slide-in', 'slide-out'];
 export const DIRECTIONS = ['left', 'right', 'up', 'down'] as const;
@@ -46,6 +47,8 @@ export interface Interaction {
   key?: string;
   do: Action;
   to?: string;
+  /** Where `navigate` goes as a page of the site: its route, drawn as the screen that page draws (`designsite.ts`). */
+  route?: string;
   variant?: string;
   url?: string;
   position?: 'centre' | 'anchored';
@@ -58,7 +61,7 @@ export interface Interaction {
 export function takes(action: string): string[] {
   switch (action) {
     case 'navigate':
-      return ['to', 'transition'];
+      return ['to', 'route', 'transition'];
     case 'overlay':
       return ['to', 'position', 'backdrop', 'closeOutside', 'transition'];
     case 'close':
@@ -153,7 +156,11 @@ function interaction(who: string, map: Record<string, Json>, tokens: Tokens | nu
   const own = takes(action);
   const extra = keys.find((key) => !['on', 'do', 'delay', 'key'].includes(key) && !own.includes(key));
   if (extra !== undefined) refuse(`${who} says \`${extra}\`, which an interaction that does \`${action}\` does not.`);
-  if (own.includes('to')) {
+  if (action === 'navigate' && map.route !== undefined) {
+    if (map.to !== undefined) refuse(`${who} goes to \`${shown(map.to)}\` and to the route \`${shown(map.route)}\`: say one, the screen in \`to\` or the page's route in \`route\`.`);
+    if (!(typeof map.route === 'string' && routeWrong(map.route) === null && !map.route.includes(':')))
+      refuse(`${who}'s \`route\` is \`${shown(map.route)}\`, which is no page's route: write one with no param, like \`/pricing\`.`);
+  } else if (own.includes('to')) {
     if (map.to === undefined) refuse(`${who} does \`${action}\` to nothing: say where in \`to\`.`);
     if (!(typeof map.to === 'string' && isName(map.to))) refuse(`${who}'s \`to\` is \`${shown(map.to)}\`, which names nothing: it is a screen's name, or a node's id.`);
   }
@@ -272,7 +279,8 @@ function named(id: string, said: Json | undefined, swaps: [string, unknown] | nu
     const gone = reach.screens !== null && !reach.screens.includes(to);
     switch (one.do) {
       case 'navigate':
-        if (gone) refuse(`${who} goes to \`${to}\`, which is no screen of the project.`);
+        // A route is the site's, which is checked as it is published.
+        if (gone && one.route === undefined) refuse(`${who} goes to \`${to}\`, which is no screen of the project.`);
         break;
       case 'overlay':
         if (gone) refuse(`${who} opens \`${to}\` as an overlay, and \`${to}\` is no screen of the project.`);

@@ -12,19 +12,30 @@
 //! the action that writes it ([`actions`], `design.init`). What a node does
 //! as the design is played, and where a flow starts, is [`prototype`].
 //!
+//! A website made of the screens is [`site`] (its pages and routes), with
+//! [`breakpoints`], [`forms`] and what it draws of a project's tables
+//! ([`bound`]), drawn by [`render`] and written out by [`publish`].
+//!
 //! The rules are the client's too, sentence for sentence, held to one
-//! table of cases (`ui/src/designcases.json`) read by both suites.
+//! table of cases (`ui/src/designcases.json`, and `designsitecases.json`
+//! for the site) read by both suites.
 
 pub mod actions;
 pub mod asked;
+pub mod bound;
+pub mod breakpoints;
 pub mod canvas;
 pub mod component;
 pub mod designer;
+pub mod forms;
 pub mod instance;
 pub mod library;
 pub mod merged;
 pub mod prototype;
+pub mod publish;
+pub mod render;
 pub mod screen;
+pub mod site;
 pub mod starter;
 pub mod tokens;
 pub mod tree;
@@ -50,6 +61,8 @@ pub enum File {
     /// A screen, by its name.
     Screen(String),
     Canvas,
+    /// The site made of the screens (`design/site.json`).
+    Site,
 }
 
 /// What the file at `path` (from the top of its project) is of the design
@@ -59,6 +72,7 @@ pub fn file_of(path: &str) -> Option<File> {
     match path {
         TOKENS => return Some(File::Tokens),
         CANVAS => return Some(File::Canvas),
+        site::FILE => return Some(File::Site),
         _ => {}
     }
     let named = |folder: &str| {
@@ -135,6 +149,7 @@ pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
                 known.components.map(|all| all.iter().map(|(name, _)| name.clone()).collect());
             canvas::read(text, known.screens, names.as_deref()).map(|_| ())
         }
+        Some(File::Site) => site::read(text, known.screens).map(|_| ()),
     }
 }
 

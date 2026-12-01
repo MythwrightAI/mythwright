@@ -64,6 +64,7 @@ page actions/design.brief.md
 page actions/design.check.md
 page actions/design.init.md
 page actions/design.land.md
+page actions/design.publish.md
 page actions/device.list.md
 page actions/device.pick.md
 page actions/discussion.end.md

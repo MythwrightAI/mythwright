@@ -149,6 +149,8 @@ function flat(node: unknown, w: Flattening): Raw | null {
   if (typeof node.name === 'string') out.name = node.name;
   if (kind !== 'slot' && Object.keys(props).length) out.props = props;
   if (Object.keys(style).length) out.style = style;
+  // What it says at each breakpoint, and the table it is repeated for, go with it as they are.
+  for (const key of ['at', 'repeat']) if (isMapping(node[key])) out[key] = node[key];
   if (typeof node.slot === 'string') out.slot = node.slot;
   // What a node does as a prototype is played: an override's, else its own.
   const acts = isMapping(change) && 'interactions' in change ? change.interactions : node.interactions;
@@ -206,6 +208,11 @@ export function resolve(instance: unknown, components: Components, given: (child
     if (typeof node.name === 'string') drawn.name = node.name;
     const style = { ...mapping(drawn.style), ...mapping(node.style) };
     if (Object.keys(style).length) drawn.style = style;
+    // The instance's own style at each breakpoint over its component's top node's there.
+    const at = mapping(drawn.at);
+    for (const [name, said] of Object.entries(mapping(node.at))) at[name] = { ...mapping(at[name]), ...mapping(said) };
+    if (Object.keys(at).length) drawn.at = at;
+    if (isMapping(node.repeat)) drawn.repeat = node.repeat;
     if (typeof node.slot === 'string') drawn.slot = node.slot;
     else delete drawn.slot;
     // An instance's own interactions are what it does; else its component's top node's.

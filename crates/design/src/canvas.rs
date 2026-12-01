@@ -33,6 +33,10 @@ pub enum Placed {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
     pub of: Placed,
+    /// The breakpoint a screen's frame is drawn at, where it says one: its
+    /// width that breakpoint's, so that a screen is framed once at each
+    /// breakpoint side by side ([`crate::breakpoints`]).
+    pub breakpoint: Option<String>,
     pub x: f64,
     pub y: f64,
 }
@@ -145,14 +149,17 @@ fn frames_of(
     for (at, one) in list.iter().enumerate() {
         let n = at + 1;
         let fine = one.as_object().filter(|frame| {
-            frame.keys().all(|key| ["screen", "component", "x", "y"].contains(&key.as_str()))
+            frame.keys().all(|key| ["screen", "component", "x", "y", "breakpoint"].contains(&key.as_str()))
                 && frame.contains_key("screen") != frame.contains_key("component")
+                && !(frame.contains_key("component") && frame.contains_key("breakpoint"))
         });
         let Some(frame) = fine else {
             return Err(format!(
-                "Frame {n} of the page `{id}` is a mapping of its `screen` or its `component`, `x` and `y`, and nothing else."
+                "Frame {n} of the page `{id}` is a mapping of its `screen` or its `component`, `x` and `y`, and a screen's \
+                 `breakpoint`, and nothing else."
             ));
         };
+        let breakpoint = frame.get("breakpoint").map(values::shown);
         let of = if let Some(said) = frame.get("component") {
             let component = values::shown(said);
             if !is_name(&component) {
@@ -180,10 +187,21 @@ fn frames_of(
                     "Frame {n} of the page `{id}` places `{screen}`, which is no screen's name."
                 ));
             }
-            if !placed.insert(screen.clone()) {
+            if let Some(at) = breakpoint.as_deref().filter(|at| !values::is_name(at)) {
                 return Err(format!(
-                    "The page `{id}` places `{screen}` twice: a screen is one frame of a page."
+                    "Frame {n} of the page `{id}` draws `{screen}` at `{at}`, which is no breakpoint's name."
                 ));
+            }
+            let key = breakpoint.as_ref().map_or_else(|| screen.clone(), |at| format!("{screen}@{at}"));
+            if !placed.insert(key) {
+                return Err(match &breakpoint {
+                    None => {
+                        format!("The page `{id}` places `{screen}` twice: a screen is one frame of a page.")
+                    }
+                    Some(at) => format!(
+                        "The page `{id}` places `{screen}` at `{at}` twice: a screen is one frame of a page at each breakpoint."
+                    ),
+                });
             }
             if let Some(known) = screens
                 && !known.contains(&screen)
@@ -202,7 +220,7 @@ fn frames_of(
                 )
             })?;
         }
-        frames.push(Frame { of, x: place[0], y: place[1] });
+        frames.push(Frame { of, breakpoint, x: place[0], y: place[1] });
     }
     Ok(frames)
 }

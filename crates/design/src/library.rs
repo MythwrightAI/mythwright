@@ -9,6 +9,7 @@
 
 use projects::Projects;
 
+use crate::site::FILE as SITE;
 use crate::{CANVAS, File, Known, checked, file_of, tokens_leave};
 
 /// What a file of the design library is checked against.
@@ -23,9 +24,9 @@ pub struct Library {
 }
 
 /// Whether a designer may answer with a file at `path`: a screen, a
-/// component or the canvas, and not the tokens nor anything else.
+/// component, the canvas or the site, and not the tokens nor anything else.
 pub fn made_of(path: &str) -> bool {
-    matches!(file_of(path), Some(File::Screen(_) | File::Component(_) | File::Canvas))
+    matches!(file_of(path), Some(File::Screen(_) | File::Component(_) | File::Canvas | File::Site))
 }
 
 /// The order files are written in: components first (a screen names
@@ -37,7 +38,8 @@ pub fn order(path: &str) -> (u8, String) {
         Some(File::Component(_)) => 1,
         Some(File::Screen(_)) => 2,
         Some(File::Canvas) => 3,
-        None => 4,
+        Some(File::Site) => 4,
+        None => 5,
     };
     (rank, path.to_string())
 }
@@ -72,7 +74,7 @@ impl Library {
         match file_of(path) {
             None => Ok(()),
             Some(File::Tokens) => tokens_leave(text, self.tokens.as_deref(), &self.components),
-            Some(File::Canvas) => {
+            Some(File::Canvas) | Some(File::Site) => {
                 let known =
                     Known { tokens: None, screens: Some(&self.screens), components: Some(&self.components) };
                 checked(path, text, known)
@@ -122,7 +124,7 @@ impl Library {
                     path.clone(),
                     format!(
                         "`{path}` is no file a design is made of: answer with screens (`design/screens/<name>.json`), \
-                         components (`design/components/<name>.json`) and the canvas (`{CANVAS}`) only."
+                         components (`design/components/<name>.json`) the canvas (`{CANVAS}`) and the site (`{SITE}`) only."
                     ),
                 ));
             }

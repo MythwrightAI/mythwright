@@ -10,6 +10,7 @@
 //
 // Nothing here decides: each is the blueprint applied, as `mw design` does.
 
+import { readSite, SITE_FILE } from '../designsite.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { Rect } from '../canvasview.ts';
@@ -217,6 +218,19 @@ function Side({ path, text, library, nodes, label, side }: { path: string; text:
 }
 
 /** What changed of the canvas, said: the frames it places that were not there, and those it moves. */
+/** What a site changed comes to: the routes it adds and takes away. */
+function siteSaid(before: string | null, after: string): string {
+  const routes = (text: string | null): string[] => {
+    const read = text === null ? null : readSite(text, null);
+    return read && !('wrong' in read) ? read.pages.map((page) => page.route) : [];
+  };
+  const [was, now] = [routes(before), routes(after)];
+  const added = now.filter((one) => !was.includes(one));
+  const gone = was.filter((one) => !now.includes(one));
+  const said = [added.length ? `adds ${added.join(', ')}` : '', gone.length ? `takes away ${gone.join(', ')}` : ''].filter(Boolean);
+  return said.length ? `The site ${said.join(' and ')}.` : 'The site, its pages as they are.';
+}
+
 function canvasSaid(before: string | null, after: string): string {
   const frames = (text: string | null): Map<string, string> => {
     const out = new Map<string, string>();
@@ -306,7 +320,7 @@ export function DesignReview({ project, id }: { project: string; id: string }) {
       {library &&
         ask.files.map((file) => {
           const frame = frameOfFile(file.path);
-          if (frame === null) return <p key={file.path} class="design-file faint" data-file={file.path}>{canvasSaid(file.before, file.after)}</p>;
+          if (frame === null) return <p key={file.path} class="design-file faint" data-file={file.path}>{file.path === SITE_FILE ? siteSaid(file.before, file.after) : canvasSaid(file.before, file.after)}</p>;
           const changed = changedNodes(file.before, file.after);
           return (
             <div key={file.path} class="design-file" data-file={file.path}>

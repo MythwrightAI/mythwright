@@ -66,6 +66,9 @@ pub enum Kind {
     /// A project's pages (`/pages/in/<name>/`): held to what its reader
     /// may read of the project, and to what the project lists.
     Page,
+    /// A project's site, drawn live (`/sites/in/<name>/`, [`crate::sites`]):
+    /// held to what its reader may read, and its forms sent to it.
+    Site,
 }
 
 impl Kind {
@@ -74,6 +77,7 @@ impl Kind {
         match self {
             Kind::Mockup => "/mockups/in/",
             Kind::Page => "/pages/in/",
+            Kind::Site => "/sites/in/",
         }
     }
 
@@ -86,6 +90,7 @@ impl Kind {
         match self {
             Kind::Mockup => "a mockup",
             Kind::Page => "a project's pages",
+            Kind::Site => "a project's site",
         }
     }
 }
@@ -255,6 +260,16 @@ pub fn media(path: &str) -> &'static str {
 /// refusing the page's own scripts and styles; written `http://`, it also
 /// matches the same address over `https`.
 pub fn policy(host: Option<&str>, own: &str) -> String {
+    policy_with(host, own, false)
+}
+
+/// What a site's way in is sent with: [`policy`], with its forms sent to
+/// its own way in, where the factory keeps what they send ([`crate::sites`]).
+pub fn policy_sending(host: Option<&str>, own: &str) -> String {
+    policy_with(host, own, true)
+}
+
+fn policy_with(host: Option<&str>, own: &str, sending: bool) -> String {
     let plain = |host: &&str| {
         !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
     };
@@ -262,12 +277,13 @@ pub fn policy(host: Option<&str>, own: &str) -> String {
         Some(host) => format!("http://{host}{own}"),
         None => String::new(),
     };
+    let forms = if sending && !own.is_empty() { own.clone() } else { "'none'".to_string() };
     format!(
         "sandbox allow-scripts allow-forms allow-modals; default-src 'none'; \
          script-src {own} 'unsafe-inline' 'unsafe-eval'; style-src {own} 'unsafe-inline'; \
          img-src {own} data: blob:; font-src {own} data:; media-src {own} data: blob:; \
          connect-src {own}; frame-src {own}; worker-src 'none'; \
-         form-action 'none'; base-uri 'none'; frame-ancestors 'self'"
+         form-action {forms}; base-uri 'none'; frame-ancestors 'self'"
     )
 }
 

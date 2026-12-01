@@ -30,6 +30,8 @@ import { Empty } from '../ui.tsx';
 import { PageActs } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { TokensPanel } from './designtokens.tsx';
+import { SitePanel } from './designsite.tsx';
+import { SITE_FILE } from '../designsite.ts';
 
 const holds = (scope: string): boolean => covers(me.value?.principal.scopes ?? [], scope);
 
@@ -113,8 +115,21 @@ export function DesignView({ project }: { project: string }) {
     );
     return () => void (gone = true);
   }, [project, hasCanvas, canvasRead]);
+  // The site made of the screens, read again the same way.
+  const hasSite = entries.some((entry) => entry.path === SITE_FILE);
+  const siteRead = versions[`${project}:${SITE_FILE}`] ?? 0;
+  const [site, setSite] = useState<string | null>(null);
+  useEffect(() => {
+    let gone = false;
+    if (!hasSite) return setSite(null);
+    api.readFile(project, SITE_FILE).then(
+      (text) => !gone && setSite(text),
+      () => !gone && setSite(null),
+    );
+    return () => void (gone = true);
+  }, [project, hasSite, siteRead]);
   // Where a project has a canvas, it is what is shown first.
-  const [part, setPart] = useState<'library' | 'canvas' | null>(null);
+  const [part, setPart] = useState<'library' | 'canvas' | 'site' | null>(null);
   const showing = part ?? (hasCanvas ? 'canvas' : 'library');
 
   const raw = draft ?? parsed(saved);
@@ -186,13 +201,15 @@ export function DesignView({ project }: { project: string }) {
         ) : (
           <>
             <div class="view-tabs-list design-parts" role="tablist" aria-label="Design">
-              {(['canvas', 'library'] as const).map((one) => (
+              {(['canvas', 'library', 'site'] as const).map((one) => (
                 <button key={one} type="button" role="tab" class="view-tab" aria-selected={showing === one} onClick={() => setPart(one)}>
-                  {one === 'canvas' ? 'Canvas' : 'Library'}
+                  {one === 'canvas' ? 'Canvas' : one === 'library' ? 'Library' : 'Site'}
                 </button>
               ))}
             </div>
-            {showing === 'canvas' ? (
+            {showing === 'site' ? (
+              <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} writes={writes} />
+            ) : showing === 'canvas' ? (
               <CanvasView
                 project={project}
                 library={library}
@@ -200,6 +217,7 @@ export function DesignView({ project }: { project: string }) {
                 texts={screenTexts}
                 componentTexts={texts}
                 writes={writes}
+                site={hasSite ? site : null}
               />
             ) : (
           <>
