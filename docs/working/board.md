@@ -233,7 +233,8 @@ reviews, segments and its tables) is in `fleet.md`.
   until another is chosen there. There is no setting for it and nothing
   is written in a column itself: a project that wants a `+`
   on its columns or another way of adding has its code changed.
-- The gear's *Add a card* opens the same form where the view is laid
+- The *Add a card* of the board's Details (the last tab of the Tools
+  panel beside it, which has the gear's place) opens the same form where the view is laid
   out as a board. Laid out as a table, list, gallery or order it still
   writes a title in place (`NewCard` in `board.tsx`, `onAdd` of the
   table).
@@ -269,7 +270,7 @@ reviews, segments and its tables) is in `fleet.md`.
   `ui/src/cardsmoved.ts`) and never appears where it was taken.
   `addcard.mjs` checks both, and the head with few views and with many.
 - Whoever does not hold `board:write` is not offered *Add card*, and the
-  form, reached from the gear, is closed and says what adding takes.
+  form, reached from the Details, is closed and says what adding takes.
 
 ## A board read a column's window at a time
 
@@ -599,7 +600,7 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/board` before the board: `title`, `description` (20), `colour`,
   `icon`, and `shipped`, the word a row that ships is known by, quiet and
   hidden). They are settings of the board: changed as any rows are (the
-  client's board **Settings**, on its gear, lists them as **card types**
+  client's board **Settings**, the first tab of its Tools panel, lists them as **card types**
   the way GitHub lists issue types: a row each in the table's order, its
   mark in its colour, its name and description, a ⋯ with Edit and Delete
   (to the Trash), and New type, a form of name, description and colour;

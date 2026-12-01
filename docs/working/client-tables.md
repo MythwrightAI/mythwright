@@ -16,8 +16,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   to.
 - It is drawn the same in the drawer (`aside`, `openAside`). A table that sits beside another is
   opened there from that one's page, and one row of any table is opened into its form from
-  wherever it is named (`openRow`). The drawer has no gear, so the table's head there has
-  buttons for what a tab's page has as gear lines (Its tables, Layout).
+  wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
+  buttons for what a tab's page has in its panel (Its tables, Layout).
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
   head button opened, a column's menu, the icon panel) wherever the caret is, and closes the
   drawer only when nothing is open. The table takes that Escape before the frame (`opens`, at
@@ -83,9 +83,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   exists and following it does not loop; what a row is about: its field, else the row's name).
   Drawing: `views/sits.tsx`.
 - Such a table is not listed in the side panel (`tablesOf` in the store). The page it sits
-  beside lists it under Its tables with its row count, as gear lines (`TableActs`, `besideLines`
-  in `ui/src/gear.ts`) or, in the drawer, a `Beside` button (`ViewsHead`), and opens it in the
-  drawer, from where it can become a tab.
+  beside lists it under Its tables with its row count, as lines of the Details of its Tools panel
+  (`TableDetails`, `besideLines` in `ui/src/gear.ts`), of the gear of a gallery of mockups, or, in
+  the drawer, a `Beside` button (`ViewsHead`), and opens it in the drawer, from where it can become
+  a tab.
 - Where that page lays records out in columns, a column's head shows its name and count, with
   one small mark where any row is about the column (`ColumnSetUp` in `views/columnset.tsx`, over
   `setUpOf` in `ui/src/columnset.ts`, on the board and in `ColumnsLayout` of `views/laid.tsx`),
@@ -341,14 +342,24 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
-  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row,
-  after the gear (`tool` of `TableActs`, handed to `PageActs`), and by the Layout popover's Open in
-  the panel (`onPanel` of `LayoutPanel`, the board's hung Settings too). The popover stays for a quick
-  change. Where the page sets more than its layout (a board's card types, `settings` of
-  `LayoutPanel`), the popover and the first tab are called Settings.
-- It takes room beside what the page draws of its records (`TableWith`: `.table-with` holds
-  `.table-main` and the panel), so the table stays in sight and a change is seen as it is made. It
-  slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest
+  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
+  of `TableActs`, handed to `PageActs`; those pages have no gear), by the Layout popover's Open in
+  the panel (`onPanel` of `LayoutPanel`), and at Details by the palette's `tools.details`. The
+  popover stays for a quick change on a table and a library. Where the page sets more than its
+  layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called Settings; a
+  board has no popover, and its Settings are that tab alone.
+- Its tabs, in one order: Layout (or Settings), Filter, Sort, Chart where the page hands one, and
+  **Details** last: what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
+  right of a page's head* in client-panels.md). Last, because the others are how the view is looked
+  at, which is what the panel is opened for, and Details are the thing itself (a topic's drawer,
+  which is only about the thing, has Details first). Its close button is the double arrow the drawer's has,
+  pointing the way it goes (`signs.foldRight`), still called Close the tools panel.
+- **It stands from the top of the page's area, as tall as the view**, and takes room beside the
+  whole page, its head too (`TableWith` wraps the page's `.split`: `.table-with` holds `.table-main`,
+  which holds the page, and the panel; what the page draws of its records is its `.table-body`
+  under the head). The head narrows beside it and wraps there (`.table-main > .split` is held to its
+  column), the row of tabs over the page is as it was, and the table stays in sight so that a change
+  is seen as it is made. It slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest
   (`.table-tools[data-rest]`), is widened by its edge (its width `besideWidth` in
   `views/besidewidth.ts`, which the document's panel uses too), and on a phone lies over the page
   as the drawer does, with the way back at its head.
@@ -375,7 +386,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - The reader's sort is one value per view on the page (`sorts` in `views/headmenu.tsx`), so the
   head and the panel say the same, and it orders every layout of rows in hand (`Laid`), not a table
   alone; an order goes by what comes before what.
-- `tabletools.mjs` checks it.
+- `tabletools.mjs` checks it: the tabs, the panel from the top by its boxes on a table, a list, a
+  board and a library, each kind's Details, the command, and a phone.
 
 ## A table studied as flashcards
 

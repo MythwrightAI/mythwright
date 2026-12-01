@@ -4,7 +4,7 @@
 //   DAEMON=../target/debug/factory node scripts/cardtimes.mjs [out-dir]
 //
 // Shop has a board and no fleet. One card is moved by hand to Doing, Review, back to Doing and to Done; another to
-// Doing, where it stays. The board's gear offers no Card times switch. The done card's Stages tab says, under its
+// Doing, where it stays. The board's Details offer no Card times switch. The done card's Stages tab says, under its
 // path, when it was added and done and how long in all, that it was sent back once, who worked it (Ada, who moved it
 // into Doing), and a line for each column it was in; the other says how long so far, with the column it is in marked
 // as where it is. The board's Analytics has Card times: a row a card, its columns' times, sent back, rounds and who
@@ -20,6 +20,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { closeTools, detailLines, openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -94,10 +95,10 @@ try {
 
   const page = await signedIn({ viewport: { width: 1280, height: 900 } });
   // ── No switch for it ──
-  await page.getByRole('button', { name: 'More for this page' }).click();
-  const offered = await page.locator('[role="menu"] [role^="menuitem"]').allTextContents();
-  expect(`no Card times switch in the board's gear, got ${offered.join(' | ')}`, offered.length > 0 && !offered.some((one) => /Card times/.test(one)));
-  await page.keyboard.press('Escape');
+  await openDetails(page);
+  const offered = await detailLines(page);
+  expect(`no Card times switch in the board's Details, got ${offered.join(' | ')}`, offered.length > 0 && !offered.some((one) => /Card times/.test(one)));
+  await closeTools(page);
 
   // ── On the card ──
   const done = await times(page, 'Bake the bread');

@@ -44,7 +44,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { detailLine } from './gear.mjs';
 import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
@@ -709,9 +709,9 @@ try {
   await page.screenshot({ path: `${out}/headed-11-the-board.png` });
 
   // ---- the agents' table, which says its columns in groups: in the drawer beside the board, and as a tab
-  const gearSince = Date.now();
-  await gearLine(page, /^Agents/).catch(async (err) => {
-    throw new Error(`${err.message}\nthe page and what it asked since the gear was pressed: ${await seen(page, counted, gearSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
+  const pressedSince = Date.now();
+  await detailLine(page, /^Agents/).catch(async (err) => {
+    throw new Error(`${err.message}\nthe page and what it asked since the line of the Details was pressed: ${await seen(page, counted, pressedSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
   });
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();

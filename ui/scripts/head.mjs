@@ -1,5 +1,7 @@
 // The right of a page's head: when the thing was last changed, what it is
-// shared by, an address that opens it, its pin, and a gear.
+// shared by, an address that opens it, its pin, and a gear, or on a table,
+// a library and a board the button of the Tools panel whose Details hold
+// what a gear did.
 //
 //   DAEMON=../target/debug/factory node scripts/head.mjs [out-dir]
 //
@@ -10,11 +12,12 @@
 // what is not, by its boxes, and none of it in the drawer, in Settings or
 // on Activity. When a table was changed and by whom is said from one
 // history read and then from what is said, with the page not read again.
-// The gear's menu is on the screen under its gear, moves nothing, stays
-// as the pointer crosses to it, and takes the keyboard. The board's head
-// has no button of its own for its tables or its tools: both are lines of
-// its gear, and Layout hangs the layout's panel under the gear, which
-// `headgear.mjs` holds for this check, at each width and on a phone. The pin in the
+// A table's Details say what its gear said, a group each, and a line
+// does what it says. A gear's menu (a project's) is on the screen under
+// its gear, moves nothing, stays as the pointer crosses to it, and takes
+// the keyboard. The board's head has no button of its own for its tables
+// or its tools: both are lines of its Details, which `boarddetails.mjs`
+// holds for this check, at each width and on a phone. The pin in the
 // head and the pin in the side panel are one. An address, a path that
 // names the thing with its view after the `#`, is copied, read back from
 // the clipboard (which this browser is given leave to read and write),
@@ -23,7 +26,7 @@
 // A library is shared by its pages and written out; a document, whose top
 // row is a topic's (`docpage.mjs`), by its mark, which is found in its
 // file; it is copied, saved, and deleted behind a question, from the
-// drawer its gear opens. A table is written out as a CSV file, held cell
+// drawer its gear opens. A table is written out as a CSV file from its Details, held cell
 // for cell, read straight back and read in changed, and the board's
 // cards the same. Then all of the head at three widths with the side
 // panel open and folded, at a phone's width, and in the other of dark
@@ -45,7 +48,8 @@ import { unfoldAll } from './folded.mjs';
 import { addresses } from './headaddress.mjs';
 import { whileChanging } from './opening.mjs';
 import { pageErrors } from './networked.mjs';
-import { boardGear, boardGearAt, boardGearOnPhone } from './headgear.mjs';
+import { boardDetails, boardDetailsAt, boardDetailsOnPhone } from './boarddetails.mjs';
+import { closeTools, detailGroups, detailLine, detailLines, openDetails, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -296,14 +300,14 @@ try {
   await open('/table/shop/tickets', 'Shop tickets');
   await page.locator('table.grid tr[data-row]').first().waitFor();
   await edited.waitFor();
-  expect(`a table's head to say when it was changed, and then Follow, its address, its pin, its gear and the Tools of its panel, with nothing to share it by; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | More for this page | Tools');
+  expect(`a table's head to say when it was changed, and then Follow, its address, its pin and the Tools of its panel, which hold what a gear did, with nothing to share it by; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | Tools');
   await frame("on a table's page");
   await page.screenshot({ path: `${out}/head-01-table.png` });
 
   // A table kept private says so in a word, and is still shared by nothing here.
   await open('/table/shop/ledger', 'Shop ledger');
   await edited.waitFor();
-  expect(`a table kept private to say so beside when it was changed; got ${await drawn()}`, (await drawn()) === 'edited | private | Follow | Copy link | Pin | More for this page | Tools');
+  expect(`a table kept private to say so beside when it was changed; got ${await drawn()}`, (await drawn()) === 'edited | private | Follow | Copy link | Pin | Tools');
   const kept = await acts.locator('.head-quiet').getAttribute('title');
   expect(`the word to say what reading it takes, got "${kept}"`, /holds private/.test(kept ?? ''));
   await frame("on a private table's page");
@@ -312,14 +316,14 @@ try {
   await open('/board/shop', 'Shop board');
   await edited.waitFor();
   // And its Analytics, beside Follow (`analysed.mjs`).
-  expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | More for this page | Tools');
+  expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | Tools');
   await levelled("on the board's page, beside Analytics and Follow");
   await frame("on the board's page");
   await page.screenshot({ path: `${out}/head-03-board.png` });
 
-  // The board's tables and its tools are lines of its gear, and a table opened from there, in the drawer, has the
-  // drawer's own head and none of this (`headgear.mjs`).
-  await boardGear({ page, out, expect });
+  // The board's tables and its tools are lines of its Details, and a table opened from there, in the drawer, has the
+  // drawer's own head and none of this (`boarddetails.mjs`).
+  await boardDetails({ page, out, expect });
 
   await open('/project/shop', 'Shop');
   expect(`a project's page to say nothing of when it changed, and to have Follow, its address, its pin and its gear; got ${await drawn()}`, (await drawn()) === 'Follow | Copy link | Pin | More for this page');
@@ -367,15 +371,47 @@ try {
   await page.waitForFunction((was) => Number(document.querySelector('.view-head .head-edited')?.getAttribute('data-at')) > was, plain);
   const nobody = await edited.getAttribute('title');
   expect(`a table with no history to say when and name nobody, got "${nobody}"`, /^Last edited \d/.test(nobody ?? ''));
-  // The line of the gear's menu says the same, whole.
+  // Its Details say the same, whole: a table's page has no gear, and what it held is the Details of its Tools panel.
   await open('/table/shop/tickets', 'Shop tickets');
   await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
+  expect('no gear in the head of a table', (await gear.count()) === 0);
 
-  // ---- the gear's menu: on the screen, moving nothing, staying as the pointer crosses to it, and the keyboard
+  // ---- a table's Details: what its gear held, in groups, a heading at the left of each and its lines beside it
   const boxes = () => page.locator('.view-head').first().evaluate((head) => [...head.querySelectorAll('*')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
   const table = page.locator('table.grid');
   const tableAt = async () => JSON.stringify(await table.boundingBox());
+  await openDetails(page);
+  // Who edited it last is read for the Details as for the head, and said once it is.
+  await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details dd[data-heading="Last edited"]')?.textContent?.trim() ?? ''));
+  const grouped = (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
+  expect(
+    `a table's Details to hold what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, its Analytics, what its project runs and measures, and when it was changed, and no Copy link, which is the head's; got ${grouped.join(' || ')}`,
+    grouped.length === 5 &&
+      grouped.slice(0, 4).join(' || ') === 'Table: Rename… || Data: Export as CSV 3 tickets | Import or merge a CSV… || Blueprint: Its blueprint tables || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
+      /^Last edited: Ada · /.test(grouped[4]),
+  );
+  // Nothing moves as a line is pressed and what it opened is put away: the panel stays, with the table beside it.
   const [headBefore, tableBefore] = [await boxes(), await tableAt()];
+  await page.screenshot({ path: `${out}/head-08-details-of-a-table.png` });
+  // Its blueprint opens what declared the table: the page of what runs the blueprint.
+  await detailLine(page, /^Its blueprint/);
+  await page.locator('.blueprint-page[data-blueprint^="tables"]').waitFor();
+  // What a project runs, held to the project as its own page holds it.
+  await open('/table/shop/tickets', 'Shop tickets');
+  expect('the head and the table where they were with the panel open on Details again', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
+  await detailLine(page, 'Activity of Shop');
+  await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
+  const held = await page.locator('.view-head select').first().evaluate((one) => one.selectedOptions[0]?.textContent);
+  expect(`Activity to be held to the project, got "${held}"`, held === 'Shop');
+  await open('/table/shop/tickets', 'Shop tickets');
+  await toolsOf(page).getByRole('button', { name: 'Close the tools panel' }).click();
+  await toolsOf(page).waitFor({ state: 'detached' });
+  await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });
+
+  // ---- a gear's menu, where a page has one (a project's): on the screen, moving nothing, staying as the pointer
+  // crosses to it, and the keyboard
+  await open('/project/shop', 'Shop');
+  const projectHead = await boxes();
   await gear.click();
   await menu.waitFor();
   // What a line of a menu says: its name and the faint words after it, without the drawing before it; or what it only says.
@@ -384,11 +420,8 @@ try {
       all.map((one) => (one.matches('button') ? [...one.querySelectorAll('.truncate, .hint')].map((part) => part.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()),
     );
   const offered = await lines();
-  expect(
-    `the gear to offer a table's address, what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, its Analytics, what its project runs and measures, and say when it was changed; got ${offered.join(' | ')}`,
-    offered.length === 9 && offered.slice(0, 8).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV… | Its blueprint tables | Analytics | Activity of Shop | Measurements of Shop' && /^Last edited by Ada · /.test(offered[8]),
-  );
-  expect('nothing of the head to move as the menu opens', (await boxes()) === headBefore && (await tableAt()) === tableBefore);
+  expect(`a project's gear to offer its address first and what its project runs and measures last; got ${offered.join(' | ')}`, offered[0] === 'Copy link' && offered.at(-2) === 'Activity of Shop' && offered.at(-1) === 'Measurements of Shop');
+  expect('nothing of the head to move as the menu opens', (await boxes()) === projectHead);
   expect('the gear to say its menu is open', (await gear.getAttribute('aria-expanded')) === 'true');
   const onScreen = async (where) => {
     const [at, view] = [await menu.boundingBox(), page.viewportSize()];
@@ -398,12 +431,10 @@ try {
   const opened = await onScreen('at the usual width');
   const under = await gear.boundingBox();
   expect(`the menu to open under the gear, its right at the gear's: ${JSON.stringify(opened)} under ${JSON.stringify(under)}`, opened.y >= under.y + under.height && Math.abs(opened.x + opened.width - (under.x + under.width)) <= 4);
-  // The line that is said is not pressed: it is no button, and the arrows pass it.
-  expect('the line that says when it was changed to be something said, and nothing to press', (await menu.locator('.menu-said').count()) === 1 && (await menu.getByRole('menuitem').count()) === 8);
   const focused = () => page.evaluate(() => [...(document.activeElement?.querySelectorAll('.truncate, .hint') ?? [])].map((part) => part.textContent).join(' ').replace(/\s+/g, ' ').trim());
   expect(`the keyboard to be in the menu at its first line, got ${await focused()}`, (await focused()) === 'Copy link');
   await page.keyboard.press('ArrowDown');
-  expect(`the arrow to go to the next line, got ${await focused()}`, (await focused()) === 'Rename…');
+  expect(`the arrow to go to the next line, got ${await focused()}`, (await focused()) === offered[1]);
   await page.keyboard.press('End');
   expect(`End to go to the last line that is pressed, got ${await focused()}`, (await focused()) === 'Measurements of Shop');
   await page.keyboard.press('ArrowDown');
@@ -412,7 +443,7 @@ try {
   await gear.hover();
   await menu.getByRole('menuitem', { name: 'Activity of Shop' }).hover();
   expect('the menu to stay as the pointer crosses to it', await menu.isVisible());
-  await page.screenshot({ path: `${out}/head-08-gear-on-a-table.png` });
+  await page.screenshot({ path: `${out}/head-08b-gear-on-a-project.png` });
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   expect('Escape to give the keyboard back to the gear', await gear.evaluate((one) => one === document.activeElement));
@@ -425,50 +456,6 @@ try {
   await menu.waitFor();
   await page.mouse.click(700, 600);
   await menu.waitFor({ state: 'detached' });
-  // A column's menu and the gear's are never open together, by the pointer or by the keyboard, and neither is left
-  // for the other's Escape.
-  const column = page.locator('table.grid thead th[data-column] .grid-head', { hasText: 'Points' });
-  const ofColumn = page.locator('.headmenu');
-  // What is opened over the page begins to listen for a press outside it a moment after it is drawn, as a dialog
-  // does for Escape: a person is never that quick, and the check lets the page draw before it presses elsewhere.
-  const settled = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  await column.click();
-  await ofColumn.waitFor();
-  await settled();
-  await gear.click();
-  await menu.waitFor();
-  await ofColumn.waitFor({ state: 'detached' });
-  await settled();
-  await column.click();
-  await ofColumn.waitFor();
-  await menu.waitFor({ state: 'detached' });
-  await page.keyboard.press('Escape');
-  await ofColumn.waitFor({ state: 'detached' });
-  expect("Escape to give the keyboard back to the column's head, with no menu of the gear's to take it", await page.evaluate(() => document.activeElement?.classList.contains('grid-head') === true));
-  // A view's layout opened by the keyboard, and then the gear by the keyboard: the first is put away, and Escape is the gear's.
-  const layout = page.locator('.view-head').getByRole('button', { name: /^Layout/ });
-  await layout.focus();
-  await page.keyboard.press('Enter');
-  await page.locator('.layout-menu').waitFor();
-  await settled();
-  await gear.focus();
-  await page.keyboard.press('Enter');
-  await menu.waitFor();
-  await page.locator('.layout-menu').waitFor({ state: 'detached' });
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
-  expect('Escape to give the keyboard back to the gear', await gear.evaluate((one) => one === document.activeElement));
-  // Its blueprint opens what declared the table: the page of what runs the blueprint.
-  await gear.click();
-  await menu.getByRole('menuitem', { name: /^Its blueprint/ }).click();
-  await page.locator('.blueprint-page[data-blueprint^="tables"]').waitFor();
-  // What a project runs, held to the project as its own page holds it.
-  await open('/table/shop/tickets', 'Shop tickets');
-  await gear.click();
-  await menu.getByRole('menuitem', { name: 'Activity of Shop' }).click();
-  await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
-  const held = await page.locator('.view-head select').first().evaluate((one) => one.selectedOptions[0]?.textContent);
-  expect(`Activity to be held to the project, got "${held}"`, held === 'Shop');
 
   // ---- the pin in the head is the pin in the panel
   const section = (called) =>
@@ -521,7 +508,7 @@ try {
   await listed('Pinned', 'Shop | Shop tickets', 'what is pinned to be kept when the page is read again');
 
   // ---- an address that opens the page: its path names the thing, and the bar follows the tab showing (`headaddress.mjs`)
-  await addresses({ page, context, browser, url, link, gear, menu, open, signIn, expect, problems });
+  await addresses({ page, context, browser, url, link, open, signIn, expect, problems });
 
   // ---- a library: shared by its pages, read and written out
   const share = acts.getByRole('button', { name: 'Share', exact: true });
@@ -538,7 +525,7 @@ try {
   };
   await open('/library/shop/docs', 'Shop docs');
   await edited.waitFor();
-  expect(`a library's head to have Share before its address; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Share | Copy link | Pin | More for this page | Tools');
+  expect(`a library's head to have Share before its address; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Share | Copy link | Pin | Tools');
   await frame("on a library's page");
   await page.screenshot({ path: `${out}/head-04-library.png` });
   await share.click();
@@ -746,30 +733,28 @@ try {
   await ask('PATCH', '/api/records/shop-tickets-2', { fields: { title: 'Crates, "large"', state: 'open', tags: ['wood', 'a; b'], urgent: true, notes: 'two\nlines' } });
   await open('/table/shop/tickets', 'Shop tickets');
   await page.locator('table.grid tr[data-row="shop-tickets-2"]', { hasText: 'Crates, "large"' }).waitFor();
-  const save = async (opener, name) => {
-    await opener.click();
-    const [file] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name }).click()]);
+  // Both are lines of the Details of the Tools panel beside the page.
+  const save = async (name) => {
+    const part = await openDetails(page);
+    const [file] = await Promise.all([page.waitForEvent('download'), part.getByRole('button', { name }).click()]);
     return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
   };
-  const tickets = await save(gear, /^Export as CSV/);
+  const tickets = await save(/^Export as CSV/);
   // Every record, a line each; a cell in quotation marks where it holds a comma, a quotation mark or a line's end; a list with `; ` between its things.
   const wanted = ['id,title,state,tags,points,urgent,notes', 'shop-tickets-1,Shelving,,,8,,', `shop-tickets-2,"Crates, ""large""",open,wood; a${B}; b,,true,"two\nlines"`, 'shop-tickets-3,Labels,,,,,', ''].join('\r\n');
   expect(`the table to be written out cell for cell as shop-tickets.csv, got ${tickets.name}: ${JSON.stringify(tickets.text)}`, tickets.name === 'shop-tickets.csv' && tickets.text === wanted);
-  await gear.click();
-  await menu.waitFor();
-  expect(`the line that writes it out to say how many records, got ${(await lines()).join(' | ')}`, (await lines()).slice(0, 4).join(' | ') === 'Copy link | Rename… | Export as CSV 3 tickets | Import or merge a CSV…');
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
-  const read = async (opener, called, text) => {
+  const dataLines = async () => (await detailGroups(page)).find((group) => group.heading === 'Data')?.lines ?? [];
+  expect(`the line that writes it out to say how many records, got ${(await dataLines()).join(' | ')}`, (await dataLines()).join(' | ') === 'Export as CSV 3 tickets | Import or merge a CSV…');
+  const read = async (called, text) => {
     await writeFile(join(out, called), text);
-    await opener.click();
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), menu.getByRole('menuitem', { name: 'Import or merge a CSV…', exact: true }).click()]);
+    const part = await openDetails(page);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), part.getByRole('button', { name: 'Import or merge a CSV…', exact: true }).click()]);
     await chooser.setFiles(join(out, called));
     await page.getByRole('dialog').getByRole('heading', { name: new RegExp(`^Import ${called.replace('.', '.')} into`) }).waitFor();
     return page.getByRole('dialog');
   };
   // Read straight back, it changes nothing, and says so before anything is done.
-  let reading = await read(gear, 'head-tickets.csv', tickets.text);
+  let reading = await read('head-tickets.csv', tickets.text);
   expect(`a table read straight back to change nothing, got "${await reading.locator('.csv-plan').innerText()}"`, (await reading.locator('.csv-plan').innerText()).trim() === '0 tickets to add, 0 to change, 3 that say what is there already.');
   expect('nothing to be offered to do', await reading.getByRole('button', { name: 'Nothing to import', exact: true }).isDisabled());
   await reading.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -787,7 +772,7 @@ try {
     ',Varnish,broken,,1,,,',
     '',
   ].join('\n');
-  reading = await read(gear, 'head-merged.csv', merged);
+  reading = await read('head-merged.csv', merged);
   const planned = (await reading.innerText()).replace(/\s+/g, ' ');
   expect(`what the file would do to be said first, got "${planned}"`, planned.includes('2 tickets to add, 2 to change, 1 that says what is there already.'));
   // Each by where it begins in the file, as an editor counts its lines: a cell above them holds a line's end.
@@ -814,9 +799,9 @@ try {
   // The board's cards the same way: written out, and read in as cards are added and changed.
   await open('/board/shop', 'Shop board');
   await page.locator('.card', { hasText: 'A first card' }).first().waitFor();
-  const cards = await save(gear, /^Export as CSV/);
+  const cards = await save(/^Export as CSV/);
   expect(`the board to be written out as shop-board.csv with its card, got ${cards.name}: ${JSON.stringify(cards.text)}`, cards.name === 'shop-board.csv' && /^id,title,/.test(cards.text) && cards.text.includes('A first card'));
-  reading = await read(gear, 'head-board.csv', `${cards.text.replace('A first card', 'A first card renamed')},A second card\n`);
+  reading = await read('head-board.csv', `${cards.text.replace('A first card', 'A first card renamed')},A second card\n`);
   expect(`a card to change and a card to add, got "${await reading.locator('.csv-plan').innerText()}"`, (await reading.locator('.csv-plan').innerText()).trim() === '1 card to add, 1 to change.');
   await reading.getByRole('button', { name: 'Add 1 and change 1', exact: true }).click();
   await reading.locator('[role="status"]', { hasText: '1 added, 1 changed.' }).waitFor();
@@ -827,11 +812,8 @@ try {
 
   // A library is no table to write out: its documents are files. And somebody who may not change a table's records is offered it written out and nothing to read in.
   await open('/library/shop/docs', 'Shop docs');
-  await gear.click();
-  await menu.waitFor();
-  expect(`a library's gear to offer no CSV, got ${(await lines()).join(' | ')}`, !(await lines()).some((one) => /CSV/.test(one)));
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  await openDetails(page);
+  expect(`a library's Details to offer no CSV, got ${(await detailLines(page)).join(' | ')}`, !(await detailLines(page)).some((one) => /CSV/.test(one)));
   const looker = await browser.newContext({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const looks = await looker.newPage();
   pageErrors(looks, problems);
@@ -844,8 +826,8 @@ try {
   await looks.goto(`${url}/#/table/shop/tickets`);
   await signIn(looks);
   await looks.locator('table.grid tr[data-row]').first().waitFor();
-  await looks.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).click();
-  const theirTable = await looks.getByRole('menu').locator('button').evaluateAll((all) => all.map((one) => [...one.querySelectorAll('.truncate, .hint')].map((part) => part.textContent).join(' ').replace(/\s+/g, ' ').trim()));
+  await openDetails(looks);
+  const theirTable = await detailLines(looks);
   expect(`somebody who may not change its records to be offered the table written out and nothing to read in; got ${theirTable.join(' | ')}`, theirTable.includes('Export as CSV 4 tickets') && !theirTable.some((one) => /^Import/.test(one)));
   await looker.close();
 
@@ -860,6 +842,11 @@ try {
     [`/project/${long}`, 'A workshop with a long name for its sign', 'the page of a project with a long name'],
     [`/mockups/${long}/mockups`, 'A workshop with a long name for its sign mockups', 'the mockups of a project with a long name'],
   ];
+  // The panels the Details were read in are put away: the head is held first as it is with none beside it.
+  for (const [hash, heading] of [['/table/shop/tickets', 'Shop tickets'], ['/board/shop', 'Shop board'], ['/library/shop/docs', 'Shop docs']]) {
+    await open(hash, heading);
+    await closeTools(page);
+  }
   const fold = page.getByRole('button', { name: /the side panel$/ }).first();
   for (const width of [1350, 900, 600]) {
     await page.setViewportSize({ width, height: 860 });
@@ -869,21 +856,16 @@ try {
         await open(hash, heading);
         await frame(`on ${what} at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`);
       }
-      // The menu is on the screen there too, and moves nothing.
+      // A table's Details beside it, the head narrowed beside the panel and whole there too.
       await open('/table/shop/tickets', 'Shop tickets');
-      // Its rows read and who changed it known: what the head says by itself has been said.
-      await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
-      const before = await boxes();
-      await gear.click();
-      await menu.waitFor();
-      await onScreen(`at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`);
-      expect(`nothing of the head to move as the menu opens at ${width} wide`, (await boxes()) === before);
+      await openDetails(page);
+      await frame(`on a table with its Details open at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`);
       if (width === 600 && folded) await page.screenshot({ path: `${out}/head-10-narrow.png` });
-      await page.keyboard.press('Escape');
-      await menu.waitFor({ state: 'detached' });
-      // And the board's gear, with its tables and its tools, and the layout it hangs.
+      await closeTools(page);
+      // And the board's Details, with its tables and its tools.
       await open('/board/shop', 'Shop board');
-      await boardGearAt({ page, out, expect }, `at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`, width === 600 && !folded);
+      await boardDetailsAt({ page, out, expect }, `at ${width} wide with the side panel ${folded ? 'folded' : 'open'}`, width === 600 && !folded);
+      await closeTools(page);
     }
   }
   await page.setViewportSize({ width: 1350, height: 860 });
@@ -923,32 +905,27 @@ try {
   for (const [hash, heading, what] of pages) await onPhone(hash, heading, what);
   await onPhone('/table/shop/tickets', 'Shop tickets', 'a table');
   await small.locator('table.grid tr[data-row]').first().waitFor();
-  // When it was changed is not in a phone's head, which has no room for it: the gear's menu says it.
+  // When it was changed is not in a phone's head, which has no room for it: the Details say it.
   await small.locator('.view-head .head-edited').waitFor({ state: 'attached' });
   expect("when it was changed not to take room in a phone's head", !(await small.locator('.view-head .head-edited').isVisible()));
   await onPhone('/table/shop/tickets', 'Shop tickets', 'a table once it is read');
-  await small.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).tap();
-  const theirMenu = small.getByRole('menu');
-  await theirMenu.waitFor();
-  const [menuAt, room] = [await theirMenu.boundingBox(), small.viewportSize()];
-  expect(`the menu to be on a phone's screen: ${JSON.stringify(menuAt)}`, menuAt.x >= 0 && menuAt.y >= 0 && menuAt.x + menuAt.width <= room.width && menuAt.y + menuAt.height <= room.height);
-  expect("a phone's menu to say when it was changed", /^Last edited/.test((await theirMenu.locator('.menu-said').innerText()).trim()));
+  const theirDetails = await openDetails(small, 'tap');
+  const [detailsAt, room] = [await theirDetails.boundingBox(), small.viewportSize()];
+  expect(`the Details to be on a phone's screen: ${JSON.stringify(detailsAt)}`, detailsAt.x >= 0 && detailsAt.y >= 0 && detailsAt.x + detailsAt.width <= room.width && detailsAt.y + detailsAt.height <= room.height);
+  await theirDetails.locator('dd[data-heading="Last edited"]').waitFor();
   await small.screenshot({ path: `${out}/head-11-phone.png` });
-  await small.keyboard.press('Escape');
-  await theirMenu.waitFor({ state: 'detached' });
+  await toolsOf(small).getByRole('button', { name: 'Back to the table' }).tap();
+  await toolsOf(small).waitFor({ state: 'detached' });
   await onPhone('/board/shop', 'Shop board', 'the board');
-  await boardGearOnPhone({ page: small, out, expect });
+  await boardDetailsOnPhone({ page: small, out, expect });
   await phone.close();
 
   // ---- the other of dark and light
   const other = (process.env.SCHEME ?? 'dark') === 'dark' ? 'light' : 'dark';
   await litAs(page, other);
   await open('/table/shop/tickets', 'Shop tickets');
-  await gear.click();
-  await menu.waitFor();
+  await openDetails(page);
   await page.screenshot({ path: `${out}/head-12-${other}.png` });
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
   await litAs(page, process.env.SCHEME ?? 'dark');
 
   if (problems.length > 0) throw new Error(`the page reported errors: ${problems.join(' | ')}`);

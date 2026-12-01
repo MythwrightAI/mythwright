@@ -6,9 +6,9 @@
 // its form, chosen by its name; saved, the terminal reads it, and its face says Bug. A cart is a card two others are
 // part of: its face says "0 of 2 done", and each part's face says what it is part of, and once one of them is moved to the board's last column, "1 of 2 done",
 // without the page being read again; its form lists its parts under the same words, and a part's form says what it
-// is part of. Held to the kind Bug from the board's Settings, the board shows that card alone and says so; gathered by
-// what cards are part of, the board is a band for the cart and one for what is part of nothing. The gear has no
-// Features switch and no line of the kinds' own: its Settings lists them as card types (`cardtypes.mjs`), and offers a
+// is part of. Held to the kind Bug from the board's Filter, the board shows that card alone and says so; gathered by
+// what cards are part of, the board is a band for the cart and one for what is part of nothing. The board's Details
+// have no Features switch and no line of the kinds' own: its Settings lists them as card types (`cardtypes.mjs`), and offers a
 // type taken away back: restored, the card of that kind is of it again. The environment variables
 // are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -19,6 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { detailLines, openDetails, openSettings, toolsOf } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -132,44 +133,37 @@ try {
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
 
-  // The gear: no Features switch, and no line of the kinds' own; its Settings.
-  const gear = page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true });
-  const menu = page.locator('.row-menu');
-  await gear.click();
-  await menu.waitFor();
-  expect('the gear to have no Features switch', (await menu.getByRole('menuitemcheckbox', { name: 'Features' }).count()) === 0 && (await menu.getByText('Features', { exact: true }).count()) === 0);
-  await menu.getByRole('menuitem', { name: /^Settings/ }).waitFor();
-  expect('the gear to have no line of the kinds\' own', (await menu.getByRole('menuitem', { name: /^Change the kinds/ }).count()) === 0);
-  await page.screenshot({ path: `${out}/kinds-4-gear.png`, animations: 'disabled' });
+  // The Details: no Features switch, and no line of the kinds' own.
+  const details = await openDetails(page);
+  expect('the Details to have no Features switch', (await details.getByRole('switch', { name: 'Features' }).count()) === 0 && (await details.getByText('Features', { exact: true }).count()) === 0);
+  expect('the Details to have no line of the kinds\' own', !(await detailLines(page)).some((one) => /^Change the kinds/.test(one)));
+  await page.screenshot({ path: `${out}/kinds-4-details.png`, animations: 'disabled' });
 
-  // Held to the kind Bug from the board's Settings, the till alone is shown, and the head says so.
-  await menu.getByRole('menuitem', { name: /^Settings/ }).click();
-  const layout = page.getByRole('dialog', { name: 'Settings' });
-  await layout.waitFor();
-  await layout.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
+  // Held to the kind Bug from the board's Filter, the till alone is shown, and the head says so.
+  await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
+  const filter = toolsOf(page).locator('.table-tools-part[aria-label="Filter"]');
+  await filter.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
   await page.locator('.view-chips', { hasText: 'Bug' }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 1);
   expect('the till to be the card shown', (await page.locator('.board .card').innerText()).includes('Fix the till'));
   await page.screenshot({ path: `${out}/kinds-5-held.png`, animations: 'disabled' });
-  await layout.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
+  await filter.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 4);
 
-  // Gathered by what cards are part of: a band for the cart, with its two parts, and one for the rest.
+  // Gathered by what cards are part of, from the board's Settings: a band for the cart, with its two parts, and one for the rest.
+  const layout = await openSettings(page);
   await layout.getByLabel('Group by').selectOption('part_of');
   const bands = page.locator('.bands-head');
   await bands.first().waitFor();
   const heads = await bands.allInnerTexts();
   expect(`a band for the cart and one for what is part of nothing, got ${JSON.stringify(heads)}`, heads.length === 2 && /A cart/.test(heads[0]) && /Ungrouped|nothing/i.test(heads[1]));
-  await page.keyboard.press('Escape');
   await page.screenshot({ path: `${out}/kinds-6-lanes.png`, animations: 'disabled' });
 
   // The card types, in the board's Settings: Bug taken away is offered back, and restored with one press.
   const { stdout: kinds } = await cli('board', 'kinds', 'shop', '--json');
   const bug = JSON.parse(kinds).kinds.find((one) => one.data.title === 'Bug').id;
   await cli('record', 'remove', bug);
-  await gear.click();
-  await menu.getByRole('menuitem', { name: /^Settings/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' }).getByRole('region', { name: 'Card types', exact: true });
+  const dialog = (await openSettings(page)).getByRole('region', { name: 'Card types', exact: true });
   const offer = dialog.locator('.type-offer', { hasText: 'Bug was a default and you removed it. Restore?' });
   await offer.waitFor();
   expect('three types to be listed', (await dialog.locator('.type-list li[data-type]').count()) === 3);

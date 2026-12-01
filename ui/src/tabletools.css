@@ -1,9 +1,12 @@
 /* The Tools panel beside a table, a library or a board (`views/tabletools.tsx`); how it slides is in `drawer.css`, and
    how it lies over the page on a phone in `phone.css`. */
-/* A table, a library or a board, and beside it its Tools panel where that is open (`views/tabletools.tsx`). What the page
-   draws of its records fills the first row of the left, as it filled the page's under its head. */
-.table-with { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
-.table-main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+/* A table, a library or a board, and beside it its Tools panel where that is open (`views/tabletools.tsx`). The panel is as
+   tall as the page's area, from its top: the page, its head too, is the left, and its head narrows beside the panel. What the
+   page draws of its records (`.table-body`) fills the row under its head. */
+.table-with { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; min-width: 0; }
+.table-main, .table-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+/* The page beside the panel is as wide as its column and no wider: its head wraps there, and nothing of it lies under the panel. */
+.table-main > .split { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .table-tools .context-tabs .view-tabs-list { flex: 1; min-width: 0; }
 .table-tools .context-away { flex: none; }
 /* In the panel the layout is a part of it, not a popover: no frame, and its lists as long as they are. */
@@ -16,3 +19,34 @@
 .table-tools-order[aria-checked="true"] { color: var(--accent); }
 .table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }
+/* Its Details (`views/tabledetails.tsx`): a heading at the left of each group and its lines beside it, as a topic's Details
+   are; each line quiet, its drawing and its word at its end in the theme's greys. */
+.table-details-list { align-items: start; row-gap: calc(10px * var(--density)); }
+/* A heading stands on the line of the first of its lines, which are taller than words alone. */
+.table-details-list > dt, .table-detail-edited { line-height: calc(26px * var(--tall)); }
+.table-details-lines.table-details-lines { display: grid; gap: 1px; justify-items: stretch; font-size: calc(13px * var(--size)); }
+.table-details { container-type: inline-size; }
+/* A line is never cut short: where its name and its word do not fit on one line, the word goes under at the right, and
+   a long name goes on as many lines as it takes. */
+.table-details-lines > .table-detail { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; width: calc(100% + 6px); min-width: 0; height: auto; min-height: calc(26px * var(--tall)); margin-left: -6px; padding: 3px 6px; color: var(--text); font-weight: 400; font-size: calc(13px * var(--size)); line-height: 1.35; text-align: left; }
+.table-detail > .truncate { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.table-detail > .hint { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow-wrap: anywhere; text-align: right; color: var(--faint); font-size: calc(12px * var(--size)); }
+.table-detail-mark { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--dim); }
+.table-detail-more { display: inline-flex; flex: none; color: var(--faint); }
+.table-details-lines > .table-detail[aria-disabled="true"], .table-detail-switch.closed { color: var(--dim); }
+.table-detail-switch { cursor: pointer; border-radius: calc(6px * var(--round)); }
+.table-detail-switch.closed { cursor: default; }
+.table-detail-switch > .switch { margin-left: auto; }
+.table-detail-said { display: block; padding: 0 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
+.table-detail-said .menu-note { font-size: inherit; }
+.table-detail-edited { color: var(--dim); font-size: calc(13px * var(--size)); }
+/* In a narrow panel each heading stands over its lines. */
+@container (max-width: 320px) {
+  .table-details-list.table-details-list { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .table-details-list > dt { padding-top: 8px; line-height: 1.4; }
+  .table-details-list > dt:first-child { padding-top: 0; }
+}
+@media (max-width: 480px) {
+  .table-details-lines > .table-detail { min-height: calc(38px * var(--tall)); }
+  .table-details-list > dt, .table-detail-edited { line-height: calc(38px * var(--tall)); }
+}

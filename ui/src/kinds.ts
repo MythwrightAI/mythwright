@@ -88,9 +88,3 @@ export function offers(offered: Offered | null | undefined): Offer[] {
   for (const one of offered.back) lines.push({ says: `${one.title} was a default and you removed it. Restore?`, press: 'Restore', takes: [one.shipped] });
   return lines;
 }
-
-/** What the gear's Settings line says of the types that ship offered to the board: how many, and nothing where none is. */
-export function typesHint(offered: Offered | null | undefined): string | undefined {
-  const more = (offered?.new.length ?? 0) + (offered?.back.length ?? 0);
-  return more === 0 ? undefined : more === 1 ? '1 type offered' : `${more} types offered`;
-}

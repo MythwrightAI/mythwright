@@ -6,14 +6,15 @@
 // the Layout popover's Open in the panel. It takes room beside the table,
 // so that the table stays in sight and a change is seen as it is made.
 // Its tabs, in one order: Layout (all the popover holds), Filter, Sort,
-// and Chart where the page has a chart to show. Whether it is open and
+// Chart where the page has a chart to show, and Details: what else is
+// done with the page, which its head's gear once held. Whether it is open and
 // which tab shows are kept by the page's tab, in this browser, over the
 // page being read again, and let go of with the tab.
 
 import { signal } from '@preact/signals';
 
 /** A tab of the panel, by what it is kept as. */
-export type TableTab = 'layout' | 'filter' | 'sort' | 'chart';
+export type TableTab = 'layout' | 'filter' | 'sort' | 'chart' | 'details';
 
 /** Every tab, in the order they are drawn, each with what it is called. */
 const TABS: { id: TableTab; name: string }[] = [
@@ -21,6 +22,8 @@ const TABS: { id: TableTab; name: string }[] = [
   { id: 'filter', name: 'Filter' },
   { id: 'sort', name: 'Sort' },
   { id: 'chart', name: 'Chart' },
+  // Last: the others are how the view is looked at, which is what the panel is opened for; this is the thing itself.
+  { id: 'details', name: 'Details' },
 ];
 
 /** The tabs a page's panel has: Chart only where the page has a chart to show. */
@@ -69,7 +72,7 @@ export function keeping(all: Record<string, ToolsKept>, key: string, now: ToolsK
 
 /** What the head's button is called for whoever hears it read out, and what it says to whoever points at it. */
 export function toolSaid(open: boolean, chart: boolean): { label: string; title: string } {
-  const what = chart ? 'layout, filter, sort and chart' : 'layout, filter and sort';
+  const what = chart ? 'layout, filter, sort, chart and details' : 'layout, filter, sort and details';
   return { label: 'Tools', title: open ? `Put away its ${what}` : `Its ${what}, in a panel beside it` };
 }
 

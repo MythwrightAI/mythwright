@@ -53,6 +53,6 @@ test('it is said short in a head and whole where there is room', () => {
   worn.value = { zone: 'UTC', hours: '12h' };
   const now = Date.UTC(2026, 10, 19, 15, 0);
   const at = Date.UTC(2026, 10, 19, 14, 2);
-  assert.deepEqual(saidOf({ at, by: 'Ada' }, now), { short: 'Edited 2:02 PM UTC', whole: 'Last edited by Ada · 2:02 PM UTC' });
-  assert.deepEqual(saidOf({ at, by: null }, now), { short: 'Edited 2:02 PM UTC', whole: 'Last edited 2:02 PM UTC' });
+  assert.deepEqual(saidOf({ at, by: 'Ada' }, now), { short: 'Edited 2:02 PM UTC', whole: 'Last edited by Ada · 2:02 PM UTC', detail: 'Ada · 2:02 PM UTC' });
+  assert.deepEqual(saidOf({ at, by: null }, now), { short: 'Edited 2:02 PM UTC', whole: 'Last edited 2:02 PM UTC', detail: '2:02 PM UTC' });
 });

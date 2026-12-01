@@ -58,7 +58,8 @@ are in `client.md`.
   daemon is stopped however the check exits, and leftover processes fail it).
 - `drawer.mjs` (`drawerAtRest`, `toolsAtRest`, `sideAtRest`, `watchLeaving`), `entering.mjs`
   (`beforeEntering`), `gear.mjs` (`gearLine`, which says what the page held and how long its thread was held where
-  the menu was not put away in time, `tablesRead`), `topicdrawer.mjs` (`openPane`,
+  the menu was not put away in time, `tablesRead`; and for the Details of a table, a library or a board,
+  `openDetails`, `detailLine`, `detailGroups`, `detailLines`, `detailTables`, `openSettings`, `closeTools`), `topicdrawer.mjs` (`openPane`,
   `inPane`, `paneTab`, `closePane`: a topic's drawer by its gear and its tabs, at rest),
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
@@ -272,16 +273,21 @@ part of itself; that one is not run alone.
 
 ### Page heads
 
-- `head.mjs`: the right of a page's head on every kind of page, the gear, pin, address, CSV
-  export/import; a document's top row and the copy, export, path and delete in its drawer's
-  Details, and its Share, saving what was just written first; runs `headgear.mjs`, `headaddress.mjs`. `headgear.mjs` also holds a card
-  being added: no `+` on any column, the board's Add card at the right of its views' row, the
-  new card's form in the drawer from it and from the gear with the first column chosen and the
-  title having the keyboard, and Escape and Cancel adding nothing.
+- `head.mjs`: the right of a page's head on every kind of page, the gear (a project's, by its boxes and
+  the keyboard), no gear on a table, a library and a board, a table's Details group by group and what
+  a line does, pin, address, CSV export/import from the Details; a document's top row and the copy,
+  export, path and delete in its drawer's Details, and its Share, saving what was just written first;
+  the head beside an open panel at each width; runs `boarddetails.mjs`, `headaddress.mjs`.
+  `boarddetails.mjs` holds the board's Details: their groups in order, each line inside the panel and
+  whole, a table opened in the drawer, the Settings tab laying the board out, each tool doing what it
+  says, at each width and on a phone; and a card being added: no `+` on any column, the board's Add
+  card at the right of its views' row, the new card's form in the drawer from it and from the Details
+  with the first column chosen and the title having the keyboard, and Escape and Cancel adding nothing.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
-- `gearswitch.mjs`: what a project is given from its board's gear (A/B testing): the switch off, pressed,
-  on, stopped and given again once however often pressed, closed with why where the fleet is lacking, told
-  to whoever may not apply; and no Features or Card times switch.
+- `detailswitch.mjs`: what a project is given from its board's Details (A/B testing, first there): the switch
+  off, pressed, on, stopped and given again once however often pressed (closed, saying so, while it is being
+  given), closed with why where the fleet is lacking, told to whoever may not apply; and no Features or Card
+  times switch; by the boxes at 1500, 600 and 390 wide.
 - `earlier.mjs`: a card's body changed twice, its title with the second: each line of its History that says the
   body changed has Earlier text, the title said from and to on its line; pressed, the body as it changed there,
   what was taken out and put in marked and counted, Before and After whole (the first's After what the second
@@ -289,7 +295,7 @@ part of itself; that one is not run alone.
   numbers the line and `mw record earlier` says the same; nothing over anything
   else nor sideways at a phone's width and in the light theme (`earlier-*.png`).
 - `cardtimes.mjs`: how long each card took with nothing turned on, on a board with no fleet: no Card times switch in
-  the board's gear; a card moved to Doing, Review, back and to Done says under its path when it was added and done,
+  the board's Details; a card moved to Doing, Review, back and to Done says under its path when it was added and done,
   how long in all, sent back once, worked by Ada and a line for each column it was in; one in Doing says how long so
   far with Doing marked as where it is; the board's Analytics has Card times, a row a card with each column, sent
   back, rounds and who worked it, a card's name opening it in the drawer; `mw board activity --times` says the same;
@@ -298,16 +304,16 @@ part of itself; that one is not run alone.
 - `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
   kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
   "0 of 2 done" and then "1 of 2 done" as one is done, listing its parts in its form, each part saying
-  what it is part of; the board held to a kind (from its Settings) and gathered by what cards are part of; no
-  line of the kinds' own on the gear, and in its Settings a card type taken away offered back and restored with the
-  card of it.
-- `cardtypes.mjs`: a board's card types in its Settings (the gear's line that was Layout), as GitHub lists issue
+  what it is part of; the board held to a kind (from its Filter) and gathered by what cards are part of (from its
+  Settings); no line of the kinds' own in its Details, and in its Settings a card type taken away offered back and
+  restored with the card of it.
+- `cardtypes.mjs`: a board's card types in its Settings (the first tab of its Tools panel), as GitHub lists issue
   types: the four that ship in order, each with its mark in a colour of its own, its name and its description, over
   the view's layout under its own heading; New type's form (name with the keyboard, description, colour) makes Epic,
   the last row, kept with its description and colour; a row's ⋯ (inside the panel) has Edit and Delete: Edit in the
   row's place, saved; Bug deleted is in the Trash and offered back, its card no longer of it, and restored with it;
-  Open in the panel shows the same in the Tools panel's first tab, Settings; on the screen at a phone's width with
-  nothing sideways (`cardtypes-*.png`).
+  no line for them or for Settings in the Details; on the screen at a phone's width with nothing sideways
+  (`cardtypes-*.png`).
 ### Blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
@@ -382,7 +388,7 @@ part of itself; that one is not run alone.
   title laid out, no stretch of the list in sight without its card). What it keeps is bounded
   (frame times in a buffer that does not grow, at most twenty changes on their way, its process
   and the page's script under 2 GB), and it says the peak memory of each process under it.
-- `beside.mjs`: tables that sit beside a board, opened from the gear, column marks and their
+- `beside.mjs`: tables that sit beside a board, opened from its Details, column marks and their
   menus.
 - `arranged.mjs`: a fleet's agents and stages tables opened as tabs and edited.
 - `ordered.mjs`: a board's cards by what comes first, bands by feature and label, labels'
@@ -402,7 +408,7 @@ part of itself; that one is not run alone.
   `addcard-many.png`). The new card's form in the drawer in the first column, filled in and added
   to another column at its foot, drawn before the board is read again, then sliding when moved;
   added to Ready where a stand-in fleet takes it on at once, drawn in Ready and sliding on to
-  Doing; the gear's line and Cancel; nobody without `board:write` offered it.
+  Doing; the Details' line and Cancel; nobody without `board:write` offered it.
 - `carddetails.mjs`: a card's Details written as a document is: twenty lines tall with the
   composer's tools along its top (no underline or strikethrough); Tab from the title into it and
   on to Labels, Alt and F10 to the tools, the arrows along them, Escape back; `# Goal` a heading as
@@ -420,7 +426,7 @@ part of itself; that one is not run alone.
 - `ruled.mjs`: a board's rules and the one button at the head of every column: Ready's menu, opened before the rules are answered (held back until it is open), says its rule as they come in a sentence beside the bot's face and name, with Rules, Filter and Sort; Doing's says the bot brings cards there from Ready, with how many are at work and free, while Doing's head says nothing as nothing is at work or waiting; pausing the rule from the menu marks the button and leaves cards in Ready, whose head says they wait, and Doing's says "Paused"; filtering Ready by a label says "2 of 3" in its head, after a reload too, and the head shows them all again; sorting it newest first; resuming the rule has the bot take the first card, given to the worker, its History saying "conductor assigned it to shop-worker-1 · by the rule for Ready"; and `mw board rules` says the same sentence.
 - `boardsearch.mjs`: a board's own search and its Filter and Sort for the whole view: Ctrl+F goes to the box behind the magnifier; "cart" narrows every column, each count saying "n of m" and the page head "2 of 6 cards", the word marked on the faces; words of a card's details and its labels find it; Escape clears it. Filter holds the whole view to the label ui, then the kind Bug, each a chip, with the bar saying only the reader sees it and Reset and Save for everyone; saved, as it was after a reload, and kept as the view's `only`; a chip's × taken away and saved; Ready's own filter (Bug) then holds it to "1 of 2" on top. Sort newest first is a chip, and Reset puts it back. Grouped by label with a band folded, a search finding a card in it unfolds it; laid out as a table, the search narrows its rows. The rail's Search says the keys of the dialog, and Ctrl+K opens it (`boardsearch-*.png`).
 - `viewtools.mjs`: a view's search, Filter and Sort in a row of their own under its tabs, by element boxes: directly under the tabs and on the left, Add card still at the right of the row of tabs and Analytics and Follow above; a filter set on Board (label ui, a change kept as the reader's draft) and a search typed there ("cart") are not on Table, and Table's own filter (label ops) is not on Board, each as it was after switching views and after a reload; a project's table (`stages`) has the same row, its search there and Filter opening the Tools panel on Filter, and a list view of it searched in its own box narrows the list and not the table's view; Doing's head says nothing while nothing is at work or waiting, then "Paused" on a line of its own under the name, and "The worker is busy" once the bot gave the held stand-in worker a card; at 390 px the tabs, Add card, Search, Filter and Sort are apart and inside the screen, and Doing's sentence apart from its name and count (`viewtools-*-dark.png`, `viewtools-*-light.png`).
-- `tabletools.mjs`: the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly beside it and nothing over it; Aisle left out in its Layout tab is gone from the table at once; Filter holds the view to those doing, Sort orders them most points first (the column's head saying so); laid out as a list there, the list is held and sorted the same, then a table again; read again, it is open on Sort at once with the rows as left; its close button gives the room back, and the Layout popover's Open in the panel opens it on Layout; a board's panel sorts newest first (a chip under its views) and offers its Filter by column; a library's has its layout; at a phone's width it has the screen as the drawer does and its way back puts it away (`tabletools-*.png`).
+- `tabletools.mjs`: the Tools panel beside a table: opened from the head's Tools button it slides in and takes room, the table wholly beside it and nothing over it; it stands from the top of the page's area to its foot, the head level with it and ending before it, the row of tabs over both, on a table, a list, a board and a library; tabs Layout, Filter, Sort, Chart, Details, and no gear in the head; Aisle left out in its Layout tab is gone from the table at once; Filter holds the view to those doing, Sort orders them most points first (the column's head saying so); laid out as a list there, the list is held and sorted the same, then a table again; read again, it is open on Sort at once with the rows as left; its close button gives the room back, and the Layout popover's Open in the panel opens it on Layout; a table's Details in their groups (Table, Data, Blueprint, Activity, Last edited; no Copy link or Settings), Its blueprint opening what declared it, and the palette's Details of this page opening the panel there; a board's panel sorts newest first (a chip under its views) and offers its Filter by column, and its Details hold its data, tables and tools, Add a column asking about the columns; a library's has its layout, and Details with no CSV; at a phone's width it has the screen as the drawer does, its Details whole there, and its way back puts it away (`tabletools-*.png`).
 - `heldby.mjs`: who has a card while the fleet's stand-in agents work it: "Being worked by" on its face (after a reload too), in its form under Assigned to and from `mw board holding`, then "Its command is running" while a command of the review stage holds it, then "In review with", then neither once done; the worker named on it in its Comments, two faces on its face and "2 members are here", which opens to each marked as which; a face's foot (the assignee's line with their face first and whoever else is here after them, who has it, labels) each line 6px apart scaled by the density, at compact and roomy, and on a phone; a card given to the same worker and talked on by nobody has its face in the same place, which opens the worker and not the card.
 - `chained.mjs`: a card waiting on people in turn, each told once by the fleet.
 - `pressed.mjs`: a button a column offers on a card, holding it until pressed.

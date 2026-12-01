@@ -27,7 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -170,9 +170,9 @@ try {
   await ada.locator('.nav').getByText('Shop', { exact: true }).click();
   await ada.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await ada.locator('.column', { hasText: 'ready' }).first().waitFor();
-  const tables = await tablesRead(ada);
-  expect(`the gear of the board's head to list the chain among its tables with its two rows, got ${tables.join(' | ')}`, tables.some((one) => one.startsWith('Chain 2')));
-  await ada.keyboard.press('Escape');
+  const tables = await detailTables(ada);
+  expect(`the Details of the board to list the chain among its tables with its two rows, got ${tables.join(' | ')}`, tables.some((one) => one.startsWith('Chain 2')));
+  await closeTools(ada);
 
   // ── A card comes to wait in review: Ada is told by the fleet, Grace by the first rung ──
   await cli('board', 'move', 'shop-1', 'ready');
