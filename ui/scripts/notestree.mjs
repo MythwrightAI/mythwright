@@ -84,7 +84,9 @@ try {
   // One line for the five tables, called by the folder they are kept in together, and none of its own for each.
   const tree = project.locator('[data-related="years"]');
   await tree.waitFor();
-  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > div > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allInnerTexts()).map((one) => one.trim());
+  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > div > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allTextContents()).map((one) => one.trim());
+  // Its rows as written, not as laid out: a row out of sight is not laid out (`folding.css`), and reads as nothing.
+  await project.locator('.nav-item', { hasText: 'Notes' }).first().waitFor({ state: 'attached' });
   const top = await lines();
   expect(`one Notes line under the project and no line of a period, got ${top}`, top.includes('Notes') && !top.some((one) => /Years|Quarters|Months|Weeks|Days/.test(one)));
 
