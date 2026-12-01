@@ -425,7 +425,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   what it is of, who, when and the cost; Ask for changes, Make again, Put
   in page (a line under the passage that draws it running), Full screen
   and Remove (its file into the Trash); Made again by chooses another of
-  the project's agents for Make again and Ask for changes. A heading's or a diagram's menu asks
+  the project's agents for Make again and Ask for changes. While it is made it is watched
+  (`views/visualmaking.tsx`, `making.ts`): its agent's turn is of a conversation of the asking's own
+  (`visual:<page>:<visual>:<asked at>`), by which the client follows the turn's own events from its start (`watching.ts`, since its first
+  words may be said before the drawer is drawn)
+  (`agent.turn.queued`, `started` and `finished`, and `agent.output`, what its program printed as it
+  went, each but the last saying the conversation: for a packaged program each piece of text as it is written and each tool as it is reached for,
+  for a bare command its whole answer once it ends), and says the stage it is at (reading the passage,
+  planning what to show, drawing, checking it plays), the plan its agent begins with (`Plan:`, one to
+  three sentences, as `visualise.md` asks), a sketch of the page drawn with no script from what is
+  written so far, or a skeleton of the plan, how long it has taken and, once the turn ends, what it
+  cost (a turn's events say no cost before its end); Stop (`POST /api/topics/<id>/visuals/<v>/stop`,
+  `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
+  which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
+  (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
+  thing it prints. A heading's or a diagram's menu asks
   for a simulation of its section (a real-world scenario its ideas are dials
   of) and, once one is made, See it in action opens it. Words chosen again,
   or a section shown again, open what was made for them. `visualise.mjs`

@@ -201,6 +201,7 @@ pub fn topics() -> String {
 {cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
 {cli} topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]
 {cli} topic visualise <topic> --again <visual> [--changes W]
+{cli} topic visualise <topic> --stop <visual>
 {cli} topic unvisualise <topic> <visual>
 
 A topic is made for one purpose and carries what makes it useful: a title,
@@ -264,7 +265,8 @@ section's ideas at work, each an HTML file of the project
 (and of the section `--heading` names), or of a section with `--simulation
 --heading H`; the project's agent in the role `tutor` makes it unless
 `--agent` names another, which costs one turn. `--again` asks for one
-made before again, with the changes `--changes` says. `show --json` says how
+made before again, with the changes `--changes` says. `--stop` stops one
+being made, and its agent's turn with it. `show --json` says how
 each stands (making, made or failed, and why). `unvisualise` takes one
 away, its file into the Trash. In the client they are Visualise on the bar
 over words chosen, and the drawer's Visual.

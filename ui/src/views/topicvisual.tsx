@@ -28,6 +28,7 @@ import type { Visual } from '../visuals.ts';
 import type { Part } from '../write/handle.ts';
 import { LiveFrame, useDrawn } from './livepage.tsx';
 import { useKept } from './returned.tsx';
+import { Making } from './visualmaking.tsx';
 
 /** What a page holds of its visuals, handed to its article's editor and its drawer. */
 export interface Visuals {
@@ -80,6 +81,9 @@ export function usePutUnder(record: string, then: ((place: { anchor: Anchor | nu
   }, [record]);
 }
 
+/** The visuals asked for from this page, by their id and when they were asked for: each plays once it is made. */
+const fresh = new Set<string>();
+
 /** A page's visuals: `openVisual` opens its drawer at Visual. */
 export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVisual: () => void): Visuals {
   const [shown, setShown] = useKept<string | null>('visual', null);
@@ -107,6 +111,8 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
     if (!topic) return;
     const made = await attempt(() => topicsApi.visualise(topic.id, body));
     const id = made?.visual?.id;
+    // Asked for here, it plays once it is there, however soon that is.
+    if (typeof id === 'string') fresh.add(`${id}:${Number(made?.visual?.at)}`);
     if (typeof id === 'string') show(id);
   };
   return {
@@ -147,7 +153,7 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
  * (`simproto.ts`) and follow what it says of itself. The stage takes the keyboard where it was opened by keys, and is
  * played by them there (the `visual` context, `simcommands.ts`).
  */
-function Playing({ project, visual }: { project: string; visual: Visual }) {
+function Playing({ project, visual, atOnce }: { project: string; visual: Visual; atOnce: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   // Whether the stage is the full screen now: the button then leaves it, as it said it would enter it.
   const [full, setFull] = useState(false);
@@ -161,6 +167,13 @@ function Playing({ project, visual }: { project: string; visual: Visual }) {
   void simHeard.value;
   const sim = heardAt(stage.current);
   const at = sim?.state.at ?? 0;
+  // Watched as it was made, it plays once it says it is there.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!atOnce || started.current || !sim) return;
+    started.current = true;
+    if (!sim.state.playing) tellSim(stage.current, 'play');
+  }, [atOnce, sim]);
   const playing = sim?.state.playing ?? false;
   return (
     <div class="visual-stage" ref={stage} tabIndex={0} data-keys-apart="" role="group" aria-label="The visual, played by keys">
@@ -199,6 +212,9 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
   // Who makes it again: the project's tutor, or another of its agents chosen here.
   const [maker, setMaker] = useState('');
   const visual = of.all.find((one) => one.id === of.shown) ?? of.all.at(-1) ?? null;
+  // A visual watched as it was made plays as soon as it is there.
+  const watchedMade = useRef(new Set<string>());
+  if (visual?.status === 'making') watchedMade.current.add(`${visual.id}:${visual.at}`);
   if (!visual) {
     return (
       <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`}>
@@ -223,9 +239,11 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
         </div>
       )}
       {visual.status === 'made' && visual.project ? (
-        <Playing key={`${visual.id}:${visual.at}`} project={visual.project} visual={visual} />
+        <Playing key={`${visual.id}:${visual.at}`} project={visual.project} visual={visual} atOnce={watchedMade.current.has(`${visual.id}:${visual.at}`) || fresh.has(`${visual.id}:${visual.at}`)} />
+      ) : visual.status === 'making' ? (
+        <Making topic={topic.id} visual={visual} mayStop={of.mayChange} />
       ) : (
-        <p class={visual.status === 'failed' ? 'visual-standing failed' : 'visual-standing'} role="status">
+        <p class="visual-standing failed" role="status">
           {standing(visual)}
         </p>
       )}

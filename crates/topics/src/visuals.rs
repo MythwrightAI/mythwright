@@ -12,7 +12,7 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, Registry};
+use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
 use kernel::topics::visual::{self, MAKING, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
@@ -181,6 +181,40 @@ impl Topics {
             )))
         })
         .await
+    }
+
+    /// Stops a visual being made, as whoever may change its page: the page says it was stopped and by whom, and the
+    /// blueprint that asked its agent is stopped, which ends the agent's turn where it is.
+    pub async fn stop(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
+        let found = self.find(named, by).await?;
+        let one = visual::visuals_of(found.data.get(VISUALS))
+            .into_iter()
+            .find(|one| one.id == id)
+            .ok_or_else(|| Error::not_found(format!("this page has no visual `{id}`")))?;
+        if one.status != MAKING {
+            return Err(Error::invalid(format!("the visual `{id}` is not being made: there is nothing to stop")));
+        }
+        let outcome = Outcome {
+            status: visual::FAILED.into(),
+            why: format!("Stopped by {}.", by.name),
+            asked_at: Some(one.at),
+            ..Outcome::default()
+        };
+        // Said first, as whoever may change the page: a turn ended by the stop says nothing over it.
+        let shown = self.came_out(&found.id, id, outcome, by).await?;
+        if let Some(engine) = &self.engine {
+            let key = format!("visual-{}-{}-{}", found.id, one.id, one.at);
+            let filter = InstanceFilter {
+                live_only: true,
+                project: Some(one.project.clone()).filter(|project| !project.is_empty()),
+                behaviour: Some(BEHAVIOUR.into()),
+                ..InstanceFilter::default()
+            };
+            for running in engine.instances(filter).await?.into_iter().filter(|running| running.key == key) {
+                engine.stop(&running.id).await?;
+            }
+        }
+        Ok(shown)
     }
 
     /// Takes one of a page's visuals away: what the page keeps of it, and its file, into the Trash.

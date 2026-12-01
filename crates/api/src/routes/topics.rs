@@ -32,6 +32,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/topics/{id}/revisions", get(revisions))
         .route("/topics/{id}/visuals", post(visualise))
         .route("/topics/{id}/visuals/{visual}", axum::routing::delete(unvisualise))
+        .route("/topics/{id}/visuals/{visual}/stop", post(stop_visual))
         .route("/topics/{id}/linked", get(linked))
 }
 
@@ -367,6 +368,15 @@ async fn visualise(
         asked: said("asked"),
     };
     Ok(Json(keeper(&app).visualise(&id, asking, &who).await?))
+}
+
+/// Stops one of a page's visuals being made, and its agent's turn with it: the page as it then is.
+async fn stop_visual(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, visual)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(keeper(&app).stop(&id, &visual, &who).await?))
 }
 
 /// Takes one of a page's visuals away, its file into the Trash.

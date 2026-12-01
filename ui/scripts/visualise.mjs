@@ -7,9 +7,9 @@
 // stand-in (`cli-standin`, answering every turn with a small fixed page of
 // HTML in a block of code), and an article in it. Words chosen have
 // Visualise on the bar over them, saying what it costs; pressed, the drawer
-// opens at Visual, says what is being made and by whom, and then plays it:
-// the visual in a frame of its own, which plays as the drawer's Play is
-// pressed and says where it is to the scrub bar; the strip says what it is
+// opens at Visual, says what is being made and by whom, and then plays it at once:
+// the visual in a frame of its own, which pauses and plays again as the
+// drawer's buttons are pressed and says where it is to the scrub bar; the strip says what it is
 // of, who made it and what it cost. The same words chosen again open it and
 // ask nothing more. Put in page writes a line under the passage that the
 // page draws running. Ask for changes makes it again with what was asked.
@@ -182,11 +182,14 @@ try {
   const strip = pane.locator('.visual-strip');
   expect(`the strip saying what it is of and who made it, got ${await strip.textContent()}`, (await strip.textContent()).includes('moves every point') && (await strip.textContent()).includes('tutor'));
   const scrub = pane.getByRole('slider', { name: 'How far through' });
-  expect('it begins at its start', Number(await scrub.inputValue()) === 0);
-  await pane.getByRole('button', { name: 'Play', exact: true }).click();
-  await until('the scrub bar to follow it as it plays', async () => Number(await scrub.inputValue()) > 50);
+  // Watched as it was made, it plays at once: the scrub bar follows it, and Pause and Play are the drawer's.
+  await until('the scrub bar to follow it as it plays at once', async () => Number(await scrub.inputValue()) > 50);
   await pane.getByRole('button', { name: 'Pause', exact: true }).click();
   await shown(pane.getByRole('button', { name: 'Play', exact: true }), 'Play again once paused');
+  const paused = Number(await scrub.inputValue());
+  await pane.getByRole('button', { name: 'Play', exact: true }).click();
+  await until('it playing again from where it was paused', async () => Number(await scrub.inputValue()) > paused);
+  await pane.getByRole('button', { name: 'Pause', exact: true }).click();
   const wrong = await pageCrowded(page, '.topic-page');
   expect(`nothing of the page over anything else: ${wrong.join('; ')}`, wrong.length === 0);
   await page.screenshot({ path: `${out}/visualise-01-playing${looked}.png` });

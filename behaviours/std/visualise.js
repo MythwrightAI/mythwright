@@ -4,7 +4,10 @@
 // simulation of a real-world scenario that puts a section's ideas to work.
 //
 // The agent is asked once (`agent.task`): the project's tutor, or the one
-// named, in the words of `visualise.md`. It answers with one page of HTML,
+// named, in the words of `visualise.md`, in a conversation of the visual's
+// own asking (`visual:<page>:<visual>:<asked at>`), by which the page that
+// asked follows the turn as it goes: its plan, the page as it is written, what
+// it has cost. It answers with one page of HTML,
 // which is written as the visual's file (`fs.write`), and the page is told
 // how it came out (`topic.visual`): made, or not and why, where there was no
 // such agent or its answer held no page. Asked again after a stop, the agent
@@ -15,7 +18,7 @@
 
 var meta = {
   name: "std/visualise",
-  version: 1,
+  version: 2,
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
@@ -61,6 +64,7 @@ var meta = {
         } }] } },
         { key: "turn", must: true, do: "agent.task", with: {
           slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
         } },
       ] },
     },
@@ -95,6 +99,7 @@ var meta = {
         } }] } },
         { key: "turn", must: true, do: "agent.task", with: {
           slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
         } },
         { key: "failed", must: true, do: "topic.visual", with: {
           topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
@@ -159,6 +164,8 @@ function next(view) {
   var turn = steps.need("turn", "agent.task", {
     slot: about.agent || "", role: about.agent ? "" : "tutor", prompt: asks.text, if_available: true,
     asking: "visual-" + about.visual, within: "30m",
+    // A conversation of this asking's own, which the page that asked knows it by (`ui/src/making.ts`).
+    thread: "visual:" + about.topic + ":" + about.visual + ":" + about.asked_at,
   });
   if (!turn) return steps.answer();
   var said = { topic: about.topic, visual: about.visual, asked_at: about.asked_at };

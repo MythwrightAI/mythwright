@@ -20,7 +20,7 @@ fn usage() -> String {
          follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <topic> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <topic> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
-         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | \
+         visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <topic> --again <visual> [--changes W] | visualise <topic> --stop <visual> | \
          unvisualise <topic> <visual>",
         brand::CLI
     )
@@ -195,6 +195,12 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cover") => cover(client, args, named()?).await?,
+        Some("visualise") if args.value("stop").is_some() => {
+            let visual = args.value("stop").unwrap_or_default();
+            let path = format!("/api/topics/{}/visuals/{}/stop", encode(named()?), encode(visual));
+            let stopped = client.post(&path, json!({})).await?;
+            show(client, &stopped, || format!("{visual} stopped, and its agent's turn with it"));
+        }
         Some("visualise") => {
             let path = format!("/api/topics/{}/visuals", encode(named()?));
             let asked = match args.value("again") {
