@@ -187,18 +187,37 @@ try {
   await row.locator('[data-last-run]', { hasText: /^never run$/ }).waitFor();
 
   // ---- the branches, the remote's only once somebody fetches ---------------------------------
-  const select = loaded.getByLabel('The branch to load it from');
-  const offered = async () => (await select.locator('option').allInnerTexts()).map((text) => text.split(' · ')[0]);
-  await page.waitForFunction(() => document.querySelectorAll('.envs-loaded select option').length >= 3);
+  // The app's own list (`branchpick.tsx`): opened from the field, a line a branch, kept inside the window.
+  const select = loaded.getByRole('button', { name: 'The branch to load it from', exact: true });
+  const list = page.locator('.branch-list');
+  const offered = async () => {
+    await select.click();
+    await list.waitFor();
+    const names = await list.locator('.branch-line .branch-name').allInnerTexts();
+    const box = await list.boundingBox();
+    const view = page.viewportSize();
+    expect(`the list of branches inside the window, got ${JSON.stringify(box)} in ${JSON.stringify(view)}`, box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width + 0.5 && box.y + box.height <= view.height + 0.5);
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'detached' });
+    return names;
+  };
+  const pick = async (name) => {
+    await select.click();
+    await list.getByRole('option', { name: new RegExp(`^${name.replace(/[/.]/g, '\\$&')}\\b`) }).click();
+    await list.waitFor({ state: 'detached' });
+  };
+  await page.waitForFunction(() => document.querySelector('.envs-loaded .branch-field') !== null);
   expect(`the project's own branches offered, got ${await offered()}`, JSON.stringify(await offered()) === '["broken","dev","main"]');
   await page.screenshot({ path: `${out}/deployed-0-branches.png` });
   await loaded.getByRole('button', { name: 'Fetch', exact: true }).click();
   await page.getByText('Fetched. new: `origin/feature`.', { exact: true }).first().waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll('.envs-loaded select option')].some((one) => one.value === 'origin/feature'));
-  expect(`the remote's branch offered once fetched, got ${await offered()}`, (await offered()).includes('origin/feature'));
+  let once = [];
+  for (let tries = 0; tries < 20 && !once.includes('origin/feature'); tries++) once = await offered();
+  expect(`the remote's branch offered once fetched, got ${once}`, once.includes('origin/feature'));
 
   // ---- Run, and the stages as they go ---------------------------------------------------------
-  await select.selectOption('origin/feature');
+  await pick('origin/feature');
+  expect(`the field to say the branch chosen, got ${await select.innerText()}`, (await select.locator('.branch-name').innerText()) === 'origin/feature');
   expect('Run open once a branch is chosen', !(await runButton.isDisabled()));
   await page.screenshot({ path: `${out}/deployed-1-chosen.png` });
   await runButton.click();
@@ -220,7 +239,7 @@ try {
   await page.screenshot({ path: `${out}/deployed-4-done.png` });
 
   // ---- run again for a branch whose build fails ----------------------------------------------
-  await select.selectOption('broken');
+  await pick('broken');
   await runButton.click();
   await stage('broke').locator('.badge.failed').waitFor({ timeout: 20_000 });
   await ran.getByText('the branch broken does not build', { exact: false }).first().waitFor();
@@ -239,7 +258,7 @@ try {
   await branches.press('Enter');
   await rules.locator('[data-rule="branches"] [data-said]', { hasText: 'Only main and origin/* may be run under it.' }).waitFor();
   const before = await row.locator('[data-last-run]').innerText();
-  await select.selectOption('broken');
+  await pick('broken');
   await runButton.click();
   await page.getByText('`broken` may not be run under `dev` of `shop`, which lets main, origin/* alone', { exact: false }).first().waitFor();
   expect('the last run as it was, with nothing started', (await row.locator('[data-last-run]').innerText()) === before);
