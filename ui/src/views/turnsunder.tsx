@@ -15,8 +15,19 @@ import { agents } from '../store.ts';
  * `thread`: the conversation, as a turn says it; `last`: the last thing said there by a person, whose names say who
  * is asked; `again`: says `words` there again, which asks the agents it names again.
  */
-export function TurnsUnder({ thread, last, again }: { thread: string; last?: string | null; again?: (words: string) => Promise<unknown> }) {
-  const here = replying.value.filter((one) => one.thread === thread);
+export function TurnsUnder({
+  thread,
+  last,
+  again,
+  typingSays,
+}: {
+  thread: string;
+  last?: string | null;
+  again?: (words: string) => Promise<unknown>;
+  /** Where a line of its own already says who is writing (a channel's thread): answering is said there, and not again here. */
+  typingSays?: boolean;
+}) {
+  const here = replying.value.filter((one) => one.thread === thread && !(typingSays && one.stage === 'answering'));
   // How long so far, said again each second while one is answering: a clock of the page's own, which asks nothing.
   const [now, setNow] = useState(() => Date.now());
   const answering = here.some((one) => one.stage === 'answering');

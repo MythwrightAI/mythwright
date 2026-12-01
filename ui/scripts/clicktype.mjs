@@ -87,7 +87,8 @@ try {
   /** Presses at the very end of the paragraph saying `words`, as a person does, and types at once. */
   const pressAndType = async (words, typed) => {
     // In the room's editor: the one drawn while it is joined is put away for it, and takes no keyboard.
-    await page.locator('.topic-doc-joining').waitFor({ state: 'detached' });
+    // Every document of the page (its summary and its article) has joined its room: none still drawn while it joins.
+    await page.waitForFunction(() => document.querySelector('.topic-doc-joining') === null);
     const paragraph = writer.locator('p', { hasText: words });
     await paragraph.scrollIntoViewIfNeeded();
     const box = await paragraph.boundingBox();
