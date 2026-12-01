@@ -7,8 +7,8 @@
 // tools under the title has the column's left and right edges and its
 // middle, by their boxes, in every way a page may stand (nothing chosen,
 // Left, Centred, Full width), with the Contents shown and hidden, with the
-// drawer open, and held at the top of the page as it is scrolled while she
-// writes. At a phone's width it stays at the head's left, as it always was.
+// drawer open, and held under the page's top row (which stays at the top of
+// the page as it scrolls) while she writes. At a phone's width it stays at the head's left, as it always was.
 // The environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`
 // among them).
 import { execFile, spawn } from 'node:child_process';
@@ -128,15 +128,19 @@ try {
   await writing(page);
   await page.screenshot({ path: `${out}/toolsline-02-centred${looked}.png` });
 
-  // Held at the top as the page scrolls while she writes.
+  // Held as the page scrolls while she writes: the top row (where it is, Follow, Aa, the gear) at the top of the page,
+  // and the head with its tools right under it.
   await page.locator('.topic-post .ProseMirror p').nth(8).click();
   await page.mouse.wheel(0, 900);
   await page.waitForFunction(() => {
+    const row = document.querySelector('.topic-top')?.getBoundingClientRect();
+    const gear = document.querySelector('.topic-top .topic-drawer-open')?.getBoundingClientRect();
     const head = document.querySelector('.topic-page-head.is-writing')?.getBoundingClientRect();
     const view = document.querySelector('.view')?.getBoundingClientRect();
-    return head && view && document.querySelector('.view').scrollTop + document.querySelector('.topic-page').scrollTop > 300 && Math.abs(head.top - view.top) < 2;
+    const scrolled = document.querySelector('.view').scrollTop + document.querySelector('.topic-page').scrollTop > 300;
+    return row && gear && head && view && scrolled && Math.abs(row.top - view.top) < 2 && gear.top >= view.top - 0.5 && Math.abs(head.top - row.bottom) < 2;
   });
-  await over(page, 'held at the top of the page');
+  await over(page, 'held under the top row, at the top of the page');
   await page.screenshot({ path: `${out}/toolsline-03-held${looked}.png` });
 
   // With the drawer open over the page.

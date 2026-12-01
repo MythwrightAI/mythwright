@@ -133,8 +133,11 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
    head, and nothing moves as it is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
-.topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
 .topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
+/* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
+   Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
+.topic-top { position: sticky; top: 0; z-index: 5; background: var(--bg0); padding-bottom: calc(6px * var(--density)); }
 .topic-top > .topic-path { padding: 0; flex: 1 1 auto; }
 .topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
