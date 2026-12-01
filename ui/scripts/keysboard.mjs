@@ -6,7 +6,7 @@
 // time, with Show more), and an agent, helper. With the pointer never used
 // (any press, movement or wheel of it fails the step): the board is opened
 // from the side panel's tree and gone to; j and k, h and l and the arrows go
-// card by card and column by column, each card reached wearing the accent's
+// card by card and column by column, each card reached wearing the
 // ring; m shows every column's letter and moves the card by one, or by a
 // column's number, the keyboard going with it, and Escape leaves it where it
 // is; x chooses two cards and m moves both; a gives a card to helper from a

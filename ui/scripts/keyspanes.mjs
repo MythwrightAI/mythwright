@@ -7,7 +7,7 @@
 // fails the step that needed it): F6 goes round the rail, the side panel,
 // the tabs and the page, and Shift and F6 back; Ctrl and W then h, j, k
 // and l go to the pane that way, as Vim's windows. Each pane reached wears
-// the one ring, in the theme's accent. The board is opened from the side
+// the one ring, a strong neutral. The board is opened from the side
 // panel's tree, a card from the board, and the drawer is gone to (Alt,
 // Shift and D), its tabs turned by Ctrl and Page Down, left by Ctrl and W
 // then h, gone back to, and closed by Escape with the keyboard back on the
@@ -149,4 +149,4 @@ if (failed) {
   console.error(failed);
   process.exit(1);
 }
-console.log('keyspanes: F6 and Ctrl+W go round and between the panes by keys alone, each wearing the accent ring, the drawer reached, turned and left');
+console.log('keyspanes: F6 and Ctrl+W go round and between the panes by keys alone, each wearing the ring, the drawer reached, turned and left');

@@ -14,7 +14,7 @@
 // line's menu with the keyboard in it, a letter goes to a line of it and
 // Escape gives the keyboard back to the line. With Vim mode on, j and k
 // are the tree's still. In dark and in light, each line reached wearing
-// the accent's ring, and at a phone's width.
+// the ring, and at a phone's width.
 import { browser, expect, factory, frames, out, pressUntil, ringed, signedIn, step, vim, where } from './keysrig.mjs';
 
 const { cli, url, stop } = await factory('keystree');

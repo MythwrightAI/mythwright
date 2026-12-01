@@ -27,10 +27,11 @@ a:hover { text-decoration: underline; }
 code, pre, .mono { font-family: var(--mono); font-size: calc(12px * var(--size)); }
 pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 ::selection { background: var(--accent-soft); }
-/* What has the keyboard is marked by a ring in the theme's accent, the same everywhere (card 664), and only where the
-   keys moved it (`:focus-visible`): a ring round whatever the pointer last touched read as something being wrong, so a
-   press of the pointer marks nothing, and nothing marked on focus alone wears the accent (`focus.test.ts`). */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* What has the keyboard is marked by a ring in a strong neutral of the theme, never in its accent: the accent is for
+   what is chosen or pressed, and a ring of it round whatever was last touched read as something being wrong. The same
+   ring everywhere, and only where keys moved the keyboard (`:focus-visible`, `keys.css`). */
+:root { --ring: color-mix(in srgb, var(--text) 62%, transparent); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
 /* ---- controls ---------------------------------------------------------- */

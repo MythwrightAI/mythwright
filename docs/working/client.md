@@ -215,8 +215,9 @@ Settings › Keys, rebound there or by `mw keymap`. Where the keyboard goes is p
 (`keymoves.ts`: a tree's lines, a table's cells, a board's cards, the frame's panes); what reads the page and moves the
 keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts`.
 
-- **One ring.** What has the keyboard wears the theme's accent, two pixels, wherever it is, and only where keys moved it
-  (`:focus-visible`); nothing marked on focus alone wears the accent (`focus.test.ts`). A box written in keeps its own
+- **One ring.** What has the keyboard wears one ring, two pixels of a strong neutral (`--ring`: the theme's text at
+  62%) a pixel out, wherever it is, and only where keys moved it (`:focus-visible`); never the accent, which is for what
+  is chosen or pressed (`focus.test.ts`). A box written in keeps its own
   edge. A pane given the keyboard whole (the page, the drawer) wears the ring inside its edge (`keys.css`).
 - **Panes** (`panekeys.ts`): F6 and Shift and F6 go round the rail, the side panel, each group's tabs and page, and the
   drawer; Ctrl and W then h, j, k or l to the pane that way, by where each stands (the window's alone: a browser keeps
