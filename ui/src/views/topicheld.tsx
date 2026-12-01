@@ -181,11 +181,11 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
   return { holding, said, writing, use };
 }
 
-/** How saving stands, at the head: nothing until something is typed. */
-export function SavedMark({ held }: { held: ReturnType<typeof useHolding> }) {
+/** How saving stands, at the head: nothing until something is typed. A topic's page says it, and a document's (`docpage.tsx`). */
+export function SavedMark({ said }: { said: string | null }) {
   return (
-    <span class="topic-saved" role="status" data-said={held.said ?? ''}>
-      {held.said}
+    <span class="topic-saved" role="status" data-said={said ?? ''}>
+      {said}
     </span>
   );
 }

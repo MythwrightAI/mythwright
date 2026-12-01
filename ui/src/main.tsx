@@ -71,6 +71,7 @@ import './repomade.css';
 import './archived.css';
 import './topic.css';
 import './topicpage.css';
+import './pagetop.css';
 import './contents.css';
 import './inks.css';
 import './topiclive.css';
