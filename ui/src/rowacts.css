@@ -12,6 +12,8 @@
 .nav-row, .nav-line, .inbox-line { position: relative; --row-ground: transparent; }
 .nav-row:hover, .nav-line:hover, .inbox-line:is(:hover, :focus-within) { --row-ground: var(--bg2); }
 .nav-row.current, .nav-line:has(> .nav-item[aria-current="true"]) { --row-ground: var(--accent-soft); }
+/* Only the line pressed is lit: a line one of whose own lines is the one showing (Environments, where dev is) is not. */
+div:has(> .tree .nav-row.current) > .nav-row.current { background: transparent; --row-ground: transparent; }
 /* A line with buttons that is no row of its own (a folder's, a page's) is lit as one while pointed at, buttons and all. */
 .nav-line:not(.nav-row):hover > .nav-item:not([aria-current="true"]) { background: var(--bg2); color: var(--text); }
 .nav-acts { --fade: 28px; --panel-ground: var(--bg1); flex: none; display: flex; align-items: center; }
