@@ -180,7 +180,13 @@ the stand-in program (`crates/hosting/standin`).
 - Nothing asks a program for a list. A slot may ask for one: `steps` (a
   column of `slots`; `std/agent`'s and `std/role`'s setting, the fleet's
   `agents` row's cell, `--steps` of `mw agent add`, the agent's setup in the
-  client). On, one sentence is added to its brief (`told::STEPS`), and
+  client). On, the words of `std/prompts/steps.md` (one sentence as it
+  ships, `behaviours/std/prompts/steps.md`) are added to its brief, read as
+  each turn begins (`Agents::steps_told`): a project's own
+  `prompts/steps.md` first, else the factory's, which is its application
+  project's `prompts/steps.md` where it changed that part (`shaped`), else
+  what ships; changed while the daemon runs, they are told from the next
+  turn, and emptied, nothing is; and
   `turn.steps` is true for its package, which turns its program's own list on
   where it keeps one only when told to (the claude package by a variable,
   `env`). Off, which it is unless somebody says so, nothing is added. Played

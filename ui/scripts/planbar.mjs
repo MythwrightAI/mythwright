@@ -354,7 +354,7 @@ try {
   expect('it to be off unless somebody says so', !(await ask.isChecked()));
   const describedBy = await ask.getAttribute('aria-describedby');
   const about2 = (await drawer.locator(`[id="${describedBy}"]`).innerText()).trim();
-  expect(`the setting to say that it changes what the agent is told, got "${about2}"`, about2.includes('one sentence is added to what it is told') && about2.includes('Off, nothing is added'));
+  expect(`the setting to say that it changes what the agent is told, got "${about2}"`, about2.includes('are added to what it is told') && about2.includes('prompts/steps.md') && about2.includes('Off, nothing is added'));
   await ask.check();
   await page.screenshot({ path: `${out}/planbar-6-setting.png` });
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();

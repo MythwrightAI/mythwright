@@ -167,7 +167,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
       <Check
         quiet={!!all}
         label="Ask it to list its steps before it starts"
-        about="On, one sentence is added to what it is told before each turn, asking it to write its steps as a to-do list and keep it current, and its program's own list is turned on where its package says how: that changes how the agent is told to work. Off, nothing is added. Either way, a list its program keeps is shown as it goes."
+        about="On, the words of the prompt prompts/steps.md (as it ships, one sentence asking it to write its steps as a to-do list and keep it current) are added to what it is told before each turn, and its program's own list is turned on where its package says how: that changes how the agent is told to work. Change the words in the factory's file prompts/steps.md, or a project's own, and the next turn is told them. Off, nothing is added. Either way, a list its program keeps is shown as it goes."
         on={form.steps}
         closed={all}
         onChange={(steps) => write({ ...form, steps })}

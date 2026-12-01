@@ -292,7 +292,8 @@ the program prints is: the client draws it as a bar of the agent's steps
 wherever the agent is said to be at work. Nothing asks a program for
 such a list: where it says none, none is read, and the agent is shown at
 work with what it last did. A slot may ask its agent for one (`steps`),
-which adds a sentence to what it is told and sets `turn.steps`.
+which adds the words of the prompt `prompts/steps.md` (a part of the
+factory, changed while it runs) to what it is told and sets `turn.steps`.
 
 ### `models`: what can be chosen
 
