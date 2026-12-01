@@ -704,6 +704,8 @@ export const api = {
   meta: () => call<Meta>('GET', '/meta'),
   /** The factories on this device that have a profile, and where each can be opened from this page. */
   profiles: () => call<{ profiles: Profile[] }>('GET', '/profiles').then((r) => r.profiles),
+  /** Another profile on this device started over: its factory stopped, and its data folder put aside, dated. */
+  resetProfile: (name: string) => call<{ profile: string; data: string; aside: string }>('POST', `/profiles/${encodeURIComponent(name)}/reset`, {}),
   me: () => call<Me>('GET', '/me'),
   // Signed in as a page: the session is the browser's cookie, and the key
   // that goes with it is this page's to keep.

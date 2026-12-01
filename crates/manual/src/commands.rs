@@ -28,6 +28,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("repack", &[]),
     ("apart", &[]),
     ("profiles", &["env", "environments"]),
+    ("profile", &[]),
     ("names", &["name"]),
     ("register", &[]),
     ("login", &[]),

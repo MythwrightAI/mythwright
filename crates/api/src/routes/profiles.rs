@@ -8,10 +8,10 @@
 //! no address can honestly be given, none is: the factory is listed with
 //! the reason instead, and nothing is guessed (`folders::reached`).
 
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::header::HOST;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use folders::reached::{FORWARDING, Reached, way_to};
 use serde_json::{Value, json};
@@ -22,7 +22,46 @@ use crate::state::{App, Auth};
 pub fn routes() -> Router<App> {
     // `/environments` is what a page from before 0.1.0, left open as the
     // daemon is replaced, asks: it is answered the same.
-    Router::new().route("/profiles", get(profiles)).route("/environments", get(profiles))
+    Router::new()
+        .route("/profiles", get(profiles))
+        .route("/environments", get(profiles))
+        .route("/profiles/{name}/reset", post(reset))
+}
+
+/// Another profile on this device started over (`folders::startover`):
+/// its daemon stopped, and its data folder put aside, dated. Never this
+/// factory's own, nor the factory's own folder. It takes managing this
+/// factory, and is what its owner could do from a terminal on this machine.
+async fn reset(State(app): State<App>, Auth(who): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("admin")?;
+    let registry = app.place.registry.clone();
+    let named = name.clone();
+    let listed = match registry {
+        Some(registry) => {
+            tokio::task::spawn_blocking(move || registry.named(&named)).await.map_err(|err| {
+                kernel::Error::internal(format!("reading the factories on this device crashed: {err}"))
+            })??
+        }
+        None => Vec::new(),
+    };
+    let data = match listed.as_slice() {
+        [one] => one.data.clone(),
+        [] => {
+            return Err(
+                kernel::Error::not_found(format!("there is no profile `{name}` on this device")).into()
+            );
+        }
+        _ => {
+            return Err(kernel::Error::conflict(format!(
+                "more than one factory on this device is called `{name}`: start the one meant over from a terminal"
+            ))
+            .into());
+        }
+    };
+    let usual = folders::profile::usual_data();
+    let now = app.journal.now_ms();
+    let aside = folders::startover::start_over(&name, &data, &usual, Some(&app.place.data), now).await?;
+    Ok(Json(json!({ "profile": name, "data": data, "aside": aside })))
 }
 
 /// The named factories on this device: what each is called, whether it is

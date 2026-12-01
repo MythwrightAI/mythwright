@@ -301,6 +301,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/projects/{id}/flags/{flag}/compare` | `blueprints:run` | Starts a flag given to a share as a comparison: `environment`, `blueprint`, `per`, `counts`. |
 | `GET /api/profiles` | `fleet:read` | The other factories on this device, and where each is opened. |
 | `GET /api/environments` | `fleet:read` | The same, by the name it had before. |
+| `POST /api/profiles/{name}/reset` | `admin` | Another profile on this device started over: its factory stopped, and its data folder put aside, dated, beside where it was. Never this factory, nor the factory's own folder. |
 
 ## Agents and packages
 

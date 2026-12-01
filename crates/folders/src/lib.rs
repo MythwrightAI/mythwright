@@ -9,8 +9,9 @@
 //! another from ([`snapshot`]) and a factory started from one
 //! ([`arrival`]), a project of a factory from before moved to a journal
 //! of its own ([`moved`]), its database written out again
-//! ([`repack`]), where the running program is ([`place`]), and the
-//! factory started again by a step of its own ([`restarting`]). None of
+//! ([`repack`]), where the running program is ([`place`]), the
+//! factory started again by a step of its own ([`restarting`]), and a
+//! profile started over ([`startover`]). None of
 //! it serves anything: the daemon (`api`) asks it as it starts and
 //! stops, and offers each under the name it always had
 //! (`api::snapshot`, `api::folder`, …), and the command line asks it for
@@ -29,6 +30,7 @@ pub mod registry;
 pub mod repack;
 pub mod restarting;
 pub mod snapshot;
+pub mod startover;
 mod tree;
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};

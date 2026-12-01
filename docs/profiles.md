@@ -219,6 +219,31 @@ mw --profile dev1 names add box.example.net
 On a phone, each page then lists the other without a link (it came through
 a proxy that leads to one factory); the other is opened at its own port.
 
+## Starting one over
+
+A profile kept to see what a new person sees is worth starting over now
+and then, to see a first start again:
+
+```sh
+mw profile reset newcomer      # asks for its name, then yes
+```
+
+Its factory is stopped where it is running (signed in as its owner by
+proving this machine can read its folder, as `mw login --here` does), and
+its data folder is put aside, whole and dated, beside where it was
+(`mythwright-newcomer.before-2026-12-01-093012`). Nothing is deleted: with
+the factory stopped, the folder renamed back is the factory as it was. Its
+next start (`mw up --profile newcomer`) is a first start. Something that
+keeps it running (`mw up`) has to be ended first, or it would start it
+again on a new folder.
+
+Never started over: the factory's own folder (where a factory with no
+profile keeps its data, whatever name it was given since), and the factory
+the command is asked of (`--profile newcomer` beside it, or the variable).
+Settings, in the Profile part, offers the same for each other profile on
+the device to whoever manages the factory there, asking for its name and
+then whether they are sure (`POST /api/profiles/{name}/reset`, `admin`).
+
 ## A copy of one factory, to start another from
 
 To try something against what a real factory holds, with no chance of

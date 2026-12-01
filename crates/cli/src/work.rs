@@ -44,7 +44,7 @@ pub fn list(value: &Value) -> &[Value] {
 /// Asks for a line of input. A secret is not echoed when typed at a
 /// terminal that can be told so, which is Unix's (`stty`); elsewhere it
 /// is shown as it is typed.
-fn ask(label: &str, secret: bool) -> Result<String, String> {
+pub(crate) fn ask(label: &str, secret: bool) -> Result<String, String> {
     eprint!("{label}: ");
     let _ = std::io::stderr().flush();
     let hide = secret && cfg!(unix) && std::io::stdin().is_terminal();
