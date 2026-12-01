@@ -1,0 +1,30 @@
+## Entry A
+
+Done as `otter`.
+Done in `.lanes/shop-1--otter`, on the branch `lane/shop-1--otter`, which you may read for more.
+
+What its agent said of it:
+
+otter did it.
+
+What it changed:
+
+```
+ CHANGES.md | 1 +
+```
+
+Its patch:
+
+```diff
++changed
+```
+
+## Entry B
+
+Done as `slate`.
+Done in `.lanes/shop-1--slate`, on the branch `lane/shop-1--slate`, which you may read for more.
+Not held apart: it could see the other contenders' work as it did its own.
+
+What its agent said of it:
+
+(nothing)
