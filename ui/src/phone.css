@@ -243,7 +243,7 @@
   /* What the empty box says is one line of it, cut short: two would be cut through the middle. */
   .composer-box textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Flush with what is written, which starts further in here. */
-  .composer-box > .typing-line { padding-left: 6px; }
+  .composer-status > .typing-line { padding-left: 6px; }
   /* Over a thread's box the same: the composer's margin, and the box's padding, edge and field's padding. */
   .typing-line.typing-edge { margin: 0 8px 4px; padding: 0 13px; }
   /* Its tools are one line, scrolled, with what attaches before them and what
@@ -256,10 +256,12 @@
   .format { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; min-height: calc(40px * var(--tall)); }
   .format button.icon { flex: none; width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(16px * var(--size)); opacity: 0.75; }
   .format button.icon.wide { width: 46px; }
-  /* Who can be asked, and what moves the box into the panel: as big to touch as the tools beside them. */
-  .asking { flex: none; }
-  .composer-foot .asking-button, .composer-foot .widen { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(17px * var(--size)); }
-  .asking-menu button { height: auto; min-height: calc(44px * var(--tall)); padding: 7px 8px; }
+  /* The pill of the channel's agents, what it opens to, and what moves the box into the panel: as big to touch as the
+     tools beside them. The line the pill is on is as tall as it is. */
+  .composer-box > .composer-status { height: calc(40px * var(--tall)); }
+  .agents-pill { height: calc(40px * var(--tall)); min-width: 40px; padding: 0 12px; font-size: calc(13px * var(--size)); }
+  .composer-foot .widen { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(17px * var(--size)); }
+  .agents-line-do button { height: calc(40px * var(--tall)); min-width: 56px; }
   .format-rule { flex: none; }
   /* The menu of the tools is over the box, not in the line that scrolls, which would cut it off. */
   .format-lines { position: static; flex: none; }

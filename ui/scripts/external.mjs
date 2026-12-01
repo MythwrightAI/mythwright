@@ -416,7 +416,8 @@ try {
 
   // ---- what it may ask, changed beside its channel -----------------------------------------
   await cli('agent', 'add', 'walls', '--channel', 'yard');
-  await page.getByRole('button', { name: 'Channels', exact: true }).click();
+  // The rail's: a line of the Resources panel is called Channels too.
+  await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `yard`, is unfolded as a person would.
   await unfoldChannels(page);
   await page.locator('.nav').getByText('yard', { exact: true }).click();
@@ -454,9 +455,9 @@ try {
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
   // Where those who can be asked are listed it is said to read what is said for itself, and not to be idle as one that is asked is.
-  const asking = page.locator('.channel > .split .asking-button');
+  const asking = page.locator('.channel > .split .agents-pill');
   await asking.click();
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
   expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('helper / idle')));

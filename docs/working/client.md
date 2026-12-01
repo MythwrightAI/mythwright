@@ -411,6 +411,35 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Read first and assign afterwards: `{ ...signal.value, [key]: await … }` takes its copy before
   the wait.
 
+## What an agent is doing, and who is typing
+
+- Wherever an agent is said to be at work (its line among a channel's members in the Tools
+  panel, its About there, its line in the pill's list) what it is doing is a bar
+  (`views/planbar.tsx` over `ui/src/planbar.ts`), never the last line its program printed: a
+  segment for each task of the turn's plan (`agent.planned`, kept as `plan` of the turn in
+  `working`), done ones filled, the one being done lit and breathing, waiting ones an outline;
+  where the program says of each only whether it is done, the first not done is the one lit.
+  Pointed at, or reached by the keyboard where the bar stands by itself (`reach`; not inside a
+  line that is pressed as a whole, a button), a segment shows its words and where it stands in a
+  card over it. The bar is said as "2 of 4 done: <the task being done>". With no plan it is a
+  thin line a shade moves along, said as what the agent last did, a tool in brackets as running
+  it ("Running Bash"). Idle, no bar: the words idle or not running. Greys of the theme only. The
+  card's Stages graph, which has no room for a bar, says the same in words (`doingSaid`).
+- The line over where one writes says which people are typing, never an agent: a page says its
+  person is writing while there is something in the box and not sent, at most every three
+  seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
+  page forgets them six seconds after they were last said to be, or when their message comes
+  (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
+- Beside that line, the pill of the channel's agents (`views/agentspill.tsx`): how many agents
+  there are (or bots, where there are none) and how many are at work, with a dot that breathes
+  while any is. Pressed, or Enter, it opens over the box a list of each agent and bot: its name
+  and what it runs on, as the names offered after an `@` are said, how it stands (answering, or
+  at work on a card, which is pressed to open it) with its bar, Ask (its name put in the box, as
+  the `@` button among the tools did, which it replaced) and Details (it, read about in the
+  Tools panel). The keyboard opens it at its first line, the arrows go from line to line, Escape
+  puts it away and gives the pill the keyboard back. Checked by `planbar.mjs`, `carried.mjs`,
+  `channel.mjs`, `tools.mjs`, `participants.mjs`, `phone.mjs` and `external.mjs`.
+
 ## Changes made in turn
 
 - A change to something the daemon keeps whole is computed from the thing as it is when the
