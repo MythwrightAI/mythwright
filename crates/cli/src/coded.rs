@@ -56,6 +56,10 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
 
 async fn status(client: &Client) -> Result<(), String> {
     let status = client.get("/api/code").await?;
+    // Off is answered, not refused, so that a page asking is not told "not found": said here as before, as what went wrong.
+    if let Some(off) = status["off"].as_str() {
+        return Err(off.to_string());
+    }
     show(client, &status, || {
         let mut lines = vec![format!(
             "Running blocks of code is on (the package `{}`).",
