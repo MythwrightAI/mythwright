@@ -141,6 +141,11 @@ export function Writer(props: {
   useLayoutEffect(() => {
     let gone = false;
     let writer: Handle | null = null;
+    // What had the keyboard as the document began to be opened: the editor, made a moment later once its code is read,
+    // takes the keyboard from it, and from nothing else. Moved elsewhere meanwhile (a line of the side panel gone to by
+    // keys), the keyboard stays where it was moved.
+    const had = document.activeElement;
+    const free = () => document.activeElement === had || document.activeElement === null || document.activeElement === document.body;
     const made = ({ createWriter }: typeof import('./prosemirror.ts')) => {
       if (gone || !host.current) return;
       const handing: Handing = {
@@ -199,7 +204,7 @@ export function Writer(props: {
       beside.className = 'writer-beside';
       host.current.append(beside);
       setAside(beside);
-      if (!latest.current.elsewhere) writer.focus();
+      if (!latest.current.elsewhere && free()) writer.focus();
       latest.current.onReady?.(writer);
     };
     if (editorCode) made(editorCode);
