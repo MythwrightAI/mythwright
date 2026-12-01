@@ -96,7 +96,12 @@ part of itself; that one is not run alone.
   earlier program shipped), Settings saying the new version waits, its diff and the two put
   together opened under it, its card's drawer saying the same, and Take the merge writing both
   into the file. Every other check starts its daemon with `--workspace off`, but the walkthrough,
-  which plays a first start as a person meets it, and `ownstyle.mjs`.
+  which plays a first start as a person meets it, `ownstyle.mjs` and `partsoffered.mjs`.
+- `partsoffered.mjs`: the workspace offered to a factory from before that has a project of the
+  internal project's kind made by hand (started once with `--workspace off`, then again): Settings
+  says which projects setting it up makes, that project chosen at first as the internal one; a new
+  one chosen, it says it makes both, the second numbered; chosen back and set up, it is the internal
+  project, in the workspace, and no second is made (card 633).
 - `ownstyle.mjs`: the factory's own stylesheet (`styles/custom.css`, `ownstylekept.ts`), with a
   curved heads-up-display side panel a person made (`scripts/ownstyle-hud.css`) and thirty projects
   so the panel scrolls: written from the command line, worn by the page already open with no reload

@@ -29,6 +29,15 @@ export interface Parts {
   parts: Part[];
   /** Whether this factory gives its workspace and offers it at all. */
   gives: boolean;
+  /** Where it is not given: what setting it up would make (none of one it has), and the projects of the internal one's kind there are already, by id. */
+  makes?: Makes;
+}
+
+/** What setting the workspace up would make, said before it is (card 633). */
+export interface Makes {
+  application: string | null;
+  internal: string | null;
+  internal_like: string[];
 }
 
 /** One part as it is shown: its file, what it shipped as, what ships now, and what its card says where it waits. */
@@ -46,7 +55,8 @@ export const parts = {
   list: () => call<Parts>('GET', '/parts'),
   show: (path: string) => call<Shown>('GET', `/parts/part?path=${encodeURIComponent(path)}`),
   settle: (path: string, how: How) => call<{ said: string; card: string | null; conflicts: number }>('POST', '/parts/settle', { path, how }),
-  answer: (setUp: boolean) => call<unknown>('POST', '/parts/workspace', { set_up: setUp }),
+  /** Yes or no to the workspace offered; yes may take a project of the factory's as the internal one (`internal`, by id). */
+  answer: (setUp: boolean, internal?: string) => call<unknown>('POST', '/parts/workspace', internal ? { set_up: setUp, internal } : { set_up: setUp }),
 };
 
 /** What each answer to a waiting part is called on its button, and what it does, in the order offered. */
@@ -77,4 +87,23 @@ export function meetsSaid(part: Part): string {
 /** Whether an event the daemon said changes what is shown of the parts. */
 export function changesParts(topic: string): boolean {
   return topic.startsWith('part.') || topic === 'blueprint.current' || topic === 'blueprint.removed';
+}
+
+/** Which project is offered as the internal one at first: the first already of its kind, else none (one is made). */
+export function internalFirst(makes: Makes | undefined): string {
+  return makes?.internal_like[0] ?? '';
+}
+
+/**
+ * What the offer says it does, as `internal` is chosen (a project's id, or
+ * nothing to make one): the projects it makes and the one it takes, each by
+ * what it is called (`called`).
+ */
+export function makesSaid(makes: Makes | undefined, internal: string, called: (id: string) => string): string {
+  if (!makes) return '';
+  const made = [makes.application, internal ? null : makes.internal].filter((name): name is string => Boolean(name));
+  const took = internal ? `takes ${called(internal)} as its internal project` : '';
+  const making = made.length === 0 ? '' : made.length === 1 ? `makes the project ${made[0]}` : `makes the projects ${made[0]} and ${made[1]}`;
+  const both = [making, took].filter(Boolean).join(', and ');
+  return both ? `Setting it up ${both}.` : '';
 }

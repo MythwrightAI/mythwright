@@ -17,9 +17,53 @@ const APPLICATION: &[&str] = &["board", "docs"];
 /// And the internal project.
 const INTERNAL: &[&str] = &["board", "docs"];
 
+/// What the internal project is called where it is made, before a number.
+fn internal_name() -> String {
+    format!("{} internal", brand::DISPLAY)
+}
+
+/// Whether a project, by its id, is of the internal project's kind: called
+/// as the internal project is, a number after it or not
+/// (`<product>-internal`, `<product>-internal-2`). A factory from before
+/// may have made one by hand, and is offered it as its internal project.
+pub fn internal_kind(id: &str) -> bool {
+    let usual = kernel::text::slug(&internal_name());
+    id == usual
+        || id
+            .strip_prefix(&format!("{usual}-"))
+            .is_some_and(|nth| !nth.is_empty() && nth.chars().all(|ch| ch.is_ascii_digit()))
+}
+
+/// What setting the workspace up would make, said before it is: the
+/// names of the projects it would make (none of one it has), and the
+/// projects of the internal project's kind there are already, by id,
+/// any of which can be taken as the internal project in place of making
+/// one (card 633).
+pub async fn would_make(shaped: &Shaped) -> Value {
+    let studio = shaped.studio();
+    let state = shaped.state();
+    let application = match shaped.application() {
+        Some(_) => None,
+        None => Some(free(shaped, &[brand::DISPLAY.to_string(), format!("{} application", brand::DISPLAY)])),
+    };
+    let internal = match state.internal.filter(|id| studio.projects.dir_of(id).is_some()) {
+        Some(_) => None,
+        None => Some(free(shaped, &[internal_name()])),
+    };
+    let projects = studio.projects.list().await.unwrap_or_default();
+    let like: Vec<&str> = projects
+        .iter()
+        .map(|project| project.id.as_str())
+        .filter(|id| internal_kind(id) && Some(*id) != shaped.application().as_deref())
+        .collect();
+    json!({ "application": application, "internal": internal, "internal_like": like })
+}
+
 /// Gives the factory its workspace, for the account `account` (`by`),
 /// taking up where an earlier start left off; says what it was given.
-pub async fn give(shaped: &Shaped, by: &Principal, account: &str) -> Result<Value> {
+/// `internal` is a project of the factory's to be its internal project in
+/// place of making one, where it is offered and somebody chose one.
+pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Option<&str>) -> Result<Value> {
     let account = account.to_string();
     shaped.keep(|state| (state.workspace, state.by) = (Standing::Giving, Some(account)), None).await?;
     let studio = shaped.studio();
@@ -60,11 +104,17 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str) -> Result<Valu
             shaped.write_beside(&part.path, &part.text)?;
         }
     }
+    // One of the factory's own taken as the internal project: put in the workspace, and nothing of it changed.
+    if let Some(chosen) = internal.filter(|_| shaped.state().internal.is_none()) {
+        studio.workspaces.place_project(chosen, Some(&space), by).await?;
+        let kept = chosen.to_string();
+        shaped.keep(move |state| state.internal = Some(kept), None).await?;
+    }
     // The internal project, with the page that says what the two are for.
     let internal = match shaped.state().internal.filter(|id| studio.projects.dir_of(id).is_some()) {
         Some(internal) => internal,
         None => {
-            let name = free(shaped, &[format!("{} internal", brand::DISPLAY)]);
+            let name = free(shaped, &[internal_name()]);
             let app_name = studio.projects.get(&application).await.map(|project| project.name)?;
             let files = vec![("docs/overview.md".to_string(), overview(&app_name, &name))];
             let (project, _) =

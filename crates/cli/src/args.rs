@@ -152,6 +152,8 @@ const TAKES_VALUE: &[&str] = &[
     "notify",
     "filter",
     "answer",
+    // The project taken as the internal one (`part set-up --internal`).
+    "internal",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

@@ -743,7 +743,7 @@ pub fn part() -> String {
         "{cli} part
 {cli} part show <path>
 {cli} part take|keep|leave|hand <path>
-{cli} part set-up|decline
+{cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
 
 A new factory is given the {product} workspace: an application project whose
@@ -777,7 +777,12 @@ changes against what you changed, and the two put together a line at a time.
                               and the card put in ready for the project's fleet
                               (given the usual fleet where it has none)
   {cli} part set-up           a factory from before is offered the workspace
-  {cli} part decline          once; this gives it, or turns it down for good
+  {cli} part decline          once; this gives it, or turns it down for good.
+                              `{cli} part` says which projects it would make
+  {cli} part set-up --internal <project>
+                              gives it with a project of yours as the internal
+                              one, in place of making one: put in the
+                              workspace, and nothing of it changed
 
 The application project may also hold a stylesheet of the factory's own,
 `styles/custom.css`, which every page of the client puts after its own

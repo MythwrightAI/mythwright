@@ -6,7 +6,8 @@
 //! part                                   every part, and how it stands
 //! part show <path>                       one part, and where it waits, what the card says
 //! part take|keep|leave|hand <path>       what becomes of one whose new version waits
-//! part set-up | decline                  the workspace offered to a factory from before
+//! part set-up [--internal <project>]     the workspace offered to a factory from before, or
+//! part decline                           turned down
 //! part css [on|off]                      the factory's own stylesheet, and its switch
 //! ```
 
@@ -40,7 +41,11 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(answer @ ("set-up" | "decline")) => {
             let set_up = answer == "set-up";
-            let answered = client.post("/api/parts/workspace", json!({ "set_up": set_up })).await?;
+            let mut asked = json!({ "set_up": set_up });
+            if let Some(internal) = args.value("internal") {
+                asked["internal"] = json!(internal);
+            }
+            let answered = client.post("/api/parts/workspace", asked).await?;
             show(client, &answered, || match set_up {
                 true => format!(
                     "the {} workspace is set up: {} holds the parts this factory runs, and {} is yours",
@@ -84,9 +89,10 @@ fn said(listed: &Value) -> String {
     let mut lines = vec![match listed["workspace"].as_str() {
         Some("given") => format!("the {product} workspace: {} holds the parts", text(listed, "application")),
         Some("offered") => format!(
-            "the {product} workspace is offered: `{} part set-up` gives it, `{} part decline` turns it down",
+            "the {product} workspace is offered: `{} part set-up` gives it, `{} part decline` turns it down{}",
             brand::CLI,
-            brand::CLI
+            brand::CLI,
+            makes(&listed["makes"])
         ),
         Some("declined") => format!("the {product} workspace was turned down"),
         _ => format!("this factory has no {product} workspace"),
@@ -102,6 +108,24 @@ fn said(listed: &Value) -> String {
         lines.push(format!("{} of {all} parts as they ship", all - changed.len()));
     }
     lines.join("\n")
+}
+
+/// What setting the workspace up would make, and a project of the
+/// internal one's kind it could take in place of making one.
+fn makes(makes: &Value) -> String {
+    let made: Vec<&str> =
+        [&makes["application"], &makes["internal"]].iter().filter_map(|name| name.as_str()).collect();
+    let mut said = match made.as_slice() {
+        [] => String::new(),
+        names => format!("\nit would make the projects {}", names.join(" and ")),
+    };
+    if let Some(like) = list(&makes["internal_like"]).first().and_then(Value::as_str) {
+        said.push_str(&format!(
+            "\n`{like}` can be the internal project in place of a new one: `{} part set-up --internal {like}`",
+            brand::CLI
+        ));
+    }
+    said
 }
 
 /// How the factory's own stylesheet stands, in a line.

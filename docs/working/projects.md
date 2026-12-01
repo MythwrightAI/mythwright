@@ -28,7 +28,14 @@ environment holds.
   owner's inbox whose place is `settings`, which the client opens as
   Settings, and the Settings panel (`views/partspanel.tsx`); yes
   (`POST /api/parts/workspace` `set_up: true`, `mw part set-up`) gives it,
-  no is kept (`part.declined`). Both take `admin`.
+  no is kept (`part.declined`). Both take `admin`. The offer says what it
+  would make (`shaped::given::would_make`, `makes` of `GET /api/parts`, the
+  inbox line, `mw part`): the two projects' names, and the projects already
+  of the internal project's kind (`given::internal_kind`: called as it is,
+  a number after it or not), of which Settings chooses the first at first.
+  Yes with `internal` (`mw part set-up --internal <project>`, Settings'
+  Internal project) takes that project as the internal one in place of
+  making one: put in the workspace, and nothing of it changed (card 633).
 - **The parts** (`shaped::catalog`): `blueprints/std/<name>.js` (each of
   `behaviours::SCRIPTS`, its `version` line taken out so that a changed one
   loads as the factory's own, whose version is its hash), `prompts/<name>.md`
