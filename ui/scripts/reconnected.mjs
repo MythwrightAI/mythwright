@@ -138,6 +138,8 @@ try {
   await unfoldAll(page);
   await resources.locator('.nav').getByText('Activity', { exact: true }).click();
   await page.locator('.tab[aria-selected="true"]', { hasText: 'Activity' }).first().waitFor();
+  // Its runs are a tab of their own.
+  await page.locator('.activity-tabs').getByRole('tab', { name: 'Recent runs', exact: true }).click();
 
   // The handler's run is begun, and shown under way.
   await cli('emit', 'go.on');

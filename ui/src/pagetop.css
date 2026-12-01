@@ -32,7 +32,7 @@
    row offers is left in the part of it the drawer leaves in sight, the gear that puts it away among it. Narrower, the
    drawer lies over it as it does over a topic's, and is put away by its own arrow or Escape. */
 @media (min-width: 1200px) {
-  .main:has(> aside.drawer) .split > .page-top { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+  .main:has(> aside.drawer) :is(.split, .api-page) > .page-top { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
 }
 
 @media (max-width: 760px) {
