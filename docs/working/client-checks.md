@@ -61,6 +61,8 @@ are in `client.md`.
   `inPane`, `paneTab`, `closePane`: a topic's drawer by its gear and its tabs, at rest),
   `folded.mjs` (`unfoldAll`, `unfoldChannels`, `unfold`), `adding.mjs` (`openAdding`), `lit.mjs`
   (`litAs`: the browser asked for dark or light, and the page followed before anything is read),
+  `opening.mjs` (`whileChanging`: a wait for what a page slow to open shows, bounded by the page changing
+  nothing for half a minute rather than by a time from the start),
   `behaved.mjs` (`behaviour`, `loaded`: a check's own behaviour in JavaScript, its steps done in
   turn and its handlers, loaded with `mw blueprint load`, for what a check sets up).
 - Box-checking helpers: `crowded.mjs` (nothing on a page overlaps or leaves the window),

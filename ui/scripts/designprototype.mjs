@@ -25,6 +25,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { whileChanging } from './opening.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -141,8 +142,9 @@ try {
     return page;
   }
   const page = await signedIn({});
-  await page.locator('iframe[title="Sign in frame"]').waitFor();
-  await page.locator('iframe[title="Menu frame"]').waitFor();
+  // Opened on a busy machine, a frame may come well after the usual wait: waited for while the page still changes (`opening.mjs`).
+  await whileChanging(page, page.locator('iframe[title="Sign in frame"]'), 'the sign-in screen drawn on the canvas');
+  await whileChanging(page, page.locator('iframe[title="Menu frame"]'), 'the menu screen drawn on the canvas');
   const board = page.getByRole('application', { name: 'Canvas' });
   const layers = page.getByRole('navigation', { name: 'Layers' });
   const proto = page.getByRole('region', { name: 'Prototype' });
@@ -257,24 +259,34 @@ try {
       },
       { node, layer },
     ).then((handle) => handle.jsonValue());
+  /** How a node of the screen's frame is filled, once the player has drawn the frame and the node in it: `shown` says only which screen it is drawing. */
   const background = (node) =>
-    page.evaluate((node) => {
-      const doc = [...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1).contentDocument;
-      return getComputedStyle(doc.querySelector(`[data-instance="${node}"]`)).backgroundColor;
-    }, node);
+    page
+      .waitForFunction((node) => {
+        const doc = [...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1)?.contentDocument;
+        const element = doc?.querySelector(`[data-instance="${node}"]`);
+        return element ? getComputedStyle(element).backgroundColor : false;
+      }, node)
+      .then((handle) => handle.jsonValue());
 
   // Hovered, the button is drawn as its Secondary variant; left, as it was.
   const idle = await background('submit');
   const button = await at('submit');
   await page.mouse.move(button.x, button.y);
   await page.waitForFunction(
-    (idle) => getComputedStyle([...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1).contentDocument.querySelector('[data-instance="submit"]')).backgroundColor !== idle,
+    (idle) => {
+      const submit = [...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1)?.contentDocument?.querySelector('[data-instance="submit"]');
+      return !!submit && getComputedStyle(submit).backgroundColor !== idle;
+    },
     idle,
   );
   await page.screenshot({ path: join(out, `designprototype-hover-${scheme}.png`) });
   await page.mouse.move(button.x, button.y - 200);
   await page.waitForFunction(
-    (idle) => getComputedStyle([...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1).contentDocument.querySelector('[data-instance="submit"]')).backgroundColor === idle,
+    (idle) => {
+      const submit = [...document.querySelectorAll('.player-holder iframe[data-layer="screen"]')].at(-1)?.contentDocument?.querySelector('[data-instance="submit"]');
+      return !!submit && getComputedStyle(submit).backgroundColor === idle;
+    },
     idle,
   );
 
@@ -339,13 +351,13 @@ try {
 
   // In a tab of its own, in the other scheme.
   const second = await signedIn({ colorScheme: other }, `/shop/design?play=${encodeURIComponent('Sign in')}`);
-  await second.locator('.player.player-alone[data-shown="sign-in"]').waitFor();
+  await whileChanging(second, second.locator('.player.player-alone[data-shown="sign-in"]'), 'the player opened alone on the sign-in screen');
   await second.locator('.player-holder iframe[data-screen="sign-in"]').waitFor();
   await second.screenshot({ path: join(out, `designprototype-${other}.png`) });
 
   // At a phone's width, nothing over anything else or past the window, the phone drawn smaller to fit.
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, `/shop/design?play=${encodeURIComponent('Sign in')}`);
-  await phone.locator('.player-holder iframe[data-screen="sign-in"]').waitFor();
+  await whileChanging(phone, phone.locator('.player-holder iframe[data-screen="sign-in"]'), 'the player opened alone on the sign-in screen at a phone\'s width');
   const wrongs = await pageCrowded(phone, '.player');
   expect(`nothing crowded at 390 wide (${wrongs.join('; ')})`, wrongs.length === 0);
   const fitted = await phone.locator('.player-device').boundingBox();

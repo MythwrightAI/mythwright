@@ -36,10 +36,18 @@ const still = (page) =>
         .filter((one) => !one.closest('.layout-menu'))
         .map((one) => {
           const at = one.getBoundingClientRect();
-          return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(',');
+          const box = [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(',');
+          return `${one.tagName.toLowerCase()}${[...one.classList].map((name) => `.${name}`).join('')}@${box}`;
         })
         .join(' '),
     );
+
+/** What of the head and the board is not where it was, for a check that finds something moved. */
+const moved = (before, now) => {
+  const [was, is] = [before.split(' '), now.split(' ')];
+  const differ = is.flatMap((one, at) => (one === was[at] ? [] : [`${was[at] ?? 'nothing'} → ${one}`]));
+  return `${was.length} then ${is.length} boxes; ${differ.slice(0, 6).join('; ')}`;
+};
 
 /** Holds something the gear opened to the window, and hands back where it is. */
 async function onScreen(page, expect, one, where) {
@@ -136,7 +144,8 @@ export async function boardGear({ page, out, expect }) {
   await hung.waitFor({ state: 'detached' });
   expect('Escape to give the keyboard back to the gear', await gear.evaluate((one) => one === document.activeElement));
   expect('the gear to say nothing of its own is open', (await gear.getAttribute('aria-expanded')) !== 'true');
-  expect('the board to be showing still, as it was', (await page.getByRole('heading', { name: 'Shop board', level: 1 }).count()) === 1 && (await still(page)) === before);
+  const after = await still(page);
+  expect(`the board to be showing still, as it was: ${moved(before, after)}`, (await page.getByRole('heading', { name: 'Shop board', level: 1 }).count()) === 1 && after === before);
   // By the pointer; a press outside puts it away, and so does the gear, which then shows its menu: and the Escape
   // pressed straight after is the menu's, with nothing of the panel left to take it.
   const lay = async () => {
