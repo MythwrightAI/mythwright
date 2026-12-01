@@ -13,6 +13,7 @@ import { classes } from '../util.ts';
 import { Writer } from '../write/writer.tsx';
 import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
+import { BoxesApart } from './boxes.tsx';
 import { WordsOf } from './pathlink.tsx';
 import { openOf } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
@@ -82,6 +83,8 @@ export function DocField(props: {
   const live = useContext(LiveOf);
   // The article's comments on its words (`topicwords.tsx`): marked in it, begun on words chosen, and the page brought to
   // a comment's words from the drawer's Comments.
+  // Whether the page round it draws its boxes apart (an article's: beside it, above it and at its end).
+  const boxesApart = useContext(BoxesApart);
   const wordsOfPage = useContext(OnWordsOf);
   const onWords = props.name === 'body' ? wordsOfPage : null;
   useToWords(props.record, onWords ? (anchor) => void editor.current?.choose(anchor) : null);
@@ -357,6 +360,7 @@ export function DocField(props: {
           opened={onWords?.opened}
           onMargined={onWords?.setMargined}
           pageMargin={onWords !== null}
+          boxesApart={boxesApart}
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}

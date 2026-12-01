@@ -342,9 +342,22 @@ member views. Channels themselves are in `docs/working/channels.md`.
   in Comments. Only an article's words take comments, and only from whoever
   may change the topic. `wordcomments.mjs` checks it.
 - Whoever may only read has the article read, with link marks beside its
-  headings. A block of code the page draws as a diagram (`mermaid`) is
-  drawn under its text in the editor too (`write/rendered.ts`). `liveedit.mjs`
-  checks it all.
+  headings. `liveedit.mjs` checks it all.
+- **Drawn as read while it is written**, as Notion and Obsidian's live
+  preview do (`write/drawn.ts`): a table, a diagram (`mermaid`) and a box
+  are drawn in the editor as the page read draws them (the table by `Prose`,
+  links, marks, full width, Chart and its chart; the diagram by its
+  renderer; a box the article draws apart as a line saying where) wherever
+  the editor does not have the keyboard in them. A press on one puts the
+  caret in its text (in a table, where the cell pressed is written), and
+  arrowing in does too; its text shows while it is written (a diagram drawn
+  under it as it is typed) and it is drawn again as the caret leaves. Its
+  text is only put out of sight by a decoration: nothing of the document
+  changes, so undo, writing with others, comments on words and saving go on
+  as they did, the text kept byte for byte. A project's page on a line of
+  its own, pictures and a page's links were drawn in the editor already;
+  footnotes are their marks and numbered notes there, and the References
+  are drawn after the article. `tablesdrawn.mjs` checks it.
 - History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain

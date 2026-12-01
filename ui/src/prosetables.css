@@ -41,3 +41,18 @@
 
 /* In the block editor a table is its text (`write/markdown.ts`), each row a line of its own, never wrapped. */
 .ProseMirror pre.writer-table { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+
+/* A block the page read draws in place of its text, drawn so in the editor while the caret is not in it (write/drawn.ts):
+   its text out of sight, its drawing where it was, pressed to be written. A diagram is drawn under its text too while it
+   is written. A box the article draws apart is a faint line saying where. */
+.ProseMirror .writer-drawn-away { display: none; }
+.ProseMirror .writer-drawn { position: relative; margin: 0; cursor: text; white-space: normal; }
+.ProseMirror .writer-drawn:not(.under) { margin-bottom: calc(var(--block-gap, 0.75em)); }
+.ProseMirror .writer-drawn .prose { margin: 0; }
+.ProseMirror .writer-drawn.under { margin: 6px 0 12px; }
+.ProseMirror .writer-drawn-apart { margin: 0; padding: 4px 8px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--size)); }
+/* In the editor, which is a page (`page.css`, boxed cells across its whole width), a table drawn is drawn as one read. */
+.page .writer-drawn .prose-table { width: auto; margin: 0; font-size: 0.94em; }
+.page .writer-drawn .prose-table :is(th, td) { border: 0; padding: calc(5px * var(--density)) 12px; overflow-wrap: normal; }
+.page .writer-drawn .prose-table th { background: none; font-weight: 650; border-bottom: 1px solid var(--dim); }
+.page .writer-drawn .prose-table tbody tr:not(:first-child) td { border-top: 1px solid var(--line); }

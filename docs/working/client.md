@@ -464,8 +464,8 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (a person or an agent): pointing at it, or the keyboard in it, shows a Chart button at its top
   right (always shown where nothing points, a phone), and pressed the chart takes the table's
   place, with Table one press away (`WrittenTable` in `views/chartview.tsx`, round `ProseTable`).
-  In the block editor the button is under the table's text, in a widget that is no part of the
-  document (`write/charted.ts`), and the chart is drawn there. Nothing is written into the text,
+  In the block editor a table is drawn as it is read wherever the caret is not in it, Chart and
+  all, its text shown only while it is written (`write/drawn.ts`). Nothing is written into the text,
   and nothing in the words agents are asked in tells them of it: how a table is drawn is the
   reader's, kept in their browser by its headings (`chartKey`, `client.chart.*`).
 - What a chart is drawn from is plain functions with cases (`ui/src/charts.ts`): a cell is a
