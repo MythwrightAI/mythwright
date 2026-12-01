@@ -97,10 +97,10 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
   latest.current = { all, show };
   useEffect(() => {
     const heard = (event: Event) => {
-      const asked = (event as CustomEvent<{ page: string; visual: string; opened: boolean }>).detail;
+      const asked = (event as CustomEvent<{ page: string; visual: string; shown: string }>).detail;
       const found = latest.current.all.find((one) => one.status === 'made' && (one.id === asked.visual || `${one.project}:${one.file}` === asked.page));
       if (!found) return;
-      asked.opened = true;
+      asked.shown = found.id;
       latest.current.show(found.id);
     };
     window.addEventListener(OPEN_VISUAL, heard);
@@ -160,7 +160,7 @@ function Playing({ project, visual, atOnce }: { project: string; visual: Visual;
   useEffect(() => {
     const said = () => setFull(document.fullscreenElement !== null && document.fullscreenElement === stage.current);
     document.addEventListener('fullscreenchange', said);
-    if (takeStageWanted()) stage.current?.focus();
+    if (takeStageWanted(visual.id)) stage.current?.focus();
     return () => document.removeEventListener('fullscreenchange', said);
   }, []);
   const [drawn] = useDrawn(project);
