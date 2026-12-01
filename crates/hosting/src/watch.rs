@@ -12,6 +12,12 @@
 //! folder is on a filesystem that reports nothing), whoever cannot do
 //! without the file's contents may ask to fall back to looking, slowly; see
 //! [`Changes::or_looking`]. [`Watch::problem`] says when that is happening.
+//! Whoever follows files a person or another program saves, and acts on
+//! each save (a branch moved, a part of the factory or a project's settings
+//! edited), asks to look still more slowly, and is woken only where what it
+//! follows looks other than it did ([`Changes::or_looking_slowly`]): the
+//! limit is the user's, shared by everything they run, and a busy machine
+//! used it up while a test waited on a save it was never told of.
 //!
 //! On Windows there is one more thing the system does not say in time:
 //! that a file was written to by a program that keeps it open, which is
@@ -19,6 +25,7 @@
 //! fall back to looking looks there always.
 
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -34,6 +41,10 @@ const SETTLE: Duration = Duration::from_millis(50);
 /// How often files are looked at when the system will not say that they
 /// changed and whoever follows them asked for that.
 const LOOK_EVERY: Duration = Duration::from_millis(250);
+/// How often files are looked at, where the system will not say that they
+/// changed, by whoever asked to look slowly: a stat of each, and of each
+/// file in each folder, compared with what it was.
+pub const LOOK_SLOWLY: Duration = Duration::from_secs(1);
 
 /// Whether the system says that a file was written to while whoever
 /// writes it keeps it open. Windows says so of the first writing, and
@@ -204,7 +215,8 @@ impl Watch {
         Changes {
             signal,
             told,
-            look: false,
+            look: Look::Never,
+            asked: paths.iter().map(|path| path.to_path_buf()).collect(),
             not_before: Instant::now(),
             keys,
             waiting: self.inner.waiting.clone(),
@@ -233,7 +245,8 @@ impl Watch {
         Changes {
             signal,
             told,
-            look: false,
+            look: Look::Never,
+            asked: folders.iter().map(|folder| folder.to_path_buf()).collect(),
             not_before: Instant::now(),
             keys,
             waiting: self.inner.within.clone(),
@@ -282,15 +295,39 @@ impl Watch {
         }
         changes.keys = keys;
         changes.told = told;
+        // What is looked at, where it is looked at, is what it looked like
+        // when it was last seen; a folder followed anew from now. Where the
+        // system says, nothing is looked at.
+        if let Look::Slowly(seen) = &mut changes.look {
+            let mut now: HashMap<PathBuf, u64> = HashMap::new();
+            for folder in folders.iter().filter(|_| !told) {
+                let had = seen.get(*folder).copied();
+                now.insert(folder.to_path_buf(), had.unwrap_or_else(|| stamp(folder)));
+            }
+            *seen = now;
+        }
+        changes.asked = folders.iter().map(|folder| folder.to_path_buf()).collect();
         new
     }
+}
+
+/// Whether, and how, [`Changes`] looks where it is not told.
+enum Look {
+    Never,
+    /// A few times a second, and on Windows always ([`Changes::or_looking`]).
+    Often,
+    /// Once in a while, where what was asked about looks other than it did
+    /// ([`Changes::or_looking_slowly`]): each by how it looked last.
+    Slowly(HashMap<PathBuf, u64>),
 }
 
 /// Changes to a set of files, as they happen.
 pub struct Changes {
     signal: Arc<Notify>,
     told: bool,
-    look: bool,
+    look: Look,
+    /// The files or folders asked about, as they were named.
+    asked: Vec<PathBuf>,
     not_before: Instant,
     keys: Vec<PathBuf>,
     waiting: Arc<Waiting>,
@@ -308,7 +345,20 @@ impl Changes {
     /// always does: what the system says there of a file that is kept
     /// open comes when the file is let go of.
     pub fn or_looking(mut self) -> Self {
-        self.look = true;
+        self.look = Look::Often;
+        self
+    }
+
+    /// For whoever acts on each change and follows what people save: if
+    /// the system will not say when these files change, [`Changes::next`]
+    /// also returns where one of them, or anything in one of the folders,
+    /// looks other than it did ([`LOOK_SLOWLY`], by its size and when it
+    /// was written). Where the system does say, it never looks.
+    pub fn or_looking_slowly(mut self) -> Self {
+        let told = self.told;
+        self.look = Look::Slowly(
+            self.asked.iter().filter(|_| !told).map(|path| (path.clone(), stamp(path))).collect(),
+        );
         self
     }
 
@@ -326,15 +376,47 @@ impl Changes {
     /// about nothing.
     pub async fn next(&mut self) {
         tokio::time::sleep_until(self.not_before).await;
-        if !self.look || (self.told && TOLD_OF_A_FILE_KEPT_OPEN) {
-            self.signal.notified().await;
-        } else {
-            tokio::select! {
-                () = self.signal.notified() => {}
-                () = tokio::time::sleep(LOOK_EVERY) => {}
+        match &self.look {
+            Look::Often if !self.told || !TOLD_OF_A_FILE_KEPT_OPEN => {
+                tokio::select! {
+                    () = self.signal.notified() => {}
+                    () = tokio::time::sleep(LOOK_EVERY) => {}
+                }
             }
+            Look::Slowly(_) if !self.told => loop {
+                tokio::select! {
+                    () = self.signal.notified() => break,
+                    () = tokio::time::sleep(LOOK_SLOWLY) => {
+                        if self.looked_other().await {
+                            break;
+                        }
+                    }
+                }
+            },
+            _ => self.signal.notified().await,
         }
         self.not_before = Instant::now() + SETTLE;
+    }
+
+    /// Whether anything asked about looks other than it did when last
+    /// seen, keeping how it looks now. Abandoned half-way, nothing is kept,
+    /// and what changed is found the next time.
+    async fn looked_other(&mut self) -> bool {
+        let asked = self.asked.clone();
+        let now = tokio::task::spawn_blocking(move || {
+            asked
+                .into_iter()
+                .map(|path| {
+                    let at = stamp(&path);
+                    (path, at)
+                })
+                .collect::<HashMap<_, _>>()
+        })
+        .await;
+        let (Ok(now), Look::Slowly(seen)) = (now, &mut self.look) else { return false };
+        let other = now != *seen;
+        *seen = now;
+        other
     }
 }
 
@@ -345,6 +427,39 @@ impl Drop for Changes {
             no_longer(&mut waiting, key, &self.signal);
         }
     }
+}
+
+/// How a file or a folder looks, in short: whether it is there, its size
+/// and when it was written, and, of a folder, the same of each thing in it
+/// by its name. Two that differ are two that changed; read again and again
+/// for as long as the system says nothing, so nothing is read of a file.
+fn stamp(path: &Path) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let of = |meta: &std::fs::Metadata, hasher: &mut std::collections::hash_map::DefaultHasher| {
+        (meta.is_dir(), meta.len(), meta.modified().ok()).hash(hasher);
+    };
+    match std::fs::metadata(path) {
+        Err(_) => 0u8.hash(&mut hasher),
+        Ok(meta) => {
+            of(&meta, &mut hasher);
+            if meta.is_dir() {
+                let mut entries: Vec<_> = std::fs::read_dir(path)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|entry| (entry.file_name(), entry.metadata().ok()))
+                    .collect();
+                entries.sort_by(|one, other| one.0.cmp(&other.0));
+                for (name, meta) in entries {
+                    name.hash(&mut hasher);
+                    if let Some(meta) = meta {
+                        of(&meta, &mut hasher);
+                    }
+                }
+            }
+        }
+    }
+    hasher.finish()
 }
 
 /// Takes `signal` from those waiting on `key`, and the key with the last.

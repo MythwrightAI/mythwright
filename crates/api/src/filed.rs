@@ -45,7 +45,7 @@ pub(crate) async fn follow(app: App) {
     // The same changes all the while, made to follow the folders named
     // each time: what is saved while anything else is heard or looked at
     // is told after it, where changes asked for again would have lost it.
-    let mut changes = app.hosting.watch().within(&[]);
+    let mut changes = app.hosting.watch().within(&[]).or_looking_slowly();
     loop {
         // Told of first, then looked at: what is saved between the two is
         // seen by the look, and what is saved after it is told of. A folder
