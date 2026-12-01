@@ -234,3 +234,42 @@ async fn a_table_kept_private_is_no_part_of_the_graph_of_whoever_does_not_hold_w
     let graph = rig.read(&path).await;
     assert!(edges(&graph).contains(&edge(&shop.cost, &shop.clay, "part")));
 }
+
+#[tokio::test]
+async fn a_workspaces_graph_says_of_each_table_it_read_the_field_its_things_are_called_by_and_those_its_links_are_read_from()
+ {
+    let rig = Rig::new().await;
+    let shop = shop(&rig).await;
+    let path = format!("/api/workspaces/{}/graph", shop.space);
+    let drawing = |graph: &Value, project: &str, name: &str| {
+        graph["tables"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["project"] == project && one["name"] == name)
+            .cloned()
+    };
+    let graph = rig.read(&path).await;
+    let pages = drawing(&graph, "@", "topics").unwrap_or_else(|| panic!("the pages: {}", graph["tables"]));
+    assert_eq!(
+        (&pages["title"], &pages["links"]),
+        (&json!("title"), &json!(["body", "summary", "workspace", "project"]))
+    );
+    let board = drawing(&graph, "shop", "board").unwrap();
+    let links: Vec<&str> = board["links"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(board["title"] == "title" && links.contains(&"part_of") && links.contains(&"fixes"), "{board}");
+    assert_eq!(drawing(&graph, "shop", "parts").unwrap()["links"], json!(["supplier"]));
+    assert_eq!(drawing(&graph, "shop", "suppliers").unwrap()["links"], json!([]));
+    let docs = drawing(&graph, "shop", "docs").unwrap();
+    assert_eq!((&docs["title"], &docs["links"][0]), (&json!("title"), &json!("body")));
+    assert!(drawing(&graph, "shop", "costs").is_some());
+
+    // A table left out of somebody's graph is not said either; nor one of a kind not asked for.
+    let reader = key(&rig, &["records:read", "board:read"]).await;
+    let (_, theirs) = rig.call(Method::GET, &path, Some(&reader), None).await;
+    assert!(drawing(&theirs, "shop", "costs").is_none(), "{}", theirs["tables"]);
+    let cards = rig.read(&format!("{path}?kind=card")).await;
+    let names: Vec<&str> =
+        cards["tables"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
+    assert_eq!(names, ["board"]);
+}
