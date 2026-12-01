@@ -145,6 +145,8 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("std/prompts/review/asks.md", include_str!("../../../behaviours/std/prompts/review/asks.md")),
     ("std/prompts/review/planned.md", include_str!("../../../behaviours/std/prompts/review/planned.md")),
+    // What an agent asked to list its steps is told beside its brief, read by the agents (`agents::told`).
+    ("std/prompts/steps.md", include_str!("../../../behaviours/std/prompts/steps.md")),
     ("std/prompts/turn.md", include_str!("../../../behaviours/std/prompts/turn.md")),
     ("std/prompts/turn/looked.md", include_str!("../../../behaviours/std/prompts/turn/looked.md")),
     ("std/prompts/turn/nearly.md", include_str!("../../../behaviours/std/prompts/turn/nearly.md")),
