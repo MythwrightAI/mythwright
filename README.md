@@ -559,7 +559,7 @@ it. Here are the same steps as commands, with the daemon running:
 
 ```sh
 mw open                                      # the client, signed in: the first start made you its owner, so nobody registers
-mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi)
+mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi, cursor-agent, grok)
 mw project create shop                       # with a board, a fleet (the project's channel, an architect to talk to in it, and a worker) and a library of its docs
 mw board add shop "Write a README for the shop"
 mw board move shop-1 ready                   # the fleet takes the card when its turn comes, and gives it to the worker

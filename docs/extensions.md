@@ -61,6 +61,17 @@ another). Being offered is not being installed: nothing runs on a package
 until someone installs it. The packages are short; read one alongside
 this page.
 
+The packages that bring an agent, and how far each has been tried (each
+one's README says more):
+
+| Package | Its program | Tried |
+|---|---|---|
+| `claude` | Claude Code (`claude`) | Behind a wall, started and asked its models. |
+| `codex` | Codex (`codex`) | Has answered in channels; behind a wall, started and asked its models. |
+| `kimi` | Kimi Code (`kimi`) | Has answered in channels; behind a wall, started and asked its models. |
+| `cursor-agent` | Cursor's command line, under the second name its installer gives it (`cursor-agent`; `agent` is also Grok Build's) | Written from its documentation on 2026-12-01; not yet run. Lists no models, so `mw agent try` cannot try it. |
+| `grok` | xAI's Grok Build (`grok`) | Written from its documentation on 2026-12-01; not yet run. Its models are written in the package, so `mw agent try` cannot try it. |
+
 ### Updating an installed package
 
 A package is installed as a copy of its one file. The copy keeps saying

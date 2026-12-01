@@ -3348,9 +3348,10 @@ in an environment variable or on a command line.
   program, how a turn is put to it, how what it prints is read, and how it is
   asked which models it offers are all said by an **extension package**: a
   folder with a manifest, written in the language blueprints are written in.
-  Packages for Claude Code and Codex are kept in `extensions/`; neither is
-  installed until someone adds it, and a gate (`providers`) fails if anything
-  outside a package names what a package is for. The reference is
+  Packages for Claude Code, Codex, Kimi, Cursor's command line and Grok Build
+  are kept in `extensions/`; none is installed until someone adds it, and a
+  gate (`providers`) fails if anything outside a package names what a
+  package is for. The reference is
   [extensions.md](extensions.md).
 - **Models are the program's own list.** A package says how to ask its
   program, so the choice offered is what that tool's own picker shows for the
