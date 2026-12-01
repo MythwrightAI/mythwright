@@ -19,8 +19,11 @@ import { LinkButton, PinButton, Titled } from './pagehead.tsx';
 import { DrawerGear, DrawerTabs, openPageDrawer, pageOfDrawer, PageTop } from './pagetop.tsx';
 import { savedIn, savedShown, SavedList } from './savedlist.tsx';
 import { openTry, Ticked, TriedList } from './tryroute.tsx';
+import { scrollToPart, usePartAsked } from '../pageparts.ts';
 
 export function ApiPage() {
+  // An area or the saved requests, asked for from the side panel (`pageparts.ts`): scrolled into view.
+  usePartAsked('api', (part) => scrollToPart(document.querySelector('.api-page'), part));
   const [trouble, setTrouble] = useState('');
   const [typed, setTyped] = useState('');
   useEffect(() => {
@@ -59,7 +62,7 @@ export function ApiPage() {
         <TriedList />
         {shown.length === 0 && <p class="muted">No route has all of “{typed}”.</p>}
         {areasOf(shown).map((area) => (
-          <section key={area} class="panel api-area" aria-label={area}>
+          <section key={area} class="panel api-area" aria-label={area} data-part={area}>
             <div class="panel-head">
               <h2 class="grow">{area}</h2>
             </div>
