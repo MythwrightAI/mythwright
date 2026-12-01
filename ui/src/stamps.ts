@@ -44,11 +44,6 @@ export function stampsShown(view: Pick<View, 'stamps'> | undefined, fields: Pick
   return stampsOf(fields).filter((stamp) => said.includes(stamp.name));
 }
 
-/** Whether a view is offered them: it says nothing of them, which a view made before it could say does not. */
-export function offered(view: Pick<View, 'stamps'> | undefined, fields: Pick<Field, 'name'>[]): boolean {
-  return view !== undefined && (view.stamps === undefined || view.stamps === null) && stampsOf(fields).length > 0;
-}
-
 /** What a view says it shows once `name` is turned on or off: the rest as they were, in the order they are offered. */
 export function turned(view: Pick<View, 'stamps'>, name: string, on: boolean): string[] {
   const now = new Set(view.stamps ?? []);

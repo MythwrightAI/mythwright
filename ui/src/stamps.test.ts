@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shown } from './ordered.ts';
-import { AT_FIRST, exactly, heldSaid, holding, holds, line, offered, since, STAMPS, stampsOf, stampsShown, thingSaid, turned, valueOf, whoSaid } from './stamps.ts';
+import { exactly, heldSaid, holding, holds, line, since, STAMPS, stampsOf, stampsShown, thingSaid, turned, valueOf, whoSaid } from './stamps.ts';
 import type { Stamped } from './stamps.ts';
 import { changed, goes, leavingOut, leftOut, sorted } from './table.ts';
 import type { Field, View } from './table.ts';
@@ -18,12 +18,9 @@ test('every row has the four under its own names but where a field of its table 
   assert.deepEqual(STAMPS.map((one) => one.label_chosen), ['Created', 'Created by', 'Last edited', 'Last edited by']);
 });
 
-test('a view that says nothing of them shows none and is offered them; one that said no is not offered them again', () => {
+test('a view that says nothing of them shows none, and one shows those it says, in their order', () => {
   const old: View = { name: 'board', kind: 'board', by: 'status' };
   assert.deepEqual(stampsShown(old, fields), []);
-  assert.equal(offered(old, fields), true);
-  assert.equal(offered({ ...old, stamps: [] }, fields), false, 'a no thanks is remembered');
-  assert.equal(offered({ ...old, stamps: AT_FIRST }, fields), false);
   assert.deepEqual(stampsShown({ ...old, stamps: ['edited', 'created'] }, fields).map((one) => one.name), ['created', 'edited'], 'in the order they are offered');
   assert.deepEqual(turned({ stamps: ['edited'] }, 'created_by', true), ['created_by', 'edited']);
   assert.deepEqual(turned({ stamps: ['edited'] }, 'edited', false), []);
@@ -86,5 +83,5 @@ test('what every row has is no field a view hides, and goes with the view whatev
   const saved = changed(fields, [view], 'rows', (now) => ({ name: now.name, kind: now.kind, only: { edited: ['day'] } }));
   assert.deepEqual(saved.stamps, ['edited'], 'a filter saved keeps what it shows');
   assert.deepEqual(saved.only, { edited: ['day'] }, 'and a hold on what every row has is kept');
-  assert.equal(changed(fields, [{ name: 'old', kind: 'table', by: null }], 'old', (now) => ({ name: now.name, kind: now.kind })).stamps, null, 'a view that said nothing still says nothing, and is still offered them');
+  assert.equal(changed(fields, [{ name: 'old', kind: 'table', by: null }], 'old', (now) => ({ name: now.name, kind: now.kind })).stamps, null, 'a view that said nothing still says nothing');
 });

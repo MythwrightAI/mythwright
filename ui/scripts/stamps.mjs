@@ -7,14 +7,14 @@
 // written by Ada, one of them changed since with a key of hers. Held here:
 //
 //   - the notes' view, made before a view could say, shows none of the four
-//     and its layout panel offers them; Show puts Created and Last edited
-//     among its columns, read and not written, and offers them no more;
+//     and its layout panel offers nothing of them; Created and Last edited
+//     turned on under Columns shown are among its columns, read and not
+//     written;
 //   - sorted by Last edited, greatest first, the row changed last is first;
 //   - held from Last edited by's menu to Me, the row the key changed goes;
 //     held to Last edited in the last day, every row stays;
 //   - pointed at, a time says exactly when, in the reader's zone;
-//   - the board's view is offered them, and No thanks is remembered;
-//     Last edited turned on under the board's Properties puts a quiet
+//   - the board's view is offered nothing of them; Last edited turned on under the board's Properties puts a quiet
 //     line on its card, and turned off takes it away;
 //   - a card's form says the four under Details.
 //
@@ -132,13 +132,13 @@ try {
   expect(`no column of the four before the view says so, got ${(await heads()).join(' ')}`, !(await heads()).some((one) => /Created|Last edited/.test(one)));
   const layout = page.locator('.view-head').getByRole('button', { name: /^Layout/ });
   await layout.click();
-  const offer = page.locator('.layout-offer');
-  await offer.getByText('Show when rows were made and last edited?').waitFor();
-  await page.screenshot({ path: `${out}/stamps-01-offered.png` });
-  await offer.getByRole('button', { name: 'Show', exact: true }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th[data-column]')].map((one) => one.dataset.column).join(' ').includes('created edited'));
-  await offer.waitFor({ state: 'detached' });
   const shown = page.getByRole('group', { name: 'Columns shown' });
+  await shown.waitFor();
+  expect('nothing offering them in the layout panel', (await page.getByText('Show when rows were made and last edited?').count()) === 0);
+  await page.screenshot({ path: `${out}/stamps-01-layout.png` });
+  await shown.getByRole('switch', { name: 'Created', exact: true }).check();
+  await shown.getByRole('switch', { name: 'Last edited', exact: true }).check();
+  await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th[data-column]')].map((one) => one.dataset.column).join(' ').includes('created edited'));
   expect('Last edited to be on in the list of columns', await shown.getByRole('switch', { name: 'Last edited', exact: true }).isChecked());
   expect('Last edited by to be off there', !(await shown.getByRole('switch', { name: 'Last edited by', exact: true }).isChecked()));
   await shown.getByRole('switch', { name: 'Last edited by', exact: true }).check();
@@ -190,23 +190,17 @@ try {
   await page.locator('.held').getByText('last edited in the last day').waitFor();
   await rowsAre('held to the last day, where every row was edited', ['shop-notes-1', 'shop-notes-2', 'shop-notes-3']);
 
-  // ---- the board: offered them, No thanks remembered, a quiet line on its card turned on and off
+  // ---- the board: offered nothing of them, a quiet line on its card turned on and off
   await show('board');
   const card = page.locator('.card', { hasText: 'Basket' });
   await card.waitFor();
   expect('no quiet line on a card before its view says so', (await card.locator('.card-stamps').count()) === 0);
   await gearLine(page, /^Layout/);
   const panel = page.locator('.layout-menu');
-  await panel.locator('.layout-offer').getByText('Show when cards were made and last edited?').waitFor();
-  await page.screenshot({ path: `${out}/stamps-05-board-offered.png` });
-  await panel.locator('.layout-offer').getByRole('button', { name: 'No thanks', exact: true }).click();
-  await panel.locator('.layout-offer').waitFor({ state: 'detached' });
-  await page.keyboard.press('Escape');
-  await page.reload();
-  await page.locator('.card', { hasText: 'Basket' }).waitFor();
-  await gearLine(page, /^Layout/);
   await panel.waitFor();
-  expect('a no thanks to be remembered', (await panel.locator('.layout-offer').count()) === 0);
+  await panel.getByRole('group', { name: 'Properties shown' }).waitFor();
+  expect('nothing offering them in the board\'s layout panel', (await panel.getByText('Show when cards were made and last edited?').count()) === 0);
+  await page.screenshot({ path: `${out}/stamps-05-board-layout.png` });
   const properties = panel.getByRole('group', { name: 'Properties shown' });
   await properties.getByRole('switch', { name: 'Last edited', exact: true }).check();
   await card.locator('.card-stamp[data-stamp="edited"]').waitFor();

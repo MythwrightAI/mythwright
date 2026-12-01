@@ -45,8 +45,8 @@ import type { Reads } from './windowed.tsx';
 import type { Rows } from './table.tsx';
 import { showView, viewShown } from '../viewshown.ts';
 import { copyName } from '../viewmenu.ts';
-import { AT_FIRST, offered as stampsOffered, stampsOf, stampsShown, turned } from '../stamps.ts';
-import { isStamped, stampsOffer } from './stamped.tsx';
+import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
+import { isStamped } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { FindBox, PanelButtons, useViewsKept, ViewTools } from './viewfind.tsx';
@@ -231,7 +231,6 @@ export function useViews(project: string, given: Collection | undefined, name: s
       columns: listed({ fields: stamped, groups: now.groups, order: view.columns }, leftOut(view, stamped)),
       onMove: (name, by) => save(steps(now.groups, name, by, true)),
       onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
-      offer: stampsOffered(view, now.fields) ? stampsOffer(save, 'rows') : undefined,
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
