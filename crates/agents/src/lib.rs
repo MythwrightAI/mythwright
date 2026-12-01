@@ -20,6 +20,7 @@
 //! handed one the factory holds, for the length of that turn ([`signins`]).
 
 mod actions;
+mod again;
 pub mod allowed;
 pub mod apart;
 mod asked;
@@ -27,6 +28,7 @@ mod assign;
 pub mod assigned;
 mod builtin;
 pub mod carded;
+mod chosen;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;

@@ -281,6 +281,7 @@ page events/agent.slot.set_again.md
 page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
+page events/agent.turn.again.md
 page events/agent.turn.finished.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md

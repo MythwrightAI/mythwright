@@ -164,6 +164,19 @@ the stand-in program (`crates/hosting/standin`).
   answer being said on the card first (`posts: card` of `std/turn`).
   Checked by `ui/scripts/carried.mjs`.
 
+### A turn that met a file of its own being written
+
+- A turn whose program ended within its first seconds saying a file of its
+  own is empty or cannot be read, as its package says such a failure reads
+  (`agent.retry`, `extensions::retried`), is tried once more after a moment
+  (`crate::again`, in `Agents::attempt`'s loop): `agent.turn.again` is said
+  in the journal that keeps the turn, with the card its conversation is
+  about (`deciding::spent::card_in`), which is a line of the card's history
+  (`std/board`'s words). Whatever sign-in it held is given back while it
+  waits; one called off while it waits is not tried again. Failed the same
+  way again it is left as any failure is. Played by the API suite's
+  `rewritten.rs`, with a stand-in that fails so once and then works (card 644).
+
 ## Walls, homes and what an agent is told
 
 - An agent's program starts behind a wall unless its slot says otherwise

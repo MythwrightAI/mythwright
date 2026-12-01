@@ -205,11 +205,7 @@ impl Agents {
     /// never what is in it. Nothing where the conversation is about no
     /// card, or the card has nothing attached.
     pub(crate) async fn attached_told(&self, thread: &str, agent: &Principal) -> String {
-        let Some((word, rest)) = thread.split_once(':') else { return String::new() };
-        if !deciding::spent::CONVERSATIONS.iter().any(|(said, _)| *said == word) {
-            return String::new();
-        }
-        let card = rest.split(':').next().unwrap_or_default();
+        let Some(card) = deciding::spent::card_in(thread) else { return String::new() };
         // Most cards have nothing attached: that is asked by one look, and
         // the card and who may read it only where something is.
         if !self.inner.studio.collections.any_attached(card).await.unwrap_or(false) {

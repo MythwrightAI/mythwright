@@ -2,7 +2,7 @@
 //! card's by their conversation, what its history says was decided and
 //! when, and which round each turn is of. A table of cases for each.
 
-use deciding::spent::{Came, Does, Said, Turn, begun_by, decided, does, laid, rounds, way};
+use deciding::spent::{Came, Does, Said, Turn, begun_by, card_in, decided, does, laid, rounds, way};
 use serde_json::{Value, json};
 
 fn columns() -> Vec<String> {
@@ -43,6 +43,24 @@ fn turn(agent: &str, does: Does, nth: i64, begun: Option<u64>, tokens: (u64, u64
         took_ms: Some(10),
         kept_from: false,
         way: None,
+    }
+}
+
+#[test]
+fn the_card_a_turn_is_about_is_read_from_its_conversation_and_one_of_no_card_names_none() {
+    let cases: [(&str, Option<&str>); 9] = [
+        ("lane:shop-4", Some("shop-4")),
+        ("review:shop-4:1", Some("shop-4")),
+        ("contend:shop-4:otter", Some("shop-4")),
+        ("judge:shop-41:3", Some("shop-41")),
+        ("plan:shop-4", Some("shop-4")),
+        ("channel:shop", None),
+        ("thread:shop-4", None),
+        ("lane:", None),
+        ("lane", None),
+    ];
+    for (thread, card) in cases {
+        assert_eq!(card_in(thread), card, "{thread}");
     }
 }
 
