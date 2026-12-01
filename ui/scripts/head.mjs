@@ -41,6 +41,7 @@ import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
 import { addresses } from './headaddress.mjs';
+import { whileChanging } from './opening.mjs';
 import { boardGear, boardGearAt, boardGearOnPhone } from './headgear.mjs';
 import { saysWhere } from './where.ts';
 
@@ -152,7 +153,8 @@ try {
   // An address followed under the open page: the thing it names is shown as a tab.
   const open = async (hash, heading) => {
     await page.evaluate((to) => (location.hash = to), hash);
-    await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
+    // A page opened the first time on a busy machine may come after the usual wait: waited for while it still changes (`opening.mjs`).
+    await whileChanging(page, page.getByRole('heading', { name: heading, level: 1 }), `the page ${hash} opened, headed ${heading}`);
   };
   const acts = page.locator('.view-head .head-acts');
   const edited = acts.locator('.head-edited');
