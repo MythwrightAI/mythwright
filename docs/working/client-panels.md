@@ -609,12 +609,14 @@ checks in `client-checks.md`.
   centred on the head's line, the small words on the title's baseline.
 - A page says what it is (`tab`) and hands the rest; nothing is written per kind of page.
   Table-backed pages (table, board, library, mockups) hand it through `TableActs`
-  (`views/tablehead.tsx`), a file through `FileActs` (`views/filehead.tsx`).
+  (`views/tablehead.tsx`), a file that is no document through `FileActs` (`views/filehead.tsx`).
+  A document (a Markdown file) and a page run live have no `PageActs`: theirs is a topic's top row
+  (*A page's top row*, below), which uses the same Share, address and pin (`ShareButton`,
+  `LinkButton`, `PinButton` of `pagehead.tsx`).
 - **A line is drawn only where pressing it does something**: no Share where nothing shares the thing
   (a private table says so beside when it changed), no gear line that does nothing. New items are
   lines the page hands (`menu`, `share`, `more`). A panel a page opens beside itself is one extra
-  button, its `tool`, last in the row and lit while open (a document's comments, details and
-  history).
+  button, its `tool`, last in the row and lit while open (a table's Tools).
 - The group ends the head's first line (`.head-break`); the page's own head buttons go on the next
   line at the right (a `grow` after the break), so what they open hangs from their right edge. A
   page with nothing after it says `last` (the board, whose view tabs are their own line). Not drawn
@@ -642,12 +644,16 @@ checks in `client-checks.md`.
   read` until reopened.
 - Share is on a library and on a document of one that keeps the mark (`views/shared.tsx`): the
   library as pages, written out by the shipped blueprint applied from there; a document's `public`
-  switch, which writes the record and its file's head, closed while the page has unsaved changes.
+  switch, which writes the record and its file's head, closed while the page has unsaved changes
+  (a document saves what is typed first as Share is pressed, so it is closed only where that save
+  failed).
   What Share offers is read when pressed and not followed.
 - A file's gear: a copy beside it (`copyOf`, of what is saved, never over an existing file),
-  download, its path, its history where it is a document, and delete behind a question
-  (`projects:write`). Nothing moves or renames a file: a document is known by its path, and comments
-  would be lost.
+  download, its path, and delete behind a question (`projects:write`), drawn by `useFileDoings` in
+  `views/filehead.tsx`, which a document's drawer uses too (its Details: Preview as published,
+  Duplicate, Export as Markdown, Copy path, Copy link, the project's Activity and Measurements,
+  Delete this file…). Nothing moves or renames a file: a document is known by its path, and
+  comments would be lost.
 - **CSV.** A table and the board are written out and read back by the browser alone
   (`ui/src/csv.ts`, with cases; `views/csvdialog.tsx`): every record whatever the view, `id` then
   each declared field by name; lists and multi-record references joined by `; `; references as ids;
@@ -672,22 +678,54 @@ checks in `client-checks.md`.
   under it and scrolls (`UNDER` in `views/rowmenu.tsx`). The gear and Share menus widen with
   `--size` and never exceed the window.
 - Before the gear or Share opens, anything else open over the page is told as an outside press would
-  tell it (`opens` in `pagehead.tsx`). The head's own drawings are from `views/signs.tsx`.
+  tell it (`opensMenu` in `pagehead.tsx`). The head's own drawings are from `views/signs.tsx`.
   `head.mjs` checks it all, with `headgear.mjs` and `headaddress.mjs`.
+
+## A page's top row
+
+- A page read or written in place has one interface, whatever it is of (`views/pagetop.tsx`): a page
+  of a wiki (`topicpage.tsx`), a document (`docpage.tsx`) and a project's page run live
+  (`PageView` in `livepage.tsx`). **Its top row** (`PageTop`, `.topic-top.page-top`) has where it is
+  at the left and, at the right, words after words and icons after icons in the theme's greys,
+  ending in **the gear** (`DrawerGear`, `.topic-drawer-open`, `aria-expanded` while its drawer is
+  open). The gear opens the shared drawer (`openPageDrawer`, which `pageOfDrawer` answers for)
+  with a tab each (`DrawerTabs`, the card drawer's tabs, a count after a name where it says one);
+  the page says what it has to its drawer as it is drawn (`saidTo`), and which tab was last open
+  is kept by the page's tab. On a page that is not scrolled whole (a document, a page run), the
+  row's right is left in the part the drawer leaves in sight while it is open (`pagetop.css`), so
+  the gear that puts it away is pressed there.
+- **A document** (`views/docpage.tsx`; any Markdown file, of a library or not): where it is
+  (`Crumbs`: project, folders, its name as the page's `h1`) with how saving stands beside it
+  (`SavedMark`, the topic's); then Pictures (n) where it uses any, Share where its library marks
+  documents public, Source (pressed while its Markdown shows, pressed again to go back), Preview
+  only while it is seen as published; then Appearance, Copy link, Pin and the gear. The drawer
+  (`views/doctools.tsx` over `ui/src/doctools.ts`, with cases) has Details, Comments and History
+  for a document of a library and Details alone for any other; Details holds what the file's gear
+  held (`useFileDoings`). It is written in place with no mode and no Save, saving itself as a
+  topic does (`useSavingItself`: `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the
+  tab gives way, the window is hidden, or the page goes, then by `api.writeFileLeaving`, a
+  `keepalive` save); its text is read and saved by `useFileText` (`views/filetext.tsx`), which a
+  file that is no document uses with its View, Edit and Save. What is not saved is said to the
+  rest of the page (the tab's mark, what is asked before it is left) only where a save failed.
+  When it was changed is in Details. `docpage.mjs` checks it.
+- **A page run live** (`PageView`): where it is (`Place`, the file's name opening its source) with
+  `running` and the width it is shown at; Reload, Source and Open in a browser tab; Copy link, Pin
+  and the gear, whose drawer (`views/livedrawer.tsx`) has Settings first (Shown at: Phone, Tablet,
+  Whole, kept by the tab) and Details (where it is, its size, when changed, where it is served). It
+  has no Aa: nothing of it is read in a reading column. `livepages.mjs` checks it.
 
 ## A topic's page head
 
-- A topic's page (`views/topicpage.tsx`) has no `PageActs` yet. Its head is the title (written in
-  place), its status where it has one (`StatusBadge`, which opens the drawer at Details), a
-  `grow`, then its own buttons: Follow (`FollowButton`, offering This page and This page and the
-  pages under it; a channel's head has it too, before its participants), then a control of how the
-  page is shown (Appearance) first after the `grow`, then, to whoever may change it, how saving
-  stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in place and saves itself, with
-  no Edit, Done or Cancel), Add summary, Write an article or Add post where `partsOf` offers them;
-  while a document has the keyboard, the tools on a line of their own last, and the head sticky
-  (`views/topicheld.tsx`, `inbox.md`), then Close or Open again, and the gear last
-  (`.topic-drawer-open`, `aria-expanded` while its drawer is open), which opens the drawer
-  (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
+- A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
+  wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
+  pages under it; a channel's head has it too, before its participants), Write an article or Add
+  post where `partsOf` offers them, Close or Open again, Appearance, and the gear, which opens the
+  drawer (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
+  Under the cover and icon, its head is the title (written in place), its status where it has one
+  (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
+  change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in
+  place and saves itself, with no Edit, Done or Cancel); while a document has the keyboard, the
+  tools on a line of their own last, and the head sticky (`views/topicheld.tsx`, `inbox.md`).
   Where it is, who made it and its followers are in Details, not in the head.
 - The page has no tabs: an article's page is the article, a thread's the thread. The article has a
   slot for a column of contents at its left and boxes at its right (`contents`, `boxes` of

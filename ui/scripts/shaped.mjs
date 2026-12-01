@@ -108,16 +108,16 @@ try {
   await files.getByText('prompts', { exact: true }).click();
   await files.getByText('turn.md').click();
   // Words are edited as they are written, in the file's source.
-  await page.getByRole('tab', { name: 'Source' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true }).click();
   const text = page.locator('.cm-content');
   await text.waitFor();
   await page.waitForFunction(() => document.querySelector('.cm-content')?.getAttribute('contenteditable') === 'true');
   await text.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type('Say what you changed, in a line.');
-  await page.locator('.view-head').getByText('unsaved').waitFor();
+  // It saves itself, and at once on Ctrl and S: the mark by its name says when all of it is (`views/docpage.tsx`).
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => !document.querySelector('.view-head')?.textContent.includes('unsaved'));
+  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
   const edited = await readFile(join(folder, PROMPT), 'utf8');
   expect(`the file to hold what was typed, got ${JSON.stringify(edited)}`, edited.startsWith(shipped.trimEnd()) && edited.includes('Say what you changed, in a line.'));
   const standing = JSON.parse((await cli('part', 'show', PROMPT, '--json')).stdout).standing;

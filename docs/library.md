@@ -148,8 +148,8 @@ are kept as plain files that any other program reads too.
 
 ### Pasted or dropped into a document
 
-A picture or any other file pasted or dropped into a document, in
-**Write** or in **Source**, is kept **beside the document, in a folder
+A picture or any other file pasted or dropped into a document, written
+in place or in its **Source**, is kept **beside the document, in a folder
 named as the document is** without its `.md`, and written in the text
 where the caret was, each on a line of its own:
 
@@ -165,8 +165,8 @@ That is what `guides/install.md` is given: its files go in
 names each from where it is, as Markdown names a file beside it. So the
 pages the library is read as, the pages it is written out as, an editor
 elsewhere and an agent reading the folder all find them. A picture is
-written as a picture and drawn where it is, in **Write** and in **Page**
-alike; anything else is a link by its name, which opens the file.
+written as a picture and drawn where it is, in the document and in
+**Preview as published** alike; anything else is a link by its name, which opens the file.
 Several can be pasted or dropped at once.
 
 - **What is taken.** Anything a channel takes. A PNG, JPEG, GIF, WebP,
@@ -367,7 +367,7 @@ of it; each table keeps its own folder.
 A field that names a record is a relation. Wherever it is shown, it says
 what it names by its title and opens it when pressed; wherever it is
 changed, it is chosen from that table by typing some of the title, not
-by writing an id. At the top of a document's page, in **Write**, are its
+by writing an id. At the top of a document's page, over its text, are its
 properties: the fields its library declares, a day's **Week** among
 them, each a row of its name and its value, as Notion has a page's. One
 that says nothing says **Empty**. Pressing a value changes it there:
@@ -410,42 +410,57 @@ nobody saw who made them. The change is in the library at once and the
 search finds it; whatever keeps the project's history (git, for example)
 has the rest.
 
-### The comments panel
+### A document's page
 
-In the client, a document's comments are in a panel beside its text on
-its own page. The speech bubble at the end of the page's head, just after
-the gear, opens it and shows how many comments there are. The panel has
-three tabs:
+In the client, a document opens as a page of a wiki does. Its top row has
+where it is at the left (its project, each folder, and its name) and how
+saving stands beside that; at the right, **Pictures** where it has any,
+**Share** where its library marks documents public, **Source**, then
+**Aa** (how it is read), its address, its pin, and the gear.
 
+It is written in place, always: there is no mode to choose and nothing
+to press to keep it. What is typed is saved a second after typing stops,
+at once on Ctrl and S, and as the page is left for another or the window
+is closed; the top row says **Saving…**, **Saved**, or **Not saved** where
+a save failed (it is tried again by the next typing or Ctrl and S).
+**Source** shows the Markdown as the file says it, written in and saved
+the same way; pressed again, it is the page again.
+
+The gear opens the drawer beside the page, with three tabs:
+
+- **Details**: what the document is: where it is, its library, its size,
+  when it was changed and by whom, whether it is marked public, and how
+  many comments it has. Under that, what can be done with it:
+  **Preview as published** (the page it would be published as, until
+  **Preview** at the top row is pressed again), **Duplicate**,
+  **Export as Markdown**, **Copy path**, **Copy link**, the project's
+  activity and measurements, and **Delete this file…**.
 - **Comments**: every comment, with who said it, when, and the words,
   newest last. Under them is **Add a comment** (Enter sends; Shift+Enter
   starts a new line). A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
   public one, use the terminal or a blueprint
   (`mw record comment <document> --public <words...>`). The comments are
-  the history lines that are something said.
-- **Details**: what the document is: where it is, its library, its size,
-  when it was changed and by whom, whether it is marked public, and how
-  many comments it has.
+  the history lines that are something said. The tab says how many.
 - **History**: everything that happened to it, in order, comments
-  included. **History** in the gear of the page's head opens it too.
+  included.
 
-Drag the panel's edge to widen it. It stays open, on the tab you left it
-on, when you come back to the document's tab. On a phone it takes the
+Drag the drawer's edge to widen it. It opens again on the tab you left it
+on, and comes back with the document's tab. On a phone it takes the
 whole screen.
 
 In the library's list, the mark at the end of a document's line says how
 many comments it has, and stays current as comments are made. On a
 document with none, the mark shows only while its line is pointed at or
-the mark has keyboard focus. Either way it opens the document with the
-panel on its comments and the cursor ready to add one. The counts are
+the mark has keyboard focus. Either way it opens the document with its
+drawer on its comments and the cursor ready to add one. The counts are
 read once for the whole library
 (`GET /api/collections/<project>/<library>/commented`), not per document.
 
 ### Comments on a few words
 
 A comment can be about a few words of a document. Select words within
-one block in **Write**; when you let go, a small bar with **Comment**
+one block of a document; when you let go, a small bar with **Comment**
 appears over them, and what you then say is about those words.
 
 Other programs write the file too, so nothing of the comment is kept in
@@ -469,7 +484,7 @@ this order (`ui/src/anchors.ts`, with its cases):
    the kept ones;
 4. otherwise, not found.
 
-Found words are marked in **Write** and **Source** alike, by colour only:
+Found words are marked in the document and its **Source** alike, by colour only:
 pointing at a mark moves nothing. Pressing a mark opens its comments,
 with a line to add another on the same words, and the mark is drawn as
 the open one while they show. They open beside the text, at the height
@@ -480,17 +495,18 @@ room: while the document has comments on its words, its column sits
 further left (and narrower only where it must), so a pressed mark already
 has its room, stays under the pointer, and nothing moves when the
 comments are put away. When even that would leave too narrow a column (a
-narrow tab, a phone), they open at the top of **Comments** in the panel.
+narrow tab, a phone), they open at the top of **Comments** in the drawer.
 
-Every comment on words is listed in the panel too, saying what it is on.
-A comment whose words are no longer found says what it was about and that
-those words are gone. It is never dropped. **Page**, the document as it
-is published, draws no marks: every comment is listed beside it, each
+Every comment on words is listed in the drawer's **Comments** too, saying
+what it is on. A comment whose words are no longer found says what it was
+about and that those words are gone. It is never dropped. **Preview as
+published** draws no marks: every comment is listed in the drawer, each
 saying what it is on.
 
-A Markdown file that belongs to no library has none of this; its page is
-like any file's. Which document a file is depends only on where it is,
-as above.
+A Markdown file that belongs to no library is written in place the same,
+and its drawer has **Details** alone: nothing is said on it and no
+history is kept of it. Which document a file is depends only on where it
+is, as above.
 
 Comments are not part of the document's file, and none of them is
 written out when the library is written out as pages.
@@ -552,7 +568,7 @@ http://127.0.0.1:7700/library/<project>/<library>/
   throughout, and its contents list follows the same order. The rule is
   one function, `kernel::contents`, with its cases.
 - **Each document** is the page that publishing would make of it (the
-  same code as the **Page** view), so `guides/install.md` is at
+  same code as **Preview as published**), so `guides/install.md` is at
   `/library/shop/docs/guides/install.md`. Links between documents, and
   pictures beside them, work as written in the files.
 - **Nothing in a page runs.** A document may contain anything, so its

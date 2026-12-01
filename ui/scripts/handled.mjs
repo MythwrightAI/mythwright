@@ -9,9 +9,9 @@
 // in the middle of a carry; the `+` adding a line with the `/` menu open
 // on it; Ctrl and / opening the same menu for the block the cursor is in,
 // Escape back to the grip and again to the text; Comment beginning a
-// comment that names the block in the panel beside the document, opening
+// comment that names the block in the document's drawer, on Comments, opening
 // it where it was put away, the cursor at its end; the file what each
-// of it says, saved as any edit is; a narrow tab, where only the grip has
+// of it says, saved by itself as any edit is; a narrow tab, where only the grip has
 // room; and a phone's width by touch, where the grip is of the block the
 // cursor is in and lies over nothing.
 //
@@ -136,10 +136,11 @@ try {
       return a.top + a.height / 2 >= b.top - 2 && a.top + a.height / 2 <= b.bottom + 2;
     }, index);
   };
+  // A document saves itself a second after typing stops, and at once on Ctrl and S: what is on disk is read once the
+  // mark by its name says all of it is (`views/docpage.tsx`).
   const markdown = async () => {
-    await page.getByText('unsaved').waitFor();
     await page.keyboard.press('Control+s');
-    await page.waitForFunction(() => !document.body.innerText.includes('unsaved'));
+    await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
     return readFile(file, 'utf8');
   };
 
@@ -297,10 +298,11 @@ try {
   );
 
   // ---- comment ---------------------------------------------------------------------
-  // Begun in the panel beside the document, opened from the speech bubble at the end of its head's row.
-  const bubble = page.locator('.view-head .head-acts .head-tool');
-  await bubble.click();
-  const adding = page.locator('.doc-tools[data-rest]').getByRole('region', { name: 'Comments' }).getByLabel('Add a comment');
+  // Begun in the document's drawer, opened from the gear at the end of its top row, on Comments.
+  const gear = page.locator('.doc-top .topic-drawer-open');
+  await gear.click();
+  await page.locator('.drawer[data-rest]').getByRole('tab', { name: 'Comments', exact: true }).click();
+  const adding = page.locator('.drawer[data-rest]').getByRole('region', { name: 'Comments' }).getByLabel('Add a comment');
   await adding.fill('Earlier words.');
   await pointAt(1);
   await grip.click();
@@ -313,19 +315,19 @@ try {
   });
   await page.keyboard.type('needs a picture.');
   await page.keyboard.press('Enter');
-  await page.locator('.doc-tools .comment-words', { hasText: 'On “Riverside Shop”: needs a picture.' }).waitFor();
-  // And put away, with the text as wide as it was.
-  await bubble.click();
-  await page.locator('.doc-tools, .doc-tools-leaving').waitFor({ state: 'detached' });
-  // Begun from the block's menu with the panel put away, it is opened on its comments with the keyboard in the line.
+  await page.locator('.drawer .comment-words', { hasText: 'On “Riverside Shop”: needs a picture.' }).waitFor();
+  // And put away.
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
+  // Begun from the block's menu with the drawer put away, it is opened on its comments with the keyboard in the line.
   await pointAt(1);
   await grip.click();
   await menu.getByRole('menuitem', { name: 'Comment' }).click();
-  await page.waitForFunction(() => document.activeElement?.closest('.doc-tools') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
+  await page.waitForFunction(() => document.activeElement?.closest('.drawer') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
   expect(`the comment begun again to name the block, got "${await adding.inputValue()}"`, (await adding.inputValue()) === 'On “Riverside Shop”: ');
   await adding.fill('');
-  await bubble.click();
-  await page.locator('.doc-tools, .doc-tools-leaving').waitFor({ state: 'detached' });
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 
   // ---- a narrow tab: the grip alone, over nothing ---------------------------------------
   await page.setViewportSize({ width: 820, height: 760 });

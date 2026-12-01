@@ -667,27 +667,23 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   for an unknown name. An asker that is a record (an A/B test asking on its card, `recordOf`) is
   drawn as the bot speaking for it, with the record named after and pressable. The picture's
   letters come from CSS (`data-letters`), so copied text is just the words.
-- **A document's comments are in a panel beside its text**, of the Tools panel's kind, opened by
-  the speech-bubble button that is the last of its head's row, after the gear (`tool` of
-  `PageActs`, handed by `FileActs`): `DocTools` in `ui/src/views/doctools.tsx`, over
-  `ui/src/doctools.ts` with cases, in the `file` tab. Three tabs in order: Comments (every
-  comment, oldest first, each on words saying what it is on and whether those words are still
-  there, with the line to add one); Details (path, library, size, last change and by whom,
-  public mark, comment count, link to history); History (as `Lines` draws it; the gear's History
-  opens it too).
-- Whether it is open, which tab shows and which mark's comments are open are kept by the
-  document's tab (`useKept`). It slides like the Tools panel (`useSlid` with `DOC_SLIDES`,
-  `.doc-with` in `drawer.css`), reports rest (`docToolsAtRest` in `ui/scripts/drawer.mjs`), is
-  widened by its edge (`Edge`, its width kept separately), leaves the text the larger share of a
-  narrow tab, and takes the screen on a phone with a way back at its head. Anything that asks
-  for a document's comments by name (the mark on its line in the library, the `comments` hint of
-  an address, a block's Comment) opens it on Comments with the keyboard in the input
-  (`askComments` in `views/file.tsx`).
+- **A document's comments are in its drawer**, opened by the gear at the end of its top row as a
+  topic's is (*A page's top row* in client-panels.md; `DocDrawer` in `ui/src/views/doctools.tsx`,
+  over `ui/src/doctools.ts` with cases, in the `file` tab). Three tabs in a topic's order: Details
+  (path, library, size, last change and by whom, public mark, comment count, link to history, and
+  what can be done with the file); Comments (every comment, oldest first, each on words saying
+  what it is on and whether those words are still there, with the line to add one; the tab says
+  how many); History (as `Lines` draws it).
+- Which tab shows and which mark's comments are open are kept by the document's tab (`useKept`);
+  the drawer is the shared one, kept by the tab it was opened beside as any drawer is, widened by
+  its edge, and the screen on a phone. Anything that asks for a document's comments by name (the
+  mark on its line in the library, the `comments` hint of an address, a block's Comment) opens it
+  on Comments with the keyboard in the input (`askComments` in `views/docpage.tsx`).
 - Which record a file is, is one function of the project's tables as read (`documentAt` in
   `ui/src/library.ts`, with cases): the first listed library whose folder holds the file,
   matching the daemon (`Collections::document_at`). A file that is no document gets none of
   this. What is being typed is kept in the store under the record (`say:<record>`).
-  `library.mjs` checks the panel.
+  `library.mjs` checks the drawer.
 - **A record's Comments are drawn by thread**, as Notion keeps a discussion (`SaidPanel` in
   `ui/src/views/journey.tsx`, over `threadsOf` and `folded` in `ui/src/threads.ts`, with cases):
   each comment that answers nothing, then the replies whose chain begins with it, flat and oldest

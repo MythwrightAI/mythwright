@@ -9,14 +9,14 @@
 // nothing moves as its card opens or is put away; one said from a terminal marked
 // on the page with nothing read again; the text edited round the words and
 // saved, the mark still on them; the file's source marking the same words,
-// a mark pressed there opening its comments in the panel beside the
-// document (`views/doctools.tsx`); the words rewritten, the comment listed
-// in that panel's Comments saying what it was about and that it is no
-// longer there, never dropped; the page as published drawing no marks,
-// every comment listed there saying what it is on; a narrow tab, where a
-// comment begun opens in the panel; nothing of it over anything else or
-// scrolling sideways at three widths and a phone's, where a mark tapped
-// opens in the panel, which has the screen; and the other of dark and light.
+// a mark pressed there opening its comments in the document's drawer
+// (`views/doctools.tsx`); the words rewritten, the comment listed in the
+// drawer's Comments saying what it was about and that it is no longer
+// there, never dropped; the page as published drawing no marks, every
+// comment listed there saying what it is on; a narrow tab, where a comment
+// begun opens in the drawer; nothing of it over anything else or scrolling
+// sideways at three widths and a phone's, where a mark tapped opens in the
+// drawer, which has the screen; and the other of dark and light.
 //
 //   DAEMON=../target/debug/factory node scripts/selected.mjs [out-dir]
 //
@@ -28,7 +28,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { DOC_TOOLS_AT_REST } from './drawer.mjs';
+import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -112,14 +112,20 @@ try {
   const bar = page.locator('.select-bar');
   const card = page.locator('.writer-card');
   const marks = page.locator('.writer .commented');
-  // The speech bubble at the end of the head's row, which opens and puts away the panel beside the document.
-  const bubble = page.locator('.view-head .head-acts .head-tool');
-  const tools = page.locator(DOC_TOOLS_AT_REST);
-  const putAway = async () => {
-    await bubble.click();
-    await page.locator('.doc-tools').waitFor({ state: 'detached' });
-    await page.locator('.doc-tools-leaving').waitFor({ state: 'detached' });
+  // The gear at the end of the document's top row, which opens and puts away its drawer (`views/docpage.tsx`).
+  const gear = page.locator('.doc-top .topic-drawer-open');
+  const tools = page.locator(DRAWER_AT_REST);
+  const openComments = async () => {
+    if ((await gear.getAttribute('aria-expanded')) !== 'true') await gear.click();
+    await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
   };
+  const putAway = async () => {
+    await tools.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+    await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
+  };
+  // A document saves itself, and at once on Ctrl and S: the mark by its name says when all of it is.
+  const saved = () => page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
 
   /** Where `needle` is in the block of the editor that says `inside`: the first and last boxes of its words. */
   const wordsAt = (needle, inside, root = '.writer .ProseMirror') =>
@@ -181,8 +187,7 @@ try {
   expect(`the mark over the words, reading "${await marks.first().textContent()}"`, (await marks.first().textContent()) === 'the second step');
   const marked = await marks.first().evaluate((one) => one.closest('p').textContent);
   expect(`the words marked where they were chosen, in "${marked}"`, marked.includes('It takes'));
-  expect('no panel opened beside the document for it', (await page.locator('.doc-tools').count()) === 0);
-  await page.waitForFunction(() => document.querySelector('.view-head .head-tool')?.getAttribute('aria-label') === 'Comments and details, 1 comment');
+  expect('no drawer opened beside the document for it', (await page.locator('.drawer').count()) === 0);
   await crowded('with the card open');
   await page.screenshot({ path: `${out}/selected-2-marked.png` });
 
@@ -232,7 +237,7 @@ try {
     expect(`at ${width} wide, the card beside the text and over none of it, at ${JSON.stringify(beside)} with the text at ${JSON.stringify(text)}`, beside.x >= text.x + text.width);
     expect(`at ${width} wide, the card inside the page, at ${JSON.stringify(beside)} in ${JSON.stringify(scroller)}`, beside.x + beside.width <= scroller.x + scroller.width);
     expect(`at ${width} wide, the card at the height of the mark`, Math.abs(beside.y - was.y) < 12);
-    expect(`at ${width} wide, no drawer and no panel`, (await page.locator('.drawer, .doc-tools').count()) === 0);
+    expect(`at ${width} wide, no drawer`, (await page.locator('.drawer').count()) === 0);
     await crowded(`at ${width} wide with the card open`);
     if (width === 1440) await page.screenshot({ path: `${out}/selected-8-1440.png` });
     await page.keyboard.press('Escape');
@@ -253,23 +258,24 @@ try {
   await page.keyboard.press('Home');
   await page.keyboard.type('Once it is down, ');
   await page.keyboard.press('Control+s');
-  await page.getByText('unsaved').waitFor({ state: 'detached' });
+  await saved();
   expect('the edit in the file', (await readFile(file, 'utf8')).includes('Once it is down, Then run the second step'));
   await page.waitForFunction(() => {
     const mark = [...document.querySelectorAll('.writer .commented')].find((one) => one.textContent === 'the second step');
     return mark?.closest('p')?.textContent.startsWith('Once it is down');
   });
 
-  // Every comment marked in the text, listed in the panel's Comments, each saying what it is on: what the keyboard reaches them by.
-  await bubble.click();
+  // Every comment marked in the text, listed in the drawer's Comments, each saying what it is on: what the keyboard reaches them by.
+  await openComments();
   await tools.locator('.doc-comments > .comment-list .comment-on', { hasText: 'on “no more”' }).waitFor();
   await tools.locator('.doc-comments > .comment-list .comment-on', { hasText: 'on “the second step”' }).waitFor();
-  await crowded('with the panel beside the document open');
+  await crowded('with the drawer open');
   await page.screenshot({ path: `${out}/selected-9-listed.png` });
   await putAway();
 
   // ---- the file's source marks the same words ---------------------------------------------
-  await page.getByRole('tab', { name: 'Source', exact: true }).click();
+  const source = page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true });
+  await source.click();
   const sourceMarks = page.locator('.cm-commented');
   await sourceMarks.first().waitFor();
   const inSource = await sourceMarks.allTextContents();
@@ -280,7 +286,7 @@ try {
   await tools.locator('.words-thread .comment-words', { hasText: 'Which step is the second?' }).waitFor();
   expect('Comments to be the tab showing', (await tools.getByRole('tab', { name: 'Comments', exact: true }).getAttribute('aria-selected')) === 'true');
   await page.locator('.cm-commented.cm-open', { hasText: 'the second step' }).waitFor();
-  await crowded('with a mark of the source opened in the panel beside the document');
+  await crowded('with a mark of the source opened in the drawer');
   // Its card put away, every comment is still there under it, and the mark is no longer drawn as the open one.
   await tools.getByRole('button', { name: 'Close the comments', exact: true }).click();
   await tools.locator('.words-thread').waitFor({ state: 'detached' });
@@ -288,13 +294,13 @@ try {
   await putAway();
 
   // ---- the words rewritten: the comment stands over the text, never dropped ----------------
-  await page.getByRole('tab', { name: 'Write', exact: true }).click();
+  await source.click();
   await marks.first().waitFor();
   await choose('second step', 'Once it is down');
   await page.keyboard.type('next one');
   await page.keyboard.press('Control+s');
-  await page.getByText('unsaved').waitFor({ state: 'detached' });
-  await bubble.click();
+  await saved();
+  await openComments();
   const gone = tools.locator('.doc-comments > .comment-list .comment', { hasText: 'Which step is the second?' });
   await gone.waitFor();
   expect(`the comment saying what it was about, got "${await gone.locator('.comment-on').textContent()}"`, (await gone.locator('.comment-on').textContent()) === 'on “the second step”, which is no longer in the text');
@@ -303,16 +309,19 @@ try {
   await page.screenshot({ path: `${out}/selected-4-rewritten.png` });
 
   // ---- the page as it is published draws no marks -------------------------------------------
-  await page.getByRole('tab', { name: 'Page', exact: true }).click();
+  await tools.getByRole('tab', { name: 'Details', exact: true }).click();
+  await tools.getByRole('button', { name: 'Preview as published', exact: true }).click();
   await page.locator('iframe.page-frame').waitFor();
   expect('no mark on the page as it is published', (await page.locator('.commented, .cm-commented').count()) === 0);
+  await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
+  await tools.locator('.doc-comments > .comment-list .comment-on').first().waitFor();
   const onPage = await tools.locator('.doc-comments > .comment-list .comment-on').allTextContents();
   expect(`every comment on words listed beside the page, got ${JSON.stringify(onPage)}`, onPage.includes('on “no more”') && onPage.includes('on “the second step”, which is no longer in the text'));
-  await page.getByRole('tab', { name: 'Write', exact: true }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Preview', exact: true }).click();
   await marks.first().waitFor();
   await putAway();
 
-  // ---- three widths, and a narrow one where a comment opens in the panel -------------------
+  // ---- three widths, and a narrow one where a comment opens in the drawer -------------------
   for (const width of [1800, 1280, 860]) {
     await page.setViewportSize({ width, height: 860 });
     await page.waitForTimeout(150);
@@ -322,12 +331,12 @@ try {
   await bar.getByRole('button', { name: 'Comment' }).click();
   await tools.waitFor();
   expect('no card in the margin of a narrow tab', (await card.count()) === 0);
-  await page.waitForFunction(() => document.activeElement?.closest('.doc-tools .words-thread') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
+  await page.waitForFunction(() => document.activeElement?.closest('.drawer .words-thread') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
   await page.keyboard.type('Which installer?');
   await page.keyboard.press('Enter');
   await tools.locator('.words-thread .comment-words', { hasText: 'Which installer?' }).waitFor();
   await tools.locator('.doc-comments > .comment-list .comment-words', { hasText: 'Which installer?' }).waitFor();
-  await crowded('with a comment begun in the panel beside the document of a narrow tab');
+  await crowded('with a comment begun in the drawer of a narrow tab');
   await page.screenshot({ path: `${out}/selected-5-narrow.png` });
   await putAway();
 
@@ -341,9 +350,9 @@ try {
   const phoneSaid = await pageCrowded(small);
   expect(`nothing over anything else on a phone: ${phoneSaid.join('; ')}`, phoneSaid.length === 0);
   await smallMark.tap();
-  await small.locator(DOC_TOOLS_AT_REST).locator('.words-thread .comment-words', { hasText: 'Is it really?' }).waitFor();
-  const phoneDrawer = await pageCrowded(small, '.doc-tools');
-  expect(`nothing over anything else in the panel beside the document on a phone: ${phoneDrawer.join('; ')}`, phoneDrawer.length === 0);
+  await small.locator(DRAWER_AT_REST).locator('.words-thread .comment-words', { hasText: 'Is it really?' }).waitFor();
+  const phoneDrawer = await pageCrowded(small, '.drawer');
+  expect(`nothing over anything else in the document's drawer on a phone: ${phoneDrawer.join('; ')}`, phoneDrawer.length === 0);
   await small.screenshot({ path: `${out}/selected-6-phone.png` });
 
   // ---- the other of dark and light ------------------------------------------------------

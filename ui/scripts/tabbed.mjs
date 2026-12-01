@@ -208,19 +208,20 @@ try {
   await page.screenshot({ path: `${out}/tabbed-00-what-a-browser-kept-from-before.png` });
 
   // ---- tabs opened in the first workspace, split into two groups, with something half written
-  // A file of the project, written through the daemon so that it is listed.
+  // A file of the project, written through the daemon so that it is listed: a text that is no document, which is kept
+  // by Save (a document saves itself as it is written, `views/docpage.tsx`).
   await page.evaluate(async () => {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-    const put = await fetch('/api/projects/shop/file', { method: 'PUT', headers: mine, body: JSON.stringify({ path: 'notes.md', content: '# Notes\n\nNothing yet.\n' }) });
-    if (!put.ok) throw new Error('could not write notes.md');
+    const put = await fetch('/api/projects/shop/file', { method: 'PUT', headers: mine, body: JSON.stringify({ path: 'notes.txt', content: '# Notes\n\nNothing yet.\n' }) });
+    if (!put.ok) throw new Error('could not write notes.txt');
   });
   // Its folder is of the factory's making, so its files are not listed in the panel: the file is opened by its address.
-  await page.evaluate(() => (location.hash = '#/file/shop/notes.md'));
-  await page.locator('.view .writer h1', { hasText: 'Notes' }).waitFor();
+  await page.evaluate(() => (location.hash = '#/file/shop/notes.txt'));
+  await page.locator('.view .cm-content', { hasText: '# Notes' }).waitFor();
   await side('Channels');
   await channel('shop-talk').click();
   await composer('shop-talk').waitFor();
-  await listed(groups, '[Start,Shed,Shop,notes.md,shop-talk*]', 'a file and a channel opened beside what was open');
+  await listed(groups, '[Start,Shed,Shop,notes.txt,shop-talk*]', 'a file and a channel opened beside what was open');
   // The channel carried to the right edge of the group: two groups side by side.
   const whole = await page.locator('.view').first().boundingBox();
   const from = await tab('shop-talk').boundingBox();
@@ -229,18 +230,20 @@ try {
   await page.mouse.move(whole.x + whole.width * 0.95, whole.y + whole.height * 0.5, { steps: 6 });
   await page.locator('.landing').waitFor();
   await page.mouse.up();
-  await listed(groups, 'Start,Shed,Shop,notes.md* | [shop-talk*]', 'two groups side by side');
+  await listed(groups, 'Start,Shed,Shop,notes.txt* | [shop-talk*]', 'two groups side by side');
   // Something half written in the file, which its tab then says is not saved.
-  await page.locator('.view .writer h1', { hasText: 'Notes' }).click();
+  await page.locator('.view').getByRole('tab', { name: 'Edit', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.view .cm-content')?.getAttribute('contenteditable') === 'true');
+  await page.locator('.view .cm-line', { hasText: '# Notes' }).click();
   await page.keyboard.press('End');
   await page.waitForTimeout(150);
   await page.keyboard.type(' of the shop');
-  await tab('notes.md').getByLabel('not saved').waitFor();
+  await tab('notes.txt').getByLabel('not saved').waitFor();
   // Another tab showing in the first group than its last, and something half written in the channel: the caret is in the second group.
   await tab('Shop').click();
   await composer('shop-talk').click();
   await composer('shop-talk').fill('half a thought about the till');
-  const FIRST = 'Start,Shed,Shop*,notes.md | [shop-talk*]';
+  const FIRST = 'Start,Shed,Shop*,notes.txt | [shop-talk*]';
   await listed(groups, FIRST, 'the first workspace\'s tabs: two groups, a tab showing in each, the caret in the second');
   const firstViews = await views();
   expect(`a view for the tab showing in each group, got "${firstViews}"`, firstViews.split(' ').length === 2 && firstViews.includes('project:shop'));
@@ -249,10 +252,10 @@ try {
   await page.evaluate(() => (location.hash = '/blueprints/shop'));
   await page.locator('tr.blueprint-row[data-blueprint="std/board"] .blueprint-name button').click();
   await drawerAtRest(page).locator('.blueprint-details').waitFor();
-  const FRONT = 'Start,Shed,Shop*,notes.md | [shop-talk,Shop blueprints*]';
+  const FRONT = 'Start,Shed,Shop*,notes.txt | [shop-talk,Shop blueprints*]';
   await listed(groups, FRONT, 'the first workspace\'s tabs with a project\'s blueprints opened in the group last used');
   await away();
-  await listed(recent, 'Shop blueprints | Shop | notes.md', 'what was opened to be what was lately opened');
+  await listed(recent, 'Shop blueprints | Shop | notes.txt', 'what was opened to be what was lately opened');
   const keptLately = await kept('client.side.lately:user:');
   await page.screenshot({ path: `${out}/tabbed-01-a-drawer-open.png` });
 
@@ -307,7 +310,7 @@ try {
   expect('the drawer to be put away by another workspace being shown', (await page.locator('.drawer').count()) === 0);
   expect('nobody to be asked about what is not saved: nothing was closed', (await page.getByRole('dialog').count()) === 0);
   const text = await page.locator('.panes').innerText();
-  expect(`nothing of the first workspace's tabs to be on the page, got "${text.slice(0, 200)}"`, !/shop-talk|notes\.md|half a thought|Shop blueprints/.test(text));
+  expect(`nothing of the first workspace's tabs to be on the page, got "${text.slice(0, 200)}"`, !/shop-talk|notes\.txt|half a thought|Shop blueprints/.test(text));
   // What was lately opened is what somebody opened: nothing is opened by a workspace being shown.
   expect(`what was lately opened to be kept as it was, got ${await kept('client.side.lately:user:')}`, (await kept('client.side.lately:user:')) === keptLately);
   // Nothing is asked of the daemon that says which workspace is looked at, or which tabs are open.
@@ -315,7 +318,7 @@ try {
   expect(`nothing but readings to be asked of the daemon as a workspace is chosen, got ${JSON.stringify(since)}`, since.every((one) => one.startsWith('GET ')));
   expect(`nothing asked to say a workspace or a tab, got ${JSON.stringify(since)}`, since.every((one) => !/back|front|workspace|tabs/i.test(one)));
   await listed(() => kept('client.workspace.held:user:'), '{"kind":"space","id":"back"}', 'the choice to be kept');
-  await listed(() => keptFor('front'), 'home project:shed project:shop file:shop:notes.md channel blueprints:shop'.replace('channel', `channel:${ids['shop-talk']}`), 'the first workspace\'s set to be kept under it');
+  await listed(() => keptFor('front'), 'home project:shed project:shop file:shop:notes.txt channel blueprints:shop'.replace('channel', `channel:${ids['shop-talk']}`), 'the first workspace\'s set to be kept under it');
   await listed(() => keptFor('back'), 'home', 'the second workspace\'s set to be kept under it');
   await page.screenshot({ path: `${out}/tabbed-02-the-second-workspace-with-nothing-kept.png` });
 
@@ -353,17 +356,17 @@ try {
   // What was half written is there: in the channel, and in the file, whose tab still says it is not saved.
   await tab('shop-talk').click();
   await listed(() => composer('shop-talk').inputValue(), 'half a thought about the till', 'what was half written in a channel');
-  expect('the file\'s tab to say still that it is not saved', (await tab('notes.md').getByLabel('not saved').count()) === 1);
-  await tab('notes.md').click();
-  await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
+  expect('the file\'s tab to say still that it is not saved', (await tab('notes.txt').getByLabel('not saved').count()) === 1);
+  await tab('notes.txt').click();
+  await page.locator('.view .cm-content', { hasText: '# Notes of the shop' }).waitFor();
   expect('nobody to have been asked anything', (await page.getByRole('dialog').count()) === 0);
   await side('Resources');
   await away();
-  await listed(recent, 'notes.md | Shop blueprints | Shop', 'what was lately opened in the first workspace, with what was shown since');
+  await listed(recent, 'notes.txt | Shop blueprints | Shop', 'what was lately opened in the first workspace, with what was shown since');
   await page.screenshot({ path: `${out}/tabbed-04-back-in-the-first.png` });
   // Closing is still closing: a tab that holds something unsaved is asked about, and what was typed goes when it is thrown away.
-  await tab('notes.md').locator('.close').click();
-  await page.getByRole('dialog').getByText('notes.md has changes that are not saved').waitFor();
+  await tab('notes.txt').locator('.close').click();
+  await page.getByRole('dialog').getByText('notes.txt has changes that are not saved').waitFor();
   await page.getByRole('dialog').getByRole('button', { name: 'Discard them', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await tab('Shop').click();

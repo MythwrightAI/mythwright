@@ -880,9 +880,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   channel drawn with its panel (tab shown again, reload) has it simply there. It reports rest
   with `data-rest`; a check that opens it, a thread, or a person there waits for `toolsAtRest` /
   `TOOLS_AT_REST` in `ui/scripts/drawer.mjs`. `toolsslid.mjs` (run by `tools.mjs`) checks it.
-- The panel beside a document (`doctools.tsx`, `DOC_SLIDES`) and the one beside a table, a library
-  or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools panel beside a table* in
-  client-tables.md) come and go the same way, beside the page's body.
+- The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
+  panel beside a table* in client-tables.md) comes and goes the same way, beside the page's body.
+  A document has none: its comments, details and history are in the drawer, as a topic's are
+  (*A page's top row* in client-panels.md).
 - **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
   same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
   panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through

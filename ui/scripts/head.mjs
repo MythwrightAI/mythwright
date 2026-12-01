@@ -20,13 +20,15 @@
 // the clipboard (which this browser is given leave to read and write),
 // held to the bar, opened in a second page, and by somebody who is not
 // signed in (`headaddress.mjs`).
-// A library is shared by its pages and written out; a document by its
-// mark, which is found in its file; it is copied, saved, and deleted
-// behind a question. A table is written out as a CSV file, held cell
+// A library is shared by its pages and written out; a document, whose top
+// row is a topic's (`docpage.mjs`), by its mark, which is found in its
+// file; it is copied, saved, and deleted behind a question, from the
+// drawer its gear opens. A table is written out as a CSV file, held cell
 // for cell, read straight back and read in changed, and the board's
 // cards the same. Then all of the head at three widths with the side
 // panel open and folded, at a phone's width, and in the other of dark
-// and light, on every kind of page with a long title: on each line the
+// and light, on every kind of page with a long title (a document's top
+// row is held to the same in `docpage.mjs`): on each line the
 // head makes, what the page is called with the words beside it and each
 // thing at its right centred on one level, and the words on the title's
 // baseline. The environment variables are those of walkthrough.mjs.
@@ -563,52 +565,53 @@ try {
   await menu.getByRole('menuitem', { name: /^What writes it out/ }).click();
   await page.locator('.blueprint-page[data-blueprint="std/site"]').waitFor();
 
-  // ---- a document: when and by whom, its mark, its page, a copy, and taken away
+  // ---- a document: its top row is a topic's (`views/docpage.tsx`, `docpage.mjs`), and what this head offered for a
+  // file is in the drawer its gear opens: when and by whom, its mark, its page, a copy, and taken away.
   await cli('record', 'set', 'shop-docs:welcome', 'tags=first');
   await open('/file/shop/docs/welcome.md', 'welcome.md');
-  await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
-  expect(
-    `a document's head to have Share, and the speech bubble that opens its comments right after the gear; got ${await drawn()}`,
-    /^edited \| Share \| Copy link \| Pin \| More for this page \| Comments and details(, \d+ comments?)?$/.test(await drawn()),
-  );
-  await frame("on a document's page");
+  const docTop = page.locator('.doc-top');
+  const docActs = () => docTop.locator('.topic-head-acts > *').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()).join(' | '));
+  await docTop.getByRole('button', { name: 'Share', exact: true }).waitFor();
+  expect(`a document's top row to have Share and Source, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Appearance | Copy link | Pin | Details, comments and history');
+  expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
+  const docGear = docTop.locator('.topic-drawer-open');
+  const docDrawer = page.locator('.drawer[data-rest] .doc-drawer');
+  const changed = () => docDrawer.locator('.doc-detail', { hasText: /^Changed/ }).locator('dd').textContent();
+  await docGear.click();
+  await docDrawer.waitFor();
+  await page.waitForFunction(() => /^Last edited by Ada/.test([...document.querySelectorAll('.doc-drawer .doc-detail')].find((one) => one.querySelector('dt')?.textContent === 'Changed')?.querySelector('dd')?.textContent ?? ''));
   // What another program does to the file is nobody's to name: when is said, and nobody.
-  const written = await at();
   await writeFile(join(shop, 'docs/welcome.md'), `${await readFile(join(shop, 'docs/welcome.md'), 'utf8')}\nMore, from another program.\n`);
   // Written a while after anything the factory did to it: a change in the very moment of one made through the factory is taken for that one.
   const later = new Date(Date.now() + 90_000);
   await utimes(join(shop, 'docs/welcome.md'), later, later);
   await cli('project', 'scan', 'shop');
-  await page.waitForFunction((was) => Number(document.querySelector('.view-head .head-edited')?.getAttribute('data-at')) > was, written);
-  const unseen = await edited.getAttribute('title');
-  expect(`a file another program wrote to name nobody, got "${unseen}"`, /^Last edited \d/.test(unseen ?? ''));
-  // The gear: what can be done with a file through the daemon as it is.
-  await gear.click();
-  await menu.waitFor();
-  const forFile = await lines();
+  await page.waitForFunction(() => /^Last edited \d/.test([...document.querySelectorAll('.doc-drawer .doc-detail')].find((one) => one.querySelector('dt')?.textContent === 'Changed')?.querySelector('dd')?.textContent ?? ''));
+  expect(`a file another program wrote to name nobody, got "${await changed()}"`, /^Last edited \d/.test(await changed()));
+  // What can be done with a file through the daemon as it is: in Details, a line each.
+  const doings = () => docDrawer.locator('.doc-doings > button').evaluateAll((all) => all.map((one) => one.textContent.slice((one.querySelector('.doc-doing-mark')?.textContent ?? '').length).trim()).join(' | '));
   expect(
-    `the gear of a document to offer its address, a copy, its history, itself as Markdown, its path, and to delete it; got ${forFile.join(' | ')}`,
-    forFile.slice(0, 8).join(' | ') === 'Copy link | Duplicate | History | Export as Markdown | Copy path | Delete this file… | Activity of Shop | Measurements of Shop' && /^Last edited /.test(forFile[8]) && forFile.length === 9,
+    `the drawer of a document to offer it as a page, a copy, itself as Markdown, its path, its address, its project's activity and measurements, and to delete it; got ${await doings()}`,
+    (await doings()) === 'Preview as published | Duplicate | Export as Markdown | Copy path | Copy link | Activity of Shop | Measurements of Shop | Delete this file…',
   );
-  expect('the line that deletes to be marked as taking something away', (await menu.locator('button.menu-grave').count()) === 1);
-  await onScreen("for a document's gear");
+  expect('the line that deletes to be marked as taking something away', (await docDrawer.locator('.doc-doing.grave').count()) === 1);
   await page.screenshot({ path: `${out}/head-14-gear-on-a-document.png` });
-  // Its history opens the panel beside it on History, and the bubble puts that away.
-  await menu.getByRole('menuitem', { name: 'History', exact: true }).click();
-  await page.locator('.doc-tools[data-rest] .journey').waitFor();
-  await frame('on a document with the panel beside it');
-  await acts.locator('.head-tool').click();
-  await page.locator('.doc-tools, .doc-tools-leaving').waitFor({ state: 'detached' });
-  await press(gear, 'Copy path');
+  // Its history is a tab of the drawer.
+  await docDrawer.getByRole('tab', { name: 'History', exact: true }).click();
+  await docDrawer.locator('.journey').waitFor();
+  await docDrawer.getByRole('tab', { name: 'Details', exact: true }).click();
+  await docDrawer.getByRole('button', { name: 'Copy path', exact: true }).click();
   expect(`its path to be copied, got "${await pasted()}"`, (await pasted()) === 'docs/welcome.md');
-  await gear.click();
-  const [saved] = await Promise.all([page.waitForEvent('download'), menu.getByRole('menuitem', { name: 'Export as Markdown', exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent('download'), docDrawer.getByRole('button', { name: 'Export as Markdown', exact: true }).click()]);
   const markdown = await readFile(await saved.path(), 'utf8');
   expect(`the document to be saved as the file it is, called ${saved.suggestedFilename()}`, saved.suggestedFilename() === 'welcome.md' && markdown === (await readFile(join(shop, 'docs/welcome.md'), 'utf8')));
+  await docGear.click();
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 
   // Share: its mark, which the daemon writes into the file, and its page.
-  await share.click();
+  const docShare = docTop.getByRole('button', { name: 'Share', exact: true });
+  await docShare.click();
   await menu.waitFor();
   shared = await lines();
   expect(`Share on a document to offer its mark and its page; got ${shared.join(' | ')}`, shared.length === 4 && shared[0] === 'Public' && /^A public document is written out/.test(shared[1]) && shared[2] === 'Open as a page' && shared[3] === "Copy the page's address");
@@ -624,55 +627,51 @@ try {
   expect(`Open as a page to open the document's page, got ${onePage.url()}`, openedSaying(onePage, '/library/shop/docs/welcome.md'));
   await onePage.getByText('Start here.').waitFor();
   await onePage.close();
-  await press(share, "Copy the page's address");
+  await press(docShare, "Copy the page's address");
   expect(`the page's address to be copied, got "${await pasted()}"`, (await pasted()) === `${url}/library/shop/docs/welcome.md`);
   // Opened again it says how the document is now; pressed, the mark is off and gone from the file.
-  await share.click();
+  await docShare.click();
   await menu.locator('[role="menuitemcheckbox"][aria-checked="true"]').waitFor();
   await mark.click();
   await menu.locator('[role="menuitemcheckbox"][aria-checked="false"]').waitFor();
   expect('the mark to be gone from the file', !/public: true/.test(await readFile(join(shop, 'docs/welcome.md'), 'utf8')));
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  // With something written and not saved the mark is not changed: the daemon would write it under what is being written.
-  await page.locator('.view-head').getByRole('tab', { name: 'Source', exact: true }).click();
+  // With something just written, Share saves it first: the daemon writes the mark into the file, under what is written.
+  await docTop.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+End');
-  await page.keyboard.type('Unsaved words.');
-  await page.locator('.view-head', { hasText: 'unsaved' }).waitFor();
-  await share.click();
+  await page.keyboard.type('Words just written.');
+  await docShare.click();
   await menu.waitFor();
-  expect('the mark to be closed while there is something unsaved, saying why', (await mark.getAttribute('aria-disabled')) === 'true' && /^Save what is written first/.test((await mark.getAttribute('title')) ?? ''));
-  await mark.click({ force: true });
-  expect('a closed switch to do nothing, and the menu to stay', (await mark.getAttribute('aria-checked')) === 'false' && (await menu.isVisible()));
+  expect('the mark open as soon as what was written is saved', (await mark.getAttribute('aria-disabled')) !== 'true');
+  expect('what was written saved before Share opened', (await readFile(join(shop, 'docs/welcome.md'), 'utf8')).includes('Words just written.'));
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
-  // A copy is of what is saved, so it is closed too until this is.
-  await gear.click();
-  await menu.waitFor();
-  expect('Duplicate to be closed while there is something unsaved', (await menu.getByRole('menuitem', { name: 'Duplicate', exact: true }).getAttribute('aria-disabled')) === 'true');
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
-  await page.locator('.view-head').getByRole('button', { name: 'Save', exact: true }).click();
-  await page.locator('.view-head .faint', { hasText: 'unsaved' }).waitFor({ state: 'detached' });
+  await docTop.getByRole('button', { name: 'Source', exact: true }).click();
+  await docTop.locator('.topic-saved[data-said="Saved"]').waitFor();
 
-  // A copy goes beside it and opens; a second is numbered.
+  // A copy goes beside it and opens, of what is saved; a second is numbered.
   const original = await readFile(join(shop, 'docs/welcome.md'), 'utf8');
-  await press(gear, 'Duplicate');
+  const doing = async (name) => {
+    if ((await docGear.getAttribute('aria-expanded')) !== 'true') await docGear.click();
+    await docDrawer.getByRole('tab', { name: 'Details', exact: true }).click();
+    await docDrawer.getByRole('button', { name, exact: true }).click();
+  };
+  await doing('Duplicate');
   await page.locator('.crumbs h1', { hasText: 'welcome-copy.md' }).waitFor();
   expect('the copy to say what the document says', (await readFile(join(shop, 'docs/welcome-copy.md'), 'utf8')) === original);
   await open('/file/shop/docs/welcome.md', 'welcome.md');
-  await press(gear, 'Duplicate');
+  await doing('Duplicate');
   await page.locator('.crumbs h1', { hasText: 'welcome-copy-2.md' }).waitFor();
   expect('a second copy to be numbered, and the first to be as it was', (await readFile(join(shop, 'docs/welcome-copy-2.md'), 'utf8')) === original && (await readFile(join(shop, 'docs/welcome-copy.md'), 'utf8')) === original);
 
   // Moved to the Trash behind a question: its tab closes, and what this browser kept of it goes with it.
   await open('/file/shop/docs/welcome-copy.md', 'welcome-copy.md');
-  await pin.click();
+  await docTop.locator('.head-pin').click();
   await away();
   await listed('Pinned', 'Shop | Shop tickets | welcome-copy.md', 'the copy to be pinned');
-  await gear.click();
-  await menu.getByRole('menuitem', { name: 'Delete this file…', exact: true }).click();
+  await doing('Delete this file…');
   const asks = page.getByRole('dialog');
   await asks.getByRole('heading', { name: 'Move welcome-copy.md to the Trash?' }).waitFor();
   const question = (await asks.innerText()).replace(/\s+/g, ' ');
@@ -681,13 +680,13 @@ try {
   await asks.getByRole('button', { name: 'Cancel', exact: true }).click();
   await asks.waitFor({ state: 'detached' });
   expect('a file to be there still when the question is put away', (await stat(join(shop, 'docs/welcome-copy.md'))).isFile());
-  await gear.click();
-  await menu.getByRole('menuitem', { name: 'Delete this file…', exact: true }).click();
+  await docDrawer.getByRole('button', { name: 'Delete this file…', exact: true }).click();
   await asks.getByRole('button', { name: 'Move to Trash', exact: true }).click();
   await asks.waitFor({ state: 'detached' });
   await page.locator('.tabs .tab', { hasText: 'welcome-copy.md' }).waitFor({ state: 'detached' });
   await page.locator('.toast', { hasText: 'welcome-copy.md: Moved to Trash, kept 30 days.' }).waitFor();
   expect('the file to be gone from the project', await stat(join(shop, 'docs/welcome-copy.md')).then(() => false, () => true));
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
   await away();
   await listed('Pinned', 'Shop | Shop tickets', 'what was pinned of a deleted file to go with it');
   await listed('Recents', ['welcome-copy.md'], 'a deleted file not to be listed as lately opened');
@@ -721,11 +720,14 @@ try {
   await lesser.goto(`${url}/#/file/shop/docs/welcome.md`);
   await signIn(lesser);
   await lesser.locator('.crumbs h1', { hasText: 'welcome.md' }).waitFor();
-  await lesser.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).click();
-  const theirGear = await lesser.getByRole('menu').locator('button').evaluateAll((all) => all.map((one) => [...one.querySelectorAll('.truncate, .hint')].map((part) => part.textContent).join(' ').replace(/\s+/g, ' ').trim()));
-  expect(`somebody who may not write files to be offered no copy and nothing to delete; got ${theirGear.join(' | ')}`, theirGear.join(' | ') === 'Copy link | History | Export as Markdown | Copy path | Activity of Shop | Measurements of Shop');
-  await lesser.keyboard.press('Escape');
-  await lesser.locator('.view-head .head-acts').getByRole('button', { name: 'Share', exact: true }).click();
+  await lesser.locator('.doc-top .topic-drawer-open').click();
+  const theirDoings = lesser.locator('.drawer[data-rest] .doc-doings > button');
+  await theirDoings.first().waitFor();
+  const theirGear = await theirDoings.evaluateAll((all) => all.map((one) => one.textContent.slice((one.querySelector('.doc-doing-mark')?.textContent ?? '').length).trim()));
+  expect(`somebody who may not write files to be offered no copy and nothing to delete; got ${theirGear.join(' | ')}`, theirGear.join(' | ') === 'Preview as published | Export as Markdown | Copy path | Copy link | Activity of Shop | Measurements of Shop');
+  await lesser.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await lesser.locator('.drawer').waitFor({ state: 'detached' });
+  await lesser.locator('.doc-top').getByRole('button', { name: 'Share', exact: true }).click();
   const theirMark = lesser.getByRole('menu').getByRole('menuitemcheckbox', { name: 'Public', exact: true });
   expect('the mark to be closed to somebody who may not change the document', (await theirMark.getAttribute('aria-disabled')) === 'true' && /records:write/.test((await theirMark.getAttribute('title')) ?? ''));
   await reader.close();
@@ -855,7 +857,6 @@ try {
     [`/files/${long}`, 'A workshop with a long name for its sign repo', 'the files of a project with a long name'],
     [`/board/${long}`, 'A workshop with a long name for its sign board', 'the board of a project with a long name'],
     [`/library/${long}/docs`, 'A workshop with a long name for its sign docs', 'the library of a project with a long name'],
-    [`/file/${long}/docs/what-the-workshop-keeps-on-its-longest-shelves.md`, 'what-the-workshop-keeps-on-its-longest-shelves.md', 'a document called at length'],
     [`/project/${long}`, 'A workshop with a long name for its sign', 'the page of a project with a long name'],
     [`/mockups/${long}/mockups`, 'A workshop with a long name for its sign mockups', 'the mockups of a project with a long name'],
   ];

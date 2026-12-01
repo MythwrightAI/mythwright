@@ -454,9 +454,10 @@ itself: language servers, debugging, a full interface to source control.
 
 ### Writing (leaning, with a first version built)
 
-A Markdown file in a project opens three ways: **Write** (blocks),
-**Source** (the file as it is) and **Page** (what publishing would
-produce).
+A Markdown file in a project opens written in place as blocks, saving
+itself as a page of a wiki does; its **Source** (the file as it is) and
+**Preview as published** (what publishing would produce) are explicit
+choices beside that, not modes.
 
 - **Documents are files** (Markdown) in the project, not rows in a block
   database. Agents, source control and diffs then work on them as they
