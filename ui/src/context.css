@@ -16,6 +16,8 @@
 .context-back { font-size: calc(18px * var(--size)); line-height: 1; }
 /* Where somebody read about is: under People, with the way back to the rest. */
 .context-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: calc(12.5px * var(--size)); }
+/* It stays at the panel's top as what is under it is scrolled, on the panel's own ground so nothing shows through it. */
+.context-body .context-crumbs { position: sticky; top: calc(-12px * var(--density)); z-index: 2; margin: calc(-12px * var(--density)) -12px 0; padding: calc(12px * var(--density)) 12px calc(6px * var(--density)); background: var(--bg0); }
 .context-crumbs .link { height: auto; padding: 0; flex: none; }
 /* What a bot takes: how it is written, and under it what it does; pressed to begin writing it. */
 .context-command { display: grid; gap: 2px; justify-items: start; height: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg1); text-align: left; white-space: normal; }
@@ -94,3 +96,11 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context-pinned-board { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 12px; }
 .context-pinned-page { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .context-pinned-page > * { flex: 1 1 auto; min-height: 0; }
+/* Its tabs keep the panel's ground under the pointer: the one pointed at is told by its words alone. */
+.context-tabs .view-tab:hover { background: transparent; }
+/* What an agent was asked (`views/lastasked.tsx`): where, the words that asked it, and what it is at now. */
+.context-turn .row { gap: 8px; min-width: 0; }
+.context-turn-where { font-size: calc(12.5px * var(--size)); color: var(--dim); min-width: 0; }
+.context-turn-asked { font-size: calc(13px * var(--size)); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.context-turn-now { font-size: calc(12.5px * var(--size)); color: var(--agent); overflow-wrap: anywhere; }
+.context-turns-all { justify-self: start; height: auto; padding: 0; font-size: calc(12.5px * var(--size)); }
