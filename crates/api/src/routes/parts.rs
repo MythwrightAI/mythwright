@@ -44,7 +44,7 @@ fn said<'a>(body: &'a Value, key: &str, what: &str) -> Result<&'a str, Error> {
 
 async fn listed(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
-    Ok(Json(shaped::settled::listed(&app.shaped)))
+    Ok(Json(shaped::settled::listed(&app.shaped).await))
 }
 
 async fn shown(
@@ -64,13 +64,16 @@ async fn settle(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 }
 
 /// `{ "set_up": true }` gives the workspace offered; `false` turns it down.
+/// With `"internal": "<project>"`, that project is the internal one in place
+/// of one made.
 async fn answer(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let yes = body.get("set_up").and_then(Value::as_bool).ok_or_else(|| {
         Error::invalid(
             "`set_up` is needed: true to be given the workspace, or false to be offered it no more",
         )
     })?;
-    Ok(Json(shaped::offered::answer(&app.shaped, yes, &who).await?))
+    let internal = body.get("internal").and_then(Value::as_str).filter(|id| !id.is_empty());
+    Ok(Json(shaped::offered::answer(&app.shaped, yes, internal, &who).await?))
 }
 
 #[derive(serde::Deserialize)]

@@ -26,14 +26,14 @@ pub async fn take_up(shaped: &Shaped, made: Option<&str>) {
         }
         Standing::Giving => {
             if let Some((account, holds)) = shaped.owner().await {
-                let _ = given::give(shaped, &holds, &account).await;
+                let _ = given::give(shaped, &holds, &account, None).await;
             }
         }
         Standing::None => match made {
             Some(account) => {
                 if let Ok(account) = shaped.studio().identity.account(account).await {
                     let holds = shaped.studio().identity.principal_of(&account);
-                    let _ = given::give(shaped, &holds, &account.id).await;
+                    let _ = given::give(shaped, &holds, &account.id, None).await;
                 }
             }
             None => offer(shaped).await,
@@ -57,13 +57,24 @@ async fn offer(shaped: &Shaped) {
         return;
     }
     let product = brand::DISPLAY;
+    // Which projects it would make, and one of the factory's it could take as the internal one instead (card 633).
+    let makes = given::would_make(shaped).await;
+    let names: Vec<&str> =
+        [&makes["application"], &makes["internal"]].into_iter().filter_map(Value::as_str).collect();
+    let mut making = match names.as_slice() {
+        [] => String::new(),
+        names => format!(" It makes the projects {}.", names.join(" and ")),
+    };
+    if let Some(like) = makes["internal_like"].get(0).and_then(Value::as_str) {
+        making.push_str(&format!(" `{like}` can be its internal project in place of a new one."));
+    }
     let telling = talk::telling::Telling {
         to: vec![to],
         says: format!(
             "Set up the {product} workspace? It holds the parts this factory runs (its blueprints, the words its \
              agents are told, its packages, its themes and its settings) as files you can change, kept across \
-             upgrades, and a project for your own notes. Say yes or no in Settings, or `{} part set-up` (or \
-             `decline`).",
+             upgrades, and a project for your own notes.{making} Say yes or no in Settings, or `{} part set-up` \
+             (or `decline`).",
             brand::CLI
         ),
         why: "offered".to_string(),
@@ -77,17 +88,38 @@ async fn offer(shaped: &Shaped) {
 }
 
 /// Says yes or no to the workspace offered, as `by`: what came of it.
-pub async fn answer(shaped: &Shaped, yes: bool, by: &Principal) -> Result<Value> {
+/// Yes may take a project of the factory's, by its id, as the internal
+/// project in place of making one (`internal`).
+pub async fn answer(shaped: &Shaped, yes: bool, internal: Option<&str>, by: &Principal) -> Result<Value> {
     by.require(settled::MANAGE)?;
     let state = shaped.state();
     if state.workspace == Standing::Given {
         return Err(Error::conflict(format!("this factory has its {} workspace already", brand::DISPLAY)));
     }
+    if let Some(internal) = internal {
+        if !yes {
+            return Err(Error::invalid(
+                "a project is taken as the internal one only where the workspace is set up",
+            ));
+        }
+        let studio = shaped.studio();
+        if studio.projects.dir_of(internal).is_none() {
+            return Err(Error::not_found(format!(
+                "there is no project `{internal}` to take as the internal one; `{} project list` lists them",
+                brand::CLI
+            )));
+        }
+        if state.application.as_deref() == Some(internal) {
+            return Err(Error::invalid(format!(
+                "`{internal}` is the application project, and cannot be the internal one too"
+            )));
+        }
+    }
     if yes {
         let account = by.id.clone();
         let account =
             shaped.studio().identity.account(&account).await.map(|account| account.id).unwrap_or(account);
-        return given::give(shaped, by, &account).await;
+        return given::give(shaped, by, &account, internal).await;
     }
     let said = json!({ "by": by.actor() });
     shaped.keep(|state| state.workspace = Standing::Declined, Some(("part.declined", said.clone()))).await?;

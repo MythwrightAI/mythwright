@@ -1,5 +1,7 @@
 // Settings → the factory's own workspace: offered to a factory from before
-// (Set up, or No thanks, which is kept); and once given, where its parts
+// (Set up, or No thanks, which is kept), saying which projects it makes and
+// letting a project of the factory's be its internal one in place of a new
+// one, the first already of that kind chosen at first (card 633); and once given, where its parts
 // are, how many the factory made its own, and each whose new version waits
 // on a word, with what its card says (the new version's change against
 // yours, and the two put together) and what becomes of it. What a part is
@@ -7,9 +9,9 @@
 // `parts.ts` read and followed.
 
 import { useEffect, useState } from 'preact/hooks';
-import { HOWS, changedOf, changesParts, meetsSaid, parts, waitingOf } from '../parts.ts';
+import { HOWS, changedOf, changesParts, internalFirst, makesSaid, meetsSaid, parts, waitingOf } from '../parts.ts';
 import type { Part, Parts } from '../parts.ts';
-import { attempt, me, meta, openTab, toast } from '../store.ts';
+import { attempt, me, meta, openTab, projects, toast } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 
 /** One part whose new version waits: its path, whether the merge is clean, what its card says when opened, and the four answers. */
@@ -55,6 +57,8 @@ export function PartsPanel() {
   const who = me.value!;
   const admin = who.principal.scopes.includes('*') || who.principal.scopes.includes('admin');
   const [all, setAll] = useState<Parts | null>(null);
+  // Which project is to be the internal one: a project's id, or nothing to make one. Null until the offer is read.
+  const [internal, setInternal] = useState<string | null>(null);
   const read = () => void parts.list().then(setAll, () => setAll(null));
   useEffect(read, []);
   useEvents('*', (event) => {
@@ -62,11 +66,16 @@ export function PartsPanel() {
   }, [], read);
   if (!admin || !all || !all.gives || all.workspace === 'none') return null;
   const product = meta.value?.name ?? '';
+  const chosen = internal ?? internalFirst(all.makes);
   const answer = (yes: boolean) =>
     void attempt(async () => {
-      await parts.answer(yes);
+      await parts.answer(yes, yes ? chosen : undefined);
       read();
     });
+  const called = (id: string) => projects.value.find((one) => one.id === id)?.name ?? id;
+  // Any project may be taken but the application project, those of the internal one's kind first.
+  const like = all.makes?.internal_like ?? [];
+  const takes = projects.value.filter((one) => one.id !== all.application).sort((a, b) => Number(like.includes(b.id)) - Number(like.includes(a.id)));
   const waiting = waitingOf(all);
   return (
     <div class="panel parts-panel">
@@ -81,6 +90,22 @@ export function PartsPanel() {
               {all.workspace === 'offered' ? `Set up the ${product} workspace?` : `The ${product} workspace was turned down.`} It holds the parts this factory runs (its blueprints, the words
               its agents are told, its packages, its themes and its settings) as files you can change, yourself or with an agent, kept across upgrades, and a project for your own notes.
             </p>
+            {all.makes && (
+              <>
+                <label class="row parts-internal" style="gap:8px;flex-wrap:wrap">
+                  <span>Internal project</span>
+                  <select value={chosen} onChange={(event) => setInternal((event.target as HTMLSelectElement).value)}>
+                    <option value="">{all.makes.internal ? `A new project, ${all.makes.internal}` : 'A new project'}</option>
+                    {takes.map((one) => (
+                      <option key={one.id} value={one.id}>
+                        {one.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p class="faint parts-makes">{makesSaid(all.makes, chosen, called)}</p>
+              </>
+            )}
             <div class="row" style="gap:8px">
               <button type="button" class="primary" onClick={() => answer(true)}>
                 Set up

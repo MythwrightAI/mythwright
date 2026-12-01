@@ -404,6 +404,71 @@ async fn a_factory_from_before_is_offered_the_workspace_once_and_given_it_only_o
 }
 
 #[tokio::test]
+async fn the_offer_says_what_it_would_make_and_takes_a_project_of_the_internal_kind_in_place_of_a_second() {
+    let mut rig = Rig::with("api-parts-internal", |config, _| config.makes_owner = true).await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    // Made by hand before there was a workspace, as the owner's was.
+    let named = format!("{} internal", brand::DISPLAY);
+    let made = rig.send("/api/projects", json!({ "name": named })).await;
+    let own = made["id"].as_str().unwrap().to_string();
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.stop().await;
+    rig.config.gives_workspace = true;
+    rig.start().await;
+
+    // It says the two it would make, and the one already of the internal kind.
+    let makes = parts(&rig).await["makes"].clone();
+    assert_eq!(makes["application"], brand::DISPLAY, "{makes}");
+    assert_eq!(makes["internal"], format!("{named} 2"), "a second, were it made: {makes}");
+    assert_eq!(makes["internal_like"], json!([own]), "{makes}");
+    let inbox = rig.read("/api/inbox").await.to_string();
+    let said = format!(
+        "It makes the projects {} and {named} 2. `{own}` can be its internal project",
+        brand::DISPLAY
+    );
+    assert!(inbox.contains(&said), "the line in the inbox says so too: {inbox}");
+
+    // Not a project there is, nor turned down with one.
+    let (status, said) = rig
+        .call(
+            Method::POST,
+            "/api/parts/workspace",
+            Some(&rig.token),
+            Some(json!({ "set_up": true, "internal": "nowhere" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    let (status, said) = rig
+        .call(
+            Method::POST,
+            "/api/parts/workspace",
+            Some(&rig.token),
+            Some(json!({ "set_up": false, "internal": own })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert_eq!(parts(&rig).await["workspace"], "offered");
+
+    // Taken: no second is made, and it is the workspace's, as it was.
+    let given = rig.send("/api/parts/workspace", json!({ "set_up": true, "internal": own })).await;
+    assert_eq!(given["internal"], own.as_str(), "{given}");
+    let listed = parts(&rig).await;
+    assert_eq!(
+        (listed["workspace"].as_str(), listed["internal"].as_str()),
+        (Some("given"), Some(own.as_str()))
+    );
+    assert!(listed["makes"].is_null(), "nothing more to make once given: {listed}");
+    let projects = rig.read("/api/projects").await["projects"].as_array().unwrap().clone();
+    let names: Vec<&str> = projects.iter().filter_map(|project| project["name"].as_str()).collect();
+    assert!(!names.iter().any(|name| *name == format!("{named} 2")), "no second internal project: {names:?}");
+    let space = listed["space"].as_str().unwrap();
+    let workspace = rig.read(&format!("/api/workspaces/{space}")).await;
+    let held: Vec<&str> =
+        workspace["projects"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(held.contains(&own.as_str()), "put in the workspace: {workspace}");
+}
+
+#[tokio::test]
 async fn a_package_manifest_changed_in_the_application_project_is_what_came_and_is_installed_only_when_asked()
 {
     let mut rig = Rig::with("api-parts-packages", |config, _| {

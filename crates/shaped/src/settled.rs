@@ -321,8 +321,9 @@ fn standing(
 }
 
 /// Every part, with how it stands; and how the factory stands with its
-/// workspace.
-pub fn listed(shaped: &Shaped) -> Value {
+/// workspace, with what setting it up would make where it is not set up
+/// (`given::would_make`).
+pub async fn listed(shaped: &Shaped) -> Value {
     let state = shaped.state();
     let parts: Vec<Value> = match shaped.folder() {
         None => Vec::new(),
@@ -342,8 +343,12 @@ pub fn listed(shaped: &Shaped) -> Value {
             })
             .collect(),
     };
-    json!({
+    let mut listed = json!({
         "workspace": state.workspace, "space": state.space, "application": shaped.application(),
         "internal": state.internal, "parts": parts, "gives": shaped.gives(),
-    })
+    });
+    if state.workspace != crate::Standing::Given {
+        listed["makes"] = crate::given::would_make(shaped).await;
+    }
+    listed
 }
