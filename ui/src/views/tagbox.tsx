@@ -18,6 +18,7 @@
 // same list, and the page chosen is written as a link to it
 // (`pagelinks.ts`), its title the words.
 
+import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { complete, matching, offeredUnder, taggable, topical, typing } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
@@ -53,6 +54,7 @@ export function TagBox({
   among = 'record',
   page = null,
   onKeyDown,
+  boxRef,
 }: {
   value: string;
   onInput: (text: string) => void;
@@ -64,9 +66,12 @@ export function TagBox({
   page?: string | null;
   /** A key the list did not take, while nobody is offered (Ctrl and Enter to send, say). */
   onKeyDown?: (event: KeyboardEvent) => void;
+  /** Its box, for whatever round it sizes it or gives it the keyboard (a comment's line). */
+  boxRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
   const people = usePeople();
-  const box = useRef<HTMLTextAreaElement>(null);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const box = boxRef ?? own;
   const [at, setAt] = useState<{ from: number; typed: string } | null>(null);
   const [linking, setLinking] = useState<{ from: number; typed: string } | null>(null);
   const [marked, setMarked] = useState(0);

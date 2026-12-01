@@ -23,8 +23,10 @@ import { coalesce } from '../events.ts';
 import { comments, happened } from '../journey.ts';
 import type { Comment } from '../journey.ts';
 import { attempt, draftOf, keepDraft } from '../store.ts';
-import { OfRecord, Written } from './pathlink.tsx';
-import { useEvents } from '../ui.tsx';
+import { OfRecord } from './pathlink.tsx';
+import { Prose, useEvents } from '../ui.tsx';
+import { isTopicId } from '../topicpage.ts';
+import { TagBox } from './tagbox.tsx';
 import { classes, when } from '../util.ts';
 import { Lines, useJourney } from './journey.tsx';
 import { useKept } from './returned.tsx';
@@ -115,11 +117,15 @@ export function commentBegun(record: string, begun: (draft: string) => string, a
  * The line a comment is added by. Enter sends it and Shift with Enter
  * begins another line; it is as tall as what is written in it. `asked`
  * counts the times the comments were asked for by name, and puts the
- * cursor here each time.
+ * cursor here each time. Who can be named is offered as an `@` is typed,
+ * as the composer offers them (`TagBox`): named, they are told in their
+ * inbox; in a topic's (a comment on its words), every agent, and `[[`
+ * offers its pages.
  */
 export function AddComment({ record, asked, on, parent }: { record: string; asked?: number; on?: Anchor; parent?: number }) {
   const { saying, write, say } = useSaying(record, asked, on, parent);
   const box = useRef<HTMLTextAreaElement>(null);
+  const topic = isTopicId(record);
   useEffect(() => {
     const area = box.current;
     if (!area) return;
@@ -137,13 +143,15 @@ export function AddComment({ record, asked, on, parent }: { record: string; aske
   }, [asked]);
   return (
     <div class="comment-add">
-      <textarea
-        ref={box}
+      <TagBox
+        boxRef={box}
         rows={1}
         value={saying}
-        aria-label="Add a comment"
-        placeholder="Add a comment…"
-        onInput={(event) => write(event.currentTarget.value)}
+        label="Add a comment"
+        placeholder="Add a comment… Name somebody with @"
+        among={topic ? 'topic' : 'record'}
+        page={topic ? record : null}
+        onInput={write}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
           event.preventDefault();
@@ -161,7 +169,7 @@ export function AddComment({ record, asked, on, parent }: { record: string; aske
  * Comments as they are read: who, when, whether it was marked public, and the words. One on a few words of a
  * document says what they were where it is shown away from them (`onWords`: whether they are still in the text).
  */
-export function CommentList({ list, onWords }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean }) {
+export function CommentList({ list, onWords, record }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean; record?: string }) {
   return (
     <ol class="comment-list">
       {list.map(({ line, said }) => (
@@ -176,9 +184,10 @@ export function CommentList({ list, onWords }: { list: Comment[]; onWords?: (anc
               </span>
             )}
           </span>
-          <span class="comment-words">
-            <Written text={said.words} />
-          </span>
+          {/* Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions. */}
+          <div class="comment-words">
+            <Prose text={said.words} {...(record ? { attached: record } : {})} />
+          </div>
         </li>
       ))}
     </ol>
@@ -203,7 +212,7 @@ export function Commented({ record, path, empty }: { record: string; path: strin
         {lines !== null && said.length === 0 && <p class="faint">Nobody has commented on it yet.</p>}
         {said.length > 0 && (
           <OfRecord record={record}>
-            <CommentList list={said} />
+            <CommentList list={said} record={record} />
           </OfRecord>
         )}
         <AddComment record={record} />

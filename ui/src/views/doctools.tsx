@@ -139,7 +139,7 @@ function Said({ of, lines, asked, thread, threadAsked, onCloseThread, isFound }:
       {lines !== null && said.length === 0 && <p class="faint">Nobody has commented on it yet. What is said here is kept with the document and seen by whoever reads it.</p>}
       {said.length > 0 && (
         <OfRecord record={of.record}>
-          <CommentList list={said} onWords={isFound} />
+          <CommentList list={said} onWords={isFound} record={of.record} />
         </OfRecord>
       )}
       <AddComment record={of.record} asked={asked} />
