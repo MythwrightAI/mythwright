@@ -244,9 +244,15 @@ export function showContextTab(id: string): void {
   contextTab.value = id;
   keepContext('tab', id);
 }
+/** Whoever keeps the panel's tabs with the account (`toolspins.ts`) is told each change of them. */
+let toolsTold: (tabs: string[]) => void = () => undefined;
+export function tellsTools(told: (tabs: string[]) => void): void {
+  toolsTold = told;
+}
 export function setContextTabs(tabs: string[]): void {
   contextTabs.value = tabs;
   keepContext('tabs', keptOf(tabs));
+  toolsTold(tabs);
 }
 
 // The theme the client is in, and its look, are `wearing.ts`'s, offered here under the names they had.

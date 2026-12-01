@@ -906,6 +906,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   channel drawn with its panel (tab shown again, reload) has it simply there. It reports rest
   with `data-rest`; a check that opens it, a thread, or a person there waits for `toolsAtRest` /
   `TOOLS_AT_REST` in `ui/scripts/drawer.mjs`. `toolsslid.mjs` (run by `tools.mjs`) checks it.
+- Its tabs are its own, kept with the account, then the channel's pins and the reader's (*Tabs pinned
+  to the Tools panel* in channels.md); the + at the end of its row is always there.
 - The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
   panel beside a table* in client-tables.md) comes and goes the same way, beside the page's body.
   A document has none: its comments, details and history are in the drawer, as a topic's are

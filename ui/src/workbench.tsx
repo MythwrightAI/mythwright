@@ -101,6 +101,10 @@ import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
+import { drawsTabs } from './views/drawtab.ts';
+import { pinLines } from './views/pinto.tsx';
+import { offer } from './views/rowmenu.tsx';
+import { opensMenu } from './viewmenu.ts';
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -338,6 +342,20 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
               else select(key);
             }}
             onAuxClick={(event) => event.button === 1 && closeTab(key)}
+            // Its own menu: what it shows pinned to a channel's Tools panel (`pinto.tsx`), where it is something a tab of it shows.
+            onContextMenu={(event) => {
+              const lines = pinLines(tab);
+              if (!lines.length) return;
+              event.preventDefault();
+              offer({ x: event.clientX, y: event.clientY }, lines, { from: event.currentTarget, label: `${title}: tab` });
+            }}
+            onKeyDown={(event) => {
+              const lines = opensMenu(event) ? pinLines(tab) : [];
+              if (!lines.length) return;
+              event.preventDefault();
+              const box = event.currentTarget.getBoundingClientRect();
+              offer({ x: box.left, y: box.bottom + 4 }, lines, { from: event.currentTarget, label: `${title}: tab` });
+            }}
             onPointerDown={(event) => {
               swallow = false;
               if (event.button !== 0 || (event.target as Element).closest('.close')) return;
@@ -685,3 +703,6 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '⌂', title: 'Start' };
   }
 }
+
+// The Tools panel beside a channel draws a page pinned to it as its tab does, and calls it the same.
+drawsTabs((tab) => <View tab={tab} />, tabTitle);

@@ -55,3 +55,42 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context:has(> .tools-back) { grid-template-rows: auto auto 1fr; }
 .tools-back { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); margin: calc(6px * var(--density)) 8px 0; padding: 2px 6px; font-size: calc(12.5px * var(--size)); text-align: left; }
 .tools-back > span:first-child { flex: none; }
+/* The + at the end of the panel's tabs, always there, and what it opens (`views/toolspicker.tsx`): who a page is pinned for,
+   where the reader may pin for everybody; a box to type in; and under it what can be added, narrowed as it is typed. In the
+   theme's own colours, the one chosen lit as a list's line is. */
+.tools-add { flex: none; }
+.tools-picker {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(340px, calc(100vw - 24px)); max-height: min(460px, 70vh);
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px; padding: 6px;
+  background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow);
+}
+.tools-picker > :first-child:not(.tools-for) { grid-row: 2; }
+.tools-for { display: flex; gap: 2px; padding: 2px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); }
+.tools-for button { flex: 1 1 auto; min-width: 0; padding: 0 12px; height: calc(26px * var(--tall)); border: 0; border-radius: calc(6px * var(--round)); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools-for button[aria-checked="true"] { background: var(--bg0); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+.tools-find { width: 100%; box-sizing: border-box; }
+.tools-offers { min-height: 0; overflow: auto; display: grid; align-content: start; }
+.tools-offers-head { padding: 8px 8px 3px; font-size: calc(11.5px * var(--size)); }
+.tools-offer { display: grid; grid-template-columns: calc(18px * var(--size)) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: calc(6px * var(--round)); cursor: pointer; }
+.tools-offer[aria-selected="true"] { background: var(--bg3); }
+.tools-offer-mark { display: grid; place-items: center; color: var(--faint); }
+.tools-offer-says { display: grid; min-width: 0; }
+.tools-offer-where, .tools-offer-hint { font-size: calc(11.5px * var(--size)); }
+.tools-none { margin: 6px 8px; }
+/* A tab pinned there: its page's mark before its name, and of one the channel pinned for everybody a small filled pin after it, faint. */
+.context-pinned-tab { gap: 5px; }
+.context-pinned-mark { display: inline-grid; place-items: center; }
+.context-pinned-mark svg { width: calc(12px * var(--size)); height: calc(12px * var(--size)); }
+.context-everyone { display: inline-grid; place-items: center; color: var(--faint); }
+.context-everyone svg { width: calc(11px * var(--size)); height: calc(11px * var(--size)); }
+/* What a pinned tab shows has the panel's body to itself, to its edges: a head with its name and the way to open it in a tab, then
+   the page, which scrolls within it. */
+.context-body.context-holds-pin { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.context-pinned { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.context-pinned-head { flex: none; min-width: 0; gap: 6px; padding: calc(6px * var(--density)) 8px 0 12px; }
+.context-pinned-whose { display: flex; align-items: baseline; gap: 4px 8px; min-width: 0; font-size: calc(12px * var(--size)); }
+.context-pinned-whose button.link { height: auto; padding: 0; }
+.context-pinned > p.faint { margin: 10px 12px; }
+.context-pinned-board { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 12px; }
+.context-pinned-page { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
+.context-pinned-page > * { flex: 1 1 auto; min-height: 0; }

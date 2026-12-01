@@ -248,6 +248,38 @@ the bot, or the client's channel views. How agents behave in channels is in
   only for managers (`mayRename`). Checked by `ui/scripts/details.mjs` and
   `managed.rs` (talk and API suites).
 
+## Tabs pinned to the Tools panel
+
+- The Tools panel's tabs are, in order: its own (Media, Channel, Board, Docs, as the reader keeps
+  them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
+  themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
+  shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
+  a project's page, board, tables and their views, libraries, Analytics, files and pages, pipelines,
+  environments, blueprints, a wiki's page, a run), known by one line, its key (`board:shop`,
+  `table:shop:tickets#newest`), checked case for case with the client (`ui/src/pinnedcases.json`).
+- **The reader's own** (the default) are kept with their account (`people::arranged`: `tabs`, each a
+  channel and what it shows; `unseen`, the channel's pins they hid; `tools`, the panel's own tabs they
+  keep, which a browser that kept them before hands over once). Nothing in the daemon reads them.
+- **The channel's** are rows of `channel_pins` (`talk::pins`, a table step at the end of the channels'
+  list), kept, trashed, copied and removed with the channel. Pinned and unpinned by its managers
+  (`managed::may_manage`, the details' rule), refused while archived, at most `MOST`, and only what the
+  manager may read (`agents::pins`, `Agents::may_open`: Activity with `blueprints:read`, Measurements
+  with `fleet:read`, a project's thing where its project is there and readable, a table by
+  `Collection::may_read`, a file by `may_read_path`, a wiki's page as the forum lets them).
+  `GET/POST/DELETE /api/channels/{id}/pins`; `mw channel pins|pin|unpin <channel> [<tab>]
+  [--everyone]`. Each is listed to a reader only where they may read what it shows, asked each time.
+  Each change is one write with `channel.pins` (said as anything of the channel is), which names who
+  did what and never what the tab shows; the client reads the channel's pins again on it.
+- Client: the + at the end of the row is always there (`views/toolspicker.tsx`), keyboard first,
+  narrowed by typing, with what the palette's search finds once something is typed; For me or, for
+  managers, For everyone in #x. A pin's tab (`views/toolspinned.tsx`) draws its page as the
+  workbench's tab does (`views/drawtab.ts`), a board in the Board tab's compact form; a design and a
+  repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
+  everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
+  manager unpins one for everybody from its body or its menu. A workbench tab's menu and a page's gear
+  offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  `pinnedtabs.rs`.
+
 ## The Channel tab of the Tools panel
 
 - What is set on a channel is under the Tools panel's Channel tab (`MEMBERS`

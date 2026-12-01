@@ -39,6 +39,7 @@ import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
+import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
 import { analysedOf } from '../analytics.ts';
 
@@ -244,6 +245,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
     const all: Lines = [];
     if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
     all.push(...(menu?.() ?? []));
+    // To a channel's Tools panel, for the reader or for everybody in it (`pinto.tsx`); not in a gear of the page's own lines.
+    if (!own) all.push(...pinLines(tab).map((line, at) => (at === 0 ? { ...line, apart: all.length > 0 } : line)));
     if (project && !own) {
       // What is running and what was measured, held to this thing's project as that project's own page holds them.
       const narrowed = (to: Tab) => () => {

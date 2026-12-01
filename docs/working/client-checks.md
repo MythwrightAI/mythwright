@@ -602,6 +602,11 @@ part of itself; that one is not run alone.
   waits on opened from its link and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
+- `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and
+  narrowed by typing; Activity pinned by Ada for herself (drawn in the panel, kept with her account
+  on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
+  in the light theme, has the channel's and not Ada's, no For everyone, hides it, brings it back
+  from Hidden from you and hides it again; Ada unpins it for everybody; a phone's width.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.

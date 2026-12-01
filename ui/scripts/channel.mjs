@@ -651,7 +651,9 @@ try {
       const one = await panel.getByRole('tab', { name }).boundingBox();
       return one.x >= rowOf.x - 0.5 && one.x + one.width <= rowOf.x + rowOf.width + 0.5;
     };
-    expect(`no way to add a tab while every tab there is is one, and the row of tabs to end inside a panel that ends at ${rimOf.x + rimOf.width}; the row ends at ${rowOf.x + rowOf.width}`, (await panel.getByRole('button', { name: 'Add a tab' }).count()) === 0 && rowOf.x + rowOf.width <= rimOf.x + rimOf.width + 0.5);
+    // The + is there with every one of the panel's own tabs: any page of the factory is pinned from it (`pinned.mjs`).
+    const plusOf = await panel.getByRole('button', { name: 'Add a tab' }).boundingBox();
+    expect(`the + to add a tab while every one of the panel's own is one, and the row of tabs and the + to end inside a panel that ends at ${rimOf.x + rimOf.width}; the row ends at ${rowOf.x + rowOf.width}`, plusOf && plusOf.x + plusOf.width <= rimOf.x + rimOf.width + 0.5 && rowOf.x + rowOf.width <= rimOf.x + rimOf.width + 0.5);
     expect('the tab showing to be in sight as the panel starts', await inSight('Media'));
     await page.mouse.move(rowOf.x + 20, rowOf.y + rowOf.height / 2);
     await page.mouse.wheel(0, 600);
@@ -707,7 +709,7 @@ try {
     await panel.getByRole('button', { name: 'Remove the Channel tab' }).click();
     expect(`the tab to be gone, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs');
     await panel.getByRole('button', { name: 'Add a tab' }).click();
-    await panel.getByRole('menuitem', { name: /^Channel(?! members)/ }).click();
+    await panel.getByRole('dialog', { name: 'Add a tab' }).getByRole('option', { name: /^Channel(?! members)/ }).click();
     expect(`the new tab to be there and showing, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     // Who is in the channel is a list of plain rows: nobody has a card shown
     // over the list while they are pointed at, which is for where they are
