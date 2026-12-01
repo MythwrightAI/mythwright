@@ -23,6 +23,7 @@ Each kind of setting is a file of the project's folder, under
 | `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the project's own |
 | `mythwright/boards/shop.toml` | the board's `columns` and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
 | `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
+| `mythwright/pages/shop.toml` | `page-visuals`: one row, `Visuals picked as a page is written`, whether a page's writer picks the passages a moving picture would help most as it writes or revises the page (`on`) and how many at most a page (`most`, 0 to 10; on and 3 to begin with). Asking for a visual at will is never limited by it |
 | `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
 
 Each is a definition called after the project (`shop` here), and says

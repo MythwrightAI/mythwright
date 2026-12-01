@@ -3,8 +3,9 @@
 //! again come to.
 
 use kernel::topics::visual::{
-    FAILED, MADE, MAKING, MOST_WRITTEN, Outcome, Visual, Written, again, anchor_of, asked, came_out, file_of,
-    kept, next_id, passage_kept, placed, read_as_shown, slug, to_pick, visuals_of, written_of, written_set,
+    FAILED, MADE, MAKING, MOST_WRITTEN, Outcome, ROW, TABLE, Visual, Written, again, anchor_of, asked,
+    came_out, file_of, first_row, fits, kept, next_id, passage_kept, placed, read_as_shown, slug, table,
+    to_pick, visuals_of, written_of, written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -132,6 +133,58 @@ fn a_projects_pages_are_given_visuals_as_they_are_written_three_at_most_unless_i
     ] {
         let refused = written_set(Written::default(), on.as_ref(), most.as_ref()).unwrap_err();
         assert!(refused.contains(says), "{refused}");
+    }
+}
+
+/// A row as the project's settings hold it.
+fn row(said: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
+    said.as_object().cloned().unwrap_or_default()
+}
+
+#[test]
+fn the_setting_is_a_row_of_the_projects_settings_read_as_on_and_three_where_a_cell_says_nothing() {
+    assert_eq!(written_of_row(&row(json!({ "title": ROW }))), Written { on: true, most: 3 });
+    assert_eq!(written_of_row(&row(json!({ "on": false, "most": 1 }))), Written { on: false, most: 1 });
+    // A number the client writes as `2.0` is two; one past the most, written before it was checked, is the most.
+    assert_eq!(written_of_row(&row(json!({ "on": true, "most": 2.0 }))), Written { on: true, most: 2 });
+    assert_eq!(written_of_row(&row(json!({ "most": 40 }))), Written { on: true, most: MOST_WRITTEN });
+    assert_eq!(written_of_row(&row(json!({ "on": null, "most": "two" }))), Written::default());
+    // A project is first given it as the journal kept it before it was a row, else on and three.
+    assert_eq!(first_row(None), row(json!({ "title": ROW, "on": true, "most": 3 })));
+    assert_eq!(
+        first_row(Some(&json!({ "on": false, "most": 5 }))),
+        row(json!({ "title": ROW, "on": false, "most": 5 }))
+    );
+    // Its table sits beside the board, is the model's, and is called what the setting is.
+    let declared = table();
+    assert_eq!(
+        (&declared["name"], &declared["model"], &declared["beside"], &declared["title"]),
+        (&json!(TABLE), &json!("page-visuals"), &json!("board"), &json!(ROW))
+    );
+    assert!(declared["description"].as_str().unwrap().contains("never limited"), "{declared}");
+}
+
+#[test]
+fn a_cell_of_the_setting_is_checked_as_it_is_written_from_none_to_ten() {
+    for (cell, said) in [
+        ("on", json!(true)),
+        ("on", json!(null)),
+        ("most", json!(0)),
+        ("most", json!(10)),
+        ("most", json!(4.0)),
+        ("title", json!(ROW)),
+    ] {
+        assert_eq!(fits(&row(json!({ cell: said.clone() })), cell), Ok(()), "{cell} = {said}");
+    }
+    for (cell, said, says) in [
+        ("on", json!("yes"), "true or false"),
+        ("most", json!(11), "from 0 to 10"),
+        ("most", json!(-1), "from 0 to 10"),
+        ("most", json!(2.5), "from 0 to 10"),
+        ("most", json!("two"), "from 0 to 10"),
+    ] {
+        let refused = fits(&row(json!({ cell: said.clone() })), cell).unwrap_err();
+        assert!(refused.contains(says) && refused.contains(ROW), "{cell} = {said}: {refused}");
     }
 }
 

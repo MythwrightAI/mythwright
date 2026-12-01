@@ -520,7 +520,6 @@ page events/topic.revised.md
 page events/topic.standing.md
 page events/topic.untracked.md
 page events/topic.visual.md
-page events/topic.visuals.written.md
 page events/train.cancel.md
 page events/trash.gone.md
 page events/trash.put.md

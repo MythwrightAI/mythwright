@@ -87,15 +87,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("status", String, "how it stands now: `making`, `made`, `failed`, or `removed`")
         .field("kind", String, "what it is of: a `passage`, or a `simulation`")
         .field("file", String, "its file, from the top of its project"),
-        EventSpec::new(
-            "topic.visuals.written",
-            "Whether a project's pages are given visuals as they are written (its agent that writes one names the \
-             passages a moving picture would help most, and each is made), and how many at most a page, was set.",
-        )
-        .field("project", String, "the project")
-        .field("on", Bool, "whether its pages are given them")
-        .field("most", Int, "how many at most a page")
-        .field("by", String, "who set it, as an actor"),
         design(
             "design.live.here",
             "Somebody with a project's design canvas open said where they are on it (its page, their pointer in the \

@@ -226,11 +226,15 @@ pub async fn topic(client: &Client, args: &Args) -> Result<(), String> {
                 client.call(Method::PUT, &path, Some(json!({ "on": on, "most": most }))).await?
             };
             show(client, &now, || {
-                if now["on"] == true {
-                    format!("its pages are given up to {} visuals as they are written", now["most"])
+                // The project's setting (`mw settings`'s `pages`), and what it never limits.
+                let said = if now["on"] == true {
+                    format!("on, up to {} a page", now["most"])
                 } else {
-                    "its pages are given no visuals as they are written".to_string()
-                }
+                    "off".to_string()
+                };
+                format!(
+                    "Visuals picked as a page is written: {said}. Asking for one at will is never limited."
+                )
             });
         }
         Some("visualise") if args.value("stop").is_some() => {

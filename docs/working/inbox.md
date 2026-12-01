@@ -470,14 +470,22 @@ member views. Channels themselves are in `docs/working/channels.md`.
   which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
   (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
   thing it prints.
-- **Visuals as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
+- **Visuals picked as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
   `kind: pick`, `write/visualmarks.ts`). There is no blueprint that writes a page: an agent writes one with
   `mw topic make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
-  (`follow_writers`, one page after another) and, where the page's project gives its pages visuals as they
-  are written (on, three at most a page, unless it says otherwise: `GET`/`PUT /api/projects/<p>/visuals`,
-  `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual; kept in the factory's journal and
-  said as `topic.visuals.written`), starts `std/visualise` to pick, as the factory, keyed by the page so a
-  page written again meanwhile adds none: the writer is asked, after its text (its turn queued behind the
+  (`follow_writers`, one page after another) and, where the page's project says its writer picks visuals
+  as it writes (on, three at most a page, unless it says otherwise), starts `std/visualise` to pick, as the
+  factory, keyed by the page. The setting (a project setting since card 688) is the one row
+  of the project's table `page-visuals` (`kernel::topics::visual::TABLE`, the model `page-visuals` whose
+  `fits` checks `on` and `most` from 0 to 10 at every door), beside its board, given as the board is made
+  and to a project from before as the daemon starts with what the journal kept of it
+  (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
+  as any row is: a cell of the table (its board's gear lists it), the file, `GET`/`PUT
+  /api/projects/<p>/visuals` and `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual and
+  the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
+  front), each saying beneath it that asking for one at will is never limited; Search finds its row by
+  its name. `std/visualise` 4 reads the row (`rows.read`) as it picks, told how many the page has
+  (`have`). A page written again meanwhile adds none. The writer is asked, after its text (its turn queued behind the
   one writing it), in `visualise/pick.md`, for as many passages as the page lacks of the most, two lines each
   (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
   asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads

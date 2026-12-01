@@ -274,7 +274,9 @@ picture would help most, and makes a visual of each. An agent that writes
 or rewrites a page of a project is asked so as it writes it, after the
 text, while `visuals <project>` says on (as it does unless it was turned
 off), and names up to `--most` a page (3 unless said, 10 at most); each is
-an agent's turn. `show --json` says how
+an agent's turn. That is the project's setting Visuals picked as a page is
+written, the row of its table `page-visuals` and of its `pages` settings
+file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
 each stands (making, made or failed, and why). `unvisualise` takes one
 away, its file into the Trash. In the client they are Visualise on the bar
 over words chosen, and the drawer's Visual.
@@ -554,6 +556,9 @@ folder, which says the rows and nothing else:
   {folder}/boards/<project>.toml      the board's columns; stages, steps (the
                                       table `segments`), actions, tells, chain
   {folder}/pipelines/<project>.toml   triggers
+  {folder}/pages/<project>.toml       page-visuals: Visuals picked as a page
+                                      is written, `on` and `most` (0 to 10);
+                                      asking for one at will is never limited
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
