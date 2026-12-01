@@ -118,11 +118,23 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "colour": "automatic",
             "contents": "shown",
             "typeface": "sans",
-            "folds": "boxes"
+            "folds": "boxes",
+            "page": "left"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
     assert_eq!((told(&grace), told(&ada)), (2, 0));
+}
+
+#[test]
+fn a_setting_kept_before_the_page_was_a_word_of_it_reads_at_the_left() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.folds.as_str(), kept.page.as_str()), ("chevrons", "left"));
+    let centred = checked(&json!({ "page": "centred" })).unwrap();
+    assert_eq!((centred.width.as_str(), centred.page.as_str()), ("standard", "centred"));
+    let full = checked(&json!({ "page": "full", "width": "wide" })).unwrap();
+    assert_eq!((full.width.as_str(), full.page.as_str()), ("wide", "full"));
 }
 
 #[tokio::test]

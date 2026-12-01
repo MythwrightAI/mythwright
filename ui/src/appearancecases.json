@@ -5,7 +5,8 @@
     "colour": ["automatic", "light", "dark"],
     "contents": ["shown", "hidden"],
     "typeface": ["sans", "serif"],
-    "folds": ["boxes", "chevrons"]
+    "folds": ["boxes", "chevrons"],
+    "page": ["left", "centred", "full"]
   },
   "cases": [
     [{}, null],
@@ -16,12 +17,14 @@
     [{ "typeface": "serif" }, null],
     [{ "folds": "chevrons" }, null],
     [{ "folds": "boxes", "typeface": "serif" }, null],
+    [{ "page": "centred" }, null],
+    [{ "page": "full", "width": "wide" }, null],
     [{ "text": "largest", "width": "standard", "colour": "light" }, null],
-    [{ "text": null, "width": null, "colour": null, "contents": null, "typeface": null, "folds": null }, null],
-    ["wide", "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface` and `folds`."],
-    [[], "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface` and `folds`."],
-    [null, "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface` and `folds`."],
-    [{ "letters": "serif" }, "`letters` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface` and `folds`."],
+    [{ "text": null, "width": null, "colour": null, "contents": null, "typeface": null, "folds": null, "page": null }, null],
+    ["wide", "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds` and `page`."],
+    [[], "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds` and `page`."],
+    [null, "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds` and `page`."],
+    [{ "letters": "serif" }, "`letters` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface`, `folds` and `page`."],
     [{ "text": "huge" }, "`text` is one of smaller, usual, larger, largest, and \"huge\" is none of them."],
     [{ "text": 1.2 }, "`text` is one of smaller, usual, larger, largest, and 1.2 is none of them."],
     [{ "width": "full" }, "`width` is one of standard, wide, and \"full\" is none of them."],
@@ -31,6 +34,8 @@
     [{ "typeface": "Serif" }, "`typeface` is one of sans, serif, and \"Serif\" is none of them."],
     [{ "typeface": "mono" }, "`typeface` is one of sans, serif, and \"mono\" is none of them."],
     [{ "folds": "arrows" }, "`folds` is one of boxes, chevrons, and \"arrows\" is none of them."],
-    [{ "folds": "Chevrons" }, "`folds` is one of boxes, chevrons, and \"Chevrons\" is none of them."]
+    [{ "folds": "Chevrons" }, "`folds` is one of boxes, chevrons, and \"Chevrons\" is none of them."],
+    [{ "page": "center" }, "`page` is one of left, centred, full, and \"center\" is none of them."],
+    [{ "page": "wide" }, "`page` is one of left, centred, full, and \"wide\" is none of them."]
   ]
 }

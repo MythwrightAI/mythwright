@@ -17,11 +17,12 @@
       try {
         document.documentElement.dataset.theme = localStorage.getItem('client.theme') || 'grid-iron';
         // How what is read looks for whoever reads here (`savedOf` in `appearance.ts`): light where they chose it, or
-        // where the system asks for it and they chose neither; what is read wide; the size of its text; its letters; and folds.
+        // where the system asks for it and they chose neither; what is read wide; where its column stands; the size of its text; its letters; and folds.
         var seen = JSON.parse(localStorage.getItem('client.appearance') || 'null') || {};
         var light = seen.colour === 'light' || (seen.colour !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
         if (light) document.documentElement.dataset.light = '';
         if (seen.width === 'wide') document.documentElement.dataset.readWidth = 'wide';
+        if (seen.page === 'centred' || seen.page === 'full') document.documentElement.dataset.readPage = seen.page;
         if (seen.size) {
           document.documentElement.dataset.readText = '';
           document.documentElement.style.setProperty('--read-size', String(seen.size));

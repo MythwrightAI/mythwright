@@ -2,11 +2,12 @@
 //
 // `Appearance` is one button in the head of a page that is read (a topic,
 // a document of a library), as reading sites have one: it opens a small
-// menu of the text's size, the width the page is read at, light or
-// dark, whether a long article's Contents show, and its typeface, each chosen at once
+// menu of the text's size, the width the page is read at, where its column
+// stands (at the left, centred, or full width), light or dark, whether a
+// long article's Contents show, and its typeface, each chosen at once
 // and kept with the account (`appearancekept.ts`). The page says which element it is read in by the
 // class `READING` (`appearance.ts`), and the width and the text are that
-// element's (`appearance.css`). `AppearancePanel` is the same five in
+// element's (`appearance.css`). `AppearancePanel` is the same six in
 // Settings, and how the side panel's trees fold (`folds`), which is offered
 // there alone, and the factory's own stylesheet (`ownstyle.tsx`). The menu
 // is on the page's body (`Floating`), so a head that
@@ -70,7 +71,7 @@ export function Appearance() {
         type="button"
         class={classes('ghost appearance-button', open && 'on')}
         aria-label="Appearance"
-        data-tip="Appearance: text, width, colour and typeface"
+        data-tip="Appearance: text, width, page, colour and typeface"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -112,7 +113,7 @@ export function Appearance() {
   );
 }
 
-/** The same five in Settings, and how trees fold, each kept with the account as it is chosen. */
+/** The same six in Settings, and how trees fold, each kept with the account as it is chosen. */
 export function AppearancePanel() {
   const worn = appearance.value;
   return (
@@ -138,7 +139,7 @@ export function AppearancePanel() {
         ))}
         <OwnStyleLine />
         <span class="faint">
-          Text and width are those of what is read: a topic, a document; Typeface is an article's and a document's letters. They are also offered from the button at the head of such a page. Tree folds is how every tree of the side panel shows what folds: a box with a plus or a minus, or a chevron. Colour is the whole client's: Automatic is light or dark as your
+          Text, width and page are those of what is read: a topic, a document (Page stands its column at the left, in the middle, or across all of it); Typeface is an article's and a document's letters. They are also offered from the button at the head of such a page. Tree folds is how every tree of the side panel shows what folds: a box with a plus or a minus, or a chevron. Colour is the whole client's: Automatic is light or dark as your
           system asks.
         </span>
       </div>

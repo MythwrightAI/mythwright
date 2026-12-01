@@ -562,6 +562,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             headed={headingMarks(topic.id, sections.jumpTo)}
             boxes={sideBoxes(topic.body, topic.id)}
             margin={mayChange && onWords.margin ? <TopicMargin of={onWords.margin} covered={open} /> : undefined}
+            margined={mayChange && onWords.margin !== null && (onWords.margin.marked.length > 0 || onWords.margin.active !== null)}
           />
           </VisualsOf.Provider>
           </OnWordsOf.Provider>
