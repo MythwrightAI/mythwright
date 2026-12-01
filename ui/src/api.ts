@@ -546,7 +546,6 @@ export class ApiError extends Error {
  */
 export const session = { onExpired: () => {}, onBehind: () => {} };
 
-
 /**
  * The key this page was given when its person signed in, which goes with
  * everything it asks. A browser sends the session's cookie to every port of
