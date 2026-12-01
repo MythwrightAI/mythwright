@@ -22,7 +22,7 @@
 
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { drawer, projects } from '../store.ts';
+import { projects } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { goneBy } from '../drawerkept.ts';
 import { peopleKnown, usePeople } from '../peopleknown.ts';
@@ -35,7 +35,6 @@ import type { TopicPane } from '../topicdrawer.ts';
 import { statusChoices } from '../topicpage.ts';
 import type { Status, TopicWhole } from '../topicpage.ts';
 import { topics, topicsApi } from '../topicsread.ts';
-import { countSaid } from '../tabcounts.ts';
 import { classes, when } from '../util.ts';
 import type { Named } from '../wikipage.ts';
 import { useKept } from './returned.tsx';
@@ -48,6 +47,7 @@ import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { pageHref } from './topicarticle.tsx';
+import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
 
 /** What a topic's page says of its topic to its drawer, as it is drawn. */
 export interface TopicLive {
@@ -77,7 +77,7 @@ export interface TopicLive {
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
-const live = signal<Record<string, TopicLive>>({});
+const { said: live, say } = saidTo<TopicLive>();
 
 /**
  * What each topic is called as its page read it last, apart from the rest, so that the drawer's head follows a rename
@@ -88,16 +88,14 @@ const titles = signal<Record<string, string>>({});
 /** Says what a topic's page has of its topic now, for its drawer to draw. */
 export function sayLive(now: TopicLive): void {
   const { id, title } = now.topic;
-  live.value = { ...live.peek(), [id]: now };
+  say(id, now);
   if (titles.peek()[id] !== title) titles.value = { ...titles.peek(), [id]: title };
 }
 
-/** The drawers opened for a topic's page, by the topic: a drawer given back to its tab is the same one. */
-const ours = new WeakMap<Drawer, string>();
-
 /** The topic the drawer `now` is of, where it is one of a topic's page. */
 export function topicOfDrawer(now: Drawer | null): string | null {
-  return now ? (ours.get(now) ?? null) : null;
+  const of = pageOfDrawer(now);
+  return of?.startsWith('topic:') ? of.slice('topic:'.length) : null;
 }
 
 /**
@@ -105,16 +103,14 @@ export function topicOfDrawer(now: Drawer | null): string | null {
  * is only ever opened beside the topic's own.
  */
 export function openTopicDrawer(topic: TopicWhole): void {
-  const made: Drawer = {
+  openPageDrawer(`topic:${topic.id}`, {
     // Called what the topic is called now, as its page last read it.
     get title() {
       return titles.value[topic.id] ?? topic.title;
     },
     body: () => <TopicDrawer key={topic.id} id={topic.id} />,
     gone: goneBy(() => topicsApi.read(topic.id)),
-  };
-  ours.set(made, topic.id);
-  drawer.value = made;
+  });
 }
 
 /** The drawer's tabs, one row of them, and the one chosen under them. */
@@ -141,35 +137,10 @@ function TopicDrawer({ id }: { id: string }) {
   const visual = (now.visuals?.all.length ?? 0) > 0;
   const shown = paneShown(now.pane, article, visual);
   const counts: Record<TopicPane, number | null> = { details: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
-  const tab = (pane: TopicPane) => (
-    <button
-      key={pane}
-      type="button"
-      role="tab"
-      class="view-tab record-tab topic-pane-tab"
-      id={`topic-pane-${pane}-${id}`}
-      data-tab={pane}
-      aria-selected={shown === pane}
-      aria-controls={`topic-${pane}-${id}`}
-      onClick={() => now.choose(pane)}
-    >
-      <span class="tab-named">
-        {PANE_NAMES[pane]}
-        {countSaid(counts[pane]) && (
-          <span class="tab-count" aria-hidden="true">
-            {countSaid(counts[pane])}
-          </span>
-        )}
-      </span>
-    </button>
-  );
+  const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
-      <div class="view-tabs tabs-ruled">
-        <div role="tablist" aria-label={article ? 'Details, comments and history' : 'Details and history'} class="view-tabs-list">
-          {panesOf(article, visual).map(tab)}
-        </div>
-      </div>
+      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, comments and history' : 'Details and history'} kind="topic" of={id} onChoose={now.choose} />
       {shown === 'details' && <Details now={now} />}
       {shown === 'comments' && now.words && (
         <div class="topic-words-aside">

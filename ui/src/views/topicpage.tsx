@@ -100,7 +100,7 @@ import { FollowButton } from './followbutton.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
-import { signs } from './signs.tsx';
+import { DrawerGear, PageTop } from './pagetop.tsx';
 import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
@@ -366,20 +366,6 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
   // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
   const head = useRef<HTMLDivElement>(null);
-  const [row, setRow] = useState<HTMLDivElement | null>(null);
-  // The top row stays in sight as the page scrolls: its height is said to what else stays in sight under it (`--top-row`).
-  useEffect(() => {
-    const page = row?.closest<HTMLElement>('.topic-page');
-    if (!row || !page) return;
-    const said = () => page.style.setProperty('--top-row', `${row.offsetHeight}px`);
-    const watching = new ResizeObserver(said);
-    watching.observe(row);
-    said();
-    return () => {
-      watching.disconnect();
-      page.style.removeProperty('--top-row');
-    };
-  }, [row]);
   const saver: Saver = async (name, text, base, sitting, leaving, live) => {
     const id = read.topic?.id;
     if (!id) return null;
@@ -500,44 +486,32 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
-        <div ref={setRow} class="topic-top">
-          <Path path={read.path} />
-          <div class="topic-head-acts">
-            <FollowButton thing={{ kind: 'page', thing: topic.id }} />
-            {parts.writeArticle && (
-              <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
-                Write an article
-              </button>
-            )}
-            {parts.writePost && (
-              <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
-                Add post
-              </button>
-            )}
-            {mayChange &&
-              topic.status !== null &&
-              (topic.status === 'closed' ? (
-                <button type="button" onClick={() => void set({ status: 'open' })}>
-                  Open again
-                </button>
-              ) : (
-                <button type="button" onClick={() => void set({ status: 'closed' })}>
-                  Close
-                </button>
-              ))}
-            <Appearance />
-            <button
-              type="button"
-              class="ghost icon topic-drawer-open"
-              aria-label={parts.article ? 'Details, comments and history' : 'Details and history'}
-              title={parts.article ? 'Details, comments and history' : 'Details and history'}
-              aria-expanded={open}
-              onClick={() => (open ? (drawer.value = null) : openAt(pane))}
-            >
-              {signs.gear()}
+        <PageTop where={<Path path={read.path} />}>
+          <FollowButton thing={{ kind: 'page', thing: topic.id }} />
+          {parts.writeArticle && (
+            <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
+              Write an article
             </button>
-          </div>
-        </div>
+          )}
+          {parts.writePost && (
+            <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
+              Add post
+            </button>
+          )}
+          {mayChange &&
+            topic.status !== null &&
+            (topic.status === 'closed' ? (
+              <button type="button" onClick={() => void set({ status: 'open' })}>
+                Open again
+              </button>
+            ) : (
+              <button type="button" onClick={() => void set({ status: 'closed' })}>
+                Close
+              </button>
+            ))}
+          <Appearance />
+          <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+        </PageTop>
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
         <TopicHeadIcon
           topic={topic}
@@ -566,7 +540,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
           <LiveFaces faces={together.faces} />
-          {mayChange && <SavedMark held={held} />}
+          {mayChange && <SavedMark said={held.said} />}
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
         {parts.article ? (

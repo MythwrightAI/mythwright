@@ -166,27 +166,75 @@ interface Props {
   tool?: Tool;
 }
 
+/**
+ * Opens the menu `items` under the button `from`, its right edge at the button's, or puts it away where it is the one
+ * open: what a head's Share and gear open.
+ */
+export async function opensMenu(from: HTMLButtonElement | null, label: string, items: () => Lines | Promise<Lines>): Promise<void> {
+  if (!from) return;
+  if (offeredBy(from)) return putAway();
+  // Whatever else is open over the page (a column's menu, a view's layout, what hangs under the gear) is put away first.
+  pressOutside();
+  const offered = await items();
+  const at = from.getBoundingClientRect();
+  // As much wider as text is larger, so that a line whole at the usual size is whole at the largest; the menu keeps to the window.
+  const size = Number.parseFloat(getComputedStyle(from).getPropertyValue('--size'));
+  const wide = Math.min(Math.round(WIDE * Math.max(1, Number.isFinite(size) ? size : 1)), window.innerWidth - 8);
+  offer({ x: at.right - wide - 2, y: at.bottom + 4 }, offered, { from, label, wide, fit: true });
+}
+
+/** Share, where a thing is shared by anything: the lines it opens, as things stand when it is pressed. */
+export function ShareButton({ share }: { share: () => Lines | Promise<Lines> }) {
+  const sharing = useRef<HTMLButtonElement>(null);
+  return (
+    <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
+      {signs.share()}
+      Share
+    </button>
+  );
+}
+
+/** Copies an address that opens the thing `tab` is of, said to whoever presses it. */
+export function copyLinkTo(tab: Tab): void {
+  const link = linkTo(tab);
+  if (link) void copy(link, 'Copied. It opens this page for whoever is signed in to this factory here.');
+}
+
+/** The icon that copies an address that opens a thing, where it has one. */
+export function LinkButton({ tab }: { tab: Tab }) {
+  if (!linkTo(tab)) return null;
+  return (
+    <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this page" onClick={() => copyLinkTo(tab)}>
+      {signs.link()}
+    </button>
+  );
+}
+
+/** The thing's pin: the one the side panel lists under Pinned, so pinned here it is there at once. */
+export function PinButton({ tab }: { tab: Tab }) {
+  if (!linkTo(tab)) return null;
+  const pinned = isPinned(lately.value, tab);
+  return (
+    <button
+      type="button"
+      class="ghost icon head-pin"
+      aria-label={pinned ? 'Unpin' : 'Pin'}
+      aria-pressed={pinned}
+      title={pinned ? 'Pinned at the top of Resources. Press to unpin.' : 'Pin to the top of Resources'}
+      onClick={() => pinThing(tab, !pinned)}
+    >
+      {signs.pin(pinned)}
+    </button>
+  );
+}
+
 export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, last, tool }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
-  const sharing = useRef<HTMLButtonElement>(null);
-  const pinned = isPinned(lately.value, tab);
   const link = linkTo(tab);
   const said = edited ? saidOf(edited) : null;
   const project = projectOf(tab);
   const called = project ? (projects.value.find((one) => one.id === project)?.name ?? project) : null;
-  const copyLink = () => link && void copy(link, 'Copied. It opens this page for whoever is signed in to this factory here.');
-  const opens = async (from: HTMLButtonElement | null, label: string, items: () => Lines | Promise<Lines>) => {
-    if (!from) return;
-    if (offeredBy(from)) return putAway();
-    // Whatever else is open over the page (a column's menu, a view's layout, what hangs under the gear) is put away first.
-    pressOutside();
-    const offered = await items();
-    const at = from.getBoundingClientRect();
-    // As much wider as text is larger, so that a line whole at the usual size is whole at the largest; the menu keeps to the window.
-    const size = Number.parseFloat(getComputedStyle(from).getPropertyValue('--size'));
-    const wide = Math.min(Math.round(WIDE * Math.max(1, Number.isFinite(size) ? size : 1)), window.innerWidth - 8);
-    offer({ x: at.right - wide - 2, y: at.bottom + 4 }, offered, { from, label, wide, fit: true });
-  };
+  const copyLink = () => copyLinkTo(tab);
   const lines = (): Lines => {
     const all: Lines = [];
     if (link) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
@@ -248,30 +296,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
           </button>
         )}
         {followable && <FollowButton thing={followable} />}
-        {share && (
-          <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opens(sharing.current, 'Share', share)}>
-            {signs.share()}
-            Share
-          </button>
-        )}
-        {link && (
-          <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this page" onClick={copyLink}>
-            {signs.link()}
-          </button>
-        )}
-        {link && (
-          <button
-            type="button"
-            class="ghost icon head-pin"
-            aria-label={pinned ? 'Unpin' : 'Pin'}
-            aria-pressed={pinned}
-            title={pinned ? 'Pinned at the top of Resources. Press to unpin.' : 'Pin to the top of Resources'}
-            onClick={() => pinThing(tab, !pinned)}
-          >
-            {signs.pin(pinned)}
-          </button>
-        )}
-        <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opens(gear.current, 'More for this page', lines)}>
+        {share && <ShareButton share={share} />}
+        <LinkButton tab={tab} />
+        <PinButton tab={tab} />
+        <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
           {signs.gear()}
         </button>
         {tool && (
