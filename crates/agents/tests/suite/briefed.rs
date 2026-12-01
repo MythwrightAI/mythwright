@@ -385,6 +385,8 @@ async fn no_key_an_agent_is_handed_is_in_the_file_of_its_standing_instructions()
     assert!(written.contains("The remote takes [the secret `remote-bot`] as its key."), "{written}");
     assert!(!written.contains(KEY) && !turn.reply.contains(KEY));
     assert!(!briefed.read("system").contains(KEY));
+    crate::as_kept("walled-brief", &crate::worded::steady(&briefed.rig, &written, &[]));
+    crate::as_kept("walled-handed", &crate::worded::steady(&briefed.rig, &briefed.read("system"), &[]));
 }
 
 #[tokio::test]

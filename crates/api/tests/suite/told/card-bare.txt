@@ -1,0 +1,12 @@
+The card <card>: Sell cups
+It is in backlog, of backlog, ready, doing, review, done.
+It is given to nobody.
+Its review is its column's (`mw board review <card>` says what that is).
+
+It says nothing more.
+
+Nothing has been worked on it on a branch of its own yet.
+
+What happened to it, oldest first:
+- Ada added it to backlog
+

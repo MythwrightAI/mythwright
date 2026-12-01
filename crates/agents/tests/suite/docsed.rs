@@ -81,6 +81,7 @@ async fn an_agent_asked_in_a_channel_is_told_the_documents_it_keeps_that_the_age
     }
     // And no word of what is in the ones it may read: it reads those for itself.
     assert!(!seen.system.contains("quince") && !seen.system.contains("greengage"), "{}", seen.system);
+    crate::as_kept("docs-brief", &crate::worded::steady(&rig, &seen.system, &[]));
 }
 
 #[tokio::test]
@@ -136,4 +137,6 @@ async fn an_agent_working_a_card_is_told_what_is_attached_to_it_by_name_and_size
     );
     assert!(seen.system.contains(&told), "{}", seen.system);
     assert!(!seen.system.contains("quince") && !seen.prompt.contains("quince"), "{}", seen.system);
+    let named = [(kept.id.as_str(), "<attachment>"), (card.id.as_str(), "<card>")];
+    crate::as_kept("attached-brief", &crate::worded::steady(&rig, &seen.system, &named));
 }

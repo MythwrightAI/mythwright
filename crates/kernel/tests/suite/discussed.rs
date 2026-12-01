@@ -256,3 +256,37 @@ fn a_brief_says_who_else_takes_part_and_how_each_is_asked() {
     assert!(peer.contains("6 turns at most") && peer.contains("`plan`"), "{peer}");
     assert_eq!(brief(&peers(), "carl"), "");
 }
+
+/// The file `tests/suite/told/<name>.txt`, which `text` must be byte for
+/// byte, or which is written from it where `WRITE_TOLD` is set: what an
+/// agent is told of a discussion was written in the code before it was
+/// words of `prompts/`, and as they ship they say what was kept then.
+fn as_kept(name: &str, text: &str) {
+    let at = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
+    if std::env::var_os("WRITE_TOLD").is_some() {
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(&at, text).unwrap();
+        return;
+    }
+    let kept = std::fs::read_to_string(&at)
+        .unwrap_or_else(|_| panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p kernel writes it"));
+    assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
+}
+
+#[test]
+fn what_each_who_takes_part_is_told_of_a_discussion_is_what_was_kept() {
+    let planned = Settings::read(&json!({
+        "lead": "helper",
+        "advisors": [{ "name": "architect", "for": "technical advice" }, "tester"],
+        "turns": 4,
+    }))
+    .unwrap();
+    let peers = Settings::read(&json!({
+        "agents": [{ "name": "ann", "does": "writes" }, "bo", { "name": "carl", "does": "checks" }],
+        "on": ["plans"],
+    }))
+    .unwrap();
+    as_kept("discussion-lead", &brief(&planned, "helper"));
+    as_kept("discussion-advisor", &brief(&planned, "architect"));
+    as_kept("discussion-peer", &brief(&peers, "ann"));
+}

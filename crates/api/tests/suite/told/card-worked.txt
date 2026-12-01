@@ -1,0 +1,21 @@
+The card <card>: Sell mugs
+It is in backlog, of backlog, ready, doing, review, done.
+It is given to <ada>.
+Its labels: merch, blue.
+It is wanted by 2026-12-24.
+Its own review policy: seats=2 (`mw board review <card>` says the rest).
+
+Mugs with the shop's name on them.
+
+Its work is on the branch lane/<card>, with 2 commits the project's branch has not:
+- <commit> Cups too
+- <commit> Mugs
+ cups.md | 1 +
+ mugs.md | 1 +
+ 2 files changed, 2 insertions(+)
+(`mw board diff <card> --whole` shows the whole change.)
+
+What happened to it, oldest first:
+- Ada added it to backlog
+- Ada changed its assignee from nobody to Ada, added the labels merch and blue, changed its due date from nothing to 24 Dec 2026 and changed its seats from nothing to 2
+
