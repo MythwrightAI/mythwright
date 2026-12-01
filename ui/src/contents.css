@@ -44,7 +44,8 @@
 }
 /* A heading of an article read: its words, then its link mark and its section's Edit, which show as it is pointed at or
    has the keyboard, and always where nothing points. */
-.prose-heading-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; scroll-margin-top: 8px; }
+/* A heading scrolled to stands under the page's top row, which stays in sight over it (`--top-row`). */
+.prose-heading-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; scroll-margin-top: calc(var(--top-row, 0px) + 8px); }
 .prose-heading-line > .prose-heading { min-width: 0; }
 .prose-heading-line + *, .code-box + .prose-heading-line { margin-top: 6px; }
 .topic-post .ProseMirror :is(h1, h2, h3) { scroll-margin-top: calc((var(--top-row, 0px) + var(--held-head, 0px)) + 8px); }

@@ -149,7 +149,10 @@ try {
           const read = document.querySelector(`.topic-post [data-section="${slug}"]`);
           const heading = read ?? [...document.querySelectorAll('.topic-post .ProseMirror :is(h1, h2, h3)')].find((one) => one.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
           if (!page || !heading) return false;
-          const from = heading.getBoundingClientRect().top - page.getBoundingClientRect().top;
+          // The top of the page is under its top row, which stays in sight as it scrolls.
+          const row = document.querySelector('.topic-top')?.getBoundingClientRect();
+          const under = row ? row.bottom - page.getBoundingClientRect().top : 0;
+          const from = heading.getBoundingClientRect().top - page.getBoundingClientRect().top - under;
           return from >= -2 && from <= 40;
         },
         slug,
