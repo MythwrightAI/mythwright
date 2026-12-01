@@ -429,7 +429,9 @@ part of itself; that one is not run alone.
   `designcanvas.mjs` holds them), a text written in place, a colour set from a token and a value that
   does not fit refused in its sentence with nothing written, another program's edit drawn with the
   selection kept, nothing crowded at 390 wide, and a frame taken away with its screen; pictures in the
-  scheme it runs in.
+  scheme it runs in. Each save is waited for by the daemon's word of the screen's file changing
+  (`events --follow`), bounded by a minute with none, and says what the page has selected and where
+  the keyboard is where none came.
 - `designcomponents.mjs`: components and their instances on the design canvas (`docs/working/design.md`,
   *Components and instances*), by the boxes and by the files: an instance of the library's card put
   in a screen, the text and colour of a node inside it overridden by going inside it and marked so;

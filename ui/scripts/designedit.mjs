@@ -49,14 +49,64 @@ const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
 const SCREEN = 'design/screens/sign-in.json';
 const fileNow = async () => (await cli('file', 'read', 'shop', SCREEN)).stdout;
-/** The screen's file once it is as `want` says, read again until it is (each read a command; no waiting else). */
+// Each change of the screen's file as the daemon says it (`project.file.changed`), followed from before anything is
+// changed: a save is waited for by its own word, not by reading the file so many times. Under load a save came
+// later than three hundred reads of the file took, and the check gave up on one still on its way.
+const changes = spawn(binary, ['events', '--follow', '--limit', '1', '--topics', 'project.file.changed', '--json', '--url', url], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(changes);
+let heard = 0;
+let woken = () => {};
+let partial = '';
+changes.stdout.on('data', (chunk) => {
+  partial += chunk.toString();
+  const lines = partial.split('\n');
+  partial = lines.pop() ?? '';
+  for (const line of lines) {
+    if (!line.trim().startsWith('{')) continue;
+    const event = JSON.parse(line);
+    if (event.data?.path === SCREEN) {
+      heard += 1;
+      woken();
+    }
+  }
+});
+/** Whether the file was said to change after the `seen`th change, waiting at most `within` ms for it. */
+const changedAfter = (seen, within) =>
+  new Promise((done) => {
+    if (heard > seen) return done(true);
+    const bound = setTimeout(() => done(false), within);
+    woken = () => {
+      if (heard <= seen) return;
+      clearTimeout(bound);
+      done(true);
+    };
+  });
+/** What the page says it has selected and where the keyboard is, for whoever reads why a save never came. */
+let looked = null;
+const pageSays = async () =>
+  looked
+    ? looked
+        .evaluate(() => {
+          const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
+          const form = doc?.querySelector('[data-node="form"]');
+          const drawn = form ? [...form.querySelectorAll(':scope > [data-node]')].map((one) => one.dataset.node).join(' ') : 'no form';
+          return `selected ${[...document.querySelectorAll('.edit-selected')].map((one) => one.dataset.selectedNode).join(',') || 'nothing'}, the keyboard on ${document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName}, the frame ${doc?.readyState ?? 'gone'} drawing the form as ${drawn}`;
+        })
+        .catch(() => 'the page unread')
+    : 'no page yet';
+/**
+ * The screen's file once it is as `want` says: read, and read again each time the daemon says it changed. What bounds
+ * the wait is a save that never comes, a minute after the last one did.
+ */
 const saved = async (want, what) => {
-  for (let tries = 0; tries < 300; tries += 1) {
+  for (;;) {
+    const seen = heard;
     const text = await fileNow();
     if (want(text, JSON.parse(text))) return text;
+    if (await changedAfter(seen, 60_000)) continue;
+    const last = await fileNow();
+    throw new Error(`expected the screen to be saved ${what}; no save of it came for a minute, and it is ${last.length} long, root's order ${order(JSON.parse(last), 'root')}, form's ${order(JSON.parse(last), 'form')}; the page has ${await pageSays()}`);
   }
-  const last = await fileNow();
-  throw new Error(`expected the screen to be saved ${what}; it is ${last.length} long, root's order ${order(JSON.parse(last), 'root')}`);
 };
 const find = (node, id) => (node.id === id ? node : (node.children ?? []).map((child) => find(child, id)).find(Boolean));
 const order = (screen, id) => (find(screen.root, id).children ?? []).map((child) => child.id).join(' ');
@@ -93,6 +143,7 @@ try {
     return page;
   }
   const page = await signedIn({});
+  looked = page;
   const board = page.getByRole('application', { name: 'Canvas' });
   await page.locator('iframe[title="Sign in frame"]').waitFor();
   await page.waitForFunction(() => document.querySelector('iframe[title="Sign in frame"]')?.contentDocument?.querySelector('[data-node="forgot"]'));
@@ -167,6 +218,14 @@ try {
   await saved((_, screen) => order(screen, 'form') === 'password email submit', 'with the email after the password');
   await page.keyboard.press('ArrowUp');
   await saved((_, screen) => order(screen, 'form') === 'email password submit', 'with the email first again');
+  // And down and back up again at once, as fast as keys are pressed: the second is pressed while the frame is drawn
+  // again from the first, and moves the node as the file has it (card 677).
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await saved((_, screen) => order(screen, 'form') === 'password email submit', 'with the email after the password, pressed down, up and down at once');
+  await page.keyboard.press('ArrowUp');
+  await saved((_, screen) => order(screen, 'form') === 'email password submit', 'with the email first again after that');
 
   // A component of the library put in the form, and a picture put in the screen.
   await page.keyboard.press('Shift+Enter');
@@ -306,6 +365,7 @@ try {
 } catch (error) {
   failed = error;
 } finally {
+  changes.kill('SIGTERM');
   daemon.kill('SIGTERM');
 }
 if (failed) {

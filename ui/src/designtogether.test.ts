@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { canvasFaces, editedBy, following, lookingAt, paced, pinned, placedOn, redoMine, together, undoMine, undoneOver } from './designtogether.ts';
+import { canvasFaces, editedBy, following, lookingAt, paced, pinned, placedOn, redoMine, savedByAnother, together, undoMine, undoneOver } from './designtogether.ts';
 
 // The table the daemon's suite reads too (`crates/design/tests/suite/together.rs`).
 const table = JSON.parse(readFileSync(new URL('./designtogethercases.json', import.meta.url), 'utf8')) as {
@@ -80,4 +80,12 @@ test('each other person is one face, and an agent making frames is one too, on i
     ['designer', null, 'designer (an agent), making welcome.'],
   ]);
   assert.deepEqual(faces[1]!.frames, ['welcome']);
+});
+
+test('a design file is saved by another where somebody else saved it, never where the factory only found it changed by looking', () => {
+  assert.equal(savedByAnother('user:bea', 'user:ada'), true);
+  assert.equal(savedByAnother('agent:designer', 'user:ada'), true);
+  assert.equal(savedByAnother('user:ada', 'user:ada'), false, 'this page’s own');
+  assert.equal(savedByAnother('system', 'user:ada'), false, 'a scan of the folder, as often this page’s own save seen again');
+  assert.equal(savedByAnother(undefined, 'user:ada'), false);
 });

@@ -51,7 +51,7 @@ import { DESIGNS } from '../designagent.ts';
 import type { Ask } from '../designagent.ts';
 import { AskDesigner, AsksStrip, MakingMarks, useAsks } from './designagent.tsx';
 import { openRow } from './records.tsx';
-import { canvasFaces, following as followView, lookingAt } from '../designtogether.ts';
+import { canvasFaces, following as followView, lookingAt, savedByAnother } from '../designtogether.ts';
 import { inksOf } from '../topiclive.ts';
 import { me } from '../store.ts';
 import { useEvents } from '../ui.tsx';
@@ -206,12 +206,15 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
 
   // ---- Together (D8): who else is here, following them, comments pinned to a spot ----------------
   // A file somebody else saved: what was written of it here is no longer an echo (their text may be one this page wrote
-  // before: an undo of theirs, a version restored), so the next text read of it is drawn.
+  // before: an undo of theirs, a version restored), so the next text read of it is drawn. Not one the factory found by
+  // looking at the folder (`savedByAnother`): taken for another's, this page's own save seen so had it draw the text
+  // from before that save until the save was read back, and a key pressed meanwhile (a node moved back, card 677) was
+  // worked on that text, came to nothing, and was never saved. Another program's edit found so is drawn all the same.
   useEvents(
     'project.file.changed',
     (event) => {
       const path = String(event.data?.path ?? '');
-      if (event.data?.project !== project || event.source?.actor === me.value?.actor || !path.endsWith('.json')) return;
+      if (event.data?.project !== project || !savedByAnother(event.source?.actor, me.value?.actor) || !path.endsWith('.json')) return;
       const key = path.startsWith(SCREENS) ? path.slice(SCREENS.length, -5) : path.startsWith(COMPONENTS) ? componentKey(path.slice(COMPONENTS.length, -5)) : null;
       if (key) ours.current.delete(key);
     },
