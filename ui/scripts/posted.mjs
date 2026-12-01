@@ -240,8 +240,10 @@ try {
     if (open && width <= 760) await awayButton.waitFor();
     if ((await awayButton.count()) > 0) await awayButton.click();
     await chip(page, 'shop/docs/brief.md').waitFor();
-    // The pointer off the messages: what is done with a message is shown over it while it is pointed at.
+    // The pointer and the keyboard off the messages: what is done with a message is shown over it while it is pointed at
+    // or has the keyboard, and a dialog closed gives the keyboard back to what opened it (Add to project…, in a message).
     await page.mouse.move(1, height - 1);
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.closest('.message') ? document.activeElement.blur() : undefined));
     const channel = await pageCrowded(page);
     expect(`nothing of the channel's chips over anything else or outside the window at ${width}: ${channel.join('; ')}`, channel.length === 0);
     await page.screenshot({ path: `${out}/posted-6-chips-${width}${looked}.png` });
