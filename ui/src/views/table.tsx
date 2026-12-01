@@ -25,6 +25,7 @@ import { attachingOf } from './picturein.tsx';
 import { WriteBox } from './writebox.tsx';
 import { exactly, since } from '../stamps.ts';
 import { namer } from './stamped.tsx';
+import { Twist } from '../ui.tsx';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -415,7 +416,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
 export function Turn({ open, called, onTurn }: { open: boolean; called: string; onTurn: () => void }) {
   return (
     <button class="within-turn" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} what is in ${called}`} title="What names this, in the other tables" onClick={onTurn}>
-      {open ? '▾' : '▸'}
+      <Twist open={open} />
     </button>
   );
 }

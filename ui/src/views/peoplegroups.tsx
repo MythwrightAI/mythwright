@@ -15,7 +15,7 @@ import { heldOnce } from '../elevate.ts';
 import { type Area, scopesAfter } from '../holds.ts';
 import { type Joiner, type PeopleGroup, addClosed, addable, countSaid, holdsSaid, joiners, mayManage, memberOf, nameRefused } from '../peoplegroups.ts';
 import { agents, attempt, me, meta, toast } from '../store.ts';
-import { Modal, useEvents } from '../ui.tsx';
+import { Modal, Twist, useEvents } from '../ui.tsx';
 import { HoldsTable } from './holds.tsx';
 import { useKept } from './returned.tsx';
 
@@ -197,7 +197,7 @@ function GroupLine({ group, groups, known, mine }: { group: PeopleGroup; groups:
         {closed && <span class="faint group-closed">{closed}</span>}
       </div>
       <button type="button" class="ghost group-fold" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{open ? '▾' : '▸'}</span> What its members may ask beside their own: <span class="muted">{holdsSaid(group)}</span>
+        <Twist open={open} /> What its members may ask beside their own: <span class="muted">{holdsSaid(group)}</span>
       </button>
       {open && (
         <div class="group-holds">

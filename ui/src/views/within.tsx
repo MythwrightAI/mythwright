@@ -20,7 +20,7 @@ import { fileOf, placeFor } from '../library.ts';
 import { attempt, collections, openTab } from '../store.ts';
 import { RENAMING, knownBy, namedBy, naming, renames, said, titleField } from '../table.ts';
 import type { Row } from '../table.ts';
-import { useEvents } from '../ui.tsx';
+import { Twist, useEvents } from '../ui.tsx';
 
 /** The rows of a table, kept for every place that is opened into them. `null` until they are read. */
 interface Kept {
@@ -121,7 +121,7 @@ function Naming({ project, table, field, id, alone }: { project: string; table: 
                   aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${words}`}
                   onClick={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])}
                 >
-                  {isOpen ? '▾' : '▸'}
+                  <Twist open={isOpen} />
                 </button>
               ) : (
                 <span class="within-turn" aria-hidden="true" />

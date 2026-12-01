@@ -5,6 +5,7 @@
 import { useState } from 'preact/hooks';
 import { treeOf } from '../tryroute.ts';
 import type { Node } from '../tryroute.ts';
+import { Twist } from '../ui.tsx';
 
 export function JsonFold({ value }: { value: unknown }) {
   const tree = treeOf(value);
@@ -45,7 +46,7 @@ function Line({ node, turned, turn, last }: { node: Node; turned: Set<string>; t
           <span class="json-turn" />
         ) : (
           <button type="button" class="ghost json-turn" aria-label={`${open ? 'Fold' : 'Unfold'} ${node.at}`} aria-expanded={open} onClick={() => turn(node.at)}>
-            {open ? '▾' : '▸'}
+            <Twist open={open} />
           </button>
         )}
         {key}

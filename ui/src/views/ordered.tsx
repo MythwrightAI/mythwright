@@ -19,7 +19,7 @@ import { bands as bandsOf, columnName, ordered, standing } from '../ordered.ts';
 import type { Band } from '../ordered.ts';
 import type { Field, Named, Row } from '../table.ts';
 import { idsOf, knownBy, said, titleField } from '../table.ts';
-import { useEvents } from '../ui.tsx';
+import { Twist, useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { Tag, worded } from './tag.tsx';
 
@@ -113,7 +113,7 @@ export function BandHead({ band, by, shut, onFold, count }: { band: Band; by: Fi
   return (
     <button class="bands-head" aria-expanded={!shut} title={shut ? 'Show these' : 'Fold these away'} onClick={onFold}>
       <span class="bands-fold" aria-hidden="true">
-        {shut ? '▸' : '▾'}
+        <Twist open={!shut} />
       </span>
       {worded(by) && band.key !== '' ? <Tag of={band.name} /> : <strong class="truncate">{band.name}</strong>}
       {band.gone && <span class="faint">which is no longer there</span>}
