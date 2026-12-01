@@ -481,7 +481,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and to a project from before as the daemon starts with what the journal kept of it
   (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
   as any row is: a cell of the table (beside the board so as to be no line of its own, and no table of the
-  board's gear either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
+  board's Details either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
   /api/projects/<p>/visuals` and `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual and
   the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
   front), each saying beneath it that asking for one at will is never limited; Search finds its row by
