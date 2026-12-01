@@ -754,6 +754,8 @@ export const api = {
   /** `base`: what the file was when it was changed here, so that what was saved of it meanwhile is merged with it (a design file's, `merged`). */
   writeFile: (project: string, path: string, content: string, base?: string) =>
     call<{ merged?: string }>('PUT', `/projects/${id(project)}/file`, base === undefined ? { path, content } : { path, content, base }),
+  /** The same, as the page goes (`keepalive`): a document that saves itself saves what was typed as its window is closed. */
+  writeFileLeaving: (project: string, path: string, content: string) => call<unknown>('PUT', `/projects/${id(project)}/file`, { path, content }, { keepalive: true }),
   /** A file that is not there yet; refused where anything is there under its name. */
   newFile: (project: string, path: string, content: string) => call<Entry>('PUT', `/projects/${id(project)}/file`, { path, content, new: true }),
   /** An empty folder, with the folders it is in; refused where anything is there under its name. */

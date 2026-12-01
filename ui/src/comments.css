@@ -12,7 +12,7 @@
 .doc-comments > h3 { margin: 6px 0 0; }
 .doc-comments .comment { padding: 6px 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg1); }
 .doc-comments > .comment-add textarea { margin-left: 0; border-color: var(--line-strong); background: var(--bg0); }
-.doc-tools .doc-comments > .comment-add button:disabled { visibility: visible; }
+.doc-drawer .doc-comments > .comment-add button:disabled { visibility: visible; }
 /* What a document is, a line each: what each is, faint, and what it says beside it, wrapping where it is long. */
 .doc-details { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .doc-details dl { display: grid; gap: calc(8px * var(--density)); margin: 0; }

@@ -3,8 +3,8 @@
 //   DAEMON=../target/debug/factory node scripts/panes.mjs [out-dir]
 //
 // A tab is dragged to the edge of a group to split it, a divider is dragged
-// to share the space differently, and what was typed in a document has to
-// survive all of it. The environment variables are those of walkthrough.mjs.
+// to share the space differently, and what was typed in a document (saved
+// by itself as it is written) has to survive all of it. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -132,8 +132,9 @@ try {
   await page.keyboard.press('End');
   await page.waitForTimeout(150);
   await page.keyboard.type(' the shop');
-  await view('about.md').getByText('unsaved').waitFor();
-  expect('the tab to say it is not saved', (await tab('about.md').getByLabel('not saved').count()) === 1);
+  // A document saves itself a second after typing stops (`views/docpage.tsx`): its tab is never marked not saved.
+  await view('about.md').locator('.topic-saved[data-said="Saved"]').waitFor();
+  expect('the tab not to say it is not saved', (await tab('about.md').getByLabel('not saved').count()) === 0);
   await carry('about.md', point(await view('notes.md').boundingBox(), 0.5, 0.95));
   await said('a third group, under the second', 'Start* | notes.md* | about.md*');
   await page.locator('.view .writer h1', { hasText: 'About the shop' }).waitFor();
@@ -147,17 +148,11 @@ try {
   expect('the document to be off the page', (await page.locator('.writer h1', { hasText: 'About' }).count()) === 0);
   await tab('about.md').click();
   await page.locator('.view .writer h1', { hasText: 'About the shop' }).waitFor();
-  await view('about.md').getByText('unsaved').waitFor();
+  await page.screenshot({ path: `${out}/panes-4-kept.png` });
 
-  // Closing it asks first. Saved from there, the file has what was typed.
+  // Closing it asks nothing: it saved itself, and the file has what was typed.
   await tab('about.md').getByLabel('Close about.md').click();
-  await page.getByRole('dialog').getByText('has changes that are not saved').waitFor();
-  await page.screenshot({ path: `${out}/panes-4-asked.png` });
-  await page.getByRole('button', { name: 'Keep it open' }).click();
-  await said('nothing closed', 'Start* | notes.md* | about.md*,Activity');
-  await tab('about.md').getByLabel('Close about.md').click();
-  await page.getByRole('button', { name: 'Save and close' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  expect('nothing asked as a document that saved itself is closed', (await page.getByRole('dialog').count()) === 0);
   await said('the tab closed', 'Start* | notes.md* | Activity*');
   expect('the file to hold what was typed', (await file('about.md', null)).startsWith('# About the shop'));
 

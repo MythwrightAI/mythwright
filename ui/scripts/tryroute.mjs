@@ -208,7 +208,11 @@ try {
 
   // The guide's table of every route, read as a page in the library: Try at the end of each row.
   await page.goto(`${url}/shop/docs/routes.md`);
-  await page.locator('.view-head').getByRole('tab', { name: 'Page', exact: true }).click();
+  // Seen as the page it would be published as: a line of Details in the gear's drawer (`views/docpage.tsx`).
+  await page.locator('.doc-top .topic-drawer-open').click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Preview as published', exact: true }).click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
   const frame = page.frameLocator('iframe.page-frame');
   const tries = frame.locator('button.try-route');
   await tries.first().waitFor();

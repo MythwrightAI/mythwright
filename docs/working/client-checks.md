@@ -137,12 +137,12 @@ part of itself; that one is not run alone.
 
 ### Tabs, panes and the side panel
 
-- `panes.mjs`: tabs split into groups, resized, joined and remembered; a crowded tab row
-  scrolled sideways.
+- `panes.mjs`: tabs split into groups, resized, joined and remembered, a document saving itself
+  throughout and closed with nothing asked; a crowded tab row scrolled sideways.
 - `inplace.mjs`: the client in a plain browser: one thing in place, history entries,
   Back/Forward, new browser tabs.
 - `tabbed.mjs`: each workspace's own set of open tabs, switched, restored, and forgotten on
-  sign-out.
+  sign-out; a text file's unsaved changes kept across them and asked about as its tab closes.
 - `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
   parts); `TRIAL=1`, `ONLY=board`.
 - `clicktype.mjs`: pressed at the end of a paragraph of a long article and Enter and words at once,
@@ -273,7 +273,8 @@ part of itself; that one is not run alone.
 ### Page heads
 
 - `head.mjs`: the right of a page's head on every kind of page, the gear, pin, address, CSV
-  export/import; runs `headgear.mjs`, `headaddress.mjs`. `headgear.mjs` also holds a card
+  export/import; a document's top row and the copy, export, path and delete in its drawer's
+  Details, and its Share, saving what was just written first; runs `headgear.mjs`, `headaddress.mjs`. `headgear.mjs` also holds a card
   being added: no `+` on any column, the board's Add card at the right of its views' row, the
   new card's form in the drawer from it and from the gear with the first column chosen and the
   title having the keyboard, and Escape and Cancel adding nothing.
@@ -430,15 +431,25 @@ part of itself; that one is not run alone.
 
 ### Documents, library and files
 
-- `writing.mjs`: writing a document as blocks, and seeing it as a page; a table opened as blocks
-  and kept as written, a document with raw HTML shown as its source.
+- `writing.mjs`: writing a document as blocks, saved by itself and on Ctrl and S, and seeing it as
+  published and as its source; a table opened as blocks and kept as written, a document with raw
+  HTML shown as its source.
+- `docpage.mjs`: a document with a topic's interface (`views/docpage.tsx`): its top row (where it
+  is, the saved mark by its name, words then icons, the gear last, nothing in the accent's colour,
+  no Write, Page or Save), typing saved by itself a second after it stops and as the page is left
+  for another, the gear's drawer at Details then Comments (one added, counted) and History, put
+  away and opened again where it was left, Source chosen, written in and saved, Preview as
+  published from Details and left by Preview at the top row, and at a phone's width nothing past
+  the screen's edge and the drawer the screen's width.
 - `handled.mjs`: the handle beside a document block: `+`, grip, menu, carry, keyboard.
 - `docprops.mjs`: a document's properties in Write: Public and Tags each a row, Tags Empty and
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags (a document with two in both) and
   held to one.
-- `library.mjs`: a project's library, its layouts, and comments in the panel beside a document;
+- `library.mjs`: a project's library, its layouts, and comments in a document's drawer (opened by
+  its mark on the library's line and by the gear, kept by the tab, widened by its edge, the screen
+  on a phone; a Markdown file of no library with Details alone);
   its pages opened at a bare address and sent on through the client with `by`, and somebody not
   signed in brought to sign-in and then to the page.
 - `selected.mjs`: comments on selected words of a document (Comment on the bar over them), marks, margin cards.
@@ -536,14 +547,17 @@ part of itself; that one is not run alone.
   out (the first refusing its files by then), and after the daemon was stopped and started again
   at the same address (the ways in from before refused).
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
-  Repo tree in a tab, drawing (read back), at a phone's and a tablet's width, Reload, drawn again
+  Repo tree in a tab, drawing (read back), its top row (Reload, Source, Open in a browser tab, Copy
+  link, Pin, the gear), at a phone's and a tablet's width chosen in its drawer's Settings (Shown
+  at), Details saying where it is served, the width kept with the drawer put away, the top row
+  whole at a phone's width and its drawer the screen there, Reload, drawn again
   when its engine changes on the disk, its Source, a browser tab of its own; a document's line that
   is its link drawn as the page in Write and an inline link opening the tab; drawn in a topic,
   its foot dragged and kept, on a phone the screen's width, opened in a tab from its bar, and drawn
   under its line as the topic is written; what its script reached each time (no cookie, no storage,
   `/api/me` refused, its own files read).
-- `brought.mjs`: pictures pasted into a document (Write and Source) kept beside it and drawn,
-  in Page too; two files dropped on a library's folder, a large one's progress and one too large
+- `brought.mjs`: pictures pasted into a document (written in place and in its Source) kept beside
+  it, drawn and saved by itself, in Preview as published too; two files dropped on a library's folder, a large one's progress and one too large
   refused before it is sent; a picture opened full size and stepped to the next; a folder's
   gallery and a picture opened over it; a document's Pictures; a PDF in the browser's viewer.
 - `models.mjs`: 3D models made in the check (a binary glTF with its picture in it, an OBJ, an

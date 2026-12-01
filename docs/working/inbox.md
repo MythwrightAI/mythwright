@@ -213,8 +213,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   summary and `Talk` (`views/topictalk.tsx`: answer, reply box, replies)
   with a question's post and the pages between. Nothing else is on the
   page: the rest is in the frame's drawer, opened by the gear last in the
-  head (`.topic-drawer-open`) and by the status badge by the title (at
-  Details): `views/topicdrawer.tsx`, its plain values in
+  top row (`.topic-drawer-open`; the row, the gear and the drawer's tabs
+  are those a document and a page run live have too, `views/pagetop.tsx`)
+  and by the status badge by the title (at Details): `views/topicdrawer.tsx`, its plain values in
   `ui/src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
   where it is, the page it is under with Move to… (`WikiMoved`), who made
   it, followers), Comments (`Talk`, `paned`; an article's only:
@@ -410,7 +411,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   handle) staying in sight where they stand; unfolded it has Fold under
   it. A long comment starts cut to its first lines with Show more, but
   where it names whoever reads. Drawn so in a card in the margin and in
-  the panel beside a document (`ThreadCard`), and in a topic's Comments
+  a document's drawer (`ThreadCard`), and in a topic's Comments
   for a chain begun on words (`replies.tsx`; other chains keep folding
   past their third reply). What somebody turned from how it starts is
   kept in this browser under their account (`threadfoldkept.ts`, at most

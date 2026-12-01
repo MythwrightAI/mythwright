@@ -3,10 +3,10 @@
 //
 //   DAEMON=../target/debug/factory node scripts/brought.mjs [out-dir]
 //
-// Ada writes a chapter in the library's Write view and pastes two
+// Ada writes a chapter, written in place, and pastes two
 // pictures into it at once: each is kept in the folder beside the
 // document (`chapter-one/`), written in the text where the caret was as
-// `![](chapter-one/<name>)`, drawn there, and saved as that text. Pasted
+// `![](chapter-one/<name>)`, drawn there, and saved by itself as that text. Pasted
 // into the document's Source, a third is written as its Markdown line. In
 // the library, the folder beside the chapter is listed with its pictures;
 // two files dropped on it are put in it, a large one saying how far it has
@@ -141,10 +141,18 @@ try {
   ]);
   await paste('two');
   await allDrawn('.ProseMirror .writer-picture img', 2);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('unsaved').waitFor({ state: 'detached' });
+  // A document saves itself a second after typing stops (`views/docpage.tsx`): what is on disk is read until it has it.
   const chapter = join(docs, 'chapter-one.md');
-  let saved = await readFile(chapter, 'utf8');
+  const savedWith = async (ok) => {
+    for (let tries = 0; tries < 200; tries += 1) {
+      const now = await readFile(chapter, 'utf8');
+      if (ok(now)) return now;
+      await page.waitForTimeout(50);
+    }
+    throw new Error(`expected the chapter saved by itself, it says ${JSON.stringify(await readFile(chapter, 'utf8'))}`);
+  };
+  let saved = await savedWith((now) => now.includes('![](chapter-one/') && now.indexOf('![](chapter-one/') !== now.lastIndexOf('![](chapter-one/'));
+  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
   const written = [...saved.matchAll(/!\[\]\((chapter-one\/[^)]+)\)/g)].map((one) => one[1]);
   expect(`both pictures written in the chapter where the caret was, after its words, got ${JSON.stringify(saved)}`, written.length === 2 && saved.indexOf('before the road.') < saved.indexOf('![](chapter-one/'));
   expect(`the second kept under its name made safe, got ${written}`, written.includes('chapter-one/Map-of-the-coast.png') && /^chapter-one\/pasted-\d{8}-\d{6}\.png$/.test(written[0]));
@@ -157,7 +165,7 @@ try {
   await page.screenshot({ path: `${out}/brought-1-document.png` });
 
   // ── A third, pasted into its Source, is written as its Markdown line ─────
-  await page.getByRole('tab', { name: 'Source' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true }).click();
   const source = page.locator('.cm-content');
   await source.waitFor();
   await source.click();
@@ -165,17 +173,18 @@ try {
   await carried('third', [{ name: 'tide.png', type: 'image/png', fill: '#9b2c2c' }]);
   await paste('third');
   await source.getByText('![](chapter-one/tide.png)').waitFor();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('unsaved').waitFor({ state: 'detached' });
-  saved = await readFile(chapter, 'utf8');
+  saved = await savedWith((now) => now.includes('![](chapter-one/tide.png)'));
   expect(`the third saved at the end, got ${JSON.stringify(saved)}`, saved.trimEnd().endsWith('![](chapter-one/tide.png)'));
   // As the page it would be published as, its pictures drawn from the files beside it.
-  await page.getByRole('tab', { name: 'Page' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Details, comments and history', exact: true }).click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Preview as published', exact: true }).click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
   const published = page.frameLocator('iframe.page-frame');
   await published.locator('img').nth(2).waitFor({ state: 'attached' });
   const inPage = await published.locator('img').evaluateAll((all) => all.map((img) => [img.complete && img.naturalWidth > 0, img.getAttribute('src')]));
   expect(`the page's three pictures drawn from the project's files, got ${JSON.stringify(inPage)}`, inPage.length === 3 && inPage.every(([shown, src]) => shown && src.startsWith('/api/projects/atlas/raw?path=docs%2Fchapter-one%2F')));
-  await page.getByRole('tab', { name: 'Write' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Preview', exact: true }).click();
   await allDrawn('.ProseMirror .writer-picture img', 3);
 
   // The pictures the chapter uses, as a gallery of their own.
