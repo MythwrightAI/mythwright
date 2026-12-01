@@ -64,7 +64,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-path-page { color: var(--dim); text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
 .topic-path-page:hover, .topic-path-page:focus-visible { color: var(--text); text-decoration: underline; }
 .topic-path-fold { height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); }
-.topic-path + .topic-page-head { padding-top: calc(6px * var(--density)); }
+.topic-top + .topic-page-head { padding-top: calc(6px * var(--density)); }
 /* The field is as wide as what is written in it, so that how the page stands follows its title as the words do, and wraps
    as a long title does; its words stand where the title's would, the room about them drawn into the head's gutter. */
 .topic-title-form { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; max-width: calc(100% + 7px); margin-left: -7px; }
@@ -113,7 +113,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 @media (max-width: 760px) {
   .topic-page > section, .topic-parts > section { padding: 0 12px; }
   .topic-article-main { max-width: none; }
-  .topic-path { padding: calc(10px * var(--density)) 12px 0; }
+  .topic-top { padding: calc(10px * var(--density)) 12px 0; }
   .topic-path-page, .topic-pages-line, .topic-new-page, .topic-path-fold { min-height: calc(40px * var(--tall)); }
   .topic-path-page { display: inline-flex; align-items: center; }
   .topic-reply-acts button, .topic-reply-more { min-height: calc(40px * var(--tall)); }
@@ -134,7 +134,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    head, and nothing moves as it is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
 .topic-page-head.is-writing { position: sticky; top: 0; z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
-.topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); align-self: center; flex-wrap: wrap; justify-content: flex-end; }
+.topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
+.topic-top > .topic-path { padding: 0; flex: 1 1 auto; }
+.topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); }
 .topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }

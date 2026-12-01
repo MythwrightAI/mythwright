@@ -470,27 +470,13 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
       <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
-        <Path path={read.path} />
-        <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
-        <TopicHeadIcon
-          topic={topic}
-          mayChange={mayChange}
-          onSet={(icon) => set({ icon })}
-          covered={coverOf(topic.cover) !== null}
-          beside={mayChange && <AddCover topic={topic} onSet={set} />}
-        />
-        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')}>
-          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
-          {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
-          <span class="grow" />
-          <LiveFaces faces={together.faces} />
-          {/* What the head offers, centred on one line apart from the title's baseline: how saving stands first, its
-              room kept at the left where it shows nothing; then what is said in words (Follow, what adds a part, Close or
-              Open again); then what is an icon alone (how the page is shown, the gear that opens its drawer). Words
-              follow words and icons icons, never one between the others. The tools of what is being written are on a
-              line under them all. */}
+        {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
+            title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
+            again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
+            which stays in sight while something is written. */}
+        <div class="topic-top">
+          <Path path={read.path} />
           <div class="topic-head-acts">
-            {mayChange && <SavedMark held={held} />}
             <FollowButton thing={{ kind: 'page', thing: topic.id }} />
             {parts.addSummary && (
               <button type="button" class="ghost topic-add-summary" onClick={addSummary}>
@@ -530,6 +516,21 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
               {signs.gear()}
             </button>
           </div>
+        </div>
+        <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
+        <TopicHeadIcon
+          topic={topic}
+          mayChange={mayChange}
+          onSet={(icon) => set({ icon })}
+          covered={coverOf(topic.cover) !== null}
+          beside={mayChange && <AddCover topic={topic} onSet={set} />}
+        />
+        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')}>
+          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
+          {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
+          <span class="grow" />
+          <LiveFaces faces={together.faces} />
+          {mayChange && <SavedMark held={held} />}
           {mayChange && <EditingTools held={held} />}
         </div>
         <MergedNotice held={held} />
