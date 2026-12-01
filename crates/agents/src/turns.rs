@@ -801,7 +801,7 @@ impl Agents {
                 Some(handed) => keys.unsaid(&handed.unsaid(said)),
                 None => keys.unsaid(said),
             };
-            let shown = unsaid.clone();
+            let (shown, print) = (unsaid.clone(), self.printing(&turn.id));
             let (progress_journal, progress_slot, progress_turn, progress_thread) =
                 (journal.clone(), slot.name.clone(), turn.id.clone(), turn.thread.clone());
             // Whose the agent is goes with what it prints, as with
@@ -831,6 +831,8 @@ impl Agents {
                 progress: Arc::new(move |text: &str| {
                     let mut data =
                         json!({ "slot": progress_slot, "turn": progress_turn, "text": shown(text) });
+                    // Kept as it is said, as the turn's log (`crate::doing`).
+                    print(data["text"].as_str().unwrap_or_default());
                     if let Some(project) = &progress_project {
                         data["project"] = json!(project);
                     }

@@ -6,6 +6,7 @@
 // card takes one node under the next, with each branch beside the node it leaves where there is room, and under
 // it, a little in, where there is not (a phone).
 
+import type { Doing, Now } from './cardnow.ts';
 import { duration } from './util.ts';
 
 /** One stay of the card in a column, oldest first; the last is where it is now. */
@@ -55,6 +56,8 @@ export interface CardPath {
   past: Stay[];
   expected: Step[];
   tried: Record<string, string>;
+  /** What is being done with it now (`cardnow.ts`); none from a daemon before it said. */
+  now?: Now;
 }
 
 /** The fields of a card that may be tried over its path: its own review policy and where its worker's questions go. */
@@ -71,8 +74,8 @@ export function triedQuery(more: Record<string, unknown>): string {
   return pairs.length ? `?${pairs.join('&')}` : '';
 }
 
-/** What a node opens: the round of what the card cost, a comment of its own, or the row of the rule that says the step. */
-export type Opens = { round: number } | { comment: number } | { rule: string } | null;
+/** What a node opens: the round of what the card cost, a comment of its own, the row of the rule that says the step, or the log of a turn on it. */
+export type Opens = { round: number } | { comment: number } | { rule: string } | { turn: string; slot: string } | null;
 
 /** What a stay opens: what it asked where something was asked there, else its round of the cost where it has one. */
 export function stayOpens(stay: Stay, rounds: number[]): Opens {
@@ -177,6 +180,10 @@ export interface PathNode {
   opens: Opens;
   /** A step ahead that goes back where it has been. */
   again: boolean;
+  /** Under its other words, a line more: of where it is now, what is being done there (`cardnow.ts`), or what is to happen there. */
+  said: string;
+  /** Where it is now, an agent's turn there is live: drawn with a pulse. */
+  live: boolean;
 }
 
 /** An edge, as an SVG path and the words beside it. */
@@ -214,6 +221,8 @@ interface Item {
   node: PathNode;
   /** The id of the step it is, `now` for where the card is, to find what follows it. */
   id: string;
+  /** Of where the card is now, the step of what is to happen there, which it stands for too. */
+  also?: string;
   /** The words on the edge into it, from the item before. */
   into: string;
 }
@@ -225,7 +234,7 @@ interface Item {
  * the node it leaves, its condition over it, or under that node, a little in, where the width is narrow. `now` is
  * the time a stay that has not ended is measured to; `rounds` the rounds of what it cost there are, for what a stay opens.
  */
-export function laidOut(path: CardPath, width: number, { now, unfolded = false, rounds = [], size = 1 }: { now: number; unfolded?: boolean; rounds?: number[]; size?: number }): Laid {
+export function laidOut(path: CardPath, width: number, { now, unfolded = false, rounds = [], size = 1, doing = null }: { now: number; unfolded?: boolean; rounds?: number[]; size?: number; doing?: Doing | null }): Laid {
   const narrow = width < NARROW;
   const NODE_H = Math.round(BASE_H * size);
   const [LINE, TITLE, SUB, LABEL] = [13 * size, 12.5 * size, 11.5 * size, 11 * size];
@@ -236,7 +245,10 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
   const past = path.past;
   const hidden = !unfolded && past.length > SHOWN ? past.length - (SHOWN - 1) : 0;
   const items: Item[] = [];
-  const base = (key: string, w: number): PathNode => ({ key, x: 0, y: 0, w, h: NODE_H, tense: 'past', kind: '', title: '', right: '', sub: '', mark: '', tone: '', full: '', opens: null, again: false });
+  const base = (key: string, w: number): PathNode => ({ key, x: 0, y: 0, w, h: NODE_H, tense: 'past', kind: '', title: '', right: '', sub: '', mark: '', tone: '', full: '', opens: null, again: false, said: '', live: false });
+  // What is to happen where it is now is said by the node of where it is: the stage it is in is one node, never two.
+  const last = past.at(-1);
+  const here = last?.now ? path.expected.find((one) => one.main && one.here && one.after === 'now' && one.column === last.column) : undefined;
   if (hidden > 0) {
     const node = { ...base('fold', mainW), tense: 'fold' as const, title: `${hidden} earlier`, sub: 'show where it was before', full: `${hidden} earlier stays, folded: show them` };
     items.push({ node, id: '', into: '' });
@@ -257,7 +269,17 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
       .filter(Boolean)
       .join('; ');
     const node = { ...base(`stay-${index}`, mainW), tense: stay.now ? ('now' as const) : ('past' as const), kind: stay.went, title: called(stay.column), right: took, sub, mark: went.said, tone: went.tone, full, opens: stayOpens(stay, rounds) };
-    items.push({ node, id: stay.now ? 'now' : '', into: cameSaid(stay) });
+    if (stay.now) {
+      const doingHere = doing && (doing.sub || doing.said) ? doing : null;
+      const opens: Opens = doingHere?.opens ?? node.opens ?? (here?.rule ? { rule: here.rule } : null);
+      const said = doingHere?.said || here?.says || '';
+      const more = [doingHere?.full, here && `then: ${here.says}`, ...(here?.also ?? [])].filter(Boolean).join('; ');
+      const at = { ...node, sub: doingHere?.sub ?? sub, said, live: doingHere?.live ?? false, opens, full: more ? `${full}; ${more}` : full };
+      if (said) at.h = NODE_H + Math.round(LINE);
+      items.push({ node: at, id: 'now', also: here?.id, into: cameSaid(stay) });
+      return;
+    }
+    items.push({ node, id: '', into: cameSaid(stay) });
   });
   const steps = path.expected;
   const stepNode = (step: Step, w: number): PathNode => {
@@ -265,7 +287,7 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
     const full = [`${called(step.column)}: ${step.says}`, ...step.also, step.when && `(${step.when})`].filter(Boolean).join('; ');
     return { ...base(step.id, w), tense: 'ahead', kind: step.kind, title, sub: step.says, full, opens: step.rule ? { rule: step.rule } : null, again: step.again };
   };
-  for (const step of steps.filter((one) => one.main)) items.push({ node: stepNode(step, mainW), id: step.id, into: step.when });
+  for (const step of steps.filter((one) => one.main && one !== here)) items.push({ node: stepNode(step, mainW), id: step.id, into: step.when });
 
   const nodes: PathNode[] = [];
   const edges: PathEdge[] = [];
@@ -284,11 +306,12 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
     const node = { ...item.node, x: PAD, y };
     node.title = fit(node.title, node.w - 16 - (node.right ? node.right.length * SUB * 0.56 + 8 : 0), TITLE);
     node.sub = fit(node.sub, node.w - 16 - (node.mark ? node.mark.length * SUB * 0.56 + 10 : 0), SUB);
+    node.said = fit(node.said, node.w - 16, SUB);
     nodes.push(node);
-    const bottom = y + NODE_H;
+    const bottom = y + node.h;
     left = bottom;
-    // Its branches: steps off the line that follow it.
-    const branches = item.id ? steps.filter((one) => !one.main && one.after === item.id) : [];
+    // Its branches: steps off the line that follow it, or the step of where it is now that it stands for.
+    const branches = item.id ? steps.filter((one) => !one.main && (one.after === item.id || (item.also !== undefined && one.after === item.also))) : [];
     let at = narrow ? bottom + GAP : y;
     branches.forEach((step) => {
       const label = wrap(step.when, branchW, LABEL);
@@ -298,7 +321,7 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
       branch.sub = fit(branch.sub, branchW - 16, SUB);
       nodes.push(branch);
       const mid = top + NODE_H / 2;
-      const d = narrow ? `M${trunk} ${bottom}V${mid}H${branchX}` : `M${PAD + mainW} ${y + NODE_H / 2}H${branchX - 18}V${mid}H${branchX}`;
+      const d = narrow ? `M${trunk} ${bottom}V${mid}H${branchX}` : `M${PAD + mainW} ${y + node.h / 2}H${branchX - 18}V${mid}H${branchX}`;
       edges.push({ key: `${node.key}>${step.id}`, d, dashed: true, label, lx: branchX, ly: at + LINE - 2 });
       at = top + NODE_H + GAP;
     });

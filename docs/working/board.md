@@ -418,6 +418,29 @@ reviews, segments and its tables) is in `fleet.md`.
   those inputs changes, so what is expected is redrawn before it is saved.
   A new field a card holds that changes where it goes is read in `ahead`
   and added to `TRIED`.
+- Where it is now and what is to happen there are one node: the step of
+  its column's rule (`here`) is said on the node of the stay it is in
+  (`laidOut`), and its branches leave that node.
+- That node says what is being done there now (`now` of the path,
+  `agents::doing`; worded by `ui/src/cardnow.ts`): an agent's turn on the
+  card in hand, how long so far, the last thing it reported (the later of
+  the last line its program printed, `agent.output`, and the last thing
+  its agent said on the card) and a pulse while it is live; else the
+  agents whose queue it waits in and how many of their turns are ahead;
+  else whoever it is given to (an agent the factory does not start, or a
+  person) and the last thing they said on it. The path is read again as a
+  turn on the card is queued, begun or ended; between readings the turns
+  are the page's fold of `agent.turn.*` (`replying.ts`), the steps are
+  followed from `agent.output` by the card its `thread` names, and how
+  long is said again each second by the page's own clock.
+- Each line a turn's program prints is kept as it is said, in a log of the
+  turn's own among the logs of runs' steps (`turn.<id>`, so it is let go
+  of with them where the factory says how long), and read as the turn's
+  log (`GET /api/board/items/{id}/turns/{turn}/log`, `mw board path
+  <card> --log`) by whoever may read the card, but for a turn of a channel
+  kept to members they do not read. Pressing the node opens it in the
+  drawer (`views/turnlog.tsx`), following new lines as they come. API suite
+  `doing.rs`, client check `cardnow.mjs`.
 
 ## Assignees
 

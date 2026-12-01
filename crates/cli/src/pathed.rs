@@ -4,7 +4,12 @@
 //! then what is expected from where it is as a tree, each step under the
 //! one it follows with the condition of its edge. A field given of its
 //! review policy or where its worker's questions go is tried over the
-//! card, and nothing is changed. Worked out not at all here.
+//! card, and nothing is changed. Under where it is now, what is being
+//! done there: an agent's turn in hand and the last step it said, the
+//! agents it waits for, or who holds it and the last they said on it. With
+//! `--log`, what the program of the turn in hand printed as it worked
+//! (`GET /api/board/items/{id}/turns/{turn}/log`), as its Stages tab opens
+//! it. Worked out not at all here.
 
 use serde_json::Value;
 
@@ -28,9 +33,50 @@ pub async fn path(client: &Client, args: &Args) -> Result<(), String> {
         tried.push(format!("{}={}", encode(name), encode(value)));
     }
     let query = if tried.is_empty() { String::new() } else { format!("?{}", tried.join("&")) };
+    let log = args.has("log");
     let laid = client.get(&format!("/api/board/items/{}/path{query}", encode(id))).await?;
+    if log {
+        let turns = list(&laid["now"]["turns"]);
+        let Some(turn) = turns.iter().find(|turn| turn["waiting"] != true) else {
+            return Err(format!("no agent has {id} in hand just now, so there is no turn's log to read"));
+        };
+        let at = format!("/api/board/items/{}/turns/{}/log", encode(id), encode(text(turn, "turn")));
+        let read = client.get(&at).await?;
+        show(client, &read, || {
+            list(&read["lines"]).iter().map(|line| text(line, "text")).collect::<Vec<_>>().join("\n")
+        });
+        return Ok(());
+    }
     show(client, &laid, || written(id, &laid, now_ms()));
     Ok(())
+}
+
+/// What is being done with it where it is now, in a line, where anything is.
+fn doing(now: &Value, at: i64) -> Option<String> {
+    let turns = list(&now["turns"]);
+    let last = |of: &Value| match text(&of["last"], "words") {
+        "" => String::new(),
+        words => format!(": {words}"),
+    };
+    if let Some(turn) = turns.iter().find(|turn| turn["waiting"] != true) {
+        let since = turn["since"].as_i64().unwrap_or(at);
+        return Some(format!(
+            "{} has it in hand, for {}{} (its log: --log)",
+            text(turn, "slot"),
+            took(at - since),
+            last(turn)
+        ));
+    }
+    if let Some(turn) = turns.first() {
+        let ahead = turn["ahead"].as_i64().filter(|ahead| *ahead > 0);
+        return Some(format!(
+            "waiting for {}{}",
+            text(turn, "slot"),
+            ahead.map(|ahead| format!(", {ahead} ahead")).unwrap_or_default()
+        ));
+    }
+    let holder = &now["holder"];
+    (!holder.is_null()).then(|| format!("held by {}{}", text(holder, "who"), last(holder)))
 }
 
 /// How a stay ended, in a few words, with what it was said with.
@@ -85,6 +131,9 @@ fn written(id: &str, laid: &Value, now: i64) -> String {
                 .trim_end()
                 .into(),
         );
+    }
+    if let Some(doing) = doing(&laid["now"], now) {
+        lines.push(format!("  now: {doing}"));
     }
     let steps = list(&laid["expected"]);
     if steps.is_empty() {

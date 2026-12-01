@@ -45,18 +45,16 @@ impl Agents {
             *roles.entry(role).or_default() += count;
         }
         let fields = tried(&card.card.data(), over).map_err(Error::invalid)?;
-        let said: Vec<Said> = studio
-            .collections
-            .history(id)
-            .await?
-            .into_iter()
+        let lines = studio.collections.history(id).await?;
+        let said: Vec<Said> = lines
+            .iter()
             .map(|line| Said {
                 seq: line.seq,
-                topic: line.topic,
+                topic: line.topic.clone(),
                 ts: line.ts,
-                who: line.who,
-                said: line.said,
-                data: line.data,
+                who: line.who.clone(),
+                said: line.said.clone(),
+                data: line.data.clone(),
             })
             .collect();
         let assignee = card.card.assignee.clone().unwrap_or_default();
@@ -73,7 +71,9 @@ impl Agents {
             sent: number("rounds"),
             given: card.card.given as i64,
         };
-        let rounds = spent::rounds(&columns, &said, self.card_turns(id, by).await?);
+        let turns = self.turns_in(&spent::conversations(id), by).await?;
+        let now = self.now_on(id, &turns, &lines, &assignee).await?;
+        let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let past = been(&columns, &said, &card.card.status, &assignee, &rounds);
         Ok(json!({
             "card": id,
@@ -83,6 +83,7 @@ impl Agents {
             "past": past,
             "expected": ahead(&asked),
             "tried": over,
+            "now": now,
         }))
     }
 
@@ -90,9 +91,12 @@ impl Agents {
     /// agent holds about it, as `by` may be told them: what its cost and
     /// its path are laid out from.
     pub async fn card_turns(&self, id: &str, by: &Principal) -> Result<Vec<Turn>> {
-        Ok(self
-            .turns_in(&spent::conversations(id), by)
-            .await?
+        Ok(Self::of_card(id, self.turns_in(&spent::conversations(id), by).await?))
+    }
+
+    /// The turns of the card `id`, as its cost and its path lay them out.
+    pub(crate) fn of_card(id: &str, turns: Vec<(String, crate::turns::TurnInfo)>) -> Vec<Turn> {
+        turns
             .into_iter()
             .filter_map(|(thread, turn)| {
                 let (does, way) = (spent::does(&thread, id)?, spent::way(&thread, id));
@@ -117,7 +121,7 @@ impl Agents {
                     way,
                 })
             })
-            .collect())
+            .collect()
     }
 
     /// The rows of one of `project`'s tables, each its id and cells, where
