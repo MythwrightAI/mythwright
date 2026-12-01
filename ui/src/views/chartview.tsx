@@ -6,7 +6,7 @@
 // whoever else reads it, and for whoever wrote it.
 //
 // `WrittenTable` is a table written in somebody's words (`prosetable.tsx`,
-// and under a table in a document being written, `write/charted.ts`): a
+// and in a document being written where it is drawn as read, `write/drawn.ts`): a
 // Chart button shows on pointing at it, and the chart takes its place, a
 // press from the table again. `ChartView` alone is a project's table's
 // chart, in its Tools panel beside it (`tabletools.tsx`).

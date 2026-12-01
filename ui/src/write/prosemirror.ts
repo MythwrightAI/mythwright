@@ -20,12 +20,10 @@ import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { isBox, matching, splitHead } from './blocks.ts';
 import { pageLinks } from './linked.ts';
-import { chartsUnder } from './charted.ts';
-import type { ChartsIn } from './charted.ts';
-import { drawnUnder } from './rendered.ts';
+import { drawnAsRead } from './drawn.ts';
 import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
-import type { DrawnIn } from './rendered.ts';
+import type { Drawing } from './drawn.ts';
 import { pagesAmong } from './livened.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
@@ -280,10 +278,8 @@ export function createWriter(options: {
   linking?: Linking;
   /** Where its links are written, and what draws a page among its words where a line is nothing but a link to one. */
   pages?: PagesIn;
-  /** What draws a table's chart under it, where the reader asks for one. */
-  charts?: ChartsIn;
-  /** What draws a block of code in a language the page draws as something else (a diagram) under its text. */
-  drawn?: DrawnIn;
+  /** What draws a block the page read draws in place of its text (a table, a diagram, a box) so wherever the caret is not in it (`drawn.ts`). */
+  drawing?: Drawing;
   /** Written with others, at this version of the room's document (`collab.ts`). */
   live?: number;
   /** Told where the cursor and the other end of the selection are as they move. */
@@ -300,8 +296,7 @@ export function createWriter(options: {
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
-        ...(options.charts ? [chartsUnder(options.charts)] : []),
-        ...(options.drawn ? [drawnUnder(options.drawn)] : []),
+        ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
         ...(options.live !== undefined ? [live(options.live), cursors()] : []),
         numbered,
         sourceCards,

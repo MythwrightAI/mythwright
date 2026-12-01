@@ -18,8 +18,8 @@
 //     panels take the room; Table puts the table back, and the reader's
 //     choice holds as the page is read again, the text unchanged;
 //   - at a phone's width the chart fits the screen;
-//   - a document being written has the Chart button under its table, and
-//     draws the chart there, the document's text unchanged;
+//   - a document being written draws its table as it is read, with the
+//     Chart button, and draws the chart there, the document's text unchanged;
 //   - and the Tools panel beside the stock has a Chart tab, a bar for each
 //     choice of where the stock stands, as tall as how many stand there.
 //
@@ -285,18 +285,19 @@ try {
   await small.screenshot({ path: `${out}/charts-7-phone.png` });
   await phone.close();
 
-  // ── A document being written: the Chart button under its table ────────
+  // ── A document being written: its table drawn as it is read, with Chart ──
   reading = false;
   await page.goto(`${url}/shop/repo/docs/numbers.md`);
-  await page.locator('.writer .ProseMirror pre.writer-table').waitFor();
-  const under = page.locator('.writer .table-chart-widget .chart-toggle');
-  await page.locator('.writer .ProseMirror pre.writer-table').hover();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.writer .table-chart-widget .chart-toggle')).opacity === '1');
+  const drawnTable = page.locator('.writer .ProseMirror .writer-drawn[data-drawn="table"]');
+  await drawnTable.locator('table.prose-table').waitFor();
+  await drawnTable.hover();
+  const under = drawnTable.getByRole('button', { name: 'Chart', exact: true });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.writer .writer-drawn .chart-toggle')).opacity === '1');
   await under.click();
-  await page.locator('.writer .table-chart-widget .chart-view svg[data-kind="bars"]').waitFor();
+  await drawnTable.locator('.chart-view svg[data-kind="bars"]').waitFor();
   const crates = await marksOf(page, 'Crates', 'path.chart-bar');
   expect(`a bar for each aisle, as tall as its crates, got ${JSON.stringify(crates)}`, crates?.length === 3 && near(crates[0].height / crates[1].height, 12 / 30, 0.02) && near(crates[2].height / crates[1].height, 6 / 30, 0.02));
-  expect('the table still its text above the chart', (await page.locator('.writer .ProseMirror pre.writer-table').innerText()).includes('| South | 30 |'));
+  expect("the table's text kept as it is, out of sight while it is drawn", (await page.locator('.writer .ProseMirror pre.writer-table').textContent()).includes('| South | 30 |'));
   await page.screenshot({ path: `${out}/charts-8-document.png` });
   expect('nothing of the chart written into the document', (await readFile(join(docs, 'numbers.md'), 'utf8')) === DOCUMENT);
 

@@ -35,13 +35,9 @@
 .table-charted[data-shown="chart"] > .chart-toggle, .table-charted:hover > .chart-toggle, .table-charted:focus-within > .chart-toggle, .table-charted > .chart-toggle:focus-visible { opacity: 1; }
 .table-charted > .chart-toggle:hover { color: var(--text); }
 @media (hover: none) { .table-charted > .chart-toggle { opacity: 1; } }
-/* Under a table in a document being written, where its words are its text: over the right of its last line, shown on
-   pointing at the text above it. */
+/* Where a table is only its Chart button with no table drawn in it (`WrittenTable` with nothing inside). */
 .table-charted-under { min-height: 0; height: 0; }
 .table-charted-under > .chart-toggle { position: absolute; right: 8px; bottom: 6px; z-index: 2; margin: 0; }
-.ProseMirror pre.writer-table:hover + .table-chart-widget .chart-toggle { opacity: 1; }
-.table-chart-widget { position: relative; }
-.table-chart-widget .table-charted[data-shown="chart"] { margin: 6px 0 12px; }
 
 .chart-view { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg0); }
 .table-tools .chart-view { padding: 0; border: 0; background: none; }

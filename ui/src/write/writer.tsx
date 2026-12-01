@@ -16,11 +16,12 @@ import type { Handing } from './handle.ts';
 import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
-import { WrittenTable } from '../views/chartview.tsx';
 import { RENDERERS } from '../views/codeblock.tsx';
 import { drawerOf } from '../codeblocks.ts';
-import type { DrawnIn } from './rendered.ts';
-import { plainOf } from '../prose.ts';
+import type { Drawing } from './drawn.ts';
+import { read } from '../prose.ts';
+import { boxedOf, isBoxLanguage } from '../boxes.ts';
+import { Prose } from '../ui.tsx';
 import { tableAt } from '../tables.ts';
 import type { PagesIn } from './livened.ts';
 import type { Picturing } from './pictured.ts';
@@ -79,6 +80,8 @@ export function Writer(props: {
   onMargined?: (margined: boolean) => void;
   /** Whether the page round it lays out its comments' cards itself (a topic's article, `topicmargin.tsx`): it then makes no room of its own. */
   pageMargin?: boolean;
+  /** Whether the page round it draws its boxes apart (a topic's article, `BoxesApart`): there, a box is a line saying where it is drawn. */
+  boxesApart?: boolean;
   /** Where the document takes pictures pasted, dropped or chosen (a topic's): what they are attached to, and how. */
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
@@ -159,8 +162,7 @@ export function Writer(props: {
         picturing: latest.current.picturing,
         linking: latest.current.linking,
         pages: latest.current.pages && pagesIn(latest.current.pages),
-        charts: chartUnder,
-        drawn: drawnOf(latest.current.picturing?.record ?? null),
+        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
         live: latest.current.live,
         onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
       });
@@ -201,24 +203,38 @@ function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn 
   };
 }
 
-/** The languages a block of code is drawn under its text in: a diagram (boxes are drawn by the page round a topic's article, from what is saved). */
-const DRAWN_UNDER = ['mermaid'];
-
-/** A block of code in a language the page draws as something else, drawn under its text as the page read draws it. */
-function drawnOf(record: string | null): DrawnIn {
-  return {
-    draws: (lang) => DRAWN_UNDER.includes(lang) && drawerOf(lang, RENDERERS) !== null,
-    draw: (host, lang, text) => {
-      const draw = drawerOf(lang, RENDERERS);
-      if (draw) render(<>{draw(text, null, record)}</>, host);
-      return () => render(null, host);
-    },
-  };
+/** Where a box the page round an article draws apart is drawn, said where it is written (`boxedOf`). */
+function apartSaid(lang: string, text: string): string {
+  const boxed = boxedOf(read('```' + lang + '\n' + text + '\n```'));
+  if (boxed.head) return 'The note at the top of the page, drawn there: press to change it.';
+  if (boxed.end.length) return 'A series of pages, drawn at the end of the page: press to change it.';
+  if (boxed.side.length) return `${lang === 'infobox' ? 'An info box' : 'A series of pages'}, drawn beside the page: press to change it.`;
+  return '';
 }
 
-/** A table's chart under its text, from what its cells say once drawn (`**0.52**` says 0.52). */
-function chartUnder(host: HTMLElement, text: string): () => void {
-  const table = tableAt(text.split('\n'), 0);
-  if (table) render(<WrittenTable head={table.head.map(plainOf)} rows={table.rows.map((row) => row.map(plainOf))} />, host);
-  return () => render(null, host);
+/**
+ * What the page read draws in place of a block's text, drawn so in the editor wherever the caret is not in it
+ * (`drawn.ts`): a table as `Prose` draws one (its cells' links and marks, full width, its Chart button and chart); a
+ * diagram as its renderer does, and under its text while it is written; a box as it is drawn where it is written, or,
+ * where the page round it draws boxes apart (a topic's article), a line saying where it is drawn.
+ */
+function drawingOf(record: string | null, apart: boolean): Drawing {
+  return {
+    kindOf: (node) => {
+      if (node.type.name === 'pipe_table') return tableAt(node.textContent.split('\n'), 0) ? 'table' : null;
+      if (node.type.name !== 'code_block') return null;
+      const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '') : '';
+      return lang && drawerOf(lang, RENDERERS) ? lang : null;
+    },
+    draw: (host, kind, text) => {
+      if (kind === 'table') render(<Prose text={text} attached={record ?? undefined} />, host);
+      else if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) render(<p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>, host);
+      else {
+        const draw = drawerOf(kind, RENDERERS);
+        if (draw) render(<>{draw(text, null, record)}</>, host);
+      }
+      return () => render(null, host);
+    },
+    under: (kind) => kind === 'mermaid',
+  };
 }
