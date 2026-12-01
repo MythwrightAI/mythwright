@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { marginOf, roomy } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
@@ -128,10 +128,13 @@ export function Writer(props: {
   }, []);
   useEffect(() => props.onMargined?.(margined), [margined]);
 
-  useEffect(() => {
+  // Made as it is put on the page where the editor's code is here already, so that a tab shown again is drawn with
+  // its text from its first frame and is scrolled where it was before it is painted (`returned.tsx`); fetched first
+  // only the first time.
+  useLayoutEffect(() => {
     let gone = false;
     let writer: Handle | null = null;
-    void import('./prosemirror.ts').then(({ createWriter }) => {
+    const made = ({ createWriter }: typeof import('./prosemirror.ts')) => {
       if (gone || !host.current) return;
       const handing: Handing = {
         menu,
@@ -187,7 +190,13 @@ export function Writer(props: {
       setAside(beside);
       if (!latest.current.elsewhere) writer.focus();
       latest.current.onReady?.(writer);
-    }, partMissing);
+    };
+    if (editorCode) made(editorCode);
+    else
+      void import('./prosemirror.ts').then((code) => {
+        editorCode = code;
+        made(code);
+      }, partMissing);
     return () => {
       gone = true;
       writer?.destroy();
@@ -203,6 +212,12 @@ export function Writer(props: {
     </div>
   );
 }
+
+/** The editor's code, once it was fetched: what makes every editor after the first at once. */
+let editorCode: typeof import('./prosemirror.ts') | null = null;
+
+/** Whether an editor put on the page now is made at once, its code fetched already. */
+export const editorHere = (): boolean => editorCode !== null;
 
 /** What draws a page among a document's words, from where its links are written: the page as a topic draws it, taken away with the line. */
 function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn {
