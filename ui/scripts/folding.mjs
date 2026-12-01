@@ -320,7 +320,7 @@ try {
   await until(drawn, '+Pinned +Projects +Factory', 'the folds as they were once the box is emptied');
 
   // ---- the Channels panel: every branch starts folded, and says what waits unread under it
-  const channelsRail = page.getByRole('button', { name: 'Channels', exact: true });
+  const channelsRail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
   const channelsPanel = page.locator('nav.sidebar[aria-label="Channels"]');
   const toChannels = async () => {
     if ((await channelsRail.getAttribute('aria-pressed')) !== 'true') await channelsRail.click();

@@ -26,13 +26,13 @@ import { endsWithThis } from './ends.mjs';
 import { droppedByNetwork } from './networked.mjs';
 import { openAdding } from './adding.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine, gearOf, headButtons } from './gear.mjs';
+import { closeTools, detailLine, headButtons, openSettings } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  // The rail's: the Resources panel has lines called Channels and Settings too.
+  // On the rail: the Factory's parts in Resources have a line called Channels too.
   const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
@@ -357,7 +357,7 @@ await backToGuide();
 // The board, to add a card to.
 await whatNext.locator('[data-next="card"] button').click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
-await gearOf(page).waitFor();
+await page.locator('.view-head .head-acts .head-tool').waitFor();
 await backToGuide();
 // The experiment: the example's blueprints loaded into the factory by the daemon, which says which; asked again it is the same.
 await whatNext.locator('[data-next="experiment"] button').click();
@@ -374,27 +374,31 @@ await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor({ state: 'deta
 
 // Who is in the fleet is a table of the project, there once the fleet is:
 // a row for each kind of agent, changed where it is. It sits beside the
-// board, and is opened from the gear of the board's head, beside it.
+// board, and is opened from the board's Details, in the Tools panel beside it.
 await side(page, 'Resources');
 await nav.getByText('Board', { exact: true }).click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
-await gearLine(page, /^Agents/);
+await detailLine(page, /^Agents/);
 await drawerAtRest(page).locator('table.grid tr[data-row="riverside-shop-agents-3"]').waitFor();
 const rows = (await drawerAtRest(page).locator('table.grid tbody tr[data-row] td.grid-title').allInnerTexts()).map((one) => one.replace(/\s*OPEN\s*$/i, '').trim());
 if (rows.join() !== 'architect,worker,reviewer') problems.push(`the fleet's agents are first ${rows.join()}`);
 await shot('fleet-agents');
+// The drawer put away, and then the panel, so that the story goes on from the board as it was.
+await page.keyboard.press('Escape');
+await drawerAtRest(page).waitFor({ state: 'detached' });
+await closeTools(page);
 
 // Beyond the story: every other view, in the state the story left.
 await nav.getByText('Board', { exact: true }).click();
-// What can be done to a board, how it is laid out among it, is lines of the gear of its head, which has no
-// button of its own for them or for its tables. Its one Tools button, the last, opens the panel beside it of its
-// layout, filter and sort (`tabletools.mjs`), and is pressed only while that is open.
-const tool = (name) => gearLine(page, name);
+// What can be done to a board is lines of its Details, and how it is laid out its Settings, both tabs of the Tools
+// panel beside it, which its one Tools button, the last of its head, opens (`tabletools.mjs`); the head has no gear and
+// no button of its own for them or for its tables, and the button is pressed only while the panel is open.
+const tool = (name) => (String(name) === String(/^Settings/) ? openSettings(page) : detailLine(page, name));
 if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
 const panelButton = page.locator('.view-head .head-acts .head-tool');
 if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
 // A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
-// are on (the gear's line opens the same form): the form stands in the board's first column, and Add puts the card
+// are on (the Details' line opens the same form): the form stands in the board's first column, and Add puts the card
 // there and the drawer away.
 const addCard = page.locator('.view-head .board-acts').getByRole('button', { name: 'Add card', exact: true });
 await addCard.click();
@@ -439,10 +443,7 @@ const addView = async (name) => {
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
   await views.getByRole('tab', { name, exact: true, selected: true }).waitFor();
 };
-const closeLayout = async () => {
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
-};
+const closeLayout = () => closeTools(page);
 await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
@@ -508,7 +509,7 @@ await line.getByRole('button', { name: /^Labels of/ }).click();
 await page.getByRole('combobox', { name: 'Labels' }).fill('shop');
 await page.waitForTimeout(150);
 await page.keyboard.press('Enter');
-await gearOf(page).focus();
+await page.locator('.view-head .head-acts .head-tool').focus();
 await line.locator('.tag', { hasText: 'shop' }).waitFor();
 const now = new Date();
 const due = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`;
@@ -776,7 +777,7 @@ await page.locator('.hit').first().waitFor();
 }
 await page.keyboard.press('Escape');
 
-await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
+await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
 
