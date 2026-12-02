@@ -92,3 +92,28 @@ fn a_behaviours_instance_is_known_by_its_name_without_its_version() {
         assert_eq!(kernel::text::unversioned(named), known, "{named}");
     }
 }
+
+#[test]
+fn a_part_read_out_of_a_text_begins_a_line_and_ends_where_a_letter_does() {
+    use kernel::text::whole_part;
+    let cases: &[(&[u8], bool, (usize, usize))] = &[
+        // From the start, nothing is cut but a letter half read at the end.
+        (b"one\ntwo\n", false, (0, 8)),
+        ("ab\u{e9}".as_bytes(), false, (0, 4)),
+        (&[b'a', b'b', 0xC3], false, (0, 2)),
+        (&[b'a', 0xE2, 0x82], false, (0, 1)),
+        (&[b'a', 0xF0, 0x9F, 0x98], false, (0, 1)),
+        ("a\u{1F600}".as_bytes(), false, (0, 5)),
+        // With a byte from before: after the first line's end.
+        (b"xne\ntwo\n", true, (4, 8)),
+        (b"\none\n", true, (1, 5)),
+        // No line ends in it: after that byte, and never inside a letter.
+        (b"xlong", true, (1, 5)),
+        (&[b'x', 0xA9, b'a'], true, (2, 3)),
+        (b"", true, (0, 0)),
+        (b"", false, (0, 0)),
+    ];
+    for (bytes, before, part) in cases {
+        assert_eq!(whole_part(bytes, *before), *part, "{bytes:?} {before}");
+    }
+}

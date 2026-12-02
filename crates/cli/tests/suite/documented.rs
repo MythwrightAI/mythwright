@@ -91,6 +91,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_first.rs",
         "help_who.rs",
         "help_elevated.rs",
+        "help_folders.rs",
         "help_pins.rs",
         "help_history.rs",
         "help_limits.rs",

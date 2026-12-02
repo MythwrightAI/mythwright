@@ -44,6 +44,9 @@ export interface Field {
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
   stamp?: boolean;
+  /** Its words say where a file is, as its table declared and as somebody chose, which stands over that (`machinefile.ts`). */
+  file?: boolean;
+  file_chosen?: boolean | null;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */

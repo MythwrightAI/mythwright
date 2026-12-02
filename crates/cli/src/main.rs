@@ -33,6 +33,7 @@ mod extensions;
 mod external;
 mod files;
 mod flagged;
+mod folders;
 mod followed;
 mod follows;
 mod gitseen;
@@ -291,6 +292,7 @@ async fn act(args: &Args) -> ExitCode {
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
+        "folders" | "folder" => folders::folders(&client, args).await,
         "settings" => settled::run(&client, args).await,
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,

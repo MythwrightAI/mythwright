@@ -422,6 +422,28 @@ impl View {
         Ok((!once.is_empty()).then_some(once))
     }
 
+    /// Takes everything it says of the column `name` out of it, as laid
+    /// out (hidden, in order, frozen to, a figure, a width, grouped or
+    /// done by) and as filtered and sorted: the column is gone.
+    pub fn forget_whole(&mut self, name: &str) {
+        for names in self.hides.iter_mut().chain(self.shown.order.iter_mut()) {
+            names.retain(|one| one != name);
+        }
+        if self.shown.freezes.as_deref() == Some(name) {
+            self.shown.freezes = None;
+        }
+        if let Some(figures) = &mut self.shown.figures {
+            figures.remove(name);
+        }
+        if let Some(widths) = &mut self.shown.widths {
+            widths.remove(name);
+        }
+        self.shown.widths.take_if(|widths| widths.is_empty());
+        self.forget_column(name);
+        self.group.take_if(|group| group == name);
+        self.done.take_if(|done| done == name);
+    }
+
     /// Takes what it says of the column `name` out of what it is filtered
     /// and sorted by: the column is gone.
     pub fn forget_column(&mut self, name: &str) {
