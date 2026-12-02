@@ -375,12 +375,12 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
   const of = (kind: string) => channel.members.filter((member) => actorKind(member.actor) === kind);
   const group = (label: string, kind: string) => {
     const members = of(kind);
-    if (members.length === 0 && kind === 'bot') return null;
+    if (members.length === 0 && (kind === 'bot' || kind === 'council')) return null;
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
           <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : '·'}</span>}
+            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kind === 'bot' ? '◇' : kind === 'council' ? '⁂' : '·'}</span>}
             <span class="truncate">{member.name}</span>
             {member.actor === me.value?.actor && <span class="faint">you</span>}
           </Who>
@@ -414,6 +414,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           {group('People', 'user')}
           {group('Agents', 'agent')}
           {group('Bots', 'bot')}
+          {group('Councils', 'council')}
         </div>
       )}
     </div>

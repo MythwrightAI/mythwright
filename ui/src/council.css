@@ -1,0 +1,7 @@
+/* A council added to a channel (`views/addcouncil.tsx`): who sits on it is
+   a list of the agents, each a line to check, drawn as the dialog's other
+   fields are, with no frame of its own. */
+.add-council .council-seats { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.add-council .council-seats legend { padding: 0; margin-bottom: 4px; }
+.add-council .council-seats label.row { gap: 8px; align-items: center; min-height: 28px; }
+.council-seen .council-settings { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

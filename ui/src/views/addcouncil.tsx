@@ -1,0 +1,151 @@
+// Adding a council to a channel: the fourth kind the Add or invite channel
+// member dialog offers. A council is several agents asked one thing,
+// `@name <what to look at>`, each answering in the thread under the
+// message, and what they came to said there. It is `std/council` applied
+// to the channel; what is asked and said is `council.ts`. A council read
+// about in the Tools panel says its settings in plain words (`CouncilSeen`).
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { api, call } from '../api.ts';
+import type { Channel, Member } from '../api.ts';
+import type { Bots } from '../bots.ts';
+import { appliedOf, lacks, settingsSaid } from '../council.ts';
+import type { CouncilForm, CouncilSettings } from '../council.ts';
+import { hashed } from '../kept.ts';
+import { handleOf } from '../mentions.ts';
+import { agents, toast } from '../store.ts';
+import { runsOn } from './who.tsx';
+
+/** The agents a council of `channel` may seat: those in it, then the rest of its project's. */
+function seatable(channel: Channel): string[] {
+  const inIt = channel.members.filter((one) => one.actor.startsWith('agent:')).map((one) => one.actor.slice('agent:'.length));
+  const ofProject = agents.value.filter((slot) => channel.project && slot.project === channel.project).map((slot) => slot.name);
+  return [...new Set([...inIt, ...ofProject])];
+}
+
+export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onClose: () => void; focus: boolean }) {
+  const [form, setForm] = useState<CouncilForm>({ name: 'review', agents: [], mode: 'independent', outcome: 'verdict' });
+  const [wrong, setWrong] = useState('');
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (focus) input.current?.focus();
+  }, []);
+  const handle = handleOf(form.name);
+  const taken = channel.members.some((one) => one.actor.endsWith(`:${handle}`) && !one.actor.startsWith('user:'));
+  const lacking = lacks(form, handle, taken);
+  const set = (more: Partial<CouncilForm>) => setForm({ ...form, ...more });
+  const choices = seatable(channel);
+  const submit = async (event: Event) => {
+    event.preventDefault();
+    if (busy || lacking) return;
+    setBusy(true);
+    setWrong('');
+    try {
+      await api.apply(appliedOf(form, channel, handle));
+      toast(`${form.name.trim()} is joining ${hashed(channel)}. Write @${handle} and what to look at to ask it.`);
+      onClose();
+    } catch (err) {
+      setWrong(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <form class="stack add-council" onSubmit={(event) => void submit(event)}>
+      <p class="muted">
+        A council is several agents asked the same thing. Write @name and what to look at (a branch, a commit, a file): each answers in the
+        thread under your message, and the council says there what they came to and tells you in your inbox.
+      </p>
+      <label>
+        Name
+        <input ref={input} required value={form.name} onInput={(event) => set({ name: event.currentTarget.value })} />
+        {handle && <span class="muted">{taken ? `There is already an @${handle} in this channel.` : `People will ask it as @${handle}.`}</span>}
+      </label>
+      <fieldset class="council-seats">
+        <legend>Who sits on it</legend>
+        {choices.length === 0 && <p class="faint">No agent is in this channel or its project yet. Add one first.</p>}
+        {choices.map((name) => (
+          <label key={name} class="row">
+            <input
+              type="checkbox"
+              checked={form.agents.includes(name)}
+              onChange={(event) => set({ agents: event.currentTarget.checked ? [...form.agents, name] : form.agents.filter((one) => one !== name) })}
+            />
+            <span>{name}</span>
+            <span class="faint">{runsOn(name)}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        How they answer
+        <select value={form.mode} onChange={(event) => set({ mode: event.currentTarget.value as CouncilForm['mode'] })}>
+          <option value="independent">Each on their own</option>
+          <option value="discuss">After talking it over</option>
+        </select>
+      </label>
+      <label>
+        What it comes to
+        <select value={form.outcome} onChange={(event) => set({ outcome: event.currentTarget.value as CouncilForm['outcome'] })}>
+          <option value="verdict">A verdict: approved or not</option>
+          <option value="score">A score from 0 to 10</option>
+          <option value="summary">A summary of what each said</option>
+        </select>
+      </label>
+      {wrong && (
+        <p role="alert" class="error-text">
+          {wrong}
+        </p>
+      )}
+      <div class="row modal-foot">
+        {lacking && <span class="faint">{lacking}</span>}
+        <span class="grow" />
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button class="primary" type="submit" disabled={busy || lacking !== null}>
+          Add council
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * A council, read about where the channel's members are: what it is, how
+ * it is asked, and what it is set to in plain words, read once as it is
+ * opened (`GET /bots`, which says its settings to whoever reads what is
+ * applied). Its settings are changed as any blueprint's, under Running here.
+ */
+export function CouncilSeen({ member }: { member: Member }) {
+  const handle = member.actor.slice('council:'.length);
+  const [settings, setSettings] = useState<CouncilSettings | null>(null);
+  useEffect(() => {
+    void call<Bots>('GET', '/bots')
+      .then((all) => {
+        const found = all.bots.find((one) => one.actor === member.actor);
+        setSettings(found?.settings ?? null);
+      })
+      .catch(() => setSettings(null));
+  }, [member.actor]);
+  return (
+    <div class="context-about council-seen">
+      <div class="row">
+        <strong class="context-card-title">{member.name}</strong>
+        <span class="grow" />
+        <span class="faint">council</span>
+      </div>
+      <p class="muted">Several seats asked the same thing. Each answers in the thread under the message that asked, and the council says there what they came to.</p>
+      <p class="faint">
+        Write @{handle} and what to look at (a branch, a commit, a file) to ask it. Its settings are changed under Running here, and stopping it
+        takes it out.
+      </p>
+      {settings && (
+        <ul class="council-settings">
+          {settingsSaid(settings).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

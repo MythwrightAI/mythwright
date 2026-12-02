@@ -186,14 +186,14 @@ async fn one(
             }),
         );
         applies.insert("program".into(), json!(slot.as_ref().map(|slot| slot.adapter.clone())));
-    } else if !on.actor.starts_with("bot:") {
+    } else if !matches!(talk::channels::kind_of(&on.actor), "bot" | "council") {
         let (notify, from) = members::notify(member);
         applies.insert("notify".into(), json!({ "value": notify, "from": from }));
     }
     json!({
         "actor": on.actor,
         "name": name,
-        "kind": match talk::channels::kind_of(&on.actor) { "agent" => "agent", "bot" => "bot", _ => "person" },
+        "kind": match talk::channels::kind_of(&on.actor) { kind @ ("agent" | "bot" | "council") => kind, _ => "person" },
         "marks": on.marks,
         "own": member.map(Member::settings).unwrap_or_default(),
         "applies": applies,

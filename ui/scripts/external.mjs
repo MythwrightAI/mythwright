@@ -796,13 +796,14 @@ try {
   await unfoldChannels(less);
   await less.locator('.nav').getByText('yard', { exact: true }).click();
   await less.getByRole('heading', { name: '# yard' }).waitFor();
-  // The line at the foot of who is in the channel names the one kind they may add.
+  // The line at the foot of who is in the channel names the kinds they may add: a person, and a council, which takes applying.
   await less.locator('.channel > .split > .view-head').getByRole('button', { name: /participants?$/ }).click();
-  expect(`the line that adds to name only a person for them, got "${await addLine(less).innerText()}"`, (await addLine(less).innerText()).trim() === 'Add a person');
+  expect(`the line that adds to name a person and a council for them, got "${await addLine(less).innerText()}"`, (await addLine(less).innerText()).trim() === 'Add a person or council');
   await addLine(less).click();
   const lessDialog = addingDialog(less);
   await lessDialog.locator('form.add-person').waitFor();
-  expect('them to be offered no choice of who it is, a person being all they may add', (await lessDialog.getByRole('radiogroup', { name: 'Who it is' }).count()) === 0);
+  const lessKinds = await lessDialog.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
+  expect(`them to be offered a person and a council, beginning on a person, got ${lessKinds}`, lessKinds.join() === 'A person,A council');
   expect('them to be offered no agent and no bot', (await lessDialog.locator('form.add-agent, form.add-bot').count()) === 0);
   expect('them to be offered no inviting', (await lessDialog.getByRole('button', { name: 'Make an invitation' }).count()) === 0);
   const theirSaid = await lessDialog.locator('.member-setting-said').innerText();

@@ -281,15 +281,18 @@ impl Agents {
         };
         let mut targets: Vec<&str> =
             members.iter().copied().filter(|name| mentioned.iter().any(|m| m == name)).collect();
-        // What names a bot of the channel and no agent is said to the bot,
-        // which has its own way of hearing it: no agent takes it up.
+        // What names a bot or a council of the channel and no agent is said
+        // to it, which has its own way of hearing it: no agent takes it up.
         let to_a_bot = channel.members.iter().any(|member| {
-            member.actor.strip_prefix("bot:").is_some_and(|bot| mentioned.iter().any(|named| named == bot))
+            let (kind, called) = member.actor.split_once(':').unwrap_or_default();
+            matches!(kind, "bot" | "council") && mentioned.iter().any(|named| named == called)
         }) || mentioned.contains(&studio.channels.speaker.name());
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
         let to_outside = mentioned.iter().any(|named| outside.contains(named));
-        if targets.is_empty() && from_person && !to_a_bot && !to_outside {
+        // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
+        let held = thread.is_some() && held_by_a_council(&channel, &said);
+        if targets.is_empty() && from_person && !to_a_bot && !to_outside && !held {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there; in the channel, to
             // its agent when it has only one.
@@ -476,4 +479,11 @@ impl Agents {
         self.count_given().await?;
         Ok(forgotten)
     }
+}
+
+/// Whether the thread `said` hangs from asked a council of `channel`.
+fn held_by_a_council(channel: &studio::Channel, said: &[studio::Message]) -> bool {
+    let named = said.first().map(|first| studio::channels::mentions(&first.body)).unwrap_or_default();
+    let mut councils = channel.members.iter().filter_map(|one| one.actor.strip_prefix("council:"));
+    councils.any(|called| named.iter().any(|one| one == called))
 }

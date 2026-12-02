@@ -127,12 +127,12 @@ let putAway: (() => void) | null = null;
 export function Who(props: { member: Member; children: ComponentChildren; class?: string; onPress?: () => void; says?: string | false; still?: boolean }) {
   const { member, children, class: name } = props;
   // Anybody, wherever they are named, is pressed to be read about, unless pressing them here does something else:
-  // an agent wherever the reader is, and a bot or a person where there is a channel for them to be of.
+  // an agent wherever the reader is, and a bot, a council or a person where there is a channel for them to be of.
   const kind = actorKind(member.actor);
   const slot = kind === 'agent' ? member.actor.slice('agent:'.length) : null;
   // An agent that was taken away is named where it said something, and is nothing to press: its card says it is gone.
   const there = slot !== null && agents.value.some((one) => one.name === slot);
-  const about = slot ? (there ? () => showAgent(slot) : undefined) : kind === 'bot' || kind === 'user' ? () => showMember(member.actor) : undefined;
+  const about = slot ? (there ? () => showAgent(slot) : undefined) : kind === 'bot' || kind === 'council' || kind === 'user' ? () => showMember(member.actor) : undefined;
   const onPress = props.still ? undefined : (props.onPress ?? about);
   const says = props.says || (!props.onPress && about ? `About ${member.name}` : undefined);
   const anchor = useRef<HTMLSpanElement>(null);

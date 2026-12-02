@@ -182,7 +182,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("channel_name", String, "what the channel is called")
             .maybe("project", String, "the project the channel belongs to")
             .field("author", String, "who said it, as an actor")
-            .field("author_kind", String, "what kind of actor that is: `user`, `agent`, `bot` or `system`")
+            .field("author_kind", String, "what kind of actor that is: `user`, `agent`, `bot`, `council` or `system`")
             .field("author_name", String, "who said it, by name")
             .field("body", String, "what was said")
             .maybe("reply_to", String, "the message it answers")

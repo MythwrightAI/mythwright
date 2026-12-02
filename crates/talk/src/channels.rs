@@ -83,7 +83,7 @@ pub struct Channel {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Member {
-    /// `user:<id>`, `agent:<slot>` or `bot:<name>`.
+    /// `user:<id>`, `agent:<slot>`, `bot:<name>` or `council:<name>`.
     pub actor: String,
     pub name: String,
     /// Whether what is said there naming nobody may be for it: so of
@@ -114,8 +114,25 @@ pub fn bot_actor(name: &str) -> String {
     format!("bot:{}", kernel::text::slug(name))
 }
 
+/// The kinds of member a blueprint may take part in a channel as: a bot,
+/// or a council (several who are asked one thing and what they said
+/// counted, `std/council`). Each is addressed by its name after `@`.
+pub const TAKING_PART: &[&str] = &["bot", "council"];
+
+/// The actor what a blueprint takes part as is, of `kind` (one of
+/// [`TAKING_PART`]) and called `name`; refused for any other kind.
+pub fn taking_part(kind: &str, name: &str) -> std::result::Result<String, String> {
+    match kind {
+        "" | "bot" => Ok(bot_actor(name)),
+        "council" => Ok(format!("council:{}", kernel::text::slug(name))),
+        _ => {
+            Err(format!("a blueprint takes part in a channel as a `bot` or a `council`; `{kind}` is neither"))
+        }
+    }
+}
+
 /// What kind of actor one is: what stands before its `:` (`user`, `agent`,
-/// `bot`), or the whole of one that has none (`system`). An actor says its
+/// `bot`, `council`), or the whole of one that has none (`system`). An actor says its
 /// kind, and whatever asks who said a thing asks this and takes no name
 /// apart to know.
 pub fn kind_of(actor: &str) -> &str {
@@ -717,6 +734,19 @@ impl Channels {
         place: Place<'_>,
     ) -> Result<Message> {
         self.insert(reader, channel, &bot_actor(name), name, body, place).await
+    }
+
+    /// Posts as what a behaviour takes part in the channel as, of any kind
+    /// ([`taking_part`]): `actor`, called `name`.
+    pub async fn post_as(
+        &self,
+        reader: &Reader,
+        channel: &str,
+        (actor, name): (&str, &str),
+        body: &str,
+        place: Place<'_>,
+    ) -> Result<Message> {
+        self.insert(reader, channel, actor, name, body, place).await
     }
 
     /// What a message of `channel` is said under, if it is under

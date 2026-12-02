@@ -67,10 +67,11 @@ export function initials(name: string): string {
   return letters.toUpperCase();
 }
 
-/** `agent`, `user` or `system`, from `agent:builder`, `user:acct_1`, `system`. */
-export function actorKind(actor: string): 'agent' | 'bot' | 'user' | 'system' {
+/** `agent`, `bot`, `council`, `user` or `system`, from `agent:builder`, `council:review`, `user:acct_1`, `system`. */
+export function actorKind(actor: string): 'agent' | 'bot' | 'council' | 'user' | 'system' {
   if (actor.startsWith('agent:')) return 'agent';
   if (actor.startsWith('bot:')) return 'bot';
+  if (actor.startsWith('council:')) return 'council';
   if (actor.startsWith('user:')) return 'user';
   return 'system';
 }

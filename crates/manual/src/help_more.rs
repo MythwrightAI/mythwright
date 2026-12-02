@@ -363,7 +363,20 @@ runs, which instance that is (`{cli} instance <id>`, `{cli} stop <id>`) and
 its blueprint (`std/bot`, or one of your own that joins a channel as a
 name). One applied that has not come into its channel yet is said to be
 coming in; one in a channel that nothing runs any more says so.
-`--json` has each as the API hands it (`GET /api/bots`)."
+`--json` has each as the API hands it (`GET /api/bots`).
+
+A council is listed here too, its blueprint `std/council`: a member of a
+channel that several seats sit on, asked as `@<name> <what to look at>`,
+which holds a session in the thread under that message, has each seat
+answer there and says what they came to (a verdict, a score or a
+summary). Its settings are what it was applied with:
+
+  {cli} apply std/council --key council-shop-review --param channel=shop \\
+    --param name=review --param 'seats=[\"agent:shop-a\", \"agent:shop-b\"]'
+
+An agent's seat works in its project's folder, so a branch or commit of
+the project's repository named in what was asked is there for it to read.
+`--json` says a council's `settings` to whoever may read what is applied."
     )
 }
 

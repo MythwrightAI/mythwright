@@ -1,0 +1,174 @@
+// A council added to a channel and asked there: the fourth kind of member.
+//
+//   DAEMON=../target/debug/factory node scripts/council.mjs [out-dir]
+//
+// Ada owns the factory. Shop has a channel, #shop, with two of its agents
+// in it, ann and bo, on the built-in assistant. From who is in #shop, Add
+// … opens Add or invite channel member, which offers A council beside an
+// agent, a person and a bot; chosen, it asks a name (review), who sits on
+// it (the channel's agents, ann and bo, checked) and how they answer and
+// what it comes to, Add council staying unpressable until somebody is
+// seated. Added, review is among who is in the channel as a council, and
+// under #shop in the side panel, in a group of its own, Councils. She writes "@review look
+// at the branch shop-12": the council says in the thread under it who it
+// asks, marked council, and in time what they came to. Its face pressed
+// reads about it in the Tools panel: a council, how it is asked, and its
+// settings in plain words. Nothing of the dialog or the panel lies over
+// anything else at the desk's width or a phone's. The environment
+// variables are those of walkthrough.mjs.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { openAdding } from './adding.mjs';
+import { pageCrowded } from './crowded.mjs';
+import { sideSettled, toolsAtRest } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { unfoldChannels } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'council-data');
+const home = join(out, 'council-home');
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failed = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', '--bare', 'Shop');
+  await cli('channel', 'create', 'shop', '--project', 'shop');
+  for (const agent of ['ann', 'bo']) await cli('agent', 'add', agent, '--project', 'shop', '--channel', 'shop');
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const signedIn = async (how) => {
+    const context = await browser.newContext({ ...how, colorScheme: process.env.SCHEME ?? 'dark' });
+    const page = await context.newPage();
+    page.on('pageerror', (err) => problems.push(err.message));
+    await page.goto(url);
+    await page.getByLabel('Email').fill('ada@example.com');
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.locator('.rail').waitFor({ state: 'attached' });
+    return page;
+  };
+  // #shop, from the Channels panel by the rail, with what is under each branch unfolded, as a person finds it.
+  const shop = async (page, tap = false) => {
+    const press = (locator) => (tap ? locator.tap() : locator.click());
+    if (!(await page.locator('.rail').isVisible())) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
+    await sideSettled(page);
+    const rail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
+    if ((await rail.getAttribute('aria-pressed')) !== 'true') await press(rail);
+    await unfoldChannels(page);
+    await press(page.locator('.nav').getByText('shop', { exact: true }).first());
+    await page.locator('.channel .view-head h1', { hasText: 'shop' }).waitFor();
+  };
+  // Whatever of `within` is drawn, none over another and none outside it, and nothing to scroll sideways.
+  const apart = async (page, within, what) => {
+    const wrong = await pageCrowded(page, within);
+    expect(`nothing over anything else ${what}, got ${wrong.join('; ')}`, wrong.length === 0);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(`nothing to scroll sideways ${what}, got ${sideways}px`, sideways <= 0);
+  };
+
+  // ── Added from who is in the channel ────────────────────────────────────────
+  const page = await signedIn({ viewport: { width: 1280, height: 860 } });
+  await shop(page);
+  const dialog = await openAdding(page);
+  const kinds = await dialog.locator('.add-member-kinds input[type="radio"]').evaluateAll((all) => all.map((one) => one.value).join());
+  expect(`an agent, a person, a bot and a council offered, got ${kinds}`, kinds === 'agent,person,bot,council');
+  await dialog.getByRole('radio', { name: /^A council/ }).check();
+  const form = dialog.locator('.add-council');
+  await form.waitFor();
+  const add = form.getByRole('button', { name: 'Add council', exact: true });
+  expect('Add council not to be pressed with nobody seated', await add.isDisabled());
+  expect(`its foot to say why, got "${await form.locator('.modal-foot .faint').innerText()}"`, (await form.locator('.modal-foot .faint').innerText()) === 'Choose who sits on it.');
+  const offered = await form.locator('.council-seats label span:not(.faint)').allInnerTexts();
+  expect(`the channel's two agents offered as seats, got ${offered}`, offered.join() === 'ann,bo');
+  for (const name of ['ann', 'bo']) await form.locator('.council-seats label', { hasText: name }).getByRole('checkbox').check();
+  await apart(page, '.modal', 'in the dialog at the desk');
+  await page.screenshot({ path: `${out}/council-1-adding.png` });
+  await add.click();
+  await dialog.waitFor({ state: 'detached' });
+
+  // ── A member of its own kind ───────────────────────────────────────────────
+  await page.locator('.channel > .split > .view-head').getByRole('button', { name: /participants?$/ }).click();
+  const who = page.getByRole('menu', { name: 'Participants' });
+  await who.getByText('review', { exact: true }).waitFor();
+  const listedAs = (await who.locator('[role="menuitem"], .people-line, li').filter({ hasText: 'review' }).first().innerText()).replace(/\s+/g, ' ');
+  expect(`review listed as a council, got "${listedAs}"`, listedAs.includes('council'));
+  await page.keyboard.press('Escape');
+  // And under the channel in the side panel, a group of its own after the agents.
+  const groups = await page.locator('.nav .tree .fold-label, .nav .tree [data-fold] > .nav-row .truncate').allInnerTexts().catch(() => []);
+  await page.locator('.nav .nav-who.council', { hasText: 'review' }).waitFor();
+  expect(`a Councils group under #shop, got ${groups}`, (await page.locator('.nav').getByText('Councils', { exact: true }).count()) === 1);
+
+  // ── Asked in the channel: the session in the thread ─────────────────────────
+  const box = page.locator('.composer textarea').first();
+  await box.fill('@review look at the branch shop-12');
+  await box.press('Enter');
+  const asked = page.locator('.message', { hasText: '@review look at the branch shop-12' }).first();
+  await asked.waitFor();
+  // The thread under it opens from what is said of its replies.
+  await asked.locator('.thread-replies, .replies, button', { hasText: /repl/ }).first().click();
+  const opening = page.locator('.thread .message, .thread-view .message', { hasText: 'Asking 2 seats: ann and bo, each for itself, for a verdict.' }).first();
+  await opening.waitFor({ timeout: 60_000 });
+  expect('the council marked as one', (await opening.locator('.when', { hasText: /^council$/ }).count()) === 1);
+  await page.screenshot({ path: `${out}/council-2-thread.png` });
+
+  // ── Read about from its face ────────────────────────────────────────────────
+  await opening.locator('.avatar').first().click();
+  const panel = toolsAtRest(page);
+  const about = panel.locator('.council-seen');
+  await about.waitFor();
+  await about.locator('.council-settings li').first().waitFor();
+  const lines = await about.locator('.council-settings li').allInnerTexts();
+  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | A verdict: approved when more than half choose approve, not when one says reject.');
+  await apart(page, '.council-seen', 'in the panel at the desk');
+  await page.screenshot({ path: `${out}/council-3-about.png` });
+
+  // ── A phone's width, by touch ───────────────────────────────────────────────
+  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await shop(phone, true);
+  const small = await openAdding(phone, { tap: true });
+  await small.getByRole('radio', { name: /^A council/ }).check();
+  await small.locator('.add-council').waitFor();
+  await apart(phone, '.modal', "in the dialog at a phone's width");
+  await phone.screenshot({ path: `${out}/council-4-phone.png` });
+
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);
