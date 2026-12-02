@@ -259,7 +259,7 @@ part of itself; that one is not run alone.
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
   in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
   was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one
-  shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against Help and the
+  shows; Alt and W closing the tab that shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against Help and the
   bell, clear of the window's buttons and not moved across, and a new tab opened there in sight clear of it; the side
   panel's edge dragged out and back with the + still at every frame; at 390 by 844, touched, the row moved by a finger
   (touch events) and scrolled to each end with the + in sight, a finger wide, and a tap opening a new tab with its search
