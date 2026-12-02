@@ -741,14 +741,14 @@ try {
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   await page.locator('.panes table.grid tr[data-row="shop-agents-3"]').waitFor();
   const bandsOf = () => page.locator('.panes table.grid tr.grid-bands th').evaluateAll((every) => every.map((one) => `${one.textContent.trim()}:${one.colSpan}`).join(' | '));
-  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:6 | What their program can reach:5';
-  expect(`the agents' columns under their five headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
+  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5';
+  expect(`the agents' columns under their six headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
   const stood = await columns(page);
   // Frozen up to a column inside a group: the band of headings is cut there, and each part is over its own columns.
   await open(page, 'Count');
   await choose(page, 'Freeze up to here');
   await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th[data-column].frozen')].map((one) => one.dataset.column).join(' ') === 'title role count');
-  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:6 | What their program can reach:5');
+  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5');
   for (const sideways of [0, 300, 700]) {
     await page.locator('.grid-scroll').evaluate((box, sideways) => (box.scrollLeft = sideways), sideways);
     const now = await across(page);
