@@ -343,6 +343,30 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
+- **A tab is carried as a browser's is** (card 772, `ui/src/tabdrag.ts` with its cases, `ui/src/tabheld.ts`, `Held` and
+  `Strip` in `workbench.tsx`). Pressed and moved past `SLACK`, the tab is held under the pointer where it was taken
+  (`.tab-held`, drawn apart from its row, which would cut it off; the tab itself is left in its row, not drawn): along a
+  row it stays in the row, anywhere else it hangs under the pointer. The other tabs slide aside (a `transform`, 150 ms)
+  to open the place it would go, so the row shows the order it will have: in its own row they close the room it left and
+  open the gap, over another group's row that row opens a gap while its own closes up behind it, and over a group's page
+  its own row closes up and the shaded box (`.landing`) shows the half it would take, as before. Where it would go is
+  worked out from where the held tab is among the row's places (`slotAt`: the nearest, a neighbour's once it is more
+  than half over it), read from where the tabs are laid out (`offsetLeft`), which moving them does not change; never from
+  what is under the pointer, which the tabs move away from. The order is changed only when it is let go (`placeTab`,
+  `dockTab`), so no pane is drawn again while it is carried: the workbench reads only whether a tab is carried
+  (`carried`), a row the place it would go (`target`), and the held tab the pointer. A row it is carried over and is not
+  in is given room laid out as a tab is (`.tabs-gap`), so its tabs are as wide as they will be, and the held tab is as
+  wide as they are. Let go, every tab is in its place at once, and takes a press there; only the one let go is drawn going to
+  its place from where it was held (`settling`, `settle`: the held picture, over the row, taking no pointer), and a press
+  where it is still drawn is a press on it (`pressedSettling`). Slid there themselves, the tabs took a press on one that
+  was passing: straight after a quick drop it came down on a cross, and nothing was taken up. Escape puts it back, the order unchanged, and that
+  press is heard by nothing else (no drawer goes). The tab left in its row is made clear and not hidden, which would
+  take the keyboard from it. A row that scrolls is scrolled while the pointer is held near one of its ends (`rolled`, a frame at a
+  time, only while it is). Where less motion is asked for the tabs are put where they go at once and nothing settles.
+  Nothing says what a tab is while one is carried: tabs have no `title` then and the client's tips are hushed
+  (`hushTips` in `tips.ts`), since in the desktop window a tab's name showed over the row it was carried along. Nothing
+  of it is in the accent: greys, the shown tab's ground and the theme's shadow (the owner does not want orange in a
+  drag). A phone has no drag: a finger moved along the row scrolls it. `tabheld.mjs` checks it by element boxes.
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.

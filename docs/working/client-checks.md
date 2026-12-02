@@ -168,6 +168,16 @@ part of itself; that one is not run alone.
   her, its newest) and a long comment cut with Show more; unfolded and shown whole, the cards clear
   of each other and the second moved down; kept after a reload; folded again by the command from the
   palette and Show less by Enter; the drawer's Comments fold the same thread; a phone's width.
+- `tabheld.mjs`: a tab carried as a browser's is (card 772): Pear pointed at until its tip shows, pressed and carried
+  past Plum, held under the pointer by its box, Plum slid a tab's width into its room and Fig not
+  moved, no `.tip-said` and no tab with a `title`, the order unchanged until let go and the new one after, Pear
+  settled at Plum's place; a tab pressed straight after a drop, the page's animations all but stopped, taken where it
+  is, and the one let go where it is still drawn; Kiwi at the row's start opening a gap there and Escape putting everything back, heard
+  by nothing else and the keyboard still on it; with
+  reduced motion the tabs where they go the frame after the move; a narrow row scrolled to its end with the pointer held
+  there; onto the page's right, the row closed up and the shaded box in greys, two groups; over the second row a gap
+  there and the first closed up, the held tab as wide as that row's, let go into it; a wide tab put at the very end of a
+  narrow, scrolled row; nothing of the drag in the accent's colour.
 - `tabscroll.mjs`: two topics, a document, a board and a table each scrolled to its foot and shown
   again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
   the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`

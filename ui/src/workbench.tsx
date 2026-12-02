@@ -13,7 +13,10 @@
 //
 // A tab is dragged with the pointer and not with the browser's own drag and
 // drop: that one behaves differently in each of the windows the desktop app
-// is drawn in, and cannot be followed over a framed page at all.
+// is drawn in, and cannot be followed over a framed page at all. It is held
+// under the pointer, and along a row the other tabs move aside for it, as a
+// browser's own row does (card 772, `tabdrag.ts`, `tabheld.ts`); its order
+// is changed only when it is let go.
 
 import { effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
@@ -51,6 +54,10 @@ import {
 import type { Tab } from './store.ts';
 import { CORNER, cornered, grab } from './titlebar.tsx';
 import { Modal, SideFold } from './ui.tsx';
+import { hushTips } from './tips.ts';
+import { rolled, shifted, slotAt } from './tabdrag.ts';
+import { readRow, settle, still } from './tabheld.ts';
+import type { Row } from './tabheld.ts';
 import { titled } from './running.ts';
 import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
@@ -119,19 +126,44 @@ const NARROWEST = 320;
 const SHORTEST = 160;
 /** Nearer the edge of the area than this, as a share of it, is at the edge. */
 const EDGE = 1e-6;
-/** How wide the name carried beside the pointer is, in pixels. */
-const GHOST = 180;
 
-/** A tab being dragged: where the pointer is in the window, and what letting go there would do. */
-interface Drag {
+/**
+ * A tab being dragged, set as it is taken and cleared as it is let go: where in it the pointer took it, its size, and
+ * how far its top is below its row's.
+ */
+interface Carried {
   key: string;
-  x: number;
-  y: number;
-  to: { group: string; over: 'tabs' | Zone; before: string | null } | null;
+  dx: number;
+  dy: number;
+  w: number;
+  h: number;
+  dropped: number;
 }
-const drag = signal<Drag | null>(null);
-/** The tab the pointer went down on, and where. */
-let pressed: { key: string; x: number; y: number } | null = null;
+/** What letting go where the pointer is would do: put it down among a group's tabs at a place (`index`, before `before`), or in a part of a group. */
+interface Target {
+  group: string;
+  over: 'tabs' | Zone;
+  before: string | null;
+  index: number;
+}
+/**
+ * Three signals, so that what each draws is drawn again only when it changes: the workbench as a tab is taken and let
+ * go, a row as the place it would go changes, and the held tab at every move.
+ */
+const carried = signal<Carried | null>(null);
+const target = signal<Target | null>(null);
+const pointer = signal<{ left: number; top: number; width: number }>({ left: 0, top: 0, width: 0 });
+/**
+ * A tab let go and being drawn going to its place, from where it was held. Every tab is in its place from the moment it
+ * is let go: this is a picture of one, over them, and takes no pointer.
+ */
+const settling = signal<{ key: string; left: number; top: number; width: number; h: number } | null>(null);
+/** The tab the pointer went down on, where, and where in it. */
+let pressed: { key: string; x: number; y: number; dx: number; dy: number } | null = null;
+/** Where the pointer is while a tab is carried, for a row scrolled under it at its end, which moves no pointer. */
+let at = { x: 0, y: 0 };
+/** The frame a row scrolled at its end is scrolled again in, while it is. */
+let rolling = 0;
 /** A drag ends with a click on the tab that was dragged, which is not a click on it. */
 let swallow = false;
 /** The element everything here is placed in. */
@@ -139,43 +171,125 @@ let area: HTMLElement | null = null;
 
 const percent = (share: number) => `${share * 100}%`;
 
+/** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
+const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
+
 /** What letting go of a tab at a point in the window would do. */
-function aimed(x: number, y: number, key: string): Drag['to'] {
+function aimed(x: number, y: number, held: Carried): Target | null {
   const rect = area?.getBoundingClientRect();
-  if (!rect) return null;
+  if (!area || !rect) return null;
   const hit = aim(layout.value, (x - rect.left) / rect.width, (y - rect.top) / rect.height, STRIP / rect.height);
   if (!hit) return null;
   if (hit.over === 'tabs') {
-    // Put down on a tab it goes before that tab; past the last of them, at the end.
-    const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('.tab');
-    return { ...hit, before: under?.dataset.key ?? null };
+    // Among a row's tabs, by where the held tab is and not by what is under the pointer: the tabs move aside under it.
+    const row = readRow(area, hit.group);
+    if (!row) return { ...hit, before: null, index: 0 };
+    const others = row.keys.filter((key) => key !== held.key);
+    const index = slotAt(leftIn(row, x, held), row.origin, row.pitch, others.length);
+    return { ...hit, before: others[index] ?? null, index };
   }
   // In the middle of its own group a tab is already where it would go, and
   // a group's only tab has no one to be put beside.
-  const home = holding(layout.value, key);
+  const home = holding(layout.value, held.key);
   if (home?.id === hit.group && (hit.over === 'center' || home.tabs.length === 1)) return null;
-  return { ...hit, before: null };
+  return { ...hit, before: null, index: -1 };
+}
+
+/** The pointer is at a point while a tab is carried: where letting go would put it, and the held tab under the pointer. */
+function follow(x: number, y: number): void {
+  const held = carried.value;
+  if (!held || !area) return;
+  at = { x, y };
+  const to = aimed(x, y, held);
+  const was = target.value;
+  if (to?.group !== was?.group || to?.over !== was?.over || to?.index !== was?.index || to?.before !== was?.before) target.value = to;
+  // Along a row it is held in the row, as a browser's is; anywhere else it hangs under the pointer where it was taken.
+  const row = to?.over === 'tabs' ? readRow(area, to.group) : null;
+  pointer.value = row ? { left: leftIn(row, x, held), top: row.top + held.dropped, width: row.width } : { left: x - held.dx, top: y - held.dy, width: held.w };
+  // Looked at in the next frame, when the row has the room it makes for the tab.
+  if (row && !rolling) roll();
+}
+
+/** A row that scrolls is scrolled a frame's worth while the pointer is held near one of its ends, and again at the next frame while it still is. */
+function roll(): void {
+  rolling = requestAnimationFrame(() => {
+    rolling = 0;
+    const to = target.value;
+    const row = area && carried.value && to?.over === 'tabs' ? readRow(area, to.group) : null;
+    if (!row) return;
+    const by = rolled(at.x, row.start, row.end, row.element.scrollLeft, row.element.scrollWidth - row.element.clientWidth);
+    // With room made for the tab the row's tabs may be narrower than they were as the pointer came over it.
+    if (by === 0 && row.width === pointer.value.width) return;
+    row.element.scrollLeft += by;
+    follow(at.x, at.y);
+  });
+}
+
+/** A pressed tab is taken once it is moved far enough: held where it was, under the pointer where it was pressed. */
+function take(tab: HTMLElement, from: NonNullable<typeof pressed>): void {
+  const box = tab.getBoundingClientRect();
+  carried.value = { key: from.key, dx: from.dx, dy: from.dy, w: box.width, h: box.height, dropped: tab.offsetTop };
+  pointer.value = { left: from.x - from.dx, top: from.y - from.dy, width: box.width };
+  hushTips(true);
+}
+
+/** The pointer goes down on a tab drawn at `box`: from here every movement comes to it, wherever the pointer goes, over another group or a page in a frame. */
+function press(tab: HTMLElement, key: string, box: DOMRect, event: PointerEvent): void {
+  settling.value = null;
+  pressed = { key, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top };
+  tab.setPointerCapture(event.pointerId);
+}
+
+/** A press where a tab is still drawn going to its place is a press on that tab, and on nothing it is drawn over. */
+function pressedSettling(event: PointerEvent): void {
+  const on = settling.value;
+  const box = on && event.button === 0 ? area?.querySelector('.tab-held')?.getBoundingClientRect() : undefined;
+  const tab = on && area?.querySelector<HTMLElement>(`.tabs > .tab[data-key="${CSS.escape(on.key)}"]`);
+  if (!on || !box || !tab || event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+  event.preventDefault();
+  event.stopPropagation();
+  swallow = false;
+  press(tab, on.key, box, event);
+  tab.focus();
 }
 
 function letGo(apply: boolean): void {
-  const was = drag.value;
+  const held = carried.value;
+  const to = target.value;
   pressed = null;
-  if (!was) return;
-  drag.value = null;
+  if (!held) return;
+  cancelAnimationFrame(rolling);
+  rolling = 0;
+  settling.value = still() ? null : { key: held.key, ...pointer.value, h: held.h };
+  carried.value = null;
+  target.value = null;
   swallow = true;
-  if (!apply || !was.to) return;
-  if (was.to.over === 'tabs') placeTab(was.key, was.to.group, was.to.before);
-  else dockTab(was.key, was.to.group, was.to.over);
+  hushTips(false);
+  if (apply && to) {
+    if (to.over === 'tabs') placeTab(held.key, to.group, to.before);
+    else dockTab(held.key, to.group, to.over);
+  }
 }
 
 export function Workbench() {
-  const dragging = drag.value;
+  const dragging = carried.value;
   useEffect(() => {
     if (!dragging) return;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && letGo(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Heard before anything else, and by nothing else: the one press puts the tab back, and does not put a drawer away too.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      letGo(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [dragging !== null]);
+  // Closed from elsewhere while it is carried (what it shows was removed), it is let go of: no pointer would say so.
+  const gone = dragging !== null && !tabs.value.some((tab) => tabKey(tab) === dragging.key);
+  useEffect(() => {
+    if (gone) letGo(false);
+  }, [gone]);
 
   // A phone has room for one group: every tab is in its row, and the groups are kept for a wider screen.
   const arranged = phone.value ? oneRow(layout.value, focused.value) : layout.value;
@@ -201,6 +315,7 @@ export function Workbench() {
       ref={(element) => {
         area = element;
       }}
+      onPointerDownCapture={pressedSettling}
     >
       {inPlace
         ? bar && <PlaceBar shown={views[0]?.tab} />
@@ -232,7 +347,8 @@ export function Workbench() {
         <Between key={divider.path} divider={divider} />
       ))}
       {cornered && <div class="tabs-corner" style={{ width: CORNER }} onMouseDown={grab} />}
-      {dragging && <Landing dragging={dragging} title={open.get(dragging.key)} />}
+      {dragging && <Landing />}
+      <Held />
       <Closing />
       <Leaving />
     </div>
@@ -278,8 +394,15 @@ if (inPlace)
 
 /** One group's row of tabs. */
 function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string, Tab> }) {
-  const to = drag.value?.to;
-  const here = to?.over === 'tabs' && to.group === entry.id ? to : null;
+  // While a tab is carried, the tabs of this row moved aside: to open its place where it would go here, or to close up
+  // behind it where it would go elsewhere; where it would go nowhere, back at its own place.
+  const held = carried.value;
+  const to = target.value;
+  const keys = entry.tabs.filter((key) => open.has(key));
+  const gap = !held ? null : to?.over === 'tabs' && to.group === entry.id ? to.index : !to && keys.includes(held.key) ? keys.indexOf(held.key) : null;
+  const moved = held ? shifted(keys, held.key, gap) : null;
+  // A row it is carried over and is not in is a tab longer while it is, its tabs as wide as they will be and the + after them.
+  const opening = held !== null && gap !== null && !keys.includes(held.key);
   // In the desktop app the first row is also the top of the window: its
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
@@ -346,17 +469,17 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
       {entry.tabs.map((key) => {
         const tab = open.get(key);
         if (!tab) return null;
-        const { glyph, title } = tabTitle(tab);
-        // A private channel's tab has its lock where an open one's has its `#`, as its row and its head do; a conversation's its envelope.
-        const of = tab.kind === 'channel' ? channels.value.find((channel) => channel.id === tab.id) : undefined;
-        const [locked, conversed] = [of?.kept === true && !of.conversation, of?.conversation === true];
+        const { title } = tabTitle(tab);
         return (
           <button
             key={key}
-            class={classes('tab', drag.value?.key === key && 'dragged', here?.before === key && 'drop-before')}
+            class={classes('tab', (held?.key === key || settling.value?.key === key) && 'dragged')}
             role="tab"
             data-key={key}
-            title={tabTip(tab)}
+            // Nothing says what a tab is while one is carried: its name was shown over the row it was carried along.
+            title={held ? undefined : tabTip(tab)}
+            // By so many of its own width, every tab of a row being as wide as every other: right however wide they come to be.
+            style={moved?.has(key) ? { transform: `translateX(calc(${moved.get(key)!} * (100% + var(--tab-apart, 0px))))` } : undefined}
             aria-selected={entry.active === key}
             onClick={() => {
               if (swallow) swallow = false;
@@ -380,29 +503,21 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
             onPointerDown={(event) => {
               swallow = false;
               if (event.button !== 0 || (event.target as Element).closest('.close')) return;
-              pressed = { key, x: event.clientX, y: event.clientY };
-              // From here every movement comes to this tab, wherever the
-              // pointer goes: over another group, or a page in a frame.
-              event.currentTarget.setPointerCapture(event.pointerId);
+              press(event.currentTarget, key, event.currentTarget.getBoundingClientRect(), event);
             }}
             onPointerMove={(event) => {
               // A finger moved along the row is scrolling it. There is nowhere on a phone to carry a tab to.
               if (pressed?.key !== key || phone.value) return;
-              if (!drag.value && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < SLACK) return;
-              drag.value = { key, x: event.clientX, y: event.clientY, to: aimed(event.clientX, event.clientY, key) };
+              if (!carried.value) {
+                if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < SLACK) return;
+                take(event.currentTarget, pressed);
+              }
+              follow(event.clientX, event.clientY);
             }}
             onPointerUp={() => letGo(true)}
             onPointerCancel={() => letGo(false)}
           >
-            {locked || conversed ? (
-              <span class="faint kept-lock" role="img" aria-label={conversed ? 'Conversation' : 'Private'} title={conversed ? 'A conversation' : 'Private: read by whoever is in it and nobody else'}>
-                {conversed ? signs.envelope(11) : signs.lock(11)}
-              </span>
-            ) : (
-              <span class="faint">{glyph}</span>
-            )}
-            <span class="truncate">{title}</span>
-            {edited.value.has(key) && <span class="tab-edited" role="img" aria-label="not saved" title="Not saved" />}
+            <Face tab={tab} quiet={held !== null} />
             <span
               class="close"
               role="button"
@@ -417,11 +532,12 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
           </button>
         );
       })}
+      {opening && <span class="tabs-gap" />}
       {/* A new tab, as a browser's +: after the last tab, and at the row's end, in sight, while its tabs scroll under it. */}
       <button class="tabs-new" type="button" aria-label="New tab" title={newTabSaid()} onClick={() => newTab(entry.id)}>
         {signs.plus()}
       </button>
-      <span class={classes('tabs-end', here && here.before === null && 'drop-before')} />
+      <span class="tabs-end" />
       {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
       {topRight && (
         <span class="tabs-tail">
@@ -470,10 +586,10 @@ function Between({ divider }: { divider: Divider }) {
   );
 }
 
-/** While a tab is dragged: its name beside the pointer, and the place it would take. */
-function Landing({ dragging, title }: { dragging: Drag; title: Tab | undefined }) {
+/** While a tab is dragged over a group's page: the part of it the tab would take. */
+function Landing() {
   const rect = area?.getBoundingClientRect();
-  const to = dragging.to;
+  const to = target.value;
   const box = to && to.over !== 'tabs' ? places(layout.value).groups.find((entry) => entry.id === to.group) : null;
   // The body of the group, under its tabs, in pixels; then the half of it a tab dropped here would take.
   const place =
@@ -483,14 +599,51 @@ function Landing({ dragging, title }: { dragging: Drag; title: Tab | undefined }
           to.over,
         )
       : null;
+  return place && <div class="landing" style={{ left: place.x, top: place.y, width: place.w, height: place.h }} />;
+}
+
+/**
+ * The tab being dragged, held under the pointer where it was taken: along a row in the row, as a browser's is, and
+ * anywhere else hanging under the pointer. It is drawn apart from its row, which cuts off what goes past it; the tab
+ * itself is left in its row, not drawn, until it is let go and this has been drawn going to it.
+ */
+function Held() {
+  const drawn = useRef<HTMLDivElement>(null);
+  const held = carried.value;
+  const going = settling.value;
+  useLayoutEffect(() => {
+    if (going) return settle(area, drawn.current, going.key, () => settling.value === going && (settling.value = null));
+  }, [going]);
+  const of = held ?? going;
+  const tab = of ? tabs.value.find((open) => tabKey(open) === of.key) : undefined;
+  if (!of || !tab) return null;
+  const { left, top, width } = held || !going ? pointer.value : going;
+  return (
+    <div class="tab-held" ref={drawn} aria-hidden="true" style={{ width, height: of.h, transform: `translate(${left}px, ${top}px)` }}>
+      <Face tab={tab} quiet />
+      <span class="close">✕</span>
+    </div>
+  );
+}
+
+/** What a tab shows before its cross, in its row and held: its sign, its name, and that it is not saved. `quiet`, none of it says anything pointed at. */
+function Face({ tab, quiet }: { tab: Tab; quiet: boolean }) {
+  const { glyph, title } = tabTitle(tab);
+  // A private channel's tab has its lock where an open one's has its `#`, as its row and its head do; a conversation's its envelope.
+  const of = tab.kind === 'channel' ? channels.value.find((channel) => channel.id === tab.id) : undefined;
+  const [locked, conversed] = [of?.kept === true && !of.conversation, of?.conversation === true];
+  const why = conversed ? 'A conversation' : 'Private: read by whoever is in it and nobody else';
   return (
     <>
-      {place && <div class="landing" style={{ left: place.x, top: place.y, width: place.w, height: place.h }} />}
-      {title && (
-        <div class="tab-ghost" style={{ width: GHOST, left: Math.min(dragging.x + 14, window.innerWidth - GHOST - 8), top: dragging.y + 12 }}>
-          {tabTitle(title).title}
-        </div>
+      {locked || conversed ? (
+        <span class="faint kept-lock" role="img" aria-label={conversed ? 'Conversation' : 'Private'} title={quiet ? undefined : why}>
+          {conversed ? signs.envelope(11) : signs.lock(11)}
+        </span>
+      ) : (
+        <span class="faint">{glyph}</span>
       )}
+      <span class="truncate">{title}</span>
+      {edited.value.has(tabKey(tab)) && <span class="tab-edited" role="img" aria-label="not saved" title={quiet ? undefined : 'Not saved'} />}
     </>
   );
 }
