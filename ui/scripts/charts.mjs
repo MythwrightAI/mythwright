@@ -20,7 +20,7 @@
 //   - at a phone's width the chart fits the screen;
 //   - a document being written draws its table as it is read, with the
 //     Chart button, and draws the chart there, the document's text unchanged;
-//   - and the Tools panel beside the stock has a Chart tab, a bar for each
+//   - and the Tools panel beside the stock has a Chart line, a bar for each
 //     choice of where the stock stands, as tall as how many stand there.
 //
 // The environment variables are those of walkthrough.mjs.
@@ -301,7 +301,7 @@ try {
   await page.screenshot({ path: `${out}/charts-8-document.png` });
   expect('nothing of the chart written into the document', (await readFile(join(docs, 'numbers.md'), 'utf8')) === DOCUMENT);
 
-  // ── A project's table: the Tools panel's Chart tab, a bar per choice ───
+  // ── A project's table: the Chart line of the Tools panel, a bar per choice ───
   await sideSettled(page);
   const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
@@ -315,7 +315,7 @@ try {
   await page.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
   const tools = page.locator('.table-with > .table-tools[data-rest]');
   await tools.waitFor();
-  await tools.getByRole('tab', { name: 'Chart', exact: true }).click();
+  await tools.locator('.table-detail[data-line="chart"]').click();
   await tools.locator('.chart-view svg[data-kind="bars"]').waitFor();
   const labels = await tools.locator('.chart-label').allTextContents();
   expect(`a place for each choice in the order the table declares them, got ${labels.join(' ')}`, labels.join(' ') === 'todo doing done');
