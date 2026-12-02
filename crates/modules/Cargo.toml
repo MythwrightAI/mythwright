@@ -25,6 +25,12 @@ sha2 = { workspace = true }
 tokio = { workspace = true }
 wasmtime = { workspace = true }
 
+# What compiles the JavaScript engine as the program is built (`build.rs`):
+# the same wasmtime the program runs it with, which is what lets the program
+# load what it made.
+[build-dependencies]
+wasmtime = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

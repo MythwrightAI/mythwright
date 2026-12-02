@@ -485,6 +485,10 @@ impl Node {
             ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
                 .await?;
         ran::register(&mut registry, &ran);
+        // The JavaScript engine blueprints and a site's topics run on, had
+        // before anything the node starts asks for it, and measured: the
+        // engine the build compiled, or one compiled here (`modules::ahead`).
+        modules::ahead::ready(&journal).await;
         served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
