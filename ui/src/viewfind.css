@@ -1,7 +1,7 @@
 /* What a view has under its tabs (`views/viewfind.tsx`): the magnifier and the box it opens, Filter and Sort for the
    whole view, and under them the chips of how it is filtered and sorted. */
 /* A row of their own, under the tabs with a little room between, and on the left, as Notion has a view's tools; it wraps on a narrow page. */
-.view-tools { flex: 1 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin-top: 0; }
+.view-tools { position: relative; flex: 1 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin-top: 0; }
 .view-tools > .rows-find { flex: 0 1 auto; }
 .view-find { flex: none; display: flex; align-items: center; gap: 2px; }
 .view-find-button { width: calc(30px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
@@ -25,9 +25,16 @@
 .view-chip-label { color: var(--text); }
 /* A view the reader changed and keeps to themselves until saved for everybody (`views/drafted.tsx`), on every page
    that lays a table out; and the lock in the tab of a view only its owner sees. */
-.view-drafted { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+/* What is changed and only the reader sees, over what is done with it, at the right of the row of tools: drawn over the
+   row's own room (and the little room around it), so that nothing under it moves as it comes and goes. */
+.view-drafted { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; color: var(--dim); font-size: calc(12px * var(--size)); background: var(--bg0); padding-left: 8px; }
 .view-drafted .sign { flex: none; }
-.view-drafted-said { margin-right: auto; }
+.view-drafted-said { display: inline-flex; align-items: center; gap: 6px; }
+.view-drafted-acts { display: flex; align-items: center; gap: 6px; }
 .view-drafted button { height: calc(24px * var(--tall)); padding: 0 10px; }
 .view-tab-lock { display: inline-flex; margin-left: 4px; color: var(--dim); }
 .view-who { display: block; max-width: 260px; white-space: normal; font-size: calc(12px * var(--size)); }
+/* On a narrow page the row wraps and has no room at its end to spare: there it is a line of its own under the row. */
+@media (max-width: 760px) {
+  .view-drafted { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
+}
