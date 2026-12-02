@@ -13,7 +13,7 @@ export type Tab =
    * A page of a project's files run as the page it is: an `.html` file, with what it uses from anywhere in the project,
    * served through a way in and held apart from the client (`views/livepage.tsx`). Its file is the `file` of the same path.
    */
-  | { kind: 'page'; project: string; path: string }
+  | { kind: 'livepage'; project: string; path: string }
   | { kind: 'board'; project: string }
   /** A library of a project: the collection called `name`, whose records are documents. */
   | { kind: 'library'; project: string; name: string }
@@ -106,8 +106,8 @@ export function tabKey(tab: Tab): string {
       return `channel:${tab.id}`;
     case 'file':
       return `file:${tab.project}:${tab.path}`;
-    case 'page':
-      return `page:${tab.project}:${tab.path}`;
+    case 'livepage':
+      return `livepage:${tab.project}:${tab.path}`;
     case 'board':
       return `board:${tab.project}`;
     case 'library':
@@ -186,7 +186,7 @@ export function keptAs(tab: Tab): string | null {
     case 'table':
       return `/${tab.kind}/${part(tab.project)}/${part(tab.name)}`;
     case 'file':
-    case 'page':
+    case 'livepage':
       return `/${tab.kind}/${part(tab.project)}/${part(tab.path)}`;
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
@@ -237,7 +237,7 @@ export function fromKept(hash: string): Tab | null {
     case 'table':
       return rest.length === 1 ? { kind, project: first, name: more } : null;
     case 'file':
-    case 'page':
+    case 'livepage':
       return more ? { kind, project: first, path: more } : null;
     case 'machine':
       return more ? null : { kind, path: first };
@@ -362,7 +362,7 @@ function pathOf(tab: Tab, known: Known): string | null {
       }
       return at(`/repo/${part(tab.path)}`);
     }
-    case 'page':
+    case 'livepage':
       return at(`/run/${part(tab.path)}`);
     case 'instance':
     case 'run':
@@ -567,7 +567,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'repo':
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
     case 'run':
-      return more ? named({ kind: 'page', project, path: more }) : null;
+      return more ? named({ kind: 'livepage', project, path: more }) : null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;
@@ -605,7 +605,7 @@ export function thingOfLink(href: string, here: { origin: string }, known: Known
   const served = /^\/pages\/([^/]+)\/(.+)$/.exec(to.pathname);
   if (served && served[1] !== 'in') {
     try {
-      return { tab: { kind: 'page', project: decodeURIComponent(served[1]!), path: served[2]!.split('/').map(decodeURIComponent).join('/') }, shown: {} };
+      return { tab: { kind: 'livepage', project: decodeURIComponent(served[1]!), path: served[2]!.split('/').map(decodeURIComponent).join('/') }, shown: {} };
     } catch {
       return null;
     }
@@ -625,5 +625,5 @@ export function isPage(path: string): boolean {
  * live, and its source is a press away there; anything else is what it names.
  */
 export function asOpened(tab: Tab): Tab {
-  return tab.kind === 'file' && isPage(tab.path) ? { kind: 'page', project: tab.project, path: tab.path } : tab;
+  return tab.kind === 'file' && isPage(tab.path) ? { kind: 'livepage', project: tab.project, path: tab.path } : tab;
 }

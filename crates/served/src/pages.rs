@@ -6,7 +6,7 @@
 //! A page is somebody's, or an agent's, and its scripts run: a simulator
 //! is no use otherwise. So it is served as a mockup is, through a way in
 //! ([`crate::ways`]): whoever may read the project's files asks for one
-//! (`POST /api/pages/way`), and is given `/pages/in/<name>/`, under which
+//! (`POST /api/livepages/way`), and is given `/pages/in/<name>/`, under which
 //! the project's files are, in a place of their own that is sent nothing
 //! of the session and may fetch only from that way in.
 //!
