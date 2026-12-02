@@ -109,12 +109,14 @@ export function More(props: { label: string; items: () => Offered[] }) {
       aria-haspopup="menu"
       onClick={(event) => {
         const from = event.currentTarget;
-        // Pressed again it puts its menu away, and has the keyboard back after (the owner, 2026-12-01: "if you click it
-        // again it should disappear"): the menu knows what opened it, so that a press there is not one outside it,
-        // which put the menu away only for the click to open it again.
-        if (offeredBy(from)) return putAway();
+        // Pressed by the pointer, or by a key while it had the keyboard, it is what opened the menu: pressed again it
+        // puts its menu away (the owner, 2026-12-01: "if you click it again it should disappear"), a press there not
+        // being one outside it, and it has the keyboard back after. Pressed for a line by a key on the line (Shift
+        // and F10, `treeMenu`), the line keeps that: the keyboard goes back to it, not to a ⋯ seen only under the pointer.
+        const by = event.detail > 0 || from === document.activeElement;
+        if (by && offeredBy(from)) return putAway();
         const at = from.getBoundingClientRect();
-        offer({ x: at.left, y: at.bottom + 2 }, props.items(), { from, label: props.label });
+        offer({ x: at.left, y: at.bottom + 2 }, props.items(), by ? { from, label: props.label } : { label: props.label });
       }}
     >
       ⋯

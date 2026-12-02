@@ -59,7 +59,7 @@ try {
   await cli('apply', 'std/board', '--project', 'shop');
   // A topic for each fruit, each opened as a tab of its own: a row of them is more than a window is wide.
   const ids = {};
-  for (const fruit of FRUITS) ids[fruit] = JSON.parse((await cli('topic', 'make', `The ${fruit} ledger`, '--body', `How the ${fruit} crop is weighed, crate by crate.`, '--json')).stdout).id;
+  for (const fruit of FRUITS) ids[fruit] = JSON.parse((await cli('page', 'make', `The ${fruit} ledger`, '--body', `How the ${fruit} crop is weighed, crate by crate.`, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
