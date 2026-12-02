@@ -15,6 +15,13 @@
 // `MB` and `GB`, which are brought to the one most of its cells use).
 // Columns in different units are drawn as small charts side by side, a
 // panel each, never one chart with two scales.
+//
+// A column of days, or of days with the time of day (`charttime.ts`), is
+// placed by its time where points and lines are drawn, on an axis ruled in
+// hours, days, weeks or months; and a chart's points may be coloured by
+// the values of a column of words, a series of each (`colour`).
+
+import { momentSaid } from './charttime.ts';
 
 /** How a table is drawn: bars side by side, lines, points, or bars stacked. */
 export type Kind = 'bars' | 'lines' | 'scatter' | 'stacked';
@@ -47,6 +54,14 @@ export interface Column {
   kind?: 'choice' | 'date' | 'text' | 'number';
   /** A choice's values, in the order its table declares them, so that each is a bar even where nothing has chosen it. */
   order?: string[];
+  /** Of a column of days, or days with the time of day: each cell's time (`charttime.ts`), which places it along a time axis. */
+  times?: (number | null)[];
+  /** Its times say the time of day, not the day alone. */
+  clocked?: boolean;
+  /** The field of a project's table it is, by name, where it is one (`rowcharts.ts`). */
+  field?: string;
+  /** It is what a row is known by: what a point says first on pointing at it. */
+  title?: boolean;
 }
 
 /** What says nothing in a cell: empty, a dash, or not applicable. */
@@ -166,6 +181,21 @@ export interface Choice {
   log: boolean;
   /** Its rows counted by the value of the x axis, a bar for each value. */
   count: boolean;
+  /** The column of words whose values colour its points, a series of each; nothing where none does. */
+  colour?: string | null;
+}
+
+/** How many values of the column a chart's points are coloured by have a colour of their own: past that, the rest are one, Other. */
+export const MOST_COLOURS = 7;
+
+/** Whether a column places what is drawn along an axis: numbers, or times. */
+export function placeable(column: Column | undefined): boolean {
+  return column !== undefined && (column.numeric || column.times !== undefined);
+}
+
+/** Whether a chart's points can be coloured by a column: one of words that are not its x axis. */
+export function colourable(column: Column | undefined, x: string): boolean {
+  return column !== undefined && !column.numeric && column.name !== x && !column.title;
 }
 
 /** Whether rows can be counted by a column: a choice or a date, or words that some rows share; never a measure. */
@@ -253,15 +283,17 @@ export function choiceOf(kept: unknown, columns: Column[]): Choice {
   const was = kept as Partial<Record<keyof Choice, unknown>>;
   const kind = KINDS.some((one) => one.id === was.kind) ? (was.kind as Kind) : guess.kind;
   let x = typeof was.x === 'string' && columns.some((one) => one.name === was.x) ? was.x : guess.x;
-  // Points are placed by two numbers: the x axis of a scatter is a column of numbers.
-  if (kind === 'scatter' && !columns.find((one) => one.name === x)?.numeric) x = columns.find((one) => one.numeric)?.name ?? x;
+  // Points are placed by two numbers, or a time and a number: the x axis of a scatter is a column of either.
+  if (kind === 'scatter' && !placeable(columns.find((one) => one.name === x))) x = columns.find((one) => one.times !== undefined)?.name ?? columns.find((one) => one.numeric)?.name ?? x;
   const count = typeof was.count === 'boolean' ? was.count && countable(columns.find((one) => one.name === x)) : guess.count && x === guess.x;
   const log = was.log === true;
   const from = count ? counted(columns, x) : columns;
   const numbers = new Set(from.filter((one) => one.numeric && one.name !== x).map((one) => one.name));
   const series = Array.isArray(was.series) ? was.series.filter((name): name is string => typeof name === 'string' && numbers.has(name)).slice(0, MOST_SERIES) : null;
   const first = x === guess.x && count === guess.count ? guess.series : seriesFor(from, x);
-  return { kind, x, series: series && series.length > 0 ? series : first, log, count };
+  // Coloured by a column of words that is still one, and not the x axis; counted rows are no points to colour.
+  const colour = typeof was.colour === 'string' && !count && colourable(columns.find((one) => one.name === was.colour), x) ? was.colour : null;
+  return { kind, x, series: series && series.length > 0 ? series : first, log, count, ...(colour ? { colour } : {}) };
 }
 
 /** One series as drawn: its column's name, its colour's place in the palette, and its values and what each said. */
@@ -270,6 +302,10 @@ export interface Series {
   slot: number;
   values: (number | null)[];
   texts: string[];
+  /** Of a chart coloured by a column: which of that column's values it is, in their order; `MOST_COLOURS` for the rest, Other. */
+  tone?: number;
+  /** Of a chart coloured by a column: the column whose values it is the part of. */
+  of?: string;
 }
 
 /** One chart of several side by side: the series of one unit. */
@@ -288,13 +324,37 @@ export interface Plotted {
   /** Of a scatter, what each point is called: its row's first words. */
   names: string[];
   panels: Panel[];
+  /** The x axis is time (`charttime.ts`): `xs` are times, ruled in hours, days or months. */
+  time?: boolean;
+  /** The row of the columns each place is, where a place is one row (not rows counted): what pressing a point opens. */
+  rows?: number[] | null;
+  /** What else a point says of its row on pointing at it: the column its points are coloured by. */
+  told?: { name: string; texts: string[] }[];
+  /** The column its points are coloured by, which heads its legend. */
+  colour?: string | null;
 }
 
 /** The places along the x axis in the order they are drawn: by their numbers where they place it, as written otherwise. */
 function placesOf(x: Column, byValue: boolean): number[] {
   const rows = x.texts.map((_, row) => row);
   if (!byValue) return rows;
-  return rows.filter((row) => x.values[row] !== null).sort((a, b) => x.values[a]! - x.values[b]!);
+  const at = x.times ?? x.values;
+  return rows.filter((row) => at[row] !== null && at[row] !== undefined).sort((a, b) => at[a]! - at[b]!);
+}
+
+/**
+ * The values of a column a chart's points are coloured by, each a series: in the order its table declares them, then
+ * as they come, those no row says left out. Past `MOST_COLOURS` the last of them is Other, for the rest (`other`).
+ * `of` is which of `names` a row is. Only the rows drawn (`rows`, every one where not said) have their values named.
+ */
+export function tonesOf(column: Column, rows: number[] = column.texts.map((_, row) => row)): { names: string[]; other: boolean; of: (row: number) => number } {
+  const said = (row: number) => (blank(column.texts[row] ?? '') ? '' : column.texts[row]!);
+  const all: string[] = [...(column.order ?? [])].filter((one) => rows.some((row) => said(row) === one));
+  for (const text of rows.map(said)) if (!all.includes(text)) all.push(text);
+  const other = all.length > MOST_COLOURS;
+  const named = other ? all.slice(0, MOST_COLOURS - 1) : all;
+  const names = [...named.map((one) => one || '(none)'), ...(other ? ['Other'] : [])];
+  return { names, other, of: (row) => (named.includes(said(row)) ? named.indexOf(said(row)) : named.length) };
 }
 
 /** What a choice of how to draw a table comes to. */
@@ -302,7 +362,7 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
   const from = drawnFrom(columns, choice);
   const x = from.find((one) => one.name === choice.x) ?? from[0];
   if (!x) return { axis: '', labels: [], xs: null, names: [], panels: [] };
-  const byValue = x.numeric && (choice.kind === 'lines' || choice.kind === 'scatter');
+  const byValue = placeable(x) && (choice.kind === 'lines' || choice.kind === 'scatter');
   const rows = placesOf(x, byValue);
   const words = from.find((one) => !one.numeric && one !== x);
   const numbers = from.filter((one) => one.numeric);
@@ -310,21 +370,39 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
   // A colour follows its column: a series left out does not change the colour of the others.
   const slotOf = (column: Column) => (numbers.length <= MOST_SERIES ? numbers.indexOf(column) : chosen.indexOf(column));
   const panels: Panel[] = [];
+  // Coloured by a column, each series is split by its values: a series of each, its colour the value's.
+  const colour = choice.colour && !choice.count ? from.find((one) => one.name === choice.colour && colourable(one, x.name)) : undefined;
+  const tones = colour ? tonesOf(colour, rows) : null;
   for (const column of chosen.slice(0, MOST_SERIES)) {
-    const series: Series = { name: column.name, slot: slotOf(column), values: rows.map((row) => column.values[row] ?? null), texts: rows.map((row) => column.texts[row] ?? '') };
+    const whole: Series = { name: column.name, slot: slotOf(column), values: rows.map((row) => column.values[row] ?? null), texts: rows.map((row) => column.texts[row] ?? '') };
+    const split = tones
+      ? tones.names.map((name, nth): Series => {
+          // Other has no colour of its own: it is the page's quiet one (`toneOf` in `charted.tsx`).
+          const tone = tones.other && nth === tones.names.length - 1 ? MOST_COLOURS : nth;
+          const mine = rows.map((row) => tones.of(row) === nth);
+          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
+        })
+      : [whole];
     const key = unitKey(column.unit);
     const panel = panels.find((one) => unitKey(one.unit) === key);
-    if (panel) panel.series.push(series);
-    else panels.push({ unit: column.unit, series: [series] });
+    if (panel) panel.series.push(...split);
+    else panels.push({ unit: column.unit, series: split });
   }
   // What is told apart by: the columns that are neither the x axis nor drawn, words before numbers.
   const others = [...from.filter((one) => !one.numeric && one !== x), ...from.filter((one) => one.numeric && one !== x && !chosen.includes(one))];
+  const time = byValue && x.times !== undefined;
+  const title = from.find((one) => one.title && one !== x) ?? words;
   return {
     axis: x.name,
-    labels: byValue ? rows.map((row) => x.texts[row] ?? '') : toldApart(rows.map((row) => x.texts[row] ?? ''), rows, others),
-    xs: byValue ? rows.map((row) => x.values[row]!) : null,
-    names: rows.map((row) => (words ? words.texts[row] : x.texts[row]) ?? ''),
+    labels: time ? rows.map((row) => momentSaid(x.times![row]!, x.clocked === true)) : byValue ? rows.map((row) => x.texts[row] ?? '') : toldApart(rows.map((row) => x.texts[row] ?? ''), rows, others),
+    xs: byValue ? rows.map((row) => (x.times ?? x.values)[row]!) : null,
+    names: rows.map((row) => (title ? title.texts[row] : x.texts[row]) ?? ''),
     panels,
+    time,
+    // Counted, a place is many rows; else each is the row it was drawn from.
+    rows: from === columns ? rows : null,
+    told: colour ? [{ name: colour.name, texts: rows.map((row) => colour.texts[row] || '(none)') }] : [],
+    colour: colour?.name ?? null,
   };
 }
 

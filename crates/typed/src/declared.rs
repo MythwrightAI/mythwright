@@ -255,6 +255,7 @@ impl Spec {
                 sort: None,
                 stamps,
                 pages: View::pages_read(&view_name, about.get("pages"))?,
+                chart: crate::charted::Chart::read(&view_name, about.get("chart"))?,
                 ..View::default()
             };
             // Whether it goes by a field there is, is asked when the

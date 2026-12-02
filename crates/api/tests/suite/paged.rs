@@ -9,6 +9,10 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
+/// A view laid out as a chart, whose settings are kept with it as its pages are.
+#[path = "chartviews.rs"]
+mod chartviews;
+
 async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;

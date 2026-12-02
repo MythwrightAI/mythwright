@@ -11,6 +11,7 @@ use kernel::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::charted::Chart;
 use crate::fields::Field;
 use crate::{LAYOUTS, STAMPS};
 pub use windowed::window::filter::Condition;
@@ -111,6 +112,12 @@ pub struct View {
     /// reading answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pages: Option<u32>,
+    /// What it draws laid out as a chart (`chart`): its kind, its axes, what
+    /// colours its points (`crate::charted`). Kept however it is laid out,
+    /// as a table's `by` is, so that a chart laid out as a table and back
+    /// is the chart it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chart: Option<Chart>,
     /// Who sees it (`visibility`): everybody who may read the table, or
     /// whoever made it alone (`crate::whose`). A behaviour's is shared; one
     /// somebody makes is theirs alone until they share it.
@@ -191,6 +198,7 @@ impl View {
             // What every row has that it shows: not said, it was never offered them; said empty, it said no.
             stamps: View::stamps_read(name, body.get("stamps"))?,
             pages: View::pages_read(name, body.get("pages"))?,
+            chart: Chart::read(name, body.get("chart"))?,
             // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
             ..View::default()
         })
@@ -232,6 +240,9 @@ impl View {
             fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
         kinds.extend(stamps_of(fields).map(|stamp| (stamp.name, stamp.kind)));
         self.shown.check(&self.name, &self.kind, &kinds)?;
+        if let Some(chart) = &self.chart {
+            chart.fits(&self.name, fields, &kinds)?;
+        }
         for named in self.stamps.iter().flatten() {
             if !stamps_of(fields).any(|stamp| stamp.name == named) {
                 return Err(Error::invalid(format!(
@@ -469,6 +480,9 @@ impl View {
         self.forget_column(name);
         self.group.take_if(|group| group == name);
         self.done.take_if(|done| done == name);
+        if let Some(chart) = &mut self.chart {
+            chart.forget(name);
+        }
     }
 
     /// Takes what it says of the column `name` out of what it is filtered
