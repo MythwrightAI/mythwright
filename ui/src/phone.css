@@ -260,6 +260,7 @@
   .agents-pill { height: calc(40px * var(--tall)); min-width: 40px; padding: 0 12px; font-size: calc(13px * var(--size)); }
   .composer-foot .widen { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(17px * var(--size)); }
   .agents-line-do button { height: calc(40px * var(--tall)); min-width: 56px; }
+  .agents-everyone { display: inline-flex; align-items: center; min-height: calc(40px * var(--tall)); }
   .format-rule { flex: none; }
   /* The menu of the tools is over the box, not in the line that scrolls, which would cut it off. */
   .format-lines { position: static; flex: none; }
