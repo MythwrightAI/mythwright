@@ -3,11 +3,11 @@
 //! what it was sent back with, how it came to be there, and where it
 //! was approved for it, its approval written in the same write.
 
-use kernel::{Principal, Result, Source};
-use serde_json::json;
+use kernel::{Error, Principal, Result, Source};
+use serde_json::{Value, json};
 
 use super::{Approval, Board, Item, Through, check_status, columns_of, item, lowest, told, told_as};
-use crate::collections::{Record, Say};
+use crate::collections::{Collection, Record, Say};
 use crate::models::{Card, MOVED, Moved};
 
 impl Board {
@@ -102,6 +102,7 @@ impl Board {
         let mut card = Card::read(std::mem::take(&mut record.data));
         super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
+        let blockers = self.blocking(&board, (id, &card), (&from, status)).await?;
         let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
         if through.and_then(|through| through.had).is_some_and(|had| had != moves) {
             record.data = card.data();
@@ -173,13 +174,59 @@ impl Board {
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);
             }
-            let told = match (through, said) {
+            let source = match (through, said) {
                 (None, Some(said)) => (Source::actor(said), data),
                 _ => told(by, through, data),
             };
-            says.push(Say::new("board.item.moved", told));
+            says.push(Say::new("board.item.moved", source));
+            // Begun while it waits on cards not done, as the board allows, it says so.
+            if !blockers.is_empty() {
+                let data = json!({
+                    "id": item.id, "project": item.project, "title": item.title, "to": item.status,
+                    "waits": typed::depends::waits_said(&blockers),
+                    "blockers": blockers.iter().map(|(id, _)| id).collect::<Vec<_>>(),
+                });
+                let blocked = match (through, said) {
+                    (None, Some(said)) => (Source::actor(said), data),
+                    _ => told(by, through, data),
+                };
+                says.push(Say::new("board.item.blocked", blocked));
+            }
             says
         };
         Ok(item(self.collections.put_saying(&board, record, moved).await?))
+    }
+
+    /// The cards `card` waits on that are not done, each with its title,
+    /// where it is moved from `from` to where cards are begun on a board with
+    /// dependencies; none otherwise. Refused, saying them, where the board
+    /// begins no card that is blocked (`typed::depends::Start`).
+    async fn blocking(
+        &self,
+        board: &Collection,
+        (id, card): (&str, &Card),
+        (from, to): (&str, &str),
+    ) -> Result<Vec<(String, String)>> {
+        let Some(pair) =
+            typed::depends::pair(&board.fields).filter(|_| from != to && to == typed::depends::BEGUN)
+        else {
+            return Ok(Vec::new());
+        };
+        let done = columns_of(board).last().cloned().unwrap_or_default();
+        let named = card.more.get(&pair.by).and_then(Value::as_array).cloned().unwrap_or_default();
+        let mut blockers = Vec::new();
+        for id in named.iter().filter_map(Value::as_str) {
+            // One taken away blocks nothing, as the fleet reads it.
+            let Some(other) = self.collections.record_of(board, id).await? else { continue };
+            let other = item(other);
+            if other.status != done {
+                blockers.push((other.id.clone(), other.title.clone()));
+            }
+        }
+        let start = board.field(&pair.by).map(typed::depends::Start::of).unwrap_or_default();
+        if !blockers.is_empty() && start == typed::depends::Start::Refuse {
+            return Err(Error::conflict(typed::depends::refused(id, &blockers)));
+        }
+        Ok(blockers)
     }
 }

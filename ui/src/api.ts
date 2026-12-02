@@ -222,8 +222,10 @@ export interface Board {
   windows?: Record<string, ColumnWindow>;
   /** Of the cards left out, those part of another: `[id, column, part_of]`. */
   rest?: [string, string, string][];
-  /** What the cards answered are part of, where it was left out, by its id: what it is called. */
+  /** What the cards answered are part of or wait on, where it was left out, by its id: what it is called. */
   called?: Record<string, string>;
+  /** What the cards answered wait on, where it was left out, by its id: the column it is in (`blocked.ts`). */
+  ends?: Record<string, string>;
   /** Read a page at a time: the page of each column in hand where it is not the first, and the cards read as it (`longcolumns.ts`). */
   pages?: Record<string, number>;
   held?: Record<string, string[]>;

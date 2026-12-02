@@ -168,7 +168,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
   with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
   **Kind** and `part_of` **Part of**, held first among what the board keeps (`inFormOrder`); and
-  the picker says a card is found by typing part of its title. The card's own review fields,
+  the picker says a card is found by typing part of its title. `blocking` is **Blocking**, the
+  reverse of Waits on, which the daemon keeps in step (`board.md`).
+- **A blocked card** (`ui/src/blocked.ts`, with cases): what it waits on that is not in the board's
+  last column, read from the cards in hand and, of a board read a window at a time, what the
+  answer says of a card it waits on that was left out (`ends`, `called`). On the board it carries a
+  quiet mark, `blocked` (`.card-blocked` in `cardmarks.tsx`), naming them on its own lines within
+  the card as it is pointed at or has the keyboard; its drawer says *Blocked*, each blocker a link.
+  Every door that moves a card by hand (let go on the board, `m` and a letter, the drawer's column)
+  goes through `moveBlocked` (`views/blockedask.tsx`): asked first where the board says `warn`
+  (`BlockedAsk`, Cancel or Move it anyway), told after as a notice where it allows it; refused by
+  the daemon, its sentence is the notice and the card is put back where it was. The card's own review fields,
   left empty, say as their placeholder what applies and where that comes from, read once with
   the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
@@ -467,8 +477,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
   settings: a board's Card types, a table's Rename…, Source, the blueprint that declares it, Edit
   properties, Automations, View archived rows); Data; Its tables; the board's tools; Pin; Activity;
-  Last edited. Left out as lines that do nothing: Conditional colour (card 725), Dependencies (card
-  726), Turn into, Linked events, Connections and Customize page layout.
+  Last edited. Left out as lines that do nothing: Conditional colour (card 725), Turn into, Linked
+  events, Connections and Customize page layout. **Dependencies** (card 726) is a line of View
+  settings after Group, On or Off for any table (`DependenciesPart` in `views/viewparts.tsx`): off,
+  it turns them on (`turnOnDependencies`, two columns **Blocked by** and **Blocking**); on, it says
+  which they are, and of a board offers what moving a blocked card to Doing does, Allow, Ask first
+  or Refuse (`STARTS` in `ui/src/blocked.ts`), checked as the page has the board once the daemon
+  says so. A timeline would draw them as arrows between spans; there is no timeline (a calendar
+  puts a row on one day), so nothing is drawn there.
 - **A line with more opens a part in the list's place** (`opens`, a path: `filter`, `filter/2`,
   `edit/points/type`), headed by its name, with the way back at the panel's head (`Back to
   Details`, `backOf`); a part may open one of its own, a step deeper. Escape, and Backspace where

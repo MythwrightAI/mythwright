@@ -163,6 +163,15 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
         .maybe(crate::fieldsaid::KEY, Object, carried),
+        card(
+            "board.item.blocked",
+            "A card was moved to where cards are begun while cards it waits on were not done, as its board allows: said in the write of the move.",
+        )
+        .field("title", String, "its title")
+        .field("to", String, "the column it was moved to")
+        .field("waits", String, "the cards it waits on that are not done, each by its id and title")
+        .field("blockers", List, "those cards, by id")
+        .maybe("through", String, through),
         card("board.item.held", "A card waits where it is for something its column offers to be pressed: said once each time it comes there.")
             .field("card", String, "the card, as what waits for a person says it")
             .field("status", String, "the column it waits in")
@@ -267,6 +276,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("fields", List, "the fields it was given, by name")
         .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
         .field("worded", List, "the rules of its history it was given, by the event (or the field of one) each says: `board.item.updated.after.added`")
+        .maybe("paired", List, "the relations it had that are now named back by another of its fields (a card's `after`, by `blocking`), by name: each row was named back as it named")
         .field("by", String, "what declares it: the blueprint, by name"),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")

@@ -202,6 +202,8 @@ async fn a_board_declared_before_its_words_for_a_fields_change_is_given_them_at_
     let given = [
         "board.item.updated.after.added",
         "board.item.updated.after.taken",
+        "board.item.updated.blocking.added",
+        "board.item.updated.blocking.taken",
         "board.item.updated.fixes.added",
         "board.item.updated.fixes.taken",
     ];

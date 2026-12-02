@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "20";
+pub const VERSION: &str = "21";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -74,11 +74,13 @@ pub fn behaviour() -> Stands {
 /// The same under the versions before it: before it declared a card's
 /// own review policy (16), before where what its worker asks goes (17),
 /// before a card had a kind and a card it is part of (18), and before a
-/// kind had a description (19). A board applied under one goes on under
-/// what it is now: what it lacks is given it as the daemon starts
-/// (`setup::kinds`, `setup::grown`).
-pub fn was() -> [Stands; 4] {
-    ["16", "17", "18", "19"].map(|version| {
+/// kind had a description (19), and before what a card waits on was named
+/// back by the cards it waits on (`blocking`, 20). A board applied under one
+/// goes on under what it is now: what it lacks is given it as the daemon
+/// starts (`setup::kinds`, `setup::grown`, which pairs `after` with
+/// `blocking` and fills it from what the cards wait on).
+pub fn was() -> [Stands; 5] {
+    ["16", "17", "18", "19", "20"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -199,9 +201,12 @@ pub fn fields(columns: Value) -> Value {
         "taken": { "type": "text", "quiet": true, "hidden": true },
         "again": hidden(),
         "at": hidden(),
-        // The cards it waits on, done before it is begun; and the cards it
-        // is a fix for, which a comparison counts by (`card.fixed`).
-        "after": { "type": "records", "of": "board" },
+        // The cards it waits on, done before it is begun, its dependencies
+        // (`typed::depends`), each of which names it back in `blocking`;
+        // and the cards it is a fix for, which a comparison counts by
+        // (`card.fixed`).
+        "after": { "type": "records", "of": "board", "reverse": "blocking", "depends": true },
+        "blocking": { "type": "records", "of": "board", "reverse": "after" },
         "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
         "fixes": { "type": "records", "of": "board" },
     })
@@ -217,6 +222,9 @@ pub fn history() -> Value {
         "board.item.updated.due": "changed its due date from {was} to {now}",
         "board.item.updated.after.added": "now waits on {added}",
         "board.item.updated.after.taken": "no longer waits on {taken}",
+        "board.item.updated.blocking.added": "now blocks {added}",
+        "board.item.updated.blocking.taken": "no longer blocks {taken}",
+        "board.item.blocked": "{actor} moved it to {to} while it waits on {waits}, not done yet",
         "board.item.updated.fixes.added": "now fixes {added}",
         "board.item.updated.fixes.taken": "no longer fixes {taken}",
         "board.item.removed": "{actor} took it away",

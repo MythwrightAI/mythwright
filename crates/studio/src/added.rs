@@ -96,6 +96,9 @@ pub enum Change {
     /// Whether its words name a file of this machine (`file_chosen`), or
     /// with nothing what its declaration says again: of a text, any column.
     File(Option<bool>),
+    /// What moving a card it says is blocked to where cards are begun does
+    /// (`blocked_start`, `typed::depends::Start`): of a table's dependency.
+    BlockedStart(String),
 }
 
 /// Gives a table that is being written, as it was just declared, what
@@ -121,15 +124,24 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
     (table.shown.title_chosen, table.shown.by_hand_chosen) = (chosen.title_chosen, chosen.by_hand_chosen);
     let kept: Vec<Field> = kept.and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default();
     table.fields.retain(|field| !field.added);
+    // A relation newly declared to be named back is given its reverse in its rows (`depended::paired`).
+    let mut newly = Vec::new();
     for field in &mut table.fields {
         let was = kept.iter().find(|was| was.name == field.name);
         field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
         field.label_chosen = was.and_then(|was| was.label_chosen.clone());
         field.file_chosen = was.and_then(|was| was.file_chosen);
+        field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
+        if let (Some(reverse), Some(was)) = (&field.reverse, was)
+            && was.reverse.is_none()
+        {
+            newly.push((field.name.clone(), reverse.clone()));
+        }
         given_back(field, was);
     }
     let declared: Vec<String> = table.fields.iter().map(|field| field.name.clone()).collect();
     table.fields.extend(kept.into_iter().filter(|was| was.added && !declared.contains(&was.name)));
+    crate::depended::paired(connection, (&table.project, &table.name), &newly)?;
     Ok(())
 }
 
@@ -147,11 +159,22 @@ struct Done {
     strip: bool,
     /// One thing a choice offers is called something else in the rows that chose it.
     renamed: Option<(String, String)>,
+    /// Another field that went or came with it, the other of a pair: its
+    /// rows are emptied of it too, where they are.
+    also: Option<String>,
 }
 
 impl Done {
     fn of(field: &str, did: &'static str) -> Done {
-        Done { field: field.to_string(), did, views: false, view: None, strip: false, renamed: None }
+        Done {
+            field: field.to_string(),
+            did,
+            views: false,
+            view: None,
+            strip: false,
+            renamed: None,
+            also: None,
+        }
     }
 }
 
@@ -332,13 +355,18 @@ impl Collections {
             }
             if table.store == Store::Local {
                 let cell = format!("$.\"{}\"", done.field);
-                if done.strip {
+                for cell in std::iter::once(cell).chain(done.also.iter().map(|also| format!("$.\"{also}\"")))
+                {
+                    if !done.strip {
+                        break;
+                    }
                     transaction.execute(
                         "UPDATE records SET data = json_remove(data, ?3)
                          WHERE project = ?1 AND collection = ?2 AND json_type(data, ?3) IS NOT NULL",
                         params![project, name, cell],
                     )?;
                 }
+                let cell = format!("$.\"{}\"", done.field);
                 if let Some((from, to)) = &done.renamed {
                     transaction.execute(
                         "UPDATE records SET data = json_set(data, ?3, ?5)
@@ -383,6 +411,9 @@ impl Collections {
         new: New,
         by: &Principal,
     ) -> Result<(Collection, String)> {
+        if new.kind == typed::depends::KIND && new.like.is_none() {
+            return self.depend(project, name, by).await;
+        }
         let table = self.looked_at(project, name, by).await?;
         Self::shapes(&table, by)?;
         let headed: Vec<String> = table.fields.iter().map(heading).collect();
@@ -464,6 +495,46 @@ impl Collections {
                     (done.views, done.view) = (true, Some(view.name.clone()));
                 }
             }
+            Ok(done)
+        })
+        .await
+    }
+
+    /// Turns a table's dependencies on, as Notion does: two columns that
+    /// name its own rows, what each waits on (**Blocked by**) and what it
+    /// blocks (**Blocking**), each the other's reverse
+    /// ([`typed::depends::turned_on`]), added in one write. Gives the
+    /// table, and what the first is called.
+    async fn depend(&self, project: &str, name: &str, by: &Principal) -> Result<(Collection, String)> {
+        let table = self.looked_at(project, name, by).await?;
+        Self::shapes(&table, by)?;
+        if table.store != Store::Local || table.model.is_some() {
+            return Err(Error::conflict(format!(
+                "`{name}` is kept by what declared it, where what a row waits on could not be named back in the same                  write: dependencies are turned on for a table of plain records kept in the factory"
+            )));
+        }
+        let named = name.to_string();
+        let already = move || {
+            Error::conflict(format!(
+                "`{named}` has dependencies already: each row says what it waits on and what it blocks"
+            ))
+        };
+        if typed::depends::pair(&table.fields).is_some() {
+            return Err(already());
+        }
+        self.reshape(&table, by, move |table| {
+            if typed::depends::pair(&table.fields).is_some() {
+                return Err(already());
+            }
+            let names: Vec<&str> = table.fields.iter().map(|field| field.name.as_str()).collect();
+            let [waits, blocks] = typed::depends::turned_on(&table.name, &names);
+            for (_, label) in typed::depends::TURNED_ON {
+                alike(table, label, None)?;
+            }
+            let done =
+                Done { strip: true, also: Some(blocks.name.clone()), ..Done::of(&waits.name, "added") };
+            table.fields.extend([waits, blocks]);
+            typed::depends::check(&table.name, &table.fields)?;
             Ok(done)
         })
         .await
@@ -638,6 +709,23 @@ impl Collections {
                 "`{field}` of `{name}` holds a `{}`, and only words (a `text`) say where a file is",
                 was.kind
             ))),
+            // How the board goes is changed by whoever may change its cards' columns.
+            Change::BlockedStart(said) if was.depends => {
+                by.require(plain::SCOPE)?;
+                let start = typed::depends::Start::read(&said)?;
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of && one.depends) else {
+                        return Err(moved_on(table));
+                    };
+                    one.blocked_start =
+                        (start != typed::depends::Start::Allow).then(|| start.word().to_string());
+                    Ok(Done::of(&of, "started"))
+                })
+                .await
+            }
+            Change::BlockedStart(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` is not what a row waits on: `blocked_start` is said of a table's dependencies"
+            ))),
         };
         changed.map(|(table, _)| table)
     }
@@ -657,12 +745,19 @@ impl Collections {
         let of = field.to_string();
         let removed = self.reshape(&table, by, move |table| {
             theirs(table, &of, "Whether it is there")?;
-            table.fields.retain(|one| one.name != of);
-            for view in &mut table.views {
-                view.forget_whole(&of);
+            // One of a table's dependencies goes with the other: they are turned off together.
+            let pair = table
+                .field(&of)
+                .and_then(|one| one.reverse.clone())
+                .filter(|other| table.field(other).is_some_and(|other| other.added));
+            for gone in std::iter::once(&of).chain(&pair) {
+                table.fields.retain(|one| &one.name != gone);
+                for view in &mut table.views {
+                    view.forget_whole(gone);
+                }
+                table.tidy(gone)?;
             }
-            table.tidy(&of)?;
-            Ok(Done { views: true, strip: true, ..Done::of(&of, "removed") })
+            Ok(Done { views: true, strip: true, also: pair, ..Done::of(&of, "removed") })
         });
         removed.await.map(|(table, _)| table)
     }

@@ -215,6 +215,20 @@ pub struct Field {
     /// No declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_chosen: Option<bool>,
+    /// The field of the same table that names each row back (`reverse`):
+    /// the two are kept in step by the daemon ([`crate::depends`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse: Option<String>,
+    /// It names the rows this one waits on (`depends`): the table's
+    /// dependencies, with `reverse` what each blocks.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub depends: bool,
+    /// Of a board's dependency, what moving a card that is blocked to where
+    /// cards are begun does, as somebody chose (`blocked_start`,
+    /// [`crate::depends::Start`]): kept when the table is declared again. No
+    /// declaration writes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocked_start: Option<String>,
 }
 
 impl Field {
@@ -248,6 +262,9 @@ impl Field {
             indexed: false,
             file: false,
             file_chosen: None,
+            reverse: None,
+            depends: false,
+            blocked_start: None,
         }
     }
 
@@ -423,7 +440,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                 "the field `{name}` is a `{kind}` and says `zoned`, which is for words that are a time of day, a `text`"
             )));
         }
+        let (reverse, depends) = crate::depends::declared(&name, &kind, &about)?;
         read.push(Field {
+            reverse,
+            depends,
+            blocked_start: None,
             required: flag("required"),
             quiet: flag("quiet"),
             hidden: flag("hidden"),

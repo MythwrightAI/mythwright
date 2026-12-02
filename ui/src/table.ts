@@ -47,6 +47,12 @@ export interface Field {
   /** Its words say where a file is, as its table declared and as somebody chose, which stands over that (`machinefile.ts`). */
   file?: boolean;
   file_chosen?: boolean | null;
+  /** The field of the same table that names each row back, kept in step by the daemon (`blocked.ts`). */
+  reverse?: string;
+  /** It names the rows this one waits on: the table's dependencies, with `reverse` what each blocks. */
+  depends?: boolean;
+  /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
+  blocked_start?: string;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */

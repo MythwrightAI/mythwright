@@ -94,6 +94,7 @@ mod costed;
 mod councilled;
 mod councils;
 mod cut;
+mod dependencies;
 mod deploys;
 mod deputised;
 mod designagent;

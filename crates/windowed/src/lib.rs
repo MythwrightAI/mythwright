@@ -11,6 +11,7 @@
 
 pub mod files;
 pub mod lane;
+pub mod tables;
 pub mod window;
 
 use std::collections::{BTreeMap, HashMap, HashSet};

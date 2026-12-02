@@ -28,6 +28,7 @@ export const PARTS: { id: string; name: string }[] = [
   { id: 'filter', name: 'Filter' },
   { id: 'sort', name: 'Sort' },
   { id: 'group', name: 'Group' },
+  { id: 'dependencies', name: 'Dependencies' },
   { id: 'load', name: 'Load limit' },
   { id: 'chart', name: 'Chart' },
   { id: 'types', name: 'Card types' },

@@ -62,6 +62,43 @@ reviews, segments and its tables) is in `fleet.md`.
   board when it is named (`Collections::pointed`), and whoever names it has
   to be able to read the board (`may_name`); one since taken away goes on
   being named. `crates/api/tests/suite/cardsnamed.rs`.
+- **A card's dependencies** (card 726, Notion's Dependencies): `after` is
+  named back by `blocking` (**Blocking** in its form), each the other's
+  `reverse`, `after` the one that `depends` (`typed::depends`; `std/board`
+  21). The daemon keeps the two in step for any table whose relations to
+  itself have reverses, in the write that changes either
+  (`studio::depended`, called by `Collections::save_also` inside the
+  journal's write): each other row is read in that transaction, given or
+  stripped of the row's id, written, and said (`board.item.updated` /
+  `record.updated` with `changed: [blocking]`, so its history says *now
+  blocks …*), all in one `Journal::write`. A write that does not say it
+  changed such a field (a move, a press, `Collections::put`) keeps what the
+  row holds there now, which a reverse may have changed since the writer
+  read it. A change that would close a ring (a card waiting, through what
+  it waits on, on itself) is refused with nothing written, the ring said
+  (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
+  taken away is left named where it was, as any relation's is, and given
+  back from the Trash both sides are whole again.
+- A board from before `blocking` is given it as the daemon starts
+  (`Collections::grow` pairs `after` with it and fills it from what each
+  card waits on, in the grow's write, `paired` of `collection.grown`); a
+  table declared again with a reverse it lacked is filled the same way
+  (`added::carry`). Any other table turns its own on (**Dependencies** in
+  its Tools panel; `POST …/fields` with `kind: dependencies`): two added
+  columns, **Blocked by** and **Blocking**, refused for a table kept
+  outside the factory's database or a model's; one of them taken away
+  takes the other with it.
+- **Moving a blocked card to `doing`** (`typed::depends::BEGUN`), by any
+  door (the client, `mw`, the bot, `board.move`): `Board::moved` reads
+  what it waits on that is not in the board's last column, and goes as the
+  board's setting says (`blocked_start` on `after`, `Start`; default
+  `allow`). `allow` and `warn` move it and say `board.item.blocked` in the
+  move's write (a history line, *moved it to doing while it waits on …*);
+  `warn` is the client's to ask first. `refuse` refuses it with a sentence
+  naming the blockers. The fleet is unchanged: a round already waits for
+  what a card waits on before it takes it (`after.clear`, below), so it
+  never moves a blocked card and needs no new version for `refuse`; under
+  `allow` a person may still begin one by hand while the fleet waits.
 - A board made while the two were lists is made to name its cards as the
   daemon starts (`Collections::grow`: a `list` its declaration now says is
   `records`, never one a person added), where every word its rows hold is
