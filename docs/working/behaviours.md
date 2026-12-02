@@ -533,12 +533,21 @@ The layers, with them (the new crates in bold):
   current for what begins after. Refused, it says why in a sentence and
   nothing changes. Measured (*What it costs*): loading one takes a few
   milliseconds once the engine is compiled.
-- **The engine is compiled once a program** (a second or two at the first
-  script loaded, measured below). It is compiled when the daemon starts
-  only if the factory keeps a script any instance runs; otherwise the
-  first load pays it. Whether to keep the compiled engine in the data
-  folder between starts (`Module::serialize`, a few milliseconds to read
-  back) is measured below and left until a start time asks for it.
+- **The engine is compiled as the program is built** (`precompiled`,
+  `modules::ahead`): `Engine::precompile_module` for the system cargo
+  builds for, with no feature of the building machine's processor
+  assumed, put in the program's own file with `include_bytes!` and loaded
+  with `Module::deserialize` in about 3 ms. Compiled as a program started
+  (from 2026-12-01 every daemon did, for what draws a site's topics),
+  it was 1.7 to 1.8 s of the 1.9 s a daemon took to be ready. Where the
+  build could not compile it (a target of another kind of processor than
+  the building machine's) or wasmtime refuses what it compiled, the
+  program compiles it as it first needs it, as before. A node measures
+  which it was as it starts (`blueprint.engine`, labelled `kind`: `built`
+  or `compiled`), and the command line's suite holds a daemon to
+  `built`. Nothing is kept in the data folder: what is loaded is part of
+  the program, so no file anyone could replace is ever run as machine
+  code.
 - `mw blueprint list | show <name> | versions <name> | current <name>
   <version> | cases <name>`, and `mw blueprint try <name> --view <file>`
   (one asking, nothing done), each a route under `/api/blueprints`.
@@ -1201,6 +1210,16 @@ crate's suite, one thread:
 | A `for (;;) {}` stopped by its 400 million of fuel | 22 to 25 ms | 23 ms |
 | A script that grows without end, stopped at 64 MB | 112 to 128 ms, "out of memory" thrown | 123 ms |
 
+Measured again on 2026-12-02, once the engine was compiled as the program
+is built, for the least of its kind of processor (on x86-64, nothing past
+SSE2) where these were taken with code for this machine's processor: a
+fresh call of a small review (the modules suite's `REVIEW_JS`), 200 calls
+five times on one thread in a debug build, came to 579 to 612 µs with the
+engine as the build compiled it, and 597 to 625 µs with the engine
+compiled here with this processor's features, in the same session. The
+interpreter the engine is does not gain from them, and the row above
+stands.
+
 What that means:
 
 - **A fresh call is cheap enough for card work.** A card's review asks its
@@ -1211,13 +1230,22 @@ What that means:
   are far under what a step costs to write. That is a reason for what
   ships to be Rust, not a cost of scripts.
 - **Loading a behaviour is milliseconds**; what costs is compiling the
-  engine, once a program. Reading a compiled engine back takes 2 ms
-  instead of 1.9 s, but `Module::deserialize` is `unsafe` (it trusts its
-  bytes), which the workspace forbids (`unsafe_code` is denied; the trial
-  needed an `#[allow]` to measure it). So the design compiles the engine
-  when it is first needed, on a blocking thread, and keeps nothing on disk;
-  should a start ever need it sooner, that is an exception to ask for,
-  with the bytes' hash checked first.
+  engine. Reading a compiled engine back takes 2 ms instead of 1.9 s, but
+  `Module::deserialize` is `unsafe` (it trusts its bytes), which the
+  workspace did not allow. The design first compiled the engine when it
+  was first needed. Once every start came to need it (2026-12-01, what
+  draws a site's topics), that was nearly two seconds of every daemon's
+  start, and the exception was taken (2026-12-02): the build compiles the
+  engine (`precompiled/build.rs`) and the program loads it with
+  `Module::deserialize` in the crate `precompiled`, the one `unsafe` of
+  the workspace: every other crate forbids `unsafe_code`, and the `unsafe`
+  gate keeps another from coming in unnoticed. No hash of the bytes is
+  checked: they are in the program's own file (`include_bytes!`), so
+  whoever could change them could as well change a hash kept beside them,
+  and checking it would prove nothing. What makes the load sound is where
+  the bytes come from (`precompile_module` of the one locked wasmtime,
+  from the very file the program runs); wasmtime's own checks as it loads
+  are a second line. Nothing is kept on disk.
 - **Fuel bounds time well.** 400 million of fuel is about 600 times what
   a council's call spends and stops a loop in tens of milliseconds, so no
   timer is needed.

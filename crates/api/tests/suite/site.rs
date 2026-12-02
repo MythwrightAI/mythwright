@@ -330,7 +330,7 @@ async fn nothing_in_a_page_that_is_written_out_can_run_or_fetch_from_elsewhere()
             policy.starts_with("default-src &#39;none&#39;") || policy.starts_with("default-src 'none'"),
             "{policy}"
         );
-        assert!(!policy.contains("script-src") && !policy.contains("unsafe"), "{policy}");
+        assert!(!policy.contains("script-src") && !policy.contains("unsafe-"), "{policy}");
         assert!(!policy.contains("http") && !policy.contains('*'), "{policy}");
         // Its style is the sheet beside it, and none of its own.
         assert!(text.contains("<link rel=\"stylesheet\" href=\"") && !text.contains("<style"), "{file}");

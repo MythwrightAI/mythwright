@@ -15,8 +15,8 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-  `agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
-  `modules`, `requests` → `shaped` → `api` → `cli`.
+  `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `setup`, `served`, `modules`, `requests` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -403,7 +403,9 @@ ceilings, one test binary per crate) are at the end.
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
-  JavaScript engine in `engine/`): a script (`script`) or a module of its
+  JavaScript engine in `engine/`, had as the build compiled it through
+  `precompiled`, or compiled here, by `ahead`, with the settings that
+  crate's build script shares in `configured`): a script (`script`) or a module of its
   own (`module`, `abi`) loaded as a `behaviour::Behaviour`, each asking a
   fresh instance held to its fuel, its memory (`MEMORY`) and its time
   (`held`, with the one thread that moves the epoch while a call is in
@@ -413,6 +415,12 @@ ceilings, one test binary per crate) are at the end.
   `behaviour::Loads`) and the factory's keeper of the versions loaded
   (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
   `api` and `cli` link `wasmtime`.
+- **`precompiled`**: the JavaScript engine's file and its machine code,
+  made by the crate's build script as the program is built, and the one
+  function that loads it (`built`): the workspace's one `unsafe`. It
+  denies `unsafe_code` where every other crate forbids it, and is kept to
+  the build script and one short file (the `unsafe` gate): nothing else
+  goes here.
 - **`requests`**: a project's saved requests of the API, in folders, and
   each answer they were given: rows of `requests` and `responses` (models
   `request` and `response`), declared by `std/requests`, applied as the
