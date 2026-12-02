@@ -286,8 +286,10 @@ ceilings, one test binary per crate) are at the end.
 - **`places`**: a piece of work's place in a project's repository (the
   actions `place.make`, `place.keep`, `place.send`, `place.merge`,
   `place.clear`, `place.changed`, `place.take`, `place.follows`,
-  `place.gather`, `place.forward`), the per-repository turn and git calls
-  they share, the repository as the Git page reads and follows it
+  `place.gather`, `place.forward`), the turns they take among the
+  daemon's own gits (an item's, the repository's, the list of worktrees
+  and settings: `places::asking`, `places::turns`) and the git calls they
+  share, the repository as the Git page reads and follows it
   (`places::seen`), one commit of it as its view shows it, and which words
   are commits (`places::commit`), and its branches as Run reads them and
   what its remotes have, fetched when a person asks (`places::fetched`).

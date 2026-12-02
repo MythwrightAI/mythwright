@@ -61,45 +61,15 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
             json!({ "came": how, "said": said, "why": why, "files": [], "begun": false, "branch": it.branch() }),
         )
     };
-    let (project, branch) = (&it.project, it.branch());
-    let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
+    let branch = it.branch();
     // One worked in the project itself has no branch of its own, and its
     // work is there already.
-    if !it.ask(project, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")]).await?.ok() {
+    let head = format!("refs/heads/{branch}");
+    if !it.ask(&it.project, &["rev-parse", "--verify", "--quiet", &head]).await?.ok() {
         return came("nothing", "", "");
     }
-    let _turn = it.turn().await?;
-    // A merge already under way in the project's folder is somebody
-    // else's, and is not this one's to call off. But for one of this
-    // item's own branch: nobody else merges that, so it is this merge,
-    // cut off before it was committed. It is called off, and made again.
-    let theirs = it.ask(project, &under_way).await?;
-    if theirs.ok() {
-        let own =
-            it.ask(project, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")]).await?;
-        let cut_off = own.ok() && own.out.trim() == theirs.out.trim();
-        if !cut_off || !it.ask(project, &["merge", "--abort"]).await?.ok() {
-            let why = "a merge is already under way in the project's folder: finish it, or call it off with \
-                       `git merge --abort`";
-            return came("stuck", "", why);
-        }
-        it.note(
-            "a merge of this branch was cut off before it was committed; it was called off and is made again",
-        );
-    }
+    let _own = it.own_turn().await?;
     let style = Style::of(text(args, "as").as_deref())?;
-    if style == Style::Squash {
-        styled::cut_off_squash(it, &branch).await?;
-    }
-    // What somebody has put forward in the project's folder and not
-    // committed is theirs, and git would refuse to merge over it. It is
-    // said in words of our own, and is also what tells, after a merge
-    // that failed, that whatever is then put forward is that merge's.
-    if it.ask(project, &["diff", "--cached", "--quiet"]).await?.is(1) {
-        let why = "changes are put forward in the project's folder and not committed (`git status` shows them): \
-                   commit them, or take them back with `git restore --staged .`";
-        return came("stuck", "", why);
-    }
     let message = text(args, "message").unwrap_or_else(|| branch.clone());
     // Its last line says which item, for whatever follows its work up
     // later (`place.follows`): long after the branch is gone.
@@ -107,11 +77,20 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
     let bring = flag(args, "bring", false);
     let mut brought = 0;
     loop {
+        // The repository's turn is held only while the project's folder is
+        // looked at and merged into, and let go of while the project's
+        // branch is brought into the item's place: what is in the way there
+        // is looked at again each time it is taken.
+        let turn = it.turn().await?;
+        if let Some((said, why)) = in_the_way(it, style, &branch).await? {
+            return came("stuck", &said, &why);
+        }
         let merged = match style {
             Style::Merge => into_project(it, &message, &item, &branch).await?,
             Style::Squash => styled::squash(it, &message, &item, &branch).await?,
             Style::Rebase => styled::rebase(it, &item, &branch).await?,
         };
+        drop(turn);
         let said = match merged {
             Merged::Made(said) => return came("merged", &said, ""),
             Merged::Stuck(said, why) => return came("stuck", &said, &why),
@@ -143,6 +122,45 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
             }
         }
     }
+}
+
+/// What is in the project's folder that a merge into its branch would go
+/// over, said and why, where there is anything; a merge of the item's own
+/// branch a stop cut off is called off first, as is a squash of it.
+async fn in_the_way(it: &Place, style: Style, branch: &str) -> Result<Option<(String, String)>, ActionError> {
+    let project = &it.project;
+    let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
+    // A merge already under way in the project's folder is somebody
+    // else's, and is not this one's to call off. But for one of this
+    // item's own branch: nobody else merges that, so it is this merge,
+    // cut off before it was committed. It is called off, and made again.
+    let theirs = it.ask(project, &under_way).await?;
+    if theirs.ok() {
+        let own =
+            it.ask(project, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{branch}")]).await?;
+        let cut_off = own.ok() && own.out.trim() == theirs.out.trim();
+        if !cut_off || !it.ask(project, &["merge", "--abort"]).await?.ok() {
+            let why = "a merge is already under way in the project's folder: finish it, or call it off with \
+                       `git merge --abort`";
+            return Ok(Some((String::new(), why.to_string())));
+        }
+        it.note(
+            "a merge of this branch was cut off before it was committed; it was called off and is made again",
+        );
+    }
+    if style == Style::Squash {
+        styled::cut_off_squash(it, branch).await?;
+    }
+    // What somebody has put forward in the project's folder and not
+    // committed is theirs, and git would refuse to merge over it. It is
+    // said in words of our own, and is also what tells, after a merge
+    // that failed, that whatever is then put forward is that merge's.
+    if it.ask(project, &["diff", "--cached", "--quiet"]).await?.is(1) {
+        let why = "changes are put forward in the project's folder and not committed (`git status` shows them): \
+                   commit them, or take them back with `git restore --staged .`";
+        return Ok(Some((String::new(), why.to_string())));
+    }
+    Ok(None)
 }
 
 /// The item's branch merged into the project's, as a commit of its own;
@@ -262,7 +280,7 @@ impl Place {
             self.retake(&place, &kept).await?;
         }
         if !self.ask(&at, &["rev-parse", "--show-prefix"]).await?.ok() {
-            let made = self.ask(project, &["worktree", "add", "--quiet", &place, &branch]).await?;
+            let made = self.add_worktree(&place, &[&place, &branch]).await?;
             if !made.ok() {
                 return Ok(Err(format!("its place {place} could not be made again ({})", made.words())));
             }
