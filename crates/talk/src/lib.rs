@@ -22,6 +22,7 @@
 mod actions;
 pub mod answered;
 pub mod archived;
+pub mod arranging;
 mod asking;
 pub mod attachments;
 pub mod bell;

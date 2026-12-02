@@ -112,3 +112,45 @@ async fn reading_and_changing_each_take_their_scope_and_an_agent_keeps_none() {
     let agent = Principal { kind: PrincipalKind::Agent, ..person("worker", &["*"]) };
     assert!(arranged.of(&agent).await.unwrap_err().message.contains("an agent or a device has none"));
 }
+
+#[tokio::test]
+async fn a_group_is_never_named_as_another_heading_of_the_side_panel_reads_and_one_named_so_before_stays() {
+    let rig = Rig::new().await;
+    let arranged = &rig.arranged;
+    let grace = person("grace", MEMBER_SCOPES);
+    let projects = vec!["Orchard".to_string(), "Shop".to_string()];
+    let group =
+        |id: &str, name: &str| json!({ "groups": [{ "id": id, "name": name, "channels": ["ch_a"] }] });
+    // Made with a project's name, whatever its capitals and spaces, or with one of the panel's own: refused in a
+    // sentence that says which has it and what to do, and nothing is kept.
+    for (name, says) in [
+        (" orchard ", "the channels of the project Orchard are listed under that name already"),
+        ("PINNED", "the side panel lists the channels pinned to the top under that name already"),
+        ("archived", "the channels archived under that name already"),
+    ] {
+        let refused =
+            arranged.keep_beside(&grace, &group("g1", name), false, projects.clone()).await.unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Conflict, "{name}");
+        assert!(
+            refused.message.contains(says) && refused.message.contains("Call"),
+            "{name}: {}",
+            refused.message
+        );
+    }
+    assert_eq!(arranged.of(&grace).await.unwrap().nth, 0, "nothing was kept");
+    // Called something else, it is kept; called after a project then, it is refused the same way.
+    arranged.keep_beside(&grace, &group("g1", "Work"), false, projects.clone()).await.unwrap();
+    let refused =
+        arranged.keep_beside(&grace, &group("g1", "shop"), false, projects.clone()).await.unwrap_err();
+    assert!(refused.message.contains("project Shop"), "{}", refused.message);
+    // One named so before (a project was made since under its name) stays as it
+    // is whatever else changes, so that it never refuses a change; called something else, it may not come back.
+    let before = json!({ "groups": [{ "id": "g1", "name": "Orchard", "channels": ["ch_a"] }] });
+    let other = person("ada", &["*"]);
+    arranged.keep(&other, &before, true).await.unwrap();
+    let pinned =
+        json!({ "groups": [{ "id": "g1", "name": "Orchard", "channels": ["ch_a"] }], "pinned": ["ch_b"] });
+    assert_eq!(arranged.keep_beside(&other, &pinned, false, projects.clone()).await.unwrap().nth, 2);
+    arranged.keep_beside(&other, &group("g1", "Ours"), false, projects.clone()).await.unwrap();
+    assert!(arranged.keep_beside(&other, &before, false, projects).await.is_err());
+}
