@@ -254,6 +254,14 @@ try {
   });
   await searchHas(page, (await row(page)).keys.at(-1));
 
+  // Alt and W close the tab that shows, from wherever the keyboard is, and the one before it shows.
+  const closing = (await row(page)).keys.at(-1);
+  await page.keyboard.press('Alt+w');
+  await until(page, 'the tab that showed closed by Alt and W, the one before it showing', (gone) => {
+    const tabs = [...document.querySelectorAll('.panes > .tabs .tab[data-key]')];
+    return tabs.length === 3 && !tabs.some((one) => one.dataset.key === gone) && tabs.some((one) => one.getAttribute('aria-selected') === 'true');
+  }, closing);
+
   // ── Many tabs: the row more than the window is wide ──
   for (const fruit of FRUITS.slice(2)) {
     await open(page, `#/topic/${encodeURIComponent(ids[fruit])}`);

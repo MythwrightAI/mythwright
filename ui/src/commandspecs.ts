@@ -37,6 +37,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tab.new', name: 'New tab', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
+  { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
   // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
   { id: 'tab.split', name: 'Split: show this tab beside the others', context: 'anywhere' },
   { id: 'page.down', name: 'Down the page', context: 'anywhere' },
@@ -189,6 +190,9 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'ctrl+shift+,', 'tab.prev', { desktop: true }),
   bind('anywhere', 'ctrl+shift+tab', 'tab.prev', { desktop: true }),
   bind('anywhere', 'ctrl+pageup', 'tab.prev'),
+  // With Alt, everywhere: a browser keeps Ctrl+W for its own tab, and the desktop window has Ctrl+W begin the keys that
+  // go between panes (below).
+  bind('anywhere', 'alt+w', 'tab.close'),
   // A letter is never typed with Ctrl and Shift held, so these move the page wherever the keyboard is.
   bind('anywhere', 'ctrl+shift+j', 'page.down'),
   bind('anywhere', 'ctrl+shift+k', 'page.up'),

@@ -278,7 +278,22 @@ impl Comparisons {
             way.texts.clear();
             // What it starts, and that what it hands is something that takes.
             // One held to a version starts that version of the behaviour
-            // it names, or of the one compared.
+            // it names, or of the one compared. One that names its version
+            // in its name (`std/merge-train@1`) is that name held to that
+            // version: kept whole, each start asked for `std/merge-train@1@1`,
+            // found nothing, and went as written while it was counted as
+            // given to the way.
+            if let Some((named, version)) = way.behaviour.as_deref().and_then(behaviour::split) {
+                if way.version.as_deref().is_some_and(|said| said != version) {
+                    return Err(Error::invalid(format!(
+                        "the way `{}` names `{named}` at {version} and asks for its version {} too: say \
+                         the version once",
+                        way.name,
+                        way.version.as_deref().unwrap_or_default()
+                    )));
+                }
+                (way.behaviour, way.version) = (Some(named.to_string()), Some(version.to_string()));
+            }
             if way.version.is_some() && way.behaviour.is_none() {
                 way.behaviour = Some(of.clone());
             }
@@ -505,7 +520,7 @@ impl Comparisons {
             (None, Some(_)) => return None,
             (None, None) => (self.choose(&one.name, &thing(one, start, true)?).await?, true),
         };
-        self.give(one, way, counted, start, labels).await
+        self.give(one, way, counted, start, labels, left).await
     }
 
     /// The way a start that names the asked comparison `name` and its way
@@ -545,11 +560,12 @@ impl Comparisons {
                 return None;
             }
         };
-        self.give(one, chosen, true, start, labels).await
+        self.give(one, chosen, true, start, labels, left).await
     }
 
     /// What `start` starts going the way `way` of `one`, with the labels
-    /// it is then under added to `labels` where it is `counted`.
+    /// it is then under added to `labels` where it is `counted`; nothing,
+    /// with why in `left`, where what the way starts is not there.
     async fn give(
         &self,
         one: &Comparison,
@@ -557,6 +573,7 @@ impl Comparisons {
         counted: bool,
         start: &Start<'_>,
         labels: &mut Labels,
+        left: &mut Option<String>,
     ) -> Option<Chosen> {
         let mut args = start.args.clone();
         args.extend(way.with.clone());
@@ -564,9 +581,20 @@ impl Comparisons {
         // A way's own is the version found as the comparison began.
         let (behaviour, source) = match &way.behaviour {
             Some(other) => {
-                let named =
-                    way.version.as_ref().map_or(other.clone(), |version| behaviour::named(other, version));
-                (other.clone(), Some(self.engine.source_named(&named, project).await?))
+                // One kept before its name and version were kept apart names both.
+                let named = match (behaviour::split(other), &way.version) {
+                    (None, Some(version)) => behaviour::named(other, version),
+                    _ => other.clone(),
+                };
+                let Some(source) = self.engine.source_named(&named, project).await else {
+                    *left = Some(format!(
+                        "the way `{}` of the comparison `{}` starts `{named}`, and there is none here, so this \
+                         was started as it is written",
+                        way.name, one.name
+                    ));
+                    return None;
+                };
+                (other.clone(), Some(source))
             }
             None => (start.name.to_string(), None),
         };
