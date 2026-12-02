@@ -172,3 +172,10 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-editing-tools > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
 .topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
 .topic-comment-tool:hover { color: var(--text); }
+
+/* A library's document's properties at the top of its article (card 735): at its text's edge, as a part of the article
+   is, where the band kept a file's page's own room at its sides. */
+.topic-article-main > .page.doc-props-band { box-sizing: border-box; max-width: calc(var(--column) + 40px); padding: 0 20px calc(16px * var(--density)); overflow: visible; }
+@media (max-width: 760px) {
+  .topic-article-main > .page.doc-props-band { padding: 0 12px calc(16px * var(--density)); }
+}
