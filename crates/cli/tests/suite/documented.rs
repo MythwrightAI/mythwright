@@ -92,6 +92,8 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_who.rs",
         "help_elevated.rs",
         "help_pins.rs",
+        "help_history.rs",
+        "help_limits.rs",
         "help_steps.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
@@ -385,9 +387,11 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("api", "run"),
     ("apply", "fleet"),
     ("board", "give"),
+    ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),
     ("design", "ask"),
+    ("design", "history"),
     ("device", "invite"),
     ("file", "read"),
     ("fleet", "channel"),

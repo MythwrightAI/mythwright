@@ -58,7 +58,7 @@ working together
 
 finding and measuring
   search <words...> [--kind KIND] [--project P] [--in P] | search --settings | search --set NAME=VALUE   everything you may read, held to the filters it says (kind: project: by: label: before: after: field:value) | its settings
-  events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]...   what happened | what can | say one
+  events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]... | history [--project P] [--workspace W] [--by WHO] [--kind K] [--words W] [--since 7d] [--limit N] [--before AT]   what happened | what can | say one | the history of everything you may read, newest first (help history)
   api <METHOD> <path> [--body JSON|-]   one request of the HTTP API, as you are signed in, and what it answered (help api)
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels runs were given, to split and narrow by
   compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
@@ -827,6 +827,7 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_who::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
+                .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))
                 .or_else(|| crate::help_limits::topic(name));
         }
