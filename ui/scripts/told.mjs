@@ -522,16 +522,12 @@ try {
   expect(`the tab's tip to say the first sentence whole, got "${await tabTip.innerText()}"`, (await tabTip.innerText()).trim() === SENTENCE);
   await page.mouse.move(760, 520);
 
-  // ── A line of something said opens its channel at the message, as it always did ──
+  // ── What names her is news: on her bell, and nothing of it in the box ──
   await nell('post', 'general', '@ada', 'the', 'quince', 'is', 'in');
-  await waits(page, 2, 'once Nell named her');
-  const named = line(box, 'the quince is in');
-  expect(`a named line to be no told one, got ${await named.getAttribute('data-kind')}`, (await named.getAttribute('data-kind')) === 'named');
-  await named.locator('.inbox-open').click();
-  await page.locator('.tab[aria-selected="true"]', { hasText: 'general' }).waitFor();
-  await page.locator('.message', { hasText: 'the quince is in' }).first().waitFor();
-  expect('a named line to open no page of its own', (await page.locator('.tab[aria-selected="true"]').innerText()).includes('general') && (await message.count()) === 0);
-  await waits(page, 1, 'once the named line was pressed');
+  const rung = (await cli('notices')).stdout;
+  expect(`what named her to ring her bell, got ${rung}`, rung.includes('[Nell] @ada the quince is in'));
+  await waits(page, 1, 'with what named her on the bell');
+  expect('no line of what named her in the box', (await line(box, 'the quince is in').count()) === 0);
   await page.mouse.move(760, 520);
 
   // ── A phone's width ──

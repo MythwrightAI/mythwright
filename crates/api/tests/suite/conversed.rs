@@ -298,7 +298,7 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     // 5: read by its place, as a channel that comes into view is; and
     // said again, it waits again.
     let read = does(rig, &odo.token, Method::POST, "/api/inbox/read", Some(json!({ "place": id }))).await;
-    assert_eq!(read, json!({ "read": 1, "unread": 0 }));
+    assert_eq!(read, json!({ "read": 1, "unread": 0, "notices": 0 }));
     let hers = inbox(rig, &nell.token, false).await.0[0]["id"].as_str().unwrap().to_string();
     does(rig, &nell.token, Method::POST, &format!("/api/inbox/{hers}/away"), Some(json!({}))).await;
     assert_eq!(inbox(rig, &nell.token, false).await, (Vec::new(), 0));

@@ -103,6 +103,7 @@ impl Tell {
             said_by: Some(seq.to_string()),
             parts: None,
             agent: None,
+            noticed: None,
         }
     }
 }

@@ -142,14 +142,14 @@ async fn a_line_of_an_archived_channel_stays_and_opens_it_and_waits_unread_for_n
     let to = [Member::new("user:nell", "nell")];
     let asked = Conversing { subject: "The quay", text: "medlar", people: &to, agents: &[] };
     let (talked, _) = channels.converse(asked, &mira).await.unwrap();
-    assert_eq!(channels.inbox.unread(&nell).await.unwrap(), 2);
+    assert_eq!(crate::whole::waiting(&channels.inbox, &nell).await, 2);
 
     for (channel, by) in [(&open.id, &mira), (&talked.id, &nell)] {
         channels.archive(&writes(channels, channel, by).await, channel, by).await.unwrap();
     }
     // Listed, opening its channel, and waiting for nobody.
-    assert_eq!(channels.inbox.unread(&nell).await.unwrap(), 0);
-    let (shown, unread) = channels.inbox_of(&nell, false).await.unwrap();
+    assert_eq!(crate::whole::waiting(&channels.inbox, &nell).await, 0);
+    let (shown, unread) = crate::whole::shown(channels, &nell, false).await;
     assert_eq!(unread, 0);
     assert_eq!(shown.len(), 2);
     assert!(shown.iter().all(|line| line.said.as_ref().is_some_and(|said| said.channel_archived)));
@@ -165,7 +165,7 @@ async fn a_line_of_an_archived_channel_stays_and_opens_it_and_waits_unread_for_n
     for (channel, by) in [(&open.id, &mira), (&talked.id, &mira)] {
         channels.unarchive(&writes(channels, channel, by).await, channel, by).await.unwrap();
     }
-    assert_eq!(channels.inbox.unread(&nell).await.unwrap(), 2);
+    assert_eq!(crate::whole::waiting(&channels.inbox, &nell).await, 2);
 }
 
 #[tokio::test]

@@ -63,11 +63,12 @@ pub(crate) fn printed(line: &Value) -> String {
     format!("{}  {waits}  {says}{times}", text(line, "id"))
 }
 
-/// How many lines wait unread, as a change to a box was answered with
-/// it: nothing where it was not, for a key that changes the box and
-/// does not read it.
+/// How many lines wait unread where the line changed is (in the inbox, or
+/// on the bell), as a change to a box was answered with it: nothing where
+/// it was not, for a key that changes the box and does not read it.
 fn waiting(answer: &Value) -> String {
-    answer["unread"].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
+    let shelf = if answer["line"]["bell"] == true { "notices" } else { "unread" };
+    answer[shelf].as_u64().map(|unread| format!("; {unread} unread")).unwrap_or_default()
 }
 
 pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
@@ -117,7 +118,12 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             let line = args.need(2, "the line whose parts are shown, by its id")?;
             let read = client.get(&format!("/api/inbox/{}/parts", encode(line))).await?;
             show(client, &read, || {
-                list(&read["parts"]).iter().enumerate().map(part_printed).collect::<Vec<_>>().join("\n")
+                list(&read["parts"])
+                    .iter()
+                    .enumerate()
+                    .map(told::printed::part)
+                    .collect::<Vec<_>>()
+                    .join("\n")
             });
         }
         Some(verdict @ ("pass" | "fail")) => {
@@ -187,46 +193,4 @@ pub async fn to(client: &Client, args: &Args) -> Result<(), String> {
         )
     });
     Ok(())
-}
-
-/// One part of a line as it is printed: its number, what it is, and of a
-/// part of cards each card with where it is and the last thing said on it.
-fn part_printed((at, part): (usize, &Value)) -> String {
-    let number = at + 1;
-    match text(part, "kind") {
-        "links" => {
-            let links: Vec<&str> = list(&part["links"]).iter().filter_map(Value::as_str).collect();
-            format!("{number}. links: {}", links.join(" "))
-        }
-        _ => {
-            let (column, kept) = (text(part, "column"), part["kept"] == true);
-            let listed = match column {
-                "" => format!("labelled {}", text(part, "label")),
-                column if kept => format!("that were in {column} as it was told"),
-                column => format!("in {column}"),
-            };
-            let head = format!(
-                "{number}. the cards of {} {listed}; failed go to {}",
-                text(part, "project"),
-                text(part, "fail_to")
-            );
-            if let Some(refused) = part["refused"].as_str() {
-                return format!("{head}\n   {refused}");
-            }
-            let cards = list(&part["cards"]).iter().map(|card| {
-                let last = list(&card["thread"])
-                    .last()
-                    .map(|said| format!("  [{}] {}", text(said, "who"), text(said, "words")))
-                    .unwrap_or_default();
-                // One the line was told of that moved on says where it is now; one taken off the board, that it is gone.
-                let now = match (card["gone"] == true, text(card, "status")) {
-                    (true, _) => "  (gone)".to_string(),
-                    (false, status) if !column.is_empty() && status != column => format!("  (in {status})"),
-                    _ => String::new(),
-                };
-                format!("   {}  {}{now}{last}", text(card, "id"), text(card, "title"))
-            });
-            std::iter::once(head).chain(cards).collect::<Vec<_>>().join("\n")
-        }
-    }
 }

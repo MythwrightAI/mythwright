@@ -723,13 +723,21 @@ part of itself; that one is not run alone.
   Running and its blueprint, pressed for its settings; the side panel's Members unfolded to the
   bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; at a
   desk and a phone.
-- `inbox.mjs`: the inbox place on the rail, its lines, counts and reading.
+- `inbox.mjs`: the inbox place on the rail, its lines (conversations written to her, one raised in
+  a thread), counts and reading; what names her in a channel counted on the bell and never in the
+  box; Mark all as read reading nothing of the bell.
 - `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
-  side panel's foot: its count (in the theme's greys) as a mention and a told line arrive; its
-  log dropping down inside the window without opening anything, the told line first, by keys
-  (arrows, Home, End, Escape giving the bell the keyboard, Alt+Shift+N), a press outside; a line
-  opening its channel or its page and read; Mark all read; what waits in another workspace as a
-  dot and a line that shows it; Open the inbox; Help's menu downward; at a phone's width.
+  side panel's foot: its count (in the theme's greys) as two mentions arrive, and a told line
+  counted on the rail's inbox alone; its log dropping down inside the window without opening
+  anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
+  keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
+  waits in another workspace as a dot and a line that shows it; Open the inbox; Help's menu
+  downward; at a phone's width.
+- `notices.mjs`: the bell lists notices, the inbox what waits: a card added from a terminal one
+  short line on the bell of whoever works in its project, pressed opening the card on its board in
+  its drawer; an approval in the inbox and nothing of it on the bell; Choose what rings opening
+  Settings at Notifications, a kind turned off there (said so in the terminal) ringing nothing and
+  another still ringing; the log and Settings at a phone's width.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:

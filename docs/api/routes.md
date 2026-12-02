@@ -427,17 +427,23 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/inbox` | `inbox:read` | One's own inbox, newest first, and how many are unread; `all`. |
+| `GET /api/inbox` | `inbox:read` | One's own inbox, what waits on one, newest first, and how many are unread; `all`. What is news is on the bell (`/api/notices`). |
 | `GET /api/inbox/{id}` | `inbox:read` | One line of it. |
 | `POST /api/inbox/{id}/read` | `inbox:write` | A line is read: answered with the line and how many wait unread where `inbox:read` is held too, and with its `id`, `read` and `away` alone where it is not. |
 | `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
 | `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
-| `POST /api/inbox/read` | `inbox:write` | Every line is read, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
+| `POST /api/inbox/read` | `inbox:write` | Every line of the inbox is read, or those of one `place` on the bell too: how many, and how many wait unread where `inbox:read` is held too. |
 | `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
 | `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now. |
 | `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |
 | `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |
 | `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
+| `GET /api/notices` | `inbox:read` | One's own bell: the lines that are news (said from an event, `notice`; a message that names one, a page or thing one follows), the latest first, a window at a time (`limit`, at most 100; `before`, the line it begins after), how many wait unread, and whether there are `more`. A line of it is read, made unread and put away as any line of the inbox is. |
+| `POST /api/notices/read` | `inbox:write` | Every line of the bell is read: how many, and how many wait unread where `inbox:read` is held too. |
+| `GET /api/notices/kinds` | `inbox:read` | Every kind of notice, with whether it rings for whoever asks (`told_now`), what they chose (`mine`) and, of a `project`, what it chose. |
+| `PUT /api/notices/kinds/{kind}` | `admin` | Makes or changes a kind of notice, checked against what its event is described to carry: `topic`, `fits`, `whom`, `says`, `opens`, `own`, `told`, `label`. |
+| `DELETE /api/notices/kinds/{kind}` | `admin` | Takes a kind away with every choice of it; one that ships is turned off instead. |
+| `PUT /api/notices/chosen/{kind}` | `inbox:write`; for everybody of a project (`whole`), `projects:write` | Whether a kind rings: `told` (`null` takes the choice back), for whoever asks or with `whole` for everybody of `project`, everywhere or in one `project`. |
 | `GET /api/following` | `inbox:read` | Everything one follows. |
 | `POST /api/following` | `inbox:read`, `inbox:write`, reading what is followed; for a page, `records:write` and leave to change it | Follows something or stops: `kind`, `thing`, `follows`, `often`, `at`. |
 | `GET /api/pages` | `records:read` | Every page (the code's topics), where it is and how many replies it has; narrowed, as the forum's views are, by `discussion` (`on` or `off`), `status` and `followed` (`true`: what whoever asks follows). |

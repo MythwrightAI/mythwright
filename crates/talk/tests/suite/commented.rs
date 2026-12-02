@@ -120,7 +120,7 @@ async fn whoever_a_comment_names_and_may_read_the_record_is_told_once_by_a_line_
     let told = rig.channels.tell_commented(comment(7, "@mira and @nell, look", "user:ada")).await.unwrap();
     // Mira reads the board; Nell holds no reading of it, and is told nothing.
     assert_eq!(told, 1);
-    let lines = rig.channels.inbox.list(&mira, false).await.unwrap();
+    let lines = crate::whole::whole(&rig.channels.inbox, &mira, false).await;
     assert_eq!(lines.len(), 1);
     let line = &lines[0];
     assert_eq!(
@@ -128,7 +128,7 @@ async fn whoever_a_comment_names_and_may_read_the_record_is_told_once_by_a_line_
         (Kind::Commented, "7", CARD, "user:ada")
     );
     assert_eq!(line.says, None);
-    assert!(rig.channels.inbox.list(&nell, false).await.unwrap().is_empty());
+    assert!(crate::whole::whole(&rig.channels.inbox, &nell, false).await.is_empty());
     // Heard again (a daemon started again before it kept where it had read to): nothing more.
     assert_eq!(
         rig.channels.tell_commented(comment(7, "@mira and @nell, look", "user:ada")).await.unwrap(),
@@ -137,13 +137,13 @@ async fn whoever_a_comment_names_and_may_read_the_record_is_told_once_by_a_line_
     assert_eq!(rig.events("inbox.told").await.len(), 1);
     // No words in what is said of the box; they are shown from the record as its owner reads it.
     assert!(!rig.events("inbox.told").await[0].data.to_string().contains("look"));
-    let (shown, unread) = rig.channels.inbox_of(&mira, false).await.unwrap();
+    let (shown, unread) = crate::whole::shown(&rig.channels, &mira, false).await;
     assert_eq!(unread, 1);
     let on = shown[0].on_record.as_ref().unwrap();
     assert_eq!((on.body.as_str(), on.seq, on.record.as_str()), ("@mira and @nell, look", 7, CARD));
     // Another comment that names her is a line of its own.
     rig.channels.tell_commented(comment(9, "@mira again", "user:ada")).await.unwrap();
-    assert_eq!(rig.channels.inbox.unread(&mira).await.unwrap(), 2);
+    assert_eq!(crate::whole::waiting(&rig.channels.inbox, &mira).await, 2);
 }
 
 #[tokio::test]
@@ -177,10 +177,10 @@ async fn an_agent_the_factory_does_not_start_is_told_as_a_person_and_one_it_star
         rig.channels.tell_commented(comment(2, "@scout @worker @blind", "user:ada")).await.unwrap(),
         1
     );
-    assert_eq!(rig.channels.inbox.list(&scout, false).await.unwrap().len(), 1);
+    assert_eq!(crate::whole::whole(&rig.channels.inbox, &scout, false).await.len(), 1);
     // One the factory starts is no box's owner by being named on a record; one that may not read the record is told nothing.
-    assert!(rig.channels.inbox.list(&worker, false).await.unwrap().is_empty());
-    assert!(rig.channels.inbox.list(&blind, false).await.unwrap().is_empty());
+    assert!(crate::whole::whole(&rig.channels.inbox, &worker, false).await.is_empty());
+    assert!(crate::whole::whole(&rig.channels.inbox, &blind, false).await.is_empty());
 }
 
 #[tokio::test]
@@ -189,7 +189,7 @@ async fn a_line_of_a_record_its_owner_may_no_longer_read_is_passed_over_and_come
     let held = records(&[(7, "@mira look")]);
     let rig = rig_of(std::slice::from_ref(&mira), &[], &[], held.clone()).await;
     rig.channels.tell_commented(comment(7, "@mira look", "user:ada")).await.unwrap();
-    assert_eq!(rig.channels.inbox.unread(&mira).await.unwrap(), 1);
+    assert_eq!(crate::whole::waiting(&rig.channels.inbox, &mira).await, 1);
     // Its table is kept private: the line is not listed, not counted and not found by its id.
     held.takes.lock().unwrap().insert(CARD.into(), vec!["board:read".into(), "private:shop".into()]);
     let id = rig
@@ -200,15 +200,15 @@ async fn a_line_of_a_record_its_owner_may_no_longer_read_is_passed_over_and_come
         .unwrap()[0]
         .id
         .clone();
-    assert!(rig.channels.inbox.list(&mira, false).await.unwrap().is_empty());
-    assert_eq!(rig.channels.inbox.unread(&mira).await.unwrap(), 0);
+    assert!(crate::whole::whole(&rig.channels.inbox, &mira, false).await.is_empty());
+    assert_eq!(crate::whole::waiting(&rig.channels.inbox, &mira).await, 0);
     assert!(rig.channels.inbox_line(&mira, &id).await.is_err());
     // A record no table owns any more is passed over too.
     held.takes.lock().unwrap().remove(CARD);
-    assert!(rig.channels.inbox.list(&mira, false).await.unwrap().is_empty());
+    assert!(crate::whole::whole(&rig.channels.inbox, &mira, false).await.is_empty());
     // And it is as it was once she may read it again.
     held.takes.lock().unwrap().insert(CARD.into(), vec!["board:read".into()]);
-    let (shown, unread) = rig.channels.inbox_of(&mira, false).await.unwrap();
+    let (shown, unread) = crate::whole::shown(&rig.channels, &mira, false).await;
     assert_eq!((shown.len(), unread), (1, 1));
 }
 
@@ -222,22 +222,22 @@ async fn a_follower_is_told_by_one_line_of_the_page_which_each_change_raises_and
     let said = Comment { followers: followers.clone(), ..comment(7, "Linking.", "user:ada") };
     // Mira follows and reads the page; Nell follows and may not; Ada made the change.
     assert_eq!(rig.channels.tell_commented(said.clone()).await.unwrap(), 1);
-    let line = rig.channels.inbox.list(&mira, false).await.unwrap()[0].clone();
+    let line = crate::whole::whole(&rig.channels.inbox, &mira, false).await[0].clone();
     assert_eq!(
         (line.kind, line.about.as_str(), line.place.as_str(), line.why.as_str(), line.said_by.as_deref()),
         (Kind::Followed, CARD, CARD, "follows", Some("7"))
     );
-    assert!(rig.channels.inbox.list(&nell, false).await.unwrap().is_empty());
+    assert!(crate::whole::whole(&rig.channels.inbox, &nell, false).await.is_empty());
     // Another change raises the same line; one heard again, or one before it, raises nothing.
     let revised = Change { seq: 9, ..said.change() };
     assert_eq!(rig.channels.tell_followed(revised.clone()).await.unwrap(), 1);
     assert_eq!(rig.channels.tell_followed(revised).await.unwrap(), 0);
     assert_eq!(rig.channels.tell_commented(said).await.unwrap(), 0);
-    let lines = rig.channels.inbox.list(&mira, false).await.unwrap();
+    let lines = crate::whole::whole(&rig.channels.inbox, &mira, false).await;
     assert_eq!((lines.len(), lines[0].count, lines[0].said_by.as_deref()), (1, 2, Some("9")));
     assert_eq!(rig.events("inbox.told").await.len(), 2);
     // Shown with the change that raised it last.
-    let (shown, _) = rig.channels.inbox_of(&mira, false).await.unwrap();
+    let (shown, _) = crate::whole::shown(&rig.channels, &mira, false).await;
     assert_eq!(shown[0].on_record.as_ref().map(|on| on.seq), Some(9));
 }
 
@@ -250,6 +250,6 @@ async fn a_follower_named_in_a_reply_is_told_by_their_line_of_the_page_and_not_n
     let said = Comment { followers: vec![mira.actor()], ..comment(7, "@mira @nell which tag?", "user:ada") };
     assert_eq!(rig.channels.tell_commented(said).await.unwrap(), 2);
     let kinds = |lines: Vec<talk::inbox::Line>| lines.into_iter().map(|line| line.kind).collect::<Vec<_>>();
-    assert_eq!(kinds(rig.channels.inbox.list(&mira, false).await.unwrap()), [Kind::Followed]);
-    assert_eq!(kinds(rig.channels.inbox.list(&nell, false).await.unwrap()), [Kind::Commented]);
+    assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &mira, false).await), [Kind::Followed]);
+    assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &nell, false).await), [Kind::Commented]);
 }

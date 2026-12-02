@@ -127,8 +127,17 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "let mut heard = journal.follow_every(from, HEARD);",
         1,
         "what tells whoever follows something (`talk::followers::tell`): it hands no event on, and tells a \
-         follower of a change only where `followers::may` in `api` (`Journal::may_tell_as` and \
+         follower of a change only where `Told::may` in `served::told` (`Journal::may_tell_as` and \
          `Engine::may_hear`) says they may hear it, as they hold things then",
+    ),
+    (
+        "crates/talk/src/noticing.rs",
+        "let mut heard = journal.follow_every(from, topics.into_iter().collect::<Vec<_>>().join(\",\"));",
+        1,
+        "what rings each person's bell (`talk::noticing::tell`): it hands no event on, and tells somebody a notice of \
+         one only where `Told::may` in `served::told` (`Journal::may_tell_as` and `Engine::may_hear`) says they may \
+         hear it, as they hold things then; the notice keeps its own words and what the event took, and is asked again \
+         as it is read",
     ),
     (
         "crates/api/src/routes/mod.rs",

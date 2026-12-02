@@ -205,7 +205,12 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("owner", String, "whose inbox, as an actor")
         .field("line", String, "the line")
-        .field("kind", String, "what kind of line: `named`, `message`, `told`, `commented` or `followed`")
+        .field(
+            "kind",
+            String,
+            "what kind of line: `named`, `message`, `told`, `commented`, `followed`, `following`, or `notice`, said \
+             from an event",
+        )
         .field("place", String, "what opens it: a channel's id, the record something was said on, or what a blueprint that told it said opens it")
         .field(
             "about",
@@ -214,7 +219,9 @@ pub fn events() -> Vec<EventSpec> {
              its number in the journal; for what a blueprint told, the id it said, or nothing",
         )
         .field("count", Int, "how many times the line has been told")
-        .field("unread", Int, "how many lines now wait unread in that inbox"),
+        .field("bell", Bool, "whether it is news, on its owner's bell, and not in the inbox")
+        .field("unread", Int, "how many lines now wait unread in that inbox")
+        .field("notices", Int, "how many lines now wait unread on that bell"),
         EventSpec::new("channel.discussion.offered", "A channel came to offer its agents discussions, or said them otherwise.")
             .field("channel", String, "the channel's id")
             .field("settings", Object, "what it offers: who takes part, what begins one, the turns, how it is agreed and told")
@@ -275,11 +282,30 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("pages", Bool, "for a page, whether every page under it is followed with it")
         .maybe("often", String, "how often they are told: `once`, `hourly`, `daily` or `off`")
         .maybe("at", String, "the time of day a daily digest comes at, in their zone"),
+        EventSpec::new(
+            "inbox.kind",
+            "A kind of notice was made, changed or taken away (`mw notices kind`): what rings somebody's bell, \
+             said from which event, to whom and in what words.",
+        )
+        .field("kind", String, "the kind, by its name")
+        .field("topic", String, "the event it is said from; nothing for one of the inbox's own lines")
+        .field("told", Bool, "whether it is told where nobody chose otherwise")
+        .field("gone", Bool, "whether it was taken away"),
+        EventSpec::new(
+            "inbox.chosen",
+            "Somebody chose whether they are told notices of a kind, everywhere or in one project, or whoever \
+             manages a project chose it for everybody of it: a person's own choice heard by them alone.",
+        )
+        .field("kind", String, "the kind, by its name")
+        .maybe("owner", String, "whose choice, as an actor; nothing for a project's")
+        .field("project", String, "the project it is of; nothing for everywhere")
+        .maybe("told", Bool, "whether they are told; nothing where the choice was taken back"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")
             .maybe("place", String, "what opens them, where they are all of one place")
-            .field("unread", Int, "how many lines now wait unread in that inbox"),
+            .field("unread", Int, "how many lines now wait unread in that inbox")
+        .field("notices", Int, "how many lines now wait unread on that bell"),
         EventSpec::new(
             "inbox.unread",
             "A line of somebody's inbox that was read was made to wait unread again by its owner, who alone hears it.",
@@ -287,7 +313,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("owner", String, "whose inbox, as an actor")
         .field("lines", List, "the lines that wait unread again")
         .maybe("place", String, "what opens them, where they are all of one place")
-        .field("unread", Int, "how many lines now wait unread in that inbox"),
+        .field("unread", Int, "how many lines now wait unread in that inbox")
+        .field("notices", Int, "how many lines now wait unread on that bell"),
         EventSpec::new(
             "inbox.away",
             "Lines of somebody's inbox were put away by their owner, or went with what they opened: heard by \
@@ -296,7 +323,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("owner", String, "whose inbox, as an actor")
         .field("lines", List, "the lines that went")
         .maybe("place", String, "what opened them, where they were all of one place")
-        .field("unread", Int, "how many lines now wait unread in that inbox"),
+        .field("unread", Int, "how many lines now wait unread in that inbox")
+        .field("notices", Int, "how many lines now wait unread on that bell"),
     ];
     // Who may be told of each: whoever may read channels, and of an
     // inbox whoever may read their own, which each event then holds to

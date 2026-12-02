@@ -17,6 +17,7 @@ mod help_folders;
 mod help_history;
 mod help_limits;
 mod help_more;
+mod help_notices;
 mod help_pins;
 mod help_queue;
 mod help_steps;

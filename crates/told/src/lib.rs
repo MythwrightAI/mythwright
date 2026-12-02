@@ -35,6 +35,7 @@ pub mod actions;
 pub mod asks;
 pub mod events;
 pub mod goes;
+pub mod printed;
 pub mod read;
 
 use journal::Journal;

@@ -55,9 +55,9 @@ async fn follows(rig: &Rig, who: &Person, kind: &str, thing: &str, more: Value) 
     follow
 }
 
-/// The lines of `token`'s box, every one, of `kind`.
+/// The lines of `token`'s bell, every one, of `kind`: what somebody follows is news.
 async fn lines(rig: &Rig, token: &str, kind: &str) -> Vec<Value> {
-    let (status, found) = rig.call(Method::GET, "/api/inbox?all=true", Some(token), None).await;
+    let (status, found) = rig.call(Method::GET, "/api/notices?all=true", Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{found}");
     found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned().collect()
 }

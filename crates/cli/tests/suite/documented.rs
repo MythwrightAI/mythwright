@@ -98,6 +98,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_steps.rs",
         "help_limits.rs",
         "help_queue.rs",
+        "help_notices.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -401,6 +402,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("file", "read"),
     ("fleet", "channel"),
     ("inbox", "read"),
+    ("notices", "read"),
     ("part", "decline"),
     ("project", "git"),
     ("settings", "apply"),
