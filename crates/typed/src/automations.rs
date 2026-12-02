@@ -20,7 +20,7 @@
 //! factory's bot and within what whoever wrote the automation may do (the
 //! `automations` crate).
 //!
-//! Plain values all of it, with their cases in the crate's suite.
+//! Plain values all of it, with their cases in the studio suite (`automated.rs`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

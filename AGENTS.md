@@ -260,7 +260,7 @@ list, never those after it (the `layers` gate):
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-`setup`, `served`, `modules`, `requests` → `shaped` → `api` → `cli`.
+`setup`, `served`, `modules`, `requests`, `automations` → `shaped` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -304,6 +304,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
 - `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
+- `automations`: a table's automations: what each may do, checked as it is made and as it acts, and each acting done once by the factory's bot.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
 - `api`: the HTTP routes and the node.

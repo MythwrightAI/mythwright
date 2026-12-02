@@ -221,6 +221,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   instance that owes (`Engine::take_down_owed`, via an index of those rows
   only). Something new that does something slow between two things it emits
   records what it owes the same way; never look by a window of time.
+- A table's automation that is due is owed as a ticket written with the row
+  that set it off (`automation_acts`, card 158), and what it does is done
+  by that ticket, each thing once: a daemon stopped anywhere between the row
+  and what was said of it takes the run up as any run, and nobody is told
+  twice (`automations.rs` of the API suite stops one after each row).
 - At a start nothing is in hand, and an instance stopped without being in
   hand is only written as stopped (its `on_stop` does nothing). So what is
   alive under an instance that owes its taking down is brought into hand

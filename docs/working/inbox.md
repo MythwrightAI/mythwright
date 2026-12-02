@@ -1056,6 +1056,9 @@ environment deployment)". Nothing is in both.
   always was, and `mw inbox --as <name>` reads what names it. A line raised is put where its
   telling says. A line told before there was a bell is where it was, in the inbox: nothing of what
   the bell listed before is lost or moved.
+- A telling may be a notice (`talk::telling::Telling::bell`, card 158): a person told is told on
+  their bell, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
+  not read it; an agent is told in its inbox. A table's automation that rings a bell tells so.
 - **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
   `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
   at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
