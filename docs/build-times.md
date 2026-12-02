@@ -1637,8 +1637,9 @@ the slowest of 46 cards. A thousand workers and twelve reviewers were up
 name at most`), and the refusal stopped the whole fleet, its architect and
 pools with it, where it might have kept what it had.
 
-**The first limit is the repository's one turn for git.** Every write the
-daemon makes with git in a project takes one lock for the whole action
+**The first limit was the repository's one turn for git** (until card
+508, item 1 below). Every write the
+daemon made with git in a project took one lock for the whole action
 (`Place::turn`, `crates/places/src/lib.rs`; *Two gits in one repository*
 in `docs/working/agents.md`): making a card's worktree, keeping what its
 agent left, merging it, and clearing it. So four actions of every card go
@@ -1698,12 +1699,22 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
 **What would raise it most**, not done here (each is a card of its own):
 
 1. *The repository's turn only where the project's own checkout is
-   changed.* A card's worktree, its index and its branch are its own, and
-   git locks a ref as it writes one: making, keeping and clearing it can
-   go side by side, and only the merge into the project's branch needs
-   the turn. That takes about 350 of the 415 ms a card out of the one
-   queue: from about 2.4 merges a second to 15 or more (a merge alone is
-   25 to 60 ms), until the next limit, below.
+   changed.* Done by card 508 (2026-12-02): a card's place is made, kept
+   and cleared in its own turn, beside every other card's, and only the
+   merge into the project's branch takes the repository's. Trials against
+   git 2.53 (`places::asking`) found two things git itself does not keep
+   apart, and those are still asked one git at a time, each for a few
+   milliseconds: writing the repository's settings (`.git/config`), and
+   adding or removing a worktree, which another git reading the list of
+   worktrees meanwhile stops at. A worktree is added there with nothing
+   checked out and its files checked out after, so the checkout (most of
+   `place.make`'s 147 ms) is outside it; `worktree remove` still deletes a
+   card's files inside it (17 ms on 300 files, 108 on 3,000, measured
+   alone). What was in one queue at 415 ms a card is a merge (62 ms) in
+   the repository's turn and some 30 to 130 ms of those gits in the list,
+   which was expected to raise the ceiling from about 2.4 merges a second
+   to 15 or more. **Not yet measured with `cargo xtask rate`**: the run
+   before and after waits for a quiet machine.
 2. *Fewer gits a card.* Each action asks git several things one process
    at a time, some of them the same each time (where the repository's
    shared folder is, whether its place is there), and a worktree is made
