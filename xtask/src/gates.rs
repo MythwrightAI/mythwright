@@ -51,6 +51,14 @@ pub const ALL: &[Gate] = &[
         run: crate::general::general,
     },
     Gate {
+        name: "unsafe",
+        slow: false,
+        why: "the workspace denies `unsafe_code`, and a lint attribute beside an `unsafe` block lets it through \
+              every other gate unseen; code that the compiler cannot hold to being sound is written in one \
+              place, listed with the reason it is worth it and what makes it sound, or not at all",
+        run: crate::unsafety::unsafety,
+    },
+    Gate {
         name: "manifests",
         slow: false,
         why: "one place for versions and features keeps `build` and `test` on the same feature set (a mismatch \

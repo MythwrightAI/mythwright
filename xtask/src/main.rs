@@ -83,6 +83,7 @@ mod reinstalling;
 mod rename;
 mod repo;
 mod suites;
+mod unsafety;
 mod waying;
 
 use std::process::ExitCode;

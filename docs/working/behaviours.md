@@ -1220,13 +1220,21 @@ What that means:
   are far under what a step costs to write. That is a reason for what
   ships to be Rust, not a cost of scripts.
 - **Loading a behaviour is milliseconds**; what costs is compiling the
-  engine, once a program. Reading a compiled engine back takes 2 ms
-  instead of 1.9 s, but `Module::deserialize` is `unsafe` (it trusts its
-  bytes), which the workspace forbids (`unsafe_code` is denied; the trial
-  needed an `#[allow]` to measure it). So the design compiles the engine
-  when it is first needed, on a blocking thread, and keeps nothing on disk;
-  should a start ever need it sooner, that is an exception to ask for,
-  with the bytes' hash checked first.
+  engine. Reading a compiled engine back takes 2 ms instead of 1.9 s, but
+  `Module::deserialize` is `unsafe` (it trusts its bytes), which the
+  workspace denies. The design first compiled the engine when it was first
+  needed. Once every start came to need it (2026-12-01, what draws a
+  site's topics), that was nearly two seconds of every daemon's start,
+  and the exception was taken (2026-12-02): the build compiles the engine
+  (`modules/build.rs`) and the program loads it with `Module::deserialize`
+  in `modules::ahead`, the one `unsafe` of the workspace, which the
+  `unsafe` gate holds to that place. No hash of the bytes is checked: they
+  are in the program's own file (`include_bytes!`), so whoever could change
+  them could as well change a hash kept beside them, and checking it would
+  prove nothing. What makes the load sound is where the bytes come from
+  (`precompile_module` of the one locked wasmtime, from the very file the
+  program runs); wasmtime's own checks as it loads are a second line.
+  Nothing is kept on disk.
 - **Fuel bounds time well.** 400 million of fuel is about 600 times what
   a council's call spends and stops a loop in tens of milliseconds, so no
   timer is needed.
