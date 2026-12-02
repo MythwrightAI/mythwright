@@ -14,7 +14,7 @@ import type { Comment } from '../journey.ts';
 import { handleOf } from '../mentions.ts';
 import { me } from '../store.ts';
 import { folds, isLong, moreSaid, shownOf, startsFolded, startsShort, threadKey, wordsKey } from '../threadfold.ts';
-import { isFolded, turnFold } from '../threadfoldkept.ts';
+import { isFolded, sawOpen, turnFold } from '../threadfoldkept.ts';
 import { classes } from '../util.ts';
 import { CommentLine } from './comments.tsx';
 
@@ -72,6 +72,9 @@ export function FoldedComments({ list, record }: { list: Comment[]; record: stri
   const usual = startsFolded(folding);
   const offers = folds(folding, handle);
   const folded = offers && isFolded(key, usual);
+  useLayoutEffect(() => {
+    if (!folded) sawOpen(key);
+  }, [key, folded]);
   return (
     <div class="thread-folded" data-fold-key={offers ? key : undefined} data-fold-usual={String(usual)} data-folded={String(folded)}>
       <ol class="comment-list">

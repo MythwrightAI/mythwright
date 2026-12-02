@@ -660,6 +660,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the palette, or one bound in Settings › Keys) turns the thread that has
   the keyboard or the card being written in. A press on a fold does not
   make its card the one written in. `threadfold.mjs` checks it.
+- A thread seen open (whole for being short, or opened) is not folded by what is said in it next, by
+  anybody: it stays open until it is folded or the page is opened again (`sawOpen` in
+  `threadfoldkept.ts`; the owner, 2026-12-02). `threadfold.mjs` checks it.
 - **Naming somebody in a comment.** Every box a comment or a reply is
   written in (a new comment on words, a card's answer, a library
   document's, a record's in its drawer) is the composer's `TagBox`

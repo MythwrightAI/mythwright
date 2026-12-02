@@ -68,7 +68,7 @@ try {
   await say('--reply-to', String(first), 'The one in the north shed.');
   await say('--reply-to', String(first), '@ada can you check the scale was set right?');
   await say('--reply-to', String(first), 'It was set on Monday.');
-  await say('--on', 'writes the weight', LONG);
+  const second = await say('--on', 'writes the weight', LONG);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -187,6 +187,23 @@ try {
   const sideways = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing to scroll sideways on a phone, got ${sideways}`, sideways <= 0);
   await phone.screenshot({ path: `${out}/threadfold-04-phone${looked}.png` });
+
+  // ── A thread being read open is not folded by what is said in it next ──
+  const reader = await signedIn({ viewport: { width: 1440, height: 900 } });
+  const grown = cardOn(reader, 'writes the weight');
+  await shown(grown, 'the second thread in the margin');
+  await say('--reply-to', String(second), 'An answer to the long one.');
+  await shown(grown.locator('.comment-words', { hasText: 'An answer to the long one.' }), 'the answer, the thread of two drawn whole');
+  await say('--reply-to', String(second), 'And what came of it.');
+  await shown(grown.locator('.comment-words', { hasText: 'And what came of it.' }), 'the third comment');
+  expect(`all three still drawn, got ${JSON.stringify(await said(grown))}`, (await grown.locator('.comment').count()) === 3 && (await grown.locator('.thread-more').count()) === 0);
+  await grown.getByRole('button', { name: 'Fold', exact: true }).click();
+  await shown(grown.locator('.thread-more', { hasText: '1 more' }), 'folded where it is asked to be');
+  await grown.locator('.thread-more').click();
+  await shown(grown.locator('.comment-words', { hasText: 'An answer to the long one.' }), 'and opened again');
+  // Read for the first time, it starts folded as a thread of three does.
+  const later = await signedIn({ viewport: { width: 1440, height: 900 } });
+  await shown(cardOn(later, 'writes the weight').locator('.thread-more', { hasText: '1 more' }), 'a thread of three folded where it is read for the first time');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
