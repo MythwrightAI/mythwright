@@ -672,6 +672,15 @@ function useWindowed(
     const id = at && at.rank >= 0 ? drawing.rowAt(at.key, at.rank)?.id : undefined;
     reading?.again(at && id ? { key: at.key, id, rank: at.rank } : undefined);
   };
+  // Shown as it comes (the owner, 2026-12-01: "can we just make it update in real time?"): a moment after the last
+  // change is heard, the view is read again where the reader is, so what stands at the top of the screen stays there.
+  const again = useRef(showAgain);
+  again.current = showAgain;
+  useEffect(() => {
+    if (!changed) return;
+    const soon = setTimeout(() => again.current(), SHOWN_AFTER_MS);
+    return () => clearTimeout(soon);
+  }, [changed]);
   const live = changed && (
     <div class="grid-live" style={`top:${place.head}px`}>
       <div class="grid-live-line" role="status">
@@ -684,6 +693,9 @@ function useWindowed(
   );
   return { scroller, body, onScroll: read, focused, drawn: pieces, paging: total > room, live };
 }
+
+/** How long after the last change heard the view is read again by itself: long enough for a burst to be read once. */
+const SHOWN_AFTER_MS = 500;
 
 /** What is drawn by `draw`, drawn again only where something of `same` is not what it was. */
 class Kept extends Component<{ same: unknown[]; draw: () => ComponentChildren }> {

@@ -402,8 +402,8 @@ try {
   expect('the page not read again for it', await page.evaluate(() => window.readOnce === true));
 
   // ---- sorted, and from a terminal a row on the screen changed where it would stand elsewhere, one taken away and one
-  // added before them all: each drawn where it is or counted, nothing on the screen moved, until Show reads it again
-  // with the row at the top where it was
+  // added before them all: the view is read again by itself a moment after (the owner, 2026-12-01: "just make it update
+  // in real time"), with the row at the top of the screen where it was
   await page.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = 0));
   await choose(page, 'Seconds', 'Sort ascending');
   await page.waitForFunction(() => document.querySelector('.split table.grid thead th[data-column="seconds"]')?.getAttribute('aria-sort') === 'ascending');
@@ -412,16 +412,12 @@ try {
   await cli('record', 'set', before[2].id, 'seconds=999');
   await cli('record', 'remove', before[4].id);
   await cli('record', 'add', 'shop', 'runs', 'title=Run newest', 'result=passed', 'seconds=-1', 'commit=new');
-  await page.locator('.split .grid-live-line').getByText('1 new row · 1 moved · 1 no longer here').waitFor();
-  await page.locator(`.split tr[data-row="${before[2].id}"][data-live="moved"]`).waitFor();
-  await page.locator(`.split tr[data-row="${before[4].id}"][data-live="removed"]`).waitFor();
-  screen = await onScreen(page);
-  expect(`nothing on the screen moved, got ${screen.map((one) => one.id).join(' ')}`, screen.slice(0, 8).every((one, nth) => one.id === before[nth].id && Math.abs(one.top - before[nth].top) < 1));
-  await page.screenshot({ path: `${out}/bigtable-4-changed${looked}.png` });
   await page.mouse.move(1, 859);
-  await crowdedAt(page, 'with what changed counted');
-  await page.locator('.split .grid-live-line').getByRole('button', { name: 'Show' }).click();
-  await page.locator('.split .grid-live-line').waitFor({ state: 'detached' });
+  // Read again by itself: the row taken away is gone from the screen, nothing is drawn marked, and no line asks for a press.
+  await page.waitForFunction((gone) => {
+    const box = document.querySelector('.split .grid-scroll');
+    return box && !box.querySelector(`tr[data-row="${gone}"]`) && !box.querySelector('tr[data-live]') && !document.querySelector('.split .grid-live-line');
+  }, before[4].id);
   await page.waitForFunction(({ id, at }) => {
     const box = document.querySelector('.split .grid-scroll');
     const row = box?.querySelector(`tr[data-row="${id}"]`);
