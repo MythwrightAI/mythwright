@@ -125,4 +125,18 @@ async fn a_stage_given_a_column_of_more_cards_than_a_run_decides_says_each_is_du
     let applied = rig.send("/api/apply", json!({ "source": source, "project": "shop", "wait": true })).await;
     let error = applied["finished"]["error"].as_str().unwrap_or_default();
     assert!(error.ends_with(&format!("and at most {MOST} are made")), "{applied}");
+
+    // And still once each, now that all of it is over: the loop above
+    // stopped at the last card it waited for, and would not have seen
+    // one said again after it.
+    let kept =
+        |topic: &str| journal::EventQuery { topics: topic.into(), limit: 10_000, ..Default::default() };
+    let looked = rig.said(kept("stage.due")).await;
+    let due: Vec<_> = looked
+        .iter()
+        .filter(|event| event.source.step.as_deref() == Some("look-each") && event.data["stage"] == "review")
+        .collect();
+    assert_eq!(due.len(), CARDS, "the look said each card to be due once, to the end: {due:?}");
+    let checked = rig.said(kept("shop.checked")).await;
+    assert_eq!(checked.len(), CARDS, "each card was given what the stage does once, to the end: {checked:?}");
 }
