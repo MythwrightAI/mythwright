@@ -17,7 +17,12 @@
 //     switching views and after the page is read again; Board's filter is
 //     the reader's own change to a view everybody sees, said so by its bar;
 //   - a project's table has the same row under its tabs, its search there,
-//     and its Filter opens the Tools panel beside it on Filter;
+//     and its Filter opens the Tools panel beside it on Filter; a column
+//     hidden from its head, the view's draft note comes at the right end of
+//     that row, its words over Reset and Save, over none of the row's own,
+//     and the table's head row does not move by a pixel as it comes or
+//     goes; with the panel open the row is too narrow for it there, and it
+//     is a line of its own under the row, still over none of it;
 //   - Doing's head says nothing while nothing is at work or waiting, then
 //     a few words on a line of its own: "Paused",
 //     and "The worker is busy" once the bot gave one;
@@ -286,6 +291,45 @@ try {
   await shoot(page, 'records', 'dark');
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
   await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
+  // A column hidden from its head's menu, the view everybody sees is the reader's own change, said at the right end of
+  // the row of tools over that row's own room: the table's head row does not move by even a pixel as it comes, nor as
+  // it goes. (A view held to some rows says so in a line of its own under the tools, which is not this.)
+  const headRow = page.locator('table.grid thead tr').first();
+  const drafted = table.locator('.view-drafted');
+  const rowOfTools = table.locator('.view-tools');
+  const headBefore = await box(headRow);
+  await page.locator('table.grid thead th[data-column]').nth(1).locator('.grid-head').click();
+  await page.locator('.headmenu').getByRole('menuitem', { name: 'Hide', exact: true }).click();
+  await page.locator('.headmenu').waitFor({ state: 'detached' });
+  await drafted.getByText('Only you see these changes').waitFor();
+  const headDrafted = await box(headRow);
+  expect(`the table's head row not to move as the draft's note came: ${said(headBefore)} then ${said(headDrafted)}`, headDrafted.y === headBefore.y && headDrafted.x === headBefore.x && headDrafted.height === headBefore.height);
+  await shoot(page, 'records-drafted', 'dark');
+  // Over the row's own room at its right end, apart from every one of its own, its words over Reset and Save.
+  const apartFromTools = async () => {
+    const note = await box(drafted);
+    const own = await rowOfTools.locator(':scope > :not(.view-drafted)').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, width, height }) => ({ x, y, width, height })));
+    return { note, own, clear: own.every((one) => apart(note, one)) };
+  };
+  const wide = await apartFromTools();
+  expect(`the note at the right end of the row of tools, over none of its own: ${said(wide.note)} in ${said(await box(rowOfTools))}, beside ${wide.own.map(said).join(' | ')}`, Math.abs(right(wide.note) - right(await box(rowOfTools))) <= 1 && wide.clear);
+  expect('Reset and Save for everyone under what it says', (await drafted.getByRole('button', { name: 'Reset', exact: true }).boundingBox()).y >= bottom(await box(drafted.locator('.view-drafted-said'))) - 1);
+  // With the Tools panel beside the table the row is too narrow for it beside its own: it is a line of its own under
+  // them, over none of them (it once hid Sort).
+  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.locator('.table-with > .table-tools[data-rest]').waitFor();
+  await table.locator('.view-drafted.view-drafted-under').waitFor();
+  const narrow = await apartFromTools();
+  expect(`the note under the row's own with the panel open, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y >= bottom(one) - 0.5));
+  await shoot(page, 'records-drafted-narrow', 'dark');
+  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
+  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
+  expect(`the head row where it was once the panel is put away again: ${said(headBefore)} then ${said(await box(headRow))}`, (await box(headRow)).y === headBefore.y);
+  await drafted.getByRole('button', { name: 'Reset', exact: true }).click();
+  await drafted.waitFor({ state: 'detached' });
+  const headAfter = await box(headRow);
+  expect(`the table's head row not to move as the draft's note went: ${said(headBefore)} then ${said(headAfter)}`, headAfter.y === headBefore.y && headAfter.x === headBefore.x);
   // Laid out as a list in a view of its own, the rows in hand are searched there, and the table's view is not.
   await table.getByRole('button', { name: 'Add a view' }).click();
   await page.getByRole('menuitem', { name: /^List/ }).click();

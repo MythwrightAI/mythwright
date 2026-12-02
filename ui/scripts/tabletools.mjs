@@ -19,8 +19,9 @@
 //     list alike;
 //   - read again, the page has the panel open on the tab it was left on,
 //     there at once, and the table filtered and sorted as it was;
-//   - its close button puts it away, giving the room back; and the Layout
-//     popover's Open in the panel opens it on Layout;
+//   - its close button puts it away, giving the room back; the head has no
+//     Layout button of its own, and the layout is chosen by opening the
+//     panel again from Tools, on its Layout tab;
 //   - its Details tab holds what the head's gear held, which is gone: a
 //     heading at the left of each group and its lines beside it, ending in
 //     when it was last edited; a line does what it says; and the command
@@ -42,6 +43,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { openLayout } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -274,7 +276,8 @@ try {
   await besideIt(page, 'read again');
   await page.screenshot({ path: `${out}/tabletools-6-reloaded.png` });
 
-  // Put away by its close button, the room given back; opened again from the Layout popover, on Layout.
+  // Put away by its close button, the room given back; opened again from Tools, on Layout, which is where the layout is
+  // chosen: the head has no Layout button of its own.
   const wideBefore = await page.locator('.table-with > .table-main').evaluate((one) => one.getBoundingClientRect().width);
   await panel(page).getByRole('button', { name: 'Close the tools panel' }).click();
   await panel(page).waitFor({ state: 'detached' });
@@ -282,14 +285,13 @@ try {
   const wideAfter = await page.locator('.table-with > .table-main').evaluate((one) => one.getBoundingClientRect().width);
   expect(`the table to have the room back, ${wideBefore} then ${wideAfter}`, wideAfter > wideBefore + 100);
   expect('the head button to say the panel is put away', (await toolsButton(page).getAttribute('aria-pressed')) === 'false');
-  await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).click();
-  const popover = page.getByRole('dialog', { name: 'Layout' });
-  await popover.waitFor();
-  await popover.getByRole('button', { name: 'Open in the panel' }).click();
+  expect('no Layout button in the head of a page with a Tools panel', (await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).count()) === 0);
+  const laying = await openLayout(page);
   await atRest(page).waitFor();
   await shownTab(page, 'Layout');
-  expect('the popover put away once its layout is in the panel', (await page.getByRole('dialog', { name: 'Layout' }).count()) === 0);
-  await besideIt(page, 'opened from the popover');
+  expect('the Layout tab to hold the ways the view can be laid out', (await laying.getByRole('radio').count()) > 1);
+  expect('no layout popover anywhere', (await page.getByRole('dialog', { name: 'Layout' }).count()) === 0);
+  await besideIt(page, 'opened again on Layout');
 
   // Details: what the gear held, in groups, ending in when it was last edited; a line does what it says.
   await tab(page, 'Details').click();

@@ -253,20 +253,34 @@ async function walk(browser, url, width, whole, problems) {
   await onScreen(page.locator('.composer-box').first(), 'the box to write in');
   await touchable(send, 'what sends a message');
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
-  // Who can be asked is behind the pill of the channel's agents over the box: the list is on the screen, each big enough to touch.
+  // The pill of the channel's agents over the box lists those at work: on the screen, and with nobody at work just
+  // now its sentence that none is, the way to everybody in the channel in it big enough to touch.
   const asking = channel.locator('.agents-pill');
-  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await touchable(asking, 'what lists who can be asked');
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await touchable(asking, 'what lists the agents at work');
+  await channel.locator('.agents-pill:not(.busy)').waitFor({ timeout: 30000 });
   await asking.tap();
-  await onScreen(askable, 'the list of who can be asked');
-  // Every agent, and after them the factory's own bot, which is asked as they are.
-  const offered = await askable.locator('.agents-line').evaluateAll((all) => all.map((one) => `${one.querySelector('.asking-bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
-  expect(`every agent to be in the list, and the factory's bot after them, got ${offered}`, offered.slice(0, 5).join() === 'agent:builder,agent:reviewer,agent:planner,agent:tester,agent:writer' && offered.length === 6 && offered[5].startsWith('bot:'));
-  await touchable(askable.locator('.agents-ask').first(), 'what asks one of those who can be asked');
+  await onScreen(atWork, 'the list of the agents at work');
+  expect(`no line for an idle agent nor for a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  await onScreen(atWork.locator('.agents-none'), 'the sentence that none of them is at work');
+  await touchable(atWork.getByRole('button', { name: 'Everyone in the channel' }), 'the way to everybody in the channel');
   await seen('channel-asking');
   await asking.tap();
-  await askable.waitFor({ state: 'detached' });
+  await atWork.waitFor({ state: 'detached' });
   expect('the box not to have the caret before it is touched, which would bring the keyboard up', await page.evaluate(() => document.activeElement?.tagName !== 'TEXTAREA'));
+  // Who can be asked is offered behind an @ typed in the box: every agent, and after them the factory's own bot,
+  // which is asked as they are, each big enough to touch.
+  await type(box, '@');
+  const askable = page.locator('.mentions.offered[aria-label="Mention"]');
+  await onScreen(askable, 'the list of who can be asked');
+  const offered = await askable.locator('[role=option]').evaluateAll((all) => all.map((one) => `${one.querySelector('.glyph')?.classList.contains('bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
+  expect(`every agent to be offered, and the factory's bot after them, got ${offered}`, offered.slice(0, 5).join() === 'agent:@builder,agent:@reviewer,agent:@planner,agent:@tester,agent:@writer' && offered.length === 6 && offered[5].startsWith('bot:'));
+  await touchable(askable.locator('[role=option]').first(), 'what asks one of those who can be asked');
+  await seen('channel-mention');
+  await page.keyboard.press('Escape');
+  await askable.waitFor({ state: 'detached' });
+  await box.fill('');
+  await page.evaluate(() => document.activeElement?.blur());
   const newestAboveBox = async (what) => {
     const last = await said.last().boundingBox();
     const list = await channel.locator('.messages').boundingBox();
@@ -377,9 +391,9 @@ async function walk(browser, url, width, whole, problems) {
   await back.tap();
   await beside.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: '# general' }).waitFor();
-  // Touching one of those who can be asked begins asking it.
-  await asking.tap();
-  await askable.getByRole('group', { name: 'builder' }).getByRole('button', { name: 'Ask' }).tap();
+  // Touching one of those who can be asked, behind an @, begins asking it.
+  await type(box, '@');
+  await askable.getByRole('option', { name: /@builder/ }).tap();
   expect(`touching an agent in the list to begin asking it, and the box holds ${JSON.stringify(await box.inputValue())}`, (await box.inputValue()) === '@builder ');
   await box.fill('');
   await box.evaluate((area) => area.blur());

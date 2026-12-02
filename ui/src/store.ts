@@ -189,9 +189,10 @@ export function showAgent(slot: string): void {
 /**
  * Shows somebody who takes part in a channel, where the reader is in one:
  * under Channel in the tools panel, which is given that tab if the reader
- * had taken it away. Anywhere else there is no channel for them to be of.
+ * had taken it away; or, given nobody, everybody in it there. Anywhere else
+ * there is no channel for them to be of.
  */
-export function showMember(actor: string): void {
+export function showMember(actor: string | null): void {
   if (!active.value.startsWith('channel:')) return;
   // What the panel showed is a step back from here, where this was pressed in it (`toolsback.ts`).
   toolsKeeper.leaving();

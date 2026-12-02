@@ -9,7 +9,7 @@
 // one of another. Held here, by what the page shows and by the boxes:
 //
 //   - a view laid out as Study, added from the views' `+`, held to one
-//     page under Layout, says no schedule is applied to the table and
+//     page under the Tools panel's Filter, says no schedule is applied to the table and
 //     offers to apply it; applied, it says so no more;
 //   - it counts `3 due · 0 done`, and asks each card by its title; Space
 //     shows its answer, drawn as Markdown; 3, 4 and 2 grade the three good,
@@ -32,6 +32,7 @@ import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { closeTools, openLayout, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -147,14 +148,13 @@ try {
   await page.getByRole('menuitem', { name: /^Study/ }).click();
   await page.locator('.study').waitFor();
   expect('the new view looked at, called Study', (await page.getByRole('tab', { name: 'Study', exact: true }).getAttribute('aria-selected')) === 'true');
-  // Held to one page, under Layout: what the view is held to is what it asks.
-  await page.getByRole('button', { name: /^Layout/ }).first().click();
-  const panel = page.getByRole('dialog', { name: 'Layout' });
-  await panel.waitFor();
+  // Its Layout, in the Tools panel, says what answers a card; held to one page by the panel's Filter: what the view is
+  // held to is what it asks.
+  const panel = await openLayout(page);
   expect('the panel to say what answers a card: its answer', (await panel.getByLabel('Answer', { exact: true }).inputValue()) === 'answer');
-  await panel.getByRole('switch', { name: 'Only Page tests' }).check();
-  await page.keyboard.press('Escape');
-  await panel.waitFor({ state: 'detached' });
+  await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
+  await toolsOf(page).getByRole('switch', { name: 'Only Page tests' }).check();
+  await closeTools(page);
   await counts(page, '3 due · 0 done');
   await notice(page).waitFor();
   await page.screenshot({ path: `${out}/study-1-unscheduled${looked}.png` });
@@ -213,13 +213,12 @@ try {
   const touched = await opened(phone, true);
   await show(touched, true);
   await touched.getByRole('tab', { name: 'Study', exact: true }).tap();
-  await touched.getByRole('button', { name: /^Layout/ }).first().tap();
-  const small = touched.getByRole('dialog', { name: 'Layout' });
-  await small.waitFor();
+  await openLayout(touched, 'tap');
+  const small = toolsOf(touched);
+  await small.getByRole('tab', { name: 'Filter', exact: true }).tap();
   await small.getByRole('switch', { name: 'Only Page tests' }).tap();
   await small.getByRole('switch', { name: 'Only Page gpus' }).tap();
-  await touched.getByRole('button', { name: /^Layout/ }).first().tap();
-  await small.waitFor({ state: 'detached' });
+  await closeTools(touched, 'tap');
   await counts(touched, '2 due · 0 done');
   await touched.getByRole('button', { name: /^Show answer/ }).tap();
   await touched.locator('.study-answer').waitFor();

@@ -147,15 +147,25 @@ export async function openDetails(page, how = 'click') {
   return detailsPart(page);
 }
 
-/** Opens the Tools panel beside the page at its first tab, which on a board is its Settings: its card types and its layout. */
-export async function openSettings(page, how = 'click') {
+/**
+ * Opens the Tools panel beside the page at its first tab, which on a board is its Settings (its card types and its
+ * layout) and on any other page of a table its Layout, and hands back what that tab holds. A page with a Tools panel
+ * has no Layout button in its head: how its view is laid out is chosen here (`views/laid.tsx`). A table in the drawer
+ * has no panel, and keeps the button.
+ */
+export async function openLayout(page, how = 'click') {
   const panel = toolsOf(page);
   if ((await panel.count()) === 0) await page.locator('.view .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).first()[how]();
   await page.locator('.view .table-with > .table-tools[data-rest]').first().waitFor();
   const tab = panel.getByRole('tab', { name: /^(Settings|Layout)$/ });
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab[how]();
-  return panel.locator('.layout-panel');
+  const part = panel.locator('.layout-panel');
+  await part.waitFor();
+  return part;
 }
+
+/** The same, by the name a board's checks know it by. */
+export const openSettings = openLayout;
 
 /** Each group of the Details by its heading, with what each of its lines says: its name and the faint words at its end, or what it only says. */
 export const detailGroups = (page) =>

@@ -20,12 +20,16 @@
 // starts, off, turned on and saved, the daemon keeps it, and its next turn's
 // program is started as the package says such a turn is. Over the box, an
 // agent at work is never said to be typing: the pill of the channel's
-// agents says "1 agent · 1 working", opens by the keyboard at its first
-// line with the plan's bar there, the arrows go from line to line and
-// Escape puts it away, and Ask puts "@planner " in the box; the tools under
-// the box have no @. Three agents at work at once are that one pill, "3
-// agents · 3 working", with none of their names over the box, and its
-// list says who. In dark at 1440, and in light at a phone's width,
+// agents opens a list of those of them at work, which says none is while
+// none is and has planner's line from the moment its turn begins, opened
+// all the while; the pill says "1 agent · 1 working", opens by the
+// keyboard at its first line with the plan's bar there, Escape puts it
+// away, and Ask puts "@planner " in the box; the tools under the box have
+// no @; and as its turn ends its line leaves the open list, which says
+// none is at work again. Three agents at work at once are that one pill,
+// "3 agents · 3 working", with none of their names over the box, and its
+// list says who, with no bot, the arrows going from line to line. In dark
+// at 1440, and in light at a phone's width,
 // where the pill is big enough to touch. No agent's real program is run.
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -212,8 +216,23 @@ try {
   const phone = await opened('light', { width: 390, height: 844 });
   expect('no bar on the line of an agent that is not at work', (await line(page).locator('.plan-bar').count()) === 0 && (await line(page).locator('.context-doing', { hasText: 'idle' }).count()) === 1);
 
+  // ── The pill's list, open, while nothing is at work and as planner's turn begins ──
+  const composer = page.locator('.channel > .split');
+  const pill = composer.locator('.agents-pill');
+  const listed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  const mine = listed.getByRole('group', { name: 'planner' });
+  await pill.click();
+  await shown(listed.locator('.agents-none'), 'the list to say none of them is at work');
+  expect(`no line in the list while nobody is at work, not the idle agent nor the bot, got ${await listed.locator('.agents-line').count()}`, (await listed.locator('.agents-line').count()) === 0);
+
   // ── Listed work: four segments, advancing ────────────────────────────
   await cli('post', 'general', '@planner LISTED-WORK: make the cart add up');
+  // Its line comes into the list as its turn begins, with the list open all the while, and the sentence goes.
+  await shown(mine, "planner's line in the open list once its turn has begun");
+  expect('no sentence that none is at work once one is', (await listed.locator('.agents-none').count()) === 0);
+  expect(`only the agent at work listed, got ${(await listed.locator('.agents-line .asked-name').allTextContents()).join()}`, (await listed.locator('.agents-line .asked-name').allTextContents()).join() === 'planner');
+  await page.keyboard.press('Escape');
+  await listed.waitFor({ state: 'detached' });
   const first = await came('first');
   let bar = await stands(page, ['current', 'pending', 'pending', 'pending'], '0 of 4 done: Read the cart');
   await stands(phone, ['current', 'pending', 'pending', 'pending'], '0 of 4 done: Read the cart');
@@ -223,27 +242,21 @@ try {
   await page.screenshot({ path: `${out}/planbar-1-begun.png` });
 
   // ── Over the box: nobody typing, and the pill of the agents ─────────────
-  const composer = page.locator('.channel > .split');
   expect(`an agent at work never to be said to be typing, got "${await composer.locator('.typing-line').innerText()}"`, (await composer.locator('.typing-line').innerText()).trim() === '');
-  const pill = composer.locator('.agents-pill');
   await shown(composer.locator('.agents-pill.busy', { hasText: '1 agent · 1 working' }), 'the pill to say one agent, at work');
-  // By the keyboard: reached, opened at its first line, the arrows from line to line, Escape back on the pill.
+  // By the keyboard: reached, opened at its first line, Escape back on the pill.
   await pill.focus();
   await page.keyboard.press('Enter');
-  const listed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await shown(listed, 'the list of the agents and bots, opened');
-  const mine = listed.getByRole('group', { name: 'planner' });
+  await shown(listed, 'the list of the agents at work, opened');
   expect(`its line to say it is answering, with what runs it, got "${(await mine.innerText()).replace(/\s+/g, ' ')}"`, (await mine.locator('.agents-line-stands').innerText()).trim() === 'answering' && (await mine.locator('.asked-under').innerText()).includes('planner'));
   expect(`its line to show the plan's bar, got "${await mine.locator('.plan-bar').getAttribute('aria-label')}"`, (await mine.locator('.plan-bar').getAttribute('aria-label')) === '0 of 4 done: Read the cart');
   const focused = () => page.evaluate(() => `${document.activeElement?.closest('.agents-line')?.getAttribute('aria-label') ?? ''} ${document.activeElement?.textContent ?? ''}`.trim());
   // Given to its first line as it is drawn.
   await page.waitForFunction(() => !!document.activeElement?.closest('.agents-line'), null, { timeout: 5000 }).catch(() => undefined);
   expect(`the keyboard to be at the first line's Ask, and it is at "${await focused()}"`, (await focused()) === 'planner Ask');
+  // Its only line: there is no line after it for the arrow to go to.
   await page.keyboard.press('ArrowDown');
-  const next = await focused();
-  expect(`the arrow to go to the next line, and it is at "${next}"`, next.endsWith('Ask') && !next.startsWith('planner'));
-  await page.keyboard.press('ArrowUp');
-  expect('and back', (await focused()) === 'planner Ask');
+  expect(`the arrow to stay on the one line there is, and it is at "${await focused()}"`, (await focused()) === 'planner Ask');
   await page.screenshot({ path: `${out}/planbar-1-agents.png` });
   await page.keyboard.press('Escape');
   await listed.waitFor({ state: 'detached' });
@@ -323,7 +336,17 @@ try {
   await phone.screenshot({ path: `${out}/planbar-4-phone-light.png` });
   await page.screenshot({ path: `${out}/planbar-4-advanced.png` });
 
+  // Its turn ends with the pill's list open: its line leaves it, and the list says none is at work again.
+  await pill.click();
+  await shown(mine, "planner's line in the list while it works");
   letGo(third);
+  await mine.waitFor({ state: 'detached', timeout: 30000 }).catch(() => {
+    throw new Error("expected planner's line to leave the open list once its turn ended");
+  });
+  await shown(listed.locator('.agents-none'), 'the list to say none of them is at work once its turn has ended');
+  await page.screenshot({ path: `${out}/planbar-4-none-again.png` });
+  await page.keyboard.press('Escape');
+  await listed.waitFor({ state: 'detached' });
   await shown(line(page).locator('.context-doing', { hasText: 'idle' }), 'the line to say idle once it has answered', 30000);
   expect('no bar once it has answered', (await line(page).locator('.plan-bar').count()) === 0);
 
@@ -375,9 +398,26 @@ try {
   await shown(composer.locator('.agents-pill.busy', { hasText: '3 agents · 3 working' }), 'one pill saying three agents, all at work');
   const over = (await composer.locator('.composer-status').innerText()).replace(/\s+/g, ' ').trim();
   expect(`over the box only the pill, no agent's name, got "${over}"`, over === '3 agents · 3 working');
-  await pill.click();
+  await pill.focus();
+  await page.keyboard.press('Enter');
+  await shown(listed, 'the list of the three at work, opened');
   const each = await listed.locator('.agents-line .asked-name').allTextContents();
-  expect(`its list to say who: each agent and the bot, got ${each.join()}`, ['planner', 'ranger', 'scout'].every((name) => each.includes(name)) && listed.locator('.agents-line.busy') && (await listed.locator('.agents-line.busy').count()) === 3);
+  expect(`its list to say who: each of the three agents at work, and no bot, got ${each.join()}`, each.length === 3 && ['planner', 'ranger', 'scout'].every((name) => each.includes(name)) && (await listed.locator('.agents-line.busy').count()) === 3 && (await listed.locator('.asking-bot').count()) === 0);
+  // The arrows go from one line at work to the next, each at the same place in it, and stop at the ends.
+  await page.waitForFunction(() => !!document.activeElement?.closest('.agents-line'), null, { timeout: 5000 }).catch(() => undefined);
+  const lineAt = () => page.evaluate(() => `${document.activeElement?.closest('.agents-line')?.getAttribute('aria-label') ?? ''} ${document.activeElement?.textContent ?? ''}`.trim());
+  expect(`the keyboard at the first line's Ask, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[0]} Ask`);
+  await page.keyboard.press('ArrowDown');
+  expect(`the arrow down to the second line's Ask, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[1]} Ask`);
+  await page.keyboard.press('Tab');
+  expect(`Tab to its Details, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[1]} Details`);
+  await page.keyboard.press('ArrowDown');
+  expect(`the arrow down to the third line's Details, the same place in it, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[2]} Details`);
+  await page.keyboard.press('ArrowDown');
+  expect(`the arrow to stay on the last line, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[2]} Details`);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  expect(`the arrow up twice back to the first line's Details, and it is at "${await lineAt()}"`, (await lineAt()) === `${each[0]} Details`);
   await page.screenshot({ path: `${out}/planbar-7-three-agents.png` });
   await page.keyboard.press('Escape');
   await listed.waitFor({ state: 'detached' });

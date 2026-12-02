@@ -81,17 +81,21 @@ try {
   await page.getByLabel('Name').fill('general');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('heading', { name: '# general' }).waitFor();
-  // Who can be asked is behind the pill of the channel's agents over the box: the list it opens, and the list put away again.
+  // The pill of the channel's agents over the box opens the list of those of them at work; who can be asked is offered
+  // where an @ is typed in the box.
   const asking = page.locator('.channel > .split .agents-pill');
   const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   const counted = (count) => page.getByRole('button', { name: new RegExp(`${count} participants$`) });
-  const badges = async () => {
-    await asking.click();
-    await askable.waitFor();
-    const names = await askable.locator('.asked-name').allTextContents();
-    // Put away by the button that opened it. Escape does it too, a moment after the list is drawn: sooner than that is a script, not a person.
-    await asking.click();
-    await askable.waitFor({ state: 'detached' });
+  const message = page.getByLabel('Message');
+  const offeredNames = async () => {
+    await message.click();
+    await page.keyboard.type('@');
+    const offered = page.locator('.mentions.offered[aria-label="Mention"]');
+    await offered.waitFor();
+    const names = await offered.locator('.asked-name').allTextContents();
+    await page.keyboard.press('Escape');
+    await offered.waitFor({ state: 'detached' });
+    await message.fill('');
     return names;
   };
   // One line at the foot of who is in the channel, one dialog, and who it is chosen at its head: an agent, a person or a
@@ -135,20 +139,33 @@ try {
   await page.screenshot({ path: `${out}/channel-3-bot.png` });
   await adding.getByRole('button', { name: 'Add bot', exact: true }).click();
   await counted(3).waitFor();
-  // Behind the @ among the composer's tools are those that can be asked:
-  // the agent and the bot, by the names they are asked by, and not the
-  // person; and the factory's own bot, which can be written to in any
-  // channel and is of it from the first thing said to it there. Everyone
-  // in the channel is counted in its head, behind a few faces, and listed
-  // when that is pressed.
-  expect(`the agent and the bots to be who can be asked, and not the person, got ${await badges()}`, (await badges()).join() === 'builder,parrot,conductor');
-  expect('no mark on the button while none of them is at work', (await page.locator('.agents-pill.busy').count()) === 0);
-  // Beside an agent's name is how it stands just now; a bot has no turns to be in the middle of.
+  // Behind an @ typed in the box are those that can be asked: the agent
+  // and the bot, by the names they are asked by, and not the person; and
+  // the factory's own bot, which can be written to in any channel and is
+  // of it from the first thing said to it there. Everyone in the channel
+  // is counted in its head, behind a few faces, and listed when that is
+  // pressed.
+  expect(`the agent and the bots to be who can be asked, and not the person, got ${await offeredNames()}`, (await offeredNames()).join() === '@builder,@parrot,@conductor');
+  expect('no mark on the pill while none of them is at work', (await page.locator('.agents-pill.busy').count()) === 0);
+  expect(`the pill to count the one agent, got "${await asking.innerText()}"`, (await asking.innerText()).trim() === '1 agent');
+  // The pill's list is of those at work: none is, and it says so, with the way to everybody in the channel, which has
+  // the keyboard as the list opens.
   await asking.click();
   await askable.waitFor();
-  const standing = askable.getByRole('group', { name: 'builder' }).locator('.standing');
-  expect(`the agent to be said to be idle, got "${await standing.getAttribute('aria-label')}"`, (await standing.getAttribute('aria-label')) === 'idle');
+  expect(`no line for an idle agent nor for a bot, got ${await askable.locator('.agents-line').count()}`, (await askable.locator('.agents-line').count()) === 0);
+  const none = askable.locator('.agents-none');
+  expect(`the list to say none of them is at work, got "${await none.innerText()}"`, (await none.innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
+  const everyoneLink = askable.getByRole('button', { name: 'Everyone in the channel', exact: true });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
+  expect('the keyboard to be on Everyone in the channel', await everyoneLink.evaluate((one) => document.activeElement === one));
   expect('the list to open over the button, moving nothing', (await askable.boundingBox()).y + (await askable.boundingBox()).height <= (await asking.boundingBox()).y);
+  await page.screenshot({ path: `${out}/channel-3-none-at-work.png` });
+  await page.keyboard.press('Escape');
+  await askable.waitFor({ state: 'detached' });
+  expect('Escape to put the list away, back on the pill', (await askable.count()) === 0 && (await asking.evaluate((one) => document.activeElement === one)));
+  // Beside an agent's name over the box is how it stands just now; a bot has no turns to be in the middle of.
+  const standing = page.locator('.channel > .split .members .badge.agent', { hasText: 'builder' }).locator('.standing');
+  expect(`the agent to be said to be idle, got "${await standing.getAttribute('aria-label')}"`, (await standing.getAttribute('aria-label')) === 'idle');
   // Yellow as the theme has it: the colour of a piece of work.
   const yellow = await page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('i'));
@@ -159,11 +176,22 @@ try {
   });
   const colour = await standing.evaluate((mark) => getComputedStyle(mark).backgroundColor);
   expect(`an idle agent's mark to be the theme's yellow (${yellow}), and it is ${colour}`, colour === yellow && /^rgb\((2[0-9]{2}), (1[4-9][0-9]|2[0-9]{2}), /.test(colour));
-  expect('no such mark on a bot', (await askable.getByRole('group', { name: 'parrot' }).locator('.standing').count()) === 0);
+  expect('no such mark on a bot', (await page.locator('.channel > .split .members .badge.bot', { hasText: 'Parrot' }).locator('.standing').count()) === 0);
   await page.screenshot({ path: `${out}/channel-3-asking.png` });
-  await page.keyboard.press('Escape');
+  // Its link opens everybody in the channel, beside it.
+  await asking.click();
+  await everyoneLink.click();
   await askable.waitFor({ state: 'detached' });
-  expect('Escape to put the list away', (await askable.count()) === 0);
+  const beside = page.getByRole('complementary', { name: 'Tools' });
+  await beside.waitFor();
+  await toolsAtRest(page).waitFor();
+  const everybodyListed = (await beside.locator('.context-member .context-name').allInnerTexts()).map((one) => one.trim());
+  expect(`Everyone in the channel to open the list of everybody in it beside it, and not one of them, got ${everybodyListed.join()}`, (await beside.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true' && (await beside.locator('.context-crumbs').count()) === 0 && ['builder', 'Parrot'].every((one) => everybodyListed.includes(one)));
+  await page.screenshot({ path: `${out}/channel-3-everyone.png` });
+  // Left as the panel is first opened, on its first tab, for what is held of it further on.
+  await beside.getByRole('tab', { name: /^Media/ }).click();
+  await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
+  await beside.waitFor({ state: 'detached' });
   const everyone = page.getByRole('button', { name: /participants?$/ });
   expect(`the head to say how many are in the channel, got "${await everyone.innerText()}"`, (await everyone.innerText()).replace(/\s+/g, ' ').trim().endsWith('3 participants'));
   expect('a face for each of them, the person first', (await everyone.locator('.face').allTextContents()).join() === 'AD,BU,PA');
@@ -491,15 +519,16 @@ try {
     // Choosing one of those behind the @ begins asking it: its name is put
     // where the caret is, and the caret is left after it to go on writing.
     const ask = composer.getByLabel('Message');
+    const offered = page.locator('.mentions.offered[aria-label="Mention"]');
     await ask.fill('');
-    await asking.click();
-    await askable.getByRole('group', { name: 'reviewer' }).getByRole('button', { name: 'Ask' }).click();
+    await ask.click();
+    await page.keyboard.type('@');
+    await offered.getByRole('option', { name: /@reviewer/ }).click();
     expect(`choosing an agent to put its name in the box, got "${await ask.inputValue()}"`, (await ask.inputValue()) === '@reviewer ');
     expect('the caret to be in the box after it', await ask.evaluate((area) => document.activeElement === area));
-    expect('the list to be put away by the choice', (await askable.count()) === 0);
-    await page.keyboard.type('and');
-    await asking.click();
-    await askable.getByRole('group', { name: 'parrot' }).getByRole('button', { name: 'Ask' }).click();
+    expect('the list to be put away by the choice', (await offered.count()) === 0);
+    await page.keyboard.type('and @');
+    await offered.getByRole('option', { name: /@parrot/ }).click();
     expect(`the next one to go after what was written, got "${await ask.inputValue()}"`, (await ask.inputValue()) === '@reviewer and @parrot ');
 
     // The tools under the box put their marks round what is selected, and
