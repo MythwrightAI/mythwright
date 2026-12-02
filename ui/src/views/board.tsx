@@ -48,6 +48,8 @@ import { wordsOf } from '../matching.ts';
 import { soughtIn } from '../viewfind.ts';
 import { FindBox, thingCalled, useViewsKept } from './viewfind.tsx';
 import { filtered, filterOf, readerNow } from '../filtering.ts';
+import { tinter } from '../tinting.ts';
+import type { Tinted } from '../tinting.ts';
 import { orderOf, sortsOf } from '../viewfilter.ts';
 import { TuneRow } from './viewtune.tsx';
 import type { Lane } from '../table.ts';
@@ -307,6 +309,7 @@ export function BoardView({ project }: { project: string }) {
   const keptRows = useRef<{ deps: unknown[]; value: Row[] } | null>(null);
   const keptAbout = useRef<{ deps: unknown[]; value: About } | null>(null);
   const keptLaid = useRef<{ deps: unknown[]; value: NonNullable<LayoutMenuProps['groups']> } | null>(null);
+  const keptTint = useRef<{ deps: unknown[]; value: ((row: Row) => Tinted) | null } | null>(null);
   const stable = useMemo(() => ({ open: (item: Item) => opening.current(item), carry: (id: string | null) => (carrying.value = id) }), []);
   const arrangement = board ? arrangementOf(board.columns.map((column) => [column, board.items.filter((item) => item.status === column).sort((a, b) => a.position - b.position).map((item) => item.id)])) : '';
   useCardSlide(slid, arrangement, carrying.peek() !== null, byHand);
@@ -405,7 +408,11 @@ export function BoardView({ project }: { project: string }) {
     if (item) openCard(item, about, () => heard(item.id));
   };
   opening.current = (item) => openCard(item, about, () => heard(item.id));
-  const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open };
+  // What colours each card by the view's rules (`tinting.ts`), worked out once a card as the board is read, and less
+  // the rules of a column that is gone.
+  const colours = (view.colours ?? []).filter((rule) => stamped.some((field) => field.name === rule.field) && (!rule.cell || stamped.some((field) => field.name === rule.cell)));
+  const tint = workedOut(keptTint, [JSON.stringify(colours), table.fields], () => tinter(colours, table.fields, readerNow(), (field, thing) => (thing === 'me' ? 'Me' : say(field, thing)))) ?? undefined;
+  const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open, tint };
   // Where a board or an order gathers its cards in bands: by which field, and where what is folded is kept.
   const banded = layout === 'board' || layout === 'order' ? table.fields.find((field) => field.name === view.group) : undefined;
   // Laid out in columns with nothing searched or held to, the board is read a column's window at a time; anything else
@@ -444,6 +451,8 @@ export function BoardView({ project }: { project: string }) {
     onSorts: (next: typeof sorts) => void save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: next.length > 0 ? next : null })),
     say: (field: string, thing: string) => (thing === 'me' ? 'Me' : say(field, thing)),
     what: 'card',
+    colours,
+    onColours: (next: typeof colours) => void save((view) => ({ name: view.name, kind: view.kind, colours: next.length > 0 ? next : null })),
   };
 
   // The board's Settings: the Settings tab of the Tools panel beside the board. Its card types, where it keeps them,
@@ -531,6 +540,7 @@ export function BoardView({ project }: { project: string }) {
     said: (card) => talked[card],
     onOpen: stable.open,
     onCarry: stable.carry,
+    tint: tint && ((card) => { const row = byId.get(card.id); return row && tint(row); }),
   };
 
   // A card is added in the drawer, in a form that stands in the board's first column, which is the one shown first, until

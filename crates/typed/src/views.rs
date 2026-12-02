@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::charted::Chart;
+use crate::coloured::Colouring;
 use crate::fields::Field;
 use crate::{LAYOUTS, STAMPS};
 pub use windowed::window::filter::Condition;
@@ -118,6 +119,12 @@ pub struct View {
     /// is the chart it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chart: Option<Chart>,
+    /// What colours its rows and cells (`colours`), in order: the first
+    /// rule a row meets colours it, and of those that colour a cell, the
+    /// first it meets colours that cell (`crate::coloured`). Kept however
+    /// it is laid out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colours: Option<Vec<Colouring>>,
     /// Who sees it (`visibility`): everybody who may read the table, or
     /// whoever made it alone (`crate::whose`). A behaviour's is shared; one
     /// somebody makes is theirs alone until they share it.
@@ -199,6 +206,7 @@ impl View {
             stamps: View::stamps_read(name, body.get("stamps"))?,
             pages: View::pages_read(name, body.get("pages"))?,
             chart: Chart::read(name, body.get("chart"))?,
+            colours: Colouring::read(name, body.get("colours"))?,
             // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
             ..View::default()
         })
@@ -243,6 +251,7 @@ impl View {
         if let Some(chart) = &self.chart {
             chart.fits(&self.name, fields, &kinds)?;
         }
+        Colouring::fits(&self.name, self.colours.as_deref().unwrap_or_default(), &kinds)?;
         for named in self.stamps.iter().flatten() {
             if !stamps_of(fields).any(|stamp| stamp.name == named) {
                 return Err(Error::invalid(format!(
@@ -483,6 +492,7 @@ impl View {
         if let Some(chart) = &mut self.chart {
             chart.forget(name);
         }
+        Colouring::forget(&mut self.colours, name);
     }
 
     /// Takes what it says of the column `name` out of what it is filtered
@@ -503,20 +513,20 @@ impl View {
     }
 
     /// Takes the options of `field` that are `gone` out of what it is held
-    /// and filtered to; whether it said any.
+    /// and filtered to, and what its colour rules go by; whether it said any.
     pub fn options_gone(&mut self, field: &str, gone: &[String]) -> bool {
         self.options_changed(field, |option| (!gone.contains(option)).then(|| option.clone()))
     }
 
-    /// Says `to` wherever it held or filtered `field` to `from`; whether it did.
+    /// Says `to` wherever it held, filtered or coloured by `field` as `from`; whether it did.
     pub fn option_renamed(&mut self, field: &str, from: &str, to: &str) -> bool {
         self.options_changed(field, |option| {
             Some(if option == from { to.to_string() } else { option.clone() })
         })
     }
 
-    /// Each option it holds or filters `field` to, as `change` says it is
-    /// now (nothing, where it is gone); whether anything changed.
+    /// Each option it holds, filters or colours `field` by, as `change`
+    /// says it is now (nothing, where it is gone); whether anything changed.
     fn options_changed(&mut self, field: &str, change: impl Fn(&String) -> Option<String>) -> bool {
         let mut changed = false;
         let mut each = |all: &mut Vec<String>| {
@@ -528,8 +538,10 @@ impl View {
             only.get_mut(field).into_iter().for_each(&mut each);
             only.retain(|_, held| !held.is_empty());
         }
-        for condition in self.filter.iter_mut().flatten().filter(|condition| condition.field == field) {
-            if let Some(Value::Array(things)) = &mut condition.value {
+        let held = self.filter.iter_mut().flatten().map(|condition| (&condition.field, &mut condition.value));
+        let coloured = self.colours.iter_mut().flatten().map(|rule| (&rule.field, &mut rule.value));
+        for (_, value) in held.chain(coloured).filter(|(named, _)| *named == field) {
+            if let Some(Value::Array(things)) = value {
                 let mut all: Vec<String> =
                     things.iter().filter_map(Value::as_str).map(str::to_string).collect();
                 each(&mut all);

@@ -29,6 +29,8 @@ import { progressSaid } from '../kinds.ts';
 import type { Talker } from '../present.ts';
 import type { Field, Row } from '../table.ts';
 import { classes } from '../util.ts';
+import { tintClass, tintsSaid } from '../tinting.ts';
+import type { Tinted } from '../tinting.ts';
 import { Waiting } from './cardactions.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardMarks, hasMarks } from './cardmarks.tsx';
@@ -58,6 +60,8 @@ export interface Faces {
   /** Each the same function from one drawing to the next, so that a card is not drawn again for it. */
   onOpen: (card: Item) => void;
   onCarry: (card: string | null) => void;
+  /** What colours a card by the view's rules, the same for a card from one drawing to the next (`tinting.ts`). */
+  tint?: (card: Item) => Tinted | undefined;
 }
 
 interface ColumnProps {
@@ -222,6 +226,7 @@ export function BoardColumn(props: ColumnProps) {
             said={faces.said(item.id)}
             carried={carrying === item.id}
             marked={over === item.id}
+            tinted={faces.tint?.(item)}
           />
         ))}
         {shown.below > 0 && <div class="cards-stand" aria-hidden="true" data-next={next} style={{ height: `${Math.max(0, shown.below - gap.current)}px` }} />}
@@ -246,6 +251,7 @@ interface CardProps {
   said: Talker[] | undefined;
   carried: boolean;
   marked: boolean;
+  tinted: Tinted | undefined;
 }
 
 /** Whether a card would be drawn the same: what it shows is what it was. */
@@ -256,6 +262,7 @@ function same(one: CardProps, two: CardProps): boolean {
     one.item === two.item &&
     one.carried === two.carried &&
     one.marked === two.marked &&
+    one.tinted === two.tinted &&
     progressSaid(one.parts ?? { parts: [], done: 0 }) === progressSaid(two.parts ?? { parts: [], done: 0 }) &&
     one.parent?.id === two.parent?.id &&
     one.parent?.title === two.parent?.title &&
@@ -271,12 +278,13 @@ function same(one: CardProps, two: CardProps): boolean {
 }
 
 /** A card's face in its column, drawn again only where what it shows changed. */
-const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, said, carried, marked }: CardProps) {
+const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, said, carried, marked, tinted }: CardProps) {
   // Chosen with `x` among several, for keys to act on together (`boardkeys.tsx`).
   const chosen = picked.value?.cards.includes(item.id) ?? false;
   return (
     <article
-      class={classes('card', carried && 'dragging', chosen && 'card-picked')}
+      class={classes('card', carried && 'dragging', chosen && 'card-picked', tintClass(tinted?.row, 'row'))}
+      aria-description={tintsSaid(tinted) || undefined}
       data-picked={chosen || undefined}
       data-card={item.id}
       data-slides={item.id}

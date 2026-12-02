@@ -190,6 +190,11 @@ pub const VIEWS: &[Row] = &[
         "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
     ),
     ("*.chart", "object", "what it draws laid out as a chart, kept however it is laid out"),
+    (
+        "*.colours",
+        "list",
+        "what colours its rows and cells, in order, the first a row meets colouring it: each a condition as a filter has (`field`, `is`, `value`), a `colour` (grey, amber, green, blue, red, purple, rose or olive) and, to colour one cell and not the row, the column of that cell (`cell`), as in `colours: [{ field: result, is: any, value: [failed], colour: red }]`",
+    ),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),
     ("*.figures.*.filled", "word", "how many rows say something there"),
