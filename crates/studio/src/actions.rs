@@ -271,6 +271,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("labels", T::List, "new labels")
         .arg("due", T::String, "the day it is wanted by, e.g. `2026-11-30`; empty to clear")
         .arg("fields", T::Object, "what else its board keeps of it, each field by its name: the ones the board's blueprint declared beyond a card's own, such as the record it names (`sprint: shop-sprints-3`); empty to clear one")
+        .arg("was", T::Object, "only where what its board keeps of it is this when it is changed, each field by its name (`again: [heard, 4]`): a card changed since it was read is left as it is, and `unchanged` says so")
         .capability("board:write")
         .idempotent(),
         |studio, cx, args| async move {
@@ -291,7 +292,14 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             };
             let id = text(&args, "id").unwrap_or_default();
             let through = through(&cx);
-            Ok(item_value(&studio.board.update_through(&id, changes, cx.principal(), Some(&through)).await?))
+            let board = &studio.board;
+            let Some(was) = args.get("was").and_then(Value::as_object) else {
+                return Ok(item_value(&board.update_through(&id, changes, cx.principal(), Some(&through)).await?));
+            };
+            Ok(match board.update_if(&id, changes, was, cx.principal(), Some(&through)).await? {
+                Some(item) => item_value(&item),
+                None => json!({ "id": id, "unchanged": true }),
+            })
         },
     );
 

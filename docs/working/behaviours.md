@@ -3083,7 +3083,7 @@ is in scope.
 | `spawn` one and go on | Decision `start`, the same arguments | same |
 | Name the child (`as`), start it under an environment (`environment`) | `with.as`, `with.environment` | same |
 | Call itself | `call` of its own name | same |
-| Stop an instance, or a child by its key (`stop`, `missing_ok`) | The runner's own `stop` | same |
+| Stop an instance, or a child by its key (`stop`, `missing_ok`) | The runner's own `stop`, which may also be told what leaves the one it finds be (`unless`: a param or label of it compared with a value, asked as it is found) | same |
 | End the run (`end`), or fail it on purpose (`fail`) | `{ end: outcome, said }` (one of meta `ends`); decision `fail` | same |
 | Say an event (`emit`), of a project (`project`) or to one instance (`to`, with the receiver's `for`) | The runner's own `emit` | same |
 | `log`, and a measurement of its own (`measure` with `name`, `value`, `ok`, `labels`) | The runner's own `log` and `measure` | same |
