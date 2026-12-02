@@ -42,8 +42,13 @@ import { cellStart } from '../tables.ts';
 export interface Drawing {
   /** What a block is drawn as: `table`, or the language of a block of code drawn as something else; nothing for a block that is its text. */
   kindOf(node: Doc): string | null;
-  /** Draws a block of that kind from its text into `host`, under that text where it is being written; what takes it away. */
-  draw(host: HTMLElement, kind: string, text: string, written: boolean): () => void;
+  /**
+   * Draws a block of that kind from its text into `host`, under that text where it is being written, with the document
+   * it is in (`page`) for what it takes of the page round it; what takes it away.
+   */
+  draw(host: HTMLElement, kind: string, text: string, written: boolean, page: Doc): () => void;
+  /** What a block's drawing takes of the page round it (a table's: its markers' numbers and sources), which changing has it drawn again. */
+  around(page: Doc, kind: string, text: string): string;
   /** Whether its drawing stays under its text while it is written (a diagram, drawn again as it is typed). */
   under(kind: string): boolean;
 }
@@ -154,9 +159,9 @@ function placeEdit(host: HTMLElement): void {
  * Draws a block, or, where what draws it throws as it is drawn, its text with a line saying why it was not drawn (as
  * `views/heldapart.tsx` does for a throw after). A throw out of a widget stops the editor drawing the whole document.
  */
-function drawnSafely(drawing: Drawing, host: HTMLElement, kind: string, text: string, written: boolean): () => void {
+function drawnSafely(drawing: Drawing, host: HTMLElement, kind: string, text: string, written: boolean, page: Doc): () => void {
   try {
-    return drawing.draw(host, kind, text, written);
+    return drawing.draw(host, kind, text, written, page);
   } catch (err) {
     console.warn('a block could not be drawn', err);
     const shown = document.createElement('div');
@@ -231,7 +236,7 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
         return before ? at - before.nodeSize : undefined;
       };
       placed.set(host, blockAt);
-      drawnIn.set(host, drawnSafely(drawing, host, kind, text, written));
+      drawnIn.set(host, drawnSafely(drawing, host, kind, text, written, state.doc));
       if (written) return host;
       host.append(buttonOf('writer-drawn-edit', 'Edit as text', `Show the ${called}'s text to change it`, TEXT_ICON, () => {
         const at = blockAt();
@@ -261,7 +266,8 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
       });
       return host;
     };
-    const spec = { key: `${written ? 'under' : 'drawn'}:${kind}:${text}`, ignoreSelection: true, stopEvent: () => true, destroy: (host: Node) => drawnIn.get(host as HTMLElement)?.() };
+    // Drawn anew where its text changes, or what it takes of the page round it; kept as it is through any other change.
+    const spec = { key: `${written ? 'under' : 'drawn'}:${kind}:${text}:${drawing.around(state.doc, kind, text)}`, ignoreSelection: true, stopEvent: () => true, destroy: (host: Node) => drawnIn.get(host as HTMLElement)?.() };
     if (written) drawn.push(Decoration.widget(pos + node.nodeSize, toDOM, { ...spec, side: 1 }));
     else {
       drawn.push(Decoration.widget(pos, toDOM, { ...spec, side: -1 }));
