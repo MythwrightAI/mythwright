@@ -32,6 +32,10 @@ fn usage() -> String {
 fn line(topic: &Value) -> String {
     let data = &topic["data"];
     let place = match (data["project"].as_str(), data["workspace"].as_str()) {
+        // A library's page, a folder's or a document's is of its project's library (`shelf`).
+        (Some(project), _) if data["library"].is_string() => {
+            format!("project {project}, {}", text(data, "file"))
+        }
         (Some(project), _) => format!("project {project}"),
         (None, Some(workspace)) => format!("workspace {workspace}"),
         _ => "nowhere".to_string(),

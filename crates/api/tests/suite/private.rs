@@ -202,6 +202,8 @@ async fn what_a_table_keeps_private_is_read_by_whoever_holds_what_it_is_kept_und
     assert_eq!(found(&hits), ["notes/guides/bread.md"]);
 
     // What is said of them as it happens: the owner speaks on a day and on a mood.
+    rig.discussed("life-days:2026-11-14").await;
+    rig.discussed("life-guides:bread").await;
     rig.send("/api/records/life-days:2026-11-14/comments", json!({ "body": "the cupboard, not the stairs" }))
         .await;
     rig.send("/api/records/life-moods-1/comments", json!({ "body": "better by evening" })).await;

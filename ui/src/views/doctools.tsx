@@ -17,6 +17,12 @@
 //   its head.
 // - **History**, the same: everything that happened to it.
 //
+// A document of a library is a page (card 734): its Details have its
+// discussion's switch first, off until it is switched on, and while it is
+// off its Comments take nothing said on it as a whole (the daemon refuses
+// it, `typed::documents::quiet`), only what is said on a few of its words,
+// as a page's do. What was said on it as a whole before is drawn as it was.
+//
 // The page says what it has to its drawer as it is drawn (`sayDoc`), and
 // the drawer draws what its page said last. Nothing here is read on a
 // timer: what was said is the document's history, read once by the page
@@ -115,9 +121,27 @@ export function DocDrawer({ of }: { of: string }) {
   );
 }
 
+/**
+ * Whether a document's discussion is on, as its record says, read again as it changes; nothing until it is read. And
+ * what switches it, at the door any field of a record is changed by.
+ */
+function useDiscussion(project: string, record: string | null): [boolean | null, (on: boolean) => void] {
+  const [on, setOn] = useState<boolean | null>(null);
+  const read = () => {
+    if (record) void api.record(record).then((row) => setOn(row.data.discussion === true), () => setOn(null));
+  };
+  useEffect(read, [record]);
+  useEvents(['record.updated'], (event) => event.data?.project === project && event.data?.id === record && read(), [project, record]);
+  const set = (now: boolean) => {
+    if (record) void api.setRecord(record, { discussion: now }).then(read, read);
+  };
+  return [on, set];
+}
+
 /** Every comment, oldest first, the line one is added by under them, and a mark's comments over them where one was opened here. */
 function Said({ now, record }: { now: DocLive; record: string }) {
   const { lines, asked, thread, threadAsked, onCloseThread, isFound } = now;
+  const [discussion] = useDiscussion(now.project, record);
   const said = comments(lines ?? []);
   const box = useRef<HTMLElement>(null);
   // The newest is the last, by the line one is added by: in sight when it is added, and when the comments are asked for.
@@ -142,7 +166,11 @@ function Said({ now, record }: { now: DocLive; record: string }) {
           <CommentList list={said} onWords={isFound} record={record} />
         </OfRecord>
       )}
-      <AddComment record={record} asked={asked} />
+      {discussion === true ? (
+        <AddComment record={record} asked={asked} />
+      ) : (
+        discussion === false && <p class="faint doc-no-discussion">Its discussion is off: switch it on in Details to say something on it as a whole. What is said on a few of its words is said on them.</p>
+      )}
     </section>
   );
 }
@@ -163,6 +191,7 @@ function Doing({ mark, label, onPress, grave = false, pressed }: { mark: Compone
 function Details({ now }: { now: DocLive }) {
   const { project, path, of, lines, textLines } = now;
   const edited = useFileEdited(project, path, of?.record ?? null);
+  const [discussion, discuss] = useDiscussion(project, of?.record ?? null);
   const marks = of !== null && marksPublic(of.library);
   const [shown, setShown] = useState<boolean | null>(null);
   // Whether it is marked public is the record's, read where its library has the mark, and again as it is changed.
@@ -197,6 +226,17 @@ function Details({ now }: { now: DocLive }) {
   return (
     <section class="doc-details" aria-label="Details">
       <dl>
+        {of && discussion !== null && (
+          <div class="doc-detail">
+            <dt class="faint">Discussion</dt>
+            <dd class="topic-details-discussion">
+              <label title={discussion ? 'What is said on it as a whole is taken' : 'Switch it on to say something on it as a whole'}>
+                <input type="checkbox" role="switch" class="switch" aria-label="Discussion" checked={discussion} onChange={(event) => discuss(event.currentTarget.checked)} />
+                <span>{discussion ? 'On' : 'Off'}</span>
+              </label>
+            </dd>
+          </div>
+        )}
         {rows.map(([what, says]) => (
           <div key={what} class="doc-detail">
             <dt class="faint">{what}</dt>

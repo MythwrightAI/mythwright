@@ -38,6 +38,10 @@ async fn applied(rig: &Rig, asked: Value) {
 /// Says `words` on `record` and waits until the line is in its history:
 /// the count is of lines, and a line is written after what it is of.
 async fn say(rig: &Rig, record: &str, words: &str, public: bool) {
+    // A library's document takes what is said on it as a whole once its discussion is on.
+    if record.contains(':') {
+        rig.discussed(record).await;
+    }
     rig.send(&format!("/api/records/{record}/comments"), json!({ "body": words, "public": public })).await;
     let (record, words) = (record.to_string(), words.to_string());
     rig.event("collection.history", move |event| {

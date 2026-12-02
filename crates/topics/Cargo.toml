@@ -24,6 +24,7 @@ kernel = { workspace = true }
 rusqlite = { workspace = true }
 serde_json = { workspace = true }
 studio = { workspace = true }
+typed = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }

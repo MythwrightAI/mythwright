@@ -25,6 +25,7 @@ import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
+import { LibraryPages } from './wikitree.tsx';
 import { Inside } from './inside.tsx';
 import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
@@ -227,7 +228,9 @@ function ThingLine({ project, thing, more }: { project: Project; thing: string; 
   return (
     <Line at={thingFold(id, thing)} place={thing} mark={lined.mark} label={label} tab={tab} more={more} onFiles={onFiles} empty={lined.under === 'nothing'}>
       {/* While something is typed the panel draws what its box found, which no row of these is among. */}
-      {table && !found && <ThingRows project={id} name={table} page={tab} />}
+      {/* A library unfolds into its pages, as the Pages panel draws them (`shelf.ts`); any other table into its first rows. */}
+      {tab.kind === 'library' && !found && <LibraryPages project={id} library={tab.name} />}
+      {table && tab.kind !== 'library' && !found && <ThingRows project={id} name={table} page={tab} />}
       {lined.under === 'held' && !found && <Inside project={id} thing={thing} page={tab} />}
     </Line>
   );

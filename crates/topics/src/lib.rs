@@ -37,6 +37,7 @@ pub mod live;
 mod narrowed;
 mod picked;
 mod revised;
+mod shelf;
 mod tree;
 pub mod visuals;
 
@@ -196,6 +197,9 @@ impl Topics {
     /// The topic `named` names: its id, or its title whatever its capitals.
     pub async fn find(&self, named: &str, by: &Principal) -> Result<Record> {
         by.require("records:read")?;
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return Err(shelved.refused("moved, followed, answered or given visuals as a page of a wiki is"));
+        }
         let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| none(named))?;
         table.may_read(by)?;
         if named.starts_with(&format!("{FACTORY}-{TOPICS}-")) {
@@ -222,22 +226,22 @@ impl Topics {
     }
 
     /// Every topic, as it is handed out, with how many replies each has.
+    /// And the pages of every library they may read, after them (`shelf`).
     pub async fn list(&self, by: &Principal) -> Result<Vec<Value>> {
         by.require("records:read")?;
-        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else {
-            return Ok(Vec::new());
-        };
-        table.may_read(by)?;
-        let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
-        let records = self.studio.collections.records(&table).await?;
-        Ok(records
-            .iter()
-            .map(|record| {
+        let mut pages = Vec::new();
+        if let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await {
+            table.may_read(by)?;
+            let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
+            let records = self.studio.collections.records(&table).await?;
+            pages.extend(records.iter().map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));
                 topic
-            })
-            .collect())
+            }));
+        }
+        pages.extend(self.shelf(by).await?);
+        Ok(pages)
     }
 
     /// A topic whole: its row, its replies, oldest first, each with what
@@ -245,9 +249,18 @@ impl Topics {
     /// its wiki down, each its id and title) and the pages directly under
     /// it (`pages`, in the order they stand, each with how it stands).
     pub async fn read(&self, named: &str, by: &Principal) -> Result<Value> {
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return self.read_shelved(shelved, by).await;
+        }
         let record = self.find(named, by).await?;
         let (path, under) = self.whereabouts(&record.id).await?;
-        let lines = self.studio.collections.history(&record.id).await?;
+        let replies = self.replies(&record.id).await?;
+        Ok(json!({ "page": shown(&record), "replies": replies, "path": path, "pages": under }))
+    }
+
+    /// What was said on a page, oldest first, each with what it answers: what it is read with.
+    async fn replies(&self, id: &str) -> Result<Vec<Value>> {
+        let lines = self.studio.collections.history(id).await?;
         let mut replies: Vec<Value> =
             lines.iter().filter(|line| line.topic == studio::records::COMMENTED).map(reply_of).collect();
         // What was said a moment ago, which the keeper of histories has not
@@ -260,7 +273,7 @@ impl Topics {
             ..Default::default()
         };
         for event in self.journal.read(query).await?.into_iter().rev() {
-            if event.data.get("id").and_then(Value::as_str) == Some(record.id.as_str()) {
+            if event.data.get("id").and_then(Value::as_str) == Some(id) {
                 let actor = event.source.actor.clone().unwrap_or_default();
                 let who = actor.split_once(':').map_or(actor.as_str(), |(_, name)| name).to_string();
                 replies.push(json!({
@@ -271,7 +284,7 @@ impl Topics {
                 }));
             }
         }
-        Ok(json!({ "page": shown(&record), "replies": replies, "path": path, "pages": under }))
+        Ok(replies)
     }
 
     /// The pages above `id` from its wiki down, and those directly under it,
@@ -299,7 +312,11 @@ impl Topics {
     /// the page itself: the number it was said at. A page whose discussion is
     /// off refuses it (`Revised::quiet`, asked of every door).
     pub async fn reply(&self, named: &str, body: &str, parent: Option<u64>, by: &Principal) -> Result<u64> {
-        let record = self.find(named, by).await?;
+        let record = match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(other) => return Err(other.refused("replied to: what is said is said on its documents")),
+            None => self.find(named, by).await?,
+        };
         Ok(self.studio.records.reply(&record.id, body, parent, by, None).await?.1)
     }
 
@@ -437,10 +454,22 @@ impl Topics {
         by: &Principal,
     ) -> Result<(Record, Map<String, Value>)> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(other) => return Err(other.refused("written: what it says is its documents'")),
+            None => self.find(named, by).await?,
+        };
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, now) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
+        // What a page's cover may be, as the topics' model holds it at every door: a document's is held here.
+        if table.store == studio::Store::Documents {
+            let mut held = now.data.clone();
+            held.extend(fields.clone());
+            for name in fields.keys() {
+                kernel::topics::fits(&held, name).map_err(Error::invalid)?;
+            }
+        }
         let mut conflicts = Map::new();
         for field in ["body", "summary"] {
             let (Some(Value::String(mine)), Some(Value::String(began))) =
@@ -580,7 +609,11 @@ impl Topics {
 
     /// Each revision of a topic, oldest first, each with who made it by
     /// name (`who`), as a record's history names them.
+    /// A page of a library has none: its file's history is its project's.
     pub async fn revisions(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {
+        if self.shelved(named, by).await?.is_some() {
+            return Ok(Vec::new());
+        }
         let record = self.find(named, by).await?;
         let id = record.id.clone();
         let mut revisions: Vec<Value> = self
