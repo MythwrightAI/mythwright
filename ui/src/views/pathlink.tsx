@@ -14,6 +14,7 @@ import type { ComponentChildren } from 'preact';
 import { useContext, useEffect } from 'preact/hooks';
 import { commitKey, commitPieces, commitsAsked, shortId } from '../commitlinked.ts';
 import { askCommits, commitsKnownFor } from '../commitsknown.ts';
+import { showDoc } from '../docshown.ts';
 import { showGit } from '../gitshown.ts';
 import { asked, pathPieces, projectOfId } from '../pathlinked.ts';
 import type { File } from '../pathlinked.ts';
@@ -26,10 +27,14 @@ import { withMentions } from './mentioned.tsx';
 /** The project the words drawn under it are of; none where they are of no project. */
 export const WordsOf = createContext<string | null>(null);
 
+/** The channel the words drawn under it were said in: a file named there opens in its Tools panel's Docs tab. */
+export const SaidIn = createContext<string | null>(null);
+
 /** A file named in the words, pressed to open it as a tab. */
 export function PathLink({ file, children }: { file: File; children: ComponentChildren }) {
   // A page opens as the page it is, run; its source is a press away there.
   const tab = asOpened({ kind: 'file', project: file.project, path: file.path });
+  const channel = useContext(SaidIn);
   return (
     <a
       class="path-link"
@@ -40,6 +45,9 @@ export function PathLink({ file, children }: { file: File; children: ComponentCh
         // Pressed as a link is pressed to open it elsewhere, it is the browser's.
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        // Named in a channel, a document is read beside it, in the Docs tab (the owner, 2026-12-01); a page, which runs, is
+        // its own tab still, as is anything named elsewhere.
+        if (channel && tab.kind === 'file') return showDoc({ channel, project: file.project, path: file.path, title: file.path.split('/').pop() ?? file.path });
         openTab(tab);
       }}
     >
