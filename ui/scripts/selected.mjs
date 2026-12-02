@@ -250,6 +250,9 @@ try {
   // ---- the words rewritten: the comment stands over the text, never dropped ----------------
   await source.click();
   await marks.first().waitFor();
+  // Written in as its page again with nothing chosen: a press in its text puts away what was chosen before.
+  await doc.locator('p', { hasText: 'Use the installer' }).click();
+  await bar.waitFor({ state: 'hidden' });
   await choose('second step', 'Once it is down');
   await page.keyboard.type('next one');
   await page.keyboard.press('Control+s');
@@ -296,7 +299,8 @@ try {
   const small = await phone.newPage();
   small.on('pageerror', (err) => problems.push(`at a phone's width: ${err.message}`));
   await small.goto(url);
-  const smallMark = small.locator(`${WRITER} .commented`, { hasText: 'no more' });
+  // The page as it is drawn: a copy of it in a tab not shown is there too, hidden.
+  const smallMark = small.locator(`${WRITER} .commented:visible`, { hasText: /^no m/ }).first();
   await smallMark.waitFor();
   const phoneSaid = await pageCrowded(small);
   expect(`nothing over anything else on a phone: ${phoneSaid.join('; ')}`, phoneSaid.length === 0);
@@ -310,8 +314,9 @@ try {
   const lit = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 1800, height: 900 }, colorScheme: other });
   const light = await lit.newPage();
   light.on('pageerror', (err) => problems.push(`in ${other}: ${err.message}`));
-  await light.goto(url);
-  const lightMark = light.locator(`${WRITER} .commented`, { hasText: 'no more' });
+  await light.goto(`${url}/shop/docs/install.md`);
+  // Another page of Ada's has its cursor in these words, which splits their mark round it: their start is pressed.
+  const lightMark = light.locator(`${WRITER} .commented:visible`, { hasText: /^no m/ }).first();
   await lightMark.waitFor();
   await lightMark.click();
   await light.locator('.topic-margin-card .comment-words, .drawer .words-thread .comment-words', { hasText: 'Is it really?' }).first().waitFor();
