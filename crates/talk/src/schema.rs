@@ -145,4 +145,13 @@ pub(crate) const SCHEMA: &[&str] = &[
         PRIMARY KEY (channel, key)
     );
 ",
+    // What a channel's agents are held to, where it says other than the
+    // factory's usual ([`crate::limited`]): how many turns its agents', and
+    // apart from them its bots', messages may start in an hour, and how
+    // many of its messages an agent is shown with a new one. Nothing
+    // where it says nothing.
+    "
+    ALTER TABLE channels ADD COLUMN turns_an_hour INTEGER;
+    ALTER TABLE channels ADD COLUMN shown INTEGER;
+",
 ];

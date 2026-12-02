@@ -326,6 +326,7 @@ page events/channel.docs.md
 page events/channel.joined.md
 page events/channel.kept.md
 page events/channel.left.md
+page events/channel.limits.md
 page events/channel.managers.md
 page events/channel.message.md
 page events/channel.pins.md
@@ -603,6 +604,7 @@ page help/invite.md
 page help/key.md
 page help/keymap.md
 page help/kinds.md
+page help/limits.md
 page help/logs.md
 page help/mcp.md
 page help/metrics.md

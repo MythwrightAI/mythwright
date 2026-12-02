@@ -131,6 +131,37 @@ pub struct Lane {
 pub const SORTS: &[&str] = &["placed", "newest", "priority", "due"];
 
 impl View {
+    /// A view as a page or a command sends it, under `name`.
+    pub fn sent(body: &Value, name: &str) -> Result<View> {
+        let text = |key: &str| body.get(key).and_then(Value::as_str);
+        Ok(View {
+            name: name.to_string(),
+            kind: text("kind").unwrap_or("table").to_string(),
+            by: text("by").map(str::to_string),
+            saved: true,
+            // The fields it leaves out; said or not, a view somebody saves is kept with which.
+            hides: body
+                .get("hides")
+                .and_then(Value::as_array)
+                .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect()),
+            group: text("group").filter(|field| !field.is_empty()).map(str::to_string),
+            done: text("done").filter(|field| !field.is_empty()).map(str::to_string),
+            only: View::held_to(name, body.get("only"))?,
+            // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
+            shown: match body.as_object() {
+                Some(said) => kernel::columns::Columns::read(name, said)?,
+                None => Default::default(),
+            },
+            lanes: View::lanes_of(name, body.get("lanes"))?,
+            // The order its records are shown in where nothing else orders them; as placed is nothing said.
+            sort: text("sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
+            // What every row has that it shows: not said, it was never offered them; said empty, it said no.
+            stamps: View::stamps_read(name, body.get("stamps"))?,
+            // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
+            ..View::default()
+        })
+    }
+
     /// Says that this is one of the ways a collection is laid out.
     pub fn laid_out(&self) -> Result<()> {
         let (name, kind) = (&self.name, &self.kind);

@@ -363,6 +363,32 @@ the bot, or the client's channel views. How agents behave in channels is in
 - New settings are a param of `std/discuss` and a field of `Settings`; new
   decisions are cases of `kernel::discussed`.
 
+## Limits a channel says
+
+What a channel's agents are held to is a setting of the channel, with the
+factory's usual where it says nothing and what ships where that says
+nothing either (`talk::limited`, card 720):
+
+- `turns_an_hour` (30): how many turns the messages of its agents, and
+  apart from them of its bots, may start in an hour before they wait for
+  a person, who is told in their inbox (`agents::discussing`'s
+  `may_start`). From 0 to 10,000.
+- `shown` (12): how many of its earlier messages an agent is shown with a
+  new one, or of a thread's, besides the message it hangs from
+  (`agents::heard`). From 1 to 500, which is the most read at once.
+
+A channel's own are two columns of its row (`turns_an_hour`, `shown`,
+nothing where it says nothing), so a copy, a move and the Trash carry
+them with it; the factory's usual is kept in the factory's journal
+(`kv`, `talk/limits`). Both are read as each message is heard, so a
+change holds from the next message, in every channel it reaches. A
+channel's are changed by whoever manages it, the usual by whoever manages
+the factory, each with `channel.limits` in the same write:
+`GET`/`PUT /api/channels/{id}/limits` (what holds, its own and the
+usual), `GET`/`PUT /api/channel-limits`, and `mw channel limits <channel>
+[--turns N|usual] [--shown N|usual]`, `mw channel limits --usual …`. A
+value said as `null` (`usual`) is said no more.
+
 ## The factory's bot
 
 ### What blueprints post
