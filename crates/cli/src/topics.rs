@@ -94,6 +94,20 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             };
             // Switched as any field of its row is, its page named as every command here names one.
             let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
+            // A library and its folders are what their documents are under: each document has a discussion of its own.
+            let kind = text(&read["page"]["data"], "kind");
+            if kind == "library" || kind == "folder" {
+                let id = text(&read["page"], "id");
+                let what = if kind == "library" { "a project's library" } else { "a folder of a library" };
+                return Err(format!(
+                    "`{}` is {what}, which has no discussion of its own: each of its documents has one. Name a \
+                     document under it, as `{} page discussion {id}:<document> {}` (`{} page show {id}` lists them)",
+                    text(&read["page"]["data"], "title"),
+                    brand::CLI,
+                    if on { "on" } else { "off" },
+                    brand::CLI,
+                ));
+            }
             let path = format!("/api/records/{}", encode(text(&read["page"], "id")));
             let fields = json!({ (kernel::topics::DISCUSSION): on });
             let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;

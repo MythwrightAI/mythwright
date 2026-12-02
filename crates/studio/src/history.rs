@@ -34,6 +34,7 @@ use serde_json::{Value, json};
 // How a line is worded is a function of plain values, and the kernel's.
 pub use kernel::worded::{NAMES, Rule, as_called, rule_for, rules, said};
 
+use crate::Store;
 use crate::collections::{Collection, Collections, Record};
 use crate::identity::Identity;
 
@@ -385,7 +386,7 @@ impl Collections {
         // Only a page of a wiki is followed, and only a card says who of it
         // is told what: no other record is read for it.
         let (mut follow, mut told) = (Default::default(), Default::default());
-        if collection.model.as_deref() == Some(kernel::topics::MODEL) {
+        if crate::named::paged(collection) {
             if let Ok((_, kept)) = self.record(record).await {
                 follow = self.following(collection, &kept, event.seq).await;
             }
@@ -412,12 +413,22 @@ impl Collections {
         // Of a page of a wiki, and of what is said of one as such, or of its
         // making: what else is said of any record tells no follower.
         let of_page = event.topic.starts_with("topic.") || event.topic == "record.created";
-        if collection.model.as_deref() != Some(kernel::topics::MODEL) || !of_page {
-            return None;
-        }
+        // A library's document is a page too (card 735): its being written, title or words, is its revision.
+        let written = |changed: &Value| {
+            changed.as_array().is_some_and(|all| all.iter().any(|one| one == "title" || one == "body"))
+        };
+        let topic = match collection.store {
+            Store::Documents if event.topic == "record.updated" && written(&event.data["changed"]) => {
+                "topic.revised"
+            }
+            Store::Documents if event.topic.starts_with("topic.") => event.topic.as_str(),
+            Store::Documents => return None,
+            _ if collection.model.as_deref() != Some(kernel::topics::MODEL) || !of_page => return None,
+            _ => event.topic.as_str(),
+        };
         let (_, kept) = self.record(&noted.record).await.ok()?;
         let under = kernel::following::parent_of(&kept.data).is_some();
-        let what = kernel::following::page_change(&event.topic, &event.data, under)?;
+        let what = kernel::following::page_change(topic, &event.data, under)?;
         let follow = self.following(collection, &kept, event.seq).await;
         let whose = self.whose(&noted.data, event, identity).await;
         crate::named::change(collection, &noted.record, event, whose, follow, what)
@@ -565,6 +576,13 @@ impl Collections {
             while let Ok(event) = follow.next().await {
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
+                }
+                // A library's document that moved has the lines said of it under its old id kept under its new
+                // (card 735): here, once every line said before the move is written.
+                if event.topic == "document.moved"
+                    && let (Some(was), Some(is)) = (event.data["was"].as_str(), event.data["record"].as_str())
+                {
+                    let _ = this.carry_lines(was, is).await;
                 }
                 let grown = event.topic == "collection.grown";
                 if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN || grown

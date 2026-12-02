@@ -27,9 +27,11 @@
 //! Topics are open to whoever may read records for now: who may
 //! view one (its access, groups) is still to be built.
 
+mod carried;
 pub mod context;
 pub mod designs;
 pub mod events;
+mod filed;
 mod followed;
 mod graph;
 mod linked;
@@ -260,6 +262,28 @@ impl Topics {
 
     /// What was said on a page, oldest first, each with what it answers: what it is read with.
     async fn replies(&self, id: &str) -> Result<Vec<Value>> {
+        self.said_on(id, &self.journal).await
+    }
+
+    /// What was said on a library's document, as `replies`, from the journal of its project: and, where it was moved
+    /// (card 735), under the ids it had too, until the keeper of histories has kept those lines under its new one
+    /// (`studio::Collections::carry_lines`), each once.
+    pub(crate) async fn document_replies(&self, record: &Record) -> Result<Vec<Value>> {
+        let journal = self.studio.collections.journal_of(&record.project);
+        let mut said = self.said_on(&record.id, &journal).await?;
+        for was in were(&journal, &record.id).await? {
+            for one in self.said_on(&was, &journal).await? {
+                if !said.iter().any(|had| had["seq"] == one["seq"]) {
+                    said.push(one);
+                }
+            }
+        }
+        said.sort_by_key(|one| one["seq"].as_u64());
+        Ok(said)
+    }
+
+    /// What was said on the record `id`, oldest first, with what `journal` says was said a moment ago.
+    async fn said_on(&self, id: &str, journal: &Journal) -> Result<Vec<Value>> {
         let lines = self.studio.collections.history(id).await?;
         let mut replies: Vec<Value> =
             lines.iter().filter(|line| line.topic == studio::records::COMMENTED).map(reply_of).collect();
@@ -272,7 +296,7 @@ impl Topics {
             newest_first: true,
             ..Default::default()
         };
-        for event in self.journal.read(query).await?.into_iter().rev() {
+        for event in journal.read(query).await?.into_iter().rev() {
             if event.data.get("id").and_then(Value::as_str) == Some(id) {
                 let actor = event.source.actor.clone().unwrap_or_default();
                 let who = actor.split_once(':').map_or(actor.as_str(), |(_, name)| name).to_string();
@@ -329,16 +353,17 @@ impl Topics {
         change: impl FnOnce(&mut Map<String, Value>) -> Result<Option<(&'static str, Value)>>,
     ) -> Result<Value> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let _turn = self.studio.collections.changing(&found.id).await;
         let (table, mut record) = self.studio.collections.record(&found.id).await?;
         table.may_change(by)?;
+        held_as_page(&table, &mut record.data);
         let Some((topic, more)) = change(&mut record.data)? else {
-            return Ok(shown(&record));
+            return Ok(shown_of(&table, &record));
         };
         let source = Source::actor(by.actor()).taking(table.reads.as_deref());
         let said = |record: &Record| {
-            let mut data = revised::about(&record.id, &record.data);
+            let mut data = revised::about_of(record);
             data["by"] = json!(by.actor());
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -346,7 +371,7 @@ impl Topics {
             vec![Say::new(topic, (source.clone(), data))]
         };
         let record = self.studio.collections.put_saying(&table, record, said).await?;
-        Ok(shown(&record))
+        Ok(shown_of(&table, &record))
     }
 
     /// Whether `by` may follow the page `id` (`follows`), or follow it no
@@ -354,8 +379,9 @@ impl Topics {
     /// refused leaves nothing half done.
     pub async fn may_follow(&self, id: &str, follows: bool, by: &Principal) -> Result<()> {
         by.require("records:write")?;
-        let (table, page) = self.studio.collections.record(id).await?;
+        let (table, mut page) = self.studio.collections.record(id).await?;
         table.may_change(by)?;
+        held_as_page(&table, &mut page.data);
         if follows && !kernel::topics::discussion_of(&page.data) {
             let title = Topic::read(&page.data).title;
             return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, id)));
@@ -397,11 +423,12 @@ impl Topics {
     /// marking an answer is not how one is given a status.
     pub async fn answered(&self, named: &str, reply: Option<u64>, by: &Principal) -> Result<Value> {
         by.require("records:write")?;
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         // How it stands is read under its turn, so that a status taken
         // away meanwhile is not given back by marking an answer.
         let _turn = self.studio.collections.changing(&found.id).await;
-        let (_, now) = self.studio.collections.record(&found.id).await?;
+        let (table, mut now) = self.studio.collections.record(&found.id).await?;
+        held_as_page(&table, &mut now.data);
         let title = Topic::read(&now.data).title;
         if !kernel::topics::discussion_of(&now.data) {
             return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, &now.id)));
@@ -430,7 +457,7 @@ impl Topics {
             Checking::Same(record) => record,
             Checking::Change(checked) => self.studio.records.write(*checked, by, None).await?,
         };
-        Ok(shown(&record))
+        Ok(shown_of(&table, &record))
     }
 
     /// Saves what a topic's page says of it, as the page saves itself while
@@ -508,7 +535,7 @@ impl Topics {
     /// once (`live`): the text the room's steps go from and the version it is
     /// at, the steps since, the version they come to, and who is here.
     pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let field = live_field(field)?;
         let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
         let joined = rooms.join(&record.id, field, saved);
@@ -533,13 +560,13 @@ impl Topics {
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
         table.may_change(by)?;
         let field = live_field(field)?;
         match rooms.send(&record.id, field, (room, client), version, steps) {
             Ok((now, taken)) => {
-                let mut said = revised::about(&record.id, &record.data);
+                let mut said = revised::about_of(&record);
                 said["field"] = json!(field);
                 said["from"] = json!(version);
                 said["version"] = json!(now);
@@ -571,9 +598,9 @@ impl Topics {
         here: Option<live::Said>,
         by: &Principal,
     ) -> Result<Value> {
-        let record = self.find(named, by).await?;
+        let record = self.page(named, by).await?;
         let (table, _) = self.studio.collections.record(&record.id).await?;
-        let mut said = revised::about(&record.id, &record.data);
+        let mut said = revised::about_of(&record);
         match here {
             Some((field, anchor, head, version)) => {
                 let field = field.as_deref().map(live_field).transpose()?.map(str::to_string);
@@ -609,10 +636,15 @@ impl Topics {
 
     /// Each revision of a topic, oldest first, each with who made it by
     /// name (`who`), as a record's history names them.
-    /// A page of a library has none: its file's history is its project's.
+    /// A library's document's are its file's history in its project's git (`filed`); its library and a folder of it
+    /// have none.
     pub async fn revisions(&self, named: &str, by: &Principal) -> Result<Vec<Value>> {
-        if self.shelved(named, by).await?.is_some() {
-            return Ok(Vec::new());
+        match self.shelved(named, by).await? {
+            Some(shelf::Shelved::Document(library, record)) => {
+                return self.filed(&library, &record, by).await;
+            }
+            Some(_) => return Ok(Vec::new()),
+            None => {}
         }
         let record = self.find(named, by).await?;
         let id = record.id.clone();
@@ -644,6 +676,44 @@ impl Topics {
             revision["who"] = json!(studio::history::who(&self.studio.identity, &source).await);
         }
         Ok(revisions)
+    }
+}
+
+/// The ids a library's document had before it was moved, the latest first, as `journal` (its project's) said.
+async fn were(journal: &Journal, id: &str) -> Result<Vec<String>> {
+    let query = journal::EventQuery {
+        topics: "document.moved".to_string(),
+        limit: 500,
+        newest_first: true,
+        ..Default::default()
+    };
+    let mut were: Vec<String> = Vec::new();
+    let mut now = id.to_string();
+    for event in journal.read(query).await? {
+        if event.data.get("record").and_then(Value::as_str) == Some(now.as_str())
+            && let Some(was) = event.data.get("was").and_then(Value::as_str)
+        {
+            now = was.to_string();
+            were.push(now.clone());
+        }
+    }
+    Ok(were)
+}
+
+/// A page's row as a page's is read, whatever it is a row of: a library's document says whether its discussion is on
+/// as a page of a wiki does, which it reads as off where it says nothing (`typed::documents::discussion_of`).
+fn held_as_page(table: &Collection, data: &mut Map<String, Value>) {
+    if table.store == studio::Store::Documents {
+        let on = typed::documents::discussion_of(data);
+        data.insert(kernel::topics::DISCUSSION.into(), json!(on));
+    }
+}
+
+/// A page as it is handed out: a topic's row, or a document of a library as the page it is.
+fn shown_of(table: &Collection, record: &Record) -> Value {
+    match table.store {
+        studio::Store::Documents => shelf::shown(table, record, true),
+        _ => shown(record),
     }
 }
 

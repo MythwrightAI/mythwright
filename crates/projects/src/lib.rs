@@ -789,6 +789,36 @@ impl Projects {
         Ok(())
     }
 
+    /// Moves a file or a folder of a project to `to`, which must not be there yet, making the folders it goes into:
+    /// renamed on the disk, so that its bytes are as they were and git sees a move. What moved is found, and
+    /// announced, by a scan.
+    pub async fn move_file(&self, id: &str, from: &str, to: &str, by: &Principal) -> Result<()> {
+        by.require("projects:write")?;
+        let _use = self.briefly(id, format!("a file of it moved through the factory ({from} to {to})")).await;
+        self.may_read_path(id, from, by).await?;
+        self.may_read_path(id, to, by).await?;
+        let (dir, from, to) = (self.roots(id)?, from.to_string(), to.to_string());
+        blocking(move || {
+            let (source, target) = (dir.resolve(&from)?, dir.resolve(&to)?);
+            if dir.is_top(&source) || dir.is_top(&target) {
+                return Err(Error::invalid("that is the project itself"));
+            }
+            if !source.exists() {
+                return Err(Error::not_found(format!("there is no `{from}`")));
+            }
+            if target.exists() {
+                return Err(Error::conflict(format!("there is a `{to}` already")));
+            }
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            Ok(std::fs::rename(&source, &target)?)
+        })
+        .await?;
+        self.scan(id).await?;
+        Ok(())
+    }
+
     /// Whether a project's fleet behaviour is there and is word for word
     /// what this factory writes for it: one a factory made, in a folder
     /// that was let go of and is taken up again, and nobody else's text.

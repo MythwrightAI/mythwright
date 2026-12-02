@@ -112,6 +112,16 @@ pub(crate) fn about(id: &str, data: &Map<String, Value>) -> Value {
     said
 }
 
+/// The same of a page's record, which for a library's document says its project and library, its row saying neither.
+pub(crate) fn about_of(record: &Record) -> Value {
+    let mut said = about(&record.id, &record.data);
+    if record.project != kernel::place::FACTORY {
+        said["project"] = json!(record.project);
+        said["library"] = json!(record.collection);
+    }
+    said
+}
+
 fn text<'a>(data: &'a Map<String, Value>, field: &str) -> &'a str {
     data.get(field).and_then(Value::as_str).unwrap_or_default()
 }

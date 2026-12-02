@@ -348,6 +348,9 @@ test('a page of a project is a tab of its own, run, at `/<project>/run/<path>`, 
   assert.equal(tabAt('/shop/run'), null, 'a page is a file of the project');
   assert.equal(keptAs(page), '/livepage/shop/web/index.html');
   assert.deepEqual(fromKept('#/livepage/shop/web/index.html'), page);
+  // As it was kept before the word was a page's alone (card 734): read as the page run live, and kept again as one.
+  assert.deepEqual(fromKept('/page/shop/web/index.html'), page);
+  assert.equal(keptAs(fromKept('/page/shop/web/index.html')!), '/livepage/shop/web/index.html');
   // A table called as the word is said under `tables/`.
   assert.equal(addressOf({ kind: 'table', project: 'shop', name: 'run' }), '/shop/tables/run');
   // Pressed, a file that is a page opens as the page; anything else as what it is.
