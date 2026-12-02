@@ -365,6 +365,11 @@ environment holds.
 
 ## Pipelines and triggers
 
+- A pipeline's steps run behind the wall, as whoever applied
+  `std/pipeline`, the owner too (card 759); what they are shown besides
+  the project's folder is the project's `command-wall` setting, given
+  beside its board and kept in its `commands` settings file
+  (`docs/working/security.md`, *Commands run for somebody*).
 - What runs a project's pipelines, and its flags, are behaviours that ship
   as JavaScript (`behaviours/std/pipeline.js`, `pipeline-at.js`,
   `flags.js`; `docs/working/behaviours.md`, *As built: hosting, flags

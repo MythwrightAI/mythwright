@@ -189,20 +189,43 @@ Linux). Where there is none, or the system will not let it, an agent with a
 wall is not started, and says so; `{cli} status` says whether walls are held
 here. `{cli} up --walls off` starts a factory that holds none at all.
 
-Commands a blueprint runs are walled the same way: a `shell` step (a
-pipeline's, a fleet's segment, a deploy's build), a service and its health
-check, and a step a hub sends to this device. One run for the factory's
-owner, in their session or by an instance they applied, runs as it always
-did. One run for anybody else (a person given `shell`, a key, an agent, a
-hub) is shown the system and the path to read, its project's folder to
-change (its repository but the settings and hooks git runs), and a home of
-its own, and nothing of the factory's data folder, the home of whoever runs
-the daemon or `~/.config` there: the installation's secret signs in as the
-owner. It reaches the network as the device does. Running commands is the
-owner's (`shell`), given to a person by name (`{cli} give <email> shell`);
-a key holds it only where it was made asking for it by name. Where no wall
-can be held (no `bwrap`; Windows and macOS), such a command is not started,
-and the step says so; `{cli} up --walls off` runs everybody's in the open."
+Commands a blueprint runs are walled the same way, the owner's too: a
+`shell` step (a pipeline's, a fleet's `command`, `after` and `gates`, a
+deploy's build), a service and its health check, and a step a hub sends
+to this device. Code that others wrote into a project (a `build.rs`, a
+Makefile, a test) runs in them. Such a command is shown the system and the
+path to read, the toolchains found as the factory started (rustup's and
+cargo's homes, nvm's and where node was installed, and the like, each
+where it is), its project's folder to change (its repository but the
+settings and hooks git runs), and a home of its own, where a build keeps
+its caches; and nothing of the factory's data folder, the home of whoever
+runs the daemon or `~/.config` there: the installation's secret signs in
+as the owner. It reaches the network as the device does. A toolchain is
+there to read: a build that fetches what is not there yet (a new crate)
+is shown where that goes to change by the project's setting.
+
+What a project's commands are shown besides is its setting, the row of
+its table `command-wall`, beside its board, and of its `commands` settings
+file ({cli} help settings):
+
+  toolchains = false                  the toolchains found are not shown
+  reads = [\"~/tools\", \"/opt/sdk\"]     shown to read
+  changes = [\"~/.cargo/registry\"]     shown to change
+  wall = \"off\"                        the owner's own run with no wall
+
+A folder is written from the top or from `~`. Showing more, or no wall,
+takes `shell`; `wall = \"off\"` counts only where the owner said it, and
+then only for the owner's own commands, each of whose logs says it ran
+with none. Nothing in the data folder or the settings home is shown,
+whatever is said.
+
+Running commands is the owner's (`shell`), given to a person by name
+(`{cli} give <email> shell`); a key holds it only where it was made asking
+for it by name. Where no wall can be held (no `bwrap`; Windows and macOS),
+the owner's commands run with none, each log saying so, and anybody
+else's are not started, and the step says so; `{cli} up --walls off` runs
+everybody's in the open. The factory's own upkeep runs with no wall: it
+runs only what the program says."
         ),
         "web" => format!(
             "{cli} agent add <name> --web | --no-web

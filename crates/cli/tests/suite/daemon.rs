@@ -434,7 +434,10 @@ async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it()
 #[tokio::test(flavor = "multi_thread")]
 async fn a_port_a_daemon_gave_a_service_is_kept_from_other_processes_by_it_and_by_the_daemon_that_comes_back()
 {
-    let mut daemon = Daemon::start("serve").await;
+    // What is played is the service's process, not its wall: the owner's
+    // commands are walled too (`api` suite's `ownwalled.rs`), and what it
+    // runs and writes is where no wall shows it.
+    let mut daemon = Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
     daemon
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
@@ -491,7 +494,10 @@ async fn a_port_a_daemon_gave_a_service_is_kept_from_other_processes_by_it_and_b
 async fn a_daemon_put_away_with_its_test_takes_with_it_what_it_hosted_and_what_kept_it_running() {
     // What a test that fails part-way leaves: a daemon that is kept
     // running, hosting a service that stays, with nothing stopped.
-    let daemon = Daemon::start("up").await;
+    // What is played is the service's process, not its wall: the owner's
+    // commands are walled too (`api` suite's `ownwalled.rs`), and what it
+    // runs and writes is where no wall shows it.
+    let daemon = Daemon::start_told("up", None, None, &["--walls", "off"]).await;
     daemon
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await
@@ -574,7 +580,11 @@ async fn the_daemon_is_stopped_by_its_owner_from_the_command_line_and_is_not_sta
 #[tokio::test(flavor = "multi_thread")]
 async fn a_daemon_with_nothing_on_its_path_starts_a_service_and_stops_it_when_asked() {
     let nothing = scratch("nothing-on-the-path");
-    let daemon = Daemon::start_on("serve", Some(nothing.to_str().unwrap())).await;
+    // What is played is the service's process, not its wall: the owner's
+    // commands are walled too (`api` suite's `ownwalled.rs`), and what it
+    // runs and writes is where no wall shows it.
+    let daemon =
+        Daemon::start_told("serve", Some(nothing.to_str().unwrap()), None, &["--walls", "off"]).await;
     daemon
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
         .await

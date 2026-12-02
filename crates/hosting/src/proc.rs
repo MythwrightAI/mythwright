@@ -291,13 +291,7 @@ impl Launch {
         match &self.walled {
             // Behind a wall it inherits nothing but what every program
             // behind one does, and its home is its own.
-            Some(walled) => {
-                command.env_clear();
-                command.envs(
-                    crate::wall::INHERITED.iter().filter_map(|name| Some((name, std::env::var(name).ok()?))),
-                );
-                command.env("HOME", &walled.home);
-            }
+            Some(walled) => walled.dress(&mut command),
             None if self.clear_env => {
                 command.env_clear();
                 command.envs(cleared_env(cfg!(windows), |name| std::env::var(name).ok()));

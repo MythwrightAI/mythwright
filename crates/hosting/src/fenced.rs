@@ -1,4 +1,4 @@
-//! A command run for somebody other than the factory's owner: behind a wall.
+//! A command run for a step: behind a wall, the owner's too.
 //!
 //! Everything the daemon starts runs as whoever runs the daemon. With no
 //! wall a command reads what they can: the data folder, whose
@@ -8,29 +8,38 @@
 //! be its owner. That is every command started here for a step: a
 //! blueprint's `shell` step (a pipeline's, a fleet's segment, a deploy's
 //! build), a service and its health check, and a step a hub sends to this
-//! device.
+//! device. And whoever could put code where a command runs it (a
+//! `build.rs`, a Makefile, a test, an npm script that an agent or a member
+//! wrote into the project) has it run by whoever's command that is: the
+//! owner's own commands are walled for that.
 //!
 //! What such a command is started behind, by who it is run for (the
 //! principal of the instance whose step it is):
 //!
+//! - **The factory itself** (`system`, its own upkeep, which runs only
+//!   what the program says): none, as always.
 //! - **The factory holds no walls** (`--walls off`, which whoever started
 //!   it chose): none, for anybody, as an agent has none there.
-//! - **The factory itself, and its owner in person** (their session, an
-//!   instance they applied; never a key of theirs, which leaves their
-//!   hands): none, as always. They hold the machine.
-//! - **Anybody else**: the wall agents work behind ([`crate::wall`]),
-//!   showing the system and the folders on the path to read, the project's
-//!   folder to change (its repository but what git would run, which the
-//!   daemon and the owner's own steps run with no wall), a home of its
-//!   own where the home of whoever runs the daemon is, and nothing of the
-//!   data folder, that home or the settings home. The network is the
-//!   device's, as today. Where no wall can be held (no `bwrap`; Windows,
-//!   macOS), the command is not started, and the step says so in a
-//!   sentence ([`refused`]).
+//! - **Everybody else, the owner too**: the wall agents work behind
+//!   ([`crate::wall`]), showing the system and the folders on the path to
+//!   read, the toolchains found as the factory started, what the project's
+//!   setting adds (`kernel::fenced`: folders to read and to change), the
+//!   project's folder to change (its repository but what git would run,
+//!   which the daemon and the owner's terminal run with no wall), a home of
+//!   its own where the home of whoever runs the daemon is, and nothing of
+//!   the data folder, that home or the settings home. The network is the
+//!   device's, as today.
+//! - **The owner in person, where the project's setting says `wall: off`**
+//!   and the owner said it: none, and the step's log says so.
 //!
-//! Who is the owner is the factory's to say ([`Hosting::judged_by`]):
-//! hosting knows no accounts. Told nothing, everybody but the factory
-//! itself is walled.
+//! Where no wall can be held (no `bwrap`; Windows, macOS), the owner's
+//! command runs with none, as the owner chose to run the factory there,
+//! and its log says so; anybody else's is not started, and the step says
+//! so in a sentence ([`refused`]).
+//!
+//! Who is the owner, and what a project's setting says, is the factory's
+//! to say ([`Hosting::judged_by`]): hosting knows no accounts. Told
+//! nothing, everybody but the factory itself is walled.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -50,16 +59,74 @@ pub struct Apart {
     pub data: PathBuf,
     pub home: Option<PathBuf>,
     pub settings: PathBuf,
+    /// The toolchains found as the factory started ([`crate::toolchains`]).
+    pub toolchains: crate::toolchains::Toolchains,
 }
 
 /// What the factory says of a command run for somebody.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ruled {
-    /// It is the owner's own: started as it always was.
-    Owner,
-    /// Anybody else's: behind a wall, with these folders not shown though
-    /// they are in what is (what a table keeps private from them).
-    Walled { hidden: Vec<PathBuf> },
+    /// With no wall, for the reason said in its step's log: the owner's,
+    /// where the project's setting says so.
+    Open(String),
+    /// Behind a wall showing this; `owner` where it is the owner's, which
+    /// runs with none where no wall can be held.
+    Walled { owner: bool, shows: Shows },
+}
+
+/// What a wall shows of a project, besides what every one does, as its
+/// setting says (`kernel::fenced`), and what it hides.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shows {
+    /// Folders not shown though they are in what is (what a table keeps
+    /// private from whoever it is run for).
+    pub hidden: Vec<PathBuf>,
+    /// Shown to read, and to change, besides.
+    pub reads: Vec<PathBuf>,
+    pub changes: Vec<PathBuf>,
+    /// Whether the toolchains found as the factory started are shown.
+    pub toolchains: bool,
+    /// What its log is to say of the setting: a word of it that does not count.
+    pub said: Option<String>,
+}
+
+impl Default for Shows {
+    fn default() -> Self {
+        Shows { hidden: Vec::new(), reads: Vec::new(), changes: Vec::new(), toolchains: true, said: None }
+    }
+}
+
+/// How a command is started: behind a wall, or with none and, where it
+/// is anybody's but the factory's, why, for its step's log.
+#[derive(Clone, Debug)]
+pub(crate) enum Fence {
+    /// Behind this wall, with what its log is to say of the setting, if anything.
+    Walled(Fenced, Option<String>),
+    Open(Option<String>),
+}
+
+impl Fence {
+    /// Its wall, where it has one; what it is to say of it said in `log`.
+    pub fn walled(self, log: impl FnOnce(&str)) -> Option<Fenced> {
+        match self {
+            Fence::Walled(fenced, said) => {
+                if let Some(said) = said {
+                    log(&format!("run behind its wall: {said}"));
+                }
+                Some(fenced)
+            }
+            Fence::Open(why) => {
+                if let Some(why) = why {
+                    log(&format!("run with no wall: {why}"));
+                }
+                None
+            }
+        }
+    }
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// How the factory says it, of a principal and the project the step is of.
@@ -78,6 +145,15 @@ pub struct Fenced {
     /// it works (a service started in a folder of its project's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<PathBuf>,
+    /// What its project's setting shows it besides, to read and to change.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reads: Vec<PathBuf>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<PathBuf>,
+    /// Whether it is shown the toolchains found as the factory started:
+    /// found again at each start, so not kept.
+    #[serde(default = "yes")]
+    pub toolchains: bool,
 }
 
 /// What a command is started behind: what holds the wall and what it is
@@ -86,9 +162,23 @@ pub struct Fenced {
 pub(crate) struct Held {
     pub args: Vec<OsString>,
     pub home: PathBuf,
+    /// Variables it is told besides: where the toolchains it is shown
+    /// are, where the daemon was told so.
+    pub told: Vec<(String, String)>,
 }
 
 impl Held {
+    /// The environment of what is started behind it: nothing of the
+    /// daemon's but what every program behind a wall inherits, its home
+    /// its own, and where its toolchains are.
+    pub fn dress(&self, command: &mut tokio::process::Command) {
+        command.env_clear();
+        command
+            .envs(crate::wall::INHERITED.iter().filter_map(|name| Some((name, std::env::var(name).ok()?))));
+        command.env("HOME", &self.home);
+        command.envs(self.told.iter().map(|(name, value)| (name, value)));
+    }
+
     /// What is started: what holds the wall, then `program` and its arguments.
     pub fn argv(&self, program: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> Vec<OsString> {
         let mut argv = self.args.clone();
@@ -126,31 +216,44 @@ impl Hosting {
         let _ = self.inner.rules.set(rules);
     }
 
-    /// What a command run for `by`, of `project`, is started behind:
-    /// nothing, where it is the owner's or the factory holds no walls; a
-    /// wall; or, where one is due and none can be held, why it is not
-    /// started.
-    pub(crate) async fn fence(
-        &self,
-        by: &Principal,
-        project: Option<&str>,
-    ) -> Result<Option<Fenced>, String> {
+    /// What a command run for `by`, of `project`, is started behind: a
+    /// wall; none, where it is the factory's own, the factory holds no
+    /// walls, or it is the owner's and the project's setting says so or
+    /// no wall can be held; or, where one is due for anybody else and none
+    /// can be held, why it is not started.
+    pub(crate) async fn fence(&self, by: &Principal, project: Option<&str>) -> Result<Fence, String> {
+        if by.kind == PrincipalKind::System {
+            return Ok(Fence::Open(None));
+        }
         let walls = self.walls();
-        if walls == Walls::Open || by.kind == PrincipalKind::System {
-            return Ok(None);
+        // Said once, by whoever started the factory so, and by `status`:
+        // no step's log says it again.
+        if walls == Walls::Open {
+            return Ok(Fence::Open(None));
         }
         let ruled = match self.inner.rules.get() {
             Some(rules) => rules(by.clone(), project.map(str::to_string)).await,
-            None => Ruled::Walled { hidden: Vec::new() },
+            None => Ruled::Walled { owner: false, shows: Shows::default() },
         };
-        let Ruled::Walled { hidden } = ruled else { return Ok(None) };
-        walls.can().map_err(|why| refused(&by.name, &why))?;
+        let (owner, shows) = match ruled {
+            Ruled::Open(why) => return Ok(Fence::Open(Some(why))),
+            Ruled::Walled { owner, shows } => (owner, shows),
+        };
+        if let Err(why) = walls.can() {
+            // The owner chose to run the factory where none can be held.
+            return match owner {
+                true => Ok(Fence::Open(Some(format!("none can be held here: {why}")))),
+                false => Err(refused(&by.name, &why)),
+            };
+        }
         // A key is somebody's own, apart from them: its home is its own.
         let actor = by.key.as_ref().map(|key| format!("key:{key}")).unwrap_or_else(|| by.actor());
         let home = self.run_dir().join("homes").join(folder_of(&actor));
         std::fs::create_dir_all(&home)
             .map_err(|err| format!("its home ({}) could not be made: {err}", home.display()))?;
-        Ok(Some(Fenced { whose: by.name.clone(), home, hidden, base: None }))
+        let Shows { hidden, reads, changes, toolchains, said } = shows;
+        let fenced = Fenced { whose: by.name.clone(), home, hidden, base: None, reads, changes, toolchains };
+        Ok(Fence::Walled(fenced, said))
     }
 
     /// What a command walled by `fenced` is started behind, working in
@@ -181,12 +284,39 @@ impl Hosting {
         if let Some(program) = crate::proc::program() {
             shown.read(program);
         }
+        let mut told = Vec::new();
+        if fenced.toolchains {
+            for folder in &apart.toolchains.folders {
+                // One that is, or is in, what is never shown is left out.
+                if shown_of(&apart, folder).is_ok() {
+                    shown.read(folder);
+                    shown.without_credentials(folder);
+                }
+            }
+            told.clone_from(&apart.toolchains.told);
+        }
+        for (folders, changes) in [(&fenced.reads, false), (&fenced.changes, true)] {
+            for folder in folders {
+                shown_of(&apart, folder).map_err(|why| {
+                    format!(
+                        "The project's setting {:?} {why}. Take it out of the setting",
+                        kernel::fenced::ROW
+                    )
+                })?;
+                if changes {
+                    shown.change(folder)
+                } else {
+                    shown.read(folder)
+                }
+                shown.without_credentials(folder);
+            }
+        }
         shown.change(base);
         if !cwd.starts_with(base) {
             shown.change(cwd);
         }
         // All of the repository but what git would run: the daemon asks
-        // git with no wall, and so do the owner's own steps. None, where
+        // git with no wall, and so does the owner's terminal. None, where
         // part of the project is kept from whoever it is run for: its
         // history would show what is hidden, as it would to an agent.
         if base.join(".git").exists() {
@@ -207,7 +337,7 @@ impl Hosting {
                 fenced.whose
             )
         })?;
-        Ok(Held { args, home })
+        Ok(Held { args, home, told })
     }
 
     /// What a service walled by `fenced` is started behind, in `cwd`, with
@@ -225,6 +355,30 @@ impl Hosting {
     }
 }
 
+/// Whether `folder` may be shown to a command of a project's, by its
+/// setting or as a toolchain: not one that is, holds or is in the data
+/// folder or the settings home, nor one that is or holds the home of
+/// whoever runs the daemon. A sentence of why not.
+fn shown_of(apart: &Apart, folder: &Path) -> Result<(), String> {
+    let real = |path: &Path| kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf());
+    let folder = real(folder);
+    let kept = [&apart.data, &apart.settings].into_iter().filter(|kept| !kept.as_os_str().is_empty());
+    if kept.map(|kept| real(kept)).any(|kept| folder.starts_with(&kept) || kept.starts_with(&folder)) {
+        return Err(format!(
+            "shows `{}`, which is or holds the factory's own data or the settings of whoever runs it: those are \
+             never shown to a command",
+            folder.display()
+        ));
+    }
+    if apart.home.as_deref().is_some_and(|home| real(home).starts_with(&folder)) || folder == Path::new("/") {
+        return Err(format!(
+            "shows `{}`, which holds the home of whoever runs the factory: name the folders in it that are needed",
+            folder.display()
+        ));
+    }
+    Ok(())
+}
+
 /// The words that have the system's shell read `script` behind a wall,
 /// as [`crate::script::command`] has it read one anywhere: a wall is held
 /// on Linux alone, where that is one program and its arguments.
@@ -240,9 +394,8 @@ pub(crate) fn checked(walled: Option<&Held>, script: &str) -> Result<tokio::proc
     let Some(walled) = walled else { return Ok(crate::script::command(script)?.into()) };
     let argv = walled.argv(read(script)?);
     let mut command = tokio::process::Command::new(&argv[0]);
-    command.args(&argv[1..]).env_clear();
-    command.envs(crate::wall::INHERITED.iter().filter_map(|name| Some((name, std::env::var(name).ok()?))));
-    command.env("HOME", &walled.home);
+    command.args(&argv[1..]);
+    walled.dress(&mut command);
     Ok(command)
 }
 
