@@ -623,7 +623,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen. Words across any number of blocks have it (Comment only within one). A topic's page is
   written in place, so its bar is the editor's; whoever may only read has none. It is fixed to the window,
   over the words' first line, under their last where there is no room (the top of what scrolls and
-  a head held there, `--held-head`), inside the window across, wrapping on a phone; a menu is drawn
+  what is held there, `write/heldover.ts`), inside the window across, wrapping on a phone; a menu is drawn
   only while open. `selectbar.mjs` checks it.
 - A table is the one kind that takes more than its line: `tableAt` (`ui/src/tables.ts`) reads it
   from its first line for both `prose.ts` and the block editor, so that what the page draws as a

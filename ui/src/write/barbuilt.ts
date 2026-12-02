@@ -18,6 +18,7 @@
 import type { Tool } from '../format.ts';
 import { INKS, inkSaid } from '../inks.ts';
 import type { Ink, Side } from '../inks.ts';
+import { heldOver } from './heldover.ts';
 
 /** What a press on the bar asks for. */
 export type Act = { tool: Tool } | { ink: Side; colour: Ink | null } | { comment: true } | { visualise: true };
@@ -260,7 +261,7 @@ function scrollerOf(host: HTMLElement): HTMLElement | null {
  * Puts the bar over words at `words` (on the screen), `host` being the box
  * they are in: over their first line, never over them; under their last
  * where there is no room over them (the top of what scrolls, a head that
- * stays in sight there: `--held-head`); and inside the window across. It is
+ * stays in sight there: `heldOver`); and inside the window across. It is
  * fixed to the window, so that no box that scrolls round the words cuts it
  * or its menus off; whoever draws it places it again as anything scrolls.
  */
@@ -268,7 +269,7 @@ export function placeBar(bar: HTMLElement, host: HTMLElement, words: Box): void 
   // As wide as the window lets it be, wrapping where it must: measured so, before it is placed.
   bar.style.maxWidth = `${window.innerWidth - 16}px`;
   const scroller = scrollerOf(host);
-  const held = parseFloat(getComputedStyle(host).getPropertyValue('--held-head')) || 0;
+  const held = heldOver(host);
   // What is held in sight at the top while it is written (a topic's head and its tools, `data-holds-top`) is never
   // stood over, wherever it is: under a row above it, it ends lower than the scroller's top and its height.
   const holding = scroller?.querySelector('[data-holds-top]')?.getBoundingClientRect().bottom ?? 0;

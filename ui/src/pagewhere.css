@@ -1,0 +1,34 @@
+/* Where a page is, at the left of its top row (views/pagewhere.tsx), and its title as the end of it once the title has
+   left the view. The path's parts stand in the row as they always did; past the title, the same parts and the title are
+   one line drawn over them, and they are laid out unseen beside it (`.topic-path-rest`), so that the row is as tall and
+   its buttons are where they were: nothing on the page moves. */
+.topic-path-line, .topic-path-rest { display: contents; }
+.topic-path-rest { visibility: hidden; }
+.topic-path.is-past { position: relative; align-self: stretch; }
+/* A page under no other has no path: the room its title comes to, taken from nothing the row holds. */
+.topic-top > .topic-path.is-bare { flex: 1 1 0; min-width: 0; align-self: stretch; margin-right: -12px; position: relative; }
+.topic-path.is-past > .topic-path-line { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; min-width: 0; container: page-where / inline-size; }
+.topic-path.is-bare.is-past > .topic-path-line { right: 12px; }
+/* A long title gives way first, down to a few words of it, and then the pages above it. */
+.topic-path.is-past > .topic-path-line > .topic-path-part { flex: 0 1 auto; min-width: 2.4em; }
+.topic-path.is-past > .topic-path-line > .topic-path-part.is-end { flex: 1 0 8em; max-width: max-content; }
+.topic-path.is-past > .topic-path-line .topic-path-page { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.topic-path-title { display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; height: calc(22px * var(--tall)); margin-left: -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; line-height: calc(22px * var(--tall)); color: var(--text); font-size: calc(13px * var(--size)); font-weight: 600; }
+.topic-path-title > .page-icon { margin-right: 4px; vertical-align: -2px; }
+.topic-path-kept { display: flex; flex: none; align-items: center; gap: 6px; margin-left: 4px; }
+.topic-path-kept > .topic-saved { min-width: 0; }
+/* With less room (a phone, a narrow pane) the pages above it give way first, to their icons; with little, the title alone. */
+@container page-where (width < 420px) {
+  .topic-path.is-past > .topic-path-line > .topic-path-part { flex-shrink: 1000; }
+  .topic-path.is-past > .topic-path-line > .topic-path-part.is-end { flex: 0 1 auto; max-width: none; min-width: 0; }
+}
+@container page-where (width < 190px) {
+  .topic-path-part:not(.is-end), .is-end > .topic-path-sep { display: none; }
+}
+/* The head held while the page is written holds no title once it is the end of the path, nor the status beside it. The
+   keyboard still reaches them (Shift and Tab from the article): given it, the page is brought to them, and nothing is held. */
+.topic-page-head.is-writing[data-title-away] > :is(.topic-title-form, .topic-page-title, .topic-status) { opacity: 0; pointer-events: none; }
+.topic-page-head.is-writing[data-says-away] > :is(.topic-saved, .live-faces) { visibility: hidden; }
+@media (max-width: 760px) {
+  .topic-path-title, .topic-path.is-past > .topic-path-line .topic-path-page { height: calc(40px * var(--tall)); line-height: calc(40px * var(--tall)); min-height: 0; }
+}
