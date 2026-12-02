@@ -412,6 +412,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 "outlives": outlives,
                 "web": web,
                 "steps": steps,
+                "on_stop": args.value("on-stop"),
+                "order": args.value("order"),
                 "reads": shown("reads", "no-reads"),
                 "changes": shown("changes", "no-changes"),
                 "git": args.value("git"),
@@ -508,17 +510,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
-        Some("stop") => {
-            let name = args.need(2, "the agent's name")?;
-            let how = if args.has("idle") { "?idle=true" } else { "" };
-            let stopped =
-                client.call(reqwest::Method::DELETE, &format!("/api/agents/{name}{how}"), None).await?;
-            if stopped["leaving"] == true {
-                println!("{name} takes no more work, and stops when it has finished what it has in hand");
-            } else {
-                println!("{name} has stopped");
-            }
-        }
+        Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {
             let found =
                 client.get(&format!("/api/agents/{}/turns", args.need(2, "the agent's name")?)).await?;

@@ -8,7 +8,7 @@ pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
         "agent" | "agents" => format!(
-            "{cli} agent list | adapters | add <name> [...] | try <name> | stop <name> [--idle] | remove <name> [--look]
+            "{cli} agent list | adapters | add <name> [...] | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
 
@@ -71,7 +71,9 @@ fleet counts, whose project is its fleet's; and it takes holding what the
 agent holds. `add --project` says the same with the rest of it.
 
 `{cli} agent stop <name>` stops an agent and keeps it: it is listed as
-stopped, and `add` brings it in again. `{cli} agent remove <name>` takes it
+stopped, and `add` brings it in again. What waited for it is failed, kept
+for when it is back, or handed to another of its role, as its slot's
+`on_stop` says or `--queue` says for that stop (`{cli} help queue`). `{cli} agent remove <name>` takes it
 away for good, and cannot be gone back on: it is a person's to do, who
 manages the factory (`agents:write` and `admin`), and never an agent's.
 `--look` says what it would come to and changes nothing.

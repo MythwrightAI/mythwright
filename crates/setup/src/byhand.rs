@@ -279,6 +279,8 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("outlives", json!(on(slot.outlives))),
         ("web", json!(on(slot.web))),
         ("steps", json!(on(slot.steps))),
+        ("on_stop", json!(slot.on_stop)),
+        ("order", json!(slot.order)),
     ] {
         params.insert(name.into(), value);
     }
@@ -308,6 +310,8 @@ fn said(spec: &SlotSpec) -> Fields {
         ("outlives", on(&spec.outlives)),
         ("web", on(&spec.web)),
         ("steps", on(&spec.steps)),
+        ("on_stop", spec.on_stop.as_ref().map(|said| json!(said))),
+        ("order", spec.order.as_ref().map(|said| json!(said))),
         ("joins", spec.channel.as_ref().map(|said| json!(said))),
     ] {
         if let Some(value) = value {
@@ -356,6 +360,8 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     spec.signins = spec.signins.take().or_else(|| list(more, "signins"));
     spec.git = spec.git.take().or_else(|| text(more, "git"));
     spec.channel = spec.channel.take().or_else(|| text(more, "joins"));
+    spec.on_stop = spec.on_stop.take().or_else(|| text(more, "on_stop"));
+    spec.order = spec.order.take().or_else(|| text(more, "order"));
     if spec.wall.is_none() {
         spec.wall = word(text(more, "wall"))?;
     }
@@ -372,7 +378,10 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     for name in ["role", "rank", "instructions", "adapter", "model", "permission", "holds", "reads"] {
         more.remove(name);
     }
-    for name in ["changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps"] {
+    for name in [
+        "changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps", "on_stop",
+        "order",
+    ] {
         more.remove(name);
     }
     Ok(())
@@ -399,6 +408,13 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
     }
     if before.scopes != after.scopes {
         came.push("what it may ask of the factory is the new list from the next thing it asks, in work it has in hand too".into());
+    }
+    if (&before.on_stop, &before.order) != (&after.on_stop, &after.order) {
+        came.push(format!(
+            "what waits for it is taken {} from now, and stopping it does `{}` with what waits",
+            after.order.replace('_', " "),
+            after.on_stop
+        ));
     }
     if before.project != after.project {
         let project =

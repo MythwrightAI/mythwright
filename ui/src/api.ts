@@ -281,6 +281,8 @@ export interface Slot {
   web?: boolean;
   /** The key of what is running that brings it up and counts it (a fleet, by its row), where something does. */
   held_by?: string;
+  /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
+  on_stop?: string;
   active: boolean;
   created: number;
   updated: number;
@@ -936,7 +938,7 @@ export const api = {
   models: (provider: string, fresh = false) =>
     // Asking the program again changes what the daemon remembers, so it is not a read.
     call<{ models: Model[] }>(fresh ? 'POST' : 'GET', `/providers/${encodeURIComponent(provider)}/models`).then((answer) => answer.models),
-  stopAgent: (name: string) => call<unknown>('DELETE', `/agents/${id(name)}`),
+  stopAgent: (name: string, queue?: string) => call<unknown>('DELETE', `/agents/${id(name)}${query({ queue })}`),
   turns: (name: string) => call<{ turns: Turn[] }>('GET', `/agents/${id(name)}/turns`).then((r) => r.turns),
 
   fleet: () => call<Fleet>('GET', '/fleet'),

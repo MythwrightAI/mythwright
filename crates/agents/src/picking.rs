@@ -233,15 +233,10 @@ impl Agents {
         Ok(with)
     }
 
-    /// Stops a slot at once: what it was doing is stopped where it was,
-    /// what waited behind that is not begun, and its credential is
-    /// revoked. Its history stays.
+    /// Stops a slot at once, what waited for it going as its slot says
+    /// (`crate::stopping`).
     pub async fn deactivate(&self, name: &str) -> Result<()> {
-        let held = self.inner.choosing.lock().await;
-        self.put_out(name).await?;
-        drop(held);
-        self.stop_turns_of(name, "its agent was stopped").await;
-        Ok(())
+        self.stop_as(name, None).await.map(|_| ())
     }
 
     /// Has a slot leave when it has nothing in hand: it is given no more
@@ -289,7 +284,7 @@ impl Agents {
 
     /// Marks a slot as stopped and takes its credential away. Whoever
     /// calls holds `choosing`: nothing is given to it in between.
-    async fn put_out(&self, name: &str) -> Result<()> {
+    pub(crate) async fn put_out(&self, name: &str) -> Result<()> {
         let slot = self.slot(name).await?;
         let (lookup, now) = (slot.name.clone(), self.inner.journal.now_ms());
         self.inner
@@ -302,6 +297,8 @@ impl Agents {
                 )
             })
             .await?;
+        // Its worker takes nothing more that waits for it (`crate::stopping`).
+        self.inner.queues.is(&slot.name, kernel::queues::Order::kept(&slot.order), false);
         self.inner.studio.identity.revoke_subject(CredentialKind::Agent, &slot.name).await?;
         // And whatever invitation waited to let it in from outside.
         self.inner.studio.identity.uninvite(CredentialKind::Agent, &slot.name).await?;

@@ -291,6 +291,7 @@ page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
 page events/agent.turn.again.md
 page events/agent.turn.finished.md
+page events/agent.turn.handed.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
@@ -618,6 +619,7 @@ page help/pins.md
 page help/play.md
 page help/profile.md
 page help/project.md
+page help/queue.md
 page help/record.md
 page help/register.md
 page help/repack.md

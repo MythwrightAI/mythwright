@@ -24,6 +24,7 @@ mod parts;
 mod partsread;
 mod pinned;
 mod pressed;
+mod queues;
 mod ranked;
 mod repository;
 mod scopes;
