@@ -12,6 +12,7 @@ mod actions;
 pub mod apart;
 pub mod copy;
 pub mod events;
+pub mod fenced;
 pub mod group;
 mod here;
 pub mod kept;
@@ -47,6 +48,7 @@ use serde_json::json;
 use tokio::task::AbortHandle;
 
 pub use actions::HEALTH;
+pub use fenced::{Apart, Fenced, Ruled, Rules};
 pub use here::end_under;
 pub use proc::{ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, cleared_env};
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
@@ -84,6 +86,10 @@ struct Inner {
     /// How walls are held here, once whoever started the factory has
     /// said; by the system's own program, if they said nothing.
     walls: OnceLock<Walls>,
+    /// What a command walled here is never shown, once said ([`fenced`]).
+    apart: OnceLock<fenced::Apart>,
+    /// Who a command is run with no wall for, once said ([`fenced`]).
+    rules: OnceLock<fenced::Rules>,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -123,6 +129,8 @@ impl Hosting {
                 secrets: OnceLock::new(),
                 wraps: OnceLock::new(),
                 walls: OnceLock::new(),
+                apart: OnceLock::new(),
+                rules: OnceLock::new(),
             }),
         })
     }

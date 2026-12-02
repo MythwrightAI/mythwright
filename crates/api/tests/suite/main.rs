@@ -123,6 +123,7 @@ mod envrules;
 mod experiments;
 mod extensions;
 mod external;
+mod fenced;
 mod fetched;
 mod fieldsaid;
 mod fieldsbeside;

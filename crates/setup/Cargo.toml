@@ -30,4 +30,5 @@ studio = { workspace = true }
 agents = { workspace = true }
 behaviours = { workspace = true }
 folders = { workspace = true }
+hosting = { workspace = true }
 serde_json = { workspace = true }

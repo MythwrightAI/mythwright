@@ -238,6 +238,8 @@ Deliberately not on the list:
 - *`http:send`, `admin`, `shell`*: day-to-day work (saved requests,
   packages, devices, sign-ins, a fleet's steps). The parts of `admin` that
   are dangerous are asked as `elevated:*` besides; the rest stays `admin`.
+  `shell` is the owner's by their role and nobody else's until given it
+  (*Commands run for somebody*).
 - *Removing an agent* (`Agents::remove`): its slot goes, nothing of
   people's work does, and it is added again in one command.
 - *A copy of the factory written out* (`factory.snapshot`) and *a project
@@ -386,12 +388,76 @@ said here.
   from the machine.
 - **So is whatever runs unwalled as the user that runs the daemon**: an
   agent whose wall is off (every agent on Windows and macOS, which hold no
-  wall), and a command that a `shell` step, a pipeline or a device runs,
-  which reads the data folder as its user can. Walling those commands is
-  its own card, after this one.
+  wall), the owner's own commands, and everybody's in a factory started
+  with `--walls off`. Anybody else's command is walled (*Commands run for
+  somebody*, below).
 - **Per-person encryption** of what is kept private (tables, kept channels,
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
+
+## Commands run for somebody
+
+Card 701. Everything the daemon starts runs as whoever runs it, and with
+no wall reads what they can: the data folder, whose `installation.secret`
+proves the folder and signs in as the owner (`/auth/once`), and the
+settings home (`~/.config/<brand>`), where the owner's terminal keeps its
+session. So whoever could have a command run could be the owner.
+
+- **What runs commands.** The `shell` action (a blueprint's step; a
+  pipeline's steps, which run as whoever applied `std/pipeline`; a
+  fleet's segment `command`, `after` and `gates`; a deploy's build;
+  `std/run`'s steps), `service.start` and a service's health
+  check `cmd`, and a step a hub sends to this device (`gateway::member`,
+  run by `Engine::run_remote` as the shell action). Apart from those:
+  an agent's program (walled since before, `agents::walled`), a page's
+  block of code (`ran`, walled and offline), a package's own program for
+  one of its declared actions (`extensions::performed`: that one program,
+  with the arguments its manifest writes, as the person's sign-in to it;
+  an environment of its own takes `shell`), and git asked by the daemon
+  (`kernel::git`, no hooks, no `fsmonitor`; `places`' actions take `shell`
+  and ask git so, never a command of anybody's). Nothing else starts a
+  program for somebody.
+- **Who is walled** (`hosting::fenced`, told by `setup::fenced` as the node
+  starts): every command but the factory's own (`system`) and its owner's
+  in person (their session, or an instance they applied, which holds their
+  principal at rest). A key of the owner's is walled: it is a bearer token
+  that leaves their hands, as it never holds `elevated:*`. A hub's
+  principal names an account of the hub's, and is walled on the device.
+  Unsaid who the owner is, hosting walls everybody but the factory.
+- **What the wall shows** (`Hosting::held`): the system and the folders on
+  the path to read; the program `$FACTORY_CLI` names, to read, with no
+  credential; the step's project folder to change (or, for a step of no
+  project, its home), its repository with `config`, `hooks` and `modules`
+  to read only (the daemon's git and the owner's own steps run what is
+  there with no wall), and each card worktree's `.git` file to read; a home
+  of its own (`<data>/run/homes/<actor>`) where the home of whoever runs
+  the daemon is; nothing of the data folder, that home or the settings
+  home, which `Shown::never` refuses to show whole. What a table of the
+  project keeps private from them is hidden, in the project and each
+  worktree, and the repository then is not there, as for an agent. It
+  inherits nothing of the daemon's environment but `wall::INHERITED`, and
+  is told its home. The network is the device's, as before.
+- **A service** keeps its wall in its spec (`ServiceSpec::walled`), and is
+  started behind it every time, its health check too.
+- **Where no wall can be held** (no `bwrap`, a system that refuses one;
+  Windows and macOS always): a command for anybody but the owner is not
+  started, and the step fails with `fenced::refused`'s sentence, which says
+  that only the owner runs commands with none and that `mw up --walls off`
+  runs everybody's in the open. `--walls off` is the owner's choice and
+  walls nothing.
+- **Who holds `shell`.** The owner, by their role. Not a member
+  (`MEMBER_SCOPES`): a fleet's `command`, `after`, `gates` and a pipeline
+  row's `with` take `shell`, and are run by whoever applied the fleet,
+  often the owner, with no wall; a member holding `shell` could have the
+  owner's fleet run their command. So it is given by name (`mw give
+  <email> shell`, which takes `elevated:grant`), to somebody trusted with
+  that. A key holds it only asked for by name. A member's key made before
+  this held it as members did; the identity step 7 takes it away from every
+  key of an account that is not the owner and was not given it (what a
+  group gives is not looked at: such a person makes a key again).
+- **Tests**: the API suite's `fenced.rs` (a member's step and pipeline,
+  the owner's step, a key made with no scopes, a factory where no wall can
+  be held); the other suites hold no walls (`Walls::Open` in each rig).
 
 ## Keys
 
@@ -400,7 +466,9 @@ said here.
   [docs/api/routes.md](../api/routes.md). A route added or changed in
   what it takes is changed there too; the API suite's `routed.rs` fails
   on a route served and not written down.
-- A key made with no scopes holds its maker's. A test that wants a
+- A key made with no scopes holds its maker's at rest but `shell`
+  (`Principal::unasked`, `kernel::principal::ASKED_BY_NAME`): a key that
+  runs commands is made asking for `shell` by name. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
 - A withdrawn key stops what it applied (`people::keys`, then
   `Engine::applied_with` and `stop_withdrawn`) unless told to leave it

@@ -637,7 +637,8 @@ async fn credential_roll(
 /// The token is in the answer and nowhere else, ever.
 ///
 /// A key holds no more than whoever makes it. Told nothing, it holds what
-/// its maker does, which for a key made with a key is that key's scopes
+/// its maker does but running commands (`shell`, which a key holds only
+/// asked for by name), which for a key made with a key is that key's scopes
 /// and not a person's; anything asked for that the maker lacks is refused
 /// by name. Making one needs no scope of its own: nothing can be made
 /// this way that the maker could not already do.
@@ -661,8 +662,9 @@ async fn credential_issue(
         .into());
     }
     // Told nothing, what its maker holds at rest: a key never holds what
-    // is held only while elevated, made by somebody elevated or not.
-    let scopes = asked.unwrap_or_else(|| who.for_later().scopes);
+    // is held only while elevated, made by somebody elevated or not, nor
+    // `shell` unless it is asked for by name (`Principal::unasked`).
+    let scopes = asked.unwrap_or_else(|| who.unasked());
     let name = text(&body, "name").unwrap_or("key");
     // Made with a key, it is withdrawn with that key (`people::keys`).
     let token = app

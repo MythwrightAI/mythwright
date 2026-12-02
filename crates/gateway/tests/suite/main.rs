@@ -225,6 +225,9 @@ async fn assemble(
 ) -> (Hosting, Gateway, Engine) {
     let hosting = Hosting::new(journal.clone(), logs.clone(), dir.join(".run")).await.unwrap();
     hosting.stands_between();
+    // No walls, as in every suite but those about walls: what a hub sends
+    // runs here as it would on any system.
+    hosting.holds_walls(hosting::Walls::Open);
     let wired = shared.clone();
     let gateway = Gateway::carried_by(
         journal.clone(),

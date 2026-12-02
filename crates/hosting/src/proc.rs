@@ -73,6 +73,10 @@ pub(crate) struct Launch {
     pub handed: BTreeMap<String, String>,
     /// What wraps the program.
     pub wraps: Wraps,
+    /// The wall it is started behind, for a command that is not the
+    /// owner's ([`crate::fenced`]): what holds it, said before the
+    /// program, and the home it is told it has.
+    pub walled: Option<crate::fenced::Held>,
 }
 
 pub(crate) struct Proc {
@@ -241,14 +245,25 @@ impl Launch {
         if let Some(why) = self.script.as_deref().and_then(crate::script::refused) {
             return Err(Error::invalid(why));
         }
-        let argv = match &self.script {
-            Some(script) => vec![script.clone()],
-            None => self.argv.clone(),
+        // Behind a wall, a script is read by the system's shell there, as
+        // a program the wall starts ([`crate::fenced::read`]).
+        let (script, argv) = match (&self.walled, &self.script) {
+            (Some(walled), Some(script)) => {
+                (None, walled.argv(crate::fenced::read(script).map_err(Error::invalid)?))
+            }
+            (Some(walled), None) => (None, walled.argv(&self.argv)),
+            (None, Some(script)) => (Some(script.clone()), vec![script.into()]),
+            (None, None) => (None, self.argv.iter().map(Into::into).collect()),
         };
         let unsay = self.handed.iter().map(|(variable, name)| (variable.clone(), crate::unsaid::mark(name)));
-        let script = self.script.is_some();
-        let asked = Asked { exit: exit.clone(), told: None, reads: None, unsay: unsay.collect(), script };
-        let mut command = match (self.wraps, &self.script) {
+        let asked = Asked {
+            exit: exit.clone(),
+            told: None,
+            reads: None,
+            unsay: unsay.collect(),
+            script: script.is_some(),
+        };
+        let mut command = match (self.wraps, &script) {
             // Where this program cannot say where it is, nothing is
             // started: there would be nothing to say how the program
             // ended, and one handed a secret would write it down as it
@@ -262,16 +277,28 @@ impl Launch {
             (Wraps::Here, None) => {
                 // As the wrapper finds it: by the file its name comes to.
                 let path = self.env.get("PATH").map(std::ffi::OsStr::new);
-                let file = crate::named::program(std::ffi::OsStr::new(&argv[0]), path);
+                let file = crate::named::program(&argv[0], path);
                 let mut command = tokio::process::Command::new(file);
                 command.args(&argv[1..]);
                 command
             }
         };
         command.current_dir(&self.cwd);
-        if self.clear_env {
-            command.env_clear();
-            command.envs(cleared_env(cfg!(windows), |name| std::env::var(name).ok()));
+        match &self.walled {
+            // Behind a wall it inherits nothing but what every program
+            // behind one does, and its home is its own.
+            Some(walled) => {
+                command.env_clear();
+                command.envs(
+                    crate::wall::INHERITED.iter().filter_map(|name| Some((name, std::env::var(name).ok()?))),
+                );
+                command.env("HOME", &walled.home);
+            }
+            None if self.clear_env => {
+                command.env_clear();
+                command.envs(cleared_env(cfg!(windows), |name| std::env::var(name).ok()));
+            }
+            None => {}
         }
         dress(&mut command, self.address.as_deref(), self.profile.as_deref(), &self.env);
         let not_started = |err: std::io::Error| {
