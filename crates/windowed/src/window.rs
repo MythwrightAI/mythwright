@@ -38,6 +38,7 @@ use serde_json::{Map, Value, json};
 use kernel::{Error, Result};
 
 pub mod figures;
+pub mod filter;
 pub mod found;
 pub mod read;
 pub mod statements;
@@ -310,31 +311,53 @@ pub struct Order {
     pub column: Option<Column>,
     pub down: bool,
     pub stretches: Vec<Stretch>,
+    /// The columns rows alike in that one are sorted by, in turn, and
+    /// which way: what says nothing last in each, either way.
+    pub then: Vec<(Column, bool)>,
 }
 
-/// Where a row stands in an order: its stretch, what it is keyed by and
-/// its number. Two rows never stand in one place.
+/// Where a row stands in an order: its stretch, what it is keyed by, what
+/// it is keyed by in each column it is then sorted by, and its number.
+/// Two rows never stand in one place.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
     pub stretch: usize,
     pub key: Key,
     pub number: i64,
+    pub more: Vec<Key>,
+}
+
+impl Place {
+    /// A place in an order sorted by one column at most.
+    pub fn new(stretch: usize, key: Key, number: i64) -> Place {
+        Place { stretch, key, number, more: Vec::new() }
+    }
+}
+
+/// The column of `columns` a sort names, or why there is none.
+fn sorted_by<'a>(columns: &'a [Column], sort: &Sort) -> Result<&'a Column> {
+    columns.iter().find(|column| column.name == sort.field).ok_or_else(|| {
+        let names: Vec<&str> = columns.iter().map(|column| column.name.as_str()).collect();
+        Error::invalid(format!(
+            "`{}` is not a column of this table, and it is sorted by one of its columns: {}",
+            sort.field,
+            names.join(", ")
+        ))
+    })
 }
 
 impl Order {
     /// The order of a view of a table with these `columns`, sorted as said.
     pub fn of(columns: &[Column], sort: Option<&Sort>) -> Result<Order> {
         let Some(sort) = sort else {
-            return Ok(Order { column: None, down: false, stretches: vec![Stretch::Numbered] });
+            return Ok(Order {
+                column: None,
+                down: false,
+                stretches: vec![Stretch::Numbered],
+                then: Vec::new(),
+            });
         };
-        let Some(column) = columns.iter().find(|column| column.name == sort.field) else {
-            let names: Vec<&str> = columns.iter().map(|column| column.name.as_str()).collect();
-            return Err(Error::invalid(format!(
-                "`{}` is not a column of this table, and it is sorted by one of its columns: {}",
-                sort.field,
-                names.join(", ")
-            )));
-        };
+        let column = sorted_by(columns, sort)?;
         let stretches = match column.kind.as_str() {
             "choice" => {
                 let mut options: Vec<Stretch> = column.of.iter().cloned().map(Stretch::Option).collect();
@@ -347,12 +370,28 @@ impl Order {
             }
             _ => vec![Stretch::Said, Stretch::Empty],
         };
-        Ok(Order { column: Some(column.clone()), down: sort.down, stretches })
+        Ok(Order { column: Some(column.clone()), down: sort.down, stretches, then: Vec::new() })
+    }
+
+    /// The same order, rows alike in it sorted by `then` in turn: one sort
+    /// after another, as a view lists them. A column of several things is
+    /// sorted only first, by what it holds as words.
+    pub fn then(mut self, columns: &[Column], then: &[Sort]) -> Result<Order> {
+        if self.column.is_none() && !then.is_empty() {
+            return Err(Error::invalid(
+                "a view is sorted by a second column only where it is sorted by a first",
+            ));
+        }
+        for sort in then {
+            self.then.push((sorted_by(columns, sort)?.clone(), sort.down));
+        }
+        Ok(self)
     }
 
     /// Where a row holding `data` and numbered `number` stands.
     pub fn place(&self, data: &Map<String, Value>, number: i64) -> Place {
-        let Some(column) = &self.column else { return Place { stretch: 0, key: Key::Null, number } };
+        let more = self.then.iter().map(|(column, _)| key(column, data.get(&column.name))).collect();
+        let Some(column) = &self.column else { return Place { stretch: 0, key: Key::Null, number, more } };
         let key = key(column, data.get(&column.name));
         let stretch = self
             .stretches
@@ -366,37 +405,47 @@ impl Order {
                 _ => false,
             })
             .unwrap_or(self.stretches.len() - 1);
-        Place { stretch, key, number }
+        Place { stretch, key, number, more }
     }
 
     /// Which of two places comes first.
     pub fn cmp(&self, one: &Place, two: &Place) -> Ordering {
+        let way = |ordering: Ordering, down: bool| if down { ordering.reverse() } else { ordering };
+        let then = || {
+            self.then.iter().zip(one.more.iter().zip(&two.more)).fold(
+                Ordering::Equal,
+                |was, ((_, down), (a, b))| {
+                    // What says nothing is last, either way.
+                    was.then_with(|| match (a, b) {
+                        (Key::Null, Key::Null) => Ordering::Equal,
+                        (Key::Null, _) => Ordering::Greater,
+                        (_, Key::Null) => Ordering::Less,
+                        (a, b) => way(a.order(b), *down),
+                    })
+                },
+            )
+        };
         one.stretch.cmp(&two.stretch).then_with(|| {
-            let within = one.key.order(&two.key).then(one.number.cmp(&two.number));
-            if self.down { within.reverse() } else { within }
+            way(one.key.order(&two.key), self.down)
+                .then_with(then)
+                .then_with(|| way(one.number.cmp(&two.number), self.down))
         })
     }
 }
 
-/// What a view is held to in one column: the things a row has to hold
-/// one of there to be shown, or (`nothing`) that it holds nothing there.
+/// What a view is held to in one column: a condition of its filter
+/// ([`filter::Test`]), worked out for whoever reads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Held {
     pub column: Column,
-    pub any: Vec<String>,
-    pub nothing: bool,
-    /// Of a time every row has (`kernel::stamped`): what a row is to say
-    /// at or after, a moment in milliseconds, where `any` says how far
-    /// back (`kernel::stamped::SINCE`). What it says is the mark of a
-    /// reading; this is worked out at each.
-    pub since: Option<i64>,
+    pub test: filter::Test,
 }
 
 /// What a view held to `only` (for each column named, the things a row
 /// is to hold one of) and read for one `band` (of the column it is
 /// gathered by: what the band is of, empty for those that name nothing)
-/// is held to. A column the table no longer has, and an empty list,
-/// hold nothing back.
+/// is held to, before it is worked out for whoever reads ([`stamped`]). A
+/// column the table no longer has, and an empty list, hold nothing back.
 pub fn held(
     columns: &[Column],
     only: &BTreeMap<String, Vec<String>>,
@@ -407,25 +456,41 @@ pub fn held(
         .iter()
         .filter(|(_, any)| !any.is_empty())
         .filter_map(|(name, any)| {
-            column(name).map(|column| Held {
-                column,
-                any: any.iter().map(|one| one.trim().to_string()).collect(),
-                nothing: false,
-                since: None,
-            })
+            let any = any.iter().map(|one| one.trim().to_string()).collect();
+            column(name).map(|column| Held { column, test: filter::Test::Any { any, nothing: false } })
         })
         .collect();
-    if let Some((by, key)) = band
-        && let Some(column) = column(by)
-    {
-        let key = key.trim();
-        held.push(Held {
-            column,
-            any: if key.is_empty() { Vec::new() } else { vec![key.to_string()] },
-            nothing: key.is_empty(),
-            since: None,
-        });
-    }
+    held.extend(banded(columns, band));
+    held
+}
+
+/// What reading one band of the column a view is gathered by holds it to.
+fn banded(columns: &[Column], band: Option<(&str, &str)>) -> Option<Held> {
+    let (by, key) = band?;
+    let column = columns.iter().find(|column| column.name == by)?.clone();
+    let key = key.trim();
+    let any = if key.is_empty() { Vec::new() } else { vec![key.to_string()] };
+    Some(Held { column, test: filter::Test::Any { any, nothing: key.is_empty() } })
+}
+
+/// What a view filtered by `conditions` and read for one `band` is held
+/// to, for `reader`: each condition of a column the table has, worked out
+/// for them; those that hold nothing back left out.
+pub fn held_to(
+    columns: &[Column],
+    conditions: &[filter::Condition],
+    band: Option<(&str, &str)>,
+    reader: &filter::Reader,
+) -> Vec<Held> {
+    let mut held: Vec<Held> = conditions
+        .iter()
+        .filter_map(|condition| {
+            let column = columns.iter().find(|column| column.name == condition.field)?.clone();
+            let test = filter::test(&column, condition, reader)?;
+            Some(Held { column, test })
+        })
+        .collect();
+    held.extend(banded(columns, band));
     held
 }
 
@@ -436,11 +501,14 @@ pub fn held(
 pub fn stamped(held: Vec<Held>, now: i64, me: &str) -> Vec<Held> {
     held.into_iter()
         .map(|mut one| {
-            if one.column.stamp && one.column.kind == "time" {
-                one.since = Some(kernel::stamped::reach(&one.any).map_or(i64::MAX, |back| now - back));
-            } else if one.column.stamp {
-                for any in &mut one.any {
-                    if any == kernel::stamped::ME {
+            if let filter::Test::Any { any, .. } = &mut one.test
+                && one.column.stamp
+            {
+                if one.column.kind == "time" {
+                    let since = kernel::stamped::reach(any).map_or(i64::MAX, |back| now - back);
+                    one.test = filter::Test::Moments(Some(since), None);
+                } else {
+                    for any in any.iter_mut().filter(|any| *any == kernel::stamped::ME) {
                         *any = me.to_string();
                     }
                 }
@@ -487,13 +555,7 @@ pub fn holds(column: &Column, value: Option<&Value>) -> Vec<String> {
 
 /// Whether a row holding `data` is shown by a view held to `held`.
 pub fn shows(held: &[Held], data: &Map<String, Value>) -> bool {
-    held.iter().all(|one| {
-        if let Some(since) = one.since {
-            return data.get(&one.column.name).and_then(Value::as_i64).is_some_and(|at| at >= since);
-        }
-        let holds = holds(&one.column, data.get(&one.column.name));
-        (one.nothing && holds.is_empty()) || holds.iter().any(|thing| one.any.contains(thing))
-    })
+    held.iter().all(|one| filter::passes(&one.column, &one.test, data.get(&one.column.name)))
 }
 
 /// What a view held to `held` checks of each row, as the database says
@@ -502,51 +564,22 @@ pub fn shows_sql(held: &[Held]) -> String {
     if held.is_empty() {
         return "1".into();
     }
-    let each: Vec<String> = held
-        .iter()
-        .map(|one| {
-            if let Some(since) = one.since {
-                return format!("(coalesce({}, 0) >= {since})", one.column.cell_sql());
-            }
-            let at = path(&one.column.name);
-            let any = one.any.iter().map(|thing| literal(thing)).collect::<Vec<_>>().join(", ");
-            if one.column.several() {
-                let item = "trim(coalesce(CAST(value AS TEXT), ''))";
-                let mut ways = Vec::new();
-                if !one.any.is_empty() {
-                    ways.push(format!(
-                        "EXISTS (SELECT 1 FROM json_each(data, {at}) WHERE {item} IN ({any}))"
-                    ));
-                }
-                if one.nothing {
-                    ways.push(format!("NOT EXISTS (SELECT 1 FROM json_each(data, {at}) WHERE {item} != '')"));
-                }
-                format!("({})", if ways.is_empty() { "0".into() } else { ways.join(" OR ") })
-            } else {
-                let words = format!("trim(coalesce({}, ''))", one.column.cell_sql());
-                let mut ways = Vec::new();
-                if !one.any.is_empty() {
-                    ways.push(format!("{words} IN ({any})"));
-                }
-                if one.nothing {
-                    ways.push(format!("{words} = ''"));
-                }
-                format!("({})", if ways.is_empty() { "0".into() } else { ways.join(" OR ") })
-            }
-        })
-        .collect();
-    each.join(" AND ")
+    held.iter().map(|one| filter::sql(&one.column, &one.test)).collect::<Vec<_>>().join(" AND ")
 }
 
 /// A mark of what a reading of a view goes by: the view, what it is held
 /// to, how it is sorted and what is searched for. A cursor of one reading is no cursor of
 /// another.
-pub fn mark(view: &str, held: &[Held], sort: Option<&Sort>, words: &[String]) -> String {
+pub fn mark(view: &str, held: &[Held], sorts: &[Sort], words: &[String]) -> String {
     let mut said = json!({
         "view": view,
-        "held": held.iter().map(|one| json!([one.column.name, one.any, one.nothing])).collect::<Vec<_>>(),
-        "sort": sort.map(|sort| json!([sort.field, sort.down])),
+        "held": held.iter().map(|one| json!([one.column.name, format!("{:?}", one.test)])).collect::<Vec<_>>(),
+        "sort": sorts.first().map(|sort| json!([sort.field, sort.down])),
     });
+    if sorts.len() > 1 {
+        said["then"] =
+            json!(sorts[1..].iter().map(|sort| json!([sort.field, sort.down])).collect::<Vec<_>>());
+    }
     // What is searched for, said only where something is: a mark of a view searched for nothing is what it was.
     if !words.is_empty() {
         said["find"] = json!(words);
@@ -563,7 +596,13 @@ pub fn mark(view: &str, held: &[Held], sort: Option<&Sort>, words: &[String]) ->
 /// A place handed out as text, to be handed back unread: it says the
 /// reading it is of (`mark`) and where it stands in it.
 pub fn cursor(mark: &str, place: &Place) -> String {
-    let said = json!([mark, place.stretch, place.key.json(), place.number]).to_string();
+    let mut said = json!([mark, place.stretch, place.key.json(), place.number]);
+    if let Some(said) = said.as_array_mut()
+        && !place.more.is_empty()
+    {
+        said.push(Value::Array(place.more.iter().map(Key::json).collect()));
+    }
+    let said = said.to_string();
     said.bytes().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -575,10 +614,15 @@ pub fn place_of(text: &str, mark: &str) -> Result<Place> {
         .collect();
     let said: Option<Value> = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
     let read = said.as_ref().and_then(Value::as_array).and_then(|said| {
+        let more = match said.get(4) {
+            None => Vec::new(),
+            Some(more) => more.as_array()?.iter().map(Key::from_json).collect::<Option<Vec<Key>>>()?,
+        };
         let place = Place {
             stretch: said.get(1)?.as_u64()? as usize,
             key: Key::from_json(said.get(2)?)?,
             number: said.get(3)?.as_i64()?,
+            more,
         };
         Some((said.first()?.as_str()?.to_string(), place))
     });
@@ -628,6 +672,8 @@ pub struct Asked<'a> {
     pub columns: &'a [Column],
     pub held: &'a [Held],
     pub sort: Option<&'a Sort>,
+    /// What rows alike in that are sorted by, in turn.
+    pub then: &'a [Sort],
     /// How many rows the table has.
     pub count: u64,
     /// The columns of it that are indexed.
@@ -639,8 +685,13 @@ pub struct Asked<'a> {
 /// indexed first. One that holds several things can be indexed by
 /// nothing, and is refused there.
 pub fn plan(asked: &Asked<'_>) -> Result<Plan> {
-    let order = Order::of(asked.columns, asked.sort)?;
+    let order = Order::of(asked.columns, asked.sort)?.then(asked.columns, asked.then)?;
     let big = asked.count >= SMALL;
+    if big && !order.then.is_empty() {
+        return Err(Error::invalid(format!(
+            "a table of {SMALL} rows or more is sorted by one column at a time: take away all but the first sort, or hold the view to fewer of its rows"
+        )));
+    }
     let indexed = |name: &str| asked.indexed.iter().any(|one| one == name);
     let mut make = Vec::new();
     let way = match &order.column {
@@ -655,6 +706,7 @@ pub fn plan(asked: &Asked<'_>) -> Result<Plan> {
             }
             Way::Sorted
         }
+        Some(_) if !order.then.is_empty() => Way::Sorted,
         Some(column) if indexed(&column.name) => Way::Walk,
         Some(column) if big => {
             make.push(column.name.clone());
@@ -665,13 +717,16 @@ pub fn plan(asked: &Asked<'_>) -> Result<Plan> {
     let gather = asked
         .held
         .iter()
-        .filter(|one| {
-            !one.nothing && !one.any.is_empty() && one.since.is_none() && one.column.how().is_some()
+        .filter_map(|one| match &one.test {
+            filter::Test::Any { any, nothing: false } if !any.is_empty() && one.column.how().is_some() => {
+                Some((one, any))
+            }
+            _ => None,
         })
-        .find(|one| indexed(&one.column.name) || big)
-        .map(|one| Gather {
+        .find(|(one, _)| indexed(&one.column.name) || big)
+        .map(|(one, any)| Gather {
             column: one.column.clone(),
-            keys: one.any.iter().map(|thing| key(&one.column, Some(&Value::String(thing.clone())))).collect(),
+            keys: any.iter().map(|thing| key(&one.column, Some(&Value::String(thing.clone())))).collect(),
         });
     if let Some(gather) = &gather
         && !indexed(&gather.column.name)

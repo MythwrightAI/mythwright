@@ -7,6 +7,9 @@
 // is the part of that with no page in it: which columns there are and in
 // what order, which layouts a table can be given, and the order of rows.
 
+import { fromOnly, sortsOf } from './viewfilter.ts';
+import type { Condition } from './viewfilter.ts';
+
 /** A field as its collection declares it. */
 export interface Field {
   name: string;
@@ -460,6 +463,17 @@ export interface Sort {
   down: boolean;
 }
 
+/** What a column says, as rows are sorted by it: whether it says nothing, and what it says. */
+function sortKey(row: Row, field: Field): [number, number | string] {
+  const value = field.stamp ? (row as unknown as Record<string, unknown>)[field.name] : row.data[field.name];
+  // A choice that says nothing stands for the one word it says it stands for (a card's priority, `normal`).
+  const words = said(value) || (field.kind === 'choice' ? (field.unsaid?.[0] ?? '') : '');
+  if (words === '') return [1, ''];
+  if (field.kind === 'choice') return [0, field.of.indexOf(words)];
+  if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
+  return [0, words.toLowerCase()];
+}
+
 /** One press on a column's heading: up, then down, then as they were. */
 export function nextSort(now: Sort | null, field: string): Sort | null {
   if (now?.field !== field) return { field, down: false };
@@ -471,23 +485,23 @@ export function nextSort(now: Sort | null, field: string): Sort | null {
  * order of what can be chosen and anything else by what it says, with the
  * empty ones last either way; otherwise in the order they were added.
  */
-export function sorted(rows: Row[], fields: Field[], sort: Sort | null): Row[] {
-  const field = sort && fields.find((one) => one.name === sort.field);
-  if (!sort || !field) return [...rows].sort((a, b) => a.number - b.number);
-  const key = (row: Row): [number, number | string] => {
-    const value = field.stamp ? (row as unknown as Record<string, unknown>)[field.name] : row.data[field.name];
-    const words = said(value);
-    if (words === '') return [1, ''];
-    if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-    if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
-    return [0, words.toLowerCase()];
-  };
+export function sorted(rows: Row[], fields: Field[], sort: Sort | Sort[] | null): Row[] {
+  const by = (Array.isArray(sort) ? sort : sort ? [sort] : []).flatMap((one) => {
+    const field = fields.find((each) => each.name === one.field);
+    return field ? [{ field, down: one.down }] : [];
+  });
+  if (by.length === 0) return [...rows].sort((a, b) => a.number - b.number);
+  // Each row's keys are worked out once, not at each comparison.
+  const keys = new Map(rows.map((row) => [row, by.map(({ field }) => sortKey(row, field))]));
   return [...rows].sort((a, b) => {
-    const [emptyA, valueA] = key(a);
-    const [emptyB, valueB] = key(b);
-    if (emptyA !== emptyB) return emptyA - emptyB;
-    const order = typeof valueA === 'number' && typeof valueB === 'number' ? valueA - valueB : String(valueA).localeCompare(String(valueB));
-    return (sort.down ? -order : order) || a.number - b.number;
+    for (const [nth, { down }] of by.entries()) {
+      const [emptyA, valueA] = keys.get(a)![nth]!;
+      const [emptyB, valueB] = keys.get(b)![nth]!;
+      if (emptyA !== emptyB) return emptyA - emptyB;
+      const order = typeof valueA === 'number' && typeof valueB === 'number' ? valueA - valueB : String(valueA).localeCompare(String(valueB));
+      if (order !== 0) return down ? -order : order;
+    }
+    return a.number - b.number;
   });
 }
 
@@ -503,8 +517,12 @@ export interface View {
   group?: string | null;
   /** For an order: the choice whose last value says a record is done. */
   done?: string | null;
-  /** What it is held to: for each field named, the things a record is to hold one of there to be shown. */
+  /** What it was held to before it could be filtered by more (`viewfilter.ts`): for each field named, the things a record is to hold one of there. */
   only?: Record<string, string[]> | null;
+  /** What it is filtered by: conditions a record is to meet, all of them (`filtering.ts`). */
+  filter?: Condition[] | null;
+  /** What its records are sorted by, one column after another (`viewfilter.ts`); nothing said is as they were added, or a board's `sort`. */
+  sorts?: Sort[] | null;
   /** The order its columns stand in, by name: one it does not name stands after those it names, as columns always stood (`groups.ts`). */
   columns?: string[] | null;
   /** The column it is frozen up to: that one and those before it stay while the rest are scrolled sideways (`columns.ts`). */
@@ -616,37 +634,42 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
   const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
-  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && (stampHeld(name) || has(name, 'record', 'records', 'choice', 'actor', 'text', 'list', 'date')));
-  const only = held.length > 0 ? Object.fromEntries(held) : null;
+  // What it was held to before it could be filtered by more is carried as the conditions it comes to (`viewfilter.ts`).
+  const there = (name: string) => fields.some((field) => field.name === name) || STAMPED.includes(name);
+  const kindOf = (name: string) => fields.find((field) => field.name === name)?.kind ?? (stampHeld(name) ? (name === 'created' || name === 'edited' ? 'time' : 'actor') : undefined);
+  const conditions = [...(view.filter ?? []), ...fromOnly(view.only, kindOf)].filter((one) => there(one.field));
+  const filter = conditions.length > 0 ? conditions : null;
+  const sorting = sortsOf(view).filter((one) => there(one.field));
   // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery;
   // what every row has that a view shows is among its columns.
-  const there = (name: string) => fields.some((field) => field.name === name) || (STAMPED.includes(name) && !fields.some((field) => field.name === name) && (view.stamps ?? []).includes(name));
-  const order = ['table', 'list', 'gallery'].includes(kind) ? (view.columns ?? []).filter(there) : [];
+  const shows = (name: string) => fields.some((field) => field.name === name) || (STAMPED.includes(name) && !fields.some((field) => field.name === name) && (view.stamps ?? []).includes(name));
+  const order = ['table', 'list', 'gallery'].includes(kind) ? (view.columns ?? []).filter(shows) : [];
   // What it is frozen up to, the figures at its columns' feet and how wide each is are a table's alone.
-  const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => there(name));
-  const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => there(name));
+  const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => shows(name));
+  const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => shows(name));
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
-  // And the order it shows its records in, however it is laid out.
-  const sort = view.sort && view.sort !== 'placed' ? view.sort : null;
-  const shown = { ...(lanes ? { lanes } : {}), ...(sort ? { sort } : {}), stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
+  const shown = { ...(lanes ? { lanes } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
-  if (kind !== 'order') return { by: goesBy(kind, fields, view.by) ?? kept, group, done: null, only, ...shown };
+  if (kind !== 'order') return { by: goesBy(kind, fields, view.by) ?? kept, group, done: null, only: null, filter, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
-  return { by, group, done: has(view.done, 'choice') ?? has(other?.done, 'choice'), only, ...shown };
+  return { by, group, done: has(view.done, 'choice') ?? has(other?.done, 'choice'), only: null, filter, ...shown };
 }
 
 /** What is carried over to a view as it is saved (`goes`). */
 export interface Carried {
   lanes?: Record<string, Lane> | null;
   sort?: Lane['sort'];
+  sorts?: Sort[] | null;
   by: string | null;
   group: string | null;
   done: string | null;
   only: Record<string, string[]> | null;
+  filter?: Condition[] | null;
   columns: string[] | null;
   freezes: string | null;
   figures: Record<string, string> | null;
@@ -665,6 +688,8 @@ export interface Saved {
   hides?: string[];
   group?: string | null;
   only?: Record<string, string[]> | null;
+  filter?: Condition[] | null;
+  sorts?: Sort[] | null;
   columns?: string[] | null;
   freezes?: string | null;
   figures?: Record<string, string> | null;

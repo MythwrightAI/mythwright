@@ -6,7 +6,7 @@
 // its form, chosen by its name; saved, the terminal reads it, and its face says Bug. A cart is a card two others are
 // part of: its face says "0 of 2 done", and each part's face says what it is part of, and once one of them is moved to the board's last column, "1 of 2 done",
 // without the page being read again; its form lists its parts under the same words, and a part's form says what it
-// is part of. Held to the kind Bug from the board's Filter, the board shows that card alone and says so; gathered by
+// is part of. Held to the kind Bug from the board's Filter dropdown, the board shows that card alone and says so; gathered by
 // what cards are part of, the board is a band for the cart and one for what is part of nothing. The board's Details
 // have no Features switch and no line of the kinds' own: its Settings lists them as card types (`cardtypes.mjs`), and offers a
 // type taken away back: restored, the card of that kind is of it again. The environment variables
@@ -139,15 +139,19 @@ try {
   expect('the Details to have no line of the kinds\' own', !(await detailLines(page)).some((one) => /^Change the kinds/.test(one)));
   await page.screenshot({ path: `${out}/kinds-4-details.png`, animations: 'disabled' });
 
-  // Held to the kind Bug from the board's Filter, the till alone is shown, and the head says so.
-  await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
-  const filter = toolsOf(page).locator('.table-tools-part[aria-label="Filter"]');
-  await filter.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
+  // Held to the kind Bug from the board's Filter (`viewtune.tsx`), the till alone is shown, and the chip says so.
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await page.locator('.view .view-filter-open').first().click();
+  await dropdown.locator('.tune-pick-box').fill('Kind');
+  await page.keyboard.press('Enter');
+  const bugSwitch = dropdown.locator('.tune-thing', { hasText: /^Bug$/ }).locator('input');
+  await bugSwitch.check();
   await page.locator('.view-chips', { hasText: 'Bug' }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 1);
   expect('the till to be the card shown', (await page.locator('.board .card').innerText()).includes('Fix the till'));
   await page.screenshot({ path: `${out}/kinds-5-held.png`, animations: 'disabled' });
-  await filter.getByRole('switch', { name: 'Only Kind Bug', exact: true }).click();
+  await bugSwitch.uncheck();
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 4);
 
   // Gathered by what cards are part of, from the board's Settings: a band for the cart, with its two parts, and one for the rest.

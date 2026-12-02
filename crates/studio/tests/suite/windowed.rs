@@ -11,10 +11,11 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 use studio::collections::Spec;
 use studio::window::{Asked, Reading};
+use windowed::window::filter::Reader;
 use windowed::window::found::Find;
 use windowed::window::read::{From, window as in_hand};
 use windowed::window::statements::{Shape, figure, holding, next_value};
-use windowed::window::{Column, Order, Sort, held, shows_sql};
+use windowed::window::{Column, Order, Sort, held, held_to, shows_sql};
 
 use crate::{Rig, ada};
 
@@ -43,6 +44,15 @@ fn views() -> Value {
         "ready": { "kind": "table", "only": { "stage": ["ready", "draft"] } },
         "labelled": { "kind": "table", "only": { "labels": ["a"] }, "group": "stage" },
         "gathered": { "kind": "table", "group": "stage" },
+        "filtered": { "kind": "table", "filter": [
+            { "field": "points", "is": "gt", "value": 0 },
+            { "field": "title", "is": "lacks", "value": "e" },
+        ] },
+        "unlabelled": { "kind": "table", "group": "stage", "filter": [
+            { "field": "labels", "is": "none", "value": ["a"] },
+            { "field": "stage", "is": "filled" },
+            { "field": "done", "is": "unchecked" },
+        ] },
     })
 }
 
@@ -136,10 +146,10 @@ fn as_in_memory(
         })
         .collect();
     let view = asked.view.as_ref().and_then(|name| table.views.iter().find(|view| &view.name == name));
-    let only = view.and_then(|view| view.only.clone()).unwrap_or_default();
+    let conditions = view.map(|view| view.conditions(&table.fields)).unwrap_or_default();
     let band = asked.band.as_deref().map(|band| (view.unwrap().group.as_deref().unwrap(), band));
-    let held = held(&columns, &only, band);
-    let order = Order::of(&columns, asked.sort.as_ref()).unwrap();
+    let held = held_to(&columns, &conditions, band, &Reader::new(0, None, "user:ada"));
+    let order = Order::of(&columns, asked.sort.as_ref()).unwrap().then(&columns, &asked.then).unwrap();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &[], typed));
     let found: Vec<&studio::collections::Record> =
         records.iter().filter(|record| find.as_ref().is_none_or(|find| find.finds(&record.data))).collect();
@@ -158,15 +168,23 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
         declared(&rig, name, fields(indexed)).await;
         planted(&rig, name, 211).await;
     }
-    let sorts: Vec<Option<Sort>> = std::iter::once(None)
+    let by = |field: &str, down: bool| Sort { field: field.to_string(), down };
+    let mut sorts: Vec<(Option<Sort>, Vec<Sort>)> = std::iter::once((None, Vec::new()))
         .chain(
             ["title", "points", "stage", "done", "labels", "owner"]
                 .into_iter()
-                .flat_map(|field| [false, true].map(|down| Some(Sort { field: field.to_string(), down }))),
+                .flat_map(|field| [false, true].map(|down| (Some(by(field, down)), Vec::new()))),
         )
         .collect();
+    // Rows alike in one column sorted by another, and that by a third, each its own way, what says nothing last.
+    sorts.extend([
+        (Some(by("stage", false)), vec![by("points", true)]),
+        (Some(by("done", true)), vec![by("title", false)]),
+        (Some(by("points", false)), vec![by("stage", true), by("owner", false)]),
+        (Some(by("owner", true)), vec![by("labels", false), by("points", false)]),
+    ]);
     // Each searched for nothing, and some of them for words in several columns.
-    let readings: [(Option<&str>, Option<&str>, Option<&str>); 9] = [
+    let readings: [(Option<&str>, Option<&str>, Option<&str>); 12] = [
         (None, None, None),
         (Some("ready"), None, None),
         (Some("labelled"), None, None),
@@ -176,16 +194,21 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
         (None, None, Some("APPLE 3")),
         (Some("ready"), None, Some("b")),
         (Some("gathered"), Some("ready"), Some("user:")),
+        (Some("filtered"), None, None),
+        (Some("filtered"), None, Some("b")),
+        (Some("unlabelled"), Some("ready"), None),
     ];
     for name in ["plain", "kept"] {
         let table = rig.studio.collections.get("shop", name).await.unwrap();
         let records = rig.studio.collections.records(&table).await.unwrap();
-        for sort in &sorts {
+        for (sort, then) in &sorts {
             // The kept table's list is no index's: it sorts a small table in the statement.
             for (view, band, find) in readings {
                 let asked = Asked {
                     view: view.map(str::to_string),
                     sort: sort.clone(),
+                    then: then.clone(),
+                    zone: None,
                     band: band.map(str::to_string),
                     find: find.map(str::to_string),
                     reading: Reading::Start,
@@ -195,8 +218,8 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
                 };
                 let meant = as_in_memory(&table, &records, &asked);
                 let (on, back) = read_through(&rig, &table, asked.clone()).await;
-                assert_eq!(on, meant, "{name} read on, sorted {sort:?}, {view:?} {band:?}");
-                assert_eq!(back, meant, "{name} read back, sorted {sort:?}, {view:?} {band:?}");
+                assert_eq!(on, meant, "{name} read on, sorted {sort:?} then {then:?}, {view:?} {band:?}");
+                assert_eq!(back, meant, "{name} read back, sorted {sort:?} then {then:?}, {view:?} {band:?}");
                 // A window from a rank begins with the row at that rank.
                 for rank in [0, 5, meant.len().saturating_sub(1)] {
                     let at = Asked { reading: Reading::At(rank as u64), limit: 3, ..asked.clone() };
@@ -346,8 +369,7 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
         })
         .collect();
     let record = "id, project, collection, number, data, position, created_by, created, updated".to_string();
-    let place =
-        windowed::window::Place { stretch: 0, key: windowed::window::Key::Text("b".into()), number: 7 };
+    let place = windowed::window::Place::new(0, windowed::window::Key::Text("b".into()), 7);
     for (sort, index) in [
         (None, "records_numbered"),
         (Some("title"), "records_by shop/kept/title"),

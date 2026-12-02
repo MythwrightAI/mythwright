@@ -649,10 +649,10 @@ reviews, segments and its tables) is in `fleet.md`.
   memory. The client works the same out of the board it has read
   (`ui/src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
   card's face and in its form (`views/cardkind.tsx`).
-- The board is held to a kind or a parent, and gathered by parent into
-  bands (swimlanes), as any view is (`only`, `group`; `holdable` and
-  `groupable` in `ui/src/ordered.ts` offer a `record` field, of another
-  table or, where two cards share one, of its own); the Order view keeps
+- The board is filtered to a kind or a parent, and gathered by parent into
+  bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
+  `ui/src/ordered.ts` offers a `record` field, of another table or, where
+  two cards share one, of its own); the Order view keeps
   gathering by `part_of`.
 - **Features are retired.** A feature was a record of a project's
   `features` with an instance of `std/feature`; as the daemon starts, each

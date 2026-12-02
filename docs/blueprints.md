@@ -519,6 +519,8 @@ How to read the table:
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
 | `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
 | `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
+| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]` |
+| `collection.ensure` | `views.*.sorts` | list | what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true` |
 | `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
 | `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |

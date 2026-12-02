@@ -1,5 +1,5 @@
-// The Tools panel beside a table: how its view is laid out, filtered and
-// sorted, a tab each (`tabletools.ts`), its chart where the page has one,
+// The Tools panel beside a table: how its view is laid out (`tabletools.ts`),
+// its chart where the page has one,
 // and its Details, what else is done with the page (`tabledetails.tsx`), as
 // the Tools panel is beside a channel and a document's comments beside its
 // text.
@@ -16,30 +16,24 @@
 // shows are the page's tab's, kept in the browser (`toolsKept`).
 //
 // What is in each tab is what the page's own controls are: the Layout tab
-// is the layout popover's panel (`LayoutPanel`), drawn without a frame; the
-// Filter tab the same switches as its Show only and the board's Filter
-// (`OnlySwitches`); the Sort tab the board's orders, or for any other table
-// the reader's own sort a column's head gives. Nothing is decided here.
+// is the layout popover's panel (`LayoutPanel`), drawn without a frame. A
+// view's filter and sort drop down under its Filter and Sort
+// (`viewtune.tsx`), whose editors a line here can draw too. Nothing is
+// decided here.
 
-import { DRAFT_SAYS } from '../drafts.ts';
 import type { ComponentChildren } from 'preact';
-import { sortedBy } from '../columns.ts';
 import { DEFAULT_WIDTH } from '../context.ts';
 import { drawn } from '../drawer.ts';
 import { groupable } from '../ordered.ts';
-import type { Only } from '../ordered.ts';
 import { phone } from '../phone.ts';
-import { heading } from '../table.ts';
-import type { Field, Named, Row, Sort } from '../table.ts';
+import type { Row } from '../table.ts';
 import { keepTools, tabOf, tabsOf, toolSaid, toolsKept } from '../tabletools.ts';
 import type { TableTab } from '../tabletools.ts';
 import { besideWidth } from './besidewidth.ts';
 import { Edge } from './edge.tsx';
-import { useSort } from './headmenu.tsx';
-import { heldIn } from './laid.tsx';
 import type { Views } from './laid.tsx';
-import { calledIn, LayoutPanel, OnlySwitches } from './layouts.tsx';
-import type { Holdable, LayoutMenuProps } from './layouts.tsx';
+import { LayoutPanel } from './layouts.tsx';
+import type { LayoutMenuProps } from './layouts.tsx';
 import type { Tool } from './pagehead.tsx';
 import { useScope } from './returned.tsx';
 import type { Slides } from './toolsslide.ts';
@@ -111,32 +105,10 @@ export function TableWith({ tools, panel, children }: { tools: Tools; panel: () 
   );
 }
 
-/** The view as it is chosen and not saved, where that is the reader's until they keep it with the view (a board's). */
-export interface Drafted {
-  drafted: boolean;
-  onSave?: () => void;
-  onReset: () => void;
-}
-
-/** What the Filter tab holds the view by. */
-export interface Filtered {
-  filtering: Holdable[];
-  only: Only | null;
-  onOnly: (next: Only | null) => void;
-  say: (field: Field, thing: string) => string;
-  /** Where what is chosen is the reader's until saved; otherwise it is saved with the view at once, for everybody. */
-  draft?: Drafted;
-}
-
-/** What the Sort tab offers: the orders of a board's whole view, or any column of a table, the reader's own. */
-export type Sorted = { orders: { sort: string; label: string }[]; chosen: string; onOrder: (sort: string) => void; draft?: Drafted } | { columns: Field[]; sort: Sort | null; onSort: (next: Sort | null) => void };
-
 interface Props {
   tools: Tools;
   /** The layout popover's panel, as the page draws it. */
   layout: LayoutMenuProps;
-  filter: Filtered;
-  sort: Sorted;
   /** The page's chart, where it has one. */
   chart?: () => ComponentChildren;
   /** What a record of it is called: a card, a document. */
@@ -145,7 +117,7 @@ interface Props {
   details: () => ComponentChildren;
 }
 
-export function TableTools({ tools, layout, filter, sort, chart, what, details }: Props) {
+export function TableTools({ tools, layout, chart, details }: Props) {
   // Where the page sets more of itself than its layout (a board's card types), its first tab is its Settings.
   const tabs = tabsOf(tools.chart && chart !== undefined).map((one) => (one.id === 'layout' && layout.settings ? { ...one, name: 'Settings' } : one));
   const tab = tabs.some((one) => one.id === tools.tab) ? tools.tab : 'layout';
@@ -178,10 +150,7 @@ export function TableTools({ tools, layout, filter, sort, chart, what, details }
         )}
       </div>
       <div class="context-body table-tools-body" role="tabpanel" aria-label={named}>
-        {/* Show only is the Filter tab's here: the layout is what it holds besides. */}
-        {tab === 'layout' && <LayoutPanel {...layout} holdings={undefined} onPanel={undefined} onClose={() => undefined} inPanel />}
-        {tab === 'filter' && <FilterTab {...filter} what={what} />}
-        {tab === 'sort' && <SortTab sort={sort} what={what} />}
+        {tab === 'layout' && <LayoutPanel {...layout} onPanel={undefined} onClose={() => undefined} inPanel />}
         {tab === 'chart' && chart?.()}
         {tab === 'details' && details()}
       </div>
@@ -189,118 +158,18 @@ export function TableTools({ tools, layout, filter, sort, chart, what, details }
   );
 }
 
-/** Reset and Save for everyone, while the reader's changes to the view are theirs alone: as the bar over the view has them (`drafted.tsx`). */
-function DraftLine({ draft }: { draft?: Drafted }) {
-  if (!draft?.drafted) return null;
-  return (
-    <div class="table-tools-draft">
-      <span class="faint grow">{DRAFT_SAYS.said}</span>
-      <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={draft.onReset}>
-        {DRAFT_SAYS.reset}
-      </button>
-      {draft.onSave && (
-        <button type="button" class="primary" title="Keep these changes with the view, for everybody who looks at it" onClick={draft.onSave}>
-          {DRAFT_SAYS.save}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function FilterTab({ filtering, only, onOnly, say, draft, what }: Filtered & { what: string }) {
-  return (
-    <section class="table-tools-part" aria-label="Filter">
-      {filtering.length === 0 ? (
-        <p class="faint">Nothing the {what}s hold is there to filter them by yet.</p>
-      ) : (
-        <OnlySwitches filtering={filtering} only={only} onOnly={onOnly} say={say} />
-      )}
-      {!draft && filtering.length > 0 && <p class="faint">Saved with the view as it is turned, for everybody who looks at it.</p>}
-      {only && (
-        <button type="button" class="ghost table-tools-clear" onClick={() => onOnly(null)}>
-          Clear the filter
-        </button>
-      )}
-      <DraftLine draft={draft} />
-    </section>
-  );
-}
-
-function SortTab({ sort, what }: { sort: Sorted; what: string }) {
-  if ('orders' in sort) {
-    return (
-      <section class="table-tools-part" aria-label="Sort">
-        <div class="layout-columns" role="radiogroup" aria-label={`The order of the ${what}s`}>
-          {sort.orders.map((one) => (
-            <button key={one.sort} type="button" role="radio" class="ghost layout-option table-tools-order" aria-checked={sort.chosen === one.sort} onClick={() => sort.onOrder(one.sort)}>
-              <span class="grow">{one.label}</span>
-              {sort.chosen === one.sort && <span aria-hidden="true">✓</span>}
-            </button>
-          ))}
-        </div>
-        <DraftLine draft={sort.draft} />
-      </section>
-    );
-  }
-  const { columns, onSort } = sort;
-  const now = sort.sort;
-  return (
-    <section class="table-tools-part" aria-label="Sort">
-      <div class="layout-columns" role="group" aria-label="Sort by">
-        <div class="layout-heading">
-          Sort by <span class="faint">{now ? (columns.find((field) => field.name === now.field) ? heading(columns.find((field) => field.name === now.field)!) : now.field) : `as the ${what}s were added`}</span>
-        </div>
-        <div class="layout-columns-all">
-          {columns.map((field) => {
-            const on = now?.field === field.name ? now : null;
-            return (
-              <div key={field.name} class="layout-option layout-column">
-                <span class="grow truncate">{heading(field)}</span>
-                <button type="button" class="ghost icon layout-move" aria-label={`Sort by ${heading(field)}, least first`} aria-pressed={on !== null && !on.down} title="Least first; pressed again, as they were added" onClick={() => onSort(sortedBy(now, field.name, false))}>
-                  ↑
-                </button>
-                <button type="button" class="ghost icon layout-move" aria-label={`Sort by ${heading(field)}, greatest first`} aria-pressed={on !== null && on.down} title="Greatest first; pressed again, as they were added" onClick={() => onSort(sortedBy(now, field.name, true))}>
-                  ↓
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <p class="faint">Your own order, kept in this browser: nobody else's view of it changes.</p>
-      {now && (
-        <button type="button" class="ghost table-tools-clear" onClick={() => onSort(null)}>
-          Clear the sort
-        </button>
-      )}
-    </section>
-  );
-}
-
 /**
  * The panel of a table's page that is not a board (`laid.tsx`): its layout
- * as its popover has it, its Show only as the Filter, saved with the view as
- * the popover's are, the reader's own sort by any column it shows, and its
- * chart where the page hands one (`rowschart.tsx`), and its Details.
+ * as its popover has it, its chart where the page hands one
+ * (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, named, what, chart, details }: { tools: Tools; views: Views; rows: Row[] | null; named?: Named; what: string; chart?: () => ComponentChildren; details: () => ComponentChildren }) {
-  const [sort, setSort] = useSort(views.heads.at);
-  const shown = views.heads.fields.filter((field) => !views.hides.includes(field.name) && (!field.stamp || views.stamps.includes(field)));
+export function ViewsTools({ tools, views, rows, what, chart, details }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details: () => ComponentChildren }) {
   return (
     <TableTools
       tools={tools}
       what={what}
       // A list is drawn from every row in hand, so what two of them share is offered to gather it by, as the popover does.
       layout={{ ...views.menu, groups: rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
-      filter={{
-        // What the layout popover offers to hold the view to: on a study, the texts two of its cards share too (a page of
-        // them), which on a page with this panel is held to here and nowhere else.
-        filtering: heldIn(views, rows ?? []).map((one) => ({ ...one, label: heading(one.field) })),
-        only: views.only,
-        onOnly: views.hold,
-        say: (field, thing) => calledIn(thing, field, named),
-      }}
-      sort={{ columns: shown, sort, onSort: setSort }}
       chart={chart}
       details={details}
     />

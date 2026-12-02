@@ -315,8 +315,8 @@ gallery, or a calendar (by the day each was made, or by a date field the
 library declares). A list, the library's own among them, can be
 gathered by its tags from **Layout**: a band for each tag, a document
 with two tags in both, as Notion gathers by a multi-select, and those
-with none under a band of their own. Any view can be held to some tags
-(**Show only**), as any table's view is. A saved view belongs to the
+with none under a band of their own. Any view can be filtered to some
+tags (**Filter**, under the view's tabs), as any table's view is. A saved view belongs to the
 library, so the next person to open the page has it too; which view you
 are looking at is kept in your browser. The same holds for any table a
 blueprint declares, and for a project's mockups.

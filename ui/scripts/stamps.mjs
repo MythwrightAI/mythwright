@@ -174,20 +174,24 @@ try {
   await page.screenshot({ path: `${out}/stamps-03-sorted.png` });
 
   // ---- held to what Ada last edited, then to the last day
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  const thing = (name) => dropdown.locator('.tune-thing', { hasText: new RegExp(`^${name}$`) }).locator('input');
   await openHead('Last edited by');
   await line(/^Filter/).click();
-  await line('Only Last edited by Me').click();
+  await thing('Me').check();
   await rowsAre('held to what the reader last edited', ['shop-notes-1', 'shop-notes-3']);
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-chip[data-chip="edited_by"]', { hasText: 'Me' }).waitFor();
   await page.screenshot({ path: `${out}/stamps-04-by-me.png` });
-  await line('Only Last edited by Me').click();
+  await thing('Me').uncheck();
   await page.keyboard.press('Escape');
+  await page.locator('.view-chip[data-chip="edited_by"] .view-chip-out').click();
   await rowsAre('held to nothing again', ['shop-notes-1', 'shop-notes-2', 'shop-notes-3']);
   await openHead('Last edited');
   await line(/^Filter/).click();
-  await line('Only Last edited in the last day').click();
+  await dropdown.locator('.tune-is').selectOption('since');
+  await dropdown.locator('select.tune-value').selectOption('day');
   await page.keyboard.press('Escape');
-  await page.locator('.held').getByText('last edited in the last day').waitFor();
+  await page.locator('.view-chip[data-chip="edited"]', { hasText: 'is within the last day' }).waitFor();
   await rowsAre('held to the last day, where every row was edited', ['shop-notes-1', 'shop-notes-2', 'shop-notes-3']);
 
   // ---- the board: offered nothing of them, a quiet line on its card turned on and off

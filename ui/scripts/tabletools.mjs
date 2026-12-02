@@ -1,4 +1,4 @@
-// The Tools panel beside a table: its Layout, Filter, Sort and Details, from the top of the page.
+// The Tools panel beside a table: its Layout, Chart and Details, from the top of the page.
 //
 //   DAEMON=../target/debug/factory node scripts/tabletools.mjs [out-dir]
 //
@@ -14,9 +14,9 @@
 //   - its Layout tab is the layout popover's panel: a column left out there
 //     is gone from the table beside it at once, the view laid out as a list
 //     is a list beside it, and laid out as a table again a table;
-//   - its Filter tab holds the view to some of its rows, and its Sort tab
-//     orders them by a column, the reader's own, in the table and in the
-//     list alike;
+//   - the view filtered and sorted from the dropdowns under its tabs
+//     (`viewtune.tsx`) while the panel is open beside it, in the table and in
+//     the list alike;
 //   - read again, the page has the panel open on the tab it was left on,
 //     there at once, and the table filtered and sorted as it was;
 //   - its close button puts it away, giving the room back; the head has no
@@ -26,8 +26,8 @@
 //     heading at the left of each group and its lines beside it, ending in
 //     when it was last edited; a line does what it says; and the command
 //     Details of this page opens the panel at Details, from the palette;
-//   - a board's panel has the board's own Filter and Sort, whose order
-//     stands as a chip under its views, and its Details its A/B testing,
+//   - a board's panel stands beside it, the board sorted from its Sort, whose
+//     order stands as a chip under its views, and its Details its A/B testing,
 //     its tables and what is done to it; a library's has its layout;
 //   - and at a phone's width the panel lies over the page as the drawer
 //     does, with the way back at its head, which puts it away.
@@ -218,7 +218,7 @@ try {
   await atRest(page).waitFor();
   expect('the head button to say the panel is open', (await toolsButton(page).getAttribute('aria-pressed')) === 'true');
   await shownTab(page, 'Layout');
-  expect('the tabs Layout, Filter, Sort, Chart and Details, in that order', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Filter Sort Chart Details');
+  expect('the tabs Layout, Chart and Details, in that order: a filter and a sort drop down under their buttons', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Chart Details');
   expect('no gear in the head of a page with a Tools panel', (await page.locator('.view .view-head').getByRole('button', { name: 'More for this page', exact: true }).count()) === 0);
   await besideIt(page, 'opened');
   await page.screenshot({ path: `${out}/tabletools-1-opened.png` });
@@ -231,20 +231,25 @@ try {
   await besideIt(page, 'with a column left out');
   await page.screenshot({ path: `${out}/tabletools-2-column.png` });
 
-  // Filter: the view held to those doing.
-  await tab(page, 'Filter').click();
-  await shownTab(page, 'Filter');
-  await panel(page).getByRole('switch', { name: 'Only Status doing', exact: true }).click();
+  // Filter, from its dropdown beside the panel: the view held to those doing.
+  const dropdown = (page) => page.locator('.dropdown[role="dialog"]');
+  const picked = async (page, button, name) => {
+    await page.locator(`.view ${button}`).first().click();
+    await dropdown(page).locator('.tune-pick-box').fill(name);
+    await page.keyboard.press('Enter');
+  };
+  await picked(page, '.view-filter-open', 'Status');
+  await dropdown(page).locator('.tune-thing', { hasText: 'doing' }).locator('input').check();
+  await page.keyboard.press('Escape');
   await rowsAre(page, ['1', '3', '5'], 'held to those doing');
   await besideIt(page, 'filtered');
   await page.screenshot({ path: `${out}/tabletools-3-filtered.png` });
 
-  // Sort: most points first, which the column's head says too.
-  await tab(page, 'Sort').click();
-  await shownTab(page, 'Sort');
-  await panel(page).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).click();
+  // Sort, from its dropdown: most points first, which the column's head says too.
+  await picked(page, '.view-sort-open', 'Points');
+  await dropdown(page).locator('.tune-sort select').nth(1).selectOption('down');
+  await page.keyboard.press('Escape');
   await rowsAre(page, ['3', '1', '5'], 'sorted by points, most first');
-  expect('the pressed order to say so', (await panel(page).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).getAttribute('aria-pressed')) === 'true');
   const pointsHead = page.locator('.table-main table.grid thead th[data-column]', { has: page.locator('.grid-head .truncate', { hasText: /^Points$/ }) });
   expect('the head of Points to say it is sorted, greatest first', (await pointsHead.getAttribute('aria-sort')) === 'descending');
   await besideIt(page, 'sorted');
@@ -264,13 +269,13 @@ try {
   await rowsAre(page, ['3', '1', '5'], 'a table again');
   expect('Aisle still left out', !(await heads(page)).includes('Aisle'));
 
-  // Read again on Sort: the panel is open there at once, the table as it was left.
-  await tab(page, 'Sort').click();
-  await shownTab(page, 'Sort');
+  // Read again on Chart: the panel is open there at once, the table as it was left.
+  await tab(page, 'Chart').click();
+  await shownTab(page, 'Chart');
   await page.reload();
   await page.locator('.panes').waitFor();
   await atRest(page).waitFor();
-  await shownTab(page, 'Sort');
+  await shownTab(page, 'Chart');
   expect('the panel there at once, not sliding in, when the page is read again', (await page.locator('.table-tools.table-tools-coming').count()) === 0);
   await rowsAre(page, ['3', '1', '5'], 'read again');
   await besideIt(page, 'read again');
@@ -319,20 +324,21 @@ try {
   await atRest(page).waitFor();
   await shownTab(page, 'Details');
 
-  // A board: the panel's Filter and Sort are the board's own, and what it chose stands as a chip under its views.
+  // A board: its own panel, put away; sorted from its Sort, newest first, which stands as a chip under its views.
   await show(page, 'Board');
   await page.locator('.board .card').first().waitFor();
   expect('the board to have its own panel, put away', (await panel(page).count()) === 0);
   await toolsButton(page).click();
   await atRest(page).waitFor();
-  await tab(page, 'Sort').click();
-  await panel(page).getByRole('radio', { name: 'Newest first' }).click();
-  await page.locator('.view-chip[data-chip="sort"]', { hasText: 'Newest first' }).waitFor();
-  // By what the faces say and not as drawn: a card out of sight is not drawn (`content-visibility`).
+  await picked(page, '.view-sort-open', 'Created');
+  await dropdown(page).locator('.tune-sort select').nth(1).selectOption('down');
+  await page.keyboard.press('Escape');
+  await page.locator('.view-chip[data-chip="sort"]', { hasText: 'Created ↓' }).waitFor();
+  // By what the faces say and not as drawn: a card out of sight is not drawn (`content-visibility`). The chip says
+  // the sort as it is chosen; the cards follow once the view is saved so.
+  await page.waitForFunction(() => [...document.querySelector('.board .column').querySelectorAll('.card .id')].map((one) => one.textContent).join(' ') === 'shop-2 shop-1', null, { timeout: 10_000 }).catch(() => undefined);
   const order = await page.locator('.board .column').first().locator('.card .id').allTextContents();
   expect(`the board's cards newest first, got ${order.join(' ')}`, order.join(' ') === 'shop-2 shop-1');
-  await tab(page, 'Filter').click();
-  expect('the board Filter to offer its columns', (await panel(page).getByRole('group', { name: 'Only by Column' }).count()) === 1);
   const board = await page.evaluate(() => {
     const [main, tools] = ['.table-with > .table-main', '.table-with > .table-tools'].map((one) => document.querySelector(one).getBoundingClientRect());
     return { main: main.right, tools: tools.left };
@@ -403,9 +409,9 @@ try {
   await small.screenshot({ path: `${out}/tabletools-10-phone-back.png` });
   await toolsButton(small).tap();
   await atRest(small).waitFor();
-  await tab(small, 'Sort').tap();
-  await panel(small).getByRole('button', { name: 'Sort by Points, greatest first', exact: true }).waitFor();
-  await small.screenshot({ path: `${out}/tabletools-11-phone-sort.png` });
+  await tab(small, 'Chart').tap();
+  await shownTab(small, 'Chart');
+  await small.screenshot({ path: `${out}/tabletools-11-phone-chart.png` });
   // Its Details on a phone, over the page: when it was edited, which the head does not say there, is among them.
   await tab(small, 'Details').tap();
   await panel(small).locator('.table-details dd[data-heading="Last edited"]').waitFor();

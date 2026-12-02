@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::fields::Field;
 use crate::{LAYOUTS, STAMPS};
+pub use windowed::window::filter::Condition;
 
 /// The kinds of field a view's records can be gathered by, and held to:
 /// one that names something, alone or among several. A record that
@@ -55,6 +56,17 @@ pub struct View {
     /// say one of. A view that says nothing shows every record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only: Option<BTreeMap<String, Vec<String>>>,
+    /// Its filter (`filter`): the conditions a record is to meet to be
+    /// shown, all of them (`windowed::window::filter`). What it was held to
+    /// before a filter could say more (`only`) is read as conditions beside
+    /// them ([`View::conditions`]); a view saved now says its filter here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<Vec<Condition>>,
+    /// What its records are sorted by (`sorts`), one column after another:
+    /// rows alike in the first by the second, and so on. Nothing said is
+    /// as they were added, or for a board as its `sort` says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sorts: Option<Vec<Sorted>>,
     /// Somebody looking at the collection saved it, and it is theirs to
     /// change and take away. One that is not was declared by the behaviour,
     /// and is the behaviour's.
@@ -110,6 +122,14 @@ pub enum Visibility {
     Private,
 }
 
+/// One column a view's records are sorted by, and which way.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sorted {
+    pub field: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub down: bool,
+}
+
 /// What one column of a board shows of its cards: those holding one of
 /// what `only` says in each field it names and whose title or body has
 /// `text` in it, in the order `sort` says. Nothing said is every card, as
@@ -147,6 +167,8 @@ impl View {
             group: text("group").filter(|field| !field.is_empty()).map(str::to_string),
             done: text("done").filter(|field| !field.is_empty()).map(str::to_string),
             only: View::held_to(name, body.get("only"))?,
+            filter: View::filter_read(name, body.get("filter"))?,
+            sorts: View::sorts_read(name, body.get("sorts"))?,
             // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
             shown: match body.as_object() {
                 Some(said) => kernel::columns::Columns::read(name, said)?,
@@ -332,7 +354,126 @@ impl View {
                 )));
             }
         }
+        for condition in self.filter.iter().flatten() {
+            let Some(kind) = kind_of(fields, &condition.field) else {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is filtered by `{}`, which is no column of the collection",
+                    condition.field
+                )));
+            };
+            windowed::window::filter::check(condition, kind)
+                .map_err(|why| Error::invalid(format!("the view `{name}` is filtered so that {why}")))?;
+        }
+        for sorted in self.sorts.iter().flatten() {
+            if kind_of(fields, &sorted.field).is_none() {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is sorted by `{}`, which is no column of the collection",
+                    sorted.field
+                )));
+            }
+        }
         Ok(())
+    }
+
+    /// What it is filtered by: its filter, and what it was held to before
+    /// a filter could say more, as conditions beside it. A condition of a
+    /// column the collection no longer has holds nothing back.
+    pub fn conditions(&self, fields: &[Field]) -> Vec<Condition> {
+        let mut all = self.filter.clone().unwrap_or_default();
+        if let Some(only) = &self.only {
+            all.extend(windowed::window::filter::from_only(only, |name| {
+                kind_of(fields, name).map(str::to_string)
+            }));
+        }
+        all
+    }
+
+    /// A filter as a page sends it (`filter: [{ field, is, value }]`):
+    /// nothing where nothing is said or the list is empty.
+    pub fn filter_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Condition>>> {
+        let filter: Vec<Condition> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `filter`, which is a list of conditions, each a column, what it is to be and what it is given, as in `filter: [{{ field: due, is: on_or_before, value: today }}]`"
+                ))
+            })?,
+        };
+        Ok((!filter.is_empty()).then_some(filter))
+    }
+
+    /// What a view is sorted by as a page sends it (`sorts: [{ field, down }]`):
+    /// nothing where nothing is said or the list is empty; a column once.
+    pub fn sorts_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Sorted>>> {
+        let sorts: Vec<Sorted> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `sorts`, which is a list of columns each with which way, as in `sorts: [{{ field: due }}, {{ field: points, down: true }}]`"
+                ))
+            })?,
+        };
+        let mut once: Vec<Sorted> = Vec::new();
+        for one in sorts {
+            if !once.iter().any(|was| was.field == one.field) {
+                once.push(one);
+            }
+        }
+        Ok((!once.is_empty()).then_some(once))
+    }
+
+    /// Takes what it says of the column `name` out of what it is filtered
+    /// and sorted by: the column is gone.
+    pub fn forget_column(&mut self, name: &str) {
+        if let Some(only) = &mut self.only {
+            only.remove(name);
+        }
+        self.only.take_if(|only| only.is_empty());
+        if let Some(filter) = &mut self.filter {
+            filter.retain(|condition| condition.field != name);
+        }
+        self.filter.take_if(|filter| filter.is_empty());
+        if let Some(sorts) = &mut self.sorts {
+            sorts.retain(|sorted| sorted.field != name);
+        }
+        self.sorts.take_if(|sorts| sorts.is_empty());
+    }
+
+    /// Takes the options of `field` that are `gone` out of what it is held
+    /// and filtered to; whether it said any.
+    pub fn options_gone(&mut self, field: &str, gone: &[String]) -> bool {
+        self.options_changed(field, |option| (!gone.contains(option)).then(|| option.clone()))
+    }
+
+    /// Says `to` wherever it held or filtered `field` to `from`; whether it did.
+    pub fn option_renamed(&mut self, field: &str, from: &str, to: &str) -> bool {
+        self.options_changed(field, |option| {
+            Some(if option == from { to.to_string() } else { option.clone() })
+        })
+    }
+
+    /// Each option it holds or filters `field` to, as `change` says it is
+    /// now (nothing, where it is gone); whether anything changed.
+    fn options_changed(&mut self, field: &str, change: impl Fn(&String) -> Option<String>) -> bool {
+        let mut changed = false;
+        let mut each = |all: &mut Vec<String>| {
+            let now: Vec<String> = all.iter().filter_map(&change).collect();
+            changed |= now != *all;
+            *all = now;
+        };
+        if let Some(only) = &mut self.only {
+            only.get_mut(field).into_iter().for_each(&mut each);
+            only.retain(|_, held| !held.is_empty());
+        }
+        for condition in self.filter.iter_mut().flatten().filter(|condition| condition.field == field) {
+            if let Some(Value::Array(things)) = &mut condition.value {
+                let mut all: Vec<String> =
+                    things.iter().filter_map(Value::as_str).map(str::to_string).collect();
+                each(&mut all);
+                *things = all.into_iter().map(Value::String).collect();
+            }
+        }
+        changed
     }
 
     /// What a view is held to, as a behaviour writes `only` and as a
@@ -391,6 +532,15 @@ impl View {
             }
         }
         View { name: self.name.trim().to_string(), saved: true, hides: Some(hides), ..self }
+    }
+}
+
+/// The kind of the column `name` of a table with these fields: a field's,
+/// or of what every row has, a time or somebody.
+fn kind_of<'a>(fields: &'a [Field], name: &str) -> Option<&'a str> {
+    match fields.iter().find(|field| field.name == name) {
+        Some(field) => Some(field.kind.as_str()),
+        None => stamps_of(fields).find(|stamp| stamp.name == name).map(|stamp| stamp.kind),
     }
 }
 

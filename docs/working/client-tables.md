@@ -6,7 +6,8 @@ views, windowed reading of large tables and live updates, column icons, column h
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
 Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
-`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
+`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`,
+`drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
 
 ## A table in the client
@@ -255,7 +256,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the board's `kinds`. A band is named by what the record of that id is called (`bandCalled`, the
   board's own rows in `named`); a view is offered to be gathered by a relation to its own table
   where two records share a value of it (`groupable`), and held to any relation a record fills
-  (`holdable`), each said by what it names (`calledIn` in `views/layouts.tsx`, `views/held.tsx`).
+  (a filter), each said by what it names (`calledIn` in `views/layouts.tsx`).
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across
@@ -265,78 +266,104 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A view may be grouped by a field holding several values (a card's labels): the record appears
   in each value's band, drawn once per band but one record, so moving it in one band moves it in
   all.
-- A view of any kind may be held to some records (`only`: for each field, the values a record
-  must hold one of). The page shows those (`shown` in `ui/src/ordered.ts`), says so in the
-  view's head with a count and one press to show all (`views/held.tsx`), and counts what is
-  shown. The order is still worked out over all records, so one waiting on a hidden record names
-  it. It is saved with the view, so a board held to a label is a tab of its own. Only fields
-  where two records share a value are offered.
+- A view of any kind may be filtered (*A view's filter and sort*, below). The page shows what
+  the filter keeps (`filtered` in `ui/src/filtering.ts`) and counts it under the chips (`3 of 12
+  rows`). The order is still worked out over all records, so one waiting on a hidden record names
+  it. It is saved with the view, so a board filtered to a label is a tab of its own.
 - Something new a view can do is a key of `View` and a line of `goes` in `ui/src/table.ts` (what
   carries over when the layout changes). The board's page is at its line limit; what it draws
   comes from separate files.
 
-## A board's search, filter and sort
+## A view's filter and sort
 
 - **A view's search, Filter and Sort sit in a row of their own under its tabs, on the left**, as
-  Notion has a view's tools (`ViewTools` in `views/viewfind.tsx`, deciding in `ui/src/viewfind.ts`
-  with cases). Add card stays at the right of the row of tabs, and the page's own buttons
-  (Analytics, Follow, the icons) above them. They act on the view showing alone, in every way it
-  is laid out (board, table, list, gallery, order, calendar): the page narrows and orders its
-  cards once (`items` in `board.tsx`) and every layout is drawn from them.
-- **Each view keeps its own.** What the reader chose of its Filter and Sort and has not saved is a
-  change to the view: their draft of it, kept with their account (*Views are private or shared*,
-  `drafts.ts`). The words typed in its search are no part of a view and stay in the browser
-  (`ui/src/viewtools.ts`, with cases), kept by the page's tab and the view
-  (`<project>.<table>.<view>`) over switching views and reading the page again, and let go of with
-  the tab (`forgetViews` beside `keepTools`). A filter set on a board's Board is not its Table's.
-  `useViewsKept` is asked for before the page knows its view.
-- **Every other table page with view tabs has the same row** (`ViewsHead` in `views/laid.tsx`):
-  a project's table, a library and mockups. Its search is the page's own where it has one (a
-  table read a window at a time is searched by the daemon, `RowsFind`), else the magnifier, whose
-  words narrow the rows in hand in every layout (`rowsSought`, in `Laid`); its Filter and Sort
-  open the Tools panel beside it on that tab, and are not offered where there is none (the
-  drawer, mockups).
+  Notion has a view's tools (`TuneRow` in `views/viewtune.tsx` after the search of
+  `views/viewfind.tsx`). On a board Add card stays at the right of the row of tabs, and the page's
+  own buttons (Analytics, Follow, the icons) above them. They act on the view showing alone, in
+  every way it is laid out (board, table, list, gallery, order, calendar, study). Every table page
+  with view tabs has the same row (`ViewsHead` in `views/laid.tsx`): a project's table, a library,
+  mockups; in the drawer too.
+- **Filter** drops a panel down under it (`Dropdown` in `views/dropdown.tsx`: over the page from
+  the frame, under the button or over it where there is no room, kept inside the window, a dialog
+  that takes the keyboard, keeps Tab inside itself and is put away by Escape or a press outside,
+  the keyboard back on the button). It lists every column, those every row has among them, narrowed
+  by what is typed, gone through by the arrows, chosen by Enter (`ColumnPick` in
+  `views/filtermenu.tsx`). One chosen is a new condition, opened at once in its editor
+  (`FilterEditor`): the column, what it is to be (a `select` of what its kind offers) and what it
+  is given: words or a number (sent a moment after the last key, and at once on Enter or leaving
+  the box), a day (Today, Yesterday, Tomorrow, Past week, Past month, This week, This month, Next
+  week, or an exact date), the things the column holds as switches (narrowed by typing where
+  there are many; `me` first for somebody), or how far back (a time every row has), and Remove.
+- **Each condition in force is a chip** under the row (`Due: is on or before Today`, `Label: ui,
+  ops`); pressed, it opens its editor under it; its × removes it; `Add filter` at the end adds
+  another. All of them hold at once (Notion's "and"). No "or" groups: a group of conditions any of
+  which holds would make the daemon's plan of a window (which reads by an index a column held to
+  some things) a different thing, for a case the chips do not yet need.
+- **Sort** drops down what the view is sorted by, one column after another (`SortEditor` in
+  `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
+  adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
+  handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
+  which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
+  One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
+- **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
+  a line of a panel later (the Tools panel as a list of View settings) draws the same components
+  with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes them):
+  nothing of the filter is kept in them but what is being typed.
+- **What is chosen is a change to the view**: the reader's draft of a view everybody sees, kept
+  with their account (*Views are private or shared*), until Save for everyone in the bar
+  (`DraftBar`) keeps it with the view, or Reset goes back; saved at once for one's own private
+  view. What is chosen stands in the chips and the editors at once, until the view comes back saying it
+  (`own` of `useTune`), so a second change made before the first is saved is made on the first; a check
+  waits for the rows, not the chip. The words of the search are no part of a view and stay in the browser
+  (`ui/src/viewtools.ts`), kept by the page's tab and the view (`<project>.<table>.<view>`).
+- **The filter is kept as conditions**, the view's `filter`: `[{ field, is, value }]`
+  (`typed::views::View`, `windowed::window::filter::Condition`). What each kind of column offers,
+  in its order (the first is what a new filter starts with), and the words a day may be said by
+  are one table, `ui/src/filtering.json`, which the daemon reads too: changing what is offered is
+  a change of that table. What each condition means is code twice, `windowed::window::filter` and
+  `ui/src/filtering.ts`, held to the same cases (`ui/src/filtercases.json`, read by the windowed
+  suite's `filtered.rs`, in memory and as the statement, and by `filtering.test.ts`). A condition
+  given nothing to go by holds nothing back.
+- **A day said by a word is worked out for whoever reads, when they read**: the days it comes to
+  in the zone their account's clock says (`worn` of `clock.ts`), sent with each reading of a window
+  (`zone`); a saved view held to `today` shows today's rows tomorrow. A date field is compared as
+  the day it says; a time every row has (`created`, `edited`) from the moment the day begins
+  there.
+- **A view saved before a filter could say more** says `only` (for each field, the things a record
+  must hold one of; for a time how far back). It is read as the conditions it comes to
+  (`View::conditions`, `fromOnly` in `ui/src/viewfilter.ts`: `any` of the things, `since` the
+  widest reach), shows the same rows, and is written as `filter` the next time it is changed
+  (`goes` writes `only: null`). A blueprint may still declare `only`, or `filter`. A board's `sort`
+  from before (`newest`, `priority`, `due`) reads as the columns it comes to (`created` down,
+  `priority`, `due`), and is written as `sorts`; where a board's sorts come to one of those, its
+  long columns are still read a window at a time in that order (`orderOf`), and otherwise the board
+  is read whole and sorted here.
+- **The column menu's Filter** puts the menu away and asks the view's Filter for a condition of
+  its column (`askFilter`), opened at once under Filter; one there already is opened. Its Sort
+  ascending and Sort descending sort the view by that column alone (`sortedBy` in
+  `ui/src/columns.ts`), as Notion's do; pressed again, as the rows were added. The palette's Filter
+  this view and Sort this view press the buttons of the view in front (`view.filter`, `view.sort`).
+- **A column's own lane applies on top** on a board: its filter holds the view's cards to fewer,
+  and its order stands over the view's. A lane that says no order follows the view's (`laneCards`'
+  `whole`; nothing, where the view's sorts come to no order of a lane, and the cards come in the
+  view's order); `withLane` keeps a lane's order only where it differs from the view's.
 - **The search**: a magnifier opens a box; what is typed narrows the cards to those with every word
   (in any case) in their id, title, details, labels or whom they are given to, by name or as written
   (`soughtIn`, over `matching.ts`). Each column's count then says `n of m` (`ColumnCount`, `sought`),
   the page head says how many of all, and the words are marked on the cards' faces (`Marked`,
   `marks`). A band folded by the reader and an order's folded Done are shown while words are typed
-  (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. The words are the
-  reader's: kept by the tab and the view in the browser (`viewtools.ts`), never with the view, since a search is
-  no part of a view. Ctrl+F goes to the box where
-  nothing is being typed into and the board is in the pane that has the keyboard (`asksToFind`);
-  the box takes the keyboard as it is drawn (a layout effect), so a check types at once. Escape in
-  the box is the box's alone: it clears it and puts it away, the drawer staying.
-- **Filter and Sort for the whole view**: Filter offers, for each field of `WHOLE` the board keeps
-  (Label, Kind, Assigned to, Part of, Column, Due, Priority), then for what every row has that the
-  view shows (`stamps.ts`), a menu of switches of what there is to hold to (`filters`: a choice what
-  can be chosen, the columns in their order, days soonest first, anything else what a card holds);
-  Sort offers `SORTS`. What the reader chooses applies at once and is theirs (their draft of the view,
-  kept with their account), until Save for everyone keeps it with the view for everybody (its `only` and
-  `sort`, one `Change`), or Reset goes back to how the view is saved, in the bar every view has
-  (`DraftBar`). Save for everyone is offered to whoever may change a card; anyone else keeps theirs.
-- **What the whole view is held to and ordered by stands as chips under the row of views**
-  (`ViewChips`, `chipsOf`): a field at a time in the Filter's order, labels drawn as their tags, then
-  the order where it is not as placed. A chip opens its switches; its × takes it away (`withoutChip`),
-  which is then the reader's until saved. On a board the chips are what `Held` is on other tables.
-  The layout panel's Only switches change the same draft.
-- **A column's own lane applies on top**: its filter holds the view's cards to fewer, and its order
-  stands over the view's. A lane that says no order follows the view's (`laneCards`' `whole`);
-  `withLane` keeps a lane's order only where it differs from the view's, and the column's menu
-  shows the view's order as chosen where the lane says none.
-- A view's `sort` is a key of `typed::views::View` (one of `SORTS`, refused otherwise; as placed is
-  nothing said), carried with any change of the view (`goes`); `only` may name a date field (a
-  card's `due`), held to the days a record says one of, as the daemon holds any text.
-- In a table the reader's own sort of a column head stands over the view's; with none, the rows
-  stand in the view's order where it says one (`ordered` of `TableLayout`), else by number.
+  (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. Ctrl+F goes to the
+  box where nothing is being typed into and the board is in the pane that has the keyboard
+  (`asksToFind`); the box takes the keyboard as it is drawn (a layout effect), so a check types at
+  once. Escape in the box is the box's alone: it clears it and puts it away, the drawer staying.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
-  column's first window in hand (`longcolumns.ts`); words typed in its search, the whole view held
-  to some, a column's own filter or bands read the board whole once from the daemon, and the
-  page narrows what it has then as it always did. The counts say what is shown of every card the
-  view holds; cleared, the board is read a window at a time again.
-- `boardsearch.mjs` checks it; `boardspeed.mjs` finds a card of Done that was never read;
-  `viewtools.mjs` checks where the row stands, that each view keeps its own search and changes, and a
-  column's plain sentence.
+  column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
+  come to no lane's order, a column's own filter or bands read the board whole once from the
+  daemon, and the page narrows what it has then as it always did.
+- `viewfilter.mjs` checks the dropdowns, chips, each kind's conditions, sorts, Save for everyone
+  and a reload; `boardsearch.mjs` the board's search; `boardspeed.mjs` finds a card of Done that was
+  never read; `viewtools.mjs` checks where the row stands and that each view keeps its own search
+  and changes.
 
 ## The Tools panel beside a table
 
@@ -348,8 +375,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   popover stays for a quick change on a table and a library. Where the page sets more than its
   layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called Settings; a
   board has no popover, and its Settings are that tab alone.
-- Its tabs, in one order: Layout (or Settings), Filter, Sort, Chart where the page hands one, and
-  **Details** last: what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
+- Its tabs, in one order: Layout (or Settings), Chart where the page hands one, and **Details**
+  last (a view's filter and sort drop down under their buttons instead; a tab kept from before as
+  Filter or Sort is Layout): what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
   right of a page's head* in client-panels.md). Last, because the others are how the view is looked
   at, which is what the panel is opened for, and Details are the thing itself (a topic's drawer,
   which is only about the thing, has Details first). Its close button is the double arrow the drawer's has,
@@ -368,24 +396,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   tab lets them go (`keepTools(key, null)` beside `keepSought`). Not in the drawer: a table there
   has no room beside it, and no button.
 - **Its tabs reuse the page's own controls**: Layout is `LayoutPanel` drawn without a frame
-  (`inPanel`), whatever the popover holds but Show only; Filter is the same switches as Show only
-  (`OnlySwitches` in `views/layouts.tsx`), for a board the board's Filter (`filters`, the reader's
-  until Save, with Reset and Save in the panel too), for any other table saved with the view at
-  once as the popover's are; Sort is a board's `SORTS`, and for any other table the reader's own
-  sort by any column shown (`useSort`, the column head's). Chart is offered only where the page
+  (`inPanel`), whatever the popover holds. Chart is offered only where the page
   hands one (`chart` of `TableTools`, `useTableTools(true)`): a project's table's page does
   (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
 - **Its Chart tab draws the rows the view shows** as a written table's chart is drawn
   (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
-  holds them and in the reader's own sort, each column it shows a column of the chart
+  filters them and in its sorts, each column it shows a column of the chart
   (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
   in the order its table declares them, even one nobody chose; a field naming records is left out.
   A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
   the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
   again. What the reader chose is kept in their browser by the table and its view.
-- The reader's sort is one value per view on the page (`sorts` in `views/headmenu.tsx`), so the
-  head and the panel say the same, and it orders every layout of rows in hand (`Laid`), not a table
-  alone; an order goes by what comes before what.
+- What the view is sorted by orders every layout of rows in hand (`Laid`), not a table alone; an
+  order goes by what comes before what.
 - `tabletools.mjs` checks it: the tabs, the panel from the top by its boxes on a table, a list, a
   board and a library, each kind's Details, the command, and a phone.
 
@@ -412,9 +435,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `blueprints:run`), which applies `std/spaced` to the table under `spaced-<table>` with the
   reader's zone; grading still writes the grade. A row graded is asked no more in that study
   whatever its day says.
-- What the view is held to is what it asks. Having no column heads to hold it by, its layout
-  panel offers beside what every layout offers the texts two of its rows share (`heldIn` in
-  `views/laid.tsx`, over `holdableBy`): a page of cards.
+- What the view is filtered to is what it asks; its Filter is under its tabs, as any view's.
 - `study.mjs` checks it, at 1280 wide and on a phone, where the grades are two and two.
 
 ## Reading a table a window at a time
@@ -425,8 +446,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
   are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
   rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
-- The daemon sorts by the reader's sort (`useSort`, sent with each reading and stored nowhere
-  else), applies the view's hold, groups and counts (`rows/counted`: head and foot counts, band
+- The daemon sorts by the view's sorts as the reader has it (sent with each reading as `sort`,
+  `due,-points`, and the reader's `zone` beside it), applies the view's filter, groups and counts (`rows/counted`: head and foot counts, band
   counts, figures). The page draws the rows on screen plus `OVER` either side, with spacers for
   the rest, paged past `CAP` pixels (`paged`).
 - What is read is kept by the tab, drawn at once when the tab returns and read again behind. The
@@ -535,11 +556,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Which lines it has is one function (`lines` in `ui/src/columns.ts`, with cases), with only
   lines that work today. Lines that change the columns themselves are in the next section and
   drawn by `views/shaping.tsx`.
-- **Sorting is the reader's own**, not part of a view: everybody has it, it saves nothing, and
-  it is kept in the browser per view (`useSort`, `client.sort.<project>.<table>.<view>`).
+- **Sorting is everybody's**: Sort ascending and Sort descending sort the view by the column alone,
+  a change to the view as any is (the reader's draft of one everybody sees), for whoever may read
+  the table.
 - Every other line changes the view (a shared one as the reader's draft until saved for everybody), and
-  is offered only to whoever may save one (`mayChoose`): hold the view to values of the column (`only`;
-  `holdableBy` in `ui/src/ordered.ts`; no line for numbers or dates), group rows by it (`group`;
+  is offered only to whoever may save one (`mayChoose`): Filter, which opens the view's Filter on a
+  condition of the column (`askFilter`; offered for every kind `filtering.json` names), group rows by it (`group`;
   `useBands`, `BandHead` in `views/ordered.tsx`), a figure at its foot (`figures`), freeze up to
   it (`freezes`), hide it (`hides`), move it (`columns`). Each is a `Change` computed from the
   view as it is and saved in turn (`InTurn`).
