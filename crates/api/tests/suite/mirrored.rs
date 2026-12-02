@@ -369,14 +369,24 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     assert_eq!(following.0, StatusCode::OK, "{}", following.1);
     rig.event("settings.followed", |event| event.seq > before).await;
 
-    // Saved as an editor saves it, with nobody asking for it to be applied.
+    // Saved as an editor saves it, with nobody asking for it to be applied,
+    // and with a line of the person's own that the rows do not keep.
     let more = edited(&text, "adapter = \"writer\"\ncount = 1\n", "adapter = \"writer\"\ncount = 2\n");
+    let more = format!("{more}# Two of them from now on.\n");
     std::fs::write(file_at(&dir, "team"), &more).unwrap();
     let applied = rig.event("settings.applied", |event| event.seq > before).await;
     assert_eq!(applied.data["changed"], 1, "{}", applied.data);
     assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
+    // The rows and what is said of them are one write, and the file is
+    // written from them after it: it is read once the factory has said it
+    // wrote it, which the person's save, said of the file too, is not.
+    let path = settings::file::path_of(settings::file::kind("team").unwrap(), "shop");
+    rig.event("project.file.changed", |event| {
+        event.seq > applied.seq && event.data["path"] == path && event.data["size"] != more.len()
+    })
+    .await;
     let now = read(&dir, "team");
-    assert!(now.contains("version = 2\n"), "{now}");
+    assert!(now.contains("version = 2\n") && !now.contains("from now on"), "{now}");
 
     // A row that would let the program at the device is not written from a
     // file heard changed: it is said where the project talks, and the

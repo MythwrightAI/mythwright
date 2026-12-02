@@ -569,7 +569,16 @@ channel says what its agents are held to (`docs/working/channels.md`,
   move or a later one (`n` not less than it) began after it and is left:
   a card moved back to `ready` may be taken by a new round before `away`
   is asked, and the round it would stop by its key is then that new one
-  (card 690). The card keeps
+  (card 690). A round can also end, and a new one be begun for a later
+  move, after `away` read the card and before it acts (a round that fails
+  just as a person moves its card): so `std/working` 22 stops `round-<id>`
+  only `unless` the round it finds then says it was told of this move or a
+  later one (`heard` of its params, at least the move's count; the runner's
+  `stop` asks it of what it finds as it finds it), and writes the card's
+  `again` only where it is still what was read (`was` of `board.update`,
+  asked under the card's turn), so a new round's `[heard, n]` is not
+  written over (card 755; `spared.rs` in the runner's suite forces that
+  order). The card keeps
   `again: [away, <column>]`, written before the stop, and `work.turn`
   takes it up where it was left (`resumed`), or as sent back where a stage
   put it back in hand.

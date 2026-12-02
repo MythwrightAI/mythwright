@@ -340,7 +340,7 @@ async fn a_card_a_person_finishes_after_a_restart_stays_done_and_its_agent_is_as
     // not, the turn comes to an end: stopped with whoever waited for it,
     // or let finish with nobody to hear.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
     })
     .await;
     held.work();

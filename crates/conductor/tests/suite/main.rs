@@ -11,6 +11,7 @@ mod counted;
 mod judged;
 mod lent;
 mod plays;
+mod spared;
 mod stepped;
 mod stops;
 mod ways;
