@@ -63,7 +63,7 @@ export function viewHas(view: ViewOf, part: string): boolean {
   if (part === 'properties') return shownOf(view.layout) !== null;
   if (part === 'group') return groups(view.layout);
   if (part === 'load') return loads(view.layout);
-  if (part === 'chart') return view.chart;
+  if (part === 'chart') return view.chart && view.layout.layout !== 'chart';
   return part === 'layout' || part === 'filter' || part === 'sort';
 }
 
@@ -106,7 +106,8 @@ export function viewLines(view: ViewOf, open: (at: string) => void): { top: Comp
   lines.push({ label: 'Sort', mark: signs.sort(), hint: tune.sorts.length === 0 ? 'None' : sortsSaid(tune.fields, tune.sorts), ...opens('sort') });
   if (groups(layout)) lines.push({ label: 'Group', mark: signs.bands(), hint: layout.group ? namedIn(layout.groups ?? [], layout.group) : 'None', ...opens('group') });
   if (loads(layout)) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(layout.pages), ...opens('load') });
-  if (view.chart) lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
+  // A glance at the rows as a chart, the reader's own in this browser; a view laid out as one is set up under Layout.
+  if (view.chart && layout.layout !== 'chart') lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
   lines.push({
     label: 'Copy link to view',
     mark: signs.link(),

@@ -106,3 +106,16 @@
   .topic-article .table-charted:not(.table-charted-under) { display: block; }
   .topic-article .table-charted:not(.table-charted-under) > .chart-toggle { position: absolute; top: 0; left: calc(100% + 8px); z-index: 1; margin: 0; white-space: nowrap; }
 }
+
+/* A view laid out as a chart (`views/chartlayout.tsx`): the page's width, as tall as suits a chart of many points, and no
+   frame, since the page is its frame. Its settings are under Layout in the Tools panel (`views/chartpart.tsx`). */
+.chart-layout > .chart-view { padding: 4px 0 0; border: 0; background: none; }
+.chart-layout .chart-plot { height: clamp(260px, 56vh, 560px); }
+.chart-layout .chart-capped { color: var(--dim); }
+.chart-legend-head { color: var(--text); font-weight: 600; }
+.chart-tip-more { margin-top: 4px; font-size: calc(11px * var(--size)); }
+.chart-settings { display: grid; gap: 6px; margin-top: 10px; min-width: 0; }
+.chart-settings .chart-kinds { justify-self: start; max-width: 100%; }
+.chart-settings .chart-kind { font-size: calc(12.5px * var(--size)); }
+.chart-ys { padding: 2px; }
+.chart-option > select { max-width: 60%; }

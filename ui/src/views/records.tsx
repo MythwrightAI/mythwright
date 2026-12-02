@@ -368,12 +368,12 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
       <div class="table-body">
-      {views.layout !== 'table' && counted !== null && !whole ? (
+      {views.layout !== 'table' && views.layout !== 'chart' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
           This table has {counted.of.toLocaleString()} {words.many}: laid out as a {views.layout} it would read every one of them. Lay this view out as a table, which reads them a window at a time.
         </div>
-      ) : (views.layout === 'table' ? counted === null && rows === null : rows === null) ? (
+      ) : (views.layout === 'table' || (views.layout === 'chart' && counted !== null && !whole) ? counted === null && rows === null : rows === null) ? (
         <div class="empty">Reading the table</div>
       ) : (
         <Laid
@@ -382,6 +382,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           groups={table.groups}
           rows={rows ?? []}
           reads={{ reading, sort, setSort, large: (counted?.of ?? 0) > SMALL }}
+          // Too large to be read whole, a chart of it reads its own rows, at most so many (`chartlayout.tsx`).
+          unheld={counted !== null && !whole ? counted.of : null}
           people={people}
           named={named}
           what={what}
