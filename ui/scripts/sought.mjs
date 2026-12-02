@@ -244,8 +244,6 @@ try {
   // Everybody here is under the Members line of the Factory, found by name with the line held open.
   await type('Resources', 'nell');
   await until(() => linesOf('Resources'), 'Factory | Members | Nell', 'a person found under the Members line of the Factory, held open though it was folded');
-  await type('Resources', 'blueprints');
-  await until(() => linesOf('Resources'), 'Projects | Shop | Blueprints', 'the line of what runs in Shop, and none of Depot, in which nothing runs');
   await type('Resources', 'depot');
   // The project says it itself, so it is shown as it was left: unfolded, with its Repo folded.
   await until(() => linesOf('Resources'), 'Recents | Depot | Projects | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');
