@@ -591,9 +591,10 @@ pub fn settings() -> String {
 A project's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
 is done with one (`segments`), what is pressed on one (`actions`), who is
-told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
-flags (`flags`). Each kind of them is also a TOML file of the project's
-folder, which says the rows and nothing else:
+told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
+its commands are shown (`command-wall`) and its flags (`flags`). Each
+kind of them is also a TOML file of the project's folder, which says the
+rows and nothing else:
 
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
@@ -603,6 +604,9 @@ folder, which says the rows and nothing else:
   {folder}/pages/<project>.toml       page-visuals: Visuals picked as a page
                                       is written, `on` and `most` (0 to 10);
                                       asking for one at will is never limited
+  {folder}/commands/<project>.toml    command-wall: What its commands are
+                                      shown behind their wall: `toolchains`,
+                                      `reads`, `changes`, `wall` (help wall)
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a

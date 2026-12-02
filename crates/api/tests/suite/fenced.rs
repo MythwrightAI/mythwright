@@ -1,8 +1,8 @@
 //! A command run for anybody but the factory's owner is run behind a wall:
 //! a blueprint's `shell` step and a pipeline's find neither the factory's
 //! data (the installation's secret, which signs in as the owner) nor the
-//! settings home of whoever runs the daemon; the owner's own step reads
-//! what it always read; a key made with no scopes said cannot run
+//! settings home of whoever runs the daemon, and nor does the owner's own
+//! (card 759); a key made with no scopes said cannot run
 //! commands; and where no wall can be held, nobody but the owner runs one.
 //!
 //! The walls here are the system's own, as a factory's are when nobody
@@ -22,13 +22,13 @@ use crate::kept::person;
 /// What a step runs to say what it finds: the installation's secret and
 /// the journal in the data folder (`$1`), the session in the settings
 /// home (`$2`), and where its home is. It leaves a file where it works.
-const PEEK: &str = "for file in \"$1/installation.secret\" \"$1/journal.db\" \"$2/session.json\"; do \
+pub(crate) const PEEK: &str = "for file in \"$1/installation.secret\" \"$1/journal.db\" \"$2/session.json\"; do \
   if [ -e \"$file\" ]; then echo \"found $file\"; else echo \"none $file\"; fi; done; \
   echo \"home $HOME\"; echo made > made-here\n";
 
 /// A factory holding the system's walls, with a settings home of its own
 /// that has a session in it, as the owner's terminal keeps one.
-async fn walled(label: &str) -> (Rig, PathBuf) {
+pub(crate) async fn walled(label: &str) -> (Rig, PathBuf) {
     let rig = Rig::with(label, |config, dir| {
         config.walls = None;
         config.user_home = Some(dir.join("home"));
@@ -41,7 +41,7 @@ async fn walled(label: &str) -> (Rig, PathBuf) {
 }
 
 /// A shop whose folder has the script that peeks: its folder.
-async fn shop(rig: &Rig) -> PathBuf {
+pub(crate) async fn shop(rig: &Rig) -> PathBuf {
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
@@ -67,7 +67,7 @@ async fn peek(rig: &Rig, token: &str, settings: &Path) -> Result<String, String>
     }
 }
 
-fn holds_walls() -> bool {
+pub(crate) fn holds_walls() -> bool {
     match api::Walls::system().can() {
         Ok(()) => true,
         Err(why) => {
@@ -78,12 +78,12 @@ fn holds_walls() -> bool {
 }
 
 /// Grace, a member, given `shell` by the owner.
-async fn grace_with_shell(rig: &Rig) -> String {
+pub(crate) async fn grace_with_shell(rig: &Rig) -> String {
     given_shell(rig, person(rig, "Grace").await).await
 }
 
 /// `who` given `shell` by the owner: their session.
-async fn given_shell(rig: &Rig, who: crate::kept::Person) -> String {
+pub(crate) async fn given_shell(rig: &Rig, who: crate::kept::Person) -> String {
     let grace = who;
     let id = grace.actor.trim_start_matches("user:");
     let given = format!("/api/accounts/{id}/given/shell");
@@ -117,14 +117,15 @@ async fn a_members_shell_step_runs_behind_a_wall_and_finds_neither_the_factorys_
     // And left nothing in the home of whoever runs the daemon.
     assert!(!rig.dir.join("home/made-here").exists());
 
-    // The owner's own step is run as it always was, and reads it all.
+    // The owner's own step is walled too (card 759, `ownwalled.rs`): code
+    // that others wrote into the project runs in it.
     let said = peek(&rig, &rig.token, &settings).await.unwrap();
-    assert!(said.contains(&format!("found {}", data.join("installation.secret").display())), "{said}");
-    assert!(said.contains(&format!("found {}", settings.join("session.json").display())), "{said}");
+    assert!(said.contains(&format!("none {}", data.join("installation.secret").display())), "{said}");
+    assert!(said.contains(&format!("none {}", settings.join("session.json").display())), "{said}");
 }
 
 /// A pipeline of the project's own that peeks, and says what it found.
-const PIPELINE: &str = "blueprint: pipelines-peek
+pub(crate) const PIPELINE: &str = "blueprint: pipelines-peek
 description: Say what it finds.
 permissions: [shell, projects:read]
 

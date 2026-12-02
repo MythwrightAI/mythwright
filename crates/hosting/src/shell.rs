@@ -58,8 +58,9 @@ impl Action for Shell {
         Box::pin(async move {
             // Its project's folder is not moved while its program runs there.
             let (_, _use) = cx.workdir_in_use("shell").await;
-            // Behind a wall unless it is the owner's own (`crate::fenced`).
-            let fenced = hosting.fence(cx.principal(), cx.project()).await.map_err(ActionError::new)?;
+            // Behind a wall unless it is the factory's own, or its log says why not (`crate::fenced`).
+            let fence = hosting.fence(cx.principal(), cx.project()).await.map_err(ActionError::new)?;
+            let fenced = fence.walled(|said| cx.log('s', said));
             let tag = format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt());
             let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
             let proc = launch.start()?;
