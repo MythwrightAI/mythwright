@@ -16,7 +16,7 @@ use kernel::{Principal, Result};
 /// under the name of one that ships is what begins under that name; the
 /// keeper is told what ships, so that one is never kept at a version of
 /// it. What the packages bring is given back.
-pub(crate) async fn found_by(
+pub async fn found_by(
     engine: &conductor::Engine,
     journal: &Journal,
     loads: Arc<dyn behaviour::Loads>,
@@ -64,7 +64,7 @@ fn words_of(extension: &Extension) -> BTreeMap<String, String> {
 /// Installs a package from its manifest and the files beside it: its
 /// behaviours are loaded and kept first, so that one that does not load
 /// refuses the package before anything is installed.
-pub(crate) async fn install(
+pub async fn install(
     agents: &Agents,
     brought: &modules::Brought,
     source: &str,
@@ -79,7 +79,7 @@ pub(crate) async fn install(
 
 /// Keeps what a package installed some other way brings (one that came
 /// with the product, taken by its name).
-pub(crate) async fn kept(
+pub async fn kept(
     brought: &modules::Brought,
     extension: Arc<Extension>,
     by: &Principal,

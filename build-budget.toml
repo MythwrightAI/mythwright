@@ -270,7 +270,11 @@ test_run_s = 450
 # library besides: the one `unsafe` of the workspace, which loads the
 # JavaScript engine as the build compiled it, alone so that every other
 # crate forbids `unsafe_code` (card 764).
-packages = 480
+#
+# Raised to 481 on 2026-12-02 for `automations`, a crate of our own and no
+# library besides: what a table's automations may do and do (card 158), kept
+# out of `api` and `studio`, each at its ceiling.
+packages = 481
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

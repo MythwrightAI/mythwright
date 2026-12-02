@@ -58,6 +58,7 @@ told = { path = "crates/told" }
 outline = { path = "crates/outline" }
 analytics = { path = "crates/analytics" }
 topics = { path = "crates/topics" }
+automations = { path = "crates/automations" }
 requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }

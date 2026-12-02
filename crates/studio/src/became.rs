@@ -15,58 +15,10 @@
 use kernel::became::{self, Change, NOW, Said, WAS, WORDED};
 use kernel::{Event, Source};
 use serde_json::{Map, Value, json};
+use typed::changed::known_by;
 
-use crate::collections::{Collection, Collections, Field, Record};
+use crate::collections::{Collection, Collections, Field};
 use crate::identity::Identity;
-
-/// Whether an event may carry what a field holds.
-fn may_carry(field: &Field) -> bool {
-    !field.quiet && field.takes.is_empty() && field.takes_of.is_empty() && !field.takes_each
-}
-
-/// Puts into `said`, the data of an event of a change of `changed` of a
-/// record of `collection`, what each of those fields held (`was`) and holds
-/// (`holds`), of those short enough to say: nothing where none is.
-pub(crate) fn carry(
-    collection: &Collection,
-    changed: &[String],
-    was: &Map<String, Value>,
-    holds: &Map<String, Value>,
-    said: &mut Value,
-) {
-    let cells = changed.iter().filter_map(|name| {
-        let field = collection.field(name).filter(|field| may_carry(field))?;
-        let before = was.get(name).unwrap_or(&Value::Null);
-        Some((name.as_str(), field.kind.as_str(), before, holds.get(name).unwrap_or(&Value::Null)))
-    });
-    if let Some((was, now)) = became::carried(cells) {
-        said[WAS] = Value::Object(was);
-        said[NOW] = Value::Object(now);
-    }
-}
-
-/// What a record is called where it is named, as the client calls it: by
-/// what the fields its table says it is called by hold, else its title,
-/// else the first text it must have, else its id.
-fn known_by(collection: &Collection, record: &Record) -> String {
-    let text = |name: &str| {
-        record
-            .data
-            .get(name)
-            .map(|value| became::word("text", value, None))
-            .filter(|words| words != "nothing")
-    };
-    let mut calling: Vec<&Field> = collection.fields.iter().filter(|field| field.calls.is_some()).collect();
-    calling.sort_by_key(|field| field.calls);
-    let called: Vec<String> = calling.iter().filter_map(|field| text(&field.name)).collect();
-    if !called.is_empty() {
-        return called.join(" · ");
-    }
-    let named = collection
-        .field("title")
-        .or_else(|| collection.fields.iter().find(|field| field.kind == "text" && field.required));
-    named.and_then(|field| text(&field.name)).unwrap_or_else(|| record.id.clone())
-}
 
 impl Collections {
     /// What a record of `collection` named by `id` is called in a line of
@@ -163,12 +115,6 @@ impl Collections {
         }
         (!changes.is_empty()).then(|| became::words(&collection.history, &event.topic, &changes))
     }
-}
-
-/// The words the door that changed `field` said its change in, where it
-/// said some ([`WORDED`]): a field kept for itself is news only so.
-pub(crate) fn said_by_door<'a>(data: &'a Value, field: &str) -> Option<&'a str> {
-    data.get(WORDED)?.get(field)?.as_str().filter(|words| !words.is_empty())
 }
 
 /// `event` with `words` put among what it says, for its sentence to say.
