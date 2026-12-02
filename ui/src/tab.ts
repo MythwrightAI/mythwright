@@ -248,6 +248,10 @@ export function fromKept(hash: string): Tab | null {
     case 'file':
     case 'livepage':
       return more ? { kind, project: first, path: more } : null;
+    // A project's page run live, as it was kept before the word was a page's alone (card 734): read as what it is, and
+    // kept again so (`keptAs`) the next time what is kept is written.
+    case 'page':
+      return more ? { kind: 'livepage', project: first, path: more } : null;
     case 'machine':
       return more ? null : { kind, path: first };
     default:

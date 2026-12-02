@@ -187,8 +187,12 @@ function Doing({ mark, label, onPress, grave = false, pressed }: { mark: Compone
   );
 }
 
-/** What the document is: where, of which library, how big, when it was changed and by whom, whether it is public; the way to its history; and what can be done with it. */
-function Details({ now }: { now: DocLive }) {
+/**
+ * What the document is: where, of which library, how big, when it was changed and by whom, whether it is public; the
+ * way to its history; and what can be done with it. In a page's drawer (`asPage`, card 735) its discussion is the
+ * page's Details' own, said above it.
+ */
+export function Details({ now, asPage = false }: { now: DocLive; asPage?: boolean }) {
   const { project, path, of, lines, textLines } = now;
   const edited = useFileEdited(project, path, of?.record ?? null);
   const [discussion, discuss] = useDiscussion(project, of?.record ?? null);
@@ -226,7 +230,7 @@ function Details({ now }: { now: DocLive }) {
   return (
     <section class="doc-details" aria-label="Details">
       <dl>
-        {of && discussion !== null && (
+        {of && !asPage && discussion !== null && (
           <div class="doc-detail">
             <dt class="faint">Discussion</dt>
             <dd class="topic-details-discussion">

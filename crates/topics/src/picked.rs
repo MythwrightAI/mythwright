@@ -97,7 +97,7 @@ impl Topics {
     /// picture would help most, as many as the page lacks of the most its project gives one, each made a visual of. How
     /// many were asked for; an error where none can be (the setting off, or the page given its most).
     pub async fn pick(&self, named: &str, writer: &str, by: &Principal) -> Result<u32> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let project = self.project_of(&found).await?;
         let Some(engine) = &self.engine else {
             return Err(Error::unavailable(

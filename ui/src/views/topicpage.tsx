@@ -110,6 +110,9 @@ import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
+import { DocProps } from './docprops.tsx';
+import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
+import type { FileOf, Shown } from './pagefile.tsx';
 
 /** What the page has of its topic: as last read, or that it is not there, or why it could not be read. */
 interface Read {
@@ -290,7 +293,28 @@ function Several({ name, lines }: { name: string; lines: TopicLine[] }) {
   );
 }
 
-export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
+/**
+ * A document of a project's library as the page it is (card 735): the one page view, given its file. Its tab is its
+ * file's, so that its address, pin and Recents are what they were.
+ */
+export function DocumentPage({ project, path, record }: { project: string; path: string; record: string }) {
+  const file = { project, path };
+  const of = libraryOf(project, path);
+  // How it is shown, kept by its tab: it opens written in place, as its page.
+  const [chosen, setChosen] = useKept<Shown>('doc.shown', 'write');
+  const doc = useDocumentFile(file, of, chosen);
+  return <TopicPage id={record} document={{ file, of, doc, show: setChosen }} />;
+}
+
+/** What a page has of the file it is, where it is a library's document (`pagefile.tsx`). */
+interface Filed {
+  file: FileOf;
+  of: ReturnType<typeof libraryOf>;
+  doc: ReturnType<typeof useDocumentFile>;
+  show: (shown: Shown) => void;
+}
+
+export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: string; document?: Filed }) {
   const [read, setRead] = useKept<Read>('topic', NOTHING);
   // The topics as the page reads them: what finds a page by its title, and says which pages are under one.
   useEffect(() => wantTopics(), []);
@@ -311,7 +335,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       if (mine !== asked.current) return;
       // A library's page (an address or a link that named it) opens as what it is: a document as its file (`shelf.ts`).
       const shelved = lineOf(whole.page);
-      if (isShelved(shelved)) {
+      if (isShelved(shelved) && !(filed && shelved.kind === 'document')) {
         openTab(tabOfPage(shelved));
         closeTab(tabKey({ kind: 'topic', id }), true);
         return;
@@ -330,10 +354,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What is said of it, of a page above it or under it, and of a page moved to it or away from it.
   const near = [ours, ...read.path.map((page) => page.id), ...read.pages.map((page) => page.id)];
   useEvents(
-    ['record.*', 'topic.*'],
+    ['record.*', 'topic.*', 'project.file.changed'],
     (event) => {
       const of = topicOfEvent(event)?.topic;
       if ((of && near.includes(of)) || movedHereOrAway(event, ours)) void readIt();
+      // A document's file written by another program, or as its source, is the page written.
+      else if (filed && event.topic === 'project.file.changed' && event.data?.project === filed.file.project && event.data?.path === filed.file.path) void readIt();
     },
     [near.join(' ')],
   );
@@ -428,7 +454,8 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
-      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals, boxAsked });
+      const document = filed ? documentLive(filed.file, filed.of, filed.doc, filed.show, () => setPane('history')) : undefined;
+      sayLive({ topic, replies: read.replies, path: read.path, article: parts.article, mayChange, pane, choose: setPane, asked: askedAt, revision, onRevision: setRevision, set, changed, words: onWords.aside, visuals, boxAsked, document });
     }
   });
   // What the address bar says of it after the `#`: its drawer's tab where it is open (at the revision shown on History),
@@ -487,10 +514,20 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     </>
   );
 
+  // A document seen as its source or as published: its head, and the file as that.
+  const asFile = filed && filed.doc.shown !== 'write' ? filed : null;
   return (
+    <FileOfPage.Provider value={filed?.file ?? null}>
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
-      <div ref={sections.page} class="topic-page reading-column page-themed" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
+      <div
+        ref={sections.page}
+        class="topic-page reading-column page-themed"
+        data-topic={topic.id}
+        data-file={filed?.file.path}
+        data-shows={parts.article ? 'article' : 'thread'}
+        onClickCapture={filed ? (event) => followed(event, filed.file.project, filed.file.path) : undefined}
+      >
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
@@ -518,9 +555,15 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
                 Close
               </button>
             ))}
+          {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
           <Appearance />
+          {filed && <DocumentPlace file={filed.file} />}
           <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
         </PageTop>
+        {asFile ? (
+          <DocumentSource file={asFile.file} doc={asFile.doc} />
+        ) : (
+        <>
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />
         <TopicHeadIcon
           topic={topic}
@@ -562,7 +605,17 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             topic={topic}
             pages={read.pages}
             mayChange={mayChange}
-            summary={summary}
+            summary={
+              // A document's properties stand at the top of its article, over its summary, where its library declares any (`docprops.tsx`).
+              filed?.of ? (
+                <>
+                  <DocProps project={filed.file.project} library={filed.of.library} record={filed.of.record} dirty={false} />
+                  {summary}
+                </>
+              ) : (
+                summary
+              )
+            }
             editing={editing}
             onAddPage={() => void newPage()}
             onEmptied={() => setWriting(false)}
@@ -582,8 +635,12 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           </>
         )}
         </DesignOf.Provider>
+        </>
+        )}
         </div>
+        {filed?.doc.doings.asked}
       </LiveOf.Provider>
     </HeldBy.Provider>
+    </FileOfPage.Provider>
   );
 }

@@ -53,11 +53,17 @@ function Made({ revision }: { revision: Revision }) {
   const door = doorSaid(revision);
   return (
     <>
-      <span class="topic-history-who">{revision.who}</span>
+      <span class="topic-history-who">{revision.commit === null ? 'Not committed yet' : revision.who}</span>
       <span class="faint">
         {' · '}
         <When at={revision.at} />
         {door && <span title={revision.through ?? undefined}>{` · ${door}`}</span>}
+        {/* A document's revision is a commit of its file: its first line, and its id where it is pointed at. */}
+        {revision.commit && (
+          <span class="topic-history-commit" title={revision.commit.id}>
+            {` · ${revision.commit.subject || revision.commit.id.slice(0, 8)}`}
+          </span>
+        )}
       </span>
     </>
   );

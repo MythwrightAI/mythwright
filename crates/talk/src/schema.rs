@@ -154,4 +154,12 @@ pub(crate) const SCHEMA: &[&str] = &[
     ALTER TABLE channels ADD COLUMN turns_an_hour INTEGER;
     ALTER TABLE channels ADD COLUMN shown INTEGER;
 ",
+    // A project's page run live was a tab of the kind `page` until the word was a page's alone (card 734): a tab
+    // pinned so before is read as the `livepage` it is, once, here.
+    "
+    UPDATE channel_pins SET key = 'livepage:' || substr(key, 6), tab = json_set(tab, '$.kind', 'livepage')
+    WHERE key LIKE 'page:%' AND json_valid(tab) AND json_extract(tab, '$.kind') = 'page'
+        AND NOT EXISTS (SELECT 1 FROM channel_pins AS kept WHERE kept.channel = channel_pins.channel
+            AND kept.key = 'livepage:' || substr(channel_pins.key, 6));
+",
 ];

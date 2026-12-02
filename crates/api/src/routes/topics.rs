@@ -326,7 +326,7 @@ async fn follow(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     super::follows::followed(&app, &who, "page", &id, &body).await?;
-    Ok(Json(topics::shown(&keeper(&app).find(&id, &who).await?)))
+    Ok(Json(keeper(&app).read(&id, &who).await?["page"].take()))
 }
 
 /// `{ "revisions": [...] }`, oldest first.

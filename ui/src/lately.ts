@@ -70,6 +70,9 @@ function thingOf(read: unknown): Tab | null {
     case 'file':
     case 'livepage':
       return text(project) && text(path) ? { kind, project, path } : null;
+    // A page run live kept before the word was a page's alone (card 734), kept again as what it is once it is read.
+    case 'page':
+      return text(project) && text(path) ? { kind: 'livepage', project, path } : null;
     default:
       return null;
   }

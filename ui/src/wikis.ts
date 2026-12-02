@@ -176,6 +176,22 @@ export function movesFor(tree: Tree, page: string): Move[] {
   return moves;
 }
 
+/**
+ * Where Move to… offers to put a library's document (card 735): every page of its own library, the library first,
+ * in the order the panel draws them, with the document and every page under it left out; where it is now marked.
+ */
+export function documentMovesFor(tree: Tree, page: string, library: string): Move[] {
+  const above = tree.above.get(page) ?? null;
+  const moves: Move[] = [];
+  const walk = (id: string, depth: number) => {
+    if (id === page) return;
+    moves.push({ kind: 'page', id, depth, here: above === id });
+    for (const one of besideOf(tree, id)) walk(one.id, depth + 1);
+  };
+  walk(library, 0);
+  return moves;
+}
+
 /** What a page that is just made is called, until somebody calls it something else. */
 export const UNTITLED = 'Untitled';
 

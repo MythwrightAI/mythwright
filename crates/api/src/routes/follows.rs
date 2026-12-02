@@ -46,7 +46,7 @@ async fn resolve(
     named: &str,
 ) -> Result<(&'static str, String)> {
     match kind {
-        "page" => Ok(("page", keeper(app).find(named, who).await?.id)),
+        "page" => Ok(("page", keeper(app).page(named, who).await?.id)),
         "channel" => Ok(("channel", app.studio.channels.found(named, who).await?.id)),
         "project" => {
             who.require(talk::following::PROJECT_READ)?;

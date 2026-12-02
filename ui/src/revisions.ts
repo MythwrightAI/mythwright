@@ -21,6 +21,11 @@ export interface Revision {
   /** The blueprint's instance it was made through, where a blueprint made it. */
   through: string | null;
   at: number;
+  /**
+   * Of a library's document, whose revisions are its file's git history (card 735): the commit it is, and its first
+   * line; `null` for what the file says now that is not committed yet. Nothing for a page of a wiki.
+   */
+  commit?: { id: string; subject: string } | null;
 }
 
 /** The parts of a topic a revision keeps, in the order the page draws them. */
@@ -50,6 +55,7 @@ export function revisionOf(handed: Record<string, unknown>): Revision {
     who: text(handed.who) || text(handed.by) || 'the factory',
     through: typeof handed.through === 'string' && handed.through ? handed.through : null,
     at: Number(handed.at) || 0,
+    ...('commit' in handed ? { commit: typeof handed.commit === 'string' ? { id: handed.commit, subject: text(handed.subject) } : null } : {}),
   };
 }
 

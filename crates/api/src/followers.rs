@@ -62,7 +62,7 @@ pub(crate) async fn title_of(app: &App, kind: &str, thing: &str) -> String {
         "page" => {
             let topics = Topics::new(app.journal.clone(), app.studio.clone(), None);
             topics
-                .find(thing, &system)
+                .page(thing, &system)
                 .await
                 .map_or_else(|_| thing.to_string(), |page| studio::models::Topic::read(&page.data).title)
         }

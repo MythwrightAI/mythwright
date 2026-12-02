@@ -17,6 +17,11 @@ fn topic(name: &str, says: &str) -> EventSpec {
         .field("title", String, "what it is called")
         .maybe("project", String, "the project it is of, where it is a project's")
         .maybe("workspace", String, "the workspace it is the own of, where it is a workspace's")
+        .maybe(
+            "library",
+            String,
+            "the library it is a document of, where it is one: a page in its project's journal",
+        )
         .maybe("by", String, "who did it, as an actor")
 }
 
@@ -98,6 +103,14 @@ pub fn events() -> Vec<EventSpec> {
         .field("status", String, "how it stands now: `making`, `made`, `failed`, or `removed`")
         .field("kind", String, "what it is of: a `passage`, or a `simulation`")
         .field("file", String, "its file, from the top of its project"),
+        topic(
+            "document.moved",
+            "A library's document was moved in the tree of pages: its file was moved to the folder of the page it \
+             is under now, and what was the old id's (what was said on it, what it has of a page) is its new id's.",
+        )
+        .field("was", String, "the id it had, by where it was")
+        .field("from", String, "where its file was, from the top of its project")
+        .field("file", String, "where its file is now"),
         design(
             "design.live.here",
             "Somebody with a project's design canvas open said where they are on it (its page, their pointer in the \
@@ -129,7 +142,10 @@ pub fn events() -> Vec<EventSpec> {
         .field("written", List, "the files written back, each from the top of the project")
         .field("removed", List, "the files the version had not, put into the Trash"),
     ];
-    behaviour::events::heard(all, &[("topic", "records:read"), ("design", "projects:read")])
+    behaviour::events::heard(
+        all,
+        &[("topic", "records:read"), ("document", "records:read"), ("design", "projects:read")],
+    )
 }
 
 fn design(name: &str, says: &str) -> EventSpec {
