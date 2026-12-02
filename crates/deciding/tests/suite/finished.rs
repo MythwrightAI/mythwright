@@ -179,7 +179,7 @@ fn a_turn_said_to_be_done_goes_on_is_given_again_once_or_is_left_by_what_its_age
     ];
     let mut reached = BTreeSet::new();
     for (what, reply, given, was_cut, expected) in cases {
-        let came = checked("shop-7", "shop-worker-1", &steps(), reply, given, was_cut);
+        let came = checked("shop-7", "shop-worker-1", &steps(), reply, (given, 1), was_cut);
         assert_eq!(came.as_ref(), Some(&expected), "{what}");
         reached.insert((expected.came, expected.left_as.clone()));
     }
@@ -193,14 +193,28 @@ fn a_turn_said_to_be_done_goes_on_is_given_again_once_or_is_left_by_what_its_age
     .collect();
     assert_eq!(reached, every, "every ending has a case");
     // Where no step is said there is nothing to check.
-    assert_eq!(checked("shop-7", "", &[], "STEP 1: not done", 0, false), None);
+    assert_eq!(checked("shop-7", "", &[], "STEP 1: not done", (0, 1), false), None);
+    // Its stage may give it again more often, or never.
+    let nearly = "STEP 1: done\nSTEP 2: not done";
+    let checking =
+        |given: i64, most: i64| checked("shop-7", "shop-worker-1", &steps(), nearly, (given, most), false);
+    assert_eq!(checking(2, 3).map(|came| came.came), Some("again"));
+    let thrice = checking(3, 3).unwrap();
+    assert!(thrice.says.contains("was given it again 3 times for what was left"), "{}", thrice.says);
+    let never = checking(0, 0).unwrap();
+    assert_eq!(never.came, "left");
+    assert!(
+        never.says.contains("said not all of how it is finished is done, and it is given again no more"),
+        "{}",
+        never.says
+    );
 }
 
 #[test]
 fn a_turn_whose_time_ran_out_with_no_step_said_and_no_word_chosen_is_given_again_once_with_what_it_said_is_left()
  {
     assert_eq!(
-        cut("shop-7", "shop-worker-1", "The cart is half made.", 0),
+        cut("shop-7", "shop-worker-1", "The cart is half made.", (0, 1)),
         Checked {
             came: "again",
             why: "its time ran out before it was done; what it said is left: The cart is half made.".into(),
@@ -208,14 +222,18 @@ fn a_turn_whose_time_ran_out_with_no_step_said_and_no_word_chosen_is_given_again
             ..Checked::default()
         }
     );
-    let twice = cut("shop-7", "shop-worker-1", "Still the cart.", 1);
+    let twice = cut("shop-7", "shop-worker-1", "Still the cart.", (1, 1));
     assert_eq!((twice.came, twice.left_as.as_str()), ("left", "unfinished"));
     assert_eq!(
         twice.says,
         "shop-7: the time shop-worker-1 was given ran out again after it was given it again once: Still the cart., \
          and it is left for a person"
     );
-    let silent = cut("shop-7", "", "", 0);
+    assert_eq!(cut("shop-7", "shop-worker-1", "Still the cart.", (1, 2)).came, "again");
+    let thrice = cut("shop-7", "shop-worker-1", "Still the cart.", (2, 2));
+    assert_eq!(thrice.why, "its time ran out 3 times; what it said is left: Still the cart.");
+    assert_eq!(cut("shop-7", "shop-worker-1", "Still the cart.", (0, 0)).came, "left");
+    let silent = cut("shop-7", "", "", (0, 1));
     assert_eq!((silent.came, silent.left_as.as_str()), ("left", "cut"));
     assert!(silent.says.contains("the time its agent was given ran out"), "{}", silent.says);
 }

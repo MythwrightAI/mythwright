@@ -371,6 +371,40 @@ the simulation, stopped at each point and restarted.
   something stopped under work in hand is made in both orders (`later` of
   `held`).
 
+### Limits a stage says
+
+How often something is tried again, and how much an agent is shown, are
+cells of the rows, each with what ships as its default where it says
+nothing (card 720). A person changes one while the daemon runs (`mw record
+set`, the board's settings file, the client's table); each is read where
+it is used, so the change holds from then on as the cell says below.
+
+| Cell | Table | Default | What it says | Taken up |
+|---|---|---|---|---|
+| `again_most` | `stages`, `segments` | 1 | How often a card whose agent said it was nearly done, or whose time ran out, is given again before it is left for a person (`deciding::finished`); 0 never | From the next round of a card: the stage hands it to `std/lane-round`, which hands it to `std/work` and `std/turn` as what the stage says of itself (`own`); a row of `segments` naming `std/turn` says it in its own cell |
+| `regather_most` | `stages` | 3 | How often a card is gathered onto `into` where that branch moved meanwhile (`merging::into_branch`) | From the next merge: the merge reads the row as it begins |
+| `rerun_most` | `stages` | 3 | How often a check that never exited is begun again: the row's `after`, and a train's `gates` (`std/merge-train-gates` takes it as `runs`) | From the next merge, or the next train |
+| `train_most` | `stages` | 12 | How often a train is gathered in one run, before what is left in it is left for a person | From the next train |
+| `conflicts_named` | `stages` | 20 | How many files that conflict are named to whoever works a card whose branch no longer merges, git naming the rest (`review.verdict`'s `named`) | From the next merge |
+| `tail` | `segments` | 1200 | How many characters of the end of what a failing command printed its card goes back with (`std/run`'s `tail`, `segments.ran`) | From the next time the row's command runs |
+
+What a behaviour that ships in Rust takes has its factory-wide default in
+the application project's `settings/std/<name>.toml` (`std/run`'s `tail`,
+`std/cards`' `history` and `comments`, `std/turn`'s `again_most`), applied
+to what is begun after it changes (`mw help part`).
+
+A behaviour's earlier versions run this code, and an instance begun before
+a cell was there is handed nothing of it and does what ships. None of them
+changed a version: where a row says nothing, every decision is what it was.
+
+Beside the rows, what an agent asked on a card is shown is the board's
+`std/cards` (`history`, 30 lines of what happened to it; `comments`, 40 of
+what was said on it, the newest), read as each comment is heard, so
+applying that instance again with them changed (`mw apply --instance <id>
+--param comments=80`) holds from the next comment; and a
+channel says what its agents are held to (`docs/working/channels.md`,
+*Limits a channel says*).
+
 ## Rounds
 
 - **A round is a list** (`std/lane-round`): three small blueprints, each

@@ -7,8 +7,9 @@ use serde_json::{Map, Value};
 /// Every word [`ran`] can answer.
 pub const RAN_WORDS: &[&str] = &["on", "back", "left"];
 
-/// How much of what a command printed is said of it.
-const TAIL: usize = 1200;
+/// How much of what a command printed is said of it, in characters from
+/// its end, where its row says nothing (`tail`).
+pub const TAIL: usize = 1200;
 
 /// What a command that was run for an item comes to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -22,6 +23,9 @@ pub struct Ran {
     /// is what nothing said means, or `left`.
     pub fails: String,
     pub printed: String,
+    /// How much of the end of what it printed is said: [`TAIL`] where
+    /// nothing is said (0).
+    pub tail: i64,
     pub why: String,
     /// Why it was not run at all, where it was not: the item is left for
     /// a person, whatever its row says of failing.
@@ -45,7 +49,8 @@ pub fn ran(asked: &Ran) -> Result<(&'static str, String), String> {
         return Ok(("on", String::new()));
     }
     let printed = asked.printed.trim();
-    let from = printed.char_indices().rev().nth(TAIL).map_or(0, |(at, _)| at);
+    let tail = usize::try_from(asked.tail).ok().filter(|tail| *tail > 0).unwrap_or(TAIL);
+    let from = printed.char_indices().rev().nth(tail).map_or(0, |(at, _)| at);
     let said = match (printed.is_empty(), asked.why.trim()) {
         (false, _) => printed[from..].trim().to_string(),
         (true, "") => "it printed nothing".to_string(),
