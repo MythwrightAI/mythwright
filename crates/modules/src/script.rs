@@ -25,10 +25,10 @@ use crate::crashed;
 use crate::held::{self, Limits};
 use crate::system::{self, Io};
 
-/// The engine, as javy releases it (`engine/`): the file `build.rs` names,
-/// and compiles ahead of time for the program to load ready
-/// ([`crate::ahead`]).
-pub const ENGINE: &[u8] = include_bytes!(env!("MODULES_ENGINE"));
+/// The engine, as javy releases it (`engine/`): the file the `precompiled`
+/// crate's build script names, and compiles ahead of time for the program
+/// to load ready ([`crate::ahead`]).
+pub const ENGINE: &[u8] = precompiled::ENGINE;
 
 /// What the engine is set up with as it starts: reading and writing its
 /// input and output (`Javy.IO`), and text to bytes and back.

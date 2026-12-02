@@ -1,8 +1,9 @@
 //! The JavaScript engine ([`crate::script::ENGINE`]) as the build compiled
-//! it: machine code for this system, made by `build.rs` and part of the
-//! program's own file, so that a program has it in milliseconds. Compiled
-//! as a program started, it was 1.7 to 1.8 s of the 1.9 s a daemon took to
-//! be ready (measured 2026-12-02).
+//! it: machine code for this system, made by the `precompiled` crate's
+//! build script and part of the program's own file, loaded by that crate
+//! (the workspace's one `unsafe`), so that a program has it in
+//! milliseconds. Compiled as a program started, it was 1.7 to 1.8 s of the
+//! 1.9 s a daemon took to be ready (measured 2026-12-02).
 //!
 //! Where the build could not compile it (a program built for a system
 //! whose processor the compiler at hand has no code for), or wasmtime will
@@ -18,10 +19,6 @@ use journal::Journal;
 use wasmtime::Module;
 
 use crate::script::ENGINE;
-
-/// What `build.rs` compiled [`ENGINE`] to for the system the program is
-/// built for: empty where it could not.
-const BUILT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/engine.cwasm"));
 
 /// What is measured as a node starts: how long it waited for the engine,
 /// in milliseconds, labelled with the `kind` of engine the program had:
@@ -76,33 +73,12 @@ pub fn chosen(built: Option<Result<Module, String>>) -> Had {
     (compiled, Came { built: false, why: Some(why) })
 }
 
-/// What came of loading the engine as the build compiled it: nothing
-/// where the build wrote nothing.
+/// What came of loading the engine as the build compiled it
+/// (`precompiled`): nothing where the build wrote nothing.
 fn built() -> Option<Result<Module, String>> {
-    if BUILT.is_empty() {
-        return None;
-    }
-    // SAFETY: `Module::deserialize` runs what it is handed as machine code,
-    // and is sound when handed exactly what `Engine::precompile_module` or
-    // `Module::serialize` of this wasmtime made, unchanged. `BUILT` is
-    // that, by where it comes from:
-    // - it is made by `build.rs`, with `Engine::precompile_module`, from
-    //   the very file `ENGINE` is: the script names that file for both
-    //   (`MODULES_ENGINE`), and is run again whenever it changes;
-    // - by the wasmtime this program is built with: the build dependency
-    //   and the dependency are one entry of the workspace and one version
-    //   in Cargo.lock;
-    // - and it is embedded in this program's own file with `include_bytes!`
-    //   as the program is compiled, so nothing outside the program is ever
-    //   read in its place, and nobody can change it who could not as well
-    //   change the program.
-    // Wasmtime's own checks as it loads (its version, the system and
-    // processor, the settings, the processor's features) are a second line
-    // behind that, which answers a mismatch with an error (`chosen`), and
-    // not what makes this sound.
-    #[expect(unsafe_code, reason = "loading the engine as the build compiled it; see SAFETY")]
-    let loaded = unsafe { Module::deserialize(crate::engine(), BUILT) };
-    Some(loaded.map_err(|error| format!("wasmtime refused it as the build compiled it: {error:#}")))
+    precompiled::built(crate::engine()).map(|loaded| {
+        loaded.map_err(|error| format!("wasmtime refused it as the build compiled it: {error:#}"))
+    })
 }
 
 /// Has the engine ready for what a node runs, and measures in `journal`

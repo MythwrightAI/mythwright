@@ -1,134 +1,109 @@
-//! The `unsafe` gate: `unsafe` is written in the one place listed with
-//! its reason, and nowhere else, however the lint is let through and
-//! however the code is laid out.
+//! The `unsafe` gate: the workspace forbids `unsafe_code`, every crate
+//! takes that but the one listed, and that one is small and says the
+//! workspace's lints otherwise as they are. What is written in a crate
+//! that forbids it is the compiler's to refuse, and no test of this gate's.
 
 use crate::general::gate_said;
 
-/// The one place as it is: a lint let through for one `unsafe` block.
-const LISTED: &str = "crates/modules/src/ahead.rs";
-const ONE: &str = "fn built() {\n    // SAFETY: what makes it sound.\n    #[expect(unsafe_code, reason = \"see SAFETY\")]\n    \
-                   let loaded = unsafe { load() };\n}\n";
+const ROOT: &str = "[workspace]\n\n[workspace.lints.rust]\nunsafe_code = \"forbid\"\nunused_must_use = \"deny\"\n\n\
+                    [workspace.lints.clippy]\nall = { level = \"deny\", priority = -1 }\n";
+const LISTED: &str = "crates/precompiled/Cargo.toml";
+const OWN: &str = "[package]\nname = \"precompiled\"\n\n[lints.rust]\nunsafe_code = \"deny\"\nunused_must_use = \"deny\"\n\n\
+                   [lints.clippy]\nall = { level = \"deny\", priority = -1 }\n";
+const MEMBER: &str = "crates/studio/Cargo.toml";
+const TAKES: &str = "[package]\nname = \"studio\"\n\n[lints]\nworkspace = true\n";
 
-/// A lint let through as rustfmt writes it once the attribute is longer
-/// than a line: `unsafe_code` on a line of its own.
-const BROKEN: &str = "fn f() {\n    #[expect(\n        unsafe_code,\n        \
-                      reason = \"a reason long enough that rustfmt has to break this attribute across its lines\"\n    \
-                      )]\n    let loaded = unsafe { load() };\n}\n";
-
-/// Whether the gate passes these files, and what it said.
+/// What the gate says of a tree as it is to be, with `files` in place of
+/// those of the same name, or beside them.
 fn gate(files: &[(&str, &str)]) -> (bool, String) {
-    gate_said("unsafe", files)
+    let mut all = vec![
+        ("Cargo.toml", ROOT),
+        (LISTED, OWN),
+        ("crates/precompiled/build.rs", "fn main() {}\n"),
+        ("crates/precompiled/src/lib.rs", "pub fn built() {}\n"),
+        (MEMBER, TAKES),
+    ];
+    all.retain(|(path, _)| !files.iter().any(|(other, _)| other == path));
+    all.extend(files.iter().copied());
+    gate_said("unsafe", &all)
+}
+
+/// The gate fails on `files`, saying `what`.
+fn refused(files: &[(&str, &str)], what: &str) {
+    let (passed, told) = gate(files);
+    assert!(!passed && told.contains(what), "{files:?} was to be refused, saying `{what}`: {told}");
 }
 
 #[test]
-fn unsafe_is_let_through_where_it_is_listed_and_nowhere_else() {
-    let (passed, told) = gate(&[(LISTED, ONE)]);
+fn every_crate_forbids_unsafe_code_but_the_one_listed() {
+    let (passed, told) = gate(&[]);
     assert!(passed, "{told}");
-    // Broken across lines as rustfmt breaks it, it is the same two.
-    let (passed, told) = gate(&[(LISTED, BROKEN)]);
-    assert!(passed, "{told}");
-
-    // The same anywhere else fails, each of it said.
-    let (passed, told) = gate(&[(LISTED, ONE), ("crates/studio/src/lib.rs", ONE)]);
-    assert!(!passed, "{told}");
-    assert!(told.contains("crates/studio/src/lib.rs:3: `unsafe`"), "{told}");
-    assert!(told.contains("crates/studio/src/lib.rs:4: `unsafe`"), "{told}");
-
-    // A second in the listed file is not the one listed, broken or not,
-    // and one gone is said too.
-    let two = format!("{ONE}fn again() {{\n    unsafe {{ load() }}\n}}\n");
-    let (passed, told) = gate(&[(LISTED, &two)]);
-    assert!(!passed, "{told}");
-    assert!(told.contains("3 times, at lines [3, 4, 7], where exactly 2"), "{told}");
-    let (passed, told) = gate(&[(LISTED, &format!("{BROKEN}{BROKEN}"))]);
-    assert!(!passed, "{told}");
-    assert!(told.contains("4 times"), "{told}");
-    let (passed, told) = gate(&[(LISTED, "fn built() {}\n")]);
-    assert!(!passed && told.contains("0 times"), "{told}");
-}
-
-/// A macro that drops its first two tokens, handed `first` and an ordinary
-/// string as them, and then a function with an `unsafe` block, after
-/// which a comment holds a quote: a lexer that read `first` and the string
-/// as a raw string would read the code as a string.
-fn taken(first: &str) -> String {
-    format!(
-        "macro_rules! m {{ ($a:tt $b:tt $($t:tt)*) => {{ $($t)* }}; }}\n\
-         m!({first} #[allow(unsafe_code)] pub fn f() -> u8 {{ let p = &7u8 as *const u8; unsafe {{ *p }} }} /* \" */);\n"
-    )
-}
-
-/// A macro that drops a token and a `#`, handed `first` before
-/// `#unsafe { … }`: a lexer that read `first`'s `r` and the `#` as a raw
-/// identifier would read the keyword as a name.
-fn hashed(first: &str) -> String {
-    format!(
-        "macro_rules! n {{ ($a:tt # $($t:tt)*) => {{ $($t)* }}; }}\n\
-         pub fn g() -> u8 {{\n    let p = &7u8 as *const u8;\n    n!({first}#unsafe {{ *p }})\n}}\n"
-    )
+    assert!(told.contains("crates/precompiled, let through with its reason"), "{told}");
 }
 
 #[test]
-fn unsafe_is_found_however_it_is_laid_out() {
-    for (what, code) in [
-        ("the lint alone", "#[expect(unsafe_code)]\nfn f() {}\n"),
-        ("the lint among others", "#![allow(dead_code, unsafe_code)]\n"),
-        (
-            "the lint broken as rustfmt breaks it, and nothing after it",
-            "fn f() {\n    #[allow(\n        dead_code,\n        unsafe_code,\n        \
-             reason = \"another reason long enough that rustfmt breaks it across lines too\"\n    \
-             )]\n    let y = 2;\n}\n",
-        ),
-        ("a function", "pub unsafe fn f() {}\n"),
-        ("an impl", "unsafe impl Send for S {}\n"),
-        ("the keyword on its own line", "fn f() {\n    let x = unsafe\n    {\n        load()\n    };\n}\n"),
-        ("a comment between", "fn f() {\n    let x = unsafe /* x */ { load() };\n}\n"),
-        ("after `//` in a string", "fn f() {\n    g(\"//\", unsafe { load() });\n}\n"),
-        ("after a string that ends in an escape", "fn f() {\n    g(\"\\\\\", unsafe { load() });\n}\n"),
-        ("after a quote in a character", "fn f() {\n    g('\"', unsafe { load() });\n}\n"),
-        ("after a lifetime", "fn f<'a>(x: &'a u8) {\n    unsafe { load(x) };\n}\n"),
-        ("after a raw string", "fn f() {\n    g(r#\"a \" b\"#, unsafe { load() });\n}\n"),
-        ("after a nested comment", "/* one /* two */ still */ unsafe fn f() {}\n"),
-        // What only a token's beginning makes a prefix: `r`, `br` and `cr`
-        // after a lifetime's quote, a number or a literal's closing quote
-        // are a lifetime's name or a suffix, and what follows is an
-        // ordinary string. Each compiles with rustc 1.98, edition 2024.
-        ("a lifetime named `r` before a string", &taken("'r\"\\\"\"")),
-        ("a number with the suffix `r` before a string", &taken("1r\"\\\"\"")),
-        ("a string with the suffix `r` before a string", &taken("\"a\"r\"\\\"\"")),
-        ("a character with the suffix `br` before a string", &taken("'a'br\"\\\"\"")),
-        ("a number with the suffix `r` before `#`", &hashed("1r")),
-        ("a string with the suffix `r` before `#`", &hashed("\"a\"r")),
-        (
-            "the lint's name as a raw identifier",
-            "#[allow(r#unsafe_code)]\nmod a {\n    core::arch::global_asm!(\"nop\");\n}\n",
-        ),
+fn the_workspace_forbids_unsafe_code_and_no_less() {
+    let denies = ROOT.replace("forbid", "deny");
+    refused(&[("Cargo.toml", &denies)], "Cargo.toml: the workspace's lints say `unsafe_code = \"forbid\"`");
+    refused(&[("Cargo.toml", "[workspace]\n")], "Cargo.toml: the workspace's lints say");
+    // Said in a comment it is not said.
+    let remarked = ROOT.replace("unsafe_code", "# unsafe_code");
+    refused(&[("Cargo.toml", &remarked)], "Cargo.toml: the workspace's lints say");
+}
+
+#[test]
+fn a_crate_that_says_lints_of_its_own_or_takes_none_is_refused() {
+    let name = "[package]\nname = \"studio\"\n";
+    for manifest in [
+        // None at all, which is no lints.
+        name.to_string(),
+        // The listed crate's own, in a second crate.
+        OWN.replace("precompiled", "studio"),
+        format!("{name}\n[lints.rust]\nunsafe_code = \"allow\"\n"),
+        format!("{name}\n[lints]\nrust.unsafe_code = \"allow\"\n"),
+        // The workspace's and one of its own beside it.
+        format!("{TAKES}\n[lints.rust]\nunused_must_use = \"allow\"\n"),
+        format!("{TAKES}\n[lints.rust] # said so\nunsafe_code = \"allow\"\n"),
+        format!("{name}\n[lints]\nworkspace = false\n"),
+        format!("{name}\n# [lints]\n# workspace = true\n"),
     ] {
-        let (passed, told) = gate(&[("crates/studio/src/lib.rs", code)]);
-        assert!(!passed, "{what}: {told}");
-        assert!(told.contains("crates/studio/src/lib.rs:"), "{what}: {told}");
+        refused(&[(MEMBER, &manifest)], "crates/studio/Cargo.toml: a crate takes the workspace's lints");
     }
-
-    // A crate may not say what the lint is to it.
-    let manifest = "[package]\nname = \"studio\"\n\n[lints.rust]\nunsafe_code = \"allow\"\n";
-    let (passed, told) = gate(&[("crates/studio/Cargo.toml", manifest)]);
-    assert!(!passed, "{told}");
-    assert!(told.contains("crates/studio/Cargo.toml: says what `unsafe_code` is"), "{told}");
+    // A table in a text is none.
+    let hidden = format!("{name}description = \"\"\"\n[lints]\nworkspace = true\n\"\"\"\n");
+    refused(&[(MEMBER, &hidden)], "crates/studio/Cargo.toml: a manifest says each of its texts on one line");
+    // Wherever the crate is.
+    refused(
+        &[("examples/one/Cargo.toml", name)],
+        "examples/one/Cargo.toml: a crate takes the workspace's lints",
+    );
 }
 
 #[test]
-fn the_word_in_a_comment_a_string_or_a_name_is_not_unsafe() {
-    let words = "// unsafe { it would be }\n\
-                 /* unsafe { /* nested */ unsafe_code } */\n\
-                 /// Says `unsafe_code` and `unsafe {}`.\n\
-                 const POLICY: &str = \"style-src 'unsafe-inline'\";\n\
-                 const WHY: &str = \"the workspace denies `unsafe_code`\";\n\
-                 const RAW: &str = r#\"unsafe { \"quoted\" }\"#;\n\
-                 const BYTES: &[u8] = b\"unsafe {}\";\n\
-                 const QUOTE: char = '\\'';\n\
-                 fn r#unsafe() {}\n\
-                 fn lifetimes<'r, 'b>(x: &'r str, y: &'b str) -> (&'r str, &'b str) { (x, y) }\n\
-                 fn unsafely(unsafe_ly: u8) {}\n";
-    let (passed, told) = gate(&[("crates/served/src/lib.rs", words)]);
-    assert!(passed, "{told}");
+fn the_listed_crate_says_the_workspaces_lints_otherwise_as_they_are() {
+    for manifest in [
+        OWN.replace("\"deny\"\nunused", "\"allow\"\nunused"),
+        OWN.replace("unused_must_use = \"deny\"\n", ""),
+        OWN.replace("level = \"deny\"", "level = \"warn\""),
+        format!("{OWN}too_many_arguments = \"allow\"\n"),
+        TAKES.replace("studio", "precompiled"),
+    ] {
+        refused(&[(LISTED, &manifest)], "crates/precompiled/Cargo.toml: says the workspace's lints again");
+    }
+}
+
+#[test]
+fn the_listed_crate_is_a_build_script_and_one_file_small_enough_to_be_read_whole() {
+    refused(
+        &[("crates/precompiled/src/more.rs", "pub fn more() {}\n")],
+        "crates/precompiled/src/more.rs: crates/precompiled is its build script and one file of source",
+    );
+    refused(&[("crates/precompiled/src/lib.rs", &"// more\n".repeat(61))], "src/lib.rs: 61 lines, where 60");
+    refused(&[("crates/precompiled/build.rs", &"// more\n".repeat(81))], "build.rs: 81 lines, where 80");
+    // Gone, it is let through no more.
+    let moved = OWN.replace("precompiled", "elsewhere");
+    refused(
+        &[(LISTED, "[workspace]\n"), ("crates/elsewhere/Cargo.toml", &moved)],
+        "is not here; take it off",
+    );
 }

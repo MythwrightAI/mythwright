@@ -53,9 +53,9 @@ pub const ALL: &[Gate] = &[
     Gate {
         name: "unsafe",
         slow: false,
-        why: "the workspace denies `unsafe_code`, and a lint attribute beside an `unsafe` block lets it through \
-              every other gate unseen; code that the compiler cannot hold to being sound is written in one \
-              place, listed with the reason it is worth it and what makes it sound, or not at all",
+        why: "the workspace forbids `unsafe_code`, which no attribute in a crate can lower, so the compiler holds \
+              it wherever a crate takes the workspace's lints; what the compiler cannot hold to being sound is \
+              in one crate, small enough to be read whole, listed with the reason it is worth it",
         run: crate::unsafety::unsafety,
     },
     Gate {
@@ -131,7 +131,7 @@ const LAYERS: &[&[&str]] = &[
     &["deciding", "trash", "places", "told", "outline", "topics", "extensions", "settings", "analytics"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
-    &["folders"],
+    &["folders", "precompiled"],
     &["setup", "served", "modules", "requests"],
     &["shaped"],
     &["api"],
