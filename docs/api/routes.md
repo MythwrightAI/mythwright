@@ -381,6 +381,10 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/channels/{id}/keep` | `channels:write`, a member | Keeps an open channel to its members. |
 | `POST /api/channels/{id}/open` | `channels:write`, `admin`, the factory's owner | Opens a channel kept to its members again; `name`. |
 | `PUT /api/channels/{id}/alone` | `channels:write`, members | Whether a kept channel's agents work there only: `alone`. |
+| `GET /api/channels/{id}/limits` | `channels:read`, members | What a channel's agents are held to: its `own`, the factory's `usual`, and what holds, `turns_an_hour` and `shown`. |
+| `PUT /api/channels/{id}/limits` | `channels:write`, managers | Changes a channel's own: `turns_an_hour` (0 to 10,000) and `shown` (1 to 500), each a whole number, or `null` for the usual; one not sent is left as it is. |
+| `GET /api/channel-limits` | `channels:read` | The factory's usual for every channel that says nothing: `turns_an_hour`, `shown`, each only where it is said. |
+| `PUT /api/channel-limits` | `admin` | Changes the factory's usual, as a channel's own is changed. |
 | `POST /api/channels/{id}/archive` | `channels:write`, members | Archives a channel, unless something running posts there. |
 | `POST /api/channels/{id}/unarchive` | `channels:write`, members | Brings an archived channel back. |
 | `PUT /api/channels/{id}/belongs` | `channels:write`, members | What a channel belongs to: `project` or `workspace`. |
