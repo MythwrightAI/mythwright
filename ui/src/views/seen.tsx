@@ -22,6 +22,7 @@ import { actorKind, when } from '../util.ts';
 import { isExternal } from '../external.ts';
 import { ExternalSeen } from './external.tsx';
 import { AgentHolds, PersonHolds } from './holds.tsx';
+import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
@@ -227,6 +228,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
       {own && (
         <>
           <BotHolds />
+          <BotAutomations />
           <h3>What it did lately</h3>
           <BotDone />
         </>

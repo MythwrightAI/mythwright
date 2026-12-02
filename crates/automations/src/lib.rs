@@ -423,6 +423,12 @@ impl Automations {
             Ok(one) => {
                 said["if"] = json!(one.conditions);
                 said["then"] = json!(one.steps);
+                // The columns it names, for a page that has not read the table to say it.
+                let names = |field: &&studio::collections::Field| {
+                    one.conditions.iter().any(|condition| condition.field == field.name)
+                        || one.steps.iter().any(|step| matches!(step, Step::Set { field: set, .. } if *set == field.name))
+                };
+                said["fields"] = json!(table.fields.iter().filter(names).collect::<Vec<_>>());
                 said["by"] = json!(one.writers.first());
                 said["by_called"] =
                     json!(self.named(one.writers.first().map(String::as_str).unwrap_or_default()).await);

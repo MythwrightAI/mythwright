@@ -43,3 +43,14 @@
 @media (max-width: 480px) {
   .automation-acts > button, .automation-put { min-height: calc(36px * var(--tall)); }
 }
+/* How a table's rows get here (`views/rowsource.tsx`), over what acts on them. */
+.automations-part { gap: calc(14px * var(--density)); }
+.rows-source p { margin: 0; }
+.rows-source-people { cursor: default; }
+.table-tools-body .rows-source-people:hover { background: none; }
+.rows-source-ran { justify-self: start; margin-left: 2px; }
+/* Those of the factory's bot, where it is read about (`views/botautomations.tsx`). */
+.bot-automations { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.bot-automations > .bot-automation { display: grid; justify-items: start; gap: 2px; width: 100%; height: auto; min-width: 0; padding: 6px 8px; font-weight: 400; text-align: left; white-space: normal; }
+.bot-automation-where { font-size: calc(12px * var(--size)); }
+.bots-own-body > .bot-automations { grid-column: 1 / -1; }

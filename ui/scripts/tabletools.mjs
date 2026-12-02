@@ -313,17 +313,20 @@ try {
   await openDetails(page);
   await shownTab(page, 'Details');
   // What declared it and who edited it last are read as the list is drawn, and said once they are.
-  const stock = await groupsWhen(page, (now) => now.some((one) => one.includes('Source stock')));
+  const stock = await groupsWhen(page, (now) => now.some((one) => one.startsWith('Last edited')));
   expect(
     `the table's Details in their order, with no Copy link but the view's, got ${stock.join(' || ')}`,
-    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Source stock | Edit properties 5 properties | Automations | View archived rows' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
+    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Edit properties 5 properties | Automations | View archived rows' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
   );
   await besideIt(page, 'on Details');
   await page.screenshot({ path: `${out}/tabletools-6b-details.png` });
-  await panel(page).getByRole('button', { name: /^Source/ }).click();
+  await openPart(page, 'Automations');
+  await panel(page).getByText('People write its rows', { exact: true }).waitFor();
+  await panel(page).locator('[data-source]').click();
   await page.locator('.tab', { hasText: 'stock' }).first().waitFor();
   await page.locator('.tab', { hasText: 'Shop stock' }).click();
   await atRest(page).waitFor();
+  await panel(page).getByRole('button', { name: 'Back to Details' }).click();
   await shownTab(page, 'Details');
   // Put away, the command opens it again at Details, from the palette.
   await panel(page).getByRole('button', { name: 'Close the tools panel' }).click();
@@ -362,11 +365,11 @@ try {
   const boardSays = await groups(page);
   const SAYS = "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.";
   expect(
-    `the board's Details: no A/B testing without a fleet, its data, blueprint, tables and what is done to it, got ${boardSays.join(' || ')}`,
+    `the board's Details: no A/B testing without a fleet, its data, tables and what is done to it, got ${boardSays.join(' || ')}`,
     boardSays.some((one) => one === 'Data: Export as CSV 2 cards | Import or merge a CSV…') &&
       boardSays.some((one) => /^Its tables: /.test(one)) &&
       boardSays.some((one) => one === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.') &&
-      boardSays.some((one) => /^Board settings: (Card types \| )?Source /.test(one)) &&
+      boardSays.some((one) => /^Board settings: (Card types \| )?Edit properties /.test(one)) &&
       !boardSays.some((one) => /Copy link(?! to view)/.test(one)),
   );
   expect('the board\'s A/B testing said to need a fleet, or not offered', !boardSays.some((one) => one.startsWith('A/B testing:')) || boardSays.some((one) => one.startsWith('A/B testing:') && !one.includes(SAYS)));
@@ -395,7 +398,7 @@ try {
   await openDetails(page);
   await panel(page).locator('.table-details .tools-group[data-heading="Activity"]').waitFor();
   const docSays = await groups(page);
-  expect(`the library's Details: its source and what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Library settings: Source /.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
+  expect(`the library's Details: what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Library settings: Edit properties /.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
   await page.screenshot({ path: `${out}/tabletools-8b-library-details.png` });
   await openLayout(page);
 
