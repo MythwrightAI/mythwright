@@ -7,6 +7,10 @@
 //   ``` between two of these, with what it is written in after the
 //   first on its line if anybody says ``` (kept as its `lang`)
 //
+//   ```` four or more, each on a line of its own, round a block that
+//   holds blocks of three (a layout block's columns: `layouts.ts`); it
+//   ends at a line of as many or more, as Markdown has it
+//
 //       or every line of it four spaces or a tab further in, begun after
 //       an empty line or where the text begins
 //
@@ -33,6 +37,8 @@ export type Part = { is: 'code'; text: string; lang?: string } | { is: 'words'; 
 
 // The marks that open or close a block, with what it is written in after the first, which is kept.
 const FENCE = /```(?:([\w+#.-]*)\n)?/;
+// The first marks of four or more at the start of a line, with what the block is written in.
+const LONG = /^(````+)([\w+#.-]*)[ \t]*\n/m;
 // An item of a list, however far in, as `prose.ts` reads these: how far in, its mark, and the spaces after it.
 const ITEM_AT = /^( *)([-*•]|\d{1,9}[.)])( +)\S/;
 
@@ -122,6 +128,18 @@ function indented(text: string): Part[] {
  * of code in them are one part, letter for letter; no words are none.
  */
 export function partsOf(text: string): Part[] {
+  const long = LONG.exec(text);
+  if (long) {
+    // A block in four marks or more holds blocks in three, so it is found first, and what is round it is read as ever.
+    const before = text.slice(0, long.index).replace(/(?:\n[ \t]*)+$/, '');
+    const rest = text.slice(long.index + long[0].length);
+    const close = new RegExp(`^${long[1]}\`*[ \t]*$`, 'm').exec(rest);
+    const inside = close ? rest.slice(0, close.index).replace(/\n$/, '') : rest;
+    const after = close ? rest.slice(close.index + close[0].length).replace(/^(?:[ \t]*\n)+/, '') : '';
+    const lang = long[2]?.trim().toLowerCase();
+    const block: Part = { is: 'code', text: inside, ...(lang ? { lang } : {}) };
+    return [...partsOf(before), block, ...partsOf(after)].filter((part) => part.is === 'code' || part.text !== '');
+  }
   const parts: Part[] = [];
   // Split by the marks, each followed by what they said it is written in (`undefined` where they said nothing).
   const split = text.split(FENCE);

@@ -750,7 +750,7 @@ checks in `client-checks.md`.
   wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), Write an article or Add
   post where `partsOf` offers them, Close or Open again, Appearance, and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Comments on an article, History) at the tab last open.
+  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in

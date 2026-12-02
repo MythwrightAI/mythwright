@@ -21,6 +21,9 @@ import { notesOf } from './cited.ts';
 import type { Note, Notes } from './cited.ts';
 import { headingsOf } from './contents.ts';
 import type { Heading } from './contents.ts';
+import { layoutDrawn } from './layoutdrawn.ts';
+import type { Embed } from './layoutdrawn.ts';
+import { isLayoutLanguage } from './layouts.ts';
 import { linesOf } from './livepage.ts';
 import type { Named } from './livepage.ts';
 import type { Picture } from './pictures.ts';
@@ -65,6 +68,14 @@ export interface Own<N> {
   among(page: Named, nth: number): N;
   /** The sources of the text, listed at its end. */
   notes(notes: Notes, drawn: (note: Note) => N[]): N;
+  /** A colour token of the project's design library, as a value of CSS (`layoutdrawn.ts`). */
+  token(path: string): string;
+  /** What a link to a route of the site, or an address, a button leads to is marked with; nothing where it leads nowhere here. */
+  route(to: string): Attrs | null;
+  /** A component of the design library, or a form, drawn by the design's renderer from its tree. */
+  embed(embed: Embed): N;
+  /** A layout block that cannot be read: its code, and what is wrong with it. */
+  undrawn(lang: string, text: string, wrong: string): N;
 }
 
 export type Table = Extract<Block, { is: 'table' }>;
@@ -130,8 +141,8 @@ export function tableDrawn<N>(block: Table, m: Maker<N>, drawn: (spans: Span[]) 
 /** A heading of an article, and what stands beside it. */
 type HeadingAt<N> = { heading: Heading; beside: N };
 
-/** One block, drawn as its kind is. A source is drawn in the list of them, at the end of what it is of, and not where it was written. */
-function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Span[]) => N[], at?: HeadingAt<N>): N | null {
+/** One block, drawn as its kind is; a layout block's blocks as `inner` draws a text. A source is drawn in the list of them, at the end of what it is of, and not where it was written. */
+function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Span[]) => N[], inner: (text: string) => N, at?: HeadingAt<N>): N | null {
   switch (block.is) {
     case 'text':
       return m.el('div', { class: 'prose-text' }, drawn(block.spans));
@@ -152,6 +163,18 @@ function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Sp
     case 'table':
       return own.table(block, drawn);
     case 'code':
+      if (isLayoutLanguage(block.lang)) {
+        return layoutDrawn(block.lang, block.text, {
+          el: (tag, attrs, kids) => m.el(tag, attrs, kids),
+          text: (words) => m.text(words),
+          blocks: inner,
+          token: (path) => own.token(path),
+          route: (to) => own.route(to),
+          picture: (picture) => own.picture(picture, true),
+          embed: (embed) => own.embed(embed),
+          undrawn: (lang, text, wrong) => own.undrawn(lang, text, wrong),
+        });
+      }
       return own.codeBlock(block.text, block.lang);
     case 'figure':
       return own.picture(block, true);
@@ -180,6 +203,8 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
   const noted = notesOf(blocks);
   const drawn = (spans: Span[]) => spansDrawn(spans, m, own, noted);
+  // What a layout block holds is a text of its own, drawn as this one is, but for the article's headings and boxes.
+  const held = (text: string) => proseDrawn(text, { ...d, apart: false, beside: null, notes: 'here' });
   const among = (block: Block) => (d.pageOf && block.is === 'text' ? pagesIn(block.spans, d.pageOf) : null);
   const only = blocks.length === 1 ? blocks[0] : undefined;
   if (only?.is === 'text' && noted.list.length === 0 && !among(only)) return m.el('span', null, drawn(only.spans));
@@ -197,7 +222,7 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
     if (gapped.has(block)) inner.push(m.el('div', { class: 'prose-gap', 'aria-hidden': 'true' }));
     if (page) page.forEach((piece, at) => inner.push('page' in piece ? own.among(piece.page, at) : m.el('div', { key: at, class: 'prose-text' }, drawn(piece.words))));
     else {
-      const one = blockDrawn(block, m, own, drawn, atOf(block));
+      const one = blockDrawn(block, m, own, drawn, held, atOf(block));
       if (one !== null) inner.push(one);
     }
     return m.all(inner, index);

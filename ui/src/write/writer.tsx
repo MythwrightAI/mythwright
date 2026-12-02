@@ -1,6 +1,7 @@
 // A document, shown as blocks to write in. The editor is a separate part of
 // the client, fetched the first time a document is opened this way.
 
+import type { Offered as LayoutOffered } from '../layoutoffered.ts';
 import type { ComponentChildren } from 'preact';
 import { render } from 'preact';
 import { createPortal } from 'preact/compat';
@@ -97,6 +98,8 @@ export function Writer(props: {
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
   linking?: Linking;
+  /** What its `/` menu offers beside every document's blocks: its project's design library's (`layoutoffered.ts`), asked each time. */
+  offered?: () => readonly LayoutOffered[];
   /** Where its links are written (its project, and the document it is), for a line that is nothing but a link to a page of a project to have the page run under it: `where` is what the page is kept by there. */
   pages?: WrittenIn & { where: string };
   /** Handed the editor once it is made, a moment after it is drawn: what puts the cursor at a section, and says where it is. */
@@ -190,6 +193,7 @@ export function Writer(props: {
         commenting,
         picturing: latest.current.picturing,
         linking: latest.current.linking,
+        offered: () => latest.current.offered?.() ?? [],
         pages: latest.current.pages && pagesIn(latest.current.pages),
         drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
         live: latest.current.live,

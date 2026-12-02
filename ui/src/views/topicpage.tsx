@@ -100,6 +100,7 @@ import { FollowButton } from './followbutton.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
+import { DesignOf, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
 import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
@@ -481,7 +482,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
   return (
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
-      <div ref={sections.page} class="topic-page reading-column" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
+      <div ref={sections.page} class="topic-page reading-column page-themed" data-topic={topic.id} data-shows={parts.article ? 'article' : 'thread'}>
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
@@ -543,6 +544,9 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
           {mayChange && <SavedMark said={held.said} />}
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
+        {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
+        <PageTokens project={topic.project} />
+        <DesignOf.Provider value={topic.project}>
         {parts.article ? (
           <OnWordsOf.Provider value={mayChange ? onWords.words : null}>
           <VisualsOf.Provider value={mayChange ? visuals : null}>
@@ -569,6 +573,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             <Talk topic={topic} replies={read.replies} mayChange={mayChange} asked={askedAt} onChanged={changed} paned={false} between={between} />
           </>
         )}
+        </DesignOf.Provider>
         </div>
       </LiveOf.Provider>
     </HeldBy.Provider>

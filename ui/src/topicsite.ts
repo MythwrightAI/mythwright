@@ -25,6 +25,7 @@ import { EMBED_HEIGHT, pageOfLink } from './livepage.ts';
 import { attachmentOf } from './pictures.ts';
 import type { Picture } from './pictures.ts';
 import { read } from './prose.ts';
+import type { Embed, TreeNode } from './layoutdrawn.ts';
 import { infoBoxDrawn, noteDrawn, proseDrawn, seriesDrawn, tableDrawn } from './prosedrawn.ts';
 import type { BoxLines, Maker, Own } from './prosedrawn.ts';
 
@@ -44,6 +45,13 @@ export interface Asked {
   frames?: string;
   /** The pages directly under it on the site, each its title and where it is. */
   pages?: { title: string; href: string }[];
+  /** What leads from this page to the top of the site (`../`), where a button's route is written from. */
+  root?: string;
+  /** Its cover, where the site draws one: a picture where it is on the site, or one of the gallery's; and how far down a picture the band shows. */
+  cover?: { picture: string } | { gradient: string } | { colour: string } | null;
+  coverPosition?: number | null;
+  /** How its page shows its cover (its page settings' `hero`): a band over the words, the title over it, or none. */
+  hero?: 'band' | 'title' | 'none';
 }
 
 /** What it comes to: the article's HTML, the pictures it shows by their attachments' ids, and the pages of projects it runs. */
@@ -51,6 +59,12 @@ export interface Drawn {
   html: string;
   pictures: string[];
   frames: { project: string; path: string }[];
+  /** Its cover as the page's hero, drawn apart for the template to put across the page (its slot `hero`); nothing where it has none. */
+  hero: string;
+  /** Each component and form of its layout blocks, drawn by the site's renderer into the element of its id (`data-embed`). */
+  embeds: { id: string; is: Embed['is']; node: TreeNode }[];
+  /** Each layout block that cannot be read, said in a sentence. */
+  wrong: string[];
 }
 
 /** The address a link to the factory is read against: none of a page's links is ever of it on a site. */
@@ -162,7 +176,42 @@ function ownOf(asked: Asked, drawn: Drawn): Own<string> {
       return HTML.el('div', { class: 'live-among', 'data-page': `${page.project}:${page.path}` }, [frame]);
     },
     notes: (noted, said) => notesDrawn(noted, said),
+    // A token is the variable the site's sheet gives it (`site.css`), as every node of a design names one.
+    token: (path) => `var(--${path.replace(/\./g, '-')})`,
+    route: (to) => (to.startsWith('/') ? { href: routed(asked.root ?? '', to) } : { href: to, rel: 'noopener noreferrer' }),
+    embed: (embed) => {
+      const id = `embed-${drawn.embeds.length + 1}`;
+      drawn.embeds.push({ id, ...embed });
+      return HTML.el('div', { class: 'laid-embed', 'data-embed': id });
+    },
+    undrawn: (lang, text, wrong) => {
+      drawn.wrong.push(`A \`${lang}\` block of “${asked.title}” is drawn as its code: ${wrong}`);
+      return codeBox(text, lang);
+    },
   };
+}
+
+/** Where a route of the site leads from a page `root` leads to its top from, as the site writes a link (`design::render::link`). */
+export function routed(root: string, to: string): string {
+  const rest = to.replace(/^\/+/, '');
+  if (rest === '') return root || './';
+  const last = rest.split('/').at(-1) ?? '';
+  return `${root}${rest}${/[.?#]/.test(last) ? '' : '/'}`;
+}
+
+/** The topic's cover as its page's hero: a band, with the title over it where the page says so. */
+function heroOf(asked: Asked): string {
+  const cover = asked.cover;
+  if (!cover || asked.hero === 'none') return '';
+  const over = asked.hero === 'title';
+  const at = Math.min(100, Math.max(0, asked.coverPosition ?? 50));
+  const fill =
+    'picture' in cover
+      ? HTML.el('img', { class: 'page-hero-picture', src: cover.picture, alt: '', style: { objectPosition: `50% ${at}%` } })
+      : HTML.el('div', { class: 'page-hero-fill', 'data-gradient': 'gradient' in cover ? cover.gradient : undefined, 'data-colour': 'colour' in cover ? cover.colour : undefined });
+  const kids = [fill];
+  if (over) kids.push(HTML.el('h1', { class: 'page-hero-title' }, [escapeText(asked.title)]));
+  return HTML.el('div', { class: 'page-hero', 'data-hero': over ? 'title' : 'band' }, kids);
 }
 
 /** The sources of a text, numbered as its markers are, each where a marker leads. */
@@ -181,13 +230,15 @@ function notesDrawn(noted: Notes, said: (note: Note) => string[]): string {
  */
 export function drawTopic(asked: Asked): Drawn {
   urlShim();
-  const drawn: Drawn = { html: '', pictures: [], frames: [] };
+  const drawn: Drawn = { html: '', pictures: [], frames: [], hero: heroOf(asked), embeds: [], wrong: [] };
   const own = ownOf(asked, drawn);
   const lines: BoxLines<string> = { line: (text) => proseDrawn(text, { m: HTML, own }), picture: (shown) => own.picture(shown, true) };
   const pageOf = (href: string) => pageOfLink(href, { project: asked.project ?? null, document: null }, ORIGIN);
   const blocks = read(asked.body);
   const boxed = boxedOf(blocks);
-  const main: string[] = [HTML.el('header', { class: 'topic-head' }, [HTML.el('h1', { class: 'topic-title' }, [escapeText(asked.title)])])];
+  // A title over its cover is the page's one heading, said there and not again.
+  const titled = drawn.hero !== '' && asked.hero === 'title';
+  const main: string[] = titled ? [] : [HTML.el('header', { class: 'topic-head' }, [HTML.el('h1', { class: 'topic-title' }, [escapeText(asked.title)])])];
   if (asked.summary?.trim()) main.push(HTML.el('div', { class: 'topic-summary', 'data-part': 'summary' }, [proseDrawn(asked.summary, { m: HTML, own, pageOf })]));
   if (asked.body.trim()) main.push(HTML.el('section', { class: 'topic-post', 'aria-label': 'Article' }, [proseDrawn(asked.body, { m: HTML, own, apart: true, notes: 'apart', pageOf })]));
   if (boxed.end.length > 0) main.push(HTML.el('section', { class: 'topic-boxes-end', 'aria-label': 'Series', 'data-part': 'series' }, boxed.end.map((box) => seriesDrawn(box, asked.id, HTML, lines))));

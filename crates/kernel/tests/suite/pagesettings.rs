@@ -1,0 +1,44 @@
+//! A topic's page settings as plain values, held to the client's cases.
+
+use kernel::topics::page::{self, Settings};
+use serde_json::{Map, Value, json};
+
+#[test]
+fn each_page_setting_holds_what_it_may_as_the_client_reads_it() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/pagesettingcases.json");
+    let cases: Vec<(String, String, Option<String>)> =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert!(!cases.is_empty());
+    for (field, said, wrong) in cases {
+        let data: Map<String, Value> = [(field.clone(), json!(said))].into_iter().collect();
+        assert_eq!(page::fits(&data, &field).err(), wrong, "{field} = {said}");
+    }
+}
+
+#[test]
+fn a_page_setting_is_text_and_any_other_field_is_not_asked() {
+    let data: Map<String, Value> =
+        [("page_hero".to_string(), json!(3)), ("title".to_string(), json!(3))].into_iter().collect();
+    assert_eq!(page::fits(&data, "page_hero").unwrap_err(), "A page's `page_hero` is text, and not `3`.");
+    assert!(page::fits(&data, "title").is_ok());
+    assert!(page::fits(&Map::new(), "page_width").is_ok());
+}
+
+#[test]
+fn a_pages_settings_are_read_from_its_row_and_what_does_not_read_is_nothing_said() {
+    let data = json!({
+        "page_template": " article-page ", "page_width": "very wide", "page_hero": "title",
+        "page_backgrounds": "header=color.surface-raised; footer=color.accent",
+    });
+    let settings = Settings::read(data.as_object().unwrap());
+    assert_eq!(settings.template.as_deref(), Some("article-page"));
+    assert_eq!(settings.width, None);
+    assert_eq!(settings.hero.as_deref(), Some("title"));
+    let pairs = vec![
+        ("header".to_string(), "color.surface-raised".to_string()),
+        ("footer".to_string(), "color.accent".to_string()),
+    ];
+    assert_eq!(settings.backgrounds, pairs);
+    assert_eq!(page::backgrounds_written(&pairs), "header=color.surface-raised; footer=color.accent");
+    assert_eq!(page::backgrounds_of(&page::backgrounds_written(&pairs)).unwrap(), pairs);
+}

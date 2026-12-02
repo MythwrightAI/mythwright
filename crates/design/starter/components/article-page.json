@@ -1,7 +1,7 @@
 {
   "name": "article-page",
   "title": "Article page",
-  "notes": "A template for a page of words: a topic or a wiki of the factory's put on the site (a page of `design/site.json` that says `topic` or `wiki`, and `template`). Its header holds the site's name and its navigation (the slot `nav`), its middle a wiki's pages (`pages`) beside the words (`content`) at a reader's width, and its foot a line of its own.",
+  "notes": "A template for a page of words: a topic or a wiki of the factory's put on the site (a page of `design/site.json` that says `topic` or `wiki`, and `template`). Its header holds the site's name and its navigation (the slot `nav`), under it the cover of a page whose settings show one (`hero`), its middle a wiki's pages (`pages`) beside the words (`content`) at a reader's width, and its foot a line of its own. A page's settings may give its parts their colours, and its words another width.",
   "props": [
     { "name": "site", "type": "text", "default": "Site", "says": "The site's name, at the top of every page: the site's title where it says one." },
     { "name": "footer", "type": "text", "default": "Written in the open.", "says": "The line at the foot of every page." }
@@ -48,6 +48,7 @@
           }
         ]
       },
+      { "id": "hero", "kind": "slot", "name": "Hero", "props": { "name": "hero" } },
       {
         "id": "middle",
         "kind": "frame",

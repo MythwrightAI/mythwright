@@ -127,7 +127,8 @@ async fn site_form(
     };
     let query = query.unwrap_or_default();
     let posted = sites::Posted { name: &name, screen, form, query: &query, body: &body };
-    Ok(sites::sent(&app.studio, &app.ways, app.journal.now_ms(), host, posted).await?)
+    Ok(sites::sent(&app.studio, &app.ways, app.journal.now_ms(), host, posted, &modules::drawn::topics())
+        .await?)
 }
 
 /// Gives whoever may read a mockup a way in to its files, for showing it.

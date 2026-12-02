@@ -20,6 +20,7 @@ mod inked;
 mod members;
 mod merged;
 mod outline;
+mod pagesettings;
 mod parts;
 mod partsread;
 mod pinned;

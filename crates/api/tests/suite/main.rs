@@ -98,6 +98,7 @@ mod deploys;
 mod deputised;
 mod designagent;
 mod designlib;
+mod designpages;
 mod designsite;
 mod designtogether;
 mod designtopics;
