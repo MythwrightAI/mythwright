@@ -460,3 +460,42 @@ async fn a_blueprint_makes_a_page_under_another_or_a_document_under_a_librarys_p
     let spec = actions["actions"].as_array().unwrap().iter().find(|one| one["name"] == "page.make").cloned();
     assert_eq!(spec.unwrap_or_default()["capability"], "records:write");
 }
+
+#[tokio::test]
+async fn a_project_removed_with_a_library_takes_its_pages_from_the_list_and_nothing_else_and_gives_them_back()
+{
+    let rig = Rig::new().await;
+    let topic = rule(&rig).await;
+    let dir = shop(&rig, &format!("topic:{topic}")).await;
+    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    let asked = json!({ "blueprint": "std/docs", "project": "yard", "wait": true });
+    assert_eq!(rig.send("/api/apply", asked).await["finished"]["status"], "ok");
+    let space = rig.read("/api/workspaces").await["workspaces"][0]["id"].as_str().unwrap().to_string();
+    let before = (rig.read("/api/pages").await, files(&dir));
+    let linked = format!("/api/pages/{topic}/linked");
+    assert!(rig.read(&linked).await.to_string().contains("shop-docs:overview"), "linked to from the library");
+
+    let (status, gone) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let listed = rig.read("/api/pages").await;
+    page(&listed, &topic);
+    page(&listed, "yard-docs");
+    assert!(!listed.to_string().contains("shop-docs"), "no page of a project that is not there: {listed}");
+    assert!(!rig.read(&linked).await.to_string().contains("shop-docs"), "nor anything linking from one");
+    let (status, said) = asked_of(&rig, "/api/pages/shop-docs").await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    for path in
+        [format!("/api/workspaces/{space}/graph"), format!("/api/pages/{topic}"), "/api/search?q=rule".into()]
+    {
+        let (status, said) = asked_of(&rig, &path).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+
+    let trash = gone["trash"].as_str().unwrap().to_string();
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    assert_eq!((rig.read("/api/pages").await, files(&dir)), before, "given back, its pages are as they were");
+}
+
+async fn asked_of(rig: &Rig, path: &str) -> (StatusCode, Value) {
+    rig.call(Method::GET, path, Some(&rig.token), None).await
+}
