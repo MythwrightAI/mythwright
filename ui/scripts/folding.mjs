@@ -286,7 +286,7 @@ try {
   const everything = "−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Instances Recent runs Log − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, instances and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments";
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
-  expect(`nothing folded but the board's cards and the files that were not read, and the page that holds nothing, got ${JSON.stringify(shut)}`, shut.length === 3);
+  expect(`nothing folded but the board's cards and the files that were not read, got ${JSON.stringify(shut)}`, shut.length === 2);
   expect(`Expand all to ask the daemon for no project's files, and it asked ${fileReads.length - readsBefore} times`, fileReads.length === readsBefore);
   await page.screenshot({ path: `${out}/folding-2-expanded.png` });
   // The files read, by their own arrow: Expand all then unfolds them and their folders too.
