@@ -227,9 +227,14 @@ impl Agents {
 
         // Who it is to the factory, and the program it asks the factory with.
         shown.read(&self.token_path(&slot.name));
+        // The program is the one at the path the daemon was started from,
+        // and never what the system says of it now: installed again since,
+        // it says a name that is not there (`hosting::program`). What is
+        // there is a whole program, the new one, put in by a rename; a turn
+        // walled before that goes on with the one it was shown.
         shown.read(&config.bin);
-        if let Ok(program) = std::env::current_exe() {
-            shown.read(&program);
+        if let Some(program) = &config.program {
+            shown.read(program);
         }
 
         // Where it works.
