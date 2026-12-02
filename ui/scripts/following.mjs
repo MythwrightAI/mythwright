@@ -96,6 +96,10 @@ try {
     expect(`${what} in the window, got ${JSON.stringify(box)} of ${width}`, box && box.x >= -0.5 && box.x + box.width <= width + 0.5);
   };
 
+  // What she follows rings her bell once she chooses it (card 760).
+  await nell('notices', 'on', 'followed');
+  await nell('notices', 'on', 'following');
+
   // ── Nell follows the wiki with its pages, from its head ────────────────
   const page = await signedIn('nell@example.com', { width: 1280, height: 860 });
   await at(page, `#/topic/${encodeURIComponent(wiki)}`);
@@ -117,7 +121,7 @@ try {
 
   // ── A page under it changes: one line on her bell, which is news, and nothing in her inbox ─────
   await cli('record', 'set', tree, 'body=They climb.');
-  await page.locator('button.bell[aria-label^="Notifications, 1 unread"]').waitFor();
+  await page.locator('button.bell[aria-label^="Notifications, unread"] .bell-unread').waitFor();
   expect('nothing of it in her inbox', (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox');
   await page.locator('button.bell').click();
   const line = page.locator('.bell-log .bell-line[data-line]');

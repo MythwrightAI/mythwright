@@ -22,7 +22,7 @@ export interface Kind {
   project: boolean | null;
 }
 
-/** What a notice opens, from what it is about: a card, a row, a page, a run, a project, a project's environments, a channel. */
+/** What a notice opens, from what it is about: a card, a row, a page, a run, a project, a project's environments, a channel, the notes of the releases. */
 export type Opened =
   | { kind: 'card'; id: string; project: string }
   | { kind: 'record'; id: string }
@@ -30,7 +30,8 @@ export type Opened =
   | { kind: 'run'; id: string }
   | { kind: 'project'; id: string }
   | { kind: 'environment'; project: string; name: string }
-  | { kind: 'channel'; id: string };
+  | { kind: 'channel'; id: string }
+  | { kind: 'releases'; id: string };
 
 /** What a notice opens, or nothing where it opens nothing (or is no notice). */
 export function opensNotice(line: Line): Opened | null {
@@ -51,6 +52,7 @@ export function opensNotice(line: Line): Opened | null {
     case 'run':
     case 'project':
     case 'channel':
+    case 'releases':
       return { kind: what, id };
     default:
       return null;

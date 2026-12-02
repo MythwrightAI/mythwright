@@ -12,7 +12,15 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
-use crate::kept::{Person, person};
+use crate::kept::{self, Person};
+
+/// Somebody of the factory who chose to be told of what they follow,
+/// which rings only once chosen (card 760).
+async fn person(rig: &Rig, name: &str) -> Person {
+    let one = kept::person(rig, name).await;
+    kept::wants(rig, &one.token, &["followed", "following"]).await;
+    one
+}
 
 const TABLES: &str = "blueprint: tables
 permissions: [projects, board]

@@ -1,8 +1,9 @@
 // The bell at the top right: in the desktop window at the end of the row
 // of tabs that reaches the window's right, after Split and before the
 // window's own buttons; in a browser at the end of the bar over what is
-// shown. A count on it says how many wait unread in the inbox, in the
-// theme's own text and ground; with none waiting there, a dot says that
+// shown. An orange dot on it (`--unread`, the one orange the owner wants,
+// card 760) says that something waits unread on it, with no number (the
+// log's head says how many); with none waiting there, a grey dot says that
 // something waits in a channel of another workspace.
 //
 // Pressed, it drops a log down under itself (`Log`): what happened that
@@ -28,7 +29,7 @@
 import type { RefObject } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { badgeOf, bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
+import { bellCalled, bellOpen, elsewhereSays, happened, listedOf, placed, stepTo } from '../bell.ts';
 import { elsewhere, hold, outOfSight } from '../chosen.ts';
 import { fromOf, headSays, heldStill, lineCalled, wordsOf } from '../inbox.ts';
 import type { Line } from '../inbox.ts';
@@ -87,10 +88,8 @@ export function Bell() {
         onClick={() => toggleBell(button.current ?? undefined)}
       >
         {signs.bell(open)}
-        {/* The count lies over the bell's corner: nothing in the row moves as one comes. */}
-        <span class="bell-count" aria-hidden="true">
-          {badgeOf(unread)}
-        </span>
+        {/* An orange dot over the bell's corner while anything waits unread on it, and no number: nothing in the row moves as one comes. */}
+        {unread > 0 && <span class="bell-unread" aria-hidden="true" />}
         {unread <= 0 && away > 0 && <span class="bell-dot" aria-hidden="true" />}
       </button>
       {open && createPortal(<Log bell={button} />, document.body)}
@@ -237,7 +236,7 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
           </button>
         )}
         {held.lines.length === 0 && others.length === 0 && (
-          <p class="bell-none faint">Nothing yet. What happens in the projects you work in, the pages you follow, and messages that name you are listed here.</p>
+          <p class="bell-none faint">You’re all caught up. Messages that name you and news of the factory itself show up here; card moves, merges and pages you follow do too once you choose them.</p>
         )}
       </div>
       {/* What the reader saved of what was said: a line of its own over the foot, out of the arrows' way (`savedside.tsx`). */}
@@ -294,5 +293,7 @@ export function openNotice(line: Line): void {
       return openTab({ kind: 'environments', project: to.project });
     case 'channel':
       return openTab({ kind: 'channel', id: to.id });
+    case 'releases':
+      return openTab({ kind: 'releases' });
   }
 }

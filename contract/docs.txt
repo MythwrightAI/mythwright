@@ -540,6 +540,7 @@ page events/system.started.md
 page events/system.stopped.md
 page events/system.stopping.md
 page events/system.unnamed.md
+page events/system.upgraded.md
 page events/system.views.md
 page events/theme.chosen.md
 page events/theme.gone.md

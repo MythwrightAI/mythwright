@@ -7,6 +7,7 @@
 //!
 //! **Whom.** Of each kind the event is of, whoever its `whom` says
 //! (`members` of the project's channels, `followers` of the project,
+//! `everybody`, every person, for the factory's own news of no project,
 //! whoever the event's `body` names), people only, and not whoever did it
 //! (a key's maker for a key) unless the kind says so (`own`). Each is told
 //! only where they may hear the event as the event stream would tell them
@@ -135,6 +136,14 @@ fn whom(
                     all.insert(follower?);
                 }
             }
+            // The factory's own news is of no project: every person, each
+            // told only where they may hear it (`notify`).
+            "everybody" => {
+                let mut people = connection.prepare("SELECT 'user:' || id FROM accounts")?;
+                for person in people.query_map([], |row| row.get::<_, String>(0))? {
+                    all.insert(person?);
+                }
+            }
             "named" => {
                 let body = data.get("body").and_then(Value::as_str).unwrap_or_default();
                 let names = crate::channels::mentions(body);
@@ -148,10 +157,20 @@ fn whom(
     Ok(all)
 }
 
-/// Tells each person's bell what happened, for the life of the node.
-pub async fn tell(journal: Journal, channels: Channels, may: Arc<May>, factory: Arc<dyn Factory>) {
+/// Tells each person's bell what happened, for the life of the node: from
+/// where it had heard to, or, where it never heard anything, from `begun`
+/// (where the journal was as the node began, so that what the node says
+/// of itself as it starts is heard).
+pub async fn tell(
+    journal: Journal,
+    channels: Channels,
+    may: Arc<May>,
+    factory: Arc<dyn Factory>,
+    begun: Places,
+) {
     let changed = channels.inbox.noticed.clone();
-    let mut place: Option<Value> = journal.kv_get(PLACE.0, PLACE.1).await.ok().flatten();
+    let kept: Option<Value> = journal.kv_get(PLACE.0, PLACE.1).await.ok().flatten();
+    let mut place = Some(kept.unwrap_or_else(|| begun.kept()));
     loop {
         let all = channels.journal.db().call(|connection| kinds(connection)).await.unwrap_or_default();
         let all: Vec<NoticeKind> = all.into_iter().filter(|kind| !kind.topic.is_empty()).collect();

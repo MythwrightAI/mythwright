@@ -228,7 +228,7 @@ try {
   // What names her in a channel is news, on her bell, and not in her box; what names nobody puts nothing anywhere.
   await cli('post', 'general', 'nobody', 'is', 'named');
   await cli('post', 'general', '@nell', 'the', 'medlar', 'is', 'news');
-  await page.locator('button.bell .bell-count', { hasText: '1' }).waitFor();
+  await page.locator('button.bell[aria-label="Notifications, unread"] .bell-unread').waitFor();
   await waits(page, 3, 'once three conversations wait');
   await rail(page, 'Resources').click();
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
@@ -317,7 +317,7 @@ try {
   await lists(page, 'the rowan | the sloe | and the greengage', 'with nothing waiting');
   expect('nothing to read once nothing waits', await box.getByRole('button', { name: 'Mark all as read' }).isDisabled());
   // Mark all as read read nothing of the bell: what named her is news, and waits there.
-  expect(`the bell still to count what named her, got "${await page.locator('button.bell .bell-count').innerText()}"`, (await page.locator('button.bell .bell-count').innerText()).trim() === '1');
+  expect(`the bell's dot still to say what named her waits, got "${await page.locator('button.bell').getAttribute('aria-label')}"`, (await page.locator('button.bell .bell-unread').count()) === 1 && (await page.locator('button.bell').getAttribute('aria-label')) === 'Notifications, unread');
   await laidOut(page, 'with everything read');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
@@ -333,8 +333,8 @@ try {
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  // The side panel starts put away there, and the rail with it: what is news is counted on the bell, at the top right.
-  await phone.locator('button.bell .bell-count').filter({ hasText: /^[1-9]/ }).waitFor();
+  // The side panel starts put away there, and the rail with it: that news waits is the bell's dot, at the top right.
+  await phone.locator('button.bell .bell-unread').waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);

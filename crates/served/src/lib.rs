@@ -18,7 +18,9 @@
 //! what it has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
 //! and is run as a program of its own ([`store`]); what telling
-//! followers and each person's bell asks of the node ([`told`]); and
+//! followers and each person's bell asks of the node ([`told`]), and
+//! whether the program is a version other than the one last run
+//! ([`ran`]); and
 //! messages somebody saved, or a channel pins, as they are handed out
 //! ([`marked`]).
 //!
@@ -45,6 +47,7 @@ pub mod mockups;
 pub mod named;
 pub mod pages;
 pub mod plain;
+pub mod ran;
 pub mod resuming;
 pub mod sent;
 pub mod sites;

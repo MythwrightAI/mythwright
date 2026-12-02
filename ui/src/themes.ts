@@ -246,6 +246,8 @@ export function listOf(colours: Colours): Record<string, string> {
     '--info': colours.info,
     '--agent': colours.agent,
     '--card': colours.card,
+    // The bell's dot while anything waits unread on it: an orange of its own that stands out from the ground.
+    '--unread': lightness(ground) < 0.35 ? '#f28c38' : '#d4660f',
     '--accent-soft': soft(accent, 0.13),
     '--ok-soft': soft(colours.ok, 0.14),
     '--bad-soft': soft(colours.bad, 0.14),

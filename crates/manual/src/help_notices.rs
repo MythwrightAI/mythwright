@@ -15,11 +15,16 @@ pub fn topic(name: &str) -> Option<String> {
 
 Your bell (at the top right of the client) is news: one short line for
 each thing that happened that you may want to know of, and asks nothing of
-you. A card added to a board of a project you work in, a card come to
-Review or Done, a deployment ready or failed, a card a merge train landed,
-a page you follow changed, a message that names you. Your inbox keeps what
-waits on you: an approval, a review asked of you, a question put to you,
-what a blueprint told you that asks a choice (`{cli} help inbox`).
+you. Out of the box it rings for the factory's own news (a new version of
+the program running, a part of the factory's own that waits on your word
+or could not be used, a package that could not be read), a deployment
+that failed, and a message that names you. The work's news (a card added,
+a card come to Review or Done, a deployment ready, a card a merge train
+landed, a page or anything else you follow changed) rings only once you
+turn it on: `{cli} notices on card.review`, or Choose what rings under the
+bell. Your inbox keeps what waits on you: an approval, a review asked of
+you, a question put to you, what a blueprint told you that asks a choice
+(`{cli} help inbox`).
 
 `{cli} notices` lists your bell, the latest first, a window at a time
 (`--limit`, 40 at first): each notice's id, whether you have read it, its
@@ -39,15 +44,27 @@ project alone. Whoever manages a project (`projects:write`) says it for
 everybody of it with `--everybody`: what you chose yourself still stands
 for you.
 
-  card.added      a card is added to a board          to the project's members
-  card.review     a card comes to Review              to the project's members
-  card.done       a card is done                      to the project's members
-  deploy.ready    a deployment is ready               to its members, whoever ran it too
-  deploy.failed   a deployment failed                 to its members, whoever ran it too
-  train.landed    a merge train lands a card          to the project's members
-  named           somebody names you in a channel
-  followed        a page you follow changes           (`{cli} help follow`)
-  following       something else you follow changes
+On unless you say otherwise:
+
+  factory.upgraded  a new version of the program is running   to everybody
+  parts.waiting     a part you changed ships changed too      to whoever manages the factory
+  parts.refused     a part of the factory's own was refused   to whoever manages the factory
+  package.broken    a package could not be read               to whoever may see the agents
+  deploy.failed     a deployment failed                       to its members, whoever ran it too
+  named             somebody names you in a channel
+
+Off until you turn them on:
+
+  card.added        a card is added to a board                to the project's members
+  card.review       a card comes to Review                    to the project's members
+  card.done         a card is done                            to the project's members
+  deploy.ready      a deployment is ready                     to its members, whoever ran it too
+  train.landed      a merge train lands a card                to the project's members
+  followed          a page you follow changes                 (`{cli} help follow`)
+  following         something else you follow changes
+
+A new version running is said only of what this factory ran before:
+nothing asks anywhere whether a newer one is out.
 
 A project's members are whoever is in one of its channels.
 
@@ -55,12 +72,13 @@ Whoever manages the factory (`admin`) makes or changes a kind with
 `notices kind <kind>`, while the factory runs: from which event (`--topic`,
 an event this factory describes), of which of those (`--fits to=review|done`,
 each `field=value` of what the event carries), to whom (`--whom
-members,followers,named`: the project's members, whoever follows the
-project, whoever the event's words name), in what words (`--says`, what the
+members,followers,named,everybody`: the project's members, whoever follows
+the project, whoever the event's words name, every person who may hear the
+event), in what words (`--says`, what the
 event carries as `{{field}}`, `{{who}}` for whoever did it and `{{project}}`
 for the project's name; nothing, the event's own description), what it
 opens (`--opens card:id`, `run:run|environment:environment`: card, record,
-page, run, project, environment, channel) and whether whoever did it is
+page, run, project, environment, channel, releases) and whether whoever did it is
 told too (`--own`). Each is checked against what the event is described to
 carry. One that ships is turned off (`--off`), never taken away."
         ),

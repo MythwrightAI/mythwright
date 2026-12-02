@@ -10,11 +10,13 @@ function notice(id: string, about: string, over: Partial<Line> = {}): Line {
   return { id, owner: ME, kind: 'notice', about, place: about, from: 'user:acct_odo', why: 'card.added', says: 'Odo added it', count: 1, created: 10, raised: 10, read: null, away: null, bell: true, project: 'shop', ...over };
 }
 
-test('a notice opens what it is about: a card of its project, an environment of a project, a page, a run', () => {
+test('a notice opens what it is about: a card of its project, an environment of a project, a page, a run, the releases', () => {
   assert.deepEqual(opensNotice(notice('a', 'card:shop-4')), { kind: 'card', id: 'shop-4', project: 'shop' });
   assert.deepEqual(opensNotice(notice('b', 'environment:shop/staging')), { kind: 'environment', project: 'shop', name: 'staging' });
   assert.deepEqual(opensNotice(notice('c', 'page:@-topics-12')), { kind: 'page', id: '@-topics-12' });
   assert.deepEqual(opensNotice(notice('d', 'run:run_7')), { kind: 'run', id: 'run_7' });
+  // A new version running opens the notes of what is new.
+  assert.deepEqual(opensNotice(notice('r', 'releases:0.4.0')), { kind: 'releases', id: '0.4.0' });
   // Nothing it can open, and a line that is no notice, open nothing here: the inbox's way opens the second.
   assert.equal(opensNotice(notice('e', '')), null);
   assert.equal(opensNotice(notice('f', 'spaceship:x')), null);

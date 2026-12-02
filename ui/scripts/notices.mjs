@@ -4,13 +4,16 @@
 //
 // Ada owns the factory and works from a terminal; Nell is a member, who
 // works in the Shop project (she is in one of its channels), on a page
-// opened once and never read again. Ada adds a card from her terminal:
-// Nell's bell counts it and its log lists one short line, "Ada added
+// opened once and never read again. Her bell's log says, while empty, what
+// rings and that card moves ring once chosen; she turns on cards added and
+// come to Review from her terminal. Ada adds a card from her terminal:
+// Nell's bell wears its orange dot and its log lists one line, "Ada added
 // “Write the README” to the Shop board"; pressed, it opens the card on its
 // board, in the drawer, and is read. Ada applies a blueprint that waits for
 // somebody to let it go on: the approval is in Nell's inbox, counted on the
 // rail, and nothing of it is on the bell. From the log's foot, Choose what
-// rings opens Settings at Notifications, where Nell turns "A card is added
+// rings opens Settings at Notifications, which lists what rings as it
+// ships and then what else she may choose, where Nell turns "A card is added
 // to a board" off: her terminal says so, the next card Ada adds rings
 // nothing, and a card moved to Review still does. At a phone's width the
 // log is as wide as the screen less its gutters, and Settings'
@@ -102,10 +105,21 @@ try {
     expect(`${what}: nothing over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   };
 
-  // ---- a card added from a terminal: one short line on the bell, which opens the card
+  // ---- nothing yet: the log says what rings as it ships and that the work's news rings once chosen
   await rings('Notifications');
+  await bell.click();
+  await log.waitFor();
+  const none = ((await log.locator('.bell-none').textContent()) ?? '').trim();
+  expect(`the empty log to say what rings, and what once chosen, got "${none}"`, none.startsWith('You’re all caught up') && none.includes('once you choose them'));
+  await page.keyboard.press('Escape');
+  await log.waitFor({ state: 'detached' });
+  // Card moves ring only once chosen (card 760): she turns on cards added and come to Review.
+  await nell('notices', 'on', 'card.added');
+  await nell('notices', 'on', 'card.review');
+
+  // ---- a card added from a terminal: one short line on the bell, which opens the card
   await cli('board', 'add', 'shop', 'Write', 'the', 'README');
-  await rings('Notifications, 1 unread');
+  await rings('Notifications, unread');
   await bell.click();
   await log.waitFor();
   await log.locator('.bell-line.unread').first().waitFor();
@@ -136,8 +150,14 @@ try {
   await log.getByRole('button', { name: 'Choose what rings', exact: true }).click();
   const panel = page.locator('.notices-panel');
   await panel.waitFor();
+  // The kinds are read once the panel shows: what it lists is there once a kind's line is.
+  await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').waitFor();
+  const heads = (await panel.locator('.notice-kinds-head').allTextContents()).map((one) => one.trim());
+  expect(`what rings as it ships, then what else she may choose, got ${heads.join(' | ')}`, heads.join(' | ') === 'Rings unless you turn it off | Choose what else rings');
+  expect('the factory’s own news on as it ships', (await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').count()) === 1);
+  expect('card moves to be chosen', (await panel.locator('.notice-kinds-off .notice-kind[data-kind="card.added"]').count()) === 1 && (await panel.locator('.notice-kinds-off .notice-kind[data-kind="card.done"] input').isChecked()) === false);
   const added = panel.getByRole('checkbox', { name: 'A card is added to a board: rings for you', exact: true });
-  expect('a card added to ring until she says', await added.isChecked());
+  expect('a card added to ring as she chose', await added.isChecked());
   await added.click();
   await panel.locator('.notice-kind[data-kind="card.added"] .notice-kind-usual').waitFor();
   expect('the switch off', !(await added.isChecked()));
@@ -147,7 +167,7 @@ try {
   await page.screenshot({ path: `${out}/notices-4-settings.png` });
   await cli('board', 'add', 'shop', 'Oil', 'the', 'hinge');
   await cli('board', 'move', 'shop-1', 'review');
-  await rings('Notifications, 1 unread');
+  await rings('Notifications, unread');
   await bell.click();
   await log.waitFor();
   expect(`the move to ring and the card added not to, got "${await said()}"`, (await said()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');
