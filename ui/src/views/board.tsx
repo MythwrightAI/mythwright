@@ -87,7 +87,7 @@ import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
-import { releaseUnmade, releasesOf } from '../releasing.ts';
+import { RELEASE, releaseUnmade, releasesOf } from '../releasing.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 /** How a board is looked at where nothing was saved of it: as a board, by where its cards are. */
@@ -338,8 +338,10 @@ export function BoardView({ project }: { project: string }) {
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
   const hides = leftOut(view, table.fields);
-  // A board laid out as a table has no Release column until somebody makes a release (`releasing.ts`).
-  const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, undefined));
+  // A board laid out as a table has no Release column until somebody makes a release (`releasing.ts`), and keeps it
+  // while a card still names one, as a card's form does: a release taken away is then said to be gone on its card.
+  const naming = board.items.map((item) => item.more?.[RELEASE]).find((id) => typeof id === 'string' && id !== '');
+  const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, naming));
   // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
   const stamped = [...columnsOf(table.fields), ...stampsOf(table.fields)];
   const stamps = stampsShown(view, table.fields);

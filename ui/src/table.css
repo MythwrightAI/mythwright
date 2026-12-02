@@ -268,7 +268,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 
 /* What a table read a window at a time is searched by and gone about by (`views/rowsfind.tsx`), in its head. */
 .rows-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.rows-find input { width: calc(190px * var(--size)); min-width: 0; max-width: 100%; }
+.rows-find input { width: calc(170px * var(--size)); min-width: 0; max-width: 100%; }
 .rows-find-said { font-size: calc(12px * var(--size)); }
 .rows-find-said .link { margin-left: 6px; }
 /* A view read a page at a time (`views/pagedrows.tsx`): Previous, which page of how many, Next. Under a table, beside a
