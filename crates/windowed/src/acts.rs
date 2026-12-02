@@ -66,8 +66,10 @@ fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Act> {
 }
 
 /// The automations of `table` of `project` that are on: each row's id,
-/// what it holds and who made it. Nothing is read of a project with none
-/// but that it has none.
+/// what it holds and who made it. The project's tables are read first, and
+/// then the rows of one that keeps automations (`CROSS JOIN` holds the two
+/// to that order): of a project with none, only that it has none, however
+/// many rows its tables have.
 pub fn rules(
     connection: &Connection,
     project: &str,
@@ -75,7 +77,7 @@ pub fn rules(
 ) -> rusqlite::Result<Vec<(String, String, String)>> {
     let mut asked = connection.prepare_cached(
         "SELECT r.id, r.data, r.created_by FROM collections AS c
-         JOIN records AS r ON r.project = c.project AND r.collection = c.name
+         CROSS JOIN records AS r ON r.project = c.project AND r.collection = c.name
          WHERE c.project = ?1 AND c.model = 'automation'
            AND json_extract(r.data, '$.table') = ?2 AND json_extract(r.data, '$.on') = 1
          ORDER BY r.number",

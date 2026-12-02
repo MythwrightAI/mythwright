@@ -147,7 +147,8 @@ async fn a_projects_tables_records_history_and_files_are_moved_by_their_lines_an
             ("trash", 1),
             ("asked", 0),
             ("record_attachments", 0),
-            ("page_views", 0)
+            ("page_views", 0),
+            ("automation_acts", 0)
         ]
     );
     assert_eq!(held(&factory), before, "written, and nothing decided");

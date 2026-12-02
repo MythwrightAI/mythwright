@@ -206,7 +206,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
     ) : first === 'edit' ? (
       <EditPart at={at} table={details.table} view={view} rows={details.rows} open={go} then={then} />
     ) : first === 'automations' ? (
-      <AutomationsPart table={details.table} board={details.tab.kind === 'board'} />
+      <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
     ) : first === 'archived' ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
     ) : (
