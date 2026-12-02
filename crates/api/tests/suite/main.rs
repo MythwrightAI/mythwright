@@ -191,6 +191,7 @@ mod ownround;
 mod ownscript;
 mod ownstyle;
 mod ownviews;
+mod paged;
 mod passed;
 mod passedwhole;
 mod pathed;

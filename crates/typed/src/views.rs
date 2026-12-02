@@ -27,6 +27,9 @@ const HELD: &[&str] = &["record", "records", "choice", "actor", "text", "list", 
 /// Those kinds, as a sentence ends with them.
 const HOLDING: &str = "a `record`, `records`, `choice`, `actor`, `text`, `list` or `date`";
 
+/// How many rows a view's page shows at most: what one window of rows is read as at most (`windowed::window::MOST`).
+pub const PAGES_MOST: u32 = 200;
+
 /// A way of looking at a collection.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct View {
@@ -100,6 +103,14 @@ pub struct View {
     /// none was offered them and said no, and is not offered them again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamps: Option<Vec<String>>,
+    /// How many of its rows a page shows at a time (`pages`), as Notion's
+    /// load limit: a table's rows and each column of a board read from the
+    /// daemon a page at a time, with the way to the next and the one
+    /// before. Nothing said is read a window at a time as it is scrolled,
+    /// never the whole table at once. At most [`PAGES_MOST`], what one
+    /// reading answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pages: Option<u32>,
     /// Who sees it (`visibility`): everybody who may read the table, or
     /// whoever made it alone (`crate::whose`). A behaviour's is shared; one
     /// somebody makes is theirs alone until they share it.
@@ -179,6 +190,7 @@ impl View {
             sort: text("sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
             // What every row has that it shows: not said, it was never offered them; said empty, it said no.
             stamps: View::stamps_read(name, body.get("stamps"))?,
+            pages: View::pages_read(name, body.get("pages"))?,
             // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
             ..View::default()
         })
@@ -251,6 +263,21 @@ impl View {
             Some(_) => Err(Error::invalid(format!(
                 "the view `{name}` says `stamps`, which is a list of what every row has that it shows, as in `stamps: [created, edited]`"
             ))),
+        }
+    }
+
+    /// How many rows a page of it shows, as a behaviour writes it and a
+    /// page sends it (`pages: 50`): nothing where nothing is said, and a
+    /// whole number from one to [`PAGES_MOST`] where it is.
+    pub fn pages_read(name: &str, said: Option<&Value>) -> Result<Option<u32>> {
+        match said {
+            None | Some(Value::Null) => Ok(None),
+            Some(number) => match number.as_u64().and_then(|n| u32::try_from(n).ok()) {
+                Some(n) if (1..=PAGES_MOST).contains(&n) => Ok(Some(n)),
+                _ => Err(Error::invalid(format!(
+                    "the view `{name}` says `pages`, which is how many rows a page of it shows: a whole number from 1 to {PAGES_MOST}, as in `pages: 50`, or nothing to read it as it is scrolled"
+                ))),
+            },
         }
     }
 

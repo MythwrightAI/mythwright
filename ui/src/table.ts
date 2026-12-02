@@ -517,6 +517,8 @@ export interface View {
   lanes?: Record<string, Lane> | null;
   /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
   sort?: Lane['sort'];
+  /** How many rows a page of it shows, read a page at a time (`paging.ts`); nothing said, read as it is scrolled. */
+  pages?: number | null;
   /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
@@ -630,7 +632,8 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
-  const shown = { ...(lanes ? { lanes } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // How many rows a page shows goes with it however it is laid out: a table's rows and a board's columns are paged alike.
+  const shown = { ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -655,6 +658,7 @@ export interface Carried {
   figures: Record<string, string> | null;
   widths: Record<string, number> | null;
   stamps: string[] | null;
+  pages?: number | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -677,6 +681,7 @@ export interface Saved {
   lanes?: Record<string, Lane> | null;
   sort?: Lane['sort'];
   stamps?: string[] | null;
+  pages?: number | null;
 }
 
 /**

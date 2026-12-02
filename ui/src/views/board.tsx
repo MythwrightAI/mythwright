@@ -78,6 +78,7 @@ import { Moves, movedTo } from '../cardsmoved.ts';
 import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { BoardColumn } from './boardcolumn.tsx';
+import { useColumnPages } from './boardpages.tsx';
 import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
@@ -296,6 +297,8 @@ export function BoardView({ project }: { project: string }) {
   const byHand = useRef<string | null>(null);
   // What its keys move and give (`boardkeys.tsx`), from what it shows once it is read.
   const keysNow = useBoardKeys(project);
+  // Its columns a page at a time, where the view says how many a page shows (`boardpages.tsx`).
+  const columnPages = useColumnPages(project, board, setBoard);
   // What every card is drawn with, kept the same from one drawing to the next where it is the same (`steady`).
   const keptWords = useRef<{ key: string; value: string[] } | null>(null);
   const keptPeople = useRef<{ key: string; value: { value: string; name: string }[] } | null>(null);
@@ -333,6 +336,8 @@ export function BoardView({ project }: { project: string }) {
   // A list and a gallery say a card's fields side by side in the order the view's columns stand in; a table works its own out.
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
   const layout: Layout['kind'] = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
+  // How many cards a page of each column shows, where the view says (`paging.ts`): a column's first page comes with the board.
+  const size = view.pages ?? null;
   // A calendar goes by a day the cards are given where the board keeps one, and can then move them.
   const day = goesBy('calendar', table.fields, view.by) ?? 'created';
   const look = (name: string) => {
@@ -409,10 +414,11 @@ export function BoardView({ project }: { project: string }) {
   const lanes = Object.fromEntries(board.columns.flatMap((column) => (laneOf(view, column).sort ? [[column, laneOf(view, column).sort!]] : [])));
   // Sorted by columns that come to no order of before, the board is read whole and sorted here.
   const narrowed = words.length > 0 || held || banded !== undefined || whole === null;
-  wanted.current = layout !== 'board' || narrowed ? null : { first: LONG, sort: whole ?? 'placed', lanes };
+  wanted.current = layout !== 'board' || narrowed ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
   const partial = layout === 'order' && board.windows !== undefined;
+  const paged = columnPages({ size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
   // What the layout's menu offers to gather and hold the cards by, worked out of every card.
   const groupsOf = workedOut(keptLaid, [every, table.fields, banded?.name, layout], () => groupable(table.fields, 'board', 'status', banded?.name, every));
@@ -463,6 +469,8 @@ export function BoardView({ project }: { project: string }) {
     named: laid.named,
     group: banded?.name ?? null,
     onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+    pages: size,
+    onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
   };
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
@@ -701,7 +709,10 @@ export function BoardView({ project }: { project: string }) {
           const word = lane.sort ?? whole;
           const order = board.windows?.[column]?.sort ?? (word ? shownAs(word, total) : 'sorted');
           const laned = laneCards(shownHere, shownHere.map(rowOf), lane, table.fields, priorities, whole);
-          const cards = order === 'arrived' ? arrived(laned) : laned;
+          const every = order === 'arrived' ? arrived(laned) : laned;
+          // Read a page at a time, the column shows its page, with its pager at its foot in place of Show more.
+          const page = paged(column, every, windowed ? total : every.length);
+          const cards = page?.cards ?? every;
           const said = saidOf(rules, column);
           return (
             <BoardColumn
@@ -709,7 +720,9 @@ export function BoardView({ project }: { project: string }) {
               column={column}
               keyed={{ project, nth, count: board.columns.length }}
               cards={cards}
-              left={leftOf(board, column)}
+              left={page ? 0 : leftOf(board, column)}
+              pager={page?.pager}
+              page={page?.at}
               onMore={() => showMore(column)}
               carrying={carrying}
               onDrop={(before) => void drop(column, before, cards, order === 'arrived')}
@@ -718,7 +731,7 @@ export function BoardView({ project }: { project: string }) {
                 <div class="column-head">
                   <span class="grow column-name">
                     <span>{column}</span>
-                    <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} sort={whole ?? undefined} shown={cards.length} total={total} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laneSaved(column)} />
+                    <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} sort={whole ?? undefined} shown={every.length} total={total} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laneSaved(column)} />
                   </span>
                   {/* What the bot's rules say of the column, one plain sentence under its name, only where it tells something. */}
                   {said?.head && (
@@ -726,7 +739,7 @@ export function BoardView({ project }: { project: string }) {
                       {said.head}
                     </span>
                   )}
-                  <ColumnCount lane={lane} sought={words.length > 0} shown={cards.length} total={total} onClear={filtering(lane) ? () => laneSaved(column)(cleared(lane)) : undefined} />
+                  <ColumnCount lane={lane} sought={words.length > 0} shown={every.length} total={total} onClear={filtering(lane) ? () => laneSaved(column)(cleared(lane)) : undefined} />
                 </div>
               }
             />

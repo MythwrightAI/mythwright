@@ -224,6 +224,8 @@ export interface Board {
   rest?: [string, string, string][];
   /** What the cards answered are part of, where it was left out, by its id: what it is called. */
   called?: Record<string, string>;
+  /** Read a page at a time, the page of each column in hand where it is not the first (`longcolumns.ts`, `pageTaken`). */
+  pages?: Record<string, number>;
 }
 /** One column of a board read a window at a time (`longcolumns.ts`). */
 export interface ColumnWindow {
@@ -842,9 +844,9 @@ export const api = {
     call<Board>('GET', `/board/${id(project)}${firsts ? query({ first: firsts.first, sort: firsts.sort, lanes: Object.keys(firsts.lanes).length ? JSON.stringify(firsts.lanes) : undefined }) : ''}`),
   /** One card as the board lists it: read in place of the board where one card was heard to change. */
   boardItem: (item: string) => call<Item>('GET', `/board/items/${id(item)}`),
-  /** The next window of a column of a board, in the order its window says, from where the last left off. */
-  columnCards: (project: string, column: string, sort: string, after: string | null) =>
-    call<{ cards: Item[]; after: string | null; total: number; sort: string }>('GET', `/board/${id(project)}/columns/${id(column)}/cards${query({ sort, after })}`),
+  /** The next window of a column of a board, in the order its window says, from where the last left off; or a page of it, by the rank of its first card. */
+  columnCards: (project: string, column: string, sort: string, after: string | null, page?: { at: number; limit: number }) =>
+    call<{ cards: Item[]; after: string | null; total: number; sort: string }>('GET', `/board/${id(project)}/columns/${id(column)}/cards${query({ sort, after, at: page?.at, limit: page?.limit })}`),
   /** Who has each card of a board just now: agents' turns on them not over, and work for them that is no agent's (`holding.ts`). */
   holding: (project: string) => call<Holding>('GET', `/board/${id(project)}/holding`),
   /** A board's rules, column by column, in sentences with the bot's name (`rules.ts`). */

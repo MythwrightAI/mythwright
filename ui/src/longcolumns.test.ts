@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Board, Item } from './api.ts';
-import { arrived, counting, dropBefore, leftOf, LONG, more, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
+import { arrived, counting, dropBefore, leftOf, LONG, more, pageTaken, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
 
 const card = (id: string, status: string, position: number, more: Record<string, unknown> = {}): Item =>
   ({ id, project: 'shop', number: Number(id.split('-')[1]), title: id, body: '', status, assignee: null, labels: [], more, position, created_by: 'user:ada', created: 0, updated: 0 }) as Item;
@@ -95,4 +95,18 @@ test('a column draws the cards in its sight and a margin, the rest stood by spac
   assert.deepEqual([down.first, down.last, down.above], [28, 37, 2800]);
   assert.equal(down.above + (down.last - down.first + 1) * 100 - 10 + down.below, 100 * 100 - 10, 'the whole height kept');
   assert.deepEqual(placed([], 10, 0, 500), { first: 0, last: -1, above: 0, below: 0 });
+});
+
+test('a page of a column read by its rank stands in place of what of the column was in hand, and says which page it is', () => {
+  const board = windowed();
+  const page = [card('shop-60', 'done', 60), card('shop-59', 'done', 59)];
+  const turned = pageTaken(board, 'done', 10, page, 'y', 80, 'arrived');
+  assert.deepEqual(turned.items.filter((item) => item.status === 'done').map((item) => item.id), ['shop-60', 'shop-59']);
+  assert.deepEqual(turned.items.filter((item) => item.status === 'ready').map((item) => item.id), ['shop-1'], 'the other columns as they were');
+  assert.deepEqual(turned.pages, { done: 10 });
+  assert.deepEqual(turned.windows?.done, { total: 80, sort: 'arrived', after: 'y' });
+  assert.equal(totalOf(turned, 'done'), 80);
+  // A card that went elsewhere since is not put in the column.
+  const moved = pageTaken(board, 'done', 1, [card('shop-7', 'ready', 7)], null, 80, 'arrived');
+  assert.equal(moved.items.some((item) => item.id === 'shop-7'), false);
 });

@@ -50,6 +50,9 @@ export const COMMANDS: CommandSpec[] = [
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
   { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
   { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
+  // A view read a page at a time (`views/pagedrows.tsx`): its table's, its band's or its board column's next page.
+  { id: 'view.page-next', name: 'Next page of this view', context: 'anywhere' },
+  { id: 'view.page-prev', name: 'Page before of this view', context: 'anywhere' },
   { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
   { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },
@@ -155,6 +158,9 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'mod+\\', 'side.fold'),
   // The panel at the right as the side panel at the left, Shift held.
   bind('anywhere', 'mod+shift+\\', 'tools.fold'),
+  // A page turned as a reader's Page Down and Page Up go down and up one, Alt held.
+  bind('anywhere', 'alt+pagedown', 'view.page-next'),
+  bind('anywhere', 'alt+pageup', 'view.page-prev'),
   // Alt and a number, the rail's places from its top (`RAIL` in `shortcuts.ts`).
   bind('anywhere', 'alt+1', 'side.channels'),
   bind('anywhere', 'alt+2', 'side.topics'),

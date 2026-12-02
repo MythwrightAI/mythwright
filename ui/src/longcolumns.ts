@@ -107,6 +107,17 @@ export function more(board: Board, column: string, cards: Item[], after: string 
 }
 
 /**
+ * The board with page `page` of `column` in hand in place of what of the column was (`paging.ts`): read by the rank of
+ * its first card, with how many the column has and where to read on, and the page it is said by `pages`, so that a
+ * board read again (each column's first page) is known to have the first page of each.
+ */
+export function pageTaken(board: Board, column: string, page: number, cards: Item[], after: string | null, total: number, sort: string): Board {
+  const items = [...board.items.filter((item) => item.status !== column), ...cards.filter((card) => card.status === column)];
+  const pages = { ...board.pages, [column]: page };
+  return { ...board, items, pages, windows: board.windows && { ...board.windows, [column]: { total, sort, after } } };
+}
+
+/**
  * Where a card let go in a column is put, as `before` of a change says it (before that card, in the order cards are
  * placed; nothing for the foot), from the card it was let go above as the column shows them (`over`, nothing for
  * below them all). Shown from where cards arrive, above a card is after it as placed: before the one shown above
