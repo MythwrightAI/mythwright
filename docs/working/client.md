@@ -473,6 +473,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A reading asked before a change was answered and arriving after it shows the old state and is
   not kept (`InTurn::read`); it is read again.
 - Something new that saves a whole from switches that each change a part of it does the same.
+- A change drawn at once, before it is answered, stays drawn while it is on its way: whatever is
+  said of the thing meanwhile is drawn with the changes not yet answered made over it (the side
+  panel's arrangement: `drawnOver` in `ui/src/arranged.ts`).
 
 ## Running things and step output
 
