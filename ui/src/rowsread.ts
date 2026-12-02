@@ -136,7 +136,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     now: { project, name, asking, mark, on, draw },
   }).current;
   held.now = { project, name, asking, mark, on, draw };
-  const asked = (band: string | null): Asked => ({ view: held.now.asking.view, sort: held.now.asking.sort, find: held.now.asking.find ?? null, band });
+  const asked = (band: string | null): Asked => ({ view: held.now.asking.view, sort: held.now.asking.sort, zone: held.now.asking.zone ?? null, find: held.now.asking.find ?? null, band });
 
   const count = () => {
     // Asked again while a counting is on its way: what it answers may be of before a change, so it is asked once more after.
@@ -145,7 +145,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     held.recount = false;
     const turn = held.turn;
     const { project, name, asking } = held.now;
-    rowsApi.counted(project, name, { view: asking.view, sort: asking.sort, find: asking.find ?? null }).then(
+    rowsApi.counted(project, name, { view: asking.view, sort: asking.sort, zone: asking.zone ?? null, find: asking.find ?? null }).then(
       (counted) => {
         held.counting = false;
         if (turn !== held.turn) return count();

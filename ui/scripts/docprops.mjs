@@ -18,7 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, openLayout, toolsOf } from './gear.mjs';
+import { closeTools, openLayout } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -155,10 +155,15 @@ try {
   expect(`Prices in both money and visiting, got ${JSON.stringify([await inBand('money'), await inBand('visiting')])}`, JSON.stringify(await inBand('money')) === JSON.stringify(['Prices', 'Returns']) && JSON.stringify(await inBand('visiting')) === JSON.stringify(['Opening hours', 'Prices']));
   await page.screenshot({ path: `${out}/docprops-3-grouped.png` });
 
-  // Held to one tag, by the panel's Filter tab: only what has it is listed.
-  await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
-  await toolsOf(page).getByRole('switch', { name: 'Only Tags visiting' }).click();
+  // Held to one tag by its Filter's dropdown (`viewtune.tsx`), the Tools panel put away first: only what has it is listed.
   await closeTools(page);
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await page.locator('.view .view-filter-open').first().click();
+  await dropdown.locator('.tune-pick-box').fill('Tags');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-thing', { hasText: /^visiting$/ }).locator('input').check();
+  await page.keyboard.press('Escape');
+  await dropdown.waitFor({ state: 'detached' });
   await line('Returns').waitFor({ state: 'detached' });
   const shown = (await page.locator('.library-line .rows-line > .truncate:first-child').allInnerTexts()).sort();
   expect(`only the documents tagged visiting, got ${JSON.stringify(shown)}`, JSON.stringify([...new Set(shown)]) === JSON.stringify(['Opening hours', 'Prices']));

@@ -103,17 +103,18 @@ try {
   const box = page.getByRole('searchbox', { name: 'Search the cards of this view' });
   const menu = page.locator('.row-menu').first();
   const beside = page.locator('.row-beside');
+  const dropdown = page.locator('.dropdown[role="dialog"]');
   const chips = page.getByRole('group', { name: 'How this view is filtered and sorted' });
   // What the reader changed of the view and keeps to themselves until saved for everybody (`views/drafted.tsx`).
   const drafted = page.locator('.view-drafted');
   const chipsSaid = async () => (await chips.count()) === 0 ? '' : (await chips.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | ');
   const filterBy = async (field, thing) => {
     await page.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
-    await menu.waitFor();
-    await menu.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click();
-    await beside.getByRole('menuitemcheckbox', { name: thing, exact: true }).click();
+    await dropdown.locator('.tune-pick-box').fill(field);
+    await page.keyboard.press('Enter');
+    await dropdown.locator('.tune-thing', { hasText: new RegExp(`^${thing}$`) }).locator('input').check();
     await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'detached' });
+    await dropdown.waitFor({ state: 'detached' });
   };
   await column('ready').locator('.card[data-card="shop-6"]').waitFor();
   await shown('shop-1 shop-2 shop-3 shop-4 shop-5 shop-6', 'the board as it is');
@@ -143,12 +144,12 @@ try {
   await counts({ backlog: '2', ready: '3', doing: '1' }, 'the search cleared');
 
   // ── Filter for the whole view: a chip each, Reset and Save for everyone ──
-  await filterBy('Label', 'ui');
+  await filterBy('Labels', 'ui');
   await shown('shop-1 shop-3 shop-5 shop-6', 'the view held to the label ui');
   await filterBy('Kind', 'Bug');
   await shown('shop-3', 'the view held to the label ui and the kind Bug');
   await chips.waitFor();
-  expect(`a chip for each, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui | Kind: Bug');
+  expect(`a chip for each, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ui | Kind: Bug');
   await drafted.getByRole('button', { name: 'Reset', exact: true }).waitFor();
   expect('the bar to say only the reader sees it', (await drafted.innerText()).includes('Only you see these changes'));
   await shoot('1-filtered');
@@ -156,17 +157,17 @@ try {
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).waitFor({ state: 'detached' });
   const { stdout: saved } = await cli('api', 'GET', '/api/collections?project=shop');
   const board = (JSON.parse(saved).collections ?? JSON.parse(saved)).find((one) => one.name === 'board');
-  const kept = JSON.stringify(board.views.find((one) => one.name === 'board')?.only);
-  expect(`the filter to be saved with the view, got ${kept}`, kept === JSON.stringify({ kind: [bug], labels: ['ui'] }));
+  const kept = JSON.stringify(board.views.find((one) => one.name === 'board')?.filter);
+  expect(`the filter to be saved with the view as its conditions, got ${kept}`, kept === JSON.stringify([{ field: 'labels', is: 'any', value: ['ui'] }, { field: 'kind', is: 'any', value: [bug] }]));
   await page.reload();
   await column('ready').locator('.card[data-card="shop-3"]').waitFor();
   await shown('shop-3', 'the saved view read again');
   // The kind is said by its name once the board's kinds are read, which may be a moment after its cards.
-  await page.waitForFunction(() => [...document.querySelectorAll('.view-chips .view-chip-said')].map((one) => one.getAttribute('aria-label')).join(' | ') === 'Label: ui | Kind: Bug', null, { timeout: 10_000 }).catch(() => undefined);
-  expect(`the chips again after a reload, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui | Kind: Bug');
+  await page.waitForFunction(() => [...document.querySelectorAll('.view-chips .view-chip-said')].map((one) => one.getAttribute('aria-label')).join(' | ') === 'Labels: ui | Kind: Bug', null, { timeout: 10_000 }).catch(() => undefined);
+  expect(`the chips again after a reload, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ui | Kind: Bug');
 
   // ── A chip taken away and saved; a column's own filter on top of the view's ──
-  await chips.getByRole('button', { name: 'Remove Kind: Bug', exact: true }).click();
+  await chips.getByRole('button', { name: 'Remove the filter Kind: Bug', exact: true }).click();
   await shown('shop-1 shop-3 shop-5 shop-6', 'the kind taken away');
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).click();
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).waitFor({ state: 'detached' });
@@ -186,17 +187,19 @@ try {
   const ready = async () => (await column('ready').locator('.card').evaluateAll((all) => all.map((one) => one.getAttribute('data-card')))).join(' ');
   expect(`Ready as placed at first, got ${await ready()}`, (await ready()) === 'shop-3 shop-6');
   await page.locator('.view-tools').getByRole('button', { name: 'Sort', exact: true }).click();
-  await menu.waitFor();
-  await menu.getByRole('menuitemradio', { name: 'Newest first' }).click();
+  await dropdown.locator('.tune-pick-box').fill('Created');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-sort select').nth(1).selectOption('down');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('.board .column[data-column="ready"] .card')?.getAttribute('data-card') === 'shop-6');
-  expect(`a chip for the order, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui | Sort: Newest first');
+  expect(`a chip for the order, got ${await chipsSaid()}`, (await chipsSaid()) === 'Sorted by Created | Labels: ui');
   await shoot('3-sorted');
   await drafted.getByRole('button', { name: 'Reset', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.board .column[data-column="ready"] .card')?.getAttribute('data-card') === 'shop-3');
-  expect(`the chips as saved after Reset, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui');
+  expect(`the chips as saved after Reset, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ui');
 
   // ── A folded band that holds what is searched for is unfolded ──
-  await chips.getByRole('button', { name: 'Remove Label: ui', exact: true }).click();
+  await chips.getByRole('button', { name: 'Remove the filter Labels: ui', exact: true }).click();
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).click();
   await chips.waitFor({ state: 'detached' });
   const layout = await openSettings(page);

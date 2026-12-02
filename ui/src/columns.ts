@@ -124,23 +124,12 @@ export function lefts(widths: number[], count: number): number[] {
 }
 
 /**
- * What a reader's sort becomes when a line of a column's menu is pressed:
- * up or down by that column, and as the rows were added where the line
- * pressed is the one already in force.
+ * What a view is sorted by once a line of a column's menu is pressed: by that
+ * column alone, up or down, as Notion's column menu sorts; and as the rows were
+ * added where the view is sorted so already.
  */
-export function sortedBy(now: Sort | null, field: string, down: boolean): Sort | null {
-  return now?.field === field && now.down === down ? null : { field, down };
-}
-
-/** The sort a reader left a view with, as their browser kept it; none where it kept none, or what it kept is no sort. */
-export function sortKept(text: string | null): Sort | null {
-  try {
-    const read: unknown = JSON.parse(text ?? 'null');
-    if (read && typeof read === 'object' && typeof (read as Sort).field === 'string') return { field: (read as Sort).field, down: (read as Sort).down === true };
-  } catch {
-    /* what was kept is not a sort */
-  }
-  return null;
+export function sortedBy(now: Sort[], field: string, down: boolean): Sort[] {
+  return now.length === 1 && now[0]!.field === field && now[0]!.down === down ? [] : [{ field, down }];
 }
 
 /**

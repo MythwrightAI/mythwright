@@ -7,6 +7,7 @@
 
 import { call } from './api.ts';
 import type { Row, Sort } from './table.ts';
+import { sortList, sortsSaid } from './viewfilter.ts';
 
 /** Where a window is read from: the start, on from a place or back from one (each handed out by an answer before), a rank, or about a row by its id or its number. */
 export type From = { start: true } | { after: string } | { before: string } | { at: number } | { around: string };
@@ -15,7 +16,10 @@ export type From = { start: true } | { after: string } | { before: string } | { 
 export interface Asked {
   /** The view it is of, where it is a view the table keeps; every row where none is said. */
   view?: string | null;
-  sort?: Sort | null;
+  /** What it is sorted by: a column, or several one after another. */
+  sort?: Sort | Sort[] | null;
+  /** The reader's time zone, where a filter's day said by a word is worked out (`filtering.ts`). */
+  zone?: string | null;
   /** One band of a view gathered by a column: what that band is of, `''` for those that say nothing there. */
   band?: string | null;
   /** Words searched for among the columns the view shows. */
@@ -65,10 +69,13 @@ export interface Counted {
 export function addressed(asked: Asked, figures?: Record<string, string>): string {
   const parts: [string, string][] = [];
   if (asked.view) parts.push(['view', asked.view]);
-  if (asked.sort) {
-    parts.push(['sort', asked.sort.field]);
-    if (asked.sort.down) parts.push(['down', '1']);
+  const sorts = sortList(asked.sort);
+  if (sorts.length > 1) parts.push(['sort', sortsSaid(sorts)]);
+  else if (sorts[0]) {
+    parts.push(['sort', sorts[0].field]);
+    if (sorts[0].down) parts.push(['down', '1']);
   }
+  if (asked.zone) parts.push(['zone', asked.zone]);
   // A band of the rows that say nothing is said as nothing, which is a band all the same.
   if (asked.band !== undefined && asked.band !== null) parts.push(['band', asked.band]);
   if (asked.find) parts.push(['find', asked.find]);
@@ -95,7 +102,7 @@ export const rowsApi = {
   window: (project: string, name: string, asked: Asked) => call<Answer>('GET', `/collections/${part(project)}/${part(name)}/rows${addressed(asked)}`),
   /** Each of `ids` as the view shows it now: whether it does, and the row; none for one that is not a row of it. */
   seen: (project: string, name: string, asked: Asked, ids: string[]) =>
-    call<{ rows: { id: string; in: boolean; row: Read | null }[] }>('GET', `/collections/${part(project)}/${part(name)}/rows${withIds({ view: asked.view, sort: asked.sort, find: asked.find }, ids)}`),
+    call<{ rows: { id: string; in: boolean; row: Read | null }[] }>('GET', `/collections/${part(project)}/${part(name)}/rows${withIds({ view: asked.view, sort: asked.sort, zone: asked.zone, find: asked.find }, ids)}`),
   /** What is counted of a view of `name`: the figures asked, or the view's own. */
   counted: (project: string, name: string, asked: Asked, figures?: Record<string, string>) =>
     call<Counted>('GET', `/collections/${part(project)}/${part(name)}/rows/counted${addressed({ ...asked, from: undefined, limit: undefined }, figures)}`),

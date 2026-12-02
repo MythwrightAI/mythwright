@@ -28,6 +28,7 @@
 
 import { said as cellSaid, heading } from './table.ts';
 import type { Field, Row, Sort } from './table.ts';
+import { sortList } from './viewfilter.ts';
 import type { Counted, Read } from './rowsapi.ts';
 import type { Run } from './window.ts';
 
@@ -90,8 +91,8 @@ export const SEE_TRIES = 3;
  * nobody sorts is read by the number each row was given, which never
  * changes.
  */
-export function moves(was: Row, now: Row, sort: Sort | null, by: string | null): boolean {
-  return [sort?.field, by].some((field) => field && cellSaid(was.data[field]) !== cellSaid(now.data[field]));
+export function moves(was: Row, now: Row, sort: Sort | Sort[] | null, by: string | null): boolean {
+  return [...sortList(sort).map((one) => one.field), by].some((field) => field && cellSaid(was.data[field]) !== cellSaid(now.data[field]));
 }
 
 /** The row of `id` wherever the runs of any band hold it, with the band's key. */
@@ -127,7 +128,7 @@ export function seenOf(
   seen: Seen[],
   heard: Record<string, Heard>,
   mine: Set<string>,
-  sort: Sort | null,
+  sort: Sort | Sort[] | null,
   by: string | null,
 ): { bands: Record<string, Run[]>; live: Live; appended: string[]; dropped: string[] } {
   const next = { ...bands };
@@ -139,7 +140,7 @@ export function seenOf(
     const held = holding(next, one.id);
     if (held.length === 0) {
       const added = one.in && heard[one.id] === 'created';
-      if (added && (mine.has(one.id) || !sort)) appended.push(one.id);
+      if (added && (mine.has(one.id) || sortList(sort).length === 0)) appended.push(one.id);
       else if (added && !fresh.includes(one.id)) fresh.push(one.id);
       if (!one.in) {
         const at = fresh.indexOf(one.id);

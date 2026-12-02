@@ -93,14 +93,21 @@ try {
   const grace = await signedIn('grace@example.com');
   await shown(ada, 'shop-1 shop-2 shop-3', 'Ada’s board as it is');
 
-  const menu = grace.locator('.row-menu').first();
+  const dropdown = grace.locator('.dropdown[role="dialog"]');
+  /** Holds the board to the label ui from its Filter (`viewtune.tsx`), or, where it is, takes that filter away by its chip's ×. */
   const holdToUi = async () => {
+    const chip = grace.locator('.view-chip[data-chip="labels"]');
+    if (await chip.count()) {
+      await chip.locator('.view-chip-out').click();
+      await chip.waitFor({ state: 'detached' });
+      return;
+    }
     await grace.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
-    await menu.waitFor();
-    await menu.getByRole('menuitem', { name: /^Label/ }).click();
-    await grace.locator('.row-beside').getByRole('menuitemcheckbox', { name: 'ui', exact: true }).click();
+    await dropdown.locator('.tune-pick-box').fill('Labels');
+    await grace.keyboard.press('Enter');
+    await dropdown.locator('.tune-thing', { hasText: /^ui$/ }).locator('input').check();
     await grace.keyboard.press('Escape');
-    await menu.waitFor({ state: 'detached' });
+    await dropdown.waitFor({ state: 'detached' });
   };
 
   // ── A change taken back is no change: the bar goes with it ───────────

@@ -153,6 +153,47 @@ impl Shape {
         format!("CASE {} END", whens.join(" "))
     }
 
+    /// What each column rows alike in the first are then sorted by comes
+    /// to, in turn: whether it says nothing (what does is first, either
+    /// way), and what it says.
+    fn more(&self) -> Vec<(String, String, bool)> {
+        self.order
+            .then
+            .iter()
+            .map(|(column, down)| {
+                let key = key_sql(column);
+                (format!("({key} IS NULL)"), key, *down)
+            })
+            .collect()
+    }
+
+    /// What the columns rows are then sorted by are read as, after the
+    /// rest: `AS m0`, `AS m1`.
+    fn more_read(&self) -> String {
+        self.more().iter().enumerate().map(|(at, (_, key, _))| format!(", {key} AS m{at}")).collect()
+    }
+
+    /// Where a row comes after `place` among the columns rows are then
+    /// sorted by, and then by its number (`number`, the comparison of the
+    /// number already said): each column alike up to one that comes after.
+    fn after_more(&self, place: &Place, forward: bool, number: String) -> String {
+        let mut ways = Vec::new();
+        let mut alike: Vec<String> = Vec::new();
+        for (at, (empty, key, down)) in self.more().into_iter().enumerate() {
+            let said = place.more.get(at).cloned().unwrap_or(Key::Null);
+            let was_empty = u8::from(said == Key::Null);
+            let gt = |up: bool| if up == forward { ">" } else { "<" };
+            ways.push(format!("{}{empty} {} {was_empty}", and(&alike), gt(true)));
+            alike.push(format!("{empty} = {was_empty}"));
+            if said != Key::Null {
+                ways.push(format!("{}{key} {} {}", and(&alike), gt(!down), said.sql()));
+                alike.push(format!("{key} = {}", said.sql()));
+            }
+        }
+        ways.push(format!("{}{number}", and(&alike)));
+        format!("({})", ways.join(" OR "))
+    }
+
     /// What rows sorted in the statement are read from: the index they
     /// are gathered by and what they hold there, and where they begin.
     fn sorted_where(
@@ -180,8 +221,9 @@ impl Shape {
             Some((place, inclusive)) => {
                 let (at, s, n) = (place.key.sql(), place.stretch, place.number);
                 let after = if inclusive { ge } else { gt };
+                let more = self.after_more(place, forward, format!("number {after} {n}"));
                 format!(
-                    " AND ({stretch} {sgt} {s} OR ({stretch} = {s} AND ({key} {gt} {at} OR ({key} IS {at} AND number {after} {n}))))"
+                    " AND ({stretch} {sgt} {s} OR ({stretch} = {s} AND ({key} {gt} {at} OR ({key} IS {at} AND {more}))))"
                 )
             }
         };
@@ -203,10 +245,19 @@ impl Shape {
         let dir = if ascending { "ASC" } else { "DESC" };
         let sdir = if forward { "ASC" } else { "DESC" };
         let (index, at) = self.sorted_where(gather, from, forward);
+        // Each column rows are then sorted by: what says nothing last, then its own way, all turned round read backwards.
+        let more: String = (0..self.order.then.len())
+            .map(|at| {
+                let down = self.order.then[at].1;
+                let (empty, way) = if forward { ("ASC", !down) } else { ("DESC", down) };
+                format!(", ({}) {empty}, m{at} {}", self.more()[at].0, if way { "ASC" } else { "DESC" })
+            })
+            .collect();
         format!(
-            "SELECT {}, {key} AS k, {stretch} AS s FROM records{index} WHERE {at} \
-             ORDER BY s {sdir}, k {dir}, number {dir} LIMIT {take} OFFSET {skip}",
-            self.record
+            "SELECT {}, {key} AS k, {stretch} AS s{} FROM records{index} WHERE {at} \
+             ORDER BY s {sdir}, k {dir}{more}, number {dir} LIMIT {take} OFFSET {skip}",
+            self.record,
+            self.more_read()
         )
     }
 
@@ -229,6 +280,11 @@ impl Shape {
             super::GATHER + 1
         )
     }
+}
+
+/// Those said, each followed by AND.
+fn and(alike: &[String]) -> String {
+    alike.iter().map(|one| format!("{one} AND ")).collect()
 }
 
 /// What every statement read off one column's index says first.

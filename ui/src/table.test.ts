@@ -346,7 +346,7 @@ test('what a change does not say of a view is carried over, and the view looked 
   const board = { name: 'board', kind: 'board', by: 'status', group: 'status' };
   const table = { name: 'Table', kind: 'table', by: null, saved: true, hides: ['due'] };
   // Called something else: what it leaves out goes with it.
-  assert.deepEqual(changed(kept, [board, table], 'Table', (view) => ({ name: 'Cards', kind: view.kind, was: view.name })), { name: 'Cards', kind: 'table', was: 'Table', hides: ['due'], by: null, group: null, done: null, only: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
+  assert.deepEqual(changed(kept, [board, table], 'Table', (view) => ({ name: 'Cards', kind: view.kind, was: view.name })), { name: 'Cards', kind: 'table', was: 'Table', hides: ['due'], by: null, group: null, done: null, only: null, filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
   // No view of that name, or none named: the first.
   for (const looking of ['Gone', null]) assert.equal(changed(kept, [board, table], looking, (view) => ({ name: view.name, kind: view.kind })).name, 'board');
   // A new one says what it leaves out itself, whatever the one looked at shows; and is told what there is, to be called something else.
@@ -371,7 +371,7 @@ test('what a view says of its columns goes with it where the layout has a use fo
   // A view frozen up to a column that is gone is frozen no more.
   assert.equal(goes('table', kept, { ...table, freezes: 'gone' }).freezes, null);
   // A view kept before any of this could be said says none of it.
-  assert.deepEqual(goes('table', kept, { name: 'Old', kind: 'table', by: null }), { by: null, group: null, done: null, only: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
+  assert.deepEqual(goes('table', kept, { name: 'Old', kind: 'table', by: null }), { by: null, group: null, done: null, only: null, filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
 });
 
 test('a text offers the words its table says, and nothing else offers any', () => {

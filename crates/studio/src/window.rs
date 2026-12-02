@@ -32,12 +32,13 @@ use std::collections::BTreeMap;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 use windowed::window::figures::{Counting, ordered_bands};
+use windowed::window::filter::Reader;
 use windowed::window::found::{self, Find};
 use windowed::window::read::{From, window as in_hand};
 use windowed::window::statements::{self, Shape};
 use windowed::window::{
-    Asked as Planned, Column, Gather, Held, How, Order, PIECE, PIECES, Place, WHOLE_READ, Way, cursor, held,
-    mark, place_of, plan,
+    Asked as Planned, Column, Gather, Held, How, Order, PIECE, PIECES, Place, WHOLE_READ, Way, cursor,
+    held_to, mark, place_of, plan,
 };
 
 pub(crate) use ::windowed::Counts;
@@ -56,6 +57,7 @@ struct Viewed {
     group: Option<Column>,
     figures: BTreeMap<String, String>,
     mark: String,
+    order: Order,
 }
 
 /// The columns of `table` a view is read by: its fields, then what every
@@ -103,7 +105,7 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
                 .ok_or_else(|| Error::not_found(format!("`{}` has no view called `{name}`", table.name)))?,
         ),
     };
-    let only = view.and_then(|view| view.only.clone()).unwrap_or_default();
+    let conditions = view.map(|view| view.conditions(&table.fields)).unwrap_or_default();
     let by = view.and_then(|view| view.group.clone());
     let band = match (&asked.band, &by) {
         (None, _) => None,
@@ -116,14 +118,16 @@ fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -
     };
     // Whoever reads with a key is the key, as what they change is said to be the key's (`Records::write_also`).
     let me = reader.key.as_ref().map_or_else(|| reader.actor(), |key| format!("key:{key}"));
-    let held = windowed::window::stamped(held(&columns, &only, band), now, &me);
+    let held = held_to(&columns, &conditions, band, &Reader::new(now, asked.zone.as_deref(), &me));
     let hides = view.and_then(|view| view.hides.clone()).unwrap_or_default();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &hides, typed));
     let group = by.and_then(|by| columns.iter().find(|column| column.name == by).cloned());
     let figures = view.and_then(|view| view.shown.figures.clone()).unwrap_or_default();
     let words = find.as_ref().map(|find| find.words.clone()).unwrap_or_default();
-    let mark = mark(asked.view.as_deref().unwrap_or_default(), &held, asked.sort.as_ref(), &words);
-    Ok(Viewed { columns, held, find, group, figures, mark })
+    let sorts: Vec<_> = asked.sort.iter().chain(&asked.then).cloned().collect();
+    let mark = mark(asked.view.as_deref().unwrap_or_default(), &held, &sorts, &words);
+    let order = Order::of(&columns, asked.sort.as_ref())?.then(&columns, &asked.then)?;
+    Ok(Viewed { columns, held, find, group, figures, mark, order })
 }
 
 /// A row as a window hands it: the fields its table declares (those
@@ -170,6 +174,7 @@ impl Collections {
             columns: &viewed.columns,
             held: &viewed.held,
             sort: asked.sort.as_ref(),
+            then: &asked.then,
             count,
             indexed: &indexed,
         };
@@ -261,9 +266,8 @@ impl Collections {
             let around = json!({ "id": record.id, "in": false, "kept_out": out, "row": row });
             return Ok(Answer { around: Some(around), ..Answer::default() });
         }
-        let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
-        let place = order.place(&data, record.number);
-        let rank = self.rank(table, viewed, asked, &order, &place, by).await?;
+        let place = viewed.order.place(&data, record.number);
+        let rank = self.rank(table, viewed, asked, &viewed.order, &place, by).await?;
         let (back, on) = found::about(&place);
         let before = self.read(table, viewed, asked, back, (limit / 2).max(1), by).await?;
         let after =
@@ -320,7 +324,7 @@ impl Collections {
         from: &From,
         limit: usize,
     ) -> Result<Answer> {
-        let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
+        let order = &viewed.order;
         let records = self.records(table).await?;
         // What is searched for is no part of what the rules read in hand: the rows it does not find are left out first.
         let found: Vec<&Record> = records
@@ -330,7 +334,7 @@ impl Collections {
         let data: Vec<Map<String, Value>> = found.iter().map(|record| stamped(table, record)).collect();
         let rows: Vec<(i64, &Map<String, Value>)> =
             found.iter().zip(&data).map(|(record, data)| (record.number, data)).collect();
-        let window = in_hand(&order, &viewed.held, &rows, from, limit);
+        let window = in_hand(order, &viewed.held, &rows, from, limit);
         let said = self.commented(table).await?;
         Ok(Answer {
             rows: window
@@ -363,7 +367,7 @@ impl Collections {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let viewed = viewed(table, asked, (self.factory().now_ms(), by))?;
-        let order = Order::of(&viewed.columns, asked.sort.as_ref())?;
+        let order = &viewed.order;
         let mut found = Vec::new();
         let said_on = self.commented(table).await?;
         for id in ids.iter().take(windowed::window::MOST) {

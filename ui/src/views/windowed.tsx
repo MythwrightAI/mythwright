@@ -40,7 +40,8 @@ import type { Odd, Segment } from '../window.ts';
 import { sizedStyle, widthOf } from '../widths.ts';
 import { useStaying } from './frozen.ts';
 import { keepGrid } from '../gridkeys.ts';
-import { ColumnHead, useSort } from './headmenu.tsx';
+import { ColumnHead } from './headmenu.tsx';
+import { sortsOf } from '../viewfilter.ts';
 import type { Heads } from './headmenu.tsx';
 import { useChoosing } from './iconpicker.tsx';
 import type { Choosing } from './iconpicker.tsx';
@@ -54,11 +55,11 @@ import { WidthEdge } from './widths.tsx';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
 
-/** How the page reads the table a window at a time: what it has read, and the reader's sort, which it reads by. */
+/** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
 export interface Reads {
   reading: Reading;
-  sort: Sort | null;
-  setSort: (next: Sort | null) => void;
+  sort: Sort[];
+  setSort: (next: Sort[]) => void;
   /** Bands start folded, and each is read once it is opened: a table past `SMALL` rows. */
   large: boolean;
 }
@@ -128,8 +129,8 @@ const FIRST = 34;
  * column's head for what can be done with the column (`headmenu.tsx`).
  * The view being looked at says the order the columns stand in, which of
  * them stay while the rest are scrolled sideways, what the rows are
- * gathered by and the figure at the foot of a column; the reader's own
- * sort is kept in their browser.
+ * gathered by, what it is sorted by and the figure at the foot of a
+ * column.
  */
 export function TableLayout(props: TableProps) {
   // Counted, so that a check holds it to not being drawn again while the pointer moves over it (`boardrows.mjs`).
@@ -142,8 +143,9 @@ export function TableLayout(props: TableProps) {
   const drawnColumns = fields.map((field) => field.name);
   // Where a group begins, which is marked down the table.
   const begins = new Set(bands.slice(1).map((band) => band.fields[0]!.name));
-  const [ownSort, setOwnSort] = useSort(heads?.at);
-  const [sort, setSort] = reads ? [reads.sort, reads.setSort] : [ownSort, setOwnSort];
+  // What the view is sorted by, one column after another: a change of it is a change of the view (`drafts.ts`).
+  const own = (next: Sort[]) => heads?.change((was) => ({ name: was.name, kind: was.kind, sort: null, sorts: next.length > 0 ? next : null }));
+  const [sort, setSort] = reads ? [reads.sort, reads.setSort] : [sortsOf(view), own];
   const [editing, setEditing] = useState<{ row: string; field: string; band: string } | null>(null);
   const [writing, setWriting] = useState(false);
   // The rows that are opened into what names them.
@@ -313,7 +315,7 @@ export function TableLayout(props: TableProps) {
           )}
           <tr>
             {fields.map((field, nth) => (
-              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort?.field === field.name ? (sort.down ? 'descending' : 'ascending') : 'none'}>
+              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
                 <ColumnHead
                   field={field}
                   known={field === title}
@@ -415,7 +417,7 @@ interface Drawing {
  * they are gathered and sorted here, once for each order they are drawn
  * in and never at each frame they are scrolled through.
  */
-function useDrawing(reads: Reads | undefined, by: Field | undefined, props: TableProps, fields: Field[], sort: Sort | null): Drawing {
+function useDrawing(reads: Reads | undefined, by: Field | undefined, props: TableProps, fields: Field[], sort: Sort[]): Drawing {
   const heads = props.heads;
   const named = props.named ?? {};
   const counted = reads?.reading.counted ?? null;
@@ -426,10 +428,10 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
   const order = fields.map((field) => field.name).join(' ');
   const inHand = useMemo(() => {
     if (reads) return new Map<string, { band: Band | null; rows: Row[] }>();
-    const inOrder = (rows: Row[]) => (sort || !props.ordered ? sorted(rows, fields, sort) : rows);
+    const inOrder = (rows: Row[]) => (sort.length > 0 || !props.ordered ? sorted(rows, fields, sort) : rows);
     if (gathered.all && by) return new Map(gathered.all.map((band) => [keyOf(band.key), { band, rows: inOrder(band.rows) }]));
     return new Map([[keyOf(null), { band: null, rows: inOrder(props.rows) }]]);
-  }, [!!reads, props.rows, gathered.all, by, sort?.field, sort?.down, order, props.ordered]);
+  }, [!!reads, props.rows, gathered.all, by, JSON.stringify(sort), order, props.ordered]);
   if (!reads) {
     return {
       bands: [...inHand.entries()].map(([key, { band, rows }]) => ({ key, count: rows.length, open: !band || !gathered.folded.includes(band.key), headed: band !== null })),

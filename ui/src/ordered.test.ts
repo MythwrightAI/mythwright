@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { UNGROUPED, bandCalled, bands, columnName, groupable, heldTo, holdable, holdableBy, holding, holds, ordered, shown, standing } from './ordered.ts';
+import { UNGROUPED, bandCalled, bands, columnName, groupable, holding, holds, ordered, shown, standing } from './ordered.ts';
 import type { Waits } from './ordered.ts';
 import { goes, layouts, offered } from './table.ts';
 import type { Field, Named, Row, View } from './table.ts';
@@ -127,12 +127,11 @@ test('a view is offered to be gathered by what names a record of another table, 
   assert.deepEqual(groupable(kept, 'board', 'status', null, shared.slice(0, 1)).map((one) => one.name), ['assignee', 'part_of', 'size']);
 });
 
-test("a board is gathered by the card its cards are part of, and held to a kind or a parent, where two cards share one", () => {
+test("a board is gathered by the card its cards are part of, where two cards share one", () => {
   const fields = [field('kind', 'record', ['kinds']), field('part_of', 'record', ['board']), field('status', 'choice', ['backlog', 'done']), field('title', 'text')];
   const cards = [row(1, { title: 'Cart', kind: 'shop-kinds-1' }, 'shop-1'), row(2, { title: 'Model', kind: 'shop-kinds-2', part_of: 'shop-1' }, 'shop-2'), row(3, { title: 'Page', kind: 'shop-kinds-2', part_of: 'shop-1' }, 'shop-3')];
   assert.deepEqual(groupable(fields, 'board', 'status', null, cards).map((one) => one.name), ['kind', 'part_of']);
   assert.deepEqual(groupable(fields, 'board', 'status', null, cards.slice(0, 2)).map((one) => one.name), ['kind'], 'no two of these are part of one card');
-  assert.deepEqual(holdable(fields, 'status', cards).map((one) => [one.field.name, one.things]), [['kind', ['shop-kinds-1', 'shop-kinds-2']], ['part_of', ['shop-1']]]);
   // The swimlanes are a band for each parent, called by its title, and those that are part of nothing.
   const named: Named = { board: { fields, rows: cards } };
   assert.deepEqual(bands(cards, fields[1]!, named).map((band) => [band.name, band.rows.map((one) => one.id)]), [['Cart', ['shop-2', 'shop-3']], [UNGROUPED, ['shop-1']]]);
@@ -160,7 +159,7 @@ test('what a view is saved with goes with it where its kind still has a use for 
   const view = (kind: string, more: Partial<View> = {}): View => ({ name: 'v', kind, by: null, ...more });
   const order = view('order', { by: 'after', done: 'status', group: 'part_of' });
   // Nothing was said of its columns, so nothing of them goes anywhere.
-  const columns = { stamps: null, columns: null, freezes: null, figures: null, widths: null };
+  const columns = { filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null };
   assert.deepEqual(goes('order', card, order), { by: 'after', group: 'part_of', done: 'status', only: null, ...columns });
   // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the
   // same. A table, a list and a gallery go by nothing, and keep what it went by for when it is laid out so again.
@@ -247,35 +246,6 @@ for (const one of HELD) {
   test(`a view held to ${one.of}`, () => assert.deepEqual(ids(shown(marked, one.only, table)), one.shows));
 }
 
-test('a view is offered to be held to what its lists hold and what its choices offer, less the choice its columns come from', () => {
-  const offered = (columnsBy: string | null, now?: Record<string, string[]>) => holdable(table, columnsBy, marked, now).map((one) => [one.field.name, one.things]);
-  assert.deepEqual(offered('status'), [['labels', ['before-preview', 'in-progress', 'landed']]]);
-  assert.deepEqual(offered(null), [
-    ['labels', ['before-preview', 'in-progress', 'landed']],
-    ['status', ['backlog', 'doing', 'done']],
-  ]);
-  // What it is held to now is offered still, so that it can be turned off, though no record holds it any more.
-  assert.deepEqual(offered('status', { labels: ['someday'] }), [['labels', ['before-preview', 'in-progress', 'landed', 'someday']]]);
-  assert.deepEqual(holdable([field('title', 'text'), labels], null, [row(1, { title: 'One' })]), [], 'a list nothing is held in offers nothing');
-});
-
-test('a column offers its own things to hold a view to: what a choice offers, what two rows share of anything else that names something, and nothing of a number or a day', () => {
-  const things = (one: Field, now?: Record<string, string[]>) => holdableBy(one, marked, now)?.things ?? null;
-  const status = table.find((one) => one.name === 'status')!;
-  assert.deepEqual(things(status), ['backlog', 'doing', 'done']);
-  assert.deepEqual(things(labels), ['before-preview', 'in-progress', 'landed']);
-  // A text two rows share a word of names something; one in which every row says something of its own does not.
-  const shelf = field('shelf', 'text');
-  const shelved = [row(1, { title: 'One', shelf: 'S2' }), row(2, { title: 'Two', shelf: 'S10' }), row(3, { title: 'Three', shelf: 'S2' })];
-  assert.deepEqual(holdableBy(shelf, shelved)?.things, ['S2', 'S10']);
-  assert.deepEqual(holdableBy(field('title', 'text'), shelved)?.things, []);
-  // What it is held to now is offered still, though no row says it or shares it.
-  assert.deepEqual(holdableBy(field('title', 'text'), shelved, { title: ['Gone'] })?.things, ['Gone', 'One', 'Three', 'Two']);
-  assert.deepEqual(things(labels, { labels: ['someday'] }), ['before-preview', 'in-progress', 'landed', 'someday']);
-  // A view is never held by a number, a day or a tick.
-  for (const kind of ['number', 'date', 'flag']) assert.equal(holdableBy(field('size', kind), shelved), null);
-});
-
 test('a thing turned on or off holds a view to more or less, and to nothing when none is left', () => {
   assert.deepEqual(holding(null, 'labels', 'landed', true), { labels: ['landed'] });
   assert.deepEqual(holding({ labels: ['landed'] }, 'labels', 'soon', true), { labels: ['landed', 'soon'] });
@@ -285,17 +255,13 @@ test('a thing turned on or off holds a view to more or less, and to nothing when
   assert.equal(holding({ labels: ['landed'] }, 'labels', 'landed', false), null);
 });
 
-test('what a view is held to is said in words', () => {
-  assert.equal(heldTo({ labels: ['before-preview'] }, table), 'labels before-preview');
-  assert.equal(heldTo({ labels: ['before-preview', 'landed'], status: ['doing'] }, table), 'labels before-preview or landed, and status doing');
-  assert.equal(heldTo({ gone: ['x'] }, table), '', 'a field that is gone is not said');
-  assert.equal(heldTo(null, table), '');
-});
-
-test('what a view is held to goes with it however it is laid out, less what names a field that is gone', () => {
-  const view: View = { name: 'v', kind: 'board', by: 'status', only: { labels: ['landed'], nowhere: ['x'], part_of: [] } };
-  for (const kind of ['board', 'order', 'table', 'gallery']) assert.deepEqual(goes(kind, card, view).only, { labels: ['landed'] }, kind);
-  assert.equal(goes('table', card, { name: 'v', kind: 'table', by: null }).only, null);
+test('what a view is held to goes with it however it is laid out, as the conditions it comes to, less what names a field that is gone', () => {
+  const view: View = { name: 'v', kind: 'board', by: 'status', only: { labels: ['landed'], nowhere: ['x'], part_of: [] }, filter: [{ field: 'title', is: 'contains', value: 'door' }] };
+  for (const kind of ['board', 'order', 'table', 'gallery']) {
+    assert.deepEqual(goes(kind, card, view).filter, [{ field: 'title', is: 'contains', value: 'door' }, { field: 'labels', is: 'any', value: ['landed'] }], kind);
+    assert.equal(goes(kind, card, view).only, null, `${kind}: written as a filter`);
+  }
+  assert.equal(goes('table', card, { name: 'v', kind: 'table', by: null }).filter, null);
   // And a view is gathered by a list as by anything else that names something.
   assert.equal(goes('board', card, { name: 'v', kind: 'board', by: 'status', group: 'labels' }).group, 'labels');
 });

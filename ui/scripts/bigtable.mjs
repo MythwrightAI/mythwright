@@ -17,23 +17,22 @@
 //   - sorted by a column, greatest first, by the daemon: the first row is
 //     the greatest, and the count the same;
 //   - a figure at a column's foot, the daemon's, of every row;
-//   - held to one thing of a column: the count and the figure of those
-//     rows, and the rows drawn only those;
+//   - held to one thing of a column, from its menu's Filter, which opens
+//     the view's Filter dropdown: the count and the figure of those rows,
+//     the rows drawn only those, and a chip under the row of tools, whose
+//     × shows them all again;
 //   - gathered by a column, each band's head saying how many the daemon
 //     counted;
 //   - searched for the middle of a commit among them: the count and the
 //     rows only those found, and nothing said of how far it looked once
 //     it went through every row;
-//   - a row gone to that the view does not show (by Ctrl and G): said
-//     what keeps it out, and opened all the same; one gone to by its
-//     number, brought into view and marked;
 //   - a row on the screen changed from a terminal drawn changed where it
 //     is, the page not read again;
 //   - sorted, and from a terminal a row on the screen changed so that it
 //     would stand elsewhere, one taken away and one added before them
-//     all: drawn where each is, marked or struck, the new one counted,
-//     nothing on the screen moved, and Show reading it again with the row
-//     at the top of the screen where it was to a pixel;
+//     all: the view read again by itself a moment after, the row taken
+//     away gone, nothing marked and no line asking for a press, and the
+//     row at the top of the screen where it was to a pixel;
 //   - another tab shown and this one again: drawn at once, the same row at
 //     the top of the screen within a pixel, and read again behind;
 //   - frozen up to what a row is known by, scrolled sideways, and nothing
@@ -319,14 +318,15 @@ try {
   // ---- held to the failed runs
   await openMenu(page, 'Result');
   await line(page, /^Filter/).click();
-  await line(page, 'Only Result failed').click();
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await dropdown.locator('.tune-thing', { hasText: /^failed$/ }).locator('input').check();
   await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await dropdown.waitFor({ state: 'detached' });
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
   await page.waitForFunction((want) => (document.querySelector('.split tr.grid-figures td[data-figure="seconds"]')?.textContent ?? '').includes(want), String(sum(failed)));
   screen = await onScreen(page);
   expect('only failed runs drawn', screen.every((one) => one.cells.includes('failed')));
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-chip[data-chip="result"]').waitFor();
   await page.screenshot({ path: `${out}/bigtable-3-held${looked}.png` });
 
   // ---- searched for the middle of a commit, among the failed runs: what the daemon found, counted
@@ -344,11 +344,8 @@ try {
   await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
 
-  // ---- the view shown whole again for what follows
-  await openMenu(page, 'Result');
-  await line(page, /^Filter/).click();
-  await line(page, 'Show all').click();
-  await page.keyboard.press('Escape');
+  // ---- the filter taken away by its chip's ×: every row again for what follows
+  await page.locator('.view-chip[data-chip="result"] .view-chip-out').click();
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(ROWS));
 
   // ---- gathered by the result, each band counted by the daemon
