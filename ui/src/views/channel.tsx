@@ -18,7 +18,7 @@ import { effect, signal } from '@preact/signals';
 import { mayChange } from '../holds.ts';
 import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, projects, takeHint, threads, working } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
-import { WordsOf } from './pathlink.tsx';
+import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
 import { actorKind, agentState, classes, initials, when } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
@@ -541,7 +541,9 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
           <div class="body">
             {/* A file named in it is of the channel's project, where it is one's. */}
             <WordsOf.Provider value={channelProject}>
-              <Prose text={message.body} />
+              <SaidIn.Provider value={message.channel}>
+                <Prose text={message.body} />
+              </SaidIn.Provider>
             </WordsOf.Provider>
           </div>
         )}
