@@ -203,12 +203,13 @@ try {
   const paintedWhole = () =>
     page.evaluate(async () => {
       const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      // The whole window, not the topic alone: the side panel's head stands in the picture too, and a letter's edge
-      // there was painted or not by what was painted before it (pages, 2026-12-02).
-      const whole = document.body;
-      whole.style.backgroundColor = 'rgb(1, 2, 3)';
+      // The whole window, not the topic alone: the side panel's title stands in the picture too, its first letter's
+      // edge painted or not by what was painted before it (its title became Pages, 2026-12-02), over a ground of its
+      // own that a colour given to the page's would not paint again. Hidden and shown, everything is painted again.
+      const whole = document.documentElement;
+      whole.style.visibility = 'hidden';
       await drawn();
-      whole.style.backgroundColor = '';
+      whole.style.visibility = '';
       await drawn();
     });
   // Taken once the page is still.
