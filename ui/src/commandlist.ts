@@ -19,6 +19,7 @@ import type { CommandSpec, Context } from './commands.ts';
 import { COMMANDS } from './commandspecs.ts';
 import type { Tool } from './format.ts';
 import { readsInbox } from './inboxed.ts';
+import { readsRuns } from './blueprintlist.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
@@ -198,6 +199,13 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'side.packages': { run: sideShown('extensions') },
   'side.topics': { run: sideShown('topics') },
   'graph.open': { run: () => (openTab({ kind: 'graph' }), true) },
+  'blueprints.open': {
+    run: () => {
+      const project = projectInFront();
+      return project !== null && (openTab({ kind: 'blueprints', project }), true);
+    },
+    offered: () => projectInFront() !== null && readsRuns(me.value?.principal.scopes ?? []),
+  },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
