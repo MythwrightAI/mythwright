@@ -4,14 +4,20 @@
 
 import { isBoxLanguage } from '../boxes.ts';
 import type { BoxLanguage } from '../boxes.ts';
+import type { Offered } from '../layoutoffered.ts';
 
 export interface Block {
-  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'quote' | 'code' | 'divider' | 'picture' | BoxLanguage;
+  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'quote' | 'code' | 'divider' | 'picture' | 'offered' | BoxLanguage;
   label: string;
   hint: string;
   /** Other words someone might type for it. */
   also: string;
+  /** What it puts in, as Markdown: one of what a page's design library offers (`layoutoffered.ts`). */
+  text?: string;
 }
+
+/** What a page's design library offers (`layoutoffered.ts`), as blocks of the menu, after those every document has. */
+export const offeredBlocks = (offered: readonly Offered[]): Block[] => offered.map((one) => ({ id: 'offered', label: one.title, hint: one.says, also: one.also, text: one.text }));
 
 /** The blocks the `/` menu offers, in the order it shows them. */
 export const BLOCKS: Block[] = [
@@ -35,13 +41,14 @@ export const BLOCKS: Block[] = [
 /** The blocks that are an article's boxes. */
 export const isBox = (id: Block['id']): id is BoxLanguage => isBoxLanguage(id);
 
-/** The blocks whose name, or another word for them, starts with what was typed after `/`. */
-export function matching(typed: string): Block[] {
+/** The blocks whose name, or another word for them, starts with what was typed after `/`: of every document's, and then of `more`. */
+export function matching(typed: string, more: readonly Block[] = []): Block[] {
+  const all = [...BLOCKS, ...more];
   const wanted = typed.trim().toLowerCase();
-  if (wanted === '') return BLOCKS;
-  const words = (block: Block) => `${block.label} ${block.also}`.toLowerCase().split(' ');
-  const starts = BLOCKS.filter((block) => block.label.toLowerCase().startsWith(wanted));
-  const rest = BLOCKS.filter((block) => !starts.includes(block) && words(block).some((word) => word.startsWith(wanted)));
+  if (wanted === '') return all;
+  const words = (block: Block) => `${block.label} ${block.also}`.toLowerCase().split(/\s+/);
+  const starts = all.filter((block) => block.label.toLowerCase().startsWith(wanted));
+  const rest = all.filter((block) => !starts.includes(block) && words(block).some((word) => word.startsWith(wanted)));
   return [...starts, ...rest];
 }
 

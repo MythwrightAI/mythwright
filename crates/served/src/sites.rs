@@ -429,18 +429,28 @@ pub async fn sent(
     now: i64,
     host: Option<&str>,
     posted: Posted<'_>,
+    drawer: &Drawer,
 ) -> Result<Response> {
     let Posted { name, screen, form, query, body } = posted;
     let (project, reader) = way_of(ways, name, now)?;
-    let design = design_of(studio, &project, &reader).await?;
     let back = asked(query, "back").filter(|back| back.starts_with('/')).unwrap_or_else(|| "/".into());
-    let found = design.forms_of(screen).into_iter().find(|one| one.name == form);
-    let Some(found) = found else {
+    // A form among a topic's words is sent by the topic's id, which no screen's name can be (`@-topics-…`).
+    let topic = screen.starts_with(kernel::place::FACTORY);
+    let design = match topic {
+        true => drawn_of(studio, &project, &reader, drawer).await?,
+        false => design_of(studio, &project, &reader).await?,
+    };
+    let forms = match topic {
+        true => design::topical::forms_of(&design.topics, &design.library, screen),
+        false => design.forms_of(screen),
+    };
+    let Some(found) = forms.into_iter().find(|one| one.name == form) else {
+        let on = if topic { "page" } else { "screen" };
         return Ok(refused(
             host,
             name,
             &back,
-            &[format!("There is no form `{form}` on the screen `{screen}`.")],
+            &[format!("There is no form `{form}` on the {on} `{screen}`.")],
         ));
     };
     let text = String::from_utf8_lossy(body);

@@ -16,6 +16,7 @@ import type { Writer as Handle } from '../write/prosemirror.ts';
 import { picturingOf } from './picturein.tsx';
 import { BoxesApart } from './boxes.tsx';
 import { WordsOf } from './pathlink.tsx';
+import { DesignOf, offeredFor, useDesign } from './layoutblocks.tsx';
 import { openOf } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { afterSave, SAVE_AFTER_MS } from '../topicsaving.ts';
@@ -67,6 +68,9 @@ export function DocField(props: {
 }) {
   // The project its words are of, where they are a project's: a link from the top of it names a page there.
   const own = useContext(WordsOf);
+  // What its `/` menu offers is its project's design library's, read for it here.
+  const designOf = useContext(DesignOf);
+  useDesign(designOf);
   const holding = useContext(HeldBy);
   const [draft, setDraft] = useKept<string | null>(`draft:${props.name}`, null);
   const base = useKeptRef(`base:${props.name}`, props.saved);
@@ -460,6 +464,7 @@ export function DocField(props: {
           elsewhere
           picturing={picturingOf(props.record)}
           linking={{ page: props.record }}
+          offered={() => offeredFor(designOf)}
           pages={{ project: own, document: null, where: `topic:${props.record}` }}
           running={props.name === 'body' ? `topic:${props.record}` : undefined}
           onChange={(markdown) => {

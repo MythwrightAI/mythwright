@@ -59,9 +59,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   for (const name of ['Shop', 'Depot']) await cli('project', 'create', '--bare', name);
   const { stdout: given } = await cli('design', 'init', 'shop');
-  if (!given.includes('`shop` has a design library: 8 files written')) throw new Error(`design init said: ${given}`);
+  if (!given.includes('`shop` has a design library: 9 files written')) throw new Error(`design init said: ${given}`);
   const { stdout: again } = await cli('design', 'init', 'shop');
-  if (!again.includes('0 files written, and left the 8 that were there as they were')) throw new Error(`design init again said: ${again}`);
+  if (!again.includes('0 files written, and left the 9 that were there as they were')) throw new Error(`design init again said: ${again}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

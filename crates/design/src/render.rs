@@ -75,6 +75,10 @@ pub struct Context<'a> {
     /// What a frame holds that was drawn elsewhere, by the frame's id: HTML
     /// put in as it is (a topic drawn by its renderer, in a template's slot).
     pub held: Option<&'a BTreeMap<String, String>>,
+    /// How many nodes of the page were drawn before, whose classes this
+    /// one's go on from (`n<first + 1>`): what is drawn apart and put into
+    /// the page with them (a component or a form among a topic's words).
+    pub first: usize,
 }
 
 impl Context<'_> {
@@ -104,6 +108,8 @@ pub struct Drawn {
     pub goes: bool,
     /// The pictures of a site's page that say no `alt`, by their ids.
     pub unsaid: Vec<String>,
+    /// How many nodes have classes so far, which a draw put beside it goes on from ([`Context::first`]).
+    pub next: usize,
 }
 
 pub fn escape_text(text: &str) -> String {
@@ -806,7 +812,7 @@ pub fn draw(root: &Value, props: &Map<String, Value>, library: &Library, context
         library,
         context,
         rules: Vec::new(),
-        next: 0,
+        next: context.first,
         within: Vec::new(),
         places: Vec::new(),
         quiet: false,
@@ -817,5 +823,6 @@ pub fn draw(root: &Value, props: &Map<String, Value>, library: &Library, context
     let mut drawn = drawing.drawn;
     drawn.html = html;
     drawn.css = drawing.rules.join("\n");
+    drawn.next = drawing.next;
     drawn
 }

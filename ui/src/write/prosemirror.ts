@@ -18,7 +18,8 @@ import { EditorState, Plugin, PluginKey, Selection, TextSelection } from 'prosem
 import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
-import { isBox, matching, splitHead } from './blocks.ts';
+import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
+import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
@@ -117,7 +118,7 @@ function asking(state: EditorState): Asking | null {
 const menuKey = new PluginKey('blocks');
 
 /** The `/` menu; it offers a picture or a page only where the document takes them (`picturing`), and an article's boxes only where it links to pages (`boxes`). */
-function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: boolean): Plugin {
+function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: boolean, offered: () => readonly Offered[]): Plugin {
   const box = document.createElement('div');
   box.className = 'block-menu';
   box.hidden = true;
@@ -132,13 +133,23 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     // The `/…` goes, and the line becomes what was asked for.
     view.dispatch(view.state.tr.delete(now.from, view.state.selection.from));
     if (block.id === 'picture') return picturing && choosePicture(view, picturing);
+    if (block.text !== undefined) {
+      // What a design library offers is Markdown, put in as the blocks it reads as, where the line was, drawn as it is
+      // read; the caret goes on in a line after it, so that writing goes on (Edit as text changes it).
+      const { $from } = view.state.selection;
+      const made = parsed(block.text).content.addToEnd(nodes.paragraph.create());
+      const tr = view.state.tr.replaceWith($from.before(), $from.after(), made);
+      view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve($from.before() + made.size - 1))).scrollIntoView());
+      view.focus();
+      return;
+    }
     turnInto(block.id)(view.state, view.dispatch);
     view.focus();
   };
 
   const draw = (view: EditorView) => {
     const now = asking(view.state);
-    shown = now && now.from !== putAway ? matching(now.typed).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
+    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
     if (!now || now.from !== putAway) putAway = now ? putAway : -1;
     box.hidden = shown.length === 0;
     if (box.hidden) return;
@@ -293,6 +304,8 @@ export function createWriter(options: {
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is, which is not offered. */
   linking?: Linking;
+  /** What its `/` menu offers beside every document's blocks, where it links pages: its project's design library's (`layoutoffered.ts`). */
+  offered?: () => readonly Offered[];
   /** Where its links are written, and what draws a page among its words where a line is nothing but a link to one. */
   pages?: PagesIn;
   /** What draws a block the page read draws in place of its text (a table, a diagram, a box) so wherever the caret is not in it (`drawn.ts`). */
@@ -318,7 +331,7 @@ export function createWriter(options: {
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
-        blockMenu(options.parent, options.picturing, Boolean(options.linking)),
+        blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
         ...(options.pages ? [pagesAmong(options.pages)] : []),

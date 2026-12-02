@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { answerTo, paneOfPart, panesOf, paneShown, showingOf } from './topicdrawer.ts';
 
 test("an article's drawer has Details, Comments and History, and a thread's Details and History, its replies being the page", () => {
-  assert.deepEqual(panesOf(true), ['details', 'comments', 'history']);
-  assert.deepEqual(panesOf(false), ['details', 'history']);
-  assert.deepEqual(panesOf(true, true), ['details', 'comments', 'history', 'visual'], 'Visual where the article has visuals');
-  assert.deepEqual(panesOf(false, true), ['details', 'history'], 'and never on a thread');
+  assert.deepEqual(panesOf(true), ['details', 'page', 'comments', 'history']);
+  assert.deepEqual(panesOf(false), ['details', 'page', 'history']);
+  assert.deepEqual(panesOf(true, true), ['details', 'page', 'comments', 'history', 'visual'], 'Visual where the article has visuals');
+  assert.deepEqual(panesOf(false, true), ['details', 'page', 'history'], 'and never on a thread');
 });
 
 test('the drawer shows the tab last chosen where it has it, and Details where it has not', () => {
@@ -22,6 +22,7 @@ test("what an address says after the `#` is a tab of the drawer: comments, read 
   assert.equal(paneOfPart('talk'), 'comments');
   assert.equal(paneOfPart('history'), 'history');
   assert.equal(paneOfPart('details'), 'details');
+  assert.equal(paneOfPart('page'), 'page');
   for (const none of [undefined, '', 'article', 'replies', 'Comments']) assert.equal(paneOfPart(none), null, String(none));
 });
 

@@ -21,7 +21,7 @@ const line = (id: string, title: string, parent: string | null, more: Partial<To
   updated: 0,
   ...more,
 });
-const whole = (of: TopicLine, body: string, summary = ''): TopicWhole => ({ ...of, body, summaryWhole: summary, answer: null, followers: [], createdBy: null, cover: null, coverPosition: null, visuals: [] });
+const whole = (of: TopicLine, body: string, summary = ''): TopicWhole => ({ ...of, body, summaryWhole: summary, answer: null, followers: [], createdBy: null, cover: null, coverPosition: null, visuals: [], page: { template: null, width: null, hero: null, backgrounds: [] } });
 const reply = (seq: number, who: string, body: string): Reply => ({ seq, parent: null, by: null, who, body, at: 0 });
 
 const wiki = line('@-topics-1', 'Amphibians', null);

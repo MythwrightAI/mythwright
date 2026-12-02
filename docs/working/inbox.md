@@ -222,7 +222,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and by the status badge by the title (at Details): `views/topicdrawer.tsx`, its plain values in
   `ui/src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
   where it is, the page it is under with Move to… (`WikiMoved`), who made
-  it, followers), Comments (`Talk`, `paned`; an article's only:
+  it, followers), Page (how its page is drawn where a site of its project
+  shows it: template, width, cover and colours, each offered by the
+  project's design library, `views/topicpagetab.tsx`; `design.md`, *A
+  page's settings*), Comments (`Talk`, `paned`; an article's only:
   `panesOf`) and History (`History`), each counted as a card's are
   (`countSaid`). The page holds the topic and what is kept of the drawer by
   its tab (`useKept`: `pane`, `asked`, `revision`), since the drawer's own

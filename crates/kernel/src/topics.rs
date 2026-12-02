@@ -13,6 +13,7 @@ use serde_json::{Map, Value};
 
 pub mod cover;
 pub mod linked;
+pub mod page;
 pub mod tree;
 pub mod visual;
 
@@ -421,4 +422,11 @@ impl Place {
             Place::Workspace(_) => None,
         }
     }
+}
+
+/// Whether a field of a topic holds what it may beyond what its kind takes: its cover ([`cover::fits`]) and its page
+/// settings ([`page::fits`]), asked by every door that writes a record.
+pub fn fits(data: &serde_json::Map<String, serde_json::Value>, name: &str) -> Result<(), String> {
+    cover::fits(data, name)?;
+    page::fits(data, name)
 }
