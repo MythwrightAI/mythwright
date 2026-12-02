@@ -110,6 +110,29 @@ fn names(what: &str, value: Option<&Value>) -> Result<Vec<String>, String> {
     }
 }
 
+/// The actions a meta may decide, and of them those it uses only where they are here, written with a `?` after
+/// (`"code.run?"`): a mark on the name keeps `does` a list of names wherever it is read or written, where a mapping
+/// for one would make every reader of a meta read two shapes.
+fn actions(value: Option<&Value>) -> Result<(Vec<String>, Vec<String>), String> {
+    let (mut does, mut optional) = (Vec::new(), Vec::new());
+    for named in names("action", value)? {
+        let name = named.strip_suffix('?').unwrap_or(&named).to_string();
+        if name.is_empty() || name.ends_with('?') {
+            return Err(format!(
+                "its action `{named}` is not a name: one it uses only where it is ends in one `?`"
+            ));
+        }
+        if does.contains(&name) {
+            return Err(format!("it names `{name}` twice in its actions"));
+        }
+        if name != named {
+            optional.push(name.clone());
+        }
+        does.push(name);
+    }
+    Ok((does, optional))
+}
+
 fn list<'a>(what: &str, value: Option<&'a Value>) -> Result<&'a [Value], String> {
     match value {
         None | Some(Value::Null) => Ok(&[]),
@@ -419,7 +442,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         .map(|(nth, one)| case(nth, one))
         .collect::<Result<Vec<_>, _>>()?;
     let stops = list("stops", value.get("stops"))?.iter().map(stop).collect::<Result<Vec<_>, _>>()?;
-    let does = names("action", value.get("does"))?;
+    let (does, optional) = actions(value.get("does"))?;
     let failing = list("on_fail", value.get("on_fail"))?
         .iter()
         .map(|one| on_fail(one, &does))
@@ -430,6 +453,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "takes": takes,
         "hears": heard,
         "does": does,
+        "optional": optional,
         "ends": names("outcome", value.get("ends"))?,
         "words": names("words file", value.get("words"))?,
         "cases": cases,

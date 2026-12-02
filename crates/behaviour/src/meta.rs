@@ -32,6 +32,11 @@ pub struct Meta {
     /// ([`crate::OWN`]).
     #[serde(default)]
     pub does: Vec<String>,
+    /// Those of `does` it uses only where they are here (written `"code.run?"`): one that is not, a package's not
+    /// installed, leaves it loaded and started, and deciding it fails that decision, saying so. What one takes is
+    /// held by what it `holds`, since it may come after it was loaded, when nobody vouched for it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub optional: Vec<String>,
     /// The outcomes it may end with.
     #[serde(default)]
     pub ends: Vec<String>,
@@ -286,4 +291,12 @@ impl Meta {
         }
         Ok(())
     }
+}
+
+/// Why deciding an action a behaviour uses only where it is ([`Meta::optional`]) failed where it is not here, with what
+/// more is known (`why`: a package not installed, a setting off). It begins alike whatever the action, so that the
+/// behaviour, and a case of its meta, can tell it from the action failing.
+pub fn not_here(action: &str, why: Option<&str>) -> String {
+    let why = why.unwrap_or("nothing installed here brings it");
+    format!("`{action}` is not here, and this blueprint uses it only where it is: {why}")
 }

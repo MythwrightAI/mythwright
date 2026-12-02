@@ -599,3 +599,85 @@ async fn a_daemon_started_with_a_visual_being_made_whose_blueprint_failed_says_i
     assert_eq!(again["page"]["updated"], updated, "written once: {again}");
     assert_eq!(visual_of(&again["page"], "v1")["status"], "failed");
 }
+
+/// A blueprint that asks for a visual as it is told: `with` handed to `topic.visualise` whole, and what it gave, or
+/// why it was refused, said as it ends.
+const ASKER: &str = r#"
+var meta = {
+  name: "asker",
+  takes: [{ name: "with", kind: "any", sentence: "What it asks with." }],
+  does: ["topic.visualise"],
+  ends: ["asked", "refused"],
+};
+function next(view) {
+  var decided = [{ key: "ask", do: "topic.visualise", with: view.about["with"] }];
+  var one = (view.done || [])[0];
+  if (!one || one.status === "in hand") return { do: decided };
+  if (one.status === "failed") return { end: "refused", said: { why: one.why } };
+  return { end: "asked", said: { visual: one.output.visual } };
+}
+"#;
+
+#[tokio::test]
+async fn a_blueprint_asks_for_a_simulation_of_a_section_by_its_heading_and_a_visual_of_words_as_a_person_does()
+ {
+    let rig = Rig::with("api-visual-asked", |config, _| {
+        config.adapters.push(("visualiser".into(), crate::standin::argv(ANSWER)));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    let body = "# Caching\n\nKeep what is read often.\n\n## Write **back**\n\nA write lands in the cache first, and \
+                later in memory.\n\n```python\n# not a heading\n```\n\n## Write through\n\nA write lands in both.";
+    let made = rig.send("/api/pages", json!({ "title": "Caching", "body": body, "project": "learn" })).await;
+    let topic = made["id"].as_str().unwrap().to_string();
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    rig.send("/api/blueprints", json!({ "source": ASKER, "file": "asker.js" })).await;
+    let held = &rig;
+    let ask = |key: &'static str, with: Value| async move {
+        let asked = json!({ "blueprint": "asker", "key": key, "params": { "with": with }, "wait": true });
+        let applied = held.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        applied["finished"]["outputs"].clone()
+    };
+
+    // A simulation of a section, by its heading whatever its capitals and marks: its words what the section says.
+    let said = ask("first", json!({ "topic": "caching", "simulation": true, "heading": "write back" })).await;
+    let visual = &said["visual"];
+    assert_eq!((visual["id"].as_str(), visual["status"].as_str()), (Some("v1"), Some("making")), "{said}");
+    let made = standing(&rig, &topic, "v1", "made").await;
+    assert_eq!(
+        (made["kind"].as_str(), made["heading"].as_str(), made["on"].clone()),
+        (Some("simulation"), Some("Write back"), Value::Null),
+        "{made}"
+    );
+    assert_eq!(
+        made["passage"],
+        "A write lands in the cache first, and later in memory.\n\n```python\n# not a heading\n```"
+    );
+
+    // Of words said as a comment on words keeps them: marked beside them, under the heading over them.
+    let on = json!({ "quote": "A write lands in both" });
+    let said = ask("second", json!({ "topic": topic, "on": on })).await;
+    assert_eq!(said["visual"]["id"], "v2", "{said}");
+    let made = standing(&rig, &topic, "v2", "made").await;
+    assert_eq!(
+        (made["kind"].as_str(), made["heading"].as_str(), made["passage"].as_str()),
+        (Some("passage"), Some("Write through"), Some("A write lands in both"))
+    );
+    assert_eq!(made["on"]["quote"], "A write lands in both", "{made}");
+
+    // A heading the page has not is refused, naming those it has; nothing is asked of the tutor.
+    let said = ask("third", json!({ "topic": topic, "simulation": true, "heading": "Write around" })).await;
+    let why = said["why"].as_str().unwrap_or_default();
+    assert!(
+        why.contains("no heading `Write around`; its headings are: Caching, Write back, Write through"),
+        "{said}"
+    );
+    let read = rig.read(&format!("/api/pages/{topic}")).await;
+    assert_eq!(read["page"]["data"]["visuals"].as_array().map(Vec::len), Some(2), "{read}");
+}
