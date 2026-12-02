@@ -99,7 +99,7 @@ import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 
 /** The button at the end of a row that opens what can be done with it. */
-export function More(props: { label: string; items: () => Offered[]; keys?: boolean }) {
+export function More(props: { label: string; items: () => Offered[] }) {
   return (
     <button
       class="ghost icon row-more"
@@ -109,10 +109,12 @@ export function More(props: { label: string; items: () => Offered[]; keys?: bool
       aria-haspopup="menu"
       onClick={(event) => {
         const from = event.currentTarget;
-        // One that gives the menu the keyboard (`keys`) is what opened it: pressed again it puts it away, and has the keyboard back after.
-        if (props.keys && offeredBy(from)) return putAway();
+        // Pressed again it puts its menu away, and has the keyboard back after (the owner, 2026-12-01: "if you click it
+        // again it should disappear"): the menu knows what opened it, so that a press there is not one outside it,
+        // which put the menu away only for the click to open it again.
+        if (offeredBy(from)) return putAway();
         const at = from.getBoundingClientRect();
-        offer({ x: at.left, y: at.bottom + 2 }, props.items(), props.keys ? { from, label: props.label } : {});
+        offer({ x: at.left, y: at.bottom + 2 }, props.items(), { from, label: props.label });
       }}
     >
       ⋯

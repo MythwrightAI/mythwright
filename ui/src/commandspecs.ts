@@ -124,7 +124,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.h3', name: 'Turn into heading 3', context: 'selection', bindIn: 'editor' },
   { id: 'comment.add', name: 'Comment on the words chosen', context: 'selection', bindIn: 'editor' },
   // An agent's turn, so no key of its own: bound in Settings › Keys, in Vim's Visual mode too (`vim_visual`).
-  { id: 'topic.visualise', name: 'Visualise the words chosen', context: 'selection', bindIn: 'editor' },
+  { id: 'topic.visualise', name: 'Simulate the words chosen', context: 'selection', bindIn: 'editor' },
   { id: 'format.tools', name: 'Go to the tools of what is being written', context: 'editor' },
   // A table, a diagram or a box drawn in a page's editor shows its text only when asked (`write/drawn.ts`).
   { id: 'block.text', name: 'Edit the table, diagram or box here as text, or draw it again', context: 'editor' },

@@ -136,7 +136,7 @@ function PersonLine({ line }: { line: MemberLine }) {
             Message
           </button>
         )}
-        <More label={`More that can be done with ${line.name}`} items={() => offeredFor(line)} keys />
+        <More label={`More that can be done with ${line.name}`} items={() => offeredFor(line)} />
       </span>
     </li>
   );
