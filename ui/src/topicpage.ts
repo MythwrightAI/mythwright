@@ -47,7 +47,18 @@ export interface TopicLine {
   /** When it was made, and when its row was last written. */
   created: number;
   updated: number;
+  /**
+   * What it is where it is a project library's page (`shelf.ts`): the library itself, a folder of it or one of its
+   * documents; nothing for a page of a wiki of pages.
+   */
+  kind?: ShelfKind;
+  /** The library it is of, by its name, and its file (or folder) from the top of its project, for a library's page. */
+  library?: string;
+  file?: string;
 }
+
+/** What a project library's page is: the library, a folder of it, or a document. */
+export type ShelfKind = 'library' | 'folder' | 'document';
 
 /** A topic whole, as its page reads it. */
 export interface TopicWhole extends TopicLine {
@@ -140,7 +151,15 @@ export function lineOf(handed: Handed): TopicLine {
     parent: placeOf(data.parent),
     icon: placeOf(data.icon),
     position: typeof handed.position === 'number' && Number.isFinite(handed.position) ? handed.position : (handed.number ?? 0),
+    ...shelfOf(data),
   };
+}
+
+/** What a library's page says it is and where its file is, as the daemon hands it; nothing for a page of a wiki. */
+function shelfOf(data: Record<string, unknown>): Pick<TopicLine, 'kind' | 'library' | 'file'> {
+  const kind = data.kind;
+  if (kind !== 'library' && kind !== 'folder' && kind !== 'document') return {};
+  return { kind, library: text(data.library), file: text(data.file) };
 }
 
 /** A topic whole, from what its page read of it. */
@@ -199,8 +218,9 @@ export function topicOfEvent(event: { topic: string; data?: unknown }): { topic:
   if (!event.topic.startsWith('record.')) return null;
   const id = typeof data.id === 'string' ? data.id : null;
   if (data.collection === 'topics' && data.project === '@') return { topic: id };
-  // What is said on a record carries its id alone, which a topic's begins with the place and table it is of.
-  if (id && isTopicId(id)) return { topic: id };
+  // What is said on a record carries its id alone, which a topic's begins with the place and table it is of; a
+  // library's document's says where it is after a `:` (`shop-docs:guides:install`), and is a page too.
+  if (id && (isTopicId(id) || id.includes(':'))) return { topic: id };
   return null;
 }
 

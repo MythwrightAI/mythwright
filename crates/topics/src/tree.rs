@@ -119,6 +119,10 @@ impl Topics {
         (status, discussion): (Option<&str>, bool),
         by: &Principal,
     ) -> Result<Value> {
+        // Under a library's page it is a document of the library.
+        if let Some(shelved) = self.shelved(under, by).await? {
+            return self.make_shelved((title, body), shelved, (status, discussion), by).await;
+        }
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
         let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
         let table = self.changed_by(by).await?;
@@ -147,6 +151,11 @@ impl Topics {
         before: Option<&str>,
         by: &Principal,
     ) -> Result<Value> {
+        for one in [Some(named), under, before].into_iter().flatten() {
+            if let Some(shelved) = self.shelved(one, by).await? {
+                return Err(shelved.refused("carried elsewhere in the tree, nor is anything carried into it"));
+            }
+        }
         let table = self.changed_by(by).await?;
         let page = self.find(named, by).await?.id;
         let under = match under {
@@ -198,6 +207,9 @@ impl Topics {
         (workspace, project): (Option<&str>, Option<&str>),
         by: &Principal,
     ) -> Result<Value> {
+        if let Some(shelved) = self.shelved(named, by).await? {
+            return Err(shelved.refused("put in another place: it is its project's"));
+        }
         let to = self.place_said(workspace, project).await?;
         let table = self.changed_by(by).await?;
         let wiki = self.find(named, by).await?.id;

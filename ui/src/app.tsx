@@ -568,6 +568,8 @@ function ResourcesSide() {
           {!any && <NothingFound text={text} files />}
         </Sought.Provider>
       </div>
+      {/* What a library's page in a project's tree asks (its title, as a page is made under it), as the Pages panel draws it. */}
+      <WikiAsked />
       {/* Which workspace the panel is of, where the factory has any: the same choice under Channels and under Resources (`chosen.tsx`). */}
       <SpaceFoot />
     </nav>
