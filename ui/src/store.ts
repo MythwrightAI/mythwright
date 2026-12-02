@@ -20,12 +20,12 @@ import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
 import { titleOf } from './profiles.ts';
 import { coalesce, stream } from './events.ts';
-import { close, dock, fresh, group, groups, holding, move, resize, show } from './panes.ts';
+import { close, dock, fresh, group, groups, holding, move, resize, show, taking } from './panes.ts';
 import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
 import { toolsKeeper } from './toolsback.ts';
-import { tabKey } from './tab.ts';
+import { isNewTab, tabKey } from './tab.ts';
 import type { Tab } from './tab.ts';
 import { loadedFrom, verdict } from './update.ts';
 import { gone } from './kept.ts';
@@ -503,12 +503,16 @@ export function arriving(work: () => void): void {
 export function openTab(tab: Tab, hint?: Hint): void {
   if (inPlace) return showInPlace(tab, hint, arrivingNow);
   const key = tabKey(tab);
+  // What is opened while a new tab shows takes its place, as a browser's new tab is navigated away from (`blanktab.ts`).
+  const shown = groups(layout.value).find((entry) => entry.id === focused.value)?.active;
+  const blank = shown && shown !== key && isNewTab(shown) ? shown : null;
+  if (blank) letGoOf(blank), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
   if (!tabs.value.some((open) => tabKey(open) === key)) tabs.value = [...tabs.value, tab];
   for (const told of openers) told(tab);
   if (hint) hints.value = { ...hints.value, [key]: hint };
   drawerKeeper.away(key);
   clearSide();
-  const next = show(layout.value, key, focused.value);
+  const next = show(blank ? taking(layout.value, blank, key) : layout.value, key, focused.value);
   arrange(next, holding(next, key)?.id);
   drawerKeeper.back();
 }

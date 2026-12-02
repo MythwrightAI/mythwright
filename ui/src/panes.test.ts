@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aim, close, dock, fresh, group, groups, holding, landing, mend, move, places, resize, show } from './panes.ts';
+import { aim, close, dock, fresh, group, groups, holding, landing, mend, move, places, resize, show, taking } from './panes.ts';
 import type { Layout } from './panes.ts';
 
 const one = group('g1', ['home', 'board', 'activity'], 'board');
@@ -12,6 +12,16 @@ test('a new tab joins the group it is opened in and shows; one already open just
   assert.equal(shape(show(one, 'home', 'g1')), 'g1[home,board,activity]*home');
   const two = dock(one, 'activity', 'g1', 'right', 'g2');
   assert.deepEqual(shape(show(two, 'activity', 'g1')), { row: ['g1[home,board]*board', 'g2[activity]*activity'] }, 'not opened twice');
+});
+
+test('what is opened from a new tab takes its place; one already open is shown where it is and the new tab goes', () => {
+  const blank = group('g1', ['home', 'home:1', 'board'], 'home:1');
+  assert.equal(shape(taking(blank, 'home:1', 'notes')), 'g1[home,notes,board]*notes', 'in its place, showing');
+  assert.equal(shape(taking(blank, 'home:1', 'board')), 'g1[home,board]*board', 'not opened twice');
+  const apart = dock(group('g1', ['board', 'home:1'], 'home:1'), 'home:1', 'g1', 'right', 'g2');
+  assert.equal(shape(taking(apart, 'home:1', 'board')), 'g1[board]*board', 'a group of the new tab alone goes with it');
+  assert.equal(taking(blank, 'home:1', 'home:1'), blank);
+  assert.equal(taking(one, 'home:1', 'notes'), one, 'nothing where there is no such tab');
 });
 
 test('a tab dropped on an edge splits the group and takes the new half', () => {

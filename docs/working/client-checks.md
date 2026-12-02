@@ -244,6 +244,16 @@ part of itself; that one is not run alone.
   (`.tabs-corner`) and never under them, that room and the buttons at the window's right, and the tail not moved across
   by more than a pixel; at rest the page within the window. Beside Start, and beside a board of several columns in a
   window 1100 wide. `MEASURE=1` only says what it read, frame by frame.
+- `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
+  (not the accent), called New tab with Ctrl T, right after the last tab while the row has room; pressed, a tab New tab at
+  the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
+  in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
+  was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one
+  shows; sixteen tabs, the row scrolled to its start, half way and its end, the + on top where it is, against Help and the
+  bell, clear of the window's buttons and not moved across, and a new tab opened there in sight clear of it; the side
+  panel's edge dragged out and back with the + still at every frame; at 390 by 844, touched, the row moved by a finger
+  (touch events) and scrolled to each end with the + in sight, a finger wide, and a tap opening a new tab with its search
+  taking the keyboard. `SCHEME=light` for its pictures in the light theme.
 - `sideslow.mjs`: the side panel's edge with the browser slowed eight times
   (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`) beside a board of three hundred cards in
   columns and beside a topic that is a list of six hundred, two hundred topics in the panel's

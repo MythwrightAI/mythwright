@@ -33,6 +33,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   // A project's Blueprints page, which has no line of the side panel (the owner, 2026-12-01): from any page of the project.
   { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },
+  // A tab at the end of the row at the start page, its search taking the keyboard, as the + after the last tab opens (`blanktab.ts`).
+  { id: 'tab.new', name: 'New tab', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   // What the row of tabs' Split button did, which is no button now: Help and the bell stand at the row's end.
@@ -169,6 +171,8 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+5', 'search.side'),
   bind('anywhere', 'alt+6', 'side.packages'),
   // The keys with `>` and `<` on them, which a browser leaves to the page; and as a browser and GTK turn their own tabs.
+  // As a browser opens its own new tab: in the desktop window alone, a browser keeping the keys for its own.
+  bind('anywhere', 'mod+t', 'tab.new', { desktop: true }),
   bind('anywhere', 'ctrl+.', 'tab.next', { desktop: true }),
   bind('anywhere', 'ctrl+shift+.', 'tab.next', { desktop: true }),
   bind('anywhere', 'ctrl+tab', 'tab.next', { desktop: true }),
