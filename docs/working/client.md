@@ -675,7 +675,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   front-matter `title:` or a gantt's or pie's `title` line); pressed, or Open, shows a copy as
   large as it was drawn in a `Modal` on the page's body (the article is a container, which would
   hold anything fixed inside it); Code shows the `CodeBox`. One that fails is its code with
-  `notDrawnSaid` under it. ELK (EPL/GPL, not accepted by `about.toml`) is replaced at build
+  `notDrawnSaid` under it. Every block drawn as something other than its text (a diagram, a table,
+  a box), in the editor and on a page read, is held apart (`views/heldapart.tsx`, a Preact error
+  boundary; in the editor also `drawnSafely` in `write/drawn.ts`): one that throws, as it is first
+  drawn or after, is its text with that one line saying why, and nothing else is taken with it. A
+  throw out of one drawing used to leave the editor drawing nothing of the page (`drawnwrite.mjs`). ELK (EPL/GPL, not accepted by `about.toml`) is replaced at build
   time by a module that says so (`withoutElk` in `ui/build.mjs`).
 - A picture is `![caption](attachment:<id> "side")` (`ui/src/pictures.ts`, with cases): the id
   of an attachment of the record the text is of, which `Prose` is given as `attached` (a topic's
