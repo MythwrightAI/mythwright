@@ -399,17 +399,14 @@ try {
   // Each called by its card and contender in the column of its title too, and never by what the test finds it by.
   const firstColumn = (await page.locator('table.grid tbody tr td.grid-title .cell-words').allInnerTexts()).map((one) => one.trim());
   expect(`each attempt called by its card and contender in its first column, got ${JSON.stringify(firstColumn)}`, firstColumn.length === 6 && firstColumn.every((one) => /^shop-\d+ · (otter|slate)$/.test(one)));
-  const forWhat = head.locator('.table-said');
-  expect(`what the attempts are for said under the head, got ${await forWhat.innerText()}`, (await forWhat.innerText()).startsWith('What each contender of an A/B test did'));
+  // What the attempts are for is said where the table's name is pointed at, and takes no line of the head.
+  const tableName = head.locator('h1');
+  expect(`what the attempts are for said on the table's name, got ${await tableName.getAttribute('title')}`, ((await tableName.getAttribute('title')) ?? '').startsWith('What each contender of an A/B test did'));
+  expect('no line under the head saying what the table is for', (await head.locator('.table-said').count()) === 0);
   for (const width of [1280, 1000, 820, 390]) {
     await page.setViewportSize({ width, height: 860 });
-    const wrong = await head.evaluate((one) => {
-      const said = one.querySelector('.table-said').getBoundingClientRect();
-      const edge = one.getBoundingClientRect();
-      const over = [...one.children].filter((other) => !other.classList.contains('table-said')).map((other) => other.getBoundingClientRect()).filter((box) => box.width > 0 && Math.min(box.bottom, said.bottom) - Math.max(box.top, said.top) > 0.5 && Math.min(box.right, said.right) - Math.max(box.left, said.left) > 0.5);
-      return [...(over.length ? ['it lies over the head'] : []), ...(said.left < edge.left - 0.5 || said.right > edge.right + 0.5 ? ['it leaves the head'] : []), ...(document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : [])];
-    });
-    expect(`what the table is for over nothing at ${width} wide, got ${wrong.join('; ')}`, wrong.length === 0);
+    const wrong = await head.evaluate(() => (document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : []));
+    expect(`the attempts' head within the page at ${width} wide, got ${wrong.join('; ')}`, wrong.length === 0);
     await page.screenshot({ path: `${out}/contested-7-attempts-${width}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 860 });

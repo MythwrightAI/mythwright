@@ -19,6 +19,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   opened there from that one's page, and one row of any table is opened into its form from
   wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
   buttons for what a tab's page has in its panel (Its tables, Layout).
+- What a table is for, as its blueprint says (its description), is the tip of its name, and takes
+  no line under the head: the owner, 2026-12-02, had the line under the search taken away.
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
   head button opened, a column's menu, the icon panel) wherever the caret is, and closes the
   drawer only when nothing is open. The table takes that Escape before the frame (`opens`, at
