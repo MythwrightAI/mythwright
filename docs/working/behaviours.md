@@ -3347,6 +3347,50 @@ rule goes is three settings with defaults that are what it always did
   person, one given to an agent, one given to another agent while worked),
   the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
 
+## As built: a table's automations (`std/automations`, card 158)
+
+The case: "set up an alert from the conductor that gives me an inbox
+message if the build time is greater than 20 minutes ... some sort of
+trigger when an entry has a cell with a particular value or meets some
+condition to then have the conductor do something". An automation is a
+row of its project's `automations` (model `automation`): its `table`,
+`when` (`matches`, `added`, `changed`), `if` (a view's filter, as JSON),
+`then` (what is done, as JSON), `on` and `limit`; the factory writes who
+wrote each of the cells it goes by (`table_by`, `when_by`, `if_by`,
+`then_by`).
+
+- **What decides whether one is due is no run.** It is asked in the write
+  that keeps the row (`studio::automated`, in `save_also`,
+  `put_many_saying` and what lays rows in), with the row as it was read in
+  that write: one comes to match where the row meets its conditions now
+  and did not before, or was not there. Nothing is kept of which rows
+  matched; a row that matched before the automation was made, or while it
+  was off, is not acted on until it stops and comes to match anew. A value
+  that moves by itself (a day said as `today`) is judged at the write: a
+  row is never set off by the clock. That write keeps a ticket
+  (`automation_acts`) and says `automation.due`, or `automation.held`
+  once an hour past its limit or at the end of a chain of three, so a row
+  that sets nothing off begins no run, and an import of a thousand rows
+  none where nothing matches.
+- **`std/automations` 1** (`behaviours/std/automations.js`), applied for a
+  project by whoever makes its first automation (`automations::Automations::make`),
+  declares the table and hears `automation.due`: `automation.due` (what is
+  to be done, as the row says now, or why nothing: switched off, deleted,
+  its row gone, done already, or whoever wrote it may no longer), each of
+  `automation.do` in turn, `agent.task` for one that asks an agent, a
+  thing that fails said and the next done all the same, and
+  `automation.done`. Its cases are in its meta.
+- **As whom.** What is done is done as the writer of `then`, credited to
+  the factory's bot, within what everybody who wrote it may do, asked again
+  each time (`Automations::wrong`). A set field's event says the chain
+  (`automated`), so an automation never sets itself off.
+- **Once.** The ticket is what each thing is done by: a told line says
+  `once <ticket> <step>`, a message keeps the step that said it, a field
+  set again is no change; `automation.done` writes what came of it once.
+  A daemon stopped anywhere tells nobody twice (the API suite's
+  `automations.rs`).
+- **Not raced**: a new blueprint, with nothing before it.
+
 ## As built: every feature of the runner reached and played
 
 The removal of the language took the runner's plays with it: what they played

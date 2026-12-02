@@ -16,7 +16,7 @@ ceilings, one test binary per crate) are at the end.
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-  `setup`, `served`, `modules`, `requests` → `shaped` → `api` → `cli`.
+  `setup`, `served`, `modules`, `requests`, `automations` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -438,6 +438,26 @@ ceilings, one test binary per crate) are at the end.
   blueprint can take are `actions`: `requests.run` and `http.request`,
   which find the keeper through `actions::Later`, handed by `api` once its
   routes are there. The API's routes are `routes/saved.rs`, thin.
+- **`automations`** (card 158): a table's automations, the keeper of the
+  rows of a project's `automations` (model `automation`, declared by
+  `std/automations`, applied as the first is made, as whoever makes it).
+  When one acts is `typed::automations` (pure, with its cases in the
+  studio suite's `automated.rs`), asked in the write of every row of a
+  table kept in the database (`studio::automated`, with the row as it was
+  read in that write, so "comes to match" is what that write did and
+  nothing is kept per row); that write keeps a ticket
+  (`windowed::acts`, `automation_acts`) and says `automation.due`, or
+  `automation.held` past its limit in an hour or at the end of a chain of
+  three. `std/automations` hears that and decides `automation.due` (what
+  is to be done, or why nothing), `automation.do` (one thing: a told line,
+  a bell's notice by `talk::telling::Telling::bell`, a message as the
+  factory's bot, a field set with the chain said in its event so that it
+  never sets itself off; or what `agent.task` is to ask) and
+  `automation.done` (`automation.acted`). Each is done as the writer of
+  `then` (`then_by`), and only where everybody who wrote a cell it goes
+  by (`table_by`, `when_by`, `if_by`, `then_by`, written by the factory)
+  may do it now (`Automations::wrong`); a table kept private or outside
+  the database has none. The routes are `api::routes::automated`, thin.
 - **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
   that a person may change (the blueprints that ship as JavaScript, the
   words agents are told, the packages' manifests, the client's themes and
