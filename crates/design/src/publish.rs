@@ -14,8 +14,13 @@
 //! it, a form sent nowhere, a record whose field is no part of an address
 //! ([`Published::notes`]).
 //!
-//! Which records there are is the caller's to ask, as the reader: this
-//! draws what it is handed and nothing else.
+//! A page that draws a topic or a wiki of the factory's is drawn in its
+//! template by [`crate::topical`], the topic by the client's own renderer
+//! of it; the pictures it shows and the pages of projects run among its
+//! words are written beside it (`assets/_topics/`, `_frames/`).
+//!
+//! Which records and topics there are is the caller's to ask, as the
+//! reader: this draws what it is handed and nothing else.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,6 +29,7 @@ use serde_json::{Map, Value};
 use crate::bound::{self, Data};
 use crate::render::{self, Context, Drawn, Library, Sending, escape_attr, escape_text};
 use crate::site::{self, Page, Site};
+use crate::topical::{self, Paged, Placed, Topics};
 
 /// A project's design as a site is drawn from it.
 #[derive(Clone, Debug, Default)]
@@ -32,6 +38,8 @@ pub struct Design {
     /// Each screen, as its file holds it, by its name.
     pub screens: BTreeMap<String, Value>,
     pub site: Site,
+    /// What its pages draw of the factory's topics, and what draws them.
+    pub topics: Topics,
 }
 
 impl Design {
@@ -44,12 +52,13 @@ impl Design {
         site: &str,
     ) -> Result<Design, String> {
         let names: Vec<String> = screens.iter().map(|(name, _)| name.clone()).collect();
-        let site = site::read(site, Some(&names))?;
+        let slotted = site::slotted(components);
+        let site = site::read(site, site::Against { screens: Some(&names), components: Some(&slotted) })?;
         let screens = screens
             .iter()
             .filter_map(|(name, text)| Some((name.clone(), serde_json::from_str(text).ok()?)))
             .collect();
-        Ok(Design { library: Library::of(tokens, components), screens, site })
+        Ok(Design { library: Library::of(tokens, components), screens, site, topics: Topics::default() })
     }
 
     /// Every table the site draws from: its pages' and each repeated node's.
@@ -96,6 +105,13 @@ pub enum Body {
     Text(String),
     /// A file of the project, from its top, copied as it is.
     Copied(String),
+    /// What is attached to a topic, by the attachment's id, copied as it is.
+    Attached(String),
+    /// A file of a project (this one or another), from its top, copied as it is: a page run among a topic's words.
+    Framed {
+        project: String,
+        path: String,
+    },
 }
 
 /// A file of the site, from the top of where it is written.
@@ -182,7 +198,9 @@ pub const SCRIPT: &str = r#"(function () {
 /// The site's style sheet: the reset, the tokens and what lays the pages out.
 pub fn css(design: &Design) -> String {
     let tokens = design.library.tokens.as_ref().map(render::tokens_css).unwrap_or_default();
-    format!("{RESET}\n{tokens}{SHEET}\n")
+    let topics =
+        if design.site.pages.iter().any(|page| page.words().is_some()) { topical::SHEET } else { "" };
+    format!("{RESET}\n{tokens}{SHEET}\n{topics}")
 }
 
 /// What leads from the page at `address` to the top of the site.
@@ -196,12 +214,13 @@ pub fn file_of(address: &str) -> String {
     if path.is_empty() { "index.html".into() } else { format!("{path}/index.html") }
 }
 
-/// One page drawn: what it is, and the record it shows.
+/// One page drawn: what it is, and the record or the topic it shows.
 struct Drawing<'a> {
     page: Option<&'a Page>,
     screen: &'a str,
     address: &'a str,
     record: Option<&'a Map<String, Value>>,
+    placed: Option<&'a Placed>,
 }
 
 /// Each heading level that skips one, as `h1` then `h3`: the levels, in order.
@@ -226,11 +245,16 @@ fn skipped(html: &str) -> Option<(u8, u8)> {
 
 impl Design {
     fn title_of(&self, drawing: &Drawing) -> String {
+        // A page of a wiki under its top is called what it is called; the top as its page of the site says.
+        if let Some(placed) = drawing.placed.filter(|placed| placed.address != placed.route) {
+            return placed.title.clone();
+        }
         let said =
             drawing.page.and_then(|page| page.title.clone()).map(|title| bound::fill(&title, drawing.record));
         let screen =
             self.screens.get(drawing.screen).and_then(|screen| screen.get("title")).and_then(Value::as_str);
         said.or_else(|| screen.map(str::to_string))
+            .or_else(|| drawing.placed.map(|placed| placed.title.clone()))
             .or_else(|| self.site.title.clone())
             .unwrap_or_else(|| drawing.screen.to_string())
     }
@@ -260,7 +284,7 @@ impl Design {
         tables: &Tables,
         sending: Sending,
         sent: Option<&str>,
-    ) -> (String, Drawn) {
+    ) -> (String, Paged) {
         let prefix = prefix_of(drawing.address);
         let context = Context {
             record: drawing.record,
@@ -269,6 +293,7 @@ impl Design {
             prefix: &prefix,
             sending,
             sent,
+            held: None,
         };
         let root = self
             .screens
@@ -276,7 +301,22 @@ impl Design {
             .and_then(|screen| screen.get("root"))
             .cloned()
             .unwrap_or(Value::Null);
-        let drawn = render::draw(&root, &Map::new(), &self.library, context);
+        let nav = self.nav(&prefix, drawing.address);
+        let paged = match (drawing.page, drawing.placed) {
+            (Some(page), Some(placed)) => topical::page(&topical::Asking {
+                site: &self.site,
+                library: &self.library,
+                page,
+                placed,
+                topics: &self.topics,
+                context,
+                nav: nav.clone(),
+            }),
+            _ => {
+                Paged { drawn: render::draw(&root, &Map::new(), &self.library, context), ..Paged::default() }
+            }
+        };
+        let drawn = &paged.drawn;
         let title = self.title_of(drawing);
         let mut head = vec![
             "<meta charset=\"utf-8\">".to_string(),
@@ -285,8 +325,10 @@ impl Design {
         ];
         let description = drawing
             .page
+            .filter(|page| drawing.placed.is_none_or(|placed| placed.address == page.route))
             .and_then(|page| page.description.as_deref())
-            .map(|said| bound::fill(said, drawing.record));
+            .map(|said| bound::fill(said, drawing.record))
+            .or_else(|| self.summary_of(drawing));
         if let Some(description) = &description {
             head.push(format!("<meta name=\"description\" content=\"{}\">", escape_attr(description)));
         }
@@ -319,8 +361,9 @@ impl Design {
         if !drawn.css.is_empty() {
             head.push(format!("<style>\n{}\n</style>", drawn.css));
         }
-        let main =
-            root.get("props").and_then(|props| props.get("tag")).and_then(Value::as_str) == Some("main");
+        // A template says where its words are (its own `main`, or none); a screen is the page's main.
+        let main = paged.templated
+            || root.get("props").and_then(|props| props.get("tag")).and_then(Value::as_str) == Some("main");
         let body = if main { drawn.html.clone() } else { format!("<main>{}</main>", drawn.html) };
         let script = if drawn.goes || !drawn.forms.is_empty() {
             format!("\n<script>\n{SCRIPT}\n</script>")
@@ -331,9 +374,16 @@ impl Design {
             "<!doctype html>\n<html lang=\"{}\">\n<head>\n{}\n</head>\n<body>\n{}{body}{script}\n</body>\n</html>\n",
             escape_attr(&self.site.lang),
             head.join("\n"),
-            self.nav(&prefix, drawing.address)
+            if paged.nav_in { String::new() } else { nav }
         );
-        (html, drawn)
+        (html, paged)
+    }
+
+    /// What a topic's page says of itself where its page of the site says nothing: its summary's first line.
+    fn summary_of(&self, drawing: &Drawing) -> Option<String> {
+        let topic = self.topics.read.get(&drawing.placed?.topic)?;
+        let line = topic.summary.lines().map(str::trim).find(|line| !line.is_empty())?;
+        Some(line.chars().take(300).collect())
     }
 
     /// The records a page is drawn for: one with no data drawn once, one
@@ -369,6 +419,9 @@ impl Design {
     }
 }
 
+/// A page of the site to be drawn: its address, and the record or the topic it shows.
+type ToDraw<'a> = (String, Option<&'a Map<String, Value>>, Option<&'a Placed>);
+
 /// The site written out: every page (each record of a page picked by its
 /// param), the page drawn where no page is, the style sheet, the pictures,
 /// the sitemap and `robots.txt`; and what is not right, said.
@@ -377,11 +430,56 @@ pub fn publish(design: &Design, tables: &Tables) -> Published {
     let mut assets: Vec<String> = Vec::new();
     let mut addresses: Vec<String> = Vec::new();
     let mut said_forms: BTreeSet<String> = BTreeSet::new();
+    let mut beside: Vec<Written> = Vec::new();
     for page in &design.site.pages {
-        for (address, record) in design.drawings(page, tables, &mut out.notes) {
-            let drawing = Drawing { page: Some(page), screen: &page.screen, address: &address, record };
-            let (html, drawn) = design.page_html(&drawing, tables, Sending::Published, None);
+        // A page of a wiki is at its own address under the route: where another page is there already, that one is.
+        let placed: Vec<(String, Option<&Placed>)> = match page.words() {
+            None => Vec::new(),
+            Some(_) => design
+                .topics
+                .placed
+                .iter()
+                .filter(|placed| placed.route == page.route)
+                .filter(|placed| {
+                    let taken = placed.address != page.route
+                        && design.site.pages.iter().any(|other| site::matched(std::slice::from_ref(other), &placed.address).is_some_and(|(found, _)| found.wiki.is_none()));
+                    if taken {
+                        out.notes.push(format!(
+                            "The page of the wiki at `{}` is not published: the site has a page of its own there.",
+                            placed.address
+                        ));
+                    }
+                    !taken
+                })
+                .map(|placed| (placed.address.clone(), Some(placed)))
+                .collect(),
+        };
+        let drawings: Vec<ToDraw<'_>> = match page.words() {
+            None => design
+                .drawings(page, tables, &mut out.notes)
+                .into_iter()
+                .map(|(at, record)| (at, record, None))
+                .collect(),
+            Some(_) => placed.into_iter().map(|(at, placed)| (at, None, placed)).collect(),
+        };
+        for (address, record, placed) in drawings {
+            let drawing =
+                Drawing { page: Some(page), screen: &page.screen, address: &address, record, placed };
+            let (html, paged) = design.page_html(&drawing, tables, Sending::Published, None);
+            let drawn = paged.drawn;
             notes_of(&address, &html, &drawn, &mut said_forms, &mut out.notes);
+            out.notes.extend(paged.notes);
+            for (id, path) in paged.pictures {
+                if !beside.iter().any(|one| one.path == path) {
+                    beside.push(Written { path, body: Body::Attached(id) });
+                }
+            }
+            for (project, path) in paged.frames {
+                let at = format!("_frames/{project}/{path}");
+                if !beside.iter().any(|one| one.path == at) {
+                    beside.push(Written { path: at, body: Body::Framed { project, path } });
+                }
+            }
             if let Some(image) = page
                 .image
                 .as_deref()
@@ -398,15 +496,16 @@ pub fn publish(design: &Design, tables: &Tables) -> Published {
         }
     }
     if let Some(screen) = &design.site.not_found {
-        let drawing = Drawing { page: None, screen, address: "/", record: None };
-        let (html, drawn) = design.page_html(&drawing, tables, Sending::Published, None);
-        drawn.assets.iter().for_each(|asset| drawn_asset(&mut assets, asset));
+        let drawing = Drawing { page: None, screen, address: "/", record: None, placed: None };
+        let (html, paged) = design.page_html(&drawing, tables, Sending::Published, None);
+        paged.drawn.assets.iter().for_each(|asset| drawn_asset(&mut assets, asset));
         out.files.push(Written { path: "404.html".into(), body: Body::Text(html) });
     }
     out.files.push(Written { path: "site.css".into(), body: Body::Text(css(design)) });
     for asset in assets {
         out.files.push(Written { path: format!("assets/{asset}"), body: Body::Copied(asset) });
     }
+    out.files.extend(beside);
     let url = design.site.url.clone().unwrap_or_default();
     if url.is_empty() {
         out.notes.push("The site says no `url`, so its sitemap names each page by its path alone: say the `https://` address it is published at.".into());
@@ -459,7 +558,17 @@ fn notes_of(address: &str, html: &str, drawn: &Drawn, forms: &mut BTreeSet<Strin
 /// names the form just sent, which says so.
 pub fn live(design: &Design, tables: &Tables, address: &str, sent: Option<&str>) -> (u16, String) {
     let found = site::matched(&design.site.pages, address);
+    let address = address.trim_end_matches('/').to_string();
+    let address = if address.is_empty() { "/".to_string() } else { address };
     let drawn = found.and_then(|(page, param)| {
+        // A page of the topics is where a topic is placed, and nothing is anywhere else under a wiki.
+        if page.words().is_some() {
+            return design
+                .topics
+                .at(&address)
+                .filter(|placed| placed.route == page.route)
+                .map(|placed| (page, None, Some(placed)));
+        }
         let record = match &page.data {
             None => None,
             Some(data) => {
@@ -473,18 +582,18 @@ pub fn live(design: &Design, tables: &Tables, address: &str, sent: Option<&str>)
                 record
             }
         };
-        Some((page, record))
+        Some((page, record, None))
     });
-    let address = address.to_string();
     match drawn {
-        Some((page, record)) => {
-            let drawing = Drawing { page: Some(page), screen: &page.screen, address: &address, record };
+        Some((page, record, placed)) => {
+            let drawing =
+                Drawing { page: Some(page), screen: &page.screen, address: &address, record, placed };
             let sending = Sending::Live { screen: &page.screen, back: &address };
             (200, design.page_html(&drawing, tables, sending, sent).0)
         }
         None => match &design.site.not_found {
             Some(screen) => {
-                let drawing = Drawing { page: None, screen, address: &address, record: None };
+                let drawing = Drawing { page: None, screen, address: &address, record: None, placed: None };
                 (404, design.page_html(&drawing, tables, Sending::Live { screen, back: &address }, None).0)
             }
             None => (

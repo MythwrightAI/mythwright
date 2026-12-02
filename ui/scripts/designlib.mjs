@@ -59,9 +59,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   for (const name of ['Shop', 'Depot']) await cli('project', 'create', '--bare', name);
   const { stdout: given } = await cli('design', 'init', 'shop');
-  if (!given.includes('`shop` has a design library: 7 files written')) throw new Error(`design init said: ${given}`);
+  if (!given.includes('`shop` has a design library: 8 files written')) throw new Error(`design init said: ${given}`);
   const { stdout: again } = await cli('design', 'init', 'shop');
-  if (!again.includes('0 files written, and left the 7 that were there as they were')) throw new Error(`design init again said: ${again}`);
+  if (!again.includes('0 files written, and left the 8 that were there as they were')) throw new Error(`design init again said: ${again}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -107,7 +107,7 @@ try {
   const components = page.locator('.design-component');
   await components.nth(3).waitFor();
   const listed = await components.evaluateAll((all) => all.map((one) => one.getAttribute('data-component')));
-  expect(`the four components that ship, listed (${listed})`, JSON.stringify(listed) === JSON.stringify(['button', 'card', 'input', 'nav-bar']));
+  expect(`the five components that ship, listed (${listed})`, JSON.stringify(listed) === JSON.stringify(['article-page', 'button', 'card', 'input', 'nav-bar']));
   for (const title of ['Button', 'Input', 'Card', 'Nav bar']) {
     for (const theme of ['light', 'dark']) await page.locator(`iframe[title="${title} in ${theme}"]`).waitFor();
   }

@@ -498,7 +498,7 @@ impl Node {
             ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
                 .await?;
         ran::register(&mut registry, &ran);
-        served::sites::register(&mut registry, studio.clone());
+        served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));

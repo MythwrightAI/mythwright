@@ -6,7 +6,10 @@
 //! project's design files as they are now, and from the records of its
 //! tables as whoever asks may read them (`studio::Records::list`, the
 //! check every route of the API asks): a table they may not read draws
-//! nothing, as if it had no records.
+//! nothing, as if it had no records. A page of the factory's topics is
+//! drawn by the client's renderer of a topic, handed in as a
+//! [`design::topical::Drawer`], from the topics as whoever asks may read
+//! them ([`crate::sitetopics`]).
 //!
 //! **Published** as whoever publishes, into a folder of the project
 //! (`site/` unless another is said), each file written through the
@@ -35,11 +38,13 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use conductor::{ActionError, ActionResult, Registry};
 use design::publish::{self, Body, Design, Tables};
+use design::topical::Drawer;
 use kernel::addressed::{unwritten, written};
 use kernel::{BoxFut, Error, Principal, Result};
 use serde_json::{Map, Value, json};
 use studio::Studio;
 
+use crate::sitetopics;
 use crate::ways::{self, Kind, Ways, listed};
 
 /// Where a site is written unless another folder is said.
@@ -66,6 +71,42 @@ pub async fn design_of(studio: &Studio, project: &str, who: &Principal) -> Resul
         }
     }
     Design::of(library.tokens.as_deref(), &library.components, &screens, &site).map_err(Error::invalid)
+}
+
+/// [`design_of`], with what its pages draw of the topics, as `who` may read them, drawn by `drawer`.
+pub async fn drawn_of(studio: &Studio, project: &str, who: &Principal, drawer: &Drawer) -> Result<Design> {
+    let mut design = design_of(studio, project, who).await?;
+    design.topics = sitetopics::topics(studio, &design, who, drawer).await;
+    Ok(design)
+}
+
+/// What a file of a site published holds: its text, or what it copies as `who` may read it (nothing where
+/// that is not there to copy); and the files a page run among a topic's words names from beside it.
+async fn body_of(
+    studio: &Studio,
+    project: &str,
+    path: &str,
+    body: &Body,
+    who: &Principal,
+) -> Option<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
+    match body {
+        Body::Text(text) => Some((text.clone().into_bytes(), Vec::new())),
+        Body::Copied(from) => Some((copied(studio, project, from, who).await?, Vec::new())),
+        Body::Attached(id) => Some((sitetopics::attached(studio, id, who).await?, Vec::new())),
+        Body::Framed { project, path: page } => {
+            let bytes = sitetopics::framed(studio, project, page, who).await?;
+            let mut beside = Vec::new();
+            if page.ends_with(".html") || page.ends_with(".htm") {
+                let folder = path.strip_suffix(page.as_str()).unwrap_or_default().to_string();
+                for named in sitetopics::named_beside(page, &String::from_utf8_lossy(&bytes)) {
+                    if let Some(more) = sitetopics::framed(studio, project, &named, who).await {
+                        beside.push((format!("{folder}{named}"), more));
+                    }
+                }
+            }
+            Some((bytes, beside))
+        }
+    }
 }
 
 /// The records of every table the site draws from, as `who` may read them.
@@ -111,25 +152,31 @@ impl Published {
 }
 
 /// The site of `project` written into its folder `folder`, as `who`.
-pub async fn publish(studio: &Studio, project: &str, folder: &str, who: &Principal) -> Result<Published> {
+pub async fn publish(
+    studio: &Studio,
+    project: &str,
+    folder: &str,
+    who: &Principal,
+    drawer: &Drawer,
+) -> Result<Published> {
     who.require("projects:write")?;
     let folder = folder_checked(folder)?;
-    let design = design_of(studio, project, who).await?;
+    let design = drawn_of(studio, project, who, drawer).await?;
     let tables = tables_of(studio, project, &design, who).await;
     let site = publish::publish(&design, &tables);
     let projects = &studio.projects;
     let mut files = Vec::new();
     for file in &site.files {
-        let path = format!("{folder}/{}", file.path);
-        let bytes = match &file.body {
-            Body::Text(text) => text.clone().into_bytes(),
-            Body::Copied(from) => match copied(studio, project, from, who).await {
-                Some(bytes) => bytes,
-                None => continue,
-            },
+        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
+            continue;
         };
-        projects.write(project, &path, bytes, who).await?;
-        files.push(path);
+        for (at, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
+            let path = format!("{folder}/{at}");
+            if !files.contains(&path) {
+                projects.write(project, &path, bytes, who).await?;
+                files.push(path);
+            }
+        }
     }
     // What a site published before had and this one has not is taken away, into the Trash.
     let kept: BTreeSet<&str> = files.iter().map(String::as_str).collect();
@@ -154,47 +201,59 @@ async fn copied(studio: &Studio, project: &str, path: &str, who: &Principal) -> 
     studio.projects.read_bytes(project, path).await.ok()
 }
 
-/// A sentence for each picture a page shows that was not there to copy.
+/// A sentence for each picture or page a page shows that was not there to copy.
 fn missing(planned: &[publish::Written], written: &[String], folder: &str) -> Vec<String> {
     planned
         .iter()
-        .filter_map(|file| match &file.body {
-            Body::Copied(from) if !written.contains(&format!("{folder}/{}", file.path)) => Some(format!(
-                "The picture `{from}` is shown, and the project has no such file to publish: add it, or change the node that shows it."
-            )),
-            _ => None,
-        })
+        .filter(|file| !written.contains(&format!("{folder}/{}", file.path)))
+        .filter_map(|file| missed(&file.body))
         .collect()
+}
+
+/// What is said of a file a page shows that was not there to copy.
+fn missed(body: &Body) -> Option<String> {
+    match body {
+        Body::Text(_) => None,
+        Body::Copied(from) => Some(format!(
+            "The picture `{from}` is shown, and the project has no such file to publish: add it, or change the node that shows it."
+        )),
+        Body::Attached(id) => Some(format!("The picture `{id}` a topic shows could not be read to publish.")),
+        Body::Framed { project, path } => Some(format!(
+            "The page `{path}` of `{project}` is run in a topic, and is not there, or not yours to read: its frame is empty."
+        )),
+    }
 }
 
 /// The site of `project` as files, each its path and its text or its
 /// bytes in base64, not written anywhere: for the command line to write
 /// into a folder where it runs.
-pub async fn files(studio: &Studio, project: &str, who: &Principal) -> Result<Value> {
-    let design = design_of(studio, project, who).await?;
+pub async fn files(studio: &Studio, project: &str, who: &Principal, drawer: &Drawer) -> Result<Value> {
+    let design = drawn_of(studio, project, who, drawer).await?;
     let tables = tables_of(studio, project, &design, who).await;
     let site = publish::publish(&design, &tables);
-    let mut files = Vec::new();
+    let mut files: Vec<Value> = Vec::new();
     let mut notes = site.notes.clone();
     for file in &site.files {
-        match &file.body {
-            Body::Text(text) => files.push(json!({ "path": file.path, "text": text })),
-            Body::Copied(from) => match copied(studio, project, from, who).await {
-                Some(bytes) => files.push(json!({
-                    "path": file.path,
-                    "base64": base64::engine::general_purpose::STANDARD.encode(bytes),
-                })),
-                None => notes.push(format!(
-                    "The picture `{from}` is shown, and the project has no such file to publish: add it, or change the node that shows it."
-                )),
-            },
+        if let Body::Text(text) = &file.body {
+            files.push(json!({ "path": file.path, "text": text }));
+            continue;
+        }
+        let Some((bytes, beside)) = body_of(studio, project, &file.path, &file.body, who).await else {
+            notes.extend(missed(&file.body));
+            continue;
+        };
+        for (path, bytes) in std::iter::once((file.path.clone(), bytes)).chain(beside) {
+            if !files.iter().any(|one| one["path"] == path.as_str()) {
+                let base64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+                files.push(json!({ "path": path, "base64": base64 }));
+            }
         }
     }
     Ok(json!({ "files": files, "notes": notes }))
 }
 
 /// Adds `design.publish`: a step any blueprint can take, a project's pipeline's above all.
-pub fn register(registry: &mut Registry, studio: Studio) {
+pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer) {
     let spec = ActionSpec::new(
         PUBLISH,
         "Publish a project's site (`design/site.json`) as plain files into a folder of the project: each page's HTML, \
@@ -209,7 +268,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     .output("notes", "what is not right in it, each a sentence")
     .idempotent();
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
-        let studio = studio.clone();
+        let (studio, drawer) = (studio.clone(), drawer.clone());
         Box::pin(async move {
             let project = match args.get("project").and_then(Value::as_str) {
                 Some(project) => project.to_string(),
@@ -218,7 +277,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
                 })?,
             };
             let to = args.get("to").and_then(Value::as_str).filter(|to| !to.is_empty()).unwrap_or(FOLDER);
-            Ok(publish(&studio, &project, to, cx.principal()).await?.as_value())
+            Ok(publish(&studio, &project, to, cx.principal(), &drawer).await?.as_value())
         })
     });
 }
@@ -270,18 +329,48 @@ fn asked(query: &str, key: &str) -> Option<String> {
     })
 }
 
+/// Where a site's way in is, and what it asks for: its name, the path under it, and its address's query.
+pub struct Asked<'a> {
+    pub name: &'a str,
+    pub path: &'a str,
+    pub query: &'a str,
+}
+
 /// A file of the site a way in leads to, drawn as it is asked for.
 pub async fn serve(
     studio: &Studio,
     ways: &Ways,
     now: i64,
     host: Option<&str>,
-    name: &str,
-    path: &str,
-    query: &str,
+    wanted: Asked<'_>,
+    drawer: &Drawer,
 ) -> Result<Response> {
+    let Asked { name, path, query } = wanted;
     let (project, reader) = way_of(ways, name, now)?;
-    let design = design_of(studio, &project, &reader).await?;
+    // A picture of a topic's, and a page of a project run among a topic's words: each as the reader may read it.
+    if let Some(rest) = path.strip_prefix("assets/_topics/") {
+        let id = unwritten(rest.split('/').next().unwrap_or_default());
+        let bytes = sitetopics::attached(studio, &id, &reader)
+            .await
+            .ok_or_else(|| Error::not_found(format!("there is no picture `{id}` here")))?;
+        return Ok(sent_with(host, name, ways::media(rest), StatusCode::OK, bytes));
+    }
+    if let Some((of, page)) = path.strip_prefix("_frames/").and_then(|rest| rest.split_once('/')) {
+        let (of, page) = (unwritten(of), unwritten(page));
+        let bytes = sitetopics::framed(studio, &of, &page, &reader)
+            .await
+            .ok_or_else(|| Error::not_found(format!("there is no page `{page}` of `{of}` here")))?;
+        let headers = [
+            (CONTENT_TYPE, ways::media(&page).to_string()),
+            (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (CONTENT_SECURITY_POLICY, ways::policy_framed(host, &Kind::Site.into(name))),
+            (REFERRER_POLICY, "no-referrer".to_string()),
+            (CACHE_CONTROL, "no-store".to_string()),
+            (ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
+        ];
+        return Ok((StatusCode::OK, headers, bytes).into_response());
+    }
+    let design = drawn_of(studio, &project, &reader, drawer).await?;
     if path == "site.css" {
         let css = publish::css(&design).into_bytes();
         return Ok(sent_with(host, name, "text/css; charset=utf-8", StatusCode::OK, css));

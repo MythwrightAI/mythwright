@@ -532,6 +532,15 @@ part of itself; that one is not run alone.
   published `index.html` opened from the folder: no script errors, headings in order, `lang` said,
   no script; the published contact page's form refusing in its sentence. The Site tab in the other
   scheme; nothing crowded at 390 wide.
+- `designtopic.mjs`: a topic as a page of the site (`docs/working/design.md`, *A topic as a page of
+  the site*), by the boxes and by the files: on the Site tab a page that draws a topic and one that
+  draws a wiki added, each given `article-page`, and a template with no slot refused in its sentence;
+  the topic's page opened by its Preview from the live site: the template's header with the site's
+  name and navigation, the topic's heading, list, table, link to a page, picture and source as the
+  client draws them, a simulation of the project's running in its sandboxed frame (its own script
+  ran) and no script on the page; the wiki's page with its tree, the page shown marked. Published,
+  the page opened from the folder: the same, the simulation running from beside it, no script
+  errors, no wider than a phone. The Site tab in the other scheme, and nothing crowded at 390 wide.
 - `designtogether.mjs`: designing together (`docs/working/design.md`, *Designing together*), Ada
   in the dark and Nell in the light, each in a browser of their own: each sees the other's face at
   the canvas's head; Nell's pointer over her heading drawn over Ada's heading at Ada's zoom, and

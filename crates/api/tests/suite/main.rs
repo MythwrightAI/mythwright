@@ -100,6 +100,7 @@ mod designagent;
 mod designlib;
 mod designsite;
 mod designtogether;
+mod designtopics;
 mod devices;
 mod differed;
 mod discussed;

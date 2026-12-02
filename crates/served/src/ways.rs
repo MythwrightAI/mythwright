@@ -269,6 +269,17 @@ pub fn policy_sending(host: Option<&str>, own: &str) -> String {
     policy_with(host, own, true)
 }
 
+/// What a page of a project run among a topic's words on a site's way in
+/// is sent with ([`crate::sites`]): [`policy`], framed by anything. The
+/// site's page that frames it is in a place of its own (`sandbox`), whose
+/// origin is no origin, so that `frame-ancestors 'self'` refuses it
+/// whatever it is; and what is framed is in a place of its own too, so
+/// that a page framing it reaches nothing of it but what it shows.
+pub fn policy_framed(host: Option<&str>, own: &str) -> String {
+    let policy = policy(host, own);
+    policy.trim_end_matches("; frame-ancestors 'self'").to_string()
+}
+
 fn policy_with(host: Option<&str>, own: &str, sending: bool) -> String {
     let plain = |host: &&str| {
         !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
