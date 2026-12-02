@@ -74,6 +74,8 @@ const TAKES_VALUE: &[&str] = &[
     "limit",
     "topics",
     "since",
+    // Words a history is held to (`history --words`).
+    "words",
     "by",
     "allow",
     "instance",
