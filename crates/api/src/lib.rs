@@ -24,7 +24,6 @@ mod mockups;
 pub mod opened;
 mod packaged;
 mod routes;
-mod searched;
 mod spent;
 mod state;
 mod taken;

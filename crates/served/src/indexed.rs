@@ -2,7 +2,7 @@
 //! the studio's tables, the factory's topics among them: the index stands
 //! below both, so it asks for them back, as it asks the studio for files
 //! and cards. Installed by `api` as the studio is opened; what a search
-//! finds by what it is called is `api::searched`.
+//! finds by what it is called is [`crate::named`].
 
 use std::collections::HashMap;
 use std::sync::Arc;

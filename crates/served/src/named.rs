@@ -1,14 +1,27 @@
-//! What a search finds by what it is called (`search::Named`), listed as
-//! its asker may read it. What the index reads of tables is
-//! `served::indexed`.
+//! What a search finds by what it is called (`search::Named`): the
+//! projects, channels, people, agents, blueprints applied and runs, listed
+//! as its asker may read them. What the index reads of tables is
+//! [`crate::indexed`]. It came out of `api` (`api::searched`) when that
+//! crate was at its ceiling: it asks nothing of the routes, only the
+//! studio, the runner and the agents it is handed.
 
 use std::collections::HashMap;
 
+use agents::Agents;
+use conductor::Engine;
 use kernel::{Principal, Result};
 use serde_json::json;
+use studio::Studio;
 use studio::search::Named;
 
-use crate::state::App;
+/// What a search by name reads: the studio's projects, channels and
+/// people, the runner's instances and runs, and the agents.
+#[derive(Clone, Copy)]
+pub struct Reading<'a> {
+    pub studio: &'a Studio,
+    pub engine: &'a Engine,
+    pub agents: &'a Agents,
+}
 
 /// Everything found by what it is called that `who` may read: the
 /// projects (`projects:read`), the channels they may read, the people
@@ -16,7 +29,7 @@ use crate::state::App;
 /// and the blueprints applied and the runs (`blueprints:read`).
 /// Narrowed to some kinds and projects where asked.
 pub async fn named(
-    app: &App,
+    app: Reading<'_>,
     who: &Principal,
     kinds: &[String],
     projects: &[String],
@@ -108,7 +121,7 @@ fn handle(name: &str) -> String {
 /// Behaviours applied (each by its behaviour and the name it was applied
 /// under), and runs: by their id, among the most recent and the one it
 /// whole names.
-async fn runs(app: &App, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
+async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
     let mut named = Vec::new();
     let mut called: HashMap<String, String> = HashMap::new();
     let filter = conductor::InstanceFilter {

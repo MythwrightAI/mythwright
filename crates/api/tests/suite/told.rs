@@ -610,14 +610,14 @@ const READS_A_RUN: &[&str] = &[
 /// the daemon unasked.
 const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/searched.rs",
+        "crates/served/src/named.rs",
         "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
         1,
         "the latest runs, read for a search to find one by its id: only the id and what it is a run of are \
          answered, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
     ),
     (
-        "crates/api/src/searched.rs",
+        "crates/served/src/named.rs",
         "runs.extend(app.engine.run(whole).await.ok());",
         1,
         "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
@@ -722,7 +722,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
 fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told_what_set_it_off() {
     // Everything above the runner, but what hands a run out itself.
     let above = ["api", "setup", "folders", "gateway", "agents", "deciding"];
-    let above = above.into_iter().chain(["studio", "hosting", "comparisons", "blocks", "cli"]);
+    let above = above.into_iter().chain(["studio", "hosting", "comparisons", "blocks", "served", "cli"]);
     let folders: Vec<String> = above.map(|one| format!("crates/{one}/src")).collect();
     let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
     let mut lines = lines_of(&folders);

@@ -258,9 +258,10 @@ async fn search(
     // read it, and no more of it than leaves room for what is written:
     // none where the search is held to what a name says nothing of.
     let names = query.words.join(" ");
+    let reading = served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
     let named = match query.narrowed() || names.is_empty() {
         true => Vec::new(),
-        false => crate::searched::named(&app, &who, &kinds, &projects, &names).await?,
+        false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
     };
     let mut found =
         studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
