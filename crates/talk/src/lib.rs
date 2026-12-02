@@ -50,6 +50,7 @@ pub mod pins;
 mod posted;
 mod reading;
 pub mod renamed;
+pub mod saved;
 mod schema;
 pub mod speaker;
 pub mod taken;

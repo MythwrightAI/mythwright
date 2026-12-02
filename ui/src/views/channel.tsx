@@ -44,6 +44,7 @@ import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+import { MessageActs, PinnedHead, PinnedMark } from './marked.tsx';
 
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
@@ -257,6 +258,7 @@ export function ChannelView({ id }: { id: string }) {
         {channel.topic && <Topic topic={channel.topic} />}
         <ArchivedHead channel={channel} />
         <span class="grow" />
+        <PinnedHead channel={channel} />
         {!channel.conversation && <FollowButton thing={{ kind: 'channel', thing: channel.id }} />}
         <Participants members={members} channel={channel} />
         {/* The panel on the right, folded away or brought back. It says what it is: a
@@ -306,6 +308,7 @@ export function ChannelView({ id }: { id: string }) {
             message={message}
             follows={follows}
             far={index < drawn.length - NEAR}
+            stop={index === drawn.length - 1}
             earlier={
               earlier && {
                 count: earlier.count,
@@ -399,7 +402,7 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
         <MessageRow message={root} flash={false} />
         <div class="thread-count faint">{said ? (said.length === 1 ? '1 reply' : `${said.length} replies`) : 'Reading the thread'}</div>
         {said?.map((message, index) => (
-          <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} />
+          <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} stop={index === said.length - 1} />
         ))}
       </div>
       {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
@@ -439,7 +442,7 @@ function Participant({ member, onAsk }: { member: Member; onAsk?: () => void }) 
  */
 const NEAR = 50;
 
-function MessageRow(props: { message: Message; follows?: Message; flash: boolean; onThread?: () => void; inThread?: boolean; far?: boolean; earlier?: { count: number; open: boolean; onToggle: (event: Event) => void } }) {
+function MessageRow(props: { message: Message; follows?: Message; flash: boolean; onThread?: () => void; inThread?: boolean; far?: boolean; stop?: boolean; earlier?: { count: number; open: boolean; onToggle: (event: Event) => void } }) {
   const { message, follows, flash, onThread } = props;
   const replies = message.replies ?? 0;
   const kind = actorKind(message.author);
@@ -460,38 +463,19 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   // Of which project, where the channel is not that project's own (`fleetchannel.ts`).
   const channelProject = channels.value.find((one) => one.id === message.channel)?.project ?? null;
   const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
-  // What can be done with the message, shown while it is pointed at. One
-  // that has replies already has the way into its thread: their count.
-  const threads = onThread && replies === 0;
-  const actions = threads && (
-    <span class={classes('message-actions', continued && 'unnamed')}>
-      {threads && (
-      <button
-        class="ghost icon"
-        aria-label="Reply in thread"
-        title="Reply in thread"
-        onClick={() => {
-          // What a touch brought up has been used: it is not still there when the thread is left.
-          picked.value = null;
-          onThread();
-        }}
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2.5 3.5h11v7H8.2L5 13.2v-2.7H2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-          <path d="M5.5 6.2h5M5.5 8.2h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-        </svg>
-      </button>
-      )}
-    </span>
-  );
+  // What can be done with the message, shown while it is pointed at or has the keyboard (`marked.tsx`). One that has
+  // replies already has the way into its thread: their count.
+  const actions = <MessageActs message={message} continued={!!continued} onThread={onThread} used={() => (picked.value = null)} />;
   return (
     <div
-      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', onThread && picked.value === message.id && 'picked')}
+      class={classes('message', props.far && 'said-far', props.inThread && 'in-thread', picked.value === message.id && 'picked')}
       data-id={message.id}
+      // The keyboard goes from message to message by the keys of a message (`messagekeys.ts`); Tab comes to the newest.
+      tabIndex={props.stop ? 0 : -1}
       // Out of sight it is not laid out, and stands as tall as it was last laid out (`inview.ts`).
       style={`${standsBy(message.id, 60)}${flash ? ';background:var(--accent-soft)' : ''}`}
       onClick={
-        touched && onThread
+        touched
           ? (event) => {
               // A touch on something in the message that does something of its own is not a touch on the message.
               if ((event.target as Element).closest('a, button, .who-anchor, .attached')) return;
@@ -536,6 +520,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             {actions}
           </div>
         )}
+        <PinnedMark message={message} />
         <MarkTag mark={message.mark} />
         {message.body && (
           <div class="body">

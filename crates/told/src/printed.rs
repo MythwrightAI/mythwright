@@ -2,7 +2,8 @@
 //! say in a terminal: what `mw inbox parts` prints. It came out of the
 //! command line (`cli`) when that crate was at its ceiling; it asks
 //! nothing but what the route answered. So did how a kind of notice is
-//! printed (`mw notices kinds`).
+//! printed (`mw notices kinds`), how a line of the inbox is (`mw inbox`),
+//! and how a message somebody saved is (`mw saved`).
 
 use serde_json::Value;
 
@@ -71,4 +72,72 @@ pub fn kind(kind: &Value) -> String {
     };
     let told = if kind["told_now"] == true { "on " } else { "off" };
     format!("{}  {told}  {}  [{from}]{chose}", text(kind, "kind"), text(kind, "label"))
+}
+
+/// One line as it is printed: its id, whether it waits, where it is of
+/// and what it says, as far as whoever asks may read that now.
+pub fn line(line: &Value) -> String {
+    let waits = match (line["away"].is_null(), line["read"].is_null()) {
+        (false, _) => "away  ",
+        (true, true) => "unread",
+        (true, false) => "read  ",
+    };
+    let times = match line["count"].as_u64().unwrap_or(1) {
+        0 | 1 => String::new(),
+        times => format!(" ({times} times)"),
+    };
+    let said = &line["said"];
+    let says = if said.is_object() {
+        let within = match said["channel_title"].as_str() {
+            // A conversation by what it is about, who is in it, and the
+            // id it is read and answered by.
+            Some(subject) if said["conversation"] == true => {
+                let with: Vec<&str> = list(&said["members"]).iter().map(|one| text(one, "name")).collect();
+                format!("conversation `{subject}` ({}; with {})", text(line, "place"), with.join(", "))
+            }
+            Some(title) => format!("`{title}`"),
+            None => format!("#{}", text(said, "channel_name")),
+        };
+        let under = if said["thread"].is_null() { "" } else { ", in a thread" };
+        format!("{within}{under}  [{}] {}", text(said, "author_name"), text(said, "body"))
+    } else if line["on_record"].is_object() {
+        // Something said on a record that named them: the record, who said it and the words; of a
+        // page they follow, the change that raised it last, its words or what it did.
+        let on = &line["on_record"];
+        // A page of a wiki is said by where it is now, too.
+        let path: Vec<&str> =
+            list(&on["path"]).iter().filter_map(Value::as_str).chain([text(on, "title")]).collect();
+        let at = if path.len() > 1 { format!(" ({})", path.join(" › ")) } else { String::new() };
+        let words = on["did"].as_str().unwrap_or_else(|| text(on, "body"));
+        format!("on {}{at}  [{}] {words}", text(on, "record"), text(on, "who"))
+    } else if line["kind"] == "following" {
+        // Something followed that changed, at once or as a digest: its own words say what and how much.
+        let digest = if line["why"] == "digest" { "digest: " } else { "" };
+        format!("{digest}{}", text(line, "says"))
+    } else {
+        // What a behaviour told: from the factory's bot, by its name, in
+        // the behaviour's own words, with what it is about where the
+        // words do not say.
+        let (from, says, about) = (text(line, "from"), text(line, "says"), text(line, "about"));
+        let by = from.split_once(':').map_or(from, |(_, name)| name);
+        match about.is_empty() || says.contains(about) {
+            true => format!("[{by}] {says}"),
+            false => format!("[{by}] {says}  (about {about})"),
+        }
+    };
+    format!("{}  {waits}  {says}{times}", text(line, "id"))
+}
+
+/// A message somebody saved as it is printed: its id, where it was said
+/// (in a thread, where it was), who said it and its first line.
+pub fn saved(one: &Value) -> String {
+    let message = &one["message"];
+    let within = match (one["channel_title"].as_str(), one["conversation"] == true) {
+        (Some(subject), true) => format!("conversation `{subject}`"),
+        (Some(title), false) => format!("`{title}`"),
+        (None, _) => format!("#{}", text(one, "channel_name")),
+    };
+    let under = if message["thread"].is_null() { "" } else { ", in a thread" };
+    let words = text(message, "body").lines().next().unwrap_or_default();
+    format!("{}  {within}{under}  [{}] {words}", text(message, "id"), text(message, "author_name"))
 }

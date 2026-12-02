@@ -153,7 +153,8 @@ ceilings, one test binary per crate) are at the end.
   `followers::Named`), and each person's bell: the kinds of notice and
   the choices of them (`talk::notices`), what tells them from events
   (`talk::noticing`, asking the factory through `noticing::Factory`) and
-  the bell read a window at a time (`talk::bell`). What both ask of the
+  the bell read a window at a time (`talk::bell`), and the messages each
+  person saved (`talk::saved`, card 707). What both ask of the
   node is `served::told`. Knows no project
   table or file. Its actions are added from `Studio::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
@@ -392,7 +393,10 @@ ceilings, one test binary per crate) are at the end.
   what the search index reads of the studio's tables, installed by `api`
   as the studio is opened (`indexed`), what a search finds by what it is
   called, as its asker may read it (`named`, which came out of `api` at its
-  ceiling), and the store program (`store`). Registers `system.answer_as`
+  ceiling), messages somebody saved or a channel pins as they are handed
+  out, each with what it says (`marked`, card 707), a guide made a page
+  (`documented::guide_page`, out of `api` at its ceiling), and the store
+  program (`store`). Registers `system.answer_as`
   (`served::register`). Offered as `api::ui`, `api::client_file`,
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.

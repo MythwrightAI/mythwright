@@ -123,3 +123,39 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         })
     });
 }
+
+/// The guide that says what the program is for: a page of its own, and no
+/// guide among the others. It came here out of the daemon's routes (`api`)
+/// when that crate was at its ceiling.
+pub const ABOUT: &str = "about";
+
+/// A guide as a page, made as any document's page is, without the block
+/// of settings at its head. No picture is drawn (one beside a guide in the
+/// repository is no part of the program, and one on the web would be
+/// fetched as the page is read), and a link to a file no copy of the
+/// program carries (`../README.md`, a design record) leads nowhere: each
+/// keeps its words. A link to another guide, to a place in the page or to
+/// the web is kept, and the client follows it only when it is pressed.
+pub fn guide_page(name: &str, text: &str) -> String {
+    let markdown = manual::guides::body(text);
+    let inside = studio::pages::body_with(markdown, &mut |picture, to| {
+        let guide = |stem: &str| {
+            manual::guides::GUIDES
+                .iter()
+                .any(|(guide, _)| *guide == stem.trim_start_matches("./") && *guide != ABOUT)
+        };
+        let carried = !picture
+            && (to.contains(':')
+                || to.split('#').next().and_then(|file| file.strip_suffix(".md")).is_none_or(guide));
+        match carried {
+            true => studio::pages::Leads::To(to.to_string()),
+            false => studio::pages::Leads::Nowhere,
+        }
+    });
+    studio::pages::shell(&studio::pages::title(markdown).unwrap_or_else(|| name.to_string()), &inside)
+}
+
+/// What a guide calls itself: its first heading, or its name.
+pub fn guide_title(name: &str, text: &str) -> String {
+    studio::pages::title(manual::guides::body(text)).unwrap_or_else(|| name.to_string())
+}

@@ -4,7 +4,8 @@
 //! with `--everyone` for everybody in the channel, by its managers.
 //!
 //! A tab is said by the line it is known by (`kernel::pinned`): `activity`,
-//! `board:shop`, `table:shop:tickets#newest`, `topic:<id>`.
+//! `board:shop`, `table:shop:tickets#newest`, `topic:<id>`; and a message
+//! said there, `message:<id>`, which is pinned for everybody or not at all.
 
 use kernel::pinned::Pinned;
 use serde_json::{Value, json};
@@ -26,7 +27,8 @@ pub async fn pinned(client: &Client, args: &Args, channel: &str, for_everyone: b
     if doing != "pins" {
         let said = args.need(3, "the tab, as `activity`, `board:shop` or `table:shop:tickets#newest`")?;
         let tab = Pinned::from_key(said)?;
-        match (doing, for_everyone) {
+        // A message is pinned for everybody in its channel, and for nobody alone.
+        match (doing, for_everyone || tab.kind == "message") {
             ("pin", true) => drop(client.post(&path, json!({ "tab": tab })).await?),
             (_, true) => {
                 let gone = format!("{path}?key={}", encode(&tab.key()));
@@ -60,7 +62,15 @@ pub async fn pinned(client: &Client, args: &Args, channel: &str, for_everyone: b
         let mut rows: Vec<Vec<String>> = list(&everyone["pins"])
             .iter()
             .map(|pin| {
-                vec![text(pin, "key").to_string(), format!("for everyone, by {}", text(pin, "by_name"))]
+                let said = &pin["message"];
+                let words = text(said, "body")
+                    .lines()
+                    .next()
+                    .map(|words| format!("  [{}] {words}", text(said, "author_name")));
+                vec![
+                    text(pin, "key").to_string(),
+                    format!("for everyone, by {}{}", text(pin, "by_name"), words.unwrap_or_default()),
+                ]
             })
             .collect();
         for one in &mine {

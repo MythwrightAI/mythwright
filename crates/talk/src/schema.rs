@@ -1,7 +1,8 @@
 //! The tables of channels, as each step of them was laid: `channels`,
 //! `channel_members`, `messages`, the documents a channel keeps to
-//! hand, `channel_docs`, and the tabs it pins for everybody in it,
-//! `channel_pins` ([`crate::channels`] says who writes what). A
+//! hand, `channel_docs`, the tabs and messages it pins for everybody in
+//! it, `channel_pins`, and what each person saved of what was said,
+//! `saved_messages` ([`crate::channels`] says who writes what). A
 //! step is only ever added at the end.
 
 pub(crate) const SCHEMA: &[&str] = &[
@@ -161,5 +162,18 @@ pub(crate) const SCHEMA: &[&str] = &[
     WHERE key LIKE 'page:%' AND json_valid(tab) AND json_extract(tab, '$.kind') = 'page'
         AND NOT EXISTS (SELECT 1 FROM channel_pins AS kept WHERE kept.channel = channel_pins.channel
             AND kept.key = 'livepage:' || substr(channel_pins.key, 6));
+",
+    // What somebody saved of what was said, to come back to: a message a
+    // row, by whose list it is on, with the channel it was said in, which
+    // it goes into the Trash and back with ([`crate::saved`]).
+    "
+    CREATE TABLE saved_messages (
+        owner TEXT NOT NULL,
+        message TEXT NOT NULL,
+        channel TEXT NOT NULL,
+        added INTEGER NOT NULL,
+        PRIMARY KEY (owner, message)
+    );
+    CREATE INDEX saved_messages_channel ON saved_messages (channel);
 ",
 ];

@@ -241,6 +241,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   presses; `o` opens beside (a split in the window, a tab of the browser's own in one); Home, End, `g g`, G; Shift and
   F10 the line's menu. Letters no key of the tree is bound to begin a name and go to the line it begins; while one is
   typed every letter goes on with it as long as a name does (`treeTyped`, heard in `keyed.ts` before the keymap).
+- **Messages** of a channel or a thread (`messagekeys.ts`, `message`): Tab comes to the newest; j, k and the arrows
+  go between them, Home and End (`g g`, G) to either end; r replies in its thread, s saves it, p pins it for whoever
+  manages the channel, each pressing the message's own action (`channels.md`, *A message's actions*).
 - **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
   its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
   place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer

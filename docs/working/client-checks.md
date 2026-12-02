@@ -732,6 +732,13 @@ part of itself; that one is not run alone.
   on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
   in the light theme, has the channel's and not Ada's, no For everyone, hides it, brings it back
   from Hidden from you and hides it again; Ada unpins it for everybody; a phone's width.
+- `savedpinned.mjs`: a message saved and pinned (card 707): Nell saves one from its hover actions
+  (the bookmark filled) and another by keys (Tab to the newest, k, s), finds both under Saved at
+  the head of her inbox and from the bell's Saved line, opens one in its thread from there, and
+  unsaves one; Ada, who manages the channel, pins one from its hover and one by p, sees Pinned at
+  the channel's head (dropped down, Escape) and in the Tools panel's Pinned tab, and the mark over
+  the message; Nell sees both there, has no Pin and no Unpin; Ada unpins one from the list; at a
+  phone's width, the actions brought up by a touch. Crowded with `crowd-ui.sh`.
 - `posted.mjs`: a project file posted in a channel as that file, and a copy added to a project.
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.

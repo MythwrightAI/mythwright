@@ -26,7 +26,7 @@ import { offer } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 
-type Pin = Exclude<PanelTab, { kind: 'own' }>;
+type Pin = Exclude<PanelTab, { kind: 'own' } | { kind: 'messages' }>;
 
 const shows = (entry: Pin): Pinned => (entry.kind === 'everyone' ? entry.pin.tab : entry.tab);
 

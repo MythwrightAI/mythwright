@@ -1,0 +1,60 @@
+/* A message marked to come back to (card 707): saved by the reader, or
+ * pinned for everybody in its channel (`views/marked.tsx`,
+ * `views/savedside.tsx`). What is on is drawn filled in the theme's text,
+ * never the accent, which is for what is chosen or pressed. */
+
+/* A message's Save and Pin, on: the mark filled, in the text's colour. */
+.message-actions button.on { color: var(--text); }
+/* A message that has the keyboard wears the one ring, inside its edge (`messagekeys.ts`). */
+.messages > .message:focus { outline: none; }
+.messages > .message:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: calc(6px * var(--round)); }
+
+/* Over a pinned message's words: that it is pinned, and by whom. */
+.pinned-mark { display: flex; align-items: center; gap: 4px; margin: 1px 0 2px; font-size: calc(11.5px * var(--size)); }
+.pinned-mark .sign { width: 11px; height: 11px; }
+
+/* At the channel's head: how many it pins. */
+.pinned-head { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; color: var(--dim); }
+.pinned-head.on, .pinned-head:hover { color: var(--text); }
+.pinned-head .sign { width: 14px; height: 14px; }
+.pinned-messages-tab .sign { width: 12px; height: 12px; margin-right: 2px; vertical-align: -1px; }
+
+/* The list, in the Tools panel's Pinned tab and dropped down from the head: each line who said it, when, its words and who
+ * pinned it, pressed to open it; a manager's Unpin at its end. */
+.pinned-list { display: flex; flex-direction: column; gap: 2px; padding: 4px; }
+.pinned-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-radius: calc(6px * var(--round)); }
+.pinned-line:hover, .pinned-line:focus-within { background: var(--bg3); }
+.pinned-open { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; min-width: 0; width: 100%; height: auto; padding: 7px 8px; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: calc(12.5px * var(--size)); text-align: left; white-space: normal; cursor: pointer; }
+.pinned-open:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: calc(6px * var(--round)); }
+.pinned-who { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.pinned-who > strong { color: var(--text); font-weight: 600; }
+.pinned-words { align-self: stretch; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.35; }
+.pinned-by { font-size: calc(11.5px * var(--size)); }
+.pinned-unpin { margin: 6px 4px 0 0; color: var(--text); }
+.pinned-none { margin: 0; padding: 8px; font-size: calc(12.5px * var(--size)); }
+.pinned-drop .bell-lines { padding: 0; }
+
+/* Saved: the way to it at the head of the inbox, and over the bell's foot. */
+.saved-entry { display: flex; align-items: center; gap: 8px; width: auto; margin: 0 8px 4px; padding: 4px 6px; color: var(--dim); }
+.saved-entry .glyph { display: inline-flex; color: var(--dim); }
+.saved-entry .sign { width: 13px; height: 13px; }
+.saved-back { margin-right: 4px; font-size: calc(18px * var(--size)); line-height: 1; }
+.brand-back { display: inline-flex; align-items: center; }
+.saved-unsave { color: var(--text); }
+.saved-more { align-self: center; margin: 4px auto 6px; color: var(--dim); }
+.bell-saved {
+  flex: none; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: 6px; align-items: center;
+  width: auto; height: auto; margin: 0 4px 4px; padding: 7px 8px 7px 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0;
+  background: transparent; color: var(--text); font: inherit; font-size: calc(12.5px * var(--size)); text-align: left; cursor: pointer;
+}
+.bell-saved:hover, .bell-saved:focus-visible { background: var(--bg3); }
+.bell-saved .bell-mark { width: auto; height: auto; border-radius: 0; color: var(--dim); }
+.bell-saved .bell-mark .sign { display: block; width: 12px; height: 12px; }
+
+/* On a phone each is a finger's size. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .pinned-head { min-width: 44px; min-height: calc(36px * var(--tall)); justify-content: center; }
+  .pinned-open, .bell-saved { padding-top: 10px; padding-bottom: 10px; font-size: calc(14px * var(--size)); }
+  .pinned-unpin { min-width: 44px; min-height: calc(36px * var(--tall)); margin: 0; }
+  .saved-entry { min-height: calc(36px * var(--tall)); }
+}
