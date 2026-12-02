@@ -128,7 +128,7 @@ try {
   drawer = drawerAtRest(page);
   await drawer.getByText('shop-3', { exact: true }).waitFor();
   const partOf = drawer.locator('.field-relation', { has: page.getByRole('combobox', { name: 'Part of', exact: true }) });
-  await partOf.getByRole('button', { name: 'Open A cart', exact: true }).waitFor();
+  await partOf.locator('.select-field .tag').getByRole('button', { name: 'A cart', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/kinds-3-part-of.png`, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });

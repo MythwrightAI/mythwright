@@ -348,9 +348,11 @@ part of itself; that one is not run alone.
   last save dropped on its way (`route.abort`): the daemon holds both edits and the last, and the
   grid shows exactly that, and again after a reload; a row nobody edited as it was.
 - `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
-  its cell; a tick cell's width.
+  its cell; in the card's form each named once, a sprint's tag offering Go to sprint; a tick cell's width.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
-  chosen for Waits on by typing part of its title, kept, and opened from there; the empty review
+  chosen for Waits on by typing part of its title, kept, and said once in the form, by its title in the
+  picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
+  that opening the card with a way back, and the press doing the same; the empty review
   fields, in its Stages tab, saying what applies, the column's or by default.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
 - `headed.mjs`: a column head's one button and menu: its Filter opening the view's Filter on a
@@ -653,7 +655,7 @@ part of itself; that one is not run alone.
   `toolscard.mjs`.
 - `toolsback.mjs`: the back line of the Tools panel and of the drawer: a card's Comments scrolled,
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
-  waits on opened from its link and back; in the panel two steps gone back one at a time (a thread,
+  waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
 - `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
 - `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and

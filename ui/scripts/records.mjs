@@ -173,7 +173,7 @@ try {
   // What a cell names is opened from the cell, as a row is from its title: a card on its board.
   const after = line.locator('td').filter({ has: page.getByRole('button', { name: /^After of/ }) });
   await after.hover();
-  await after.getByRole('button', { name: 'Open Basket', exact: true }).click();
+  await after.getByRole('button', { name: 'Go to Basket', exact: true }).click();
   await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
   expect('the card it names to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Basket');
   await page.keyboard.press('Escape');
@@ -237,12 +237,20 @@ try {
   // The card a card comes after is what it waits on, and the form says so in those words.
   for (const name of ['Waits on', 'Release', 'Sprint', 'Points', 'Blocked']) shown.push((await field(name).count()) === 1);
   expect(`a place in the form for each of Waits on, Release, Sprint, Points and Blocked, got ${shown.join()}`, shown.every(Boolean));
-  // A relation says what it names, each a way to it, and is chosen by its title.
+  // A relation says what it names once, as the picker's tags, each pressed for a menu that goes to it, and is chosen by its title.
   const relation = (name) => drawer.locator('.field-relation', { has: page.getByRole('combobox', { name, exact: true }) });
   const chosenIn = async (name) => (await relation(name).locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
   expect(`the sprint the card is in to be the one chosen, got "${await chosenIn('Sprint')}"`, (await chosenIn('Sprint')) === 'December');
   expect(`the card it comes after to be the one chosen, got "${await chosenIn('Waits on')}"`, (await chosenIn('Waits on')) === 'Basket');
-  expect('the card it comes after to be a way to it', (await relation('Waits on').getByRole('button', { name: 'Open Basket', exact: true }).count()) === 1);
+  expect('the card it comes after to be said once', (await relation('Waits on').getByText('Basket', { exact: true }).count()) === 1);
+  // A row of another table is gone to as what its table calls one: a sprint.
+  await relation('Sprint').getByRole('button', { name: 'December', exact: true }).click();
+  const menu = page.locator('.row-menu[role="menu"]');
+  await menu.waitFor();
+  const offeredThere = (await menu.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
+  expect(`the sprint's menu to offer Go to sprint, got ${offeredThere.join()}`, offeredThere.join() === 'Go to sprint');
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
   await field('Points').fill('5');
   await field('Blocked').check();
   await relation('Sprint').getByRole('button', { name: 'Remove December', exact: true }).click();

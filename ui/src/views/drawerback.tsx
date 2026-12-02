@@ -6,7 +6,8 @@
 // places. Whatever hands the drawer something else (`drawerSteps`, told by
 // `drawerkept.ts` before what the drawer's scope kept is let go of) makes a
 // step where the last press was inside the drawer and nothing was pressed
-// elsewhere since: a card opened from a relation's link opens on its board
+// elsewhere since (a press in a menu opened from inside it is inside it,
+// `pressedAt`): a card gone to from a relation's menu opens on its board
 // a moment after the press, the drawer put away and opened again on it.
 // The step keeps what the drawer's scope held (the tab its card showed,
 // what was typed), and going back hands the drawer what it held then with
@@ -23,7 +24,7 @@ import { drawer } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { backFrom, cameBack, lineOf, pushed } from '../toolsback.ts';
 import type { Places, Step } from '../toolsback.ts';
-import { BackLine, drawnAnew, notTabs, tabShowing, useBackKey } from './backline.tsx';
+import { BackLine, drawnAnew, notTabs, pressedAt, tabShowing, useBackKey } from './backline.tsx';
 import { scrollsIn } from './returned.tsx';
 
 /** The drawer, as it is found on the page. */
@@ -53,8 +54,9 @@ let scrollsNext: Scrolled[] | null = null;
 /** Whether the last press was inside the drawer, and nothing else was pressed, typed outside it or gone to since. */
 let armed = false;
 if (typeof window !== 'undefined') {
-  window.addEventListener('click', (event) => void (armed = event.target instanceof Element && event.target.closest(DRAWER) !== null), true);
-  window.addEventListener('keydown', (event) => void (armed &&= event.target instanceof Element && event.target.closest(DRAWER) !== null), true);
+  const inside = (event: Event) => pressedAt(event.target)?.closest(DRAWER) != null;
+  window.addEventListener('click', (event) => void (armed = inside(event)), true);
+  window.addEventListener('keydown', (event) => void (armed &&= inside(event)), true);
   window.addEventListener('popstate', () => void (armed = false));
 }
 
@@ -69,8 +71,8 @@ function leftOf(was: Drawer, scope: string | null): Omit<Left, 'to'> {
 }
 
 /**
- * What the drawer held as a press inside it put it away: a card opened from
- * a relation's link opens on its board, which puts the drawer away and
+ * What the drawer held as a press inside it put it away: a card gone to from
+ * a relation's menu opens on its board, which puts the drawer away and
  * opens it again on that card, and that is one step.
  */
 let away: Omit<Left, 'to'> | null = null;

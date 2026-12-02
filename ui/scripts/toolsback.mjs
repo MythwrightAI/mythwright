@@ -9,7 +9,7 @@
 // saying what it goes back to: the card and its tab, and to a screen
 // reader "Back to …". Pressed, it is the card's Comments again, scrolled
 // where she left it, and the line is gone. The same with Alt and the left
-// arrow. The card it waits on, opened from its Waits on link, is a step
+// arrow. The card it waits on, gone to from its Waits on (its title's menu, Go to card), is a step
 // back too. Then two steps: a card named in a thread read in the panel
 // opens that card, her name in its Comments opens her, and the line goes
 // back one step at a time, the card named, then the thread. A name pressed
@@ -18,7 +18,7 @@
 // On the board the same in the drawer: the card opened from the board, its
 // Comments scrolled, her name pressed and the drawer reading about her,
 // back by the line and by the keys to the card's Comments where she left
-// them; the card it waits on opened from its link and back to the first
+// them; the card it waits on gone to from its Waits on and back to the first
 // card's Details; another card pressed on the board leaves no way back.
 // Nothing of either line lies over anything else. The environment
 // variables are those of walkthrough.mjs; `SHOTS_TO` copies the pictures
@@ -82,6 +82,8 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
+  // What a relation names is gone to from its title's menu (`src/views/relation.tsx`).
+  const goToCard = () => page.locator('.row-menu[role="menu"]').getByRole('menuitem', { name: 'Go to card', exact: true }).click();
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   page = await context.newPage();
   page.on('pageerror', (err) => problems.push(err.message));
@@ -183,12 +185,13 @@ try {
   expect('no line left after the keys', (await line.count()) === 0);
   expect(`the page itself where it was, got ${page.url()}`, (await page.getByRole('heading', { name: '# yard' }).count()) === 1);
 
-  // ── The card it waits on, opened from its link ──────────────────────────
+  // ── The card it waits on, gone to from its title's menu in Waits on ─────
   await cardTab('Details').click();
-  const waitsOn = tools.getByRole('button', { name: 'Open Price the mugs', exact: true });
+  const waitsOn = tools.locator('.select-field .tag').getByRole('button', { name: 'Price the mugs', exact: true });
   await waitsOn.scrollIntoViewIfNeeded();
   const onDetails = await body.evaluate((one) => Math.round(one.scrollTop));
   await waitsOn.click();
+  await goToCard();
   await titled('Price the mugs');
   expect(`the line back to the first card's Details, got "${await line.getAttribute('aria-label')}"`, (await line.getAttribute('aria-label')) === 'Back to shop-1, Details');
   await line.click();
@@ -266,12 +269,13 @@ try {
   }
   await page.screenshot({ path: `${out}/toolsback-4-drawer-back.png` });
 
-  // The card it waits on, opened from its link in the drawer, and back.
+  // The card it waits on, gone to from its title's menu in the drawer, and back.
   await drawerTab('Details').click();
-  const link = drawer.getByRole('button', { name: 'Open Price the mugs', exact: true });
+  const link = drawer.locator('.select-field .tag').getByRole('button', { name: 'Price the mugs', exact: true });
   await link.scrollIntoViewIfNeeded();
   const linkAt = await inside.evaluate((one) => Math.round(one.scrollTop));
   await link.click();
+  await goToCard();
   await heading('shop-2').waitFor();
   await titledIn('.main > .drawer', 'Price the mugs');
   expect(`the drawer's line back to the first card's Details, got "${await back.getAttribute('aria-label')}"`, (await back.getAttribute('aria-label')) === 'Back to shop-1, Details');
@@ -284,6 +288,7 @@ try {
 
   // A card pressed on the board, outside the drawer, starts afresh.
   await link.click();
+  await goToCard();
   await heading('shop-2').waitFor();
   await back.waitFor();
   await page.locator('.board .card', { hasText: 'Sell mugs' }).click();
