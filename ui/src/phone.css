@@ -39,6 +39,7 @@
 
   /* What opens a row of a table is there without the row being pointed at. */
   .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
+  .grid-open-named { width: calc(26px * var(--tall)); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
