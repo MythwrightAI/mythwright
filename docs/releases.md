@@ -9,8 +9,18 @@ those headings.
 
 ## Unreleased
 
-What is on the line since 0.3.0 and in no release yet. It becomes the
+What is on the line since 0.3.1 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.3.1: a document is never saved empty
+
+0.3.0 with one fix: a document of a library, or any Markdown file, that
+was opened and left before its text had been read (another tab, another
+address) could be saved empty. Nothing is written for a file that was
+not read. Windows that are open have to be loaded again to have the fix.
+If one of yours was emptied, what it said may be in its project's git
+history. Nothing else changed: a factory 0.3.0 ran is taken up by 0.3.1
+as it is.
 
 ## 0.3.0: design, pages and settings you change as it runs
 
