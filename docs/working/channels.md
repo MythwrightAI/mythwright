@@ -532,6 +532,15 @@ value said as `null` (`usual`) is said no more.
   the council in the thread, and told to whoever asked (`inbox.tell`,
   why `council`, a `message` part). The words seats are asked in are
   `behaviours/std/prompts/council.md` and `council/*.md`.
+- A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
+  `message` part opening the thread) and is what they next say in the
+  thread, a `wait` for their `channel.message` there held to `waits`; a
+  bot's seat is `shell` of its command with what was asked in its
+  environment. Their word is read from their words by the tally
+  (`reads`, `blocks::council::read`: a last `DECISION:` line, else the
+  first word). What a person says naming nobody in a thread whose message
+  names a council of the channel goes to no agent (`held_by_a_council` in
+  `agents::heard`).
 - A seat that failed, was not there or ran out of time said nothing, in
   the words of why. Each seat's word, words, cost and time are the
   session's `said` (`seats`), kept with its steps; a stop mid-session

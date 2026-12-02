@@ -7,7 +7,7 @@ use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
-pub use blocks::council::{Came, MODES, OUTCOMES, SEAT_KINDS, Seat, counted, seated};
+pub use blocks::council::{Came, MODES, OUTCOMES, SEAT_KINDS, Seat, counted, read, seated};
 
 use crate::add;
 use crate::tally::{NO, YES};
@@ -22,7 +22,8 @@ pub fn register(registry: &mut Registry) {
             .required(
                 "seats",
                 T::List,
-                "what each seat said, in the order of the seats: `by`, `decision`, `words`",
+                "what each seat said, in the order of the seats: `by`, `decision`, `words`; with `reads`, a \
+                 person or a command whose word is read from its words (`blocks::council::read`)",
             )
             .arg("needed", T::Int, "of a verdict: how many have to approve; more than half, if 0 or not said")
             .arg("yes", T::String, "of a verdict: the word counted for it; `approve`, if not said")
@@ -31,6 +32,7 @@ pub fn register(registry: &mut Registry) {
             .output("came", "`passed`, `failed`, `undecided`; `scored`, `unscored`; `answered`, `unanswered`")
             .output("says", "a sentence that says what it came to")
             .output("figures", "what was counted: how many seats, and of a verdict or a score its figures")
+            .output("decisions", "the word each seat was counted by, in the order of the seats")
             .idempotent(),
         |_, args| async move {
             let word = |key: &str, otherwise: &str| {
@@ -55,10 +57,23 @@ pub fn register(registry: &mut Registry) {
             let count =
                 |key: &str, otherwise: i64| args.get(key).and_then(Value::as_i64).unwrap_or(otherwise);
             let (yes, no) = (word("yes", YES), word("no", NO));
+            let reads = |at: usize| args["seats"][at]["reads"] == true;
+            let seats: Vec<Seat> = (seats.into_iter().enumerate())
+                .map(|(at, seat)| match reads(at) && seat.decision.is_empty() {
+                    true => Seat {
+                        decision: read(&seat.words, &word("outcome", ""), (&yes, &no), count("scale", 10)),
+                        ..seat
+                    },
+                    false => seat,
+                })
+                .collect();
             let came =
                 counted(&word("outcome", ""), &seats, count("needed", 0), (&yes, &no), count("scale", 10))
                     .map_err(ActionError::new)?;
-            Ok(json!({ "came": came.came, "says": came.says, "figures": came.figures }))
+            let decisions: Vec<&str> = seats.iter().map(|seat| seat.decision.as_str()).collect();
+            Ok(
+                json!({ "came": came.came, "says": came.says, "figures": came.figures, "decisions": decisions }),
+            )
         },
     );
     add(

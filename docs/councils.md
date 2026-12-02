@@ -21,7 +21,7 @@ mw apply std/council --key council-shop-review \
 |---|---|---|
 | `channel` | the channel it is a member of | |
 | `name` | what it is asked as, after `@` | `council` |
-| `seats` | who sits on it: `agent:<name>` (a turn of that agent) | |
+| `seats` | who sits on it: `agent:<name>` (a turn of that agent), `person:<handle>` (asked in their inbox, answering in the thread) or `bot:<command>` (what the command prints) | |
 | `mode` | `independent`: each answers for itself; `discuss`: its agents talk it over in the thread first | `independent` |
 | `outcome` | `verdict` (approved or not), `score`, or `summary` | `verdict` |
 | `needed` | of a verdict, how many have to approve; more than half where 0 | `0` |
@@ -29,6 +29,7 @@ mw apply std/council --key council-shop-review \
 | `scale` | of a score, the highest there is | `10` |
 | `turns` | in `discuss`, how many turns its agents take at most (1 to 20) | `6` |
 | `within` | how long an agent's seat may take, as `30m` | none |
+| `waits` | how long a person's seat is waited for, as `4h` | `1d` |
 
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
 than two agents) are refused as it is applied, in a sentence. It is listed
@@ -59,6 +60,20 @@ named in what you asked is there for it to read (`git log`, `git diff`,
 agents of the channel's project: to have two programs judge it, add an
 agent of the project on each (`mw agent add shop-critic --project shop
 --adapter <package>`), and seat both.
+
+## Seats that are people or commands
+
+A person's seat is told in their inbox, the line opening the thread, and
+their answer is what they next say in the thread: for a verdict it begins
+with the word for it or the word against (`approve, it reads well`), for
+a score with the number (`7, mostly right`). What they say there is their
+seat's, and no agent takes it up. Not answered within `waits`, the seat
+said nothing.
+
+A bot's seat is a command run on this device with what was asked in its
+environment (`$ASKED`, `$ASKER`, `$CHANNEL`, `$COUNCIL`), never in the
+command itself; what it prints is its answer, its word its last
+`DECISION: <word>` line or else its first word.
 
 ## What it comes to
 
