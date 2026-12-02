@@ -1,6 +1,6 @@
 /* What a view has under its tabs (`views/viewfind.tsx`): the magnifier and the box it opens, Filter and Sort for the
    whole view, and under them the chips of how it is filtered and sorted. */
-/* A row of their own, under the tabs with a little room between, and on the left, as Notion has a view's tools; it wraps on a narrow page. */
+/* A row of their own, under the tabs with a little room between, Filter and Sort first and the search after them; it wraps on a narrow page. */
 .view-tools { position: relative; flex: 1 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin-top: 4px; }
 .view-tools > .rows-find { flex: 0 1 auto; }
 .view-find { flex: none; display: flex; align-items: center; gap: 2px; }

@@ -302,7 +302,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
 }
 
 /**
- * The row of a view's tools (its search, the page's own, as `children`), with Filter and Sort after it, and under it the
+ * The row of a view's tools: Filter and Sort, with its search (the page's own, as `children`) after them, and under it the
  * chips of what is in force. What stands at the row's right end (`end`: the draft note, `drafted.tsx`) is drawn over the
  * row's own room, so that it comes and goes without moving the chips or the table under them.
  */
@@ -311,8 +311,8 @@ export function TuneRow({ children, end, ...props }: TuneProps & { children: Com
   return (
     <>
       <ViewTools>
-        {children}
         {tune.buttons}
+        {children}
         {end}
       </ViewTools>
       {tune.chips}
