@@ -105,8 +105,8 @@ named by its file under
   by its id or its number, the rows about it and where it stands, the
   same read beside a hundred rows and beside many (`api`: `windowed.rs`;
   `studio`: `windowed.rs`). The client reads a table laid out as a table
-  this way, draws a row that changed where it is, counted, until the
-  reader asks for it to be read again, searches it and goes to a row
+  this way, reads what changed in again by itself a moment later where
+  the reader is, and searches it
   (`ui/scripts/bigtable.mjs`, run by hand; the client's `window.test.ts`,
   `rowslive.test.ts`).
 - **A wall** the system really holds, wherever it will hold one, and what
