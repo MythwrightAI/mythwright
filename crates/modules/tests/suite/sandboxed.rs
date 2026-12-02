@@ -54,14 +54,37 @@ fn the_engine_asks_the_system_only_what_is_answered_with_nothing_of_the_machines
     assert!(!asked.is_empty());
 }
 
-/// The engine is had as the build compiled it for this system, and is not
-/// compiled in the program: compiling it was nearly two seconds of every
-/// program that runs a blueprint.
+/// The engine a program has is the one the build compiled for this system,
+/// and not one compiled as the program runs: compiling it was nearly two
+/// seconds of every program that runs a blueprint.
 #[test]
-fn the_engine_is_had_as_the_build_compiled_it_and_is_never_compiled_in_the_program() {
+fn the_engine_a_program_has_is_the_one_the_build_compiled() {
     modules::ahead::module().unwrap();
     let came = modules::ahead::came();
     assert!(came.built, "the engine was compiled in the program: {:?}", came.why);
+}
+
+/// Where the build wrote nothing (a program built for another kind of
+/// processor, as one for macOS is from here) or wasmtime refused what it
+/// wrote, the engine is compiled as it is first needed: the same engine,
+/// said to be compiled and why.
+#[test]
+fn where_the_build_has_no_engine_or_it_is_refused_the_engine_is_compiled_and_says_why() {
+    let imports = |had: &modules::ahead::Had| -> Vec<String> {
+        let module = had.0.as_ref().unwrap();
+        module.imports().map(|import| format!("{}.{}", import.module(), import.name())).collect()
+    };
+    let built = imports(&(modules::ahead::module(), modules::ahead::came()));
+    let refused = "wasmtime refused it as the build compiled it: not a precompiled module".to_string();
+    for (asked, why) in [
+        (None, "the build could not compile it for this system".to_string()),
+        (Some(Err(refused.clone())), refused),
+    ] {
+        let had = modules::ahead::chosen(asked);
+        assert_eq!(imports(&had), built);
+        assert!(!had.1.built);
+        assert_eq!(had.1.why, Some(why));
+    }
 }
 
 #[test]
