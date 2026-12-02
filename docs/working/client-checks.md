@@ -622,7 +622,8 @@ part of itself; that one is not run alone.
 
 - `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, the pill
   of the agents saying none is at work with the keyboard on its Everyone in the channel, which
-  opens everybody in the Tools panel; messages, threads, pastes; runs
+  opens everybody in the Tools panel; messages, threads, pastes; runs `sidefolds.mjs` (the side
+  panel folded by its button and by Ctrl and backslash, and the keys listed),
   `attaching.mjs`, `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
