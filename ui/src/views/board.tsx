@@ -622,9 +622,9 @@ export function BoardView({ project }: { project: string }) {
         <ViewTools>
           <FindBox key={view.name} typed={typed} onTyped={setTyped} />
           <WholeButtons {...whole} />
+          {unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}
         </ViewTools>
         <ViewChips {...whole} />
-        {unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}
       </div>
       <MovingSaid project={project} />
       <div class="table-body">

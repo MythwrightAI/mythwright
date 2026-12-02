@@ -36,17 +36,22 @@ export async function sendChange(project: string, of: Collection, views: View[],
 
 export function DraftBar({ onSave, onReset }: { onSave?: () => void; onReset: () => void }) {
   return (
+    // On the right, what is changed and whose it is over what can be done with it.
     <div class="view-drafted" role="status">
-      {signs.lock(12)}
-      <span class="view-drafted-said">{DRAFT_SAYS.said}</span>
-      <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={onReset}>
-        {DRAFT_SAYS.reset}
-      </button>
-      {onSave && (
-        <button type="button" class="primary" title="Keep these changes with the view, for everybody who looks at it" onClick={onSave}>
-          {DRAFT_SAYS.save}
+      <span class="view-drafted-said">
+        {signs.lock(12)}
+        {DRAFT_SAYS.said}
+      </span>
+      <span class="view-drafted-acts">
+        <button type="button" class="ghost" title="Back to the view as everybody sees it" onClick={onReset}>
+          {DRAFT_SAYS.reset}
         </button>
-      )}
+        {onSave && (
+          <button type="button" class="primary" title="Keep these changes with the view, for everybody who looks at it" onClick={onSave}>
+            {DRAFT_SAYS.save}
+          </button>
+        )}
+      </span>
     </div>
   );
 }

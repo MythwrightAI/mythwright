@@ -282,6 +282,9 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
   return (
     <>
       {aside && <Beside project={views.of.project} name={views.of.name} />}
+      {/* Where the page has a Tools panel, its layout is there (the owner, 2026-12-01), and the head has no button of
+          its own for it; a table with no panel (one in the drawer) keeps this. */}
+      {!onTool && (
       <div class="menu-anchor" ref={box}>
         <button aria-haspopup="dialog" aria-expanded={open} title="Another way to lay this view out, or another name for it" onClick={() => setOpen(!open)}>
           Layout <span class="faint">▾</span>
@@ -299,12 +302,14 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
           />
         )}
       </div>
+      )}
       <ViewTabs views={views.all} current={views.view.name} ways={views.ways} onSelect={views.look} onAdd={views.add} onMenu={onMenu} renaming={renaming} onRenamed={onRenamed} />
       <ViewTools>
         {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
         {onTool && <PanelButtons held={views.only !== null} sorted={sort !== null} what={what} onShow={onTool} />}
+        {/* At the row's right end and over its own room: the table under it does not move when it comes or goes. */}
+        {views.drafted && <DraftBar {...views.drafted} />}
       </ViewTools>
-      {views.drafted && <DraftBar {...views.drafted} />}
       <Held
         only={views.only}
         fields={views.fields}
