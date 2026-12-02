@@ -243,6 +243,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+      pages: view.pages ?? null,
+      onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
       answers: answering(now.fields, titleField(now.fields)?.name ?? null),
       answer: answerOf(now.fields, view.by),
       onAnswer: (name) => save((view) => ({ name: view.name, kind: view.kind, by: name })),

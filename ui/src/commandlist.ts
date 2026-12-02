@@ -164,6 +164,21 @@ function pressIn(on: On, selector: string): boolean {
   return Boolean(button);
 }
 
+/**
+ * Turns a page of the view the keyboard is on (or the one in front), where it is read a page at a time: of the board's
+ * column or the table's band the keyboard is in, else its first pager (`views/pagedrows.tsx`). Whether it has pages.
+ */
+function pageTurned(on: On, way: 'next' | 'prev'): boolean {
+  const place = on.el?.closest('.drawer, .view') ?? document.querySelector('.view[data-focused="true"]') ?? document;
+  const band = on.el?.closest<HTMLElement>('tr[data-band]')?.dataset.band;
+  const pager =
+    on.el?.closest('.column')?.querySelector<HTMLElement>('[data-pager]') ??
+    (band ? place.querySelector<HTMLElement>(`[data-pager="${CSS.escape(band)}"]`) : null) ??
+    place.querySelector<HTMLElement>('[data-pager]');
+  pager?.querySelector<HTMLButtonElement>(way === 'next' ? '.pager-next' : '.pager-prev')?.click();
+  return pager !== null && pager !== undefined;
+}
+
 /** The key of a tab whose page has a Tools panel with Details (a board, a table, a library), where `key` is one. */
 function paneled(key: string | null | undefined): string | null {
   const tab = key ? tabs.value.find((one) => tabKey(one) === key) : undefined;
@@ -268,6 +283,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
+  'view.page-next': { run: (on) => pageTurned(on, 'next'), offered: () => paneled(active.value) !== null },
+  'view.page-prev': { run: (on) => pageTurned(on, 'prev'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
     run: () => {

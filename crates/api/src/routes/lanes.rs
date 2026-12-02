@@ -12,8 +12,9 @@
 //! says of its parts and its parent is so of the whole board.
 //!
 //! `GET /board/{project}/columns/{column}/cards` answers the next window
-//! of one column (`sort` as `windows` said it, `after`, `limit`), read
-//! by the column's index and nothing else of the board.
+//! of one column (`sort` as `windows` said it, `after`, `limit`), or a
+//! page of it by the rank its first card has (`at`: a view read a page at
+//! a time), read by the column's index and nothing else of the board.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -24,7 +25,7 @@ use kernel::Error;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::board::Item;
-use windowed::lane::{self, FIRST, Laid, Lane};
+use windowed::lane::{self, FIRST, Laid, Lane, Window};
 use windowed::window::MOST;
 
 use crate::http::ApiResult;
@@ -134,6 +135,7 @@ pub(crate) async fn firsts(
 struct Next {
     sort: Option<String>,
     after: Option<String>,
+    at: Option<usize>,
     limit: Option<usize>,
 }
 
@@ -150,7 +152,15 @@ async fn cards(
     let cards = app.studio.board.column(&project, &column).await?;
     let priorities = priorities(&app, &project).await;
     let rows: Vec<Laid<'_>> = cards.iter().map(laid).collect();
-    let read = lane::window(&column, shown, &rows, &priorities, next.after.as_deref(), limit)?;
+    let read: Window = match (next.after.as_deref(), next.at) {
+        (Some(_), Some(_)) => {
+            return Err(
+                Error::invalid("a column is read on from one place: say `after` or `at`, not both").into()
+            );
+        }
+        (after, None) => lane::window(&column, shown, &rows, &priorities, after, limit)?,
+        (None, Some(at)) => lane::window_at(&column, shown, &rows, &priorities, at, limit),
+    };
     let answered: Vec<&Item> = read.rows.iter().map(|at| &cards[*at]).collect();
     Ok(Json(json!({ "cards": answered, "after": read.after, "total": cards.len(), "sort": shown.word() })))
 }

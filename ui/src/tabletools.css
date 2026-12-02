@@ -65,3 +65,6 @@
   .tools-name { height: calc(40px * var(--tall)); }
   .table-detail-edited { line-height: calc(38px * var(--tall)); }
 }
+/* Load limit's own number (`views/loadpart.tsx`): a line as the others are, the box at its end. */
+.tools-load-own > .tools-load-number { width: calc(72px * var(--size)); margin-left: auto; padding: 2px 6px; font-size: calc(13px * var(--size)); }
+.tools-load-own > .tools-chosen { color: var(--dim); }

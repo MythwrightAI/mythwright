@@ -54,6 +54,8 @@ import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
+import { pagedDrawing, Pager, usePages } from './pagedrows.tsx';
+import type { PagedDrawing } from './pagedrows.tsx';
 
 /** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
 export interface Reads {
@@ -183,7 +185,13 @@ export function TableLayout(props: TableProps) {
   const resizes = choosing !== null && heads !== undefined;
   // The rows under a line for each thing the field they are gathered by says, where the view says one.
   const by = view?.group ? heads?.fields.find((field) => field.name === view.group) : undefined;
-  const drawing = useDrawing(reads, by, props, fields, sort);
+  const all = useDrawing(reads, by, props, fields, sort);
+  // Where the view says how many rows a page shows, each band is held to the page it is on (`pagedrows.tsx`): only
+  // that page is drawn and read. The page goes back to the first once the view shows other rows.
+  const size = view?.pages ?? null;
+  const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null]));
+  const counted = reads?.reading.counted ?? null;
+  const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true) : all;
   // The figures at the feet of the columns, where the view says any of a column that is drawn.
   const figures = fields.map((field) => ({ field, which: view?.figures?.[field.name] })).filter((one) => one.which && fits(one.field.kind, one.which));
 
@@ -286,8 +294,12 @@ export function TableLayout(props: TableProps) {
   const windowed = useWindowed(drawing, reads?.reading, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
   // A cell left by Enter or Escape has the keyboard back once it is drawn again (`gridkeys.ts`).
   useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
-  const counted = reads?.reading.counted ?? null;
   const count = counted ? counted.count : props.rows.length;
+  // A page turned has its rows from the top, as a page of a book does.
+  const page = size && !by ? pages.at(keyOf(null)) : 0;
+  useLayoutEffect(() => {
+    if (windowed.scroller.current) windowed.scroller.current.scrollTop = 0;
+  }, [page]);
   return (
     <div
       class={classes('grid-scroll', windowed.paging && 'grid-paged')}
@@ -368,6 +380,10 @@ export function TableLayout(props: TableProps) {
                 {count.toLocaleString()} {count === 1 ? what : `${what}s`}
               </span>
               {reads?.reading.error && <span class="grid-count faint grid-unread">{reads.reading.error}</span>}
+              {/* Read a page at a time and gathered by no column, the pager stands at the table's foot; a band's beside its head. */}
+              {size && !drawing.bands.some((band) => band.headed) && (
+                <Pager of={keyOf(null)} page={pages.at(keyOf(null))} count={count} size={size} whole={counted?.whole ?? true} go={(next) => pages.go(keyOf(null), next)} />
+              )}
             </td>
           </tr>
           {/* A figure at the foot of each column the view says one of, of the rows it shows: there only where some column says one, and it stays at the table's foot as the heads stay at its top. */}
@@ -403,13 +419,7 @@ export function TableLayout(props: TableProps) {
  * has and whether it is open, a band's head, and the row at a rank of a
  * band where it is in hand.
  */
-interface Drawing {
-  bands: { key: string; count: number; open: boolean; headed: boolean }[];
-  head: (key: string) => ComponentChildren;
-  rowAt: (key: string, rank: number) => Row | undefined;
-  /** Opens a band that is folded. */
-  unfold: (key: string) => void;
-}
+type Drawing = PagedDrawing;
 
 /**
  * The bands and rows a table draws: as the daemon counted and is reading
@@ -507,7 +517,13 @@ function useWindowed(
   // The rows of what is drawn, asked for as they are wanted.
   useEffect(() => {
     if (!reading) return;
-    for (const piece of shown.pieces) if (!piece.head) reading.want(bandOf(piece.key), piece.from, piece.to);
+    for (const piece of shown.pieces) {
+      if (piece.head) continue;
+      // Of a page, its ranks are among every row of the band from where the page begins.
+      const span = drawing.span?.(piece.key) ?? null;
+      const from = span?.from ?? 0;
+      reading.want(bandOf(piece.key), piece.from + from, piece.to + from, span);
+    }
   });
 
   const read = () => {
@@ -683,7 +699,8 @@ function useWindowed(
   const showAgain = () => {
     const at = anchorAt(segments, sizes.each, place.top + place.base);
     const id = at && at.rank >= 0 ? drawing.rowAt(at.key, at.rank)?.id : undefined;
-    reading?.again(at && id ? { key: at.key, id, rank: at.rank } : undefined);
+    // Read a page at a time, the page is read again where it is: reading about the row at the top would read past it.
+    reading?.again(at && id && !drawing.span ? { key: at.key, id, rank: at.rank } : undefined);
   };
   // Shown as it comes (the owner, 2026-12-01: "can we just make it update in real time?"): a moment after the last
   // change is heard, the view is read again where the reader is, so what stands at the top of the screen stays there.
