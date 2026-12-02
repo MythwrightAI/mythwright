@@ -1,18 +1,27 @@
-// The agents of a channel, as a pill beside the line over where one writes
-// that says which people are typing: how many there are, and how many are
-// at work, with a quiet dot that breathes while any is. Pressed, it opens
-// over the box a list of the agents of the channel doing something (the
-// owner, 2026-12-01: at work, or with something waiting for them): each
-// one's name and what it runs on, how it stands (answering, at work on a
-// card, which is pressed to open it), what it is doing as a bar of its
-// steps where its program said some (`planbar.tsx`) or a thin one where it
-// said none, and two ways on: Ask, which begins asking it in the box, and
-// Details, which opens it in the Tools panel. Where none is, it says so,
-// with the way to everybody in the channel. An `@` typed in the box offers
-// every agent and bot that can be asked.
+// The agents of a channel at work, as a chip beside the line over where one
+// writes that says which people are typing: shown only while at least one
+// agent of the channel has a turn in hand, saying how many (`1 at work`),
+// with a quiet dot that breathes. Where none is at work there is nothing
+// there (the owner, card 770: "we shouldn't have a raw agent count like
+// this, it should only count agents actively working on something"). It
+// follows the turns as they begin and end (`working`, from the events that
+// say so), and asks nothing.
 //
-// By the keyboard: Tab reaches the pill, Enter opens it at its first line,
-// the arrows go from line to line, and Escape closes it, back on the pill.
+// Pressed, it opens over the box a list of the agents of the channel doing
+// something (the owner, 2026-12-01: at work, or with something waiting for
+// them), those at work first: each one's name and what it runs on, how it
+// stands (answering, at work on a card, which is pressed to open it), what
+// it is doing as a bar of its steps where its program said some
+// (`planbar.tsx`) or a thin one where it said none, and two ways on: Ask,
+// which begins asking it in the box, and Details, which opens it in the
+// Tools panel. Everybody in the channel, and how each agent stands, is the
+// Tools panel's Channel tab; an `@` typed in the box offers every agent and
+// bot that can be asked. A list left open as the last turn ends stays, with
+// its chip, saying none is at work now, until it is closed: so that what
+// had the keyboard is not taken from under it.
+//
+// By the keyboard: Tab reaches the chip, Enter opens it at its first line,
+// the arrows go from line to line, and Escape closes it, back on the chip.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { heldIn } from '../heldin.ts';
@@ -28,13 +37,10 @@ import { reads, runsOn, Standing } from './who.tsx';
 
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
-const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** What the pill says: how many agents there are (or bots, where there are none), and how many are at work. */
-export function pillSaid(those: readonly Mentionable[], busy: number): string {
-  const agentsHere = those.filter((one) => one.kind === 'agent').length;
-  const count = agentsHere > 0 ? counted(agentsHere, 'agent') : counted(those.length, 'bot');
-  return busy > 0 ? `${count} · ${busy} working` : count;
+/** What the chip says: how many of the channel's agents are at work; nothing where none is, and no chip is shown. */
+export function pillSaid(busy: number): string | null {
+  return busy > 0 ? `${busy} at work` : null;
 }
 
 /** One agent of the channel doing something, as its line in the list says it. */
@@ -107,7 +113,10 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   const list = useRef<HTMLDivElement>(null);
   const close = (back: boolean) => {
     setOpen(false);
-    if (back) pill.current?.focus();
+    if (!back) return;
+    // Back on the chip where it stays; where none is at work it goes as the list closes, and the keyboard goes to the box.
+    if (those.some((one) => one.kind === 'agent' && one.handle in working.peek())) pill.current?.focus();
+    else pill.current?.closest('.composer-status')?.parentElement?.querySelector<HTMLElement>('textarea')?.focus();
   };
   useEffect(() => {
     if (!open) return;
@@ -122,7 +131,9 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   }, [open]);
   // The list is of those doing something: at work, or with something waiting for them (`athand.ts`). The rest are
   // the channel's members, read about where its members are.
-  const doing = those.filter((one) => one.kind === 'agent' && (one.handle in working.value || (waiting.value[one.handle]?.length ?? 0) > 0));
+  const busyNow = (one: Mentionable) => one.kind === 'agent' && one.handle in working.value;
+  const doing = those.filter((one) => one.kind === 'agent' && (busyNow(one) || (waiting.value[one.handle]?.length ?? 0) > 0));
+  doing.sort((one, other) => Number(busyNow(other)) - Number(busyNow(one)));
   const doingNow = doing.map((one) => one.handle).join(' ');
   // A line that had the keyboard goes when its agent's turn ends, and the sentence that none is at work when one
   // begins: the keyboard, left on nothing, is given to the list's first line again, where Escape and the arrows work.
@@ -132,9 +143,10 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
     if (at && at !== document.body) return;
     list.current?.querySelector<HTMLElement>('.agents-ask, .agents-everyone')?.focus();
   }, [open, doingNow]);
-  if (those.length === 0) return null;
-  const busy = those.filter((one) => one.kind === 'agent' && one.handle in working.value).length;
-  const says = pillSaid(those, busy);
+  const busy = those.filter(busyNow).length;
+  // None at work, there is nothing to say: no chip, unless its list is open, which stays until it is closed.
+  const says = pillSaid(busy);
+  if (says === null && !open) return null;
   // The arrows go from line to line, each at the same place in it; Escape closes, back on the pill.
   const keys = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -162,7 +174,7 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
         onClick={() => (open ? close(false) : setOpen(true))}
       >
         <span class="agents-pill-dot" aria-hidden="true" />
-        {says}
+        {says ?? 'None at work'}
       </button>
       {open && (
         <Floating
@@ -176,9 +188,10 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
           label="Agents of this channel at work"
         >
           <div onKeyDown={keys}>
+            {/* Only where the last turn ended while it was open: the chip goes once it is closed. */}
             {doing.length === 0 && (
               <p class="agents-none faint">
-                None of them is at work.{' '}
+                None of them is at work now.{' '}
                 <button type="button" class="ghost link agents-everyone" onClick={() => (close(false), showMember(null))}>
                   Everyone in the channel
                 </button>
