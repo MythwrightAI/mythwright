@@ -1235,8 +1235,9 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   turn at once or waits is not a setting yet, and such an agent has no
   line. Nothing caps how many conversations an agent writes: what
   agents say to each other where no discussion holds them starts thirty
-  turns an hour at most in a channel, and what bots say as many apart,
-  after which they wait for a person, who is told in their inbox, and an agent from outside
+  turns an hour at most in a channel, and what bots say as many apart
+  (a setting of the channel, with the factory's usual: `mw channel
+  limits`), after which they wait for a person, who is told in their inbox, and an agent from outside
   that writes a new conversation each time is stopped by nothing. A conversation opened as a
   channel is not made a conversation again, and the lines it raised
   stay in their boxes. It belongs to the usual workspace until it is

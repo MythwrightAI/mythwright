@@ -44,10 +44,10 @@ pub const CARDS: &str = "std/cards";
 /// (`prompts/card.md`), and are read first.
 const SHIPPED: &str = "std/prompts/card.md";
 
-/// How many lines of what happened to a card an agent is shown.
+/// How many lines of what happened to a card an agent is shown, and how
+/// many of its comments, the newest of them, where its board's `std/cards`
+/// says nothing (`history`, `comments`).
 const HAPPENED: usize = 30;
-
-/// How many comments of a card an agent is shown, the newest of them.
 const SAID: usize = 40;
 
 /// The card a turn was asked on, and the comment it answers: from what it
@@ -140,6 +140,10 @@ pub struct Followed {
     pub follows: bool,
     /// The column a card is finished in.
     pub done: String,
+    /// How many lines of what happened to a card, and of its comments, an
+    /// agent asked on it is shown.
+    pub history: usize,
+    pub comments: usize,
 }
 
 impl Agents {
@@ -214,7 +218,7 @@ impl Agents {
             let shown = match &prompt {
                 Some(shown) => shown.clone(),
                 None => {
-                    let shown = self.shown_on(&card, &said, &newest, &came).await;
+                    let shown = self.shown_on(&card, &said, &newest, (&came, &followed)).await;
                     prompt = Some(shown.clone());
                     shown
                 }
@@ -291,7 +295,8 @@ impl Agents {
     /// What a project's board says of agents talked with on its cards: the
     /// settings of its `std/cards`, else what that says when nothing is said.
     pub async fn followed(&self, project: &str) -> Followed {
-        let mut followed = Followed { follows: true, done: "done".to_string() };
+        let mut followed =
+            Followed { follows: true, done: "done".to_string(), history: HAPPENED, comments: SAID };
         let Some(engine) = self.inner.engine.get().and_then(conductor::Downgraded::upgrade) else {
             return followed;
         };
@@ -311,6 +316,9 @@ impl Agents {
         if let Some(follows) = cards.params.get("follows").and_then(Value::as_str) {
             followed.follows = follows != "off";
         }
+        let count = |name: &str| cards.params.get(name).and_then(Value::as_u64).map(|count| count as usize);
+        followed.history = count("history").unwrap_or(HAPPENED);
+        followed.comments = count("comments").unwrap_or(SAID);
         followed
     }
 
@@ -477,7 +485,7 @@ impl Agents {
         card: &studio::Item,
         said: &[Comment],
         newest: &Comment,
-        came: &Talk,
+        (came, followed): (&Talk, &Followed),
     ) -> Map<String, Value> {
         let studio = &self.inner.studio;
         // Each fact in the words of `prompts/card/`, the project's own where it has them.
@@ -520,8 +528,8 @@ impl Agents {
             .filter(|line| line.topic != studio::records::COMMENTED && !line.said.is_empty())
             .map(|line| format!("- {}", line.said))
             .collect();
-        let happened = happened[happened.len().saturating_sub(HAPPENED)..].join("\n");
-        let shown = &said[said.len().saturating_sub(SAID)..];
+        let happened = happened[happened.len().saturating_sub(followed.history)..].join("\n");
+        let shown = &said[said.len().saturating_sub(followed.comments)..];
         let comments: Vec<String> = shown.iter().map(|one| format!("[{}] {}", one.who, one.body)).collect();
         let changed = match studio.projects.dir_of(&card.project) {
             Some(dir) => match places::worked::worked(&dir, &card.id, false).await {

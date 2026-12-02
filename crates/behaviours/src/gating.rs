@@ -38,6 +38,12 @@ impl Default for Gates {
                     "cards",
                     "The cards gathered, with a space between, as `CARDS` hands them to the command.",
                 ),
+                setting(
+                    "runs",
+                    "int",
+                    Some(json!(merging::RAN)),
+                    "How many times at most the command is begun where it never exits, the row's `rerun_most`.",
+                ),
             ],
             does: vec!["shell".into()],
             ends: vec!["on".into()],
@@ -74,7 +80,9 @@ pub fn next(view: &View) -> Value {
         "run": plan.text("run"), "cwd": plan.text("cwd"), "ok_codes": merging::every_code(),
         "env": { "CARDS": plan.text("cards") },
     });
-    match merging::ran(&mut plan, "gates", gates) {
+    let most =
+        plan.about("runs").as_u64().filter(|most| *most > 0).map_or(merging::RAN, |most| most as usize);
+    match merging::ran(&mut plan, "gates", gates, most) {
         None => plan.answer(),
         Some(Ok(ran)) => end(
             "on",

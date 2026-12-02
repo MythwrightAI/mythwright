@@ -205,6 +205,7 @@ done as a text's step was):
 | `timeout` | How long its step may take (`2m`) | `timeout` |
 | `retry` | `{ "max", "backoff", "factor", "max_backoff" }`: tried again where it fails | `retry` |
 | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | What is done as its step starts, goes well, fails, runs out of time, ends: each `{ "do", "with", "when" }`, filled from the step (`${self.error}`); as it fails or runs out of time an entry may be `retry`, `continue` or `fail` | the step's hooks |
+| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`conductor`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |

@@ -191,10 +191,7 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
     };
     let person = by.is_some() || plan.flag("person");
     let by = by.map_or_else(|| plan.text("by").to_string(), str::to_string);
-    let then = plan.needed(
-        "then",
-        "review.verdict",
-        json!({
+    let mut asked = json!({
             "verdict": "passed",
             "merged": came,
             "failed": merge_failed,
@@ -214,8 +211,12 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
             "against": plan.about("against"),
             "seats": plan.about("looked"),
             "person": person,
-        }),
-    )?;
+    });
+    // As many of the files that conflict as the row says are named.
+    if merging.conflicts_named > 0 {
+        asked["named"] = json!(merging.conflicts_named);
+    }
+    let then = plan.needed("then", "review.verdict", asked)?;
     let word = text_at(then, "/word").to_string();
     let mut result = Came {
         came: word.clone(),

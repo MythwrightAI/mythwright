@@ -225,8 +225,9 @@ pub fn register(registry: &mut Registry) {
         .arg("words", T::String, "with `seats`: what they said (`words` of `agent.task`)")
         .arg("refused", T::List, "what the agent's program said it was refused as it went (`refused` of `agent.task`)")
         .arg("refused_means", T::String, "what a turn whose program was refused something comes to where its agent went on: `note`, it goes on and that is only said (the usual); `blocked`, it is left for a person")
-        .arg("finish", T::List, "how the work is finished, where whoever gave it says (`finish` of `turn.came`): a turn that comes to `on` goes on only where its agent said every step is done, or waits only on something checked later; nearly done, it is given again once (`again`) and then left; with none done, left")
+        .arg("finish", T::List, "how the work is finished, where whoever gave it says (`finish` of `turn.came`): a turn that comes to `on` goes on only where its agent said every step is done, or waits only on something checked later; nearly done, it is given again as often as `again_most` says (`again`) and then left; with none done, left")
         .arg("given", T::Int, "how often it has been given again for being nearly done")
+        .arg("again_most", T::Int, "how often at most it is given again for being nearly done, or for its time running out, before it is left for a person; 1, if not said")
         .arg("cut", T::Bool, "its time ran out, its program was stopped, and what it chose and said is what it said when asked then what it had done")
         .output("came", "`left` where there was nobody to give it to; otherwise what the word the agent ended with comes to, or with `seats` what they came to together: `on`, `back`, `again`, `asks` or `left`")
         .output("nearly", "for `again`: it is given again because it was nearly done, `why` saying what is left")
@@ -256,6 +257,7 @@ pub fn register(registry: &mut Registry) {
                 refused_means: said(&args, "refused_means"),
                 finish: crate::turn::listed(&args, "finish"),
                 given: number(&args, "given"),
+                again_most: args.get("again_most").and_then(Value::as_i64),
                 cut: flag(&args, "cut"),
             };
             let came = worked(&asked).map_err(ActionError::new)?;

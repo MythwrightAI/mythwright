@@ -25,7 +25,7 @@
 //   mw design accept shop-designs-1
 
 var TABLE = "designs";
-// How many times a refused answer is sent back before the card says it failed.
+// How many times a refused answer is sent back before the card says it failed, where `retries` says nothing.
 var RETRIES = 2;
 
 // What the cases are made of.
@@ -44,6 +44,8 @@ var meta = {
     { name: "ask", kind: "text", default: "", says: "The card a verdict is on, by its id (`shop-designs-1`)." },
     { name: "verdict", kind: "text", default: "", says: "What is done with the card's files: `accept` (they land), `changes` (the agent is asked again with `words`) or `reject` (nothing is written)." },
     { name: "asked_at", kind: "number", default: 0, says: "When it was asked, which its card keeps, so that whoever asked finds it." },
+    { name: "retries", kind: "number", default: 2, says: "How many times an answer whose files are refused is sent back to its agent before the card says it failed." },
+    { name: "within", kind: "text", default: "30m", says: "How long the agent's turn may take before it is stopped and asked what it has done, as `30m`." },
   ],
   does: ["collection.ensure", "record.add", "record.get", "record.update", "design.brief", "text.put", "agent.task", "design.check", "design.land"],
   holds: ["agents", "records", "projects"],
@@ -117,6 +119,17 @@ var meta = {
       name: "refused after two more turns, the card says it failed with the sentence",
       view: { about: about({}), done: made(refusedThrice()) },
       answer: { do: refusedSteps().concat([
+        { key: "failed", must: true, do: "record.update", with: { id: "shop-designs-1", fields: { status: "failed", stage: "", why: "`design/screens/sign-in.json` was refused: Not so." } } },
+      ]) },
+    },
+    {
+      name: "refused with no more turns to give, as `retries` says, the card says it failed, its turn as long as `within` says",
+      view: { about: about({ retries: 0, within: "5m" }), done: made([
+        { key: "turn-1", do: "agent.task", status: "ended", output: { available: true, slot: "shop-designer", reply: ANSWER } },
+        { key: "check-1", do: "design.check", status: "ended", output: { ok: false, path: "design/screens/sign-in.json", why: "Not so." } },
+      ]) },
+      answer: { do: lasting(asking(1), "5m").concat([
+        { key: "check-1", must: true, do: "design.check", with: { files: [{ path: "design/screens/sign-in.json", text: SCREEN }] } },
         { key: "failed", must: true, do: "record.update", with: { id: "shop-designs-1", fields: { status: "failed", stage: "", why: "`design/screens/sign-in.json` was refused: Not so." } } },
       ]) },
     },
@@ -207,6 +220,16 @@ function about(more) {
   var all = { project: "shop", words: "A sign-in flow, phone and desktop", selection: [], role: "designer", agent: "", ask: "", verdict: "", asked_at: 7 };
   for (var key in more) all[key] = more[key];
   return all;
+}
+// What is decided, each agent's turn lasting `took`.
+function lasting(all, took) {
+  return all.map(function (one) {
+    if (one.do !== "agent.task") return one;
+    var with_ = {};
+    for (var key in one.with) with_[key] = one.with[key];
+    with_.within = took;
+    return { key: one.key, must: one.must, do: one.do, with: with_ };
+  });
 }
 // What a new request has done before its first turn, and then `more`.
 function made(more) {
@@ -432,7 +455,8 @@ function make(steps, about) {
   var changes = again ? [{ from: "design/changes.md", with: { asked: about.words, before: shownAgain(earlier) } }] : [];
   var refused = [];
   var first = turns;
-  for (var turn = first; turn <= first + RETRIES; turn++) {
+  var retries = typeof about.retries === "number" ? Math.max(0, Math.floor(about.retries)) : RETRIES;
+  for (var turn = first; turn <= first + retries; turn++) {
     if (turn > first) {
       var said = { stage: "Asking again: `" + refused[0].with.path + "` was refused", why: refused[0].with.why, turns: turn };
       if (!steps.need("again-" + turn, "record.update", { id: id, fields: said })) return steps.answer();
@@ -447,7 +471,7 @@ function make(steps, about) {
     if (!asks) return steps.answer();
     var asked = steps.need("turn-" + turn, "agent.task", {
       slot: about.agent || "", role: about.agent ? "" : about.role || "designer", prompt: asks.text, if_available: true,
-      asking: "design-" + id + "-" + turn, within: "30m",
+      asking: "design-" + id + "-" + turn, within: about.within || "30m",
     });
     if (!asked) return steps.answer();
     if (!asked.available) {

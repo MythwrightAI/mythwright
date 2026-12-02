@@ -118,6 +118,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("belongs") => return crate::workspaces::belongs(client, args).await,
+        Some("limits") => return limits(client, args).await,
         Some("remove") => {
             let name = args.need(2, "the channel to remove")?.trim_start_matches('#');
             let force = if args.has("force") { "?force=true" } else { "" };
@@ -468,6 +469,53 @@ async fn docs(client: &Client, args: &Args) -> Result<(), String> {
             })
             .collect();
         if rows.is_empty() { "the channel keeps no documents to hand".to_string() } else { table(&rows) }
+    });
+    Ok(())
+}
+
+/// What a channel's agents are held to, or the factory's usual
+/// (`--usual`): shown, or changed by `--turns` and `--shown`, each a whole
+/// number or `usual` for what holds where the channel says nothing.
+async fn limits(client: &Client, args: &Args) -> Result<(), String> {
+    let mut said = json!({});
+    for (flag, name) in [("turns", "turns_an_hour"), ("shown", "shown")] {
+        match args.value(flag) {
+            None => {}
+            Some("usual") => said[name] = Value::Null,
+            Some(n) => {
+                let n: i64 = n.parse().map_err(|_| format!("`--{flag}` is a whole number, or `usual`"))?;
+                said[name] = json!(n);
+            }
+        }
+    }
+    let path = match args.has("usual") {
+        true => "/api/channel-limits".to_string(),
+        false => format!(
+            "/api/channels/{}/limits",
+            encode(&which(client, args.need(2, "the channel, or --usual")?).await?)
+        ),
+    };
+    let held = match said.as_object().is_some_and(|said| !said.is_empty()) {
+        true => client.call(reqwest::Method::PUT, &path, Some(said)).await?,
+        false => client.get(&path).await?,
+    };
+    let usual = args.has("usual");
+    show(client, &held, || {
+        // Of the factory's usual, what it says; of a channel, what holds and where from.
+        let line = |name: &str, what: &str, shipped: i64| match (usual, &held[name], &held["own"][name]) {
+            (true, Value::Null, _) => format!("{what}: {shipped}, as the program ships"),
+            (true, said, _) => format!("{what}: {said}, the factory's usual"),
+            (false, now, Value::Null) if held["usual"][name].is_null() => {
+                format!("{what}: {now}, as the program ships")
+            }
+            (false, now, Value::Null) => format!("{what}: {now}, the factory's usual"),
+            (false, now, _) => format!("{what}: {now}, this channel's own"),
+        };
+        [
+            line("turns_an_hour", "turns its agents', or its bots', messages may start in an hour", 30),
+            line("shown", "earlier messages an agent is shown with a new one", 12),
+        ]
+        .join("\n")
     });
     Ok(())
 }
