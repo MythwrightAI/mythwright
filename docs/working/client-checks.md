@@ -479,7 +479,7 @@ part of itself; that one is not run alone.
   for another, the gear's drawer at Details then Comments (one added, counted) and History, put
   away and opened again where it was left, Source chosen, written in and saved, Preview as
   published from Details and left by Preview at the top row, and at a phone's width nothing past
-  the screen's edge and the drawer the screen's width.
+  the screen's edge and the drawer the screen's width.; left before its file was read, its file is written nothing
 - `handled.mjs`: the handle beside a document block: `+`, grip, menu, carry, keyboard.
 - `docprops.mjs`: a document's properties in Write: Public and Tags each a row, Tags Empty and
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
