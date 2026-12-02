@@ -32,6 +32,20 @@ export function draftOf(drafts: View[] | undefined, name: string): View | undefi
 }
 
 /**
+ * Whether the daemon keeps a view called `name` of a table that keeps
+ * `views`, with the reader's `drafts`: one of its views, or the reader's
+ * own changes to the look it is drawn with where it keeps none. Its rows
+ * are then read by that name, which is to be judged by the same table as
+ * what the view is sorted and filtered by: judged by the table as it was
+ * before a first change was saved, the rows were read for the change
+ * without the name and at once again with it, and were drawn, taken
+ * away and drawn again (`rowsread.ts` starts again on another asking).
+ */
+export function keptByName(views: View[], drafts: View[] | undefined, name: string): boolean {
+  return views.some((view) => view.name === name) || draftOf(drafts, name) !== undefined;
+}
+
+/**
  * Where a change goes, for a table that keeps the views `kept` and is
  * drawn with `seen` (which has the look it is drawn with where it keeps
  * none): a new view, a view renamed and a change to one's own private

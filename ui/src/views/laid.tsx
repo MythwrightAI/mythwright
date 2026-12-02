@@ -18,7 +18,7 @@ import { drafted, shareView } from '../draftsapi.ts';
 import type { Collection } from '../api.ts';
 import { InTurn } from '../inturn.ts';
 import { attempt, me, tablesChangedHere } from '../store.ts';
-import { asDrafted, draftOf, isPrivate } from '../drafts.ts';
+import { asDrafted, draftOf, isPrivate, keptByName } from '../drafts.ts';
 import { mayChoose } from '../icons.ts';
 import { DraftBar, sendChange } from './drafted.tsx';
 import { tabMenu, useRenaming } from './tabmenu.tsx';
@@ -95,6 +95,11 @@ export interface Views {
   of: { project: string; name: string };
   /** The fields the view leaves out, by name. */
   hides: string[];
+  /**
+   * Whether the daemon keeps the view looked at (`keptByName`), judged by the table as the view was last saved here, as
+   * what it is sorted and filtered by is: its rows are read by its name.
+   */
+  kept: boolean;
   /** The words typed in the view's search, the reader's and the view's alone (`viewtools.ts`), and what changes them. */
   find: string;
   seek: (typed: string) => void;
@@ -211,6 +216,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
     setFilter: (filter) => save((view) => ({ name: view.name, kind: view.kind, only: null, filter: filter.length > 0 ? filter : null })),
     setSorts: (sorts) => save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: sorts.length > 0 ? sorts : null })),
     hides,
+    kept: keptByName(now.views, now.drafts, view.name),
     stamps: stampsShown(view, now.fields),
     lines,
     wrap,

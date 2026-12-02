@@ -194,7 +194,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const sort = views.sorts;
   const setSort = views.setSorts;
   // A view the table keeps, or the reader's own changes to the look it is drawn with where it keeps none, read as they have it.
-  const keptView = [...(table?.views ?? []), ...(table?.drafts ?? [])].some((one) => one.name === views.view.name);
+  // Judged by the table the view was saved to here, with its sort: by the tables as last read, a first change was read
+  // twice, by no view and a moment later by the view, and its rows drawn, taken away and drawn again.
+  const keptView = views.kept;
   const says = { filter: views.filter, group: views.view.group ?? null, figures: views.view.figures ?? null };
   // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
   // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
