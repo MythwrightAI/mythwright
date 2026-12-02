@@ -13,8 +13,10 @@
 // skeleton of it, drawing with a sketch of the page as far as it is
 // written), how long it has taken, and, once made, plays it at once. Asked
 // again for other words and stopped while it plans, the turn ends and the
-// page says it was stopped and by whom. In dark and in light, and at a
-// phone's width. No agent's real program is run.
+// page says it was stopped and by whom. Asked for a third while its program
+// says it has hit its spend limit, the drawer says it was not made and why
+// (that first line alone), stops counting, and offers Make again. In dark
+// and in light, and at a phone's width. No agent's real program is run.
 import { execFile, spawn } from 'node:child_process';
 import { access, chmod, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -77,10 +79,13 @@ const PAGE = simPage(ID, 'A point moves', 4, [1, 2, 4], true);
 const BEGUN = '```html\n<!doctype html><meta charset="utf-8"><style>body{font:14px sans-serif}</style><p id="said">A point moves across the plane, sketched.</p>';
 const quoted = (value) => `'${JSON.stringify(value).replaceAll("'", "'\\''")}'`;
 const maker = join(home, 'maker.sh');
+// While this file is there the stand-in says what a program out of what its account may spend says, and ends.
+const spent = join(home, 'spent');
 await writeFile(
   maker,
   `#!/bin/sh
 cat >/dev/null
+if [ -e '${spent}' ]; then printf '%s\\n' '{"error":"You have hit your spend limit.\\nIt resets at 5pm."}'; exit 1; fi
 printf '%s\\n' ${quoted({ show: PLAN })}
 '${standin}' held ${holdAt} planned
 printf '%s\\n' ${quoted({ show: BEGUN })}
@@ -101,6 +106,9 @@ agent:
     - when: \${ event.reply != null }
       reply: \${ event.reply }
       cost_usd: \${ event.cost }
+    - when: \${ event.error != null }
+      failed: true
+      error: \${ event.error }
 `;
 
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
@@ -233,6 +241,19 @@ try {
     await shown(pane.locator('.visual-standing.failed', { hasText: 'Stopped by Ada.' }), 'the visual said stopped, and by whom');
     await ended;
     await shot('stopped');
+
+    // ── Its program out of what it may spend: not made, why, and Make again ─
+    await writeFile(spent, '');
+    await visualise('the unit steps lands');
+    const refused = pane.locator('.visual-standing.failed', { hasText: 'You have hit your spend limit.' });
+    await shown(refused, 'the visual said not made, with what its program said', 30000);
+    const why = await refused.textContent();
+    expect(`said not made, got ${why}`, why.startsWith('Not made:'));
+    expect(`its first line alone, got ${why}`, !why.includes('resets') && !why.includes('behind a wall') && !why.includes('step `'));
+    expect('no longer counted as being made', (await pane.locator('.visual-making, .making-elapsed').count()) === 0);
+    await shown(pane.getByRole('button', { name: 'Make again', exact: true }), 'Make again, offered');
+    await rm(spent);
+    await shot('spent');
     await context.close();
   }
   await browser.close();
