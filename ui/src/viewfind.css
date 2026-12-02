@@ -7,6 +7,9 @@
 .view-find-button { width: calc(30px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
 .view-find.open .view-find-button { color: var(--text); }
 .view-find-box { width: 180px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }
+/* Opened by its magnifier, it is words beside it, not a field: no border, and no ring as it takes the keyboard, which a
+   text box always shows (`:focus-visible`); the magnifier, its words and the caret say where the keyboard is. */
+.view-find-box, .view-find-box:focus, .view-find-box:focus-visible { border-color: transparent; outline: none; box-shadow: none; background: transparent; }
 .view-whole { color: var(--dim); }
 .view-whole.on { color: var(--text); }
 .view-whole .sign { flex: none; }
