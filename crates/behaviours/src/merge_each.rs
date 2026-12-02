@@ -110,6 +110,7 @@ fn meta() -> Meta {
             "review.verdict",
             "board.get",
             "board.add",
+            "text.put",
             "board.move",
             "actor.holds",
             "channel.post",
