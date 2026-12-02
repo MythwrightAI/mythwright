@@ -43,7 +43,8 @@ impl Collections {
     /// cell held, for a record that is there: a cell that was not changed,
     /// or names only what it already named, asks nothing, so a row that
     /// names something its writer cannot read can still be changed by
-    /// them in its other cells.
+    /// them in its other cells. A field of pages asks it of each page it
+    /// newly names ([`Collections::may_name_page`]).
     pub(crate) async fn may_name(
         &self,
         collection: &Collection,
@@ -52,7 +53,9 @@ impl Collections {
         by: &kernel::Principal,
     ) -> Result<()> {
         for field in &collection.fields {
-            let Some(of) = field.points_at() else { continue };
+            if !field.names_pages() && field.points_at().is_none() {
+                continue;
+            }
             let before = match was {
                 None => Vec::new(),
                 Some(was) => match was.get(&field.name) {
@@ -64,6 +67,12 @@ impl Collections {
             if now.iter().all(|id| before.contains(id)) {
                 continue;
             }
+            let Some(of) = field.points_at() else {
+                for id in now.iter().filter(|id| !before.contains(id)) {
+                    self.may_name_page(&field.name, &collection.name, id, by).await?;
+                }
+                continue;
+            };
             let Some(named) = self.find(&collection.project, of).await? else { continue };
             named.may_read(by).map_err(|refused| {
                 Error::denied(format!(
@@ -71,6 +80,34 @@ impl Collections {
                     field.name, collection.name, refused.message
                 ))
             })?;
+        }
+        Ok(())
+    }
+
+    /// Refuses unless `id` is a page `by` may read: a page of a wiki, or a
+    /// library's document not kept from them. A page that is not there and
+    /// one kept from them are refused in the same words, since being told
+    /// which is reading it.
+    async fn may_name_page(&self, field: &str, table: &str, id: &str, by: &kernel::Principal) -> Result<()> {
+        let refused = || {
+            Error::denied(format!(
+                "the `{field}` of `{table}` names pages, and `{id}` is no page {} may read: name one by its id, \
+                 as `mw page list` prints it",
+                by.name
+            ))
+        };
+        by.require("records:read").map_err(|_| refused())?;
+        let (of, _) = self.record(id).await.map_err(|_| refused())?;
+        let wiki = kernel::place::is_factory(&of.project) && of.name == kernel::topics::TOPICS;
+        if !wiki && of.store != Store::Documents {
+            return Err(refused());
+        }
+        of.may_read(by).map_err(|_| refused())?;
+        if of.store == Store::Documents {
+            by.require("projects:read").map_err(|_| refused())?;
+            let path = crate::documents::path_of(&of, id).ok_or_else(refused)?;
+            let file = crate::documents::file_of(&of, &path);
+            self.projects().may_read_path(&of.project, &file, by).await.map_err(|_| refused())?;
         }
         Ok(())
     }

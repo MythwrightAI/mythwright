@@ -384,6 +384,13 @@ part of itself; that one is not run alone.
   one, added by the arrows and Enter, removed by Backspace and by ×, Escape keeping it; Go to part; the
   same at a phone's width by touch; the page never reading the parts whole, and only a few rows at a
   time or rows by id.
+- `pagerelation.mjs`: a relation of pages (card 751), declared by a blueprint: a question's cell
+  naming a page by its title with its icon, its words opening the page; one naming a page since taken
+  away a hidden page in the faint tone, its title nowhere and no way to open it; another question's
+  picker offering the pages last changed, finding one by part of its title, added by Enter as the
+  terminal reads it; a column somebody added changed to name pages in its Change type, Pages offered
+  first; somebody from whom a page is kept (the daemon made to list none of it) seeing it as a hidden
+  page, its title nowhere on the table; at a phone's width the picker inside the window.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
   added to Waits on from the cards offered and found by part of its title, kept, and said once in the
   form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on

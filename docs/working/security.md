@@ -454,6 +454,12 @@ said here.
   already named, and answers the same whether or not the record exists.
   A new path that writes a record's fields checks it beside `may_set`
   (API suite `scoped.rs`).
+- A field of pages (`of: ['@pages']`) names a page anywhere; naming one takes reading it
+  (`Collections::may_name_page`, asked of each page newly named in `may_name`): a wiki's page as
+  records are read, a library's document as its library and its file are (`may_read_path`). A page
+  that is not there and one kept from the writer are refused in one sentence. The client says a page
+  the reader may not read as a hidden page from the pages it was handed, and never asks for it by id
+  (API suite `pagerelations.rs`).
 - A field may say what setting it takes (`takes`, `fields::may_set`) or
   what setting one of its values takes (`takes: { on: shell }`,
   `Field::takes_of`, for a choice or a flag). Either is one scope or a
