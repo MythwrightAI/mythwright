@@ -229,7 +229,7 @@ record, or anything that deletes.
   ends at the newest place a table was cut at, says `next`, and may be
   short or empty; a request looks through a few such windows before it
   answers. API suite `histories.rs`, CLI suite `histories.rs`, client
-  check `history.mjs`.
+  check `everyhistory.mjs`.
 
 ## What every row has that nobody writes
 
