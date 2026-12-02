@@ -4,8 +4,8 @@
 //   DAEMON=../target/debug/factory node scripts/toolsline.mjs [out-dir]
 //
 // Ada writes in a long article, with its Contents beside it. The line of
-// tools under the title has the column's left and right edges and its
-// middle, by their boxes, in every way a page may stand (nothing chosen,
+// tools is on the title's line (the owner, 2026-12-01), after the title and
+// ending where the column's text ends, by their boxes, in every way a page may stand (nothing chosen,
 // Left, Centred, Full width), with the Contents shown and hidden, with the
 // drawer open, and held under the page's top row (which stays at the top of
 // the page as it scrolls) while she writes. At a phone's width it stays at the head's left, as it always was.
@@ -92,19 +92,21 @@ try {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
               const tools = document.querySelector('.topic-editing-tools').getBoundingClientRect();
+              const title = document.querySelector('.topic-page-head > :first-child').getBoundingClientRect();
               const main = document.querySelector('.topic-article-main');
               const box = main.getBoundingClientRect();
               const style = getComputedStyle(main);
               const left = box.left + parseFloat(style.paddingLeft);
               const right = box.right - parseFloat(style.paddingRight);
-              done({ tools: { left: tools.left, right: tools.right, middle: (tools.left + tools.right) / 2 }, column: { left, right, middle: (left + right) / 2 } });
+              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, title: { right: title.right, top: title.top, bottom: title.bottom }, column: { left, right } });
             }),
           ),
         ),
     );
   const over = async (on, what) => {
-    const { tools, column } = await boxes(on);
-    expect(`the tools over the column ${what}: tools ${JSON.stringify(tools)}, column ${JSON.stringify(column)}`, Math.abs(tools.middle - column.middle) <= 1.5 && Math.abs(tools.left - column.left) <= 1.5 && Math.abs(tools.right - column.right) <= 1.5);
+    const { tools, title, column } = await boxes(on);
+    const sameLine = tools.top < title.bottom && tools.bottom > title.top;
+    expect(`the tools on the title's line, after it, ending where the column ends ${what}: tools ${JSON.stringify(tools)}, title ${JSON.stringify(title)}, column ${JSON.stringify(column)}`, sameLine && tools.left >= title.right && Math.abs(tools.right - column.right) <= 1.5);
   };
 
   const page = await signedIn({ viewport: { width: 1600, height: 900 } });
