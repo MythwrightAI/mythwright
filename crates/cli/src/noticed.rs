@@ -21,23 +21,6 @@ fn printed(line: &Value) -> String {
     format!("{id}  {waits}  {says}  ({about}){}", times.unwrap_or_default())
 }
 
-/// One kind as it is printed: its name, whether it rings for whoever asks,
-/// what it is called, what it is said from, and who chose.
-fn kind_printed(kind: &Value) -> String {
-    let said = |on: bool| if on { "on" } else { "off" };
-    let chose = match (&kind["mine"], &kind["project"]) {
-        (Value::Bool(mine), _) => format!("  (you chose {})", said(*mine)),
-        (_, Value::Bool(project)) => format!("  (the project chose {})", said(*project)),
-        _ => String::new(),
-    };
-    let from = match text(kind, "topic") {
-        "" => "the inbox's own lines".to_string(),
-        topic => format!("from {topic}"),
-    };
-    let told = if kind["told_now"] == true { "on " } else { "off" };
-    format!("{}  {told}  {}  [{from}]{chose}", text(kind, "kind"), text(kind, "label"))
-}
-
 pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
     // Every flag is read before anything is asked.
     let (project, everybody, all, after) =
@@ -92,7 +75,7 @@ pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
             let of = project.map(|project| format!("?project={}", encode(project))).unwrap_or_default();
             let found = client.get(&format!("/api/notices/kinds{of}")).await?;
             show(client, &found, || {
-                list(&found["kinds"]).iter().map(kind_printed).collect::<Vec<_>>().join("\n")
+                list(&found["kinds"]).iter().map(told::printed::kind).collect::<Vec<_>>().join("\n")
             });
         }
         Some(choice @ ("on" | "off" | "usual")) => {
@@ -136,7 +119,7 @@ pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
             let made = client.call(Method::PUT, &path, Some(Value::Object(body))).await?;
             // Said as `notices kinds` says it, with its words.
             show(client, &made, || {
-                format!("{}  says: {}", kind_printed(&made["kind"]), text(&made["kind"], "says"))
+                format!("{}  says: {}", told::printed::kind(&made["kind"]), text(&made["kind"], "says"))
             });
         }
         Some(other) => {

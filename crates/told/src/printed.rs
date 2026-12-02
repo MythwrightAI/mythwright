@@ -1,7 +1,8 @@
 //! What a line's parts (`kernel::parts`, as `crate::read` hands them out)
 //! say in a terminal: what `mw inbox parts` prints. It came out of the
 //! command line (`cli`) when that crate was at its ceiling; it asks
-//! nothing but what the route answered.
+//! nothing but what the route answered. So did how a kind of notice is
+//! printed (`mw notices kinds`).
 
 use serde_json::Value;
 
@@ -53,4 +54,21 @@ pub fn part((at, part): (usize, &Value)) -> String {
             std::iter::once(head).chain(cards).collect::<Vec<_>>().join("\n")
         }
     }
+}
+
+/// One kind as it is printed: its name, whether it rings for whoever asks,
+/// what it is called, what it is said from, and who chose.
+pub fn kind(kind: &Value) -> String {
+    let said = |on: bool| if on { "on" } else { "off" };
+    let chose = match (&kind["mine"], &kind["project"]) {
+        (Value::Bool(mine), _) => format!("  (you chose {})", said(*mine)),
+        (_, Value::Bool(project)) => format!("  (the project chose {})", said(*project)),
+        _ => String::new(),
+    };
+    let from = match text(kind, "topic") {
+        "" => "the inbox's own lines".to_string(),
+        topic => format!("from {topic}"),
+    };
+    let told = if kind["told_now"] == true { "on " } else { "off" };
+    format!("{}  {told}  {}  [{from}]{chose}", text(kind, "kind"), text(kind, "label"))
 }
