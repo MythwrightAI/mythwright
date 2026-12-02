@@ -212,6 +212,11 @@ pub struct Config {
     /// whoever starts the factory (`--way-lasts`), to see what a page
     /// left open past its way in does.
     pub way_lasts_ms: Option<i64>,
+    /// The most decisions one run makes, where it is not
+    /// `behaviour::MOST_DECIDED`: for a factory that is its own test, which
+    /// looks at what is done past the limit without making hundreds of
+    /// things to get there. Never said for a factory that is run.
+    pub most_decided: Option<usize>,
 }
 
 impl Config {
@@ -246,6 +251,7 @@ impl Config {
             gives_workspace: false,
             held: None,
             way_lasts_ms: None,
+            most_decided: None,
         }
     }
 }
@@ -523,6 +529,9 @@ impl Node {
         let loads: Arc<dyn behaviour::Loads> = Arc::new(modules::Loader::new());
         let behaviours = Arc::new(modules::Kept::open(journal.clone(), loads.clone()).await?);
         let engine = Engine::new(journal.clone(), logs.clone(), registry).await?;
+        if let Some(most) = config.most_decided {
+            engine.set_most_decided(most);
+        }
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
