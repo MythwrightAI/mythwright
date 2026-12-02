@@ -18,16 +18,18 @@ import { isExternal, nameOf } from './external.ts';
 import { covers } from './holds.ts';
 import { waysOffered } from './agentadded.ts';
 import { mayAdd } from './kept.ts';
+import { COUNCIL_TAKES } from './council.ts';
 import type { Asks, Called } from './kept.ts';
 
-/** Who is being added: one of three kinds. */
-export type Kind = 'agent' | 'person' | 'bot';
+/** Who is being added: one of four kinds. */
+export type Kind = 'agent' | 'person' | 'bot' | 'council';
 
 /** Each kind as the dialog's head offers it: a word or two, and a few more under them. */
 export const KINDS: [Kind, string, string][] = [
   ['agent', 'An agent', 'One this factory runs, or one from outside, invited.'],
   ['person', 'A person', 'Somebody with an account here, or invited to make one.'],
   ['bot', 'A bot', 'Something running here that answers by itself, with no model.'],
+  ['council', 'A council', 'Several agents asked the same thing, answering in a thread.'],
 ];
 
 /** What `std/bot` lists under `permissions`, which whoever applies it is to hold. */
@@ -47,6 +49,7 @@ export function kindsOffered(channel: Called, by: Asks, canInvite: boolean): Kin
   if (adds && waysOffered(by.scopes).length > 0) offered.push('agent');
   if (adds || canInvite) offered.push('person');
   if (adds && BOT_TAKES.every((scope) => covers(by.scopes, scope))) offered.push('bot');
+  if (adds && COUNCIL_TAKES.every((scope) => covers(by.scopes, scope))) offered.push('council');
   return offered;
 }
 
@@ -56,7 +59,7 @@ export function kindsOffered(channel: Called, by: Asks, canInvite: boolean): Kin
  * and only those offered. Nothing where nothing is: then there is no line.
  */
 export function lineCalled(offered: Kind[]): string | null {
-  const words = (['person', 'agent', 'bot'] as const).filter((one) => offered.includes(one));
+  const words = (['person', 'agent', 'bot', 'council'] as const).filter((one) => offered.includes(one));
   if (words.length === 0) return null;
   const said = words.length === 1 ? words[0]! : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`;
   return `Add ${words[0] === 'agent' ? 'an' : 'a'} ${said}`;

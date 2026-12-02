@@ -6,6 +6,7 @@
 // out here, with nothing of the page in it, so that its tests can read it.
 
 import type { Instance } from './api.ts';
+import type { CouncilSettings } from './council.ts';
 import { offeredOf } from './runsin.ts';
 import { holdsChannel } from './workspaces.ts';
 import type { Held, Workspace } from './workspaces.ts';
@@ -29,6 +30,10 @@ export interface Bot {
   /** Whether what runs it runs; nothing where what is applied is not read. */
   running: boolean | null;
   instance: Instance | null;
+  /** `bot`, or `council` for several seats asked one thing (`std/council`). */
+  kind?: 'bot' | 'council';
+  /** A council's settings, the params it runs with; nothing where what is applied is not read. */
+  settings?: CouncilSettings | null;
 }
 
 /** Every bot, as the daemon hands them. */

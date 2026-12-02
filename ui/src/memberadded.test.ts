@@ -9,18 +9,18 @@ const MEMBER = ['projects', 'channels', 'board', 'records', 'blueprints', 'agent
 
 test('who is offered what beside a channel goes by what the daemon would refuse', () => {
   const cases: [string, Parameters<typeof kindsOffered>, string][] = [
-    ['the owner, on a plan for one', [open, as(['*']), false], 'agent,person,bot'],
-    ['the owner, inviting', [open, as(['*']), true], 'agent,person,bot'],
+    ['the owner, on a plan for one', [open, as(['*']), false], 'agent,person,bot,council'],
+    ['the owner, inviting', [open, as(['*']), true], 'agent,person,bot,council'],
     // A member holds no shell, which std/bot lists under its permissions.
-    ['a member', [open, as(MEMBER), false], 'agent,person'],
-    ['one who may not change agents', [open, as(['channels', 'blueprints', 'agents:read']), false], 'person'],
+    ['a member', [open, as(MEMBER), false], 'agent,person,council'],
+    ['one who may not change agents', [open, as(['channels', 'blueprints', 'agents:read']), false], 'person,council'],
     ['one who may only read channels', [open, as(['channels:read', 'agents', 'blueprints', 'shell']), false], ''],
-    // A bot takes applying, the channels and shell, each of them.
-    ['one who may apply and has shell', [open, as(['channels', 'blueprints:run', 'shell']), false], 'person,bot'],
-    ['one who may apply and has no shell', [open, as(['channels', 'blueprints:run']), false], 'person'],
+    // A bot takes applying, the channels and shell, each of them; a council the first two.
+    ['one who may apply and has shell', [open, as(['channels', 'blueprints:run', 'shell']), false], 'person,bot,council'],
+    ['one who may apply and has no shell', [open, as(['channels', 'blueprints:run']), false], 'person,council'],
     // Of a private channel, only somebody in it adds to it.
     ['somebody outside a private channel', [kept, as(MEMBER, 'user:grace'), false], ''],
-    ['somebody in a private channel', [kept, as(MEMBER), false], 'agent,person'],
+    ['somebody in a private channel', [kept, as(MEMBER), false], 'agent,person,council'],
     // Whoever may invite is offered a person, to invite, though they may not add here.
     ['whoever may invite, outside a private channel', [kept, as(['admin', 'channels'], 'user:grace'), true], 'person'],
   ];
@@ -128,6 +128,8 @@ test('the line that adds somebody names only what may be added, and is none wher
     [['person'], 'Add a person'],
     [['agent'], 'Add an agent'],
     [['bot'], 'Add a bot'],
+    [['agent', 'person', 'bot', 'council'], 'Add a person, agent, bot or council'],
+    [['council'], 'Add a council'],
     [[], null],
   ];
   for (const [offered, said] of cases) assert.equal(lineCalled(offered), said, offered.join() || 'nothing');

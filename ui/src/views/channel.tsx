@@ -172,8 +172,8 @@ export function ChannelView({ id }: { id: string }) {
   // A bot's repeated updates folded under the latest of each (`folded.ts`), one asked for never hidden.
   const drawn = folded(list ?? [], unfolded, flash);
   const keys = drawn.flatMap((one) => (one.earlier ? [one.earlier.key] : []));
-  // Those that answer by themselves when asked: agents and bots.
-  const answering = members.filter((member) => ['agent', 'bot'].includes(actorKind(member.actor)));
+  // Those that answer by themselves when asked: agents, bots and councils.
+  const answering = members.filter((member) => ['agent', 'bot', 'council'].includes(actorKind(member.actor)));
   // Those that answer here: one the factory does not start is asked nothing by what is said.
   const agentsHere = members.filter((member) => actorKind(member.actor) === 'agent' && !isExternal(agents.value.find((slot) => slot.name === member.name)));
 
@@ -509,7 +509,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
                 )}
               </span>
             )}
-            {kind === 'bot' && <span class="when">bot</span>}
+            {(kind === 'bot' || kind === 'council') && <span class="when">{kind}</span>}
             {about && (
               <span class="when about-project" title={`Of the project ${about}`}>
                 {about}
@@ -569,7 +569,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   );
 }
 
-const KIND_GLYPH = { agent: '◈', bot: '⚙', user: '●', system: '◆' };
+const KIND_GLYPH = { agent: '◈', bot: '⚙', council: '⁂', user: '●', system: '◆' };
 
 type Ask = { current: ((handle: string) => void) | null };
 
@@ -825,7 +825,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
         {!thread && (
           <div class="composer-status">
             <Typing names={writingIn(writing.value, channel)} />
-            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot')} onAsk={name} />
+            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot' || one.kind === 'council')} onAsk={name} />
           </div>
         )}
         <textarea

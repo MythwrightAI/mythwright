@@ -1,4 +1,4 @@
-// A channel with all three kinds of member: a person, an agent, a bot.
+// A channel with three kinds of member: a person, an agent, a bot (a council, the fourth, is council.mjs).
 //
 //   DAEMON=../target/debug/factory node scripts/channel.mjs [out-dir]
 //
@@ -102,12 +102,12 @@ try {
 
   expect('no button in the head that adds to the channel', (await page.locator('.channel > .split > .view-head').getByRole('button', { name: /^Add/ }).count()) === 0);
   await page.locator('.channel > .split > .view-head').getByRole('button', { name: /participants?$/ }).click();
-  expect(`the line to name all three that the owner may add, got "${await addLine(page).innerText()}"`, (await addLine(page).innerText()).trim() === 'Add a person, agent or bot');
+  expect(`the line to name all four that the owner may add, got "${await addLine(page).innerText()}"`, (await addLine(page).innerText()).trim() === 'Add a person, agent, bot or council');
   await addLine(page).click();
   await adding.waitFor();
   expect('no menu left between the line and the dialog', (await page.getByRole('menu').count()) === 0);
   const offered = await adding.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`an agent, a person and a bot to be offered, got ${offered}`, offered.join() === 'An agent,A person,A bot');
+  expect(`an agent, a person, a bot and a council to be offered, got ${offered}`, offered.join() === 'An agent,A person,A bot,A council');
   expect('it to begin on an agent', await adding.getByRole('radio', { name: /^An agent/ }).isChecked());
   await page.screenshot({ path: `${out}/channel-1-menu.png` });
   await page.keyboard.press('Escape');

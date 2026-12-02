@@ -541,6 +541,13 @@ value said as `null` (`usual`) is said no more.
   first word). What a person says naming nobody in a thread whose message
   names a council of the channel goes to no agent (`held_by_a_council` in
   `agents::heard`).
+- In the client a council is a member of its own kind (`actorKind`
+  `council`, `ui/src/council.ts`): offered as A council by Add or invite
+  channel member (`views/addcouncil.tsx`, which applies `std/council`
+  with the channel's agents as seats), grouped as Councils under the
+  channel, offered after `@`, its messages marked council, and read about
+  in the Tools panel with its settings in plain words (`CouncilSeen`,
+  from `GET /api/bots`). Checked by `ui/scripts/council.mjs`.
 - A seat that failed, was not there or ran out of time said nothing, in
   the words of why. Each seat's word, words, cost and time are the
   session's `said` (`seats`), kept with its steps; a stop mid-session

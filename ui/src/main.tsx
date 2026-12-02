@@ -67,6 +67,7 @@ import './sits.css';
 import './groups.css';
 import './agentlist.css';
 import './agentedit.css';
+import './council.css';
 import './planbar.css';
 import './agentspill.css';
 import './settingup.css';
