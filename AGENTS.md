@@ -391,15 +391,18 @@ When a gate fails it says why it exists.
   `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
   `#[expect(unsafe_code)]` said next.
 - **No `unsafe`, but in one crate** (`unsafe`). The workspace forbids
-  `unsafe_code`, which no attribute in a crate can lower, so the compiler
-  holds it. The one exception is `crates/precompiled`, which denies it
-  instead: one `unsafe` block, with an `#[expect(unsafe_code)]` on it,
+  `unsafe_code`. The one exception is `crates/precompiled`, which denies
+  it instead: one `unsafe` block, with an `#[expect(unsafe_code)]` on it,
   that loads the JavaScript engine as the build compiled it
   (`Module::deserialize`); compiling it at every start was nearly two
   seconds of every daemon's start. Its `// SAFETY:` comment says what
-  makes it sound. The gate reads manifests: every other crate takes the
-  workspace's lints and says none of its own, and that one is its build
-  script and one short file, read whole by whoever reviews it.
+  makes it sound. The gate reads that every other crate takes the
+  workspace's lints and says none of its own, that the word is on no line
+  of Rust outside that crate but in a comment (or as `unsafe-`, in a
+  page's policy), and that that crate is its build script and one short
+  file. It keeps `unsafe` from coming in unnoticed, by accident or by an
+  agent that did not know the rule; it is not a wall against somebody who
+  sets out to hide one, whom review is for.
 - **Build time, test time and what one card costs are measured and held
   to `build-budget.toml`** (`budget`; the card cost in
   `crates/api/tests/suite/costed.rs`). A figure is raised only for

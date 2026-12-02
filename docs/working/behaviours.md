@@ -1238,14 +1238,14 @@ What that means:
   start, and the exception was taken (2026-12-02): the build compiles the
   engine (`precompiled/build.rs`) and the program loads it with
   `Module::deserialize` in the crate `precompiled`, the one `unsafe` of
-  the workspace: every other crate forbids `unsafe_code`, which the
-  compiler holds, and the `unsafe` gate holds their manifests to it. No
-  hash of the bytes is checked: they are in the program's own file
-  (`include_bytes!`), so whoever could change them could as well change a
-  hash kept beside them, and checking it would prove nothing. What makes
-  the load sound is where the bytes come from (`precompile_module` of the
-  one locked wasmtime, from the very file the program runs); wasmtime's
-  own checks as it loads are a second line. Nothing is kept on disk.
+  the workspace: every other crate forbids `unsafe_code`, and the `unsafe`
+  gate keeps another from coming in unnoticed. No hash of the bytes is
+  checked: they are in the program's own file (`include_bytes!`), so
+  whoever could change them could as well change a hash kept beside them,
+  and checking it would prove nothing. What makes the load sound is where
+  the bytes come from (`precompile_module` of the one locked wasmtime,
+  from the very file the program runs); wasmtime's own checks as it loads
+  are a second line. Nothing is kept on disk.
 - **Fuel bounds time well.** 400 million of fuel is about 600 times what
   a council's call spends and stops a loop in tens of milliseconds, so no
   timer is needed.

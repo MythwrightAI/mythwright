@@ -7,8 +7,8 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
-# The workspace forbids `unsafe_code`, which nothing inside a crate can let
-# through. This crate alone denies it instead, so that its one load may be
+# The workspace forbids `unsafe_code`, which no attribute in a crate can
+# lower. This crate alone denies it instead, so that its one load may be
 # expected with its reason. A crate's own table replaces the workspace's
 # whole, so the rest of the workspace's lints are said again as they are
 # there; the `unsafe` gate holds the two to differing in that one line.
