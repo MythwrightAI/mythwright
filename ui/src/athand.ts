@@ -84,7 +84,7 @@ export function waitingFrom(list: readonly Handed[]): Waiting {
 
 interface TurnEvent {
   topic: string;
-  data: { slot?: string; turn?: string; kind?: string; channel?: string | null; thread?: string | null; reply_to?: string | null; text?: unknown };
+  data: { slot?: string; turn?: string; kind?: string; channel?: string | null; thread?: string | null; reply_to?: string | null; text?: unknown; from?: string };
 }
 
 /** Who is at work once a turn event is heard. */
@@ -112,6 +112,16 @@ export function waitingAfter(before: Waiting, event: TurnEvent, now: number): Wa
     if (had.some((one) => one.turn === turn)) return before;
     const data = event.data;
     return { ...before, [slot]: [...had, { turn, channel: data.channel ?? null, thread: data.thread ?? null, reply_to: data.reply_to ?? null, created: now }] };
+  }
+  // Handed to another as its agent was stopped (`agent.turn.handed`): it waits for that one now.
+  if (event.topic === 'agent.turn.handed') {
+    const from = event.data.from;
+    const was = from ? (before[from] ?? []).find((one) => one.turn === turn) : undefined;
+    if (!from || !was) return before;
+    const left = (before[from] ?? []).filter((one) => one.turn !== turn);
+    const { [from]: _gone, ...rest } = before;
+    const after = left.length > 0 ? { ...rest, [from]: left } : rest;
+    return { ...after, [slot]: [...(after[slot] ?? []), was] };
   }
   if (event.topic !== 'agent.turn.started' && event.topic !== 'agent.turn.finished') return before;
   if (!had.some((one) => one.turn === turn)) return before;

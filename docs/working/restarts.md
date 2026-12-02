@@ -251,6 +251,13 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   of `TurnRequest`; `after_restart` and `restarts` of `agent.task`). Something
   new that asks an agent for work that can be mid-way at a restart passes
   those on.
+- A turn kept for an agent that was stopped (`on_stop` `keep`, or one
+  nobody else could be handed) is a `queued` row of `turns`, and nothing
+  else: a starting daemon wakes its agent's worker as any, which takes
+  nothing queued while its slot is stopped (`kernel::queues::Held`, read
+  from `slots` as the agents open), until the slot is written active again.
+  A turn handed on is moved in the write that says so. Played by the API
+  suite's `stopping.rs`.
 - Something new that is answered before it is done, with nobody left to ask
   again, writes what it owes with the answer, as carries and the look below
   a parent do.

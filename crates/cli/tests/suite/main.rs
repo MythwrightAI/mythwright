@@ -53,6 +53,7 @@ mod places;
 mod played;
 mod pressed;
 mod profiles;
+mod queued;
 mod records;
 mod renamed;
 mod reporting;

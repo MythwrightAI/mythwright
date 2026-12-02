@@ -39,6 +39,7 @@ pub fn agents(project: &Value) -> Value {
             { "What they are told": ["prompt", "told", "listens", "plans"] },
             { "What they may ask": ["holds"] },
             { "How their program works": ["permission", "adapter", "model", "outlives", "web", "steps"] },
+            { "How their work waits": ["order", "on_stop"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
         ],
         "fields": {
@@ -62,6 +63,10 @@ pub fn agents(project: &Value) -> Value {
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "steps": { "type": "choice", "of": ["on", "off"] },
+            // What stopping one does to what waits for it, and the order
+            // each takes it in (`docs/working/agents.md`, *What waits for an agent*).
+            "on_stop": { "type": "choice", "of": ["fail", "keep", "hand_on"] },
+            "order": { "type": "choice", "of": ["oldest", "people_first", "cards_first"] },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },

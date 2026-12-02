@@ -65,6 +65,7 @@ mod signins;
 mod site;
 mod sought;
 mod spent;
+mod stopped;
 mod store;
 mod studied;
 mod topics;

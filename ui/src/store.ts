@@ -845,7 +845,7 @@ stream.on(['agent.slot.*', 'package.*'], (event) => {
 });
 
 // Who is at work and what waits (`athand.ts`); what it last printed; and its list of tasks as its program last said it (`agent.planned`, `planbar.ts`).
-stream.on(['agent.turn.queued', 'agent.turn.started', 'agent.output', 'agent.planned', 'agent.turn.finished'], (event) => {
+stream.on(['agent.turn.queued', 'agent.turn.handed', 'agent.turn.started', 'agent.output', 'agent.planned', 'agent.turn.finished'], (event) => {
   const slot: string = event.data.slot;
   if (event.topic === 'agent.planned') {
     if (working.value[slot]) working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };

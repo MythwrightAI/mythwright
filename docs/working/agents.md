@@ -193,6 +193,36 @@ the stand-in program (`crates/hosting/standin`).
   by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
   `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
 
+### What waits for an agent: stopping it, and the order it takes it in
+
+- Two settings of a slot (card 721), each a column of `slots` (`on_stop`,
+  `queue_order`; one migration step), a param of `std/agent` and
+  `std/role`, a cell of the fleet's `agents` row (`on_stop`, `order`), an
+  option of `mw agent add` (`--on-stop`, `--order`) and a choice in the
+  agent's setup in the client; words and their cases are
+  `kernel::queues`. `mw help queue` says them.
+- `on_stop` is what stopping it at once does with the turns waiting for it
+  (`crate::stopping`, `Agents::stop_as`, which `deactivate` calls with the
+  slot's word): `fail` (the default, what was always done: each fails
+  saying its agent was stopped), `keep` (each stays queued; the worker
+  takes nothing queued while its slot is stopped, `turns::next`, and is
+  woken as the slot is written active again, `ensured`), `hand_on` (each
+  is moved, in one write with `agent.turn.handed`, to another active agent
+  of the same role and project, the one with least in hand first, where
+  that one may be asked in its kept channel and has no turn for the same
+  message; one nobody may take is kept). `queue` of `DELETE
+  /api/agents/{name}`, of `agent.stop` and `mw agent stop --queue` says it
+  for one stop. What is in hand is stopped where it is, whichever is said.
+  A project forgotten fails all of it, as ever.
+- `order` is the order its worker takes what waits: `oldest` (the
+  default), `people_first` (a turn a message asked for, `kind` `message`
+  asked in no asker's word, before card and task work), `cards_first`.
+  The worker reads it, and whether its slot is stopped, from memory
+  (`kernel::queues::Held`, loaded as the daemon starts and kept as each
+  slot is written), so choosing asks no database more than it did.
+- Kept turns are rows of `turns`, so a daemon started meanwhile finds
+  them waiting still. Played by the API suite's `stopping.rs`.
+
 ### A turn that met a file of its own being written
 
 - A turn whose program ended within its first seconds saying a file of its

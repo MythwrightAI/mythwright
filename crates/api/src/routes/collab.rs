@@ -66,6 +66,8 @@ pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
         outlives: agents::running::said(body.get("outlives"))?,
         web: agents::running::said_of_the_web(body.get("web"))?,
         steps: agents::running::said_of_steps(body.get("steps"))?,
+        on_stop: text(body, "on_stop").map(str::to_string),
+        order: text(body, "order").map(str::to_string),
         environment: text(body, "environment").map(str::to_string),
     })
 }
@@ -883,6 +885,8 @@ struct StopQuery {
     /// Only if it is this project's: asked by the factory's bot, of what
     /// it is told in that project's channel.
     within: Option<String>,
+    /// Stopped at once, what becomes of what waits for it, over its slot's.
+    queue: Option<String>,
 }
 
 /// Stops an agent: at once, with what it was doing, or with `?idle=true`
@@ -902,13 +906,15 @@ async fn agent_stop(
         ))
         .into());
     }
-    let leaving = if how.idle {
-        !app.agents.leave(&name).await?
-    } else {
-        app.agents.deactivate(&name).await?;
-        false
-    };
-    Ok(Json(json!({ "ok": true, "leaving": leaving })))
+    if how.idle {
+        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name).await? })));
+    }
+    let queue = how.queue.as_deref().map(kernel::queues::OnStop::of).transpose().map_err(Error::invalid)?;
+    let agents::stopping::Stopped { queue, failed, kept, handed } = app.agents.stop_as(&name, queue).await?;
+    let handed: Vec<Value> = handed.into_iter().map(|(turn, to)| json!({ "turn": turn, "to": to })).collect();
+    Ok(Json(
+        json!({ "ok": true, "leaving": false, "queue": queue, "failed": failed, "kept": kept, "handed": handed }),
+    ))
 }
 
 /// What taking an agent away would come to, asked before it is done:

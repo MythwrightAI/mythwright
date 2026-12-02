@@ -93,6 +93,8 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_elevated.rs",
         "help_pins.rs",
         "help_steps.rs",
+        "help_limits.rs",
+        "help_queue.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
