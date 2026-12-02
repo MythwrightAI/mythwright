@@ -516,6 +516,7 @@ How to read the table:
 | `collection.ensure` | `views.*.kind.study` | word | a record at a time, asked by its title, answered by the text `by` names |
 | `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
 | `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
+| `collection.ensure` | `views.*.kind.chart` | word | its records drawn as bars, lines or points, as `chart` says |
 | `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it, for a study the text that answers |
 | `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
@@ -529,6 +530,7 @@ How to read the table:
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
 | `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled |
+| `collection.ensure` | `views.*.chart` | object | what it draws laid out as a chart, kept however it is laid out |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
 | `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
 | `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
@@ -540,6 +542,13 @@ How to read the table:
 | `collection.ensure` | `views.*.figures.*.ticked` | word | how many rows a flag is ticked in |
 | `collection.ensure` | `views.*.figures.*.different` | word | how many different things are said, of what is neither a number nor a flag |
 | `collection.ensure` | `views.*.widths.*` | each | a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000 |
+| `collection.ensure` | `views.*.chart.kind` | string | `bars`, `lines`, `scatter` or `stacked`; a first guess where none is said |
+| `collection.ensure` | `views.*.chart.x` | string | the column along the x axis: a date or `created` is drawn as time, its ticks hours, days, weeks or months as the span asks |
+| `collection.ensure` | `views.*.chart.time` | string | where `x` is a date, the text column that says the time of day on it (`6:05 PM`, `18:05:12`), the two read as one time |
+| `collection.ensure` | `views.*.chart.y` | list | the columns of numbers drawn up the y axis, at most eight |
+| `collection.ensure` | `views.*.chart.colour` | string | the column whose values colour its points: a choice, a text, somebody or a flag, a line of the legend for each |
+| `collection.ensure` | `views.*.chart.count` | bool | its rows counted by the value of the x axis, a bar for each |
+| `collection.ensure` | `views.*.chart.log` | bool | its y axis by powers of ten |
 | `record.add` | `declaring.*` | each | a field of the collection, by its name |
 | `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
 | `record.add` | `declaring.*.type.text` | word | words |

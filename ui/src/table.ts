@@ -124,7 +124,7 @@ export interface Row {
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart';
   name: string;
   says: string;
 }
@@ -156,6 +156,7 @@ export const LAYOUTS: Layout[] = [
   { kind: 'list', name: 'List', says: 'A line a record.' },
   { kind: 'gallery', name: 'Gallery', says: 'A card a record.' },
   { kind: 'calendar', name: 'Calendar', says: 'On the days one of their dates says.' },
+  { kind: 'chart', name: 'Chart', says: 'Drawn as bars, lines or points: over time where a date is along it.' },
   { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
@@ -524,10 +525,27 @@ export interface View {
   sort?: Lane['sort'];
   /** How many rows a page of it shows, read a page at a time (`paging.ts`); nothing said, read as it is scrolled. */
   pages?: number | null;
+  /** What it draws laid out as a chart (`chartviews.ts`), kept however it is laid out so that it is the same chart laid out as one again. */
+  chart?: ChartSaid | null;
   /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
   owner?: string | null;
+}
+
+/**
+ * What a view laid out as a chart draws, by its fields' names, as the daemon keeps it (`typed::charted`): the kind of
+ * chart, the column along the x axis and, where that is a date, the text column of the time of day on it, the columns
+ * up the y axis, the column whose values colour its points, whether its rows are counted, and a log scale.
+ */
+export interface ChartSaid {
+  kind?: 'bars' | 'lines' | 'scatter' | 'stacked' | null;
+  x?: string | null;
+  time?: string | null;
+  y?: string[] | null;
+  colour?: string | null;
+  count?: boolean;
+  log?: boolean;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
@@ -638,7 +656,8 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
   // How many rows a page shows goes with it however it is laid out: a table's rows and a board's columns are paged alike.
-  const shown = { ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by.
+  const shown = { chart: view.chart ?? null, ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -664,6 +683,7 @@ export interface Carried {
   widths: Record<string, number> | null;
   stamps: string[] | null;
   pages?: number | null;
+  chart?: ChartSaid | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -687,6 +707,7 @@ export interface Saved {
   sort?: Lane['sort'];
   stamps?: string[] | null;
   pages?: number | null;
+  chart?: ChartSaid | null;
 }
 
 /**

@@ -144,6 +144,7 @@ pub const VIEWS: &[Row] = &[
         "word",
         "its records by what comes first: what can be begun now, what waits only on those, and so on",
     ),
+    ("*.kind.chart", "word", "its records drawn as bars, lines or points, as `chart` says"),
     (
         "*.by",
         "string",
@@ -187,6 +188,7 @@ pub const VIEWS: &[Row] = &[
         "number",
         "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
     ),
+    ("*.chart", "object", "what it draws laid out as a chart, kept however it is laid out"),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),
     ("*.figures.*.filled", "word", "how many rows say something there"),
@@ -206,6 +208,25 @@ pub const VIEWS: &[Row] = &[
         "each",
         "a column, with how wide it is: whole pixels at the usual size of text, from 60 to 2000",
     ),
+    ("*.chart.kind", "string", "`bars`, `lines`, `scatter` or `stacked`; a first guess where none is said"),
+    (
+        "*.chart.x",
+        "string",
+        "the column along the x axis: a date or `created` is drawn as time, its ticks hours, days, weeks or months as the span asks",
+    ),
+    (
+        "*.chart.time",
+        "string",
+        "where `x` is a date, the text column that says the time of day on it (`6:05 PM`, `18:05:12`), the two read as one time",
+    ),
+    ("*.chart.y", "list", "the columns of numbers drawn up the y axis, at most eight"),
+    (
+        "*.chart.colour",
+        "string",
+        "the column whose values colour its points: a choice, a text, somebody or a flag, a line of the legend for each",
+    ),
+    ("*.chart.count", "bool", "its rows counted by the value of the x axis, a bar for each"),
+    ("*.chart.log", "bool", "its y axis by powers of ten"),
 ];
 
 /// What a cell is given where rows are read: by cell, a value or a form.
