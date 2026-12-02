@@ -317,6 +317,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
   (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
+- **A new tab, as a browser's** (card 746, `ui/src/blanktab.ts`): the + right after the last tab of each row
+  (`.tabs-new`) and the command `tab.new` (New tab; Ctrl or ⌘ and T, bound in the desktop window alone, a browser keeping
+  those keys) open a tab at the end of that group's row at the start page, its search taking the keyboard (`searchAsked`,
+  heard by `views/startsearch.tsx`, the box at the start page's top that searches as the dialog does). A new tab is a
+  start page of its own, `{ kind: 'home', n }` known as `home:<n>` and called New tab, and not the one start page brought
+  forward: that would take it out of the row or group it was in (a group of it alone going with it), which a browser's +
+  never does. What is opened while a new tab shows in the group in use takes its place (`taking` in `panes.ts`, asked in
+  `openTab`), as a browser's new tab page is navigated away from; one already open is shown where it is and the new tab
+  goes, as "Switch to this tab" does; so a + and something opened leaves no start page behind. The start page there always
+  was (`home`) opens things beside it, as before. Asked while a new tab shows in that group, it opens no other and gives
+  that one's search the keyboard. In a browser there is no row and no +: the command opens the start page in a tab of the
+  browser's own (`openApart`).
+- The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
+  telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
+  scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
+  brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.

@@ -107,6 +107,8 @@ import { drawsTabs } from './views/drawtab.ts';
 import { pinLines } from './views/pinto.tsx';
 import { offer } from './views/rowmenu.tsx';
 import { opensMenu } from './viewmenu.ts';
+import { newTab } from './blanktab.ts';
+import { boundTo, keysSaid } from './views/keycaps.tsx';
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -293,13 +295,26 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of Help and the bell at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of the + and of Help and the bell at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
-    const tail = strip?.querySelector<HTMLElement>('.tabs-tail')?.offsetWidth ?? 0;
-    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - tail, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
+    const end = ['.tabs-tail', '.tabs-new'].reduce((sum, part) => sum + (strip?.querySelector<HTMLElement>(part)?.offsetWidth ?? 0), 0);
+    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - end, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
+  // The + stays in sight against Help and the bell, which stay at the row's end: the stylesheet is told how wide they
+  // are (`--tail`), as they are drawn, the bell being the wider while it has a count.
+  useLayoutEffect(() => {
+    const strip = row.current;
+    const tail = strip?.querySelector<HTMLElement>('.tabs-tail');
+    if (!strip) return;
+    if (!tail) return void strip.style.removeProperty('--tail');
+    const said = () => strip.style.setProperty('--tail', `${tail.getBoundingClientRect().width}px`);
+    said();
+    const sized = new ResizeObserver(said);
+    sized.observe(tail);
+    return () => sized.disconnect();
+  }, [topRight]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
     const strip = row.current;
@@ -402,6 +417,10 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
           </button>
         );
       })}
+      {/* A new tab, as a browser's +: after the last tab, and at the row's end, in sight, while its tabs scroll under it. */}
+      <button class="tabs-new" type="button" aria-label="New tab" title={newTabSaid()} onClick={() => newTab(entry.id)}>
+        {signs.plus()}
+      </button>
       <span class={classes('tabs-end', here && here.before === null && 'drop-before')} />
       {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
       {topRight && (
@@ -622,8 +641,14 @@ function View({ tab }: { tab: Tab }) {
     case 'machine':
       return <MachineFile path={tab.path} />;
     default:
-      return <Home />;
+      return <Home at={tabKey(tab)} />;
   }
+}
+
+/** What the + says where it is pointed at: what it does, and the keys that do it too, where any are bound. */
+function newTabSaid(): string {
+  const keys = boundTo('tab.new')[0]?.keys;
+  return keys ? `New tab (${keysSaid(keys)})` : 'New tab';
 }
 
 /** What a tab says where it is pointed at, where that is more than what it is called: a told line's first sentence whole. */
@@ -710,6 +735,9 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Page' };
+    case 'home':
+      // A new tab is called one, as a browser calls its own, until what is opened from it takes its place (`blanktab.ts`).
+      return { glyph: '⌂', title: tab.n === undefined ? 'Start' : 'New tab' };
     default:
       return { glyph: '⌂', title: 'Start' };
   }

@@ -142,6 +142,7 @@ import './navhint.css';
 import './tabstrip.css';
 import './receipt.css';
 import './bell.css';
+import './startsearch.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

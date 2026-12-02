@@ -6,7 +6,11 @@
 import { isSlug } from './contents.ts';
 
 export type Tab =
-  | { kind: 'home' }
+  /**
+   * The start page. `n` is said of a new tab (`blanktab.ts`): a start page of its own, known as `home:<n>`, which what is
+   * opened from it takes the place of, as a browser's new tab is. The start page there always was has none.
+   */
+  | { kind: 'home'; n?: number }
   | { kind: 'channel'; id: string }
   | { kind: 'file'; project: string; path: string }
   /**
@@ -102,6 +106,8 @@ export type Tab =
 
 export function tabKey(tab: Tab): string {
   switch (tab.kind) {
+    case 'home':
+      return tab.n === undefined ? 'home' : `home:${tab.n}`;
     case 'channel':
       return `channel:${tab.id}`;
     case 'file':
@@ -148,6 +154,9 @@ export function tabKey(tab: Tab): string {
       return tab.kind;
   }
 }
+
+/** Whether a tab's key is a new tab's (`home:<n>`): a start page that what is opened from it takes the place of. */
+export const isNewTab = (key: string): boolean => key.startsWith('home:');
 
 const part = (text: string) => text.split('/').map(encodeURIComponent).join('/');
 
