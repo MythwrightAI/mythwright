@@ -881,7 +881,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `folds` (`boxes`, `chevrons`: how every tree of the side panel shows what folds, *Tree folds*; a
   setting kept before it was a word reads as `boxes`) and `page` (`left`, `centred`, `full`: where the
   reading column stands in the room its page has; nothing until it is chosen, `UNCHOSEN` in the client
-  and left out of what is kept, so that each page stands as it always did for whoever never chose).
+  and left out of what is kept, so that each page stands as it always did for whoever never chose) and
+  `rows` (`25`, `50`, `75`, `100`, `off`: how many rows a page of a table shows where its view says
+  nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
+  a setting kept before it was a word reads as `50`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

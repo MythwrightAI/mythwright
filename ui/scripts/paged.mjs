@@ -1,6 +1,6 @@
 // A view read a page at a time, its load limit (`ui/src/paging.ts`,
-// `views/pagedrows.tsx`, `views/boardpages.tsx`), and read a window at a
-// time where it says none.
+// `views/pagedrows.tsx`, `views/boardpages.tsx`), 50 rows a page where it
+// says nothing, and a window at a time where it says Off.
 //
 //   DAEMON=../target/debug/factory node scripts/paged.mjs [out-dir]
 //
@@ -9,13 +9,24 @@
 // board one column of which has `CARDS` cards. Held here, by what the page
 // shows and what it asks of the daemon:
 //
-//   - with no load limit, the table asks for its rows a window at a time,
-//     never more than a reading answers, and never the whole table, also as
-//     it is scrolled to its middle;
-//   - the Tools panel's Load limit line says None; chosen at 50 a page, the
-//     view is the reader's own draft, the table draws no more than a page,
-//     says "Page 1 of 120" at its foot, and every reading is held inside the
-//     page;
+//   - a view that says nothing is paged, 50 rows: "Page 1 of 120" at its
+//     foot, no more than a page drawn, every reading held inside the page,
+//     and no draft; a table with fewer rows than a page shows no pager, and
+//     a board laid out as a table is paged alike;
+//   - the Tools panel's Load limit line says so; Off in it is the reader's
+//     own draft, said as nought, and the table then asks for its rows a
+//     window at a time, never more than a reading answers, and never the
+//     whole table, also as it is scrolled to its middle; Default in it is
+//     the view saying nothing again, and no draft;
+//   - the control beside the pager says 50 per page and drops down the same
+//     choices: 75 chosen by the pointer, 100 by the keys (which are on the
+//     control again after), another number typed, and Off;
+//   - the reader's own setting (Rows per page) says what a view that says
+//     nothing shows: Off and 75 of it worn at once;
+//   - chosen at 50 a page, the view is the reader's own draft;
+//   - a row added from page one of a table with two pages is brought into
+//     view on the second; a row opened by its address, on no page shown, is
+//     opened into its form over the table;
 //   - Next and Previous by their buttons and by Alt and Page Down or Page Up
 //     turn a page: its rows the page's, from its top, and what is asked
 //     inside the page alone; words searched for go back to the first page;
@@ -26,8 +37,8 @@
 //     keys from one of its cards; a card added while page 2 shows, ranked
 //     onto page 1, not shown there and one placed among page 2's cards
 //     shown in its place, the column counting both;
-//   - at a phone's width the table's pager in the window and a page turned
-//     by touch, nothing wider than the screen.
+//   - at a phone's width the table's pager in the window, a page turned and
+//     a size chosen beside it by touch, nothing wider than the screen.
 //
 // The environment variables are those of walkthrough.mjs. Several may be
 // run at once, each with a folder of its own under `out-dir`.
@@ -56,9 +67,13 @@ const home = join(out, `${own}-home`);
 
 const TABLES = blueprint({
   name: 'runs',
-  description: "A table of runs whose view everybody sees, a row for each, as a script's command keeps them.",
+  description: "A table of runs whose view everybody sees, a row for each, as a script's command keeps them; tasks of two pages, and a few notes.",
   holds: ['projects'],
-  steps: [{ key: 'runs', do: 'collection.ensure', with: { name: 'runs', fields: { title: { type: 'text', required: true }, seconds: { type: 'number' } }, views: { runs: { kind: 'table' } } } }],
+  steps: [
+    { key: 'runs', do: 'collection.ensure', with: { name: 'runs', fields: { title: { type: 'text', required: true }, seconds: { type: 'number' } }, views: { runs: { kind: 'table' } } } },
+    { key: 'tasks', do: 'collection.ensure', with: { name: 'tasks', fields: { title: { type: 'text', required: true } }, views: { tasks: { kind: 'table' } } } },
+    { key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true } }, views: { notes: { kind: 'table' } } } },
+  ],
 });
 const pad = (n) => String(n).padStart(6, '0');
 
@@ -95,6 +110,8 @@ try {
     );
   };
   await fill(ROWS, (nth) => send('/collections/shop/runs/records', { fields: { title: `Run ${pad(nth + 1)}`, seconds: (nth * 37) % 1000 } }));
+  for (let nth = 0; nth < 60; nth += 1) await send('/collections/shop/tasks/records', { fields: { title: `Task ${pad(nth + 1)}` } });
+  for (let nth = 0; nth < 12; nth += 1) await send('/collections/shop/notes/records', { fields: { title: `Note ${pad(nth + 1)}` } });
   const columns = (await (await fetch(`${url}/api/board/shop`, { headers: { authorization: `Bearer ${key}` } })).json()).columns;
   const long = columns[0];
   // Added one after another, so that the column's order is the order they were added in.
@@ -207,23 +224,132 @@ try {
   await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
   await rows(page).first().waitFor();
 
-  // ---- no load limit: a window at a time, the whole table never
-  expect(`no pager where the view says no load limit, got ${await page.locator('.split [data-pager]').count()}`, (await page.locator('.split [data-pager]').count()) === 0);
+  // ---- a view that says nothing: 50 rows a page, and nothing of the view changed
+  const pager = (of = '*') => page.locator(`.split [data-pager="${of}"]`);
+  const hint = async () => (await line(page, 'load').locator('.hint').textContent()) ?? '';
+  const draft = async () => (await (await fetch(`${url}/api/collections/shop/runs/views`, { headers: { authorization: `Bearer ${key}` } })).json()).drafts?.find((one) => one.name === 'runs');
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page of a view that says nothing');
+  heldTo(0, 0, 50, 50, 'the first page of a view that says nothing');
+  expect('no draft of a view nobody changed', (await page.locator('.view-drafted').count()) === 0);
+  expect(`the control beside the pager to say 50 per page, got ${await pager().locator('.pager-size').innerText()}`, (await pager().locator('.pager-size').innerText()).startsWith('50 per page'));
+
+  // ---- Off, from the Tools panel: a draft that says so, a window at a time, the whole table never
+  await toolsShown(page);
+  expect(`the Load limit line to say 50 per page, got ${await hint()}`, (await hint()) === '50 per page');
+  await line(page, 'load').click();
+  await panel(page).locator('.tools-title', { hasText: 'Load limit' }).waitFor();
+  const radio = (within, name) => within.getByRole('radio', { name, exact: true });
+  expect('Default chosen where the view says nothing', (await radio(panel(page), 'Default: 50 per page').getAttribute('aria-checked')) === 'true');
+  await page.screenshot({ path: `${out}/paged-1-load.png` });
+  let from = asked.length;
+  await radio(panel(page), 'Off').click();
+  await page.locator('.view-drafted').waitFor();
+  await pager().waitFor({ state: 'detached' });
+  expect(`Off kept as said, got ${JSON.stringify(await draft())}`, (await draft())?.pages === 0);
   expect(`at most two hundred rows drawn, got ${await rows(page).count()}`, (await rows(page).count()) <= 200);
   await page.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = box.scrollHeight / 2));
   await page.waitForFunction(() => Number(document.querySelector('.split table.grid tbody tr[data-row]')?.dataset.rank ?? 0) > 1000);
-  const windows = readings(0);
-  expect(`windows read as scrolled, at most a hundred each, got ${JSON.stringify(windows)}`, windows.length >= 2 && windows.every((one) => one.limit <= 100) && windows.some((one) => one.at !== null && one.at > 1000));
+  const windows = readings(from);
+  expect(`windows read as scrolled, at most a hundred each, got ${JSON.stringify(windows)}`, windows.length >= 1 && windows.every((one) => one.limit <= 100) && windows.some((one) => one.at !== null && one.at > 1000));
   expect('the table never read whole', wholeReads(0).length === 0);
+  // Default: the view says nothing again, which is the view as it is saved.
+  await radio(panel(page), 'Default: 50 per page').click();
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page, nothing said again');
+
+  // ---- the control beside the pager: the same choices, by the pointer and by the keys
+  const sizes = page.getByRole('dialog', { name: 'How many a page shows' });
+  const size = () => pager().locator('.pager-size');
+  await size().click();
+  await sizes.waitFor();
+  const offered = await sizes.getByRole('radio').allInnerTexts();
+  expect(`Default, Off, 25, 50, 75 and 100 offered at the pager, got ${offered.join(' | ')}`, ['Default: 50 per page', 'Off', '25 per page', '50 per page', '75 per page', '100 per page'].every((word, nth) => offered[nth]?.startsWith(word)) && offered.length === 6);
+  await page.screenshot({ path: `${out}/paged-1-sizes.png` });
+  await radio(sizes, '75 per page').click();
+  await sizes.waitFor({ state: 'detached' });
+  await pagerSays(page, 'Page 1 of 80');
+  await pageIs(page, 1, 75, 'a page of 75');
+  await page.locator('.view-drafted').waitFor();
+  await size().focus();
+  await page.keyboard.press('Enter');
+  await sizes.waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.startsWith('75 per page'));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await sizes.waitFor({ state: 'detached' });
+  await pagerSays(page, 'Page 1 of 60');
+  expect('the keyboard on the control again', await size().evaluate((one) => one === document.activeElement));
+  await page.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = 0));
+  await page.waitForFunction(() => document.querySelector('.split table.grid tbody tr[data-row]')?.dataset.rank === '0');
+  expect(`a page of 100 from its first row, got ${await rows(page).first().getAttribute('data-row')}`, (await rows(page).first().getAttribute('data-row')) === 'shop-runs-1');
+  await page.keyboard.press('Enter');
+  await sizes.waitFor();
+  await page.keyboard.press('Escape');
+  await sizes.waitFor({ state: 'detached' });
+  expect('the keyboard on the control once it is put away by Escape', await size().evaluate((one) => one === document.activeElement));
+  await size().click();
+  await sizes.getByLabel('Rows a page shows').fill('40');
+  await sizes.getByLabel('Rows a page shows').press('Enter');
+  await sizes.waitFor({ state: 'detached' });
+  await pagerSays(page, 'Page 1 of 150');
+  await pageIs(page, 1, 40, 'a page of a number typed');
+  await size().click();
+  await radio(sizes, 'Off').click();
+  await pager().waitFor({ state: 'detached' });
+  expect(`Off kept from the pager too, got ${JSON.stringify(await draft())}`, (await draft())?.pages === 0);
+  expect('the keyboard in the table once the pager is gone', await page.locator('.split .grid-scroll').evaluate((box) => box.contains(document.activeElement)));
+  await page.locator('.view-drafted').getByRole('button', { name: 'Reset' }).click();
+  await pagerSays(page, 'Page 1 of 120');
+
+  // ---- the reader's own setting says what a view that says nothing shows
+  const setting = async (rows) => {
+    const kept = await fetch(`${url}/api/appearance`, { method: 'PUT', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ rows }) });
+    expect(`the setting kept, got ${kept.status}`, kept.ok);
+  };
+  await setting('off');
+  await pager().waitFor({ state: 'detached' });
+  await setting('75');
+  await pagerSays(page, 'Page 1 of 80');
+  expect(`the panel to say the setting's, got ${await panel(page).getByRole('radio').first().innerText()}`, (await panel(page).getByRole('radio').first().innerText()).startsWith('Default: 75 per page'));
+  await setting('50');
+  await pagerSays(page, 'Page 1 of 120');
+
+  // ---- fewer rows than a page: no pager; two pages, and a row added from the first brought into view on the second
+  await show(page, 'Notes');
+  await page.getByRole('heading', { name: 'Shop notes', level: 1 }).waitFor();
+  await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('.split table.grid tbody tr[data-row]').length === 12);
+  expect('no pager where there are fewer rows than a page', (await page.locator('.split [data-pager]').count()) === 0);
+  await show(page, 'Tasks');
+  await page.getByRole('heading', { name: 'Shop tasks', level: 1 }).waitFor();
+  await pagerSays(page, 'Page 1 of 2');
+  await pageIs(page, 1, 50, 'the first tasks');
+  await page.locator('.split .grid-new').click();
+  const writing = grid(page).locator('tbody td.editing input');
+  await writing.fill('Task written here');
+  await writing.press('Enter');
+  await pagerSays(page, 'Page 2 of 2');
+  await pageIs(page, 51, 61, 'the second page, with the row added');
+  const seenRow = await rows(page).last().evaluate((one) => {
+    const [row, box] = [one.getBoundingClientRect(), one.closest('.grid-scroll').getBoundingClientRect()];
+    return { words: one.textContent, in: row.top >= box.top && row.bottom <= box.bottom + 0.5 };
+  });
+  expect(`the row added in view, got ${JSON.stringify(seenRow)}`, seenRow.words.includes('Task written here') && seenRow.in);
+
+  // ---- a row opened by its address, on no page shown, is opened into its form over the table
+  await page.goto(`${url}/shop/runs#shop-runs-5000`);
+  await page.locator('.drawer').getByText('Run ', { exact: false }).first().waitFor();
 
   // ---- Load limit, from the Tools panel: 50 a page, a draft of the reader's
+  await show(page, 'Runs');
+  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await pagerSays(page, 'Page 1 of 120');
   await toolsShown(page);
-  expect(`the Load limit line to say None, got ${await line(page, 'load').locator('.hint').textContent()}`, (await line(page, 'load').locator('.hint').textContent()) === 'None');
-  await line(page, 'load').click();
-  await panel(page).locator('.tools-title', { hasText: 'Load limit' }).waitFor();
-  await page.screenshot({ path: `${out}/paged-1-load.png` });
-  let from = asked.length;
-  await panel(page).getByRole('radio', { name: '50 per page' }).click();
+  if (await line(page, 'load').count()) await line(page, 'load').click();
+  from = asked.length;
+  await radio(panel(page), '50 per page').click();
   await page.locator('.view-drafted').waitFor();
   await pagerSays(page, 'Page 1 of 120');
   await pageIs(page, 1, 50, 'the first page');
@@ -278,15 +404,25 @@ try {
   await pagerSays(page, 'Page 1 of 120');
   await pageIs(page, 1, 50, 'the first page once the words are gone');
 
-  // ---- a board's columns, 25 a page
+  // ---- a board laid out as a table is paged as any table; its columns are not until its view says a size
+  await send('/collections/shop/board/views', { name: 'Rows', kind: 'table' });
   await show(page, 'Board');
+  await page.locator('.board .card').first().waitFor();
+  expect('no pager in a board whose view says nothing', (await page.locator('.split [data-pager]').count()) === 0);
+  const tabs = page.locator('.view-head');
+  await tabs.getByText('Rows', { exact: true }).first().click();
+  await pagerSays(page, `Page 1 of ${Math.ceil(CARDS / 50)}`);
+  expect(`a page of cards drawn, got ${await rows(page).count()}`, (await rows(page).count()) === 50);
+  await tabs.getByText('Board', { exact: true }).first().click();
+
+  // ---- a board's columns, 25 a page
   await page.locator('.board .card').first().waitFor();
   await toolsShown(page);
   from = asked.length;
   await line(page, 'load').click();
   // The board is read again a moment after the view changes, with each column's first page.
   const boardRead = page.waitForRequest((request) => /\/api\/board\/shop\?.*first=25/.test(request.url()));
-  await panel(page).getByRole('radio', { name: '25 per page' }).click();
+  await radio(panel(page), '25 per page').click();
   await boardRead;
   const column = page.locator(`.board > .column[data-column="${long}"]`);
   const pages = Math.ceil(CARDS / 25);
@@ -368,6 +504,15 @@ try {
   const crowded = await pageCrowded(small, 'body');
   expect(`nothing of the page over anything else or past the window on a phone: ${crowded.join('; ')}`, crowded.length === 0);
   await small.screenshot({ path: `${out}/paged-6-phone.png` });
+  // How many a page shows, chosen beside the pager by touch.
+  await small.locator('.split [data-pager="*"] .pager-size').tap();
+  const choices = small.getByRole('dialog', { name: 'How many a page shows' });
+  await choices.waitFor();
+  const box = await choices.boundingBox();
+  expect(`the choices in the window on a phone, got ${JSON.stringify(box)}`, box.x >= 0 && box.x + box.width <= 390.5 && box.y >= 0 && box.y + box.height <= 844.5);
+  await small.screenshot({ path: `${out}/paged-7-phone-sizes.png` });
+  await choices.getByRole('radio', { name: '25 per page', exact: true }).tap();
+  await pagerSays(small, 'Page 1 of 240');
   await phone.close();
 
   await browser.close();

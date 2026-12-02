@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bounded, loadSaid, pageIn, pageSaid, pageSizeOf, pagesOf, PAGES_MOST, spanOf, turned } from './paging.ts';
+import { bounded, loadSaid, OFF, pageSize, pageIn, pageSaid, pageSizeOf, pagesOf, PAGES_MOST, spanOf, turned } from './paging.ts';
 
 test('a size typed is a whole number from one to what one reading answers, else nothing', () => {
   assert.equal(pageSizeOf('40'), 40);
@@ -9,10 +9,23 @@ test('a size typed is a whole number from one to what one reading answers, else 
   for (const wrong of ['0', '201', '2.5', '-3', 'fifty', '']) assert.equal(pageSizeOf(wrong), null, wrong);
 });
 
-test('the line says the size of a page, or None where the view is read as it is scrolled', () => {
-  assert.equal(loadSaid(null), 'None');
-  assert.equal(loadSaid(undefined), 'None');
+test('the line says the size of a page, or Off where the view is read as it is scrolled', () => {
+  assert.equal(loadSaid(null), 'Off');
   assert.equal(loadSaid(50), '50 per page');
+});
+
+test('a view that says nothing is paged as its reader has it where it is a table, one that says Off never is, and a size said is the size', () => {
+  const cases: [number | null | undefined, 'table' | 'board', string, number | null][] = [
+    [undefined, 'table', '50', 50],
+    [null, 'table', '75', 75],
+    [null, 'table', 'off', null],
+    [OFF, 'table', '50', null],
+    [25, 'table', 'off', 25],
+    [null, 'board', '50', null],
+    [OFF, 'board', '50', null],
+    [25, 'board', '50', 25],
+  ];
+  for (const [said, as, usual, size] of cases) assert.equal(pageSize(said, as, usual), size, JSON.stringify([said, as, usual]));
 });
 
 test('rows come to pages of a size, an empty view to one page, and a page asked past the last is the last', () => {

@@ -401,9 +401,10 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             hand.adds
               ? async (title) => {
                   setAdding(false);
-                  if (title) await attempt(() => api.addRecord(project, name, { [called?.name ?? 'title']: title }));
+                  const made = title ? await attempt(() => api.addRecord(project, name, { [called?.name ?? 'title']: title })) : undefined;
                   if (whole) reload();
                   reading.again();
+                  return made?.id;
                 }
               : undefined
           }

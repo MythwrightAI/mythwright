@@ -1,11 +1,15 @@
 // A view read a page at a time: its load limit, as Notion calls it (the
-// view's `pages`, how many rows a page shows). Nothing said, a table is read
-// a window at a time as it is scrolled (`window.ts`) and a board's column
-// its first window and Show more; said, a table and each column of a board
-// show one page, with the way to the next and the one before and which page
-// of how many it is, and only that page is read from the daemon: a table's
-// window is never asked past the page's ends (`bounded`), a column's page
-// is asked by the rank of its first card.
+// view's `pages`, how many rows a page shows). A table and each column of a
+// board then show one page, with the way to the next and the one before and
+// which page of how many it is, and only that page is read from the daemon:
+// a table's window is never asked past the page's ends (`bounded`), a
+// column's page is asked by the rank of its first card.
+//
+// A view says a size, or Off (`OFF`, nought), or nothing. Nothing said, a
+// table is paged as its reader's own setting has it (`rows` of their
+// appearance, 50 as it usually is, `appearance.ts`) and a board's columns
+// are not. Off, a table is read a window at a time as it is scrolled
+// (`window.ts`) and a board's column its first window and Show more.
 //
 // Which page is shown is the reader's and the tab's, never the view's: a
 // view saved for everybody says how many a page shows, not where each
@@ -15,7 +19,9 @@
 import type { Next } from './window.ts';
 
 /** The sizes offered for a page, as Notion's load limit offers them; any other from 1 to `PAGES_MOST` is typed. */
-export const PAGE_SIZES = [25, 50, 100];
+export const PAGE_SIZES = [25, 50, 75, 100];
+/** What a view that says Off says: kept apart from saying nothing. */
+export const OFF = 0;
 /** How many rows a page shows at most: what one reading answers (`typed::views::PAGES_MOST`). */
 export const PAGES_MOST = 200;
 
@@ -27,9 +33,23 @@ export function pageSizeOf(typed: string): number | null {
   return size >= 1 && size <= PAGES_MOST ? size : null;
 }
 
-/** What a view says of its pages as the Tools panel's line says it. */
-export function loadSaid(size: number | null | undefined): string {
-  return size ? `${size} per page` : 'None';
+/** How a view that can be read a page at a time is laid out. */
+export type PagedAs = 'table' | 'board';
+
+/**
+ * How many rows a page shows, or nothing where there are no pages: what the
+ * view says, and where it says nothing, for a table what its reader's own
+ * setting says (`usual`: a size, or a word that is none, as `off` is) and
+ * for a board's columns none.
+ */
+export function pageSize(said: number | null | undefined, as: PagedAs, usual: string): number | null {
+  if (said !== null && said !== undefined) return said > OFF ? said : null;
+  return as === 'table' ? pageSizeOf(usual) : null;
+}
+
+/** How many rows a page shows as a line says it. */
+export function loadSaid(size: number | null): string {
+  return size ? `${size} per page` : 'Off';
 }
 
 /** How many pages `count` rows come to at `size` a page: one at least, an empty page of an empty view. */
