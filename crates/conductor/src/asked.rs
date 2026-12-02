@@ -103,6 +103,24 @@ impl Engine {
         let _ = self.inner.behaviours.set(behaviours);
     }
 
+    /// Installs the most a run decides, once, for every conductor of the
+    /// factory: what a factory is given in place of
+    /// `behaviour::MOST_DECIDED`.
+    pub fn set_most_decided(&self, most: usize) {
+        let _ = self.inner.most_decided.set(most);
+    }
+
+    /// The most a run decides here. Only a run's own asking reads it (`ask`):
+    /// a handler's first look and a rule are passed by or answered only by
+    /// an ending, which no count of decisions refuses. A blueprint asked
+    /// once through the API (`modules::kept::asked`) is read against
+    /// `behaviour::MOST_DECIDED` whatever the factory was given: it knows
+    /// no conductor, and only a factory that is its own test is given
+    /// another.
+    pub(crate) fn most_decided(&self) -> usize {
+        self.inner.most_decided.get().copied().unwrap_or(behaviour::MOST_DECIDED)
+    }
+
     fn behaviour(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
         self.behaviour_found(None, name, version)
     }
@@ -583,7 +601,7 @@ fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<
     let read = match answered {
         Err(panicked) => Err(format!("its `next` failed: {}", panicked_with(panicked.as_ref()))),
         Ok(Err(failed)) => Err(failed.0),
-        Ok(Ok(answer)) => behaviour::read(behaviour.meta(), view, &answer),
+        Ok(Ok(answer)) => behaviour::read_within(behaviour.meta(), view, &answer, cx.engine.most_decided()),
     };
     // Said by what it is said of everywhere else (`behaviour`), with its
     // version, so that what is measured has no label a behaviour could give.

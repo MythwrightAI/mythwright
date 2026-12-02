@@ -405,7 +405,10 @@ the test program in `crates/hosting/standin`.
   waiting included, and says nothing of how soon a play was judged.
   Name one as `abreast::simulated::…` for `cargo xtask crowd` and
   `--exact`; a new module of scenarios goes there too. Nothing in a scenario may rely on
-  the other tests being over.
+  the other tests being over. So does a test that is long by itself,
+  which begun where its name puts it is the last one running; better
+  still, make it short (`overfull.rs`, a column past a limit the test
+  gives its factory, where it was a column of a thousand cards).
 - A play, and the factory its scenario sets up, are boxed where awaited
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
   stack small; something new awaited there that sets a factory up is
