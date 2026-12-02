@@ -3,10 +3,9 @@
 .relation-links { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .relation-link { max-width: 100%; height: calc(22px * var(--tall)); padding: 0 6px; overflow: hidden; border: 0; border-radius: calc(4px * var(--round)); background: var(--bg3); color: var(--text); font-size: calc(13px * var(--size)); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; text-overflow: ellipsis; }
 .relation-link:hover { background: var(--bg2); text-decoration-color: currentColor; }
-/* In a record's form, beside the field's name, each a way to what it names. */
-.field-relation > .relation-links { margin-left: 8px; vertical-align: middle; }
-.field-relation .relation-link { height: calc(20px * var(--tall)); font-size: calc(12px * var(--size)); }
-.field-relation > .relation-links + .select { margin-top: 4px; }
+/* In a record's form, what it names is the picker's tags, each name pressed for a menu that goes to it. */
+.tag-open { min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; line-height: inherit; text-align: left; }
+.tag-open:hover { background: none; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 /* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
 .field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 

@@ -8,14 +8,19 @@
 // called the same are told apart by their ids (`choosable`). It is used in
 // a table's cell, in a record's form and among a document's properties
 // (`docprops.tsx`), so a relation is chosen the same way wherever it is.
+// In a record's form what it names is shown once, as the picker's tags:
+// a tag's name is pressed for a menu that goes to what it names (Go to
+// card), as a relation's value is opened in Notion.
 
 import { api } from '../api.ts';
 import { fileOf } from '../library.ts';
 import { Select } from '../select.tsx';
+import { rowWords } from '../sits.ts';
 import { collections, openTab, showCard } from '../store.ts';
 import { choosable, idsOf, namedAll } from '../table.ts';
 import type { Field, Named } from '../table.ts';
 import { showRow } from './records.tsx';
+import { offer } from './rowmenu.tsx';
 
 /**
  * Opens the record `id` of the table `name`: a document as its file, a
@@ -38,15 +43,19 @@ export function openNamed(project: string, name: string, id: string, rows?: Name
   else void api.record(id).then((read) => openTab({ kind: 'file', project, path: fileOf(table, read) }), () => showRow(project, name, id));
 }
 
+/** What one record of the table `name` is gone to as: a card on a board, and else what the table calls one of its rows. */
+export function goneToAs(project: string, name: string): string {
+  if (name === 'board') return 'card';
+  return rowWords((collections.value[project] ?? []).find((one) => one.name === name) ?? name).one;
+}
+
 /**
  * What a relation names, each by what it is called and pressed to open
- * it; one that is gone is said as it was named, struck, and opens nothing
- * (or is left out, `there`).
+ * it; one that is gone is said as it was named, struck, and opens nothing.
  */
-export function RelationLinks({ project, field, value, others, there }: { project: string; field: Field; value: unknown; others: Named; there?: boolean }) {
+export function RelationLinks({ project, field, value, others }: { project: string; field: Field; value: unknown; others: Named }) {
   const of = field.of[0] ?? '';
-  // Beside a picker, which says what is gone itself, only what is there.
-  const all = namedAll(field, value, others).filter((one) => !there || !one.gone);
+  const all = namedAll(field, value, others);
   if (all.length === 0) return null;
   return (
     <span class="relation-links">
@@ -69,11 +78,24 @@ export function RelationLinks({ project, field, value, others, there }: { projec
  * What a relation names, chosen from the records of the table it names:
  * typing narrows them, and one is chosen (`record`) or as many as are
  * wanted (`records`). It says each change as ids, or nothing for none.
+ * Given the project (a record's form), each one chosen that is there is
+ * pressed for a menu that goes to it.
  */
-export function RelationPick({ field, value, others, self, label, focused, placeholder, onChange }: { field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
+export function RelationPick({ project, field, value, others, self, label, focused, placeholder, onChange }: { project?: string; field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
   const many = field.kind === 'records';
   const from = choosable(field, value, others, self);
   const held = idsOf(value);
+  const of = field.of[0] ?? '';
+  const gone = new Set(namedAll(field, value, others).filter((one) => one.gone).map((one) => one.id));
+  const opens = (item: unknown) => {
+    const one = from.find((each) => each.name === String(item));
+    if (!project || !one || gone.has(one.id)) return null;
+    return (button: HTMLElement) => {
+      const at = button.getBoundingClientRect();
+      const go = { label: `Go to ${goneToAs(project, of)}`, act: () => openNamed(project, of, one.id, others[of]?.rows) };
+      offer({ x: at.left, y: at.bottom + 4 }, [go], { from: button, label: one.name });
+    };
+  };
   return (
     <Select
       label={label}
@@ -83,6 +105,7 @@ export function RelationPick({ field, value, others, self, label, focused, place
       clears={!many}
       focused={focused}
       placeholder={placeholder}
+      opens={opens}
       onChange={(next) => {
         const ids = from.filter((one) => next.map(String).includes(one.name)).map((one) => one.id);
         onChange(many ? ids : (ids[0] ?? null));

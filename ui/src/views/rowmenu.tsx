@@ -102,6 +102,11 @@ export function offeredBy(from: HTMLElement | null): boolean {
   return from !== null && by === from;
 }
 
+/** What opened the menu that is open, where something did: a press in the menu is counted as one there (`backline.tsx`). */
+export function openedFrom(): HTMLElement | undefined {
+  return menu.peek()?.from;
+}
+
 /** Puts the menu away. */
 export function putAway(): void {
   menu.value = null;

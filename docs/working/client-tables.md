@@ -158,8 +158,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   left empty, say as their placeholder what applies and where that comes from, read once with
   the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
-  its board, any other row in its table's form. In a record's form and among a document's
-  properties each is a link (`RelationLinks`); in a table, a relation's cell is a link too: its
+  its board, any other row in its table's form. In a record's form (a row's page, a card's) it is
+  shown once, as the picker's tags: a tag's name is a button (`tag-open`, `opens` of `Select`)
+  that, pressed or given Enter or Space, opens the one menu (`rowmenu.tsx`) with **Go to card**
+  for a board's card and else **Go to** what the table calls one of its rows (`goneToAs`, by
+  `rowWords`); its × still removes it, and a press in that menu is a press in the drawer for its way
+  back (`pressedAt`). Among a document's properties each is a link (`RelationLinks`); in a
+  table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
 - A document's properties are at the top of its page in **Write** (`views/docprops.tsx`, decided

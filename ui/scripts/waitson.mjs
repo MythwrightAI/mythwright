@@ -5,7 +5,10 @@
 // A new project's board, three cards. One is opened from the board: its form has Waits on and Fixes, each with a
 // line under it saying what it does. A card is chosen for Waits on by typing part of its title, which offers the
 // other cards by their titles and never the card itself; saved, the card waits on it, as the terminal reads it,
-// and opened again its form says so by the other card's title, which opens that card. The card's own review fields
+// and opened again its form says so once, by the other card's title in the picker, with no line of links beside
+// it: pressed, that title opens a menu that says Go to card and nothing more, put away by Escape with the form as it
+// was; Space and Enter open it from the keyboard, Enter on Go to card opens that card with a way back to the one it
+// was gone to from, and the press does the same once gone back. The card's own review fields
 // are empty, and each says what applies instead and where that comes from: the column's where the review stage's
 // row says one, the default otherwise. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -142,17 +145,57 @@ try {
   const after = JSON.parse(held).data.after;
   expect(`the card to wait on shop-1, got ${JSON.stringify(after)}`, JSON.stringify(after) === '["shop-1"]');
 
-  // Opened again, it says what it waits on by its title, and that opens it.
+  // Opened again, it says what it waits on once, by its title in the picker, and that title is pressed for a menu
+  // that goes to it (`src/views/relation.tsx`).
   await page.locator('.card', { hasText: 'Put the shelves up' }).click();
   drawer = drawerAtRest(page);
   await drawer.getByLabel('Title', { exact: true }).waitFor();
-  const link = relation('Waits on').getByRole('button', { name: 'Open Lay the floor', exact: true });
-  await link.waitFor();
+  const chip = relation('Waits on').locator('.select-field .tag').getByRole('button', { name: 'Lay the floor', exact: true });
+  await chip.waitFor();
+  const said = await relation('Waits on').getByText('Lay the floor', { exact: true }).count();
+  expect(`the card it waits on to be said once, got ${said} times`, said === 1);
+  expect('no line of links beside the field', (await relation('Waits on').locator('.relation-links').count()) === 0 && (await relation('Waits on').getByRole('button', { name: 'Open Lay the floor' }).count()) === 0);
+  expect('its title to say it opens a menu', (await chip.getAttribute('aria-haspopup')) === 'menu');
   await page.screenshot({ path: `${out}/waitson-1-waits.png`, animations: 'disabled' });
-  await link.click();
+  const menu = page.locator('.row-menu[role="menu"]');
+  const offeredThere = async () => (await menu.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
+  await chip.click();
+  await menu.waitFor();
+  expect(`the menu to offer Go to card alone, got ${(await offeredThere()).join()}`, (await offeredThere()).join() === 'Go to card');
+  expect('the options not to have opened under it', (await relation('Waits on').getByRole('combobox', { name: 'Waits on', exact: true }).getAttribute('aria-expanded')) === 'false');
+  await page.screenshot({ path: `${out}/waitson-2-menu.png`, animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+  expect('Escape to have put the menu away and left the card open', (await drawer.getByLabel('Title', { exact: true }).inputValue()) === 'Put the shelves up');
+  const tagsNow = async () => (await relation('Waits on').locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
+  expect(`what it waits on to be as it was, got ${await tagsNow()}`, (await tagsNow()) === 'Lay the floor');
+
+  // From the keyboard: Space opens the menu, and so does Enter, which then goes to the card, with a way back.
+  await chip.focus();
+  await page.keyboard.press('Space');
+  await menu.waitFor();
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await menu.waitFor();
+  expect('the menu to have the keyboard', await page.evaluate(() => document.activeElement?.closest('.row-menu') != null && document.activeElement?.textContent?.trim() === 'Go to card'));
+  await page.keyboard.press('Enter');
+  const gone = drawerAtRest(page);
+  await gone.getByText('shop-1', { exact: true }).waitFor();
+  expect('the card it waits on to be the one opened', (await gone.getByLabel('Title', { exact: true }).inputValue()) === 'Lay the floor');
+  const back = gone.locator('.tools-back');
+  await back.waitFor();
+  await page.screenshot({ path: `${out}/waitson-3-opened.png`, animations: 'disabled' });
+
+  // Gone back, the press goes to it as the keys did.
+  await back.click();
+  drawer = drawerAtRest(page);
+  await drawer.getByText('shop-2', { exact: true }).waitFor();
+  await chip.click();
+  await menu.getByRole('menuitem', { name: 'Go to card', exact: true }).click();
   await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
-  expect('the card it waits on to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Lay the floor');
-  await page.screenshot({ path: `${out}/waitson-2-opened.png`, animations: 'disabled' });
+  expect('the card it waits on to be opened by the press', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Lay the floor');
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

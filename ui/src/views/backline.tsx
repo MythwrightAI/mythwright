@@ -10,15 +10,36 @@ import type { Scrolled } from '../returned.ts';
 import { goesBack, holdAt, lineWords } from '../toolsback.ts';
 import type { Step } from '../toolsback.ts';
 import { partAt } from './returned.tsx';
+import { openedFrom } from './rowmenu.tsx';
 
-/** The press the window is dispatching now, while it is. */
+/**
+ * Where a press or a key was, as a way back goes by: one in the menu is in
+ * what opened it, so that a card gone to from a relation's menu in the
+ * drawer (Go to card) is a step from the drawer, as a press in it is.
+ * Read as the press begins, while the menu is still open.
+ */
+export function pressedAt(target: EventTarget | null): Element | null {
+  if (!(target instanceof Element)) return null;
+  return target.closest('.row-menu') ? (openedFrom() ?? target) : target;
+}
+
+/** The press the window is dispatching now, while it is, and where it was (`pressedAt`). */
 let press: Event | null = null;
-if (typeof window !== 'undefined') window.addEventListener('click', (event) => void (press = event), true);
+let at: Element | null = null;
+if (typeof window !== 'undefined')
+  window.addEventListener(
+    'click',
+    (event) => {
+      press = event;
+      at = pressedAt(event.target);
+    },
+    true,
+  );
 
 /** What the press being dispatched now was in, of what `selector` finds; nothing once it is over or where it was elsewhere. */
 export function pressedIn(selector: string): Element | null {
-  if (press === null || press.eventPhase === Event.NONE || !(press.target instanceof Element)) return null;
-  return press.target.closest(selector);
+  if (press === null || press.eventPhase === Event.NONE || at === null) return null;
+  return at.closest(selector);
 }
 
 /**

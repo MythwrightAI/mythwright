@@ -20,7 +20,7 @@ import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
-import { RelationLinks, RelationPick } from './relation.tsx';
+import { RelationPick } from './relation.tsx';
 import { attachingOf } from './picturein.tsx';
 import { WriteBox } from './writebox.tsx';
 import { exactly, since } from '../stamps.ts';
@@ -329,12 +329,12 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     );
   }
   if (field.kind === 'record' || field.kind === 'records') {
-    // What it names, each opening what it names, and chosen from that table by typing (`relation.tsx`).
+    // What it names, shown once as the picker's tags, each pressed for a menu that goes to it, and chosen from that
+    // table by typing (`relation.tsx`).
     return (
       <div class="field-many field-relation">
         <span>{name}</span>
-        {project && <RelationLinks project={project} field={field} value={value} others={others ?? {}} there />}
-        <RelationPick field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
+        <RelationPick project={project} field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
         {note}
       </div>
     );

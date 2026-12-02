@@ -906,7 +906,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
   its scope kept is let go of: where the last press was inside the drawer and nothing was pressed
   elsewhere since, what it held is a step, keeping what its scope held (the card's tab, what was
-  typed) to be put back with it. A card opened from a relation's link puts the drawer away and opens
+  typed) to be put back with it. A card gone to from a relation's menu (Go to card; a press in a
+  menu opened from inside the drawer is one inside it, `pressedAt`) puts the drawer away and opens
   it again on its board, a moment after the press: the drawer put away by a press inside it is kept
   for that (`closed`). What the last step left, handed back by a way back of its own (a row's form
   opened from a card), is that step gone back on (`cameBack`). Anything else handed it, the drawer
@@ -946,8 +947,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
   panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
   `showMember` or `showCard` in the store, which tell `toolsKeeper` before and after. Pressed inside
-  the panel (a name in a card's Comments or a thread, a card named in a thread, a relation's open
-  link), what showed is left on the trail with its name, the tab inside it that showed (`data-tab`
+  the panel (a name in a card's Comments or a thread, a card named in a thread, a relation's Go to
+  card), what showed is left on the trail with its name, the tab inside it that showed (`data-tab`
   of the selected `role=tab`) and where its parts were scrolled (`scrollsIn`), but only where it was
   one thing (a card, somebody, a thread): a list has its own way back. The line under the panel's
   tabs (`.tools-back`, "← shop-1 · Comments", "Back to shop-1, Comments" to a screen reader) shows
