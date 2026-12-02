@@ -61,6 +61,32 @@ async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project
         "card.added: you as it stands without a choice"
     );
 
+    // A kind made from a terminal keeps its words and what it opens, each flag read with its value.
+    rig.run(&[
+        "notices",
+        "kind",
+        "card.left",
+        "--topic",
+        "board.item.moved",
+        "--fits",
+        "to=backlog",
+        "--whom",
+        "project",
+        "--says",
+        "{who} put {title} back",
+        "--opens",
+        "card:id",
+    ])
+    .await
+    .ok();
+    let kept = rig.run(&["api", "GET", "/api/notices/kinds"]).await.ok();
+    assert!(
+        kept.contains("\"says\": \"{who} put {title} back\"")
+            && kept.contains("\"opens\": \"card:id\"")
+            && kept.contains("\"fits\": \"to=backlog\""),
+        "{kept}"
+    );
+
     // A kind made of an event nobody describes is refused, with what to do.
     let refused = rig.run(&["notices", "kind", "nothing.here", "--topic", "nothing.said"]).await;
     assert!(refused.code != 0 && refused.err.contains("no event this factory describes"), "{}", refused.err);
