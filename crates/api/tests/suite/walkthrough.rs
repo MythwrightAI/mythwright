@@ -144,7 +144,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert_eq!((status, moved["status"].as_str()), (StatusCode::OK, Some("ready")));
     rig.event("board.item.moved", |event| event.data["to"] == "review").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
 
@@ -193,7 +193,7 @@ async fn from_signing_up_to_a_running_fleet() {
     .await;
     rig.event("card.finished", |event| event.data["stage"] == "done").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
     })
     .await;
 
@@ -484,7 +484,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     // for it then went on without failing in its turn, so nothing was said
     // twice, and nothing was asked for again.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
     let rounds = rig.read("/api/instances?project=shop").await;

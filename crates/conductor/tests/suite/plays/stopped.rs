@@ -1,7 +1,8 @@
 //! What is stopped, and what is done as something stops, fails or is
 //! carried over, stopped anywhere and started again: a child stopped by a
 //! decision and its parent from outside, each doing what it does as it
-//! stops; one stopped by name that need not be there; a handler's run cut
+//! stops; one stopped by name that need not be there, and one left be by
+//! what it says of itself; a handler's run cut
 //! by a stop; what a run does as it fails; what could not be done around a
 //! step, heard; a run its instance's next version no longer has; and a
 //! child started again at its next version, carried over.
@@ -70,6 +71,27 @@ fn stopper(view: &View) -> Value {
         vec![one("enough", "stop", json!({ "instance": "the-kid" }))],
         vec![one("also", "stop", json!({ "instance": "the-other", "missing_ok": true }))],
         vec![one("gone", "stop", json!({ "instance": "the-never", "missing_ok": true }))],
+        vec![one("after", "test.mark", json!({ "key": "after-stop" }))],
+    ];
+    standing(view, &begun, &[])
+}
+
+/// Starts two that stay, and stops each by name unless it says what
+/// leaves it be: the first does, the second does not; and stays.
+fn spares(view: &View) -> Value {
+    let start = |key: &str| {
+        one(key, "start", json!({ "blueprint": "test/leaves", "as": key, "with": { "word": key } }))
+    };
+    let unless = |kid: &str| {
+        let with =
+            json!({ "instance": kid, "missing_ok": true, "unless": { "param": "word", "is": "the-kid" } });
+        one(&format!("stop-{kid}"), "stop", with)
+    };
+    let begun = [
+        vec![start("the-kid"), start("the-other")],
+        vec![one("nap", "test.sleep", json!({ "for": "1m" }))],
+        vec![unless("the-kid")],
+        vec![unless("the-other")],
         vec![one("after", "test.mark", json!({ "key": "after-stop" }))],
     ];
     standing(view, &begun, &[])
@@ -192,6 +214,9 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     let mut stopping = meta("test/stopper", &["test.sleep", "test.mark"], &["done"]);
     stopping.hears = vec![heard("poke", "stopper.poke")];
     add(shipped, stopping, stopper);
+    let mut sparing = meta("test/spares", &["test.sleep", "test.mark"], &["done"]);
+    sparing.hears = vec![heard("poke", "spares.poke")];
+    add(shipped, sparing, spares);
     let mut warded = meta("test/ward", &["test.mark", "test.sleep"], &["done"]);
     warded.hears = vec![heard("go", "ward.go")];
     add(shipped, warded, ward);
@@ -269,6 +294,25 @@ async fn something_stopped_by_a_decision_and_from_outside_is_stopped_once_wherev
         assert_eq!(status(&found, &path), "stopped", "{kid}: {}", found.usual);
     }
     assert_eq!(status(&found, "test/stopper@1[test/stopper]"), "stopped");
+    assert_eq!(said(&found, "instance.stopped"), 3);
+    found.held();
+}
+
+#[tokio::test]
+async fn something_a_stop_by_name_leaves_be_is_left_be_and_the_rest_stopped_once_wherever_the_conductor_is_stopped()
+ {
+    let sparing = Scenario::of("spares", "behaviour:test/spares@1")
+        .over("2m", "1m")
+        .and(once(|seen: &Seen| seen.of_step("step.finished", "after") > 0, Does::Stop("test/spares@1")));
+    let found = anywhere(sparing).await;
+    let kid = |kid: &str| format!("test/spares@1[test/spares] > test/leaves@1[{kid}]");
+    // Stopped from outside at the end, it stops what it started: what was
+    // left be is stopped then, and only then.
+    assert_eq!(status(&found, &kid("the-kid")), "stopped", "{}", found.usual);
+    assert_eq!(status(&found, &kid("the-other")), "stopped", "{}", found.usual);
+    let run = &found.usual["runs"]["test/spares@1[test/spares]"]["main"][0];
+    assert_eq!(run["steps"]["stop-the-kid"]["gave"]["left"], true, "{}", found.usual);
+    assert_eq!(run["steps"]["stop-the-other"]["gave"]["stopped"], true, "{}", found.usual);
     assert_eq!(said(&found, "instance.stopped"), 3);
     found.held();
 }

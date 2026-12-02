@@ -8,8 +8,8 @@
 //! whose each row is and what asking by project reads (`apart`), a
 //! handler's places journal by journal (`places`), the order a run's steps
 //! are read in (`ordered`), where the text an instance runs is kept
-//! (`texts`), and what becomes of a journal an earlier program made
-//! (`before`).
+//! (`texts`), what becomes of a journal an earlier program made
+//! (`before`), and what a stop by name leaves be (`unless`).
 
 mod addressed;
 mod apart;
@@ -19,6 +19,7 @@ mod moved;
 mod ordered;
 mod places;
 mod texts;
+mod unless;
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -13,6 +13,7 @@ use kernel::Fields;
 use kernel::duration;
 use runs::Done as Kept;
 use runs::holes::{self, Cond};
+use runs::unless::Unless;
 use runs::{Flow, Step, within};
 use serde_json::{Value, json};
 
@@ -127,6 +128,16 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                 None => cx.live.id.clone(),
                 Some(name) => {
                     let missing_ok = args.get("missing_ok").and_then(Value::as_bool).unwrap_or(false);
+                    // What it is to leave be, asked of what it finds as it
+                    // finds it: what is alive under the name may have been
+                    // started since whoever asked for the stop looked.
+                    let unless = match args.get("unless") {
+                        None | Some(Value::Null) => None,
+                        Some(said) => Some(Unless::read(said).map_err(ActionError::new)?),
+                    };
+                    let left = |found: &runs::InstanceInfo| {
+                        unless.as_ref().is_some_and(|unless| unless.holds(&found.params, &found.labels))
+                    };
                     // Done again after a restart, having stopped it the
                     // first time: it is not alive to be found by its
                     // name, and that is what was asked for. Only one
@@ -138,24 +149,38 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                     // what this step was asked to stop, and done again it
                     // stopped that one too. And before what is said of
                     // nothing being there: a step that says that would
-                    // be no fault answers, done again, as it did.
+                    // be no fault answers, done again, as it did. One it
+                    // would have left be is not one it stopped.
                     let stopped = match call.again {
                         true => stopped_since(cx, call.step, &name).await?,
                         false => None,
                     };
-                    if let Some(stopped) = stopped {
-                        return Ok(Done::Out(json!({ "instance": stopped, "stopped": true })));
+                    if let Some(stopped) = stopped.filter(|stopped| !left(stopped)) {
+                        return Ok(Done::Out(json!({ "instance": stopped.id, "stopped": true })));
                     }
                     let alive =
                         cx.engine.inner.store.live_instance_by_key(Some(&cx.live.id), &name, None).await?;
                     match alive {
+                        Some(child) if left(&child) => {
+                            return Ok(Done::Out(
+                                json!({ "instance": child.id, "stopped": false, "left": true }),
+                            ));
+                        }
                         Some(child) => child.id,
                         // Nothing alive under this one is called that, and
                         // whoever asked said that would be no fault.
                         None if missing_ok => {
                             return Ok(Done::Out(json!({ "instance": null, "stopped": false })));
                         }
-                        None => name,
+                        // Named by its id: left be as one found by name is.
+                        None => match cx.engine.inner.store.instance(&name).await? {
+                            Some(found) if left(&found) => {
+                                return Ok(Done::Out(
+                                    json!({ "instance": found.id, "stopped": false, "left": true }),
+                                ));
+                            }
+                            _ => name,
+                        },
                     }
                 }
             };
@@ -602,7 +627,7 @@ async fn said_by_the_asking(cx: &RunCx, anew: &crate::anew::Anew, step: &str, to
 /// step began or before; and where it was written as over and never said
 /// to be, by when it was written, to the millisecond. Where the step is
 /// not known to have begun, nothing counts.
-async fn stopped_since(cx: &RunCx, step: &str, name: &str) -> kernel::Result<Option<String>> {
+async fn stopped_since(cx: &RunCx, step: &str, name: &str) -> kernel::Result<Option<runs::InstanceInfo>> {
     let Some((began, at)) = first_began(cx, step).await else { return Ok(None) };
     let Some(last) = cx.engine.inner.store.last_over_by_key(&cx.live.id, name).await? else {
         return Ok(None);
@@ -618,7 +643,7 @@ async fn stopped_since(cx: &RunCx, step: &str, name: &str) -> kernel::Result<Opt
         Some(said) => said.seq > began,
         None => last.updated >= at,
     };
-    Ok(since.then_some(last.id))
+    Ok(since.then_some(last))
 }
 
 /// Where in the journal a step of this run began: where it began, and not

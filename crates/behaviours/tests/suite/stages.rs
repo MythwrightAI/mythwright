@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "21", "updated", "regiven"),
+        ("std/working", "22", "updated", "regiven"),
         ("std/reviewing", "20", "updated", "marked"),
         ("std/planning", "7", "updated", "taken_off"),
     ] {
@@ -281,6 +281,33 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
     let (decided, answer) = go().done(done).answer();
     assert_eq!(decided.last().unwrap(), "asked emit", "{decided:?}");
     assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["question"], "Which?");
+}
+
+#[test]
+fn a_card_moved_out_of_doing_has_its_round_stopped_unless_that_round_began_since_and_is_kept_so_where_it_is_as_read()
+ {
+    // The card's fourth move, while a round told of its second has it.
+    let moved = json!({ "id": "shop-1", "from": "doing", "to": "ready", "moves": 4 });
+    let away = || asked("std/working", "away", event("board.item.moved", moved.clone()));
+    let read = card("doing", json!({ "taken": "ready", "again": ["heard", "2"] }));
+    let (decided, answer) = away().done(vec![ended("card", "board.get", read.clone())]).answer();
+    assert_eq!(decided, ["card board.get", "kept board.update"]);
+    let kept = &answer["do"][1]["with"];
+    assert_eq!(kept["fields"]["again"], json!(["away", "ready"]), "{kept}");
+    // Written only over the card as it was read: a round that ended or
+    // began since keeps what it wrote.
+    assert_eq!(kept["was"], json!({ "again": ["heard", "2"] }), "{kept}");
+    let done =
+        vec![ended("card", "board.get", read), ended("kept", "board.update", json!({ "unchanged": true }))];
+    let (decided, answer) = away().done(done).answer();
+    assert_eq!(decided, ["card board.get", "kept board.update", "stopped stop"]);
+    // And the round under the card's name is stopped as it is found,
+    // unless it was told of this move or a later one: begun after it.
+    let stop = &answer["do"][2]["with"];
+    assert_eq!(
+        stop,
+        &json!({ "instance": "round-shop-1", "missing_ok": true, "unless": { "param": "heard", "at_least": 4 } })
+    );
 }
 
 #[test]

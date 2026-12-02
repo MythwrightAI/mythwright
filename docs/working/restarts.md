@@ -83,7 +83,7 @@ was only the text machinery's own is at the end.
 | Under an environment, and a child under one a step names | apply under one; `with.environment` | `children::what_runs_under_an_environment…`, `children::what_runs_under_none…` |
 | A parent at rest for its children | `start` | `children::a_parent_whose_child_ended_before…`, `children::a_parent_whose_child_ends_after…`, `children::what_a_behaviour_starts_is_started_once…`, `waits::what_was_started_side_by_side…` |
 | What keeps nothing, begun again by a kept step | meta `keeps_nothing` | `chained::what_keeps_nothing_and_is_begun_again…`, `children::others_called_and_started…` |
-| `stop`, by name, missing; from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::a_run_under_way_of_something_stopped…` |
+| `stop`, by name, missing, told what to leave be (`unless`); from outside | the decision `stop` | `stopped::something_stopped_by_a_decision_and_from_outside…`, `stopped::something_a_stop_by_name_leaves_be…`, `stopped::a_run_under_way_of_something_stopped…` |
 | What a failed instance started, stopped | `start`, then failing | `children::what_a_failed_instance_started_is_stopped…` |
 | What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
 | An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
