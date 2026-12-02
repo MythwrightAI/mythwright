@@ -39,6 +39,7 @@ pub mod live;
 mod made;
 mod narrowed;
 mod picked;
+pub mod printed;
 mod revised;
 mod shelf;
 mod tree;

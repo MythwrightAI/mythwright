@@ -29,6 +29,7 @@ manual = { workspace = true }
 people = { workspace = true }
 search = { workspace = true }
 told = { workspace = true }
+topics = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 reqwest = { workspace = true }

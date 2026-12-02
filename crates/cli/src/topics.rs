@@ -27,37 +27,6 @@ fn usage() -> String {
     )
 }
 
-/// A page's line: its id, where it stands (a blank column where it has no
-/// status), what it is called, and its discussion's replies where it has one.
-fn line(topic: &Value) -> String {
-    let data = &topic["data"];
-    let place = match (data["project"].as_str(), data["workspace"].as_str()) {
-        // A library's page, a folder's or a document's is of its project's library (`shelf`).
-        (Some(project), _) if data["library"].is_string() => {
-            format!("project {project}, {}", text(data, "file"))
-        }
-        (Some(project), _) => format!("project {project}"),
-        (None, Some(workspace)) => format!("workspace {workspace}"),
-        _ => "nowhere".to_string(),
-    };
-    let replies = match topic["replies"].as_u64() {
-        _ if data[kernel::topics::DISCUSSION] == json!(false) => ", no discussion".to_string(),
-        Some(0) | None => String::new(),
-        Some(1) => ", 1 reply".to_string(),
-        Some(many) => format!(", {many} replies"),
-    };
-    format!("{}  {:<9} {}  ({place}{replies})", text(topic, "id"), text(data, "status"), text(data, "title"))
-}
-
-/// The replies under `parent`, each further in than what it answers.
-fn replies(all: &[Value], parent: Option<u64>, depth: usize, out: &mut Vec<String>) {
-    for reply in all.iter().filter(|reply| reply["parent"].as_u64() == parent) {
-        let words = text(reply, "body").replace('\n', " ");
-        out.push(format!("{}{}  [{}] {words}", "  ".repeat(depth), reply["seq"], text(reply, "who")));
-        replies(all, reply["seq"].as_u64(), depth + 1, out);
-    }
-}
-
 pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
     let named = || args.word(2).ok_or_else(usage);
     let place = || json!({ "workspace": args.value("workspace"), "project": args.value("project") });
@@ -76,7 +45,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             }
             let found = client.get(&format!("/api/pages?{}", narrowed.join("&"))).await?;
             show(client, &found, || {
-                let lines: Vec<String> = list(&found["pages"]).iter().map(line).collect();
+                let lines: Vec<String> = list(&found["pages"]).iter().map(topics::printed::line).collect();
                 if !lines.is_empty() {
                     lines.join("\n")
                 } else if narrowed.is_empty() {
@@ -112,7 +81,11 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let fields = json!({ (kernel::topics::DISCUSSION): on });
             let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
             show(client, &now, || {
-                format!("its discussion is {}: {}", if on { "on" } else { "off" }, line(&now))
+                format!(
+                    "its discussion is {}: {}",
+                    if on { "on" } else { "off" },
+                    topics::printed::line(&now)
+                )
             });
         }
         Some("make") => {
@@ -131,7 +104,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             asked["status"] = json!(args.value("status"));
             asked["discussion"] = json!(args.has("discussion"));
             let made = client.post("/api/pages", asked).await?;
-            show(client, &made, || format!("made {}", line(&made)));
+            show(client, &made, || format!("made {}", topics::printed::line(&made)));
         }
         Some("show") => {
             let read = client.get(&format!("/api/pages/{}", encode(named()?))).await?;
@@ -142,7 +115,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 if !path.is_empty() {
                     out.push(format!("in {}", path.join(" › ")));
                 }
-                out.push(line(page));
+                out.push(topics::printed::line(page));
                 for (part, said) in
                     [("", text(&page["data"], "body")), ("summary: ", text(&page["data"], "summary"))]
                 {
@@ -162,7 +135,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                         ));
                     }
                 }
-                replies(list(&read["replies"]), None, 0, &mut out);
+                topics::printed::replies(list(&read["replies"]), None, 0, &mut out);
                 out.join("\n")
             });
         }
@@ -191,7 +164,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let done = client
                 .post(&format!("/api/pages/{}/answer", encode(named()?)), json!({ "reply": reply }))
                 .await?;
-            show(client, &done, || line(&done));
+            show(client, &done, || topics::printed::line(&done));
         }
         Some("move") => {
             let (under, top, before) = (args.value("under"), args.has("top"), args.value("before"));
@@ -211,9 +184,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &moved, || {
                 let under = moved["data"]["parent"].as_str().map_or("the top", |page| page);
                 match (args.has("top") || args.value("under").is_some(), under) {
-                    (true, "the top") => format!("a wiki of its own: {}", line(&moved)),
-                    (true, page) => format!("under {page}: {}", line(&moved)),
-                    (false, _) => line(&moved),
+                    (true, "the top") => format!("a wiki of its own: {}", topics::printed::line(&moved)),
+                    (true, page) => format!("under {page}: {}", topics::printed::line(&moved)),
+                    (false, _) => topics::printed::line(&moved),
                 }
             });
         }
@@ -243,8 +216,8 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let fields = json!({ (kernel::topics::ICON): &icon });
             let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
             show(client, &now, || match &icon {
-                Some(icon) => format!("its icon is {icon}: {}", line(&now)),
-                None => format!("it has the plain page's icon: {}", line(&now)),
+                Some(icon) => format!("its icon is {icon}: {}", topics::printed::line(&now)),
+                None => format!("it has the plain page's icon: {}", topics::printed::line(&now)),
             });
         }
         Some("cover") => cover(client, args, named()?).await?,
@@ -324,7 +297,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             let visual = args.word(3).ok_or_else(usage)?;
             let path = format!("/api/pages/{}/visuals/{}", encode(named()?), encode(visual));
             let gone = client.call(Method::DELETE, &path, None).await?;
-            show(client, &gone, || format!("{visual} taken away, its file into the Trash: {}", line(&gone)));
+            show(client, &gone, || {
+                format!("{visual} taken away, its file into the Trash: {}", topics::printed::line(&gone))
+            });
         }
         Some(_) => return Err(usage()),
     }
@@ -382,9 +357,11 @@ async fn cover(client: &Client, args: &Args, named: &str) -> Result<(), String> 
     let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
     let kept = text(&now["data"], COVER).to_string();
     show(client, &now, || match (kept.is_empty(), now["data"][COVER_POSITION].as_f64()) {
-        (true, _) => format!("it has no cover: {}", line(&now)),
-        (false, Some(at)) => format!("its cover is {kept}, shown from {at}% down: {}", line(&now)),
-        (false, None) => format!("its cover is {kept}: {}", line(&now)),
+        (true, _) => format!("it has no cover: {}", topics::printed::line(&now)),
+        (false, Some(at)) => {
+            format!("its cover is {kept}, shown from {at}% down: {}", topics::printed::line(&now))
+        }
+        (false, None) => format!("its cover is {kept}: {}", topics::printed::line(&now)),
     });
     Ok(())
 }

@@ -494,6 +494,7 @@ dependencies = [
  "sha2 0.11.1",
  "tokio",
  "told",
+ "topics",
 ]
 
 [[package]]
