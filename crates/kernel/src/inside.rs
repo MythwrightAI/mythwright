@@ -182,6 +182,11 @@ pub const VIEWS: &[Row] = &[
         "list",
         "which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was",
     ),
+    (
+        "*.pages",
+        "number",
+        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
+    ),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),
     ("*.figures.*.filled", "word", "how many rows say something there"),

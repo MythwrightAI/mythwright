@@ -243,6 +243,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+      pages: view.pages ?? null,
+      onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
       answers: answering(now.fields, titleField(now.fields)?.name ?? null),
       answer: answerOf(now.fields, view.by),
       onAnswer: (name) => save((view) => ({ name: view.name, kind: view.kind, by: name })),
@@ -402,7 +404,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   // A table draws what every row has that the view shows among its columns.
   if (layout === 'table') shown.fields = [...shown.fields, ...views.stamps];
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bounded, loadSaid, pageIn, pageSaid, pageSizeOf, pagesOf, PAGES_MOST, spanOf, turned } from './paging.ts';
+
+test('a size typed is a whole number from one to what one reading answers, else nothing', () => {
+  assert.equal(pageSizeOf('40'), 40);
+  assert.equal(pageSizeOf(' 1 '), 1);
+  assert.equal(pageSizeOf(String(PAGES_MOST)), PAGES_MOST);
+  for (const wrong of ['0', '201', '2.5', '-3', 'fifty', '']) assert.equal(pageSizeOf(wrong), null, wrong);
+});
+
+test('the line says the size of a page, or None where the view is read as it is scrolled', () => {
+  assert.equal(loadSaid(null), 'None');
+  assert.equal(loadSaid(undefined), 'None');
+  assert.equal(loadSaid(50), '50 per page');
+});
+
+test('rows come to pages of a size, an empty view to one page, and a page asked past the last is the last', () => {
+  assert.equal(pagesOf(6000, 50), 120);
+  assert.equal(pagesOf(6001, 50), 121);
+  assert.equal(pagesOf(0, 50), 1);
+  assert.equal(pageIn(500, 6000, 50), 119);
+  assert.equal(pageIn(-1, 6000, 50), 0);
+  assert.deepEqual(spanOf(2, 6000, 50), { from: 100, to: 150 });
+  assert.deepEqual(spanOf(1, 70, 50), { from: 50, to: 70 }, 'the last page holds what is left');
+  assert.deepEqual(spanOf(9, 70, 50), { from: 50, to: 70 }, 'a page past the end is the last, as the rows went');
+  assert.deepEqual(spanOf(0, 0, 50), { from: 0, to: 0 });
+});
+
+test('the pager says which page of how many, and of at least how many while the rows are being counted', () => {
+  assert.equal(pageSaid(0, 6000, 50), 'Page 1 of 120');
+  assert.equal(pageSaid(1, 6000, 50, false), 'Page 2 of at least 120');
+  assert.equal(pageSaid(300, 6000, 50), 'Page 120 of 120');
+});
+
+test('a reading is never asked past the ends of the page it fills', () => {
+  const page = { from: 100, to: 150 };
+  assert.equal(bounded({ at: 100, rank: 100 }, 100, page), 50, 'from its first row, its rows');
+  assert.equal(bounded({ after: 'a', rank: 120 }, 100, page), 30, 'on from a row of it, as far as its end');
+  assert.equal(bounded({ before: 'b', rank: 130 }, 100, page), 30, 'back from a row of it, as far back as its start');
+  assert.equal(bounded({ start: true, rank: 0 }, 100, { from: 0, to: 25 }), 25);
+  assert.equal(bounded({ at: 100, rank: 100 }, 20, page), 20, 'nor more than a reading asks');
+  assert.equal(bounded({ at: 100, rank: 100 }, 100, null), 100, 'no page, as it was');
+  assert.equal(bounded({ at: 150, rank: 150 }, 100, page), 1, 'still something asked');
+});
+
+test('the page of each band is kept by its key, the first kept as nothing', () => {
+  assert.deepEqual(turned({}, '*', 3), { '*': 3 });
+  assert.deepEqual(turned({ '*': 3, '=a': 1 }, '*', 0), { '=a': 1 });
+});

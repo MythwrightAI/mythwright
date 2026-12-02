@@ -82,3 +82,17 @@ fn a_cursor_of_one_column_or_order_is_no_cursor_of_another() {
     assert!(window("done", Lane::Newest, &rows, &[], Some(&after), 2).is_err());
     assert!(window("done", Lane::Arrived, &rows, &[], Some("not a place"), 2).is_err());
 }
+
+#[test]
+fn a_page_of_a_column_is_read_by_the_rank_of_its_first_row_and_says_where_to_read_on() {
+    let rows: Vec<Laid<'_>> = (1..=7).map(|number| row(number, number as f64)).collect();
+    let page = windowed::lane::window_at("done", Lane::Placed, &rows, &[], 3, 3);
+    assert_eq!(numbers(&rows, &page.rows), [4, 5, 6]);
+    // Read on from where it ends, the row after it comes next.
+    let next = window("done", Lane::Placed, &rows, &[], page.after.as_deref(), 3).unwrap();
+    assert_eq!(numbers(&rows, &next.rows), [7]);
+    let last = windowed::lane::window_at("done", Lane::Placed, &rows, &[], 6, 3);
+    assert_eq!((numbers(&rows, &last.rows), last.after), (vec![7], None));
+    let past = windowed::lane::window_at("done", Lane::Placed, &rows, &[], 40, 3);
+    assert!(past.rows.is_empty() && past.after.is_none(), "a page past the end has nothing");
+}

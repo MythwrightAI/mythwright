@@ -153,13 +153,40 @@ pub fn window(
     let mark = marked(column, lane);
     let from = after.map(|after| place_of(after, &mark)).transpose()?;
     let order = order(lane);
+    let placed = in_order(lane, rows, priorities);
+    let start =
+        from.map_or(0, |from| placed.partition_point(|(_, one)| order.cmp(one, &from) != Ordering::Greater));
+    Ok(taken(&placed, start, limit, &mark))
+}
+
+/// At most `limit` of `rows` (a column's) in `lane` from the `at`th on:
+/// a page of a column read by its number, which a reader paging through it
+/// asks for directly rather than walking every page before it.
+pub fn window_at(
+    column: &str,
+    lane: Lane,
+    rows: &[Laid<'_>],
+    priorities: &[String],
+    at: usize,
+    limit: usize,
+) -> Window {
+    let placed = in_order(lane, rows, priorities);
+    taken(&placed, at.min(placed.len()), limit, &marked(column, lane))
+}
+
+/// Each row by where it was among those handed in, with its place, in the column's order.
+fn in_order(lane: Lane, rows: &[Laid<'_>], priorities: &[String]) -> Vec<(usize, Place)> {
+    let order = order(lane);
     let mut placed: Vec<(usize, Place)> =
         rows.iter().enumerate().map(|(at, row)| (at, place(lane, row, priorities))).collect();
     placed.sort_by(|(_, one), (_, two)| order.cmp(one, two));
-    let start =
-        from.map_or(0, |from| placed.partition_point(|(_, one)| order.cmp(one, &from) != Ordering::Greater));
+    placed
+}
+
+/// At most `limit` of the rows in order from `start`, and where to read on from where there are more.
+fn taken(placed: &[(usize, Place)], start: usize, limit: usize, mark: &str) -> Window {
     let end = (start + limit).min(placed.len());
     let taken = &placed[start..end];
-    let after = (end < placed.len()).then(|| taken.last().map(|(_, place)| cursor(&mark, place))).flatten();
-    Ok(Window { rows: taken.iter().map(|(at, _)| *at).collect(), after })
+    let after = (end < placed.len()).then(|| taken.last().map(|(_, place)| cursor(mark, place))).flatten();
+    Window { rows: taken.iter().map(|(at, _)| *at).collect(), after }
 }

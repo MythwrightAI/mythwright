@@ -387,7 +387,7 @@ try {
   expect(
     `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and its blueprint among its own, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
     grouped.length === 5 &&
-      /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Chart \| Copy link to view$/.test(grouped[0]) &&
+      /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Load limit None \| Chart \| Copy link to view$/.test(grouped[0]) &&
       /^Table settings: Rename… \| Source tables \| Edit properties \d+ properties \| Automations \| View archived tickets$/.test(grouped[1]) &&
       grouped.slice(2, 4).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
       /^Last edited: Ada · /.test(grouped[4]),

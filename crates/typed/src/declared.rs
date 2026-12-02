@@ -254,6 +254,7 @@ impl Spec {
                 lanes: None,
                 sort: None,
                 stamps,
+                pages: View::pages_read(&view_name, about.get("pages"))?,
                 ..View::default()
             };
             // Whether it goes by a field there is, is asked when the

@@ -37,6 +37,10 @@ import type { Asking, Next, Run } from './window.ts';
 import { bandOfRow, GATHER, heardAgain, heardBoth, MANY, NONE, SEE_TRIES, seenOf } from './rowslive.ts';
 import type { Heard, Live } from './rowslive.ts';
 import { useKeptRef } from './views/returned.tsx';
+import { bounded } from './paging.ts';
+
+/** The rows of a page among every row of a band, where a view is read a page at a time: `[from, to)`. */
+export type Span = { from: number; to: number };
 
 /**
  * How many rows a table has at most for a page to read every one of them
@@ -72,8 +76,11 @@ export type Gone = { in: true; id: string } | { in: false; id: string; out: stri
 export interface Reading {
   counted: Counted | null;
   bands: Record<string, Band>;
-  /** Asks for the rows of `[from, to)` of a band (`null`, of a view gathered by no column) as they are wanted, and keeps what is read. */
-  want: (band: string | null, from: number, to: number) => void;
+  /**
+   * Asks for the rows of `[from, to)` of a band (`null`, of a view gathered by no column) as they are wanted, and keeps
+   * what is read; held to the page `span` where the view is read a page at a time, which nothing asked goes past.
+   */
+  want: (band: string | null, from: number, to: number, span?: Span | null) => void;
   /** Reads again what is drawn and what is counted: about the row at the top of the screen, where one is said. */
   again: (anchor?: { key: string; id: string; rank: number }) => void;
   /** Why it could not be read, where it could not. */
@@ -97,7 +104,7 @@ interface Held {
   bands: Record<string, Band>;
   error: string | null;
   /** What is wanted of each band, and whether it is being read, or is to be read again before what was read is drawn. */
-  wanted: Record<string, { band: string | null; from: number; to: number }>;
+  wanted: Record<string, { band: string | null; from: number; to: number; span: Span | null }>;
   asking: Set<string>;
   stale: Set<string>;
   counting: boolean;
@@ -186,7 +193,9 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     const turn = held.turn;
     const since = held.said;
     const { project, name } = held.now;
-    rowsApi.window(project, name, { ...asked(wanted.band), from: fromOf(next), limit: stale ? Math.min(200, Math.max(LIMIT, wanted.to - wanted.from)) : LIMIT }).then(
+    // Read a page at a time, nothing is asked past the page's ends (`paging.ts`).
+    const limit = bounded(next, stale ? Math.min(200, Math.max(LIMIT, wanted.to - wanted.from)) : LIMIT, wanted.span);
+    rowsApi.window(project, name, { ...asked(wanted.band), from: fromOf(next), limit }).then(
       (answer) => {
         held.asking.delete(key);
         if (turn !== held.turn) return pump(key);
@@ -370,11 +379,11 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     counted: held.mark === mark ? held.counted : null,
     bands: held.mark === mark ? held.bands : {},
     error: held.error,
-    want: (band, from, to) => {
+    want: (band, from, to, span = null) => {
       const key = keyOf(band);
       const was = held.wanted[key];
-      if (was && was.from === from && was.to === to) return pump(key);
-      held.wanted[key] = { band, from, to };
+      if (was && was.from === from && was.to === to && was.span?.from === span?.from && was.span?.to === span?.to) return pump(key);
+      held.wanted[key] = { band, from, to, span };
       pump(key);
     },
     again,
