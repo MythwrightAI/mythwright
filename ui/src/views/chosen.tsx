@@ -9,8 +9,8 @@
 // under Channels, with one choice for both. At its left is the
 // workspace: a square that stands for it (the first letter of its name:
 // a workspace has no picture yet), its name and a small arrow, one
-// button. Pressed, its menu says the workspace again with how many
-// projects it has; says who is signed in; offers every workspace by
+// button. Pressed, its menu says the workspace again with
+// how many workspaces there are; says who is signed in; offers every workspace by
 // name, each with how many wait unread in its channels; makes a new one;
 // and then, set apart at its foot, opens Settings at the part for the
 // workspace showing (where it is called something else and taken away),
@@ -38,8 +38,8 @@ import { useRef } from 'preact/hooks';
 import { held, hold, waiting } from '../chosen.ts';
 import { counted } from '../help.ts';
 import { workspaces } from '../spaces.ts';
-import { me, openTab, projects, settingsPart, signOut } from '../store.ts';
-import { listed, sameHeld } from '../workspaces.ts';
+import { me, openTab, settingsPart, signOut } from '../store.ts';
+import { sameHeld } from '../workspaces.ts';
 import type { Held } from '../workspaces.ts';
 import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
@@ -69,7 +69,7 @@ function offered(now: Held): (Offered | Said)[] {
           <Face name={showing?.name ?? ''} none={!showing} />
           <span class="menu-head-said">
             <strong class="truncate">{showing?.name ?? ''}</strong>
-            <small class="truncate">{counted(listed(projects.value, all, now).length, 'project', 'projects')}</small>
+            <small class="truncate">{counted(all.length, 'workspace', 'workspaces')}</small>
           </span>
         </span>
       ),

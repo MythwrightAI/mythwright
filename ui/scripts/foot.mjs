@@ -26,8 +26,8 @@
 // holds the icons ever asked for.
 //
 // Then another workspace is made from a terminal and chosen, and its menu
-// is read from its head down: the workspace with how many projects it
-// has, who is signed in, the workspaces, a new one, and set apart at its
+// is read from its head down: the workspace with how many workspaces there
+// are, who is signed in, the workspaces, a new one, and set apart at its
 // foot Settings and Log out. Settings opens Settings with the workspace's
 // part in view (calling it something else and taking it away are there:
 // spaces.mjs does both). Inviting is offered only to somebody who may
@@ -454,7 +454,7 @@ try {
       return got;
     },
     // Each workspace is drawn with the first letter of its name before it, and the one showing with a tick after.
-    `S Shop front 1 project | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
+    `S Shop front 2 workspaces | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
     'the menu to say the workspace with what it holds and who is signed in, to offer what is done, and each workspace',
   );
   // Settings and signing out are set apart at the foot of the menu: a line is drawn over Settings, and none between it and Log out.
