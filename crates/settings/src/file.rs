@@ -1,8 +1,8 @@
 //! A settings file as text, and as the rows it says.
 //!
 //! A file is of one kind ([`KINDS`]: the team, the board, the pipelines,
-//! the pages, the hosting), a table of rows for each table of the project it
-//! mirrors, each row written `[[agents]]` with a cell to a line. A row is
+//! the pages, the commands, the hosting), a table of rows for each table
+//! of the project it mirrors, each row written `[[agents]]` with a cell to a line. A row is
 //! known by its title (its `name` where its table has no title), so a
 //! file names no record's number and carries from one project to
 //! another. A cell that says nothing is left out, and so is what the
@@ -77,6 +77,17 @@ pub const KINDS: &[Kind] = &[
         about: "How the project's pages are written: whether a page's writer picks the passages a moving picture \
                 would help most as it writes or revises the page, each made a visual, and how many at most a page. \
                 Asking for a visual at will is never limited.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
+        name: "commands",
+        folder: "commands",
+        tables: &[kernel::fenced::TABLE],
+        about: "What the commands the project's steps run are shown behind their wall: the toolchains found as the \
+                factory started (`toolchains`), folders to read (`reads`) and to change (`changes`) besides, each \
+                written from the top or from `~`, and whether its owner's own run with no wall (`wall = \"off\"`, \
+                which counts only where the owner said it).",
         columns: false,
         channel: false,
     },

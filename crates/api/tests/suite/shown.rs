@@ -218,13 +218,15 @@ async fn a_table_that_sits_beside_the_board_is_read_and_written_by_whoever_read_
     // kept from leaves it out, beside the board or not.
     let reads = key(&rig, keys[2]).await;
     rig.event("record.created", |event| event.data["collection"] == "page-visuals").await;
+    rig.event("record.created", |event| event.data["collection"] == "command-wall").await;
     let (status, tables) = rig.call(Method::GET, "/api/collections?project=shop", Some(&reads), None).await;
     assert_eq!(status, StatusCode::OK, "{tables}");
     let mut names: Vec<&str> =
         tables["collections"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
     names.sort_unstable();
-    // The board's setting of visuals picked as pages are written sits beside it too, open to whoever reads the project.
-    assert_eq!(names, ["apart", "beside", "board", "kinds", "page-visuals"], "{tables}");
+    // The board's settings of visuals picked as pages are written and of what its commands are shown sit beside it too,
+    // open to whoever reads the project.
+    assert_eq!(names, ["apart", "beside", "board", "command-wall", "kinds", "page-visuals"], "{tables}");
 }
 
 #[tokio::test]

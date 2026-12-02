@@ -40,9 +40,10 @@ export function sitsBeside(one: Sitting, all: Sitting[]): string | null {
 /**
  * The models of a project's settings that are tables (`typed::models`): such a table sits beside the project's board
  * so as to be no line of its own under the project, and is no table of the board's either. It is reached as the
- * setting it is (Visuals picked as a page is written: the palette, Search, the drawer's Visual, `mw settings`).
+ * setting it is (Visuals picked as a page is written: the palette, Search, the drawer's Visual, `mw settings`; What
+ * its commands are shown: `mw settings` and its `commands` file, `mw record`).
  */
-export const SETTINGS: readonly string[] = ['page-visuals'];
+export const SETTINGS: readonly string[] = ['page-visuals', 'command-wall'];
 
 /** The tables that sit beside the one called `name`, by name: a project's setting none of them. */
 export function besideOf<T extends Sitting>(name: string, all: T[]): T[] {

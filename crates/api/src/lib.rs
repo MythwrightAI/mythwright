@@ -666,6 +666,10 @@ impl Node {
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
         tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
+        tasks.push(
+            tokio::spawn(setup::fenced::follow_boards(app.journal.clone(), app.studio.clone()))
+                .abort_handle(),
+        );
         tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
