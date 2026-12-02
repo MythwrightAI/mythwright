@@ -166,6 +166,8 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
   }, [area?.current, apply]);
   const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
   const tab = tabbed ? undefined : -1;
+  // What a tool is, with its keys: the composer draws its own (`composer.css`), and everywhere else it is said as any control's is (`tips.ts`).
+  const tip = (words: string) => (apply ? { title: words } : { 'data-tip': words });
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLSpanElement>(null);
   // The menu is on the page's body (`offered.tsx`): a press in it is not one outside.
@@ -187,7 +189,7 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
     };
   }, [open]);
   const button = ([tool, name, held, mark]: (typeof TOOLS)[number]) => (
-    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} data-tip={`${name} (${keysOf(tool, held)})`} onMouseDown={stay} onClick={() => used(tool)}>
+    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} {...tip(`${name} (${keysOf(tool, held)})`)} onMouseDown={stay} onClick={() => used(tool)}>
       {mark}
     </button>
   );
@@ -195,7 +197,7 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
     <div class="format" role="toolbar" aria-label="Formatting">
       {offered(TOOLS.slice(0, 4)).map(button)}
       <span class="format-lines" ref={menu}>
-        <button ref={kindFrom} type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
+        <button ref={kindFrom} type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" {...tip('Text, or a heading')} aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
           ¶<span class="faint">▾</span>
         </button>
         {open && (

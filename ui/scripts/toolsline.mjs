@@ -113,6 +113,21 @@ try {
   await writing(page);
   await over(page, 'with nothing chosen');
   await page.screenshot({ path: `${out}/toolsline-01-usual${looked}.png` });
+  // Each tool says what it is where it is pointed at, its keys with it, and the caret stays in the article.
+  const each = page.locator('.topic-editing-tools button');
+  const said = [];
+  for (let nth = 0; nth < (await each.count()); nth += 1) {
+    const tool = each.nth(nth);
+    const name = (await tool.getAttribute('aria-label')) ?? (await tool.innerText()).trim();
+    await tool.hover();
+    const tip = page.locator('.tip-said');
+    await shown(tip, `a tip on ${name}`);
+    said.push((await tip.innerText()).trim());
+    await page.mouse.move(5, 500);
+    await tip.waitFor({ state: 'detached' });
+  }
+  for (const name of ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Numbered list', 'Bulleted list', 'Quotation', 'Code', 'Block of code', 'Text, or a heading', 'Comment on']) if (!said.some((one) => one.startsWith(name))) throw new Error(`expected a tip for ${name}, got ${said.join(' | ')}`);
+  if (new Set(said).size !== said.length) throw new Error(`expected each tool's tip to be its own, got ${said.join(' | ')}`);
   const LAYOUTS = [
     ['at the left', { page: 'left' }],
     ['centred', { page: 'centred' }],

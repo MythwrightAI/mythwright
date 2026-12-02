@@ -283,7 +283,7 @@ export function EditingTools({ held, onComment }: { held: ReturnType<typeof useH
       {onComment && (
         <>
           <span class="format-rule" aria-hidden="true" />
-          <button type="button" class="ghost topic-comment-tool" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
+          <button type="button" class="ghost topic-comment-tool" title="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
             <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
             </svg>
