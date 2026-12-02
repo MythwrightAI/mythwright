@@ -717,7 +717,7 @@ impl Asks {
             (Some(_), Some(_)) => true,
             // Asked by an agent while it answered on a card: said on that card, once.
             _ => match ask.place["card"].as_str() {
-                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name)).await,
+                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask.at).await,
                 None => false,
             },
         };
@@ -741,13 +741,15 @@ impl Asks {
     }
 
     /// Says `words` on `card` as the factory, where it has not said them
-    /// there already: whether they are there now.
-    async fn told_on_card(&self, card: &str, words: &str) -> bool {
+    /// there already, `since` whatever they tell of was asked: whether they
+    /// are there now.
+    async fn told_on_card(&self, card: &str, words: &str, since: i64) -> bool {
         let lines = self.studio.collections.history(card).await.unwrap_or_default();
         let there = lines.iter().any(|line| {
             line.topic == studio::records::COMMENTED
                 && line.actor.as_deref() == Some("system")
-                && line.data["body"].as_str() == Some(words)
+                // One whose words were removed since it was said is there all the same.
+                && (line.data["body"].as_str() == Some(words) || (kernel::talked::removed(&line.data) && line.ts >= since))
         });
         there || self.studio.records.comment(card, words, false, &Principal::system(), None).await.is_ok()
     }

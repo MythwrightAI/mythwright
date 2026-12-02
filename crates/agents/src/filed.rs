@@ -230,7 +230,7 @@ impl Agents {
     }
 
     /// Every journal that keeps turns, the factory's own first.
-    pub(crate) fn every_turns(&self) -> Vec<Journal> {
+    pub fn every_turns(&self) -> Vec<Journal> {
         every(&self.inner.journal)
     }
 

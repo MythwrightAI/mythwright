@@ -159,7 +159,11 @@ impl Tables {
         let lines = self.collections.history(id).await?;
         let said = lines.into_iter().filter(|line| line.topic == studio::records::COMMENTED);
         Ok(said
-            .map(|line| Reply { seq: line.seq, body: said_of(&line.data, "body") })
+            .map(|line| Reply {
+                seq: line.seq,
+                body: said_of(&line.data, "body"),
+                changed: line.data[topics::comments::CHANGES].as_array().map_or(0, Vec::len),
+            })
             .filter(|reply| !reply.body.is_empty())
             .collect())
     }
@@ -210,6 +214,10 @@ impl studio::search::Rows for Tables {
             }
             Ok(rows)
         })
+    }
+
+    fn replies<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Reply>> {
+        Box::pin(Tables::replies(self, id))
     }
 
     fn row<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Row>> {

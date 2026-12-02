@@ -329,6 +329,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`parent`, `Records::reply`, `studio::replied`,
   `kernel::topics::placed_under`: eight deep, then placed beside the eighth).
   Any record's comments may.
+- A reply is edited by its author, and redacted or deleted by a person who
+  manages the factory, as any comment is (*Comments and replies* in data.md):
+  `Topics::read` hands its `changes` and `deleted`.
 - An agent named in a reply, or talked with in its chain, gets a turn of the
   topic (`agents::topical`: `kind: message`, no channel, conversation
   `topic:<topic>:<chain top>`, answering `<topic>#<number>`, prompt from
@@ -613,6 +616,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
   Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
   neither (`write/tooled.ts`).
+- **A comment changed where it is drawn** (`views/changing.tsx` over `changed.ts`, its cases in `changed.test.ts`):
+  its menu (Edit on one's own; Redact and Delete for whoever holds `admin` and `elevated:erase`, offered as held once
+  elevated) and the box in place of its words, the one being changed kept in one signal so that a thread read again
+  keeps what is written. Drawn by `CommentLine` (the margin, a document's drawer, a pin, a mockup), `replies.tsx` (a
+  page's Comments) and `journey.tsx`'s `Line` (a card's and a record's Comments). One deleted says who deleted it, when
+  and why, and is in no count the client keeps. `useJourney`, a page and the inbox read again on `comment.*`.
+  `changedcomment.mjs` checks it.
 - **Comment on the tools line** under an article's title (`EditingTools`
   in `views/topicheld.tsx`), after a divider: with words chosen in the
   article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt

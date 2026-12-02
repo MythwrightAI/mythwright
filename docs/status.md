@@ -636,6 +636,17 @@ named by its file under
   (Details, Comments, History, Attachments), and the box under Comments
   offers who can be named as an `@` is typed (`talk`: `commented.rs`; `api`: `tagged.rs`; the client:
   `inbox.test.ts`, `mentions.test.ts`, `scripts/tagged.mjs`).
+- **A comment edited, redacted or deleted** (card 795): whoever said it
+  edits it, marked edited, asking no agent and telling a person it newly
+  names; a person who manages the factory, elevated, redacts or deletes
+  anybody's, an agent's among them, with a note, its place staying, and
+  what it said taken out of everything the factory holds and can change:
+  its history, the events that carried it (the one exception to events
+  never being rewritten), the search, inboxes, what runs kept and the
+  turns shown or saying it, owed until it is done whatever stops it. No
+  agent does any of it (`topics::comments`, `served::removed`; `api`:
+  `removedwords.rs`; the client: `changed.test.ts`,
+  `scripts/changedcomment.mjs`).
 - **A discussion between a channel's agents** (`std/discuss`, applied
   for the channel, or Discussions… under the Channel tab of the Tools panel beside it): an agent naming
   another that takes part, an agent saying its answer is a plan, or a

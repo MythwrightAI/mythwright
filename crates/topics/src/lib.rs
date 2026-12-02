@@ -28,6 +28,7 @@
 //! view one (its access, groups) is still to be built.
 
 mod carried;
+pub mod comments;
 pub mod context;
 pub mod designs;
 pub mod events;
@@ -105,6 +106,8 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "at": line.ts,
         "on": line.data.get(studio::records::ANCHOR),
         "resolved": line.data.get(studio::records::RESOLVED),
+        "changes": line.data.get(comments::CHANGES),
+        "deleted": line.data.get(comments::GONE),
     })
 }
 

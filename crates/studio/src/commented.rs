@@ -12,10 +12,11 @@
 use std::collections::BTreeMap;
 
 use kernel::Result;
-use rusqlite::params;
 
 use crate::collections::{Collection, Collections, Store, record_id};
 use crate::records::COMMENTED;
+
+pub use windowed::Talker;
 
 /// How the id of every record of `collection` begins. Others may begin
 /// so too (a board's cards are `shop-4`, and `shop-notes-4` is a note):
@@ -39,21 +40,10 @@ impl Collections {
         let begins = begins(collection);
         // Above every id that begins so: the last character there is.
         let end = format!("{begins}{}", char::MAX);
-        let counted: Vec<(String, u64)> = self
-            .rows(&collection.project)
-            .db()
-            .call(move |connection| {
-                connection
-                    .prepare(
-                        "SELECT record, COUNT(*) FROM record_history
-                         WHERE record >= ?1 AND record < ?2 AND topic = ?3 GROUP BY record",
-                    )?
-                    .query_map(params![begins, end, COMMENTED], |row| {
-                        Ok((row.get(0)?, row.get::<_, i64>(1)? as u64))
-                    })?
-                    .collect()
-            })
-            .await?;
+        let asked = move |connection: &mut rusqlite::Connection| {
+            windowed::commented_between(connection, &begins, &end, COMMENTED)
+        };
+        let counted = self.rows(&collection.project).db().call(asked).await?;
         Ok(counted.into_iter().filter(|(record, _)| collection.owns(record)).collect())
     }
 
@@ -65,34 +55,14 @@ impl Collections {
     pub async fn talked(&self, collection: &Collection) -> Result<BTreeMap<String, Vec<Talker>>> {
         let begins = begins(collection);
         let end = format!("{begins}{}", char::MAX);
-        let found: Vec<(String, Talker)> = self
-            .rows(&collection.project)
-            .db()
-            .call(move |connection| {
-                connection
-                    .prepare(
-                        "SELECT record, actor, who, MIN(seq) AS first FROM record_history
-                         WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND actor IS NOT NULL
-                         GROUP BY record, actor ORDER BY record, first",
-                    )?
-                    .query_map(params![begins, end, COMMENTED], |row| {
-                        Ok((row.get(0)?, Talker { actor: row.get(1)?, who: row.get(2)? }))
-                    })?
-                    .collect()
-            })
-            .await?;
+        let asked = move |connection: &mut rusqlite::Connection| {
+            windowed::talked_between(connection, &begins, &end, COMMENTED)
+        };
+        let found = self.rows(&collection.project).db().call(asked).await?;
         let mut talked: BTreeMap<String, Vec<Talker>> = BTreeMap::new();
         for (record, talker) in found.into_iter().filter(|(record, _)| collection.owns(record)) {
             talked.entry(record).or_default().push(talker);
         }
         Ok(talked)
     }
-}
-
-/// Somebody who said something on a record: their actor (`user:<id>`,
-/// `agent:<name>`), and the name they said it under.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-pub struct Talker {
-    pub actor: String,
-    pub who: String,
 }
