@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { besideOf, drawnOf, holds, KINDS, namedAlways, pagedOf, radiusOf, summaryOf, toward, touches, viaSaid } from './graph.ts';
-import type { GraphNode, Read } from './graph.ts';
+import { besideOf, drawnOf, holds, KINDS, namedAlways, pagedOf, radiusOf, summaryOf, toward, touched, viaSaid } from './graph.ts';
+import type { GraphNode, Read, TableDrawn } from './graph.ts';
 
 const node = (id: string, kind: GraphNode['kind'], title: string, more: Partial<GraphNode> = {}): GraphNode => ({ id, kind, title, project: 'shop', links_in: 9, links_out: 9, ...more });
 
@@ -37,6 +37,7 @@ test('what is drawn is the kinds shown whose titles hold what was sought, each c
     ['shop-parts-1', 0, 1],
   ], 'two fields naming the same card are one thing beside it');
   assert.deepEqual([...besideOf(all, all.index.get('shop-2')!)].sort(), [3, 5]);
+  assert.deepEqual([...all.ends], [0, 1, 2, 1, 4, 3, 4, 3, 5, 4], 'each edge by the places of its ends');
 
   const written = drawnOf(read, ['topic', 'document'], '');
   assert.deepEqual(written.nodes.map((one) => one.id), ['@-topics-1', '@-topics-2', 'shop-docs:glazes']);
@@ -99,25 +100,44 @@ test('a thing’s page is its page, its card on its board, its row over its tabl
   assert.equal(viaSaid('link'), 'links');
 });
 
-test('the graph is read again for what may change it, of the workspace’s projects, and for nothing else', () => {
+test('the graph is read again where what is said changes its shape, a thing named anew where only its title changed, and nothing else', () => {
   const shop = ['shop'];
-  const yes = [
-    { topic: 'topic.revised', data: {} },
-    { topic: 'record.updated', data: { project: '@' } },
-    { topic: 'record.created', data: { project: 'shop' } },
-    { topic: 'board.item.updated', data: { project: 'shop' } },
+  const tables: TableDrawn[] = [
+    { project: '@', name: 'topics', title: 'title', links: ['body', 'summary', 'workspace', 'project'] },
+    { project: 'shop', name: 'board', title: 'title', links: ['part_of', 'fixes'] },
+    { project: 'shop', name: 'parts', title: 'name', links: ['supplier'] },
+  ];
+  const shaped = [
+    { topic: 'record.created', data: { project: 'shop', collection: 'parts', id: 'shop-parts-2' } },
+    { topic: 'record.removed', data: { project: '@', collection: 'topics', id: '@-topics-1' } },
+    { topic: 'board.item.created', data: { project: 'shop', id: 'shop-3' } },
+    { topic: 'record.updated', data: { project: '@', collection: 'topics', id: '@-topics-1', changed: ['body'] } },
+    { topic: 'record.updated', data: { project: 'shop', collection: 'parts', id: 'shop-parts-1', changed: ['name', 'supplier'], now: { name: 'Clay' } } },
+    { topic: 'board.item.updated', data: { project: 'shop', id: 'shop-2', changed: ['fixes'] } },
+    { topic: 'record.updated', data: { project: 'shop', collection: 'parts', id: 'shop-parts-1', changed: ['name'] } },
+    { topic: 'record.updated', data: { project: 'shop', collection: 'parts', id: 'shop-parts-1' } },
     { topic: 'collection.ensured', data: { project: 'shop' } },
     { topic: 'project.file.changed', data: { project: 'shop', path: 'docs/glazes.md' } },
+    { topic: 'topic.placed', data: { record: '@-topics-1' } },
     { topic: 'project.placed', data: { project: 'mill' } },
     { topic: 'workspace.renamed', data: {} },
   ];
-  const no = [
-    { topic: 'record.updated', data: { project: 'mill' } },
-    { topic: 'board.item.moved', data: { project: 'shop' } },
-    { topic: 'record.commented', data: { project: 'shop' } },
+  for (const event of shaped) assert.equal(touched(event, shop, tables), 'shape', `${event.topic} ${JSON.stringify(event.data)}`);
+  assert.deepEqual(touched({ topic: 'record.updated', data: { project: 'shop', collection: 'parts', id: 'shop-parts-1', changed: ['name'], now: { name: 'Clay' } } }, shop, tables), { titled: 'shop-parts-1', title: 'Clay' });
+  assert.deepEqual(touched({ topic: 'record.updated', data: { project: '@', collection: 'topics', id: '@-topics-2', changed: ['title'], now: { title: 'Tools' } } }, shop, tables), { titled: '@-topics-2', title: 'Tools' });
+  assert.deepEqual(touched({ topic: 'board.item.updated', data: { project: 'shop', id: 'shop-1', changed: ['title', 'body'], title: 'Sell more mugs' } }, shop, tables), { titled: 'shop-1', title: 'Sell more mugs' });
+  const nothing = [
+    { topic: 'record.updated', data: { project: 'mill', collection: 'parts', changed: ['supplier'] } },
+    { topic: 'record.created', data: { project: 'shop', collection: 'costs', id: 'shop-costs-1' } },
+    { topic: 'record.updated', data: { project: '@', collection: 'people', id: '@-people-1', changed: ['name'] } },
+    { topic: 'board.item.updated', data: { project: 'shop', id: 'shop-1', changed: ['status', 'assignee'] } },
+    { topic: 'board.item.moved', data: { project: 'shop', id: 'shop-1' } },
+    { topic: 'record.commented', data: { project: 'shop', collection: 'parts' } },
+    { topic: 'topic.revised', data: { record: '@-topics-1' } },
     { topic: 'project.file.changed', data: { project: 'shop', path: 'src/till.rs' } },
     { topic: 'agent.turn.started', data: { project: 'shop' } },
   ];
-  for (const event of yes) assert.ok(touches(event, shop), event.topic);
-  for (const event of no) assert.ok(!touches(event, shop), `${event.topic} ${JSON.stringify(event.data)}`);
+  for (const event of nothing) assert.equal(touched(event, shop, tables), null, `${event.topic} ${JSON.stringify(event.data)}`);
+  // A daemon that says nothing of its tables: whatever is written of the workspace's is read again for.
+  assert.equal(touched({ topic: 'board.item.updated', data: { project: 'shop', id: 'shop-1', changed: ['status'] } }, shop, undefined), 'shape');
 });

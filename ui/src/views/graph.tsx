@@ -2,31 +2,40 @@
 // projects' documents, cards and records, and what links them, drawn as
 // dots and lines, flat or in three dimensions, as Obsidian draws a vault.
 //
-// It is read once (`graph.ts`) and again whenever the daemon says something
-// that may change it, never on a timer; where each thing stands is worked
-// out by `graphlayout.ts`, a frame at a time while it moves and not at all
-// once it is still, and kept with the tab, so that a tab shown again, or a
-// graph read again, is where it was. A thing pressed opens the drawer with
-// what is known of it (`graphinfo.tsx`). The keyboard goes from a thing to
-// the one linked to it nearest the way of the arrow, Enter opens its
-// drawer, Escape closes it, and `/` goes to the filter: each a command of
-// the `graph` context (`graphcommands.ts`).
+// It is read once (`graph.ts`) and again only where the daemon says
+// something that changes its shape (a thing or a link made or taken away),
+// never on a timer; a thing given a new title is named anew where it is
+// drawn, and nothing else moves. Where each thing stands is worked out in
+// a worker (`graphwork.ts`, through `graphlaid.ts`), so that the page's
+// frames are never held by it: a graph laid out for the first time is
+// drawn once it is still, and one read again moves only what changed. It
+// is kept with the tab, so that a tab shown again is where it was. A
+// thing pressed opens the drawer with what is known of it
+// (`graphinfo.tsx`). The keyboard goes from a thing to the one linked to
+// it nearest the way of the arrow, Enter opens its drawer, Escape closes
+// it, and `/` goes to the filter: each a command of the `graph` context
+// (`graphcommands.ts`).
 //
 // Flat is drawn on a canvas here (`graphdraw.ts`); three dimensions by
 // three.js, loaded the first time it is asked for (`graph3d.ts`), and where
 // this browser cannot draw it, that is said in a sentence over the stage.
-// The names of the things are words on the page laid over the drawing, so
-// that they are the page's letters in any theme, and a check finds them.
+// The names of the things are written on a canvas of their own over the
+// drawing (`graphnames.ts`), and said on the stage where each was written.
+// What the pointer is over is found by where each thing was last seen
+// (`graphseen.ts`) and is no state of the page's: the pointer moving draws
+// the two canvases again and nothing else.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { held } from '../chosen.ts';
 import { coalesce } from '../events.ts';
-import { drawnOf, FOLLOWED, graphApi, KIND_CALLED, KINDS, namedAlways, pagedOf, touches, toward } from '../graph.ts';
+import { drawnOf, FOLLOWED, graphApi, KIND_CALLED, KINDS, pagedOf, touched, toward } from '../graph.ts';
 import type { Drawn, Kind, Read, Way } from '../graph.ts';
 import { controlGraph } from '../graphcommands.ts';
-import { Flat, hitOf, lookNow } from '../graphdraw.ts';
-import type { Shown, Surface } from '../graphdraw.ts';
-import { Layout } from '../graphlayout.ts';
+import { Flat, litOf, lookNow } from '../graphdraw.ts';
+import type { Look, Shown, Surface } from '../graphdraw.ts';
+import { Laid, merged } from '../graphlaid.ts';
+import type { Stood, Told } from '../graphlaid.ts';
+import { Names, namesShown } from '../graphnames.ts';
 import { phone } from '../phone.ts';
 import { workspaces } from '../spaces.ts';
 import { drawer, projects } from '../store.ts';
@@ -39,11 +48,6 @@ import { signs } from './signs.tsx';
 
 /** What every layout is seeded with: the same graph is laid out the same way each time. */
 const SEED = 1;
-/** Up to how many things every name is drawn; past it, the most linked and whatever is pointed at or chosen. */
-const ALL_NAMED = 60;
-const MOST_NAMED = 14;
-/** How long a frame may spend moving the layout, in milliseconds. */
-const FRAME = 12;
 
 /** The part that draws in three dimensions, loaded once, the first time it is asked for. */
 let deep: Promise<typeof import('../graph3d.ts')> | null = null;
@@ -77,16 +81,18 @@ export function GraphView() {
   const [dims, setDims] = useKept<2 | 3>('graph.dims', 2);
   const [kept, setKept] = useKept<{ of: string; read: Read } | null>('graph.read', null);
   const [chosenId, setChosenId] = useKept<string | null>('graph.chosen', null);
-  const [hovered, setHovered] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [unable, setUnable] = useState<string | null>(null);
   // What it is drawn in once that is made: what the stage says, which a check waits for.
   const [drawnIn, setDrawnIn] = useState<0 | 2 | 3>(0);
+  // How far along a first layout has come and that it was drawn, and that a thing was named anew: each drawn again.
+  const [, setTold] = useState(0);
+  const redraw = () => setTold((n) => n + 1);
   const narrowed = project !== null && space?.projects.includes(project) ? project : null;
   const asking = `${space?.id ?? ''}|${narrowed ?? ''}`;
   const read = kept?.of === asking ? kept.read : null;
 
-  // Read as it is shown, again for whatever may change it, and of two readings on their way only the last asked is kept.
+  // Read as it is shown, again for whatever changes its shape, and of two readings on their way only the last asked is kept.
   const asked = useRef(0);
   const readNow = useMemo(
     () => () => {
@@ -105,55 +111,131 @@ export function GraphView() {
   );
   useEffect(readNow, [readNow]);
   const again = useMemo(() => coalesce(readNow, 250), [readNow]);
-  useEvents(FOLLOWED, (event) => space && touches(event, space.projects) && again(), [again, space], again);
 
   const drawn = useMemo(() => drawnOf(read, kinds, sought), [read, kinds, sought]);
   const chosen = chosenId === null ? null : (drawn.index.get(chosenId) ?? null);
+  const now = useRef({ read, drawn, chosen, dims, sought });
+  now.current = { read, drawn, chosen, dims, sought };
 
-  // Where each stands: one layout for as long as the same things are linked the same way, in as many dimensions as shown.
+  // A thing given a new title is named anew where it is drawn: nothing is read, and nothing moves.
+  const retitled = (id: string, title: string) => {
+    const { read: had, drawn: shown, sought: seeking } = now.current;
+    const node = had?.nodes.find((one) => one.id === id);
+    if (!had || !node || node.title === title) return;
+    node.title = title;
+    const i = shown.index.get(id);
+    if (i !== undefined) shown.nodes[i]!.title = title;
+    // Filtered by title, it may be drawn or not now: what is drawn is worked out again.
+    if (seeking.trim() !== '') setKept({ of: asking, read: { ...had } });
+    else redraw();
+    painter();
+  };
+  useEvents(
+    FOLLOWED,
+    (event) => {
+      if (!space) return;
+      const touch = touched(event, space.projects, now.current.read?.tables);
+      if (touch === 'shape') again();
+      else if (touch) retitled(touch.titled, touch.title);
+    },
+    [again, space],
+    again,
+  );
+
+  // Where each stands: laid out by the worker for as long as the same things are linked the same way, in as many dimensions as shown.
   const shape = useMemo(() => `${dims}|${drawn.nodes.map((one) => one.id).join(' ')}|${drawn.edges.map((one) => `${one.from}>${one.to}`).join(' ')}`, [drawn, dims]);
-  const was = useKeptRef<{ shape: string; at: Record<number, [string, number[]][]> }>('graph.was', { shape: '', at: {} });
-  const laid = useRef<{ shape: string; layout: Layout } | null>(null);
-  if (laid.current?.shape !== shape) {
-    const before = laid.current?.layout;
-    const stood = before && before.dims === dims ? before.where() : new Map(was.current.at[dims] ?? []);
-    const layout = new Layout(
-      drawn.nodes.map((one) => one.id),
-      drawn.edges.map((one) => [one.from, one.to]),
-      dims,
-      SEED,
-      stood.size > 0 ? stood : undefined,
-    );
-    // The same graph as when the tab was left: as it was left, still.
-    if (!before && was.current.shape === shape) layout.alpha = 0;
-    laid.current = { shape, layout };
-  }
-  const layout = laid.current.layout;
-
+  const was = useKeptRef<{ shape: string; at: Partial<Record<2 | 3, Stood>> }>('graph.was', { shape: '', at: {} });
   const stage = useRef<HTMLDivElement>(null);
+  const laid = useRef<{ shape: string; dims: 2 | 3; ids: string[]; pos: Float32Array | null; settled: boolean; along: number | null } | null>(null);
+  const worker = useRef<Laid | null>(null);
+  const heard = useRef<(told: Told) => void>(() => {});
+  heard.current = (told) => {
+    const at = laid.current;
+    if (!at) return;
+    if (!told.pos) {
+      const percent = Math.floor(told.along * 100) / 100;
+      if (at.along !== percent) {
+        at.along = percent;
+        redraw();
+      }
+      return;
+    }
+    at.pos = told.pos;
+    at.settled = told.settled;
+    if (at.along !== null) {
+      at.along = null;
+      redraw();
+    }
+    if (told.settled) was.current = { shape: at.shape, at: { ...was.current.at, [at.dims]: merged({ ids: at.ids, pos: told.pos }, was.current.at[at.dims], at.dims) } };
+    painter();
+  };
+  useEffect(
+    () => () => {
+      worker.current?.dispose();
+      worker.current = null;
+    },
+    [],
+  );
+  // Asked of the worker as the graph is drawn, so that a key pressed the moment it is drawn finds each where it stands.
+  if (laid.current?.shape !== shape) {
+    const before = laid.current;
+    const ids = drawn.nodes.map((one) => one.id);
+    // Where each last stood: as it stands now, and what was filtered out where it stood before.
+    const kept = was.current.at[dims] ?? null;
+    const stood: Stood | null = before?.pos && before.dims === dims ? merged({ ids: before.ids, pos: before.pos }, kept, dims) : kept;
+    // Drawn at once where things stood: what is new comes in as the worker hands it over.
+    let pos: Float32Array | null = null;
+    if (stood && stood.ids.length > 0) {
+      const where = new Map(stood.ids.map((id, i) => [id, i]));
+      pos = new Float32Array(ids.length * dims).fill(NaN);
+      ids.forEach((id, i) => {
+        const from = where.get(id);
+        if (from !== undefined) pos!.set(stood.pos.subarray(from * dims, (from + 1) * dims), i * dims);
+      });
+    }
+    // The same graph as when the tab was left: as it was left, still.
+    const still = !before && pos !== null && was.current.shape === shape;
+    laid.current = { shape, dims, ids, pos, settled: still, along: pos ? null : 0 };
+    // Not still until it is drawn: the stage says so before it says how many things it holds now, so that a check
+    // never reads the new count beside the stillness of what was drawn before.
+    if (stage.current) stage.current.dataset.settled = 'no';
+    worker.current ??= new Laid((told) => heard.current(told));
+    worker.current.lay({ ids, links: drawn.ends, dims, seed: SEED, was: stood, still });
+  }
+  const along = laid.current.along;
+
   const canvas = useRef<HTMLCanvasElement>(null);
-  const labels = useRef<HTMLDivElement>(null);
+  const writing = useRef<HTMLCanvasElement>(null);
+  const marks = useRef<HTMLDivElement>(null);
   const seek = useRef<HTMLInputElement>(null);
   const surface = useRef<Surface | null>(null);
-  const shown = useRef<Shown>({ drawn, layout, chosen, hovered });
-  shown.current = { drawn, layout, chosen, hovered };
+  const names = useRef<{ names: Names; look: Look } | null>(null);
+  const hovered = useRef<number | null>(null);
+  /** What is drawn now, as the refs hold it: what every frame, press and key reads. */
+  const shownNow = (): Shown => {
+    const { drawn: what, chosen: which, dims: how } = now.current;
+    const at = laid.current;
+    return { drawn: what, chosen: which, hovered: hovered.current, dims: how, pos: at && at.dims === how && at.ids.length === what.nodes.length ? at.pos : null };
+  };
+  const shownRef = useRef(shownNow);
+  shownRef.current = shownNow;
 
-  // One frame asked for at a time; the layout moved as far as a frame allows, drawn, and the names put by their things.
+  // One frame asked for at a time: the graph drawn as it stands, and the names written by their things.
   const frame = useRef(0);
   const [painter] = useState(() => {
     const step = () => {
       frame.current = 0;
-      const now = shown.current;
       const drawing = surface.current;
       if (!drawing) return;
-      const began = performance.now();
-      while (!now.layout.settled && performance.now() - began < FRAME) now.layout.tick();
-      if (!drawing.touched) drawing.fit(now);
-      drawing.draw(now);
-      placeNames(now, drawing, labels.current);
-      if (stage.current) stage.current.dataset.settled = now.layout.settled ? 'yes' : 'no';
-      if (!now.layout.settled) paint();
-      else was.current = { shape: laid.current?.shape ?? '', at: { ...was.current.at, [now.layout.dims]: [...now.layout.where()] } };
+      const shown = shownRef.current();
+      if (!drawing.touched) drawing.fit(shown);
+      drawing.draw(shown);
+      const writer = names.current;
+      if (writer) {
+        const named = namesShown(shown.drawn, shown.chosen, shown.hovered);
+        said(writer.names.draw(shown, drawing, named, writer.look, litOf(shown)), marks.current);
+      }
+      if (stage.current) stage.current.dataset.settled = laid.current?.settled && shown.pos ? 'yes' : 'no';
     };
     // Still once a frame asked for is drawn with nothing moving: a canvas sized again is blank until then.
     const paint = () => {
@@ -163,50 +245,59 @@ export function GraphView() {
     return paint;
   });
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  useEffect(painter, [drawn, layout, chosen, hovered]);
+  useEffect(painter, [drawn, chosen]);
 
   // The drawing, made for the dimensions shown, and let go of when they change or the tab closes.
   useLayoutEffect(() => {
     const at = canvas.current;
     const room = stage.current;
-    if (!at || !room) return;
+    const words = writing.current;
+    if (!at || !room || !words) return;
     let gone = false;
     setUnable(null);
     setDrawnIn(0);
+    const look = lookNow();
+    names.current = { names: new Names(words), look };
+    const sized = (width: number, height: number) => {
+      surface.current?.resize(width, height);
+      names.current?.names.resize(width, height);
+      painter();
+    };
     const made = (drawing: Surface) => {
       surface.current = drawing;
       setDrawnIn(drawing.dims);
       const box = room.getBoundingClientRect();
-      drawing.resize(box.width, box.height);
-      painter();
+      sized(box.width, box.height);
     };
-    if (dims === 2) made(new Flat(at, lookNow(), painter));
+    if (dims === 2) made(new Flat(at, look, painter));
     else
       void deepPart()
         .then((part) => {
           if (gone) return;
           if (!part.canDraw()) return setUnable(WEBGL_SAID);
-          made(new part.Deep(at, lookNow(), painter));
+          made(new part.Deep(at, look, painter));
         })
         .catch((err: unknown) => !gone && setUnable(`3D could not be drawn here: ${err instanceof Error ? err.message : String(err)}`));
-    const sized = new ResizeObserver(([entry]) => {
-      if (!entry || !surface.current) return;
-      surface.current.resize(entry.contentRect.width, entry.contentRect.height);
-      painter();
-    });
-    sized.observe(room);
-    // Drawn again among the page's colours as the theme or the light changes.
+    const watched = new ResizeObserver(([entry]) => entry && surface.current && sized(entry.contentRect.width, entry.contentRect.height));
+    watched.observe(room);
+    // Drawn again among the page's colours as the theme or the light changes: worked out once for each.
     const told = () => {
-      surface.current?.look(lookNow());
+      const next = lookNow();
+      surface.current?.look(next);
+      if (names.current) {
+        names.current.names.look();
+        names.current.look = next;
+      }
       painter();
     };
     window.addEventListener('themechange', told);
     return () => {
       gone = true;
-      sized.disconnect();
+      watched.disconnect();
       window.removeEventListener('themechange', told);
       surface.current?.dispose();
       surface.current = null;
+      names.current = null;
     };
   }, [dims]);
 
@@ -216,10 +307,11 @@ export function GraphView() {
     if (node && (how.info || oursOpen())) openInfo(node);
     // Brought to the middle where it is near the edge or out of sight, after which the graph is no longer fitted as it moves.
     if (node && i !== null && how.centre && surface.current) {
-      const seen = surface.current.seen(shown.current, i);
+      const shown = shownNow();
+      const seen = surface.current.seen(shown, i);
       const room = stage.current?.getBoundingClientRect();
       if (!seen || !room || seen.x < 40 || seen.y < 40 || seen.x > room.width - 40 || seen.y > room.height - 40) {
-        surface.current.centre(shown.current, i);
+        surface.current.centre(shown, i);
         surface.current.touched = true;
       }
     }
@@ -239,9 +331,10 @@ export function GraphView() {
         choose(firstOf(drawn), { centre: true });
         return true;
       }
+      const shown = shownNow();
       const seen = (i: number): [number, number] => {
-        const at = surface.current?.seen(shown.current, i);
-        return at ? [at.x, at.y] : [layout.at(i)[0] ?? 0, layout.at(i)[1] ?? 0];
+        const at = surface.current?.seen(shown, i);
+        return at ? [at.x, at.y] : [shown.pos?.[i * dims] ?? 0, shown.pos?.[i * dims + 1] ?? 0];
       };
       const next = toward(drawn, chosen, way, seen);
       if (next !== null) choose(next, { centre: true });
@@ -292,9 +385,15 @@ export function GraphView() {
   const pointAt = (event: PointerEvent) => {
     const room = stage.current?.getBoundingClientRect();
     if (!room || !surface.current) return null;
-    return hitOf(surface.current, shown.current, event.clientX - room.left, event.clientY - room.top);
+    return surface.current.hit(shownNow(), event.clientX - room.left, event.clientY - room.top);
   };
-  const named = useMemo(() => namesShown(drawn, chosen, hovered), [drawn, chosen, hovered]);
+  const pointed = (at: number | null) => {
+    if (at === hovered.current) return;
+    hovered.current = at;
+    painter();
+  };
+  // The names the stage says where they were written, of what is chosen and the most linked (`said`).
+  const named = namesShown(drawn, chosen, null);
   const choice = chosen === null ? null : drawn.nodes[chosen]!;
   const toggled = (kind: Kind) => setKinds(kinds.includes(kind) ? kinds.filter((one) => one !== kind) : KINDS.filter((one) => one === kind || kinds.includes(one)));
   const counts = useMemo(() => Object.fromEntries(KINDS.map((kind) => [kind, (read?.nodes ?? []).filter((one) => one.kind === kind).length])), [read]);
@@ -372,6 +471,7 @@ export function GraphView() {
         data-dims={dims}
         data-drawn={unable ? 'unable' : drawnIn === 3 ? 'deep' : drawnIn === 2 ? 'flat' : 'none'}
         data-chosen={choice?.id}
+        data-laying={along !== null ? 'yes' : undefined}
         onPointerDown={(event) => (pressed.current = { x: event.clientX, y: event.clientY })}
         onPointerUp={(event) => {
           const was = pressed.current;
@@ -383,19 +483,26 @@ export function GraphView() {
         }}
         onPointerMove={(event) => {
           if (event.buttons !== 0) return;
-          const at = pointAt(event);
-          if (at !== hovered) setHovered(at);
+          pointed(pointAt(event));
         }}
-        onPointerLeave={() => hovered !== null && setHovered(null)}
+        onPointerLeave={() => pointed(null)}
       >
         <canvas key={dims} ref={canvas} class="graph-canvas" />
-        <div ref={labels} class="graph-names" aria-hidden="true">
+        <canvas key={`names-${dims}`} ref={writing} class="graph-names" />
+        <div ref={marks} class="graph-marks" aria-hidden="true">
           {named.map((i) => (
-            <span key={drawn.nodes[i]!.id} class="graph-name" data-node={drawn.nodes[i]!.id} data-strong={i === chosen || i === hovered ? 'yes' : undefined}>
+            <span key={drawn.nodes[i]!.id} class="graph-name" data-node={drawn.nodes[i]!.id} data-at={i} hidden>
               {drawn.nodes[i]!.title}
             </span>
           ))}
         </div>
+        {along !== null && read && drawn.nodes.length > 0 && !failed && !unable && (
+          <div class="graph-said graph-laying" role="status">
+            <p>
+              Laying out {drawn.nodes.length.toLocaleString()} things… {Math.round(along * 100)}%
+            </p>
+          </div>
+        )}
         {unable && (
           <div class="graph-said graph-unable" role="status">
             <p>{unable}</p>
@@ -442,44 +549,14 @@ function firstOf(drawn: Drawn): number {
   return best;
 }
 
-/** The things whose names are drawn: every one in a small graph; else the most linked, and what is chosen and pointed at, those first. */
-function namesShown(drawn: Drawn, chosen: number | null, hovered: number | null): number[] {
-  const first = [chosen, hovered].filter((one): one is number => one !== null);
-  const rest = drawn.nodes.length <= ALL_NAMED ? drawn.nodes.map((_, i) => i) : [...namedAlways(drawn, MOST_NAMED)];
-  return [...new Set([...first, ...rest])];
-}
-
-/** The widths of the names, measured once each: what keeps two names from being drawn over each other. */
-const widths = new WeakMap<Element, number>();
-
-/** Puts each name under its thing, where it is seen now, leaving out one that would lie over a name put before it. */
-function placeNames(now: Shown, drawing: Surface, names: HTMLDivElement | null): void {
-  if (!names) return;
-  const taken: [number, number, number, number][] = [];
-  const lit = now.hovered ?? now.chosen;
-  for (const element of names.children as HTMLCollectionOf<HTMLElement>) {
-    const i = now.drawn.index.get(element.dataset.node ?? '');
-    const seen = i === undefined ? null : drawing.seen(now, i);
-    if (i === undefined || !seen) {
-      element.hidden = true;
-      continue;
-    }
-    let width = widths.get(element);
-    if (width === undefined) {
-      element.hidden = false;
-      width = element.offsetWidth;
-      widths.set(element, width);
-    }
-    const left = seen.x - width / 2;
-    const top = seen.y + seen.r + 3;
-    const box: [number, number, number, number] = [left, top, left + width, top + 16];
-    const over = taken.some(([l, t, r, b]) => box[0] < r && box[2] > l && box[1] < b && box[3] > t);
-    element.hidden = over && element.dataset.strong !== 'yes';
-    if (element.hidden) continue;
-    taken.push(box);
-    element.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
-    element.dataset.cx = String(Math.round(seen.x));
-    element.dataset.cy = String(Math.round(seen.y));
-    element.classList.toggle('graph-name-dim', lit !== null && i !== lit && !now.drawn.ins[lit]!.includes(i) && !now.drawn.outs[lit]!.includes(i));
+/** Says on the stage where each name was written (`data-cx`, `data-cy`, where its thing is seen), and that one not written is not. */
+function said(written: Map<number, [number, number]>, marks: HTMLDivElement | null): void {
+  if (!marks) return;
+  for (const mark of marks.children as HTMLCollectionOf<HTMLElement>) {
+    const at = written.get(Number(mark.dataset.at));
+    mark.hidden = !at;
+    if (!at) continue;
+    if (mark.dataset.cx !== String(at[0])) mark.dataset.cx = String(at[0]);
+    if (mark.dataset.cy !== String(at[1])) mark.dataset.cy = String(at[1]);
   }
 }

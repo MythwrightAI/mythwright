@@ -14,3 +14,10 @@ interface Window {
 declare module 'icons:set' {
   export const icons: import('./icons.ts').IconSet;
 }
+
+// A script built on its own to be run as a worker, handed over by the
+// build as its text (`worker:` in `build.mjs`).
+declare module 'worker:*' {
+  const code: string;
+  export default code;
+}
