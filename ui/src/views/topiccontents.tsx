@@ -48,7 +48,7 @@ export function sectionsIn(page: HTMLElement): { slug: string; at: HTMLElement }
 }
 
 /** What scrolls a page: the nearest element round it that scrolls, and the document where none does. */
-function scrollerOf(page: HTMLElement): HTMLElement {
+export function scrollerOf(page: HTMLElement): HTMLElement {
   for (let up: HTMLElement | null = page; up; up = up.parentElement) {
     const { overflowY } = getComputedStyle(up);
     if ((overflowY === 'auto' || overflowY === 'scroll') && up.scrollHeight > up.clientHeight) return up;

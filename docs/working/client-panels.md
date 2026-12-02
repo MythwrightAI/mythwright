@@ -792,6 +792,32 @@ checks in `client-checks.md`.
   Whole, kept by the tab) and Details (where it is, its size, when changed, where it is served). It
   has no Aa: nothing of it is read in a reading column. `livepages.mjs` checks it.
 
+## A page's title at the end of its path
+
+- On every page the page view draws (a wiki's, a library's document, a thread), once the big title has
+  gone under the top row it is the path's last part (`PageWhere` in `views/pagewhere.tsx`,
+  `pagewhere.css`): "Systems design › Foundations › Latency and throughput". Pressed, the page goes to
+  its top (smoothly; at once under `prefers-reduced-motion`), where the head is whole and the path ends
+  where it did. A press keeps the keyboard where it is (`onMouseDown`), so whoever writes has their caret
+  and what is chosen; pressed by keys, the keyboard is given back to the document it came from, its caret
+  where it was though out of sight (`CARET_STAYS` in `write/placed.ts`), or else to the title.
+- Whether it has gone goes by boxes as the page scrolls: where the title is in the page's own flow
+  (`.topic-head-end`, after the head, says where the head would end were it not held), against the
+  row's foot. So read or written, held or not, it turns at the same place, and never twice. The turn
+  moves nothing: the path's parts stay laid out, unseen (`.topic-path-rest`), and the one line shown is
+  drawn over them, so the row stays as tall and its buttons where they are. While a page is written its
+  held line keeps the tools where they stood beside the title, with the title and status gone
+  (`data-title-away`, unseen but still reached by Shift and Tab, which brings the page back to them).
+  Where who is here and how saving stands went under the row with the title's line (a phone, a narrow
+  pane), the path says those too, after the title (`data-says-away`).
+- A long title gives way first, its whole name its tip; under 420px of room the pages above it do, to
+  their icons; under 190px only the title is there (container queries). A page under no other has an
+  empty path (`.is-bare`) that takes none of the row's room.
+- The view (`.view`) scrolls a page, with Contents or with none: `.topic-page` has no overflow of its
+  own, which kept its row and its tools from staying in sight on a page with no Contents.
+- A page run live and a Markdown file of no library end their path in their own name already, and a
+  document seen as its source or as published draws no title. `pagecrumb.mjs` checks it.
+
 ## A topic's page head
 
 - A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
@@ -803,7 +829,7 @@ checks in `client-checks.md`.
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in
   place and saves itself, with no Edit, Done or Cancel); while a document has the keyboard, the
-  tools on a line of their own last, and the head sticky (`views/topicheld.tsx`, `inbox.md`).
+  tools last on its line, and that line sticky (`views/topicheld.tsx`, `inbox.md`).
   Where it is, who made it and its followers are in Details, not in the head.
 - The page has no tabs: an article's page is the article, a thread's the thread. The article has a
   slot for a column of contents at its left and boxes at its right (`contents`, `boxes` of
@@ -814,8 +840,8 @@ checks in `client-checks.md`.
   way from the article read (`headingsOf`) and from the editor (`Writer.headings`), so that the two
   find the same heading. Beside the article where `.topic-article` (a size container) is at least
   800px wide, by a container query in `contents.css`, so the article is laid out once; the column
-  is sticky in the view's frame (`.view`), which is what scrolls, so `.topic-page` drops its own
-  overflow while it has Contents (`reading.mjs` holds it in view after 3000px). Narrower, a box above it, folded by the tab (`contents:open`). Hidden is `contents` of the reader's appearance, kept with the
+  is sticky in the view's frame (`.view`), which is what scrolls (`reading.mjs` holds it in view after
+  3000px). Narrower, a box above it, folded by the tab (`contents:open`). Hidden is `contents` of the reader's appearance, kept with the
   account (`people::appearance`), so it holds after a reload and in every article.
 - `Prose` draws a heading in a `.prose-heading-line` with `data-section` and whatever `Headed` (a
   context of `ui.tsx`) hands beside it; only the article read provides it, so channels, replies and

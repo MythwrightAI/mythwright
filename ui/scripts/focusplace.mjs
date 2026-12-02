@@ -88,7 +88,8 @@ try {
       const node = chosen?.anchorNode ?? null;
       const line = node ? (node.nodeType === 3 ? node.parentElement : node).closest('.topic-post .ProseMirror > p') : null;
       const box = scroller.getBoundingClientRect();
-      const held = parseFloat(getComputedStyle(editor).getPropertyValue('--held-head')) || 0;
+      // What stays in sight over it: the page's top row, and its tools under that while it is written.
+      const held = Math.max(0, ...[...document.querySelectorAll('.topic-top, .topic-page-head.is-writing')].map((one) => one.getBoundingClientRect().bottom - box.top));
       const at = line?.getBoundingClientRect();
       return {
         top: scroller.scrollTop,
@@ -152,10 +153,10 @@ try {
   await keptAt(up, 'By focus. ', 'by focus() called on it');
 
   // ---- a press puts the caret where it is pressed -----------------------------------------------------------------
-  const pressedLine = writer.locator('p', { hasText: /^Paragraph 14:/ });
+  const pressedLine = writer.locator('p', { hasText: /^Paragraph 18:/ });
   const at = await pressedLine.evaluate((line) => {
     const range = document.createRange();
-    range.setStart(line.firstChild, 'Paragraph 14: what'.length);
+    range.setStart(line.firstChild, 'Paragraph 18: what'.length);
     range.collapse(true);
     const box = range.getBoundingClientRect();
     return { x: box.left + 1, y: box.top + box.height / 2 };
@@ -164,7 +165,7 @@ try {
   await frames();
   await page.keyboard.type('[pressed]');
   const pressedNow = (await pressedLine.textContent()) ?? '';
-  expect(`what is typed after a press written where it was pressed, got ${JSON.stringify(pressedNow.slice(0, 40))}`, pressedNow.startsWith('Paragraph 14: what[pressed]'));
+  expect(`what is typed after a press written where it was pressed, got ${JSON.stringify(pressedNow.slice(0, 40))}`, pressedNow.startsWith('Paragraph 18: what[pressed]'));
   await page.screenshot({ path: `${out}/focusplace-3-pressed.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
