@@ -20,6 +20,7 @@ import { begun, conditionSaid } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { heading } from '../table.ts';
 import type { Field, Row, Sort } from '../table.ts';
+import type { Colouring } from '../tinting.ts';
 import { classes } from '../util.ts';
 import { Dropdown } from './dropdown.tsx';
 import { ColumnPick, FilterEditor } from './filtermenu.tsx';
@@ -46,6 +47,9 @@ export interface TuneProps {
   what: string;
   /** Why it is sorted by one column at most, where it is. */
   single?: string;
+  /** What colours its rows and cells, in order (`tinting.ts`), and what changes it: not given, the page colours nothing. */
+  colours?: Colouring[];
+  onColours?: (next: Colouring[]) => void;
 }
 
 /** What a view is sorted by, as its chip says it: one column and its way (`Points ↓`), or how many (`2 sorts`). */
@@ -69,18 +73,25 @@ type Open = { what: 'pick'; opener: HTMLElement } | { what: 'edit'; at: number; 
  * (`at`): one for every place that draws the view's Filter and Sort (the dropdowns under its tabs, the lines of its
  * Tools panel), so that they are one state and never two copies.
  */
-const chosen = signal<Record<string, { filter?: Condition[]; sorts?: Sort[] }>>({});
+const chosen = signal<Record<string, Chosen>>({});
+
+/** What was chosen of a view and is not yet said back by it. */
+interface Chosen {
+  filter?: Condition[];
+  sorts?: Sort[];
+  colours?: Colouring[];
+}
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Keeps what was chosen of the view at `at`, or lets it go where nothing is. */
-function choose(at: string, now: { filter?: Condition[]; sorts?: Sort[] }): void {
+function choose(at: string, now: Chosen): void {
   const { [at]: _, ...rest } = chosen.peek();
-  chosen.value = now.filter || now.sorts ? { ...rest, [at]: now } : rest;
+  chosen.value = now.filter || now.sorts || now.colours ? { ...rest, [at]: now } : rest;
 }
 
 /** A view's filter and sort as they are drawn, with the latest of them for a change made before the page is drawn again. */
-export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[] } };
+export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[]; colours: Colouring[] } };
 
 /**
  * A view's filter and sort as whatever draws them has them: what was chosen stands until the view comes back saying it
@@ -90,23 +101,28 @@ export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[
  */
 export function useTuned(given: TuneProps): Tuned {
   const own = chosen.value[given.at] ?? {};
-  const caughtUp = `${given.at}${JSON.stringify(given.filter)}${JSON.stringify(given.sorts)}`;
+  const caughtUp = `${given.at}${JSON.stringify(given.filter)}${JSON.stringify(given.sorts)}${JSON.stringify(given.colours ?? [])}`;
   useEffect(() => {
     const was = chosen.peek()[given.at];
     if (!was) return;
-    const next = { filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined, sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined };
+    const next = {
+      filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined,
+      sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined,
+      colours: was.colours && !same(was.colours, given.colours ?? []) ? was.colours : undefined,
+    };
     if (!same(next, was)) choose(given.at, next);
   }, [caughtUp]);
   const latest = useRef(given);
   latest.current = given;
   const now = () => {
     const was = chosen.peek()[latest.current.at] ?? {};
-    return { filter: was.filter ?? latest.current.filter, sorts: was.sorts ?? latest.current.sorts };
+    return { filter: was.filter ?? latest.current.filter, sorts: was.sorts ?? latest.current.sorts, colours: was.colours ?? latest.current.colours ?? [] };
   };
   return {
     ...given,
     filter: own.filter ?? given.filter,
     sorts: own.sorts ?? given.sorts,
+    colours: own.colours ?? given.colours,
     now,
     // What comes to the view as it is said now is nothing chosen: nothing would say it back.
     onFilter: (filter) => {
@@ -117,6 +133,12 @@ export function useTuned(given: TuneProps): Tuned {
       choose(latest.current.at, { ...chosen.peek()[latest.current.at], sorts: same(sorts, latest.current.sorts) ? undefined : sorts });
       latest.current.onSorts(sorts);
     },
+    onColours: given.onColours
+      ? (colours) => {
+          choose(latest.current.at, { ...chosen.peek()[latest.current.at], colours: same(colours, latest.current.colours ?? []) ? undefined : colours });
+          latest.current.onColours?.(colours);
+        }
+      : undefined,
   };
 }
 

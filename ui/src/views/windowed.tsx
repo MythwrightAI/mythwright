@@ -57,6 +57,7 @@ import { opensFile } from '../machinefile.ts';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
 import { pagedDrawing, Pager, usePages } from './pagedrows.tsx';
+import { PLAIN, tintClass } from '../tinting.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
 
 /** How the page reads the table a window at a time: what it has read, and what the view is sorted by, which it reads by. */
@@ -210,7 +211,8 @@ export function TableLayout(props: TableProps) {
   };
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
-  const shape = [...fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened];
+  // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
+  const shape = [...fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -221,17 +223,19 @@ export function TableLayout(props: TableProps) {
   const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
     const isOpen = props.within !== undefined && opened.includes(row.id);
     const called = said(title && row.data[title.name]) || row.id;
+    // Worked out once for the row as it was read, and kept with it (`tinting.ts`): never at a frame.
+    const tinted = props.tint?.(row) ?? PLAIN;
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to')} title={mark ? markSaid(mark) : undefined}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);
             const writes = hand && !field.stamp;
             const here = editing?.row === row.id && editing.field === field.name && editing.band === band;
             return (
-              <td key={field.name} style={put(nth)} class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', here && 'editing', begins.has(field.name) && 'band-first'))}>
+              <td key={field.name} style={put(nth)} class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))} aria-description={tinted.cells[field.name]?.said}>
                 {field === title && props.within && (
                   <button
                     class="grid-turn"

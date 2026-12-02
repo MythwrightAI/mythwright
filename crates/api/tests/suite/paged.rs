@@ -13,6 +13,10 @@ use crate::Rig;
 #[path = "chartviews.rs"]
 mod chartviews;
 
+/// What colours a view's rows and cells, kept with it as its pages are.
+#[path = "colouredviews.rs"]
+mod colouredviews;
+
 async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;

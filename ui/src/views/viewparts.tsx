@@ -1,7 +1,8 @@
 // The view's own lines of the Tools panel's list (`tabletools.tsx`), and the
 // parts they open, as Notion's view settings are: the view's name written in
 // place at the top, then Layout, Property visibility, Filter, Sort, Group,
-// Chart where the page has one, Copy link to view, and Remove this view.
+// Load limit, Conditional colour (`colourpart.tsx`), Chart where the page has
+// one, Copy link to view, and Remove this view.
 //
 // Each part draws what the page's own controls draw: Layout and Property
 // visibility are the layout popover's panel (`LayoutPanel`) held to what
@@ -25,6 +26,7 @@ import { copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { SortEditor } from './sortmenu.tsx';
 import { LoadPart } from './loadpart.tsx';
+import { ColoursPart } from './colourpart.tsx';
 import { loadSaid } from '../paging.ts';
 import type { Detail, ToolLine } from './tabledetails.tsx';
 import { sortsSaid } from './viewtune.tsx';
@@ -58,12 +60,16 @@ const groups = (layout: LayoutMenuProps) => GROUPED.includes(layout.layout) && !
 /** Whether the view can be read a page at a time as it is laid out: a table's rows and a board's columns (`paging.ts`). */
 const loads = (layout: LayoutMenuProps) => (layout.layout === 'table' || layout.layout === 'board') && !!layout.onPages;
 
+/** Whether the view's rows can be coloured by rules as it is laid out: a table, a list, a gallery and a board draw them (`tinting.ts`). */
+const colours = (view: ViewOf) => !!view.tune.onColours && ['table', 'list', 'gallery', 'board'].includes(view.layout.layout);
+
 /** The parts of the view's lines the page has, as it is laid out now. */
 export function viewHas(view: ViewOf, part: string): boolean {
   if (part === 'properties') return shownOf(view.layout) !== null;
   if (part === 'group') return groups(view.layout);
   if (part === 'load') return loads(view.layout);
   if (part === 'chart') return view.chart && view.layout.layout !== 'chart';
+  if (part === 'colours') return colours(view);
   return part === 'layout' || part === 'filter' || part === 'sort';
 }
 
@@ -106,6 +112,8 @@ export function viewLines(view: ViewOf, open: (at: string) => void): { top: Comp
   lines.push({ label: 'Sort', mark: signs.sort(), hint: tune.sorts.length === 0 ? 'None' : sortsSaid(tune.fields, tune.sorts), ...opens('sort') });
   if (groups(layout)) lines.push({ label: 'Group', mark: signs.bands(), hint: layout.group ? namedIn(layout.groups ?? [], layout.group) : 'None', ...opens('group') });
   if (loads(layout)) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(layout.pages), ...opens('load') });
+  const rules = tune.colours?.length ?? 0;
+  if (colours(view)) lines.push({ label: 'Conditional colour', mark: signs.drop(), hint: rules === 0 ? 'None' : `${rules} ${rules === 1 ? 'rule' : 'rules'}`, ...opens('colours') });
   // A glance at the rows as a chart, the reader's own in this browser; a view laid out as one is set up under Layout.
   if (view.chart && layout.layout !== 'chart') lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
   lines.push({
@@ -228,5 +236,6 @@ export function ViewPart({ at, view, open }: { at: string; view: ViewOf; open: (
   if (first === 'load') return <LoadPart layout={view.layout} />;
   if (first === 'filter') return <FilterPart at={at} tune={view.tune} open={open} />;
   if (first === 'sort') return <SortPart tune={view.tune} />;
+  if (first === 'colours') return <ColoursPart at={at} tune={view.tune} open={open} />;
   return null;
 }

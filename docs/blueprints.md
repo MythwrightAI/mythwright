@@ -669,6 +669,7 @@ How to read the table:
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
 | `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled |
 | `collection.ensure` | `views.*.chart` | object | what it draws laid out as a chart, kept however it is laid out |
+| `collection.ensure` | `views.*.colours` | list | what colours its rows and cells, in order, the first a row meets colouring it: each a condition as a filter has (`field`, `is`, `value`), a `colour` (grey, amber, green, blue, red, purple, rose or olive) and, to colour one cell and not the row, the column of that cell (`cell`), as in `colours: [{ field: result, is: any, value: [failed], colour: red }]` |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
 | `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
 | `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
