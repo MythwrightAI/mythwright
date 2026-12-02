@@ -1,0 +1,35 @@
+[package]
+name = "precompiled"
+description = "The JavaScript engine blueprints run on, compiled to machine code as the program is built and loaded as it was compiled: the workspace's one `unsafe`, alone in a crate of its own so that every other crate forbids it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The workspace forbids `unsafe_code`, which nothing inside a crate can let
+# through. This crate alone denies it instead, so that its one load may be
+# expected with its reason. A crate's own table replaces the workspace's
+# whole, so the rest of the workspace's lints are said again as they are
+# there; the `unsafe` gate holds the two to differing in that one line.
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+too_many_arguments = "allow"
+new_without_default = "allow"
+
+[lib]
+# Its tests are the modules suite's, which loads the engine through it.
+test = false
+doctest = false
+
+[dependencies]
+wasmtime = { workspace = true }
+
+# What compiles the engine as the program is built (`build.rs`): the same
+# wasmtime the program loads it with, which is what lets it load what it made.
+[build-dependencies]
+wasmtime = { workspace = true }

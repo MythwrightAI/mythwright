@@ -1,6 +1,7 @@
-//! Compiles the JavaScript engine (`engine/`) to machine code once, as the
-//! program is built, so that a program has it ready ([`modules::ahead`])
-//! where compiling it took nearly two seconds of every start.
+//! Compiles the JavaScript engine (`crates/modules/engine/`) to machine
+//! code once, as the program is built, so that a program has it ready
+//! (`modules::ahead`, through this crate) where compiling it took nearly
+//! two seconds of every start.
 //!
 //! It is compiled for the system cargo builds for (`TARGET`), with no
 //! feature of this machine's processor assumed, so that a program built
@@ -10,8 +11,12 @@
 //! so, and the program compiles the engine as it first needs it, as it
 //! did before.
 //!
-//! It watches two files that always exist, the engine and the engine's
-//! settings, and reads nothing of the clock; of the environment only what
+//! Both files it reads are the `modules` crate's, which runs the engine:
+//! the engine itself, and the engine's settings (`src/configured.rs`), so
+//! that what is compiled here is for an engine set up as the program's.
+//!
+//! It watches those two files, which always exist, and reads nothing of
+//! the clock; of the environment only what
 //! cargo sets for a build script (docs/build-times.md, *Build scripts
 //! watch only what exists, and never the clock*). So it runs again only
 //! when one of the two changes, or wasmtime does.
@@ -19,20 +24,23 @@
 use std::path::PathBuf;
 use std::{env, fs};
 
-#[path = "src/configured.rs"]
+#[path = "../modules/src/configured.rs"]
 mod configured;
 
 /// The engine, as javy releases it. Named here alone: the program reads
-/// it from where this says (`MODULES_ENGINE`), so that what it runs and
-/// what was compiled for it are always the same file.
-const ENGINE: &str = "engine/javy-plugin-9.1.0.wasm";
+/// it from where this says (`PRECOMPILED_ENGINE`, `precompiled::ENGINE`),
+/// so that what it runs and what was compiled for it are always the same
+/// file.
+const ENGINE: &str = "../modules/engine/javy-plugin-9.1.0.wasm";
+/// The engine's settings, which `modules::engine()` reads as well.
+const SETTINGS: &str = "../modules/src/configured.rs";
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets this"));
     let engine = manifest.join(ENGINE);
     println!("cargo:rerun-if-changed={}", engine.display());
-    println!("cargo:rerun-if-changed={}", manifest.join("src/configured.rs").display());
-    println!("cargo:rustc-env=MODULES_ENGINE={}", engine.display());
+    println!("cargo:rerun-if-changed={}", manifest.join(SETTINGS).display());
+    println!("cargo:rustc-env=PRECOMPILED_ENGINE={}", engine.display());
 
     let bytes = fs::read(&engine).unwrap_or_else(|err| panic!("cannot read {}: {err}", engine.display()));
     let target = env::var("TARGET").expect("cargo sets this");

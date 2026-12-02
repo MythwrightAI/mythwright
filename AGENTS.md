@@ -259,8 +259,8 @@ list, never those after it (the `layers` gate):
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
-`agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
-`modules`, `requests` → `shaped` → `api` → `cli`.
+`agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`setup`, `served`, `modules`, `requests` → `shaped` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -299,6 +299,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
+- `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
@@ -389,16 +390,16 @@ When a gate fails it says why it exists.
 - **Formatting and lints** (`fmt`, `clippy`): `cargo fmt` and
   `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
   `#[expect(unsafe_code)]` said next.
-- **No `unsafe`, but in the one place listed** (`unsafe`). The workspace
-  denies `unsafe_code`. The one exception is `crates/modules/src/ahead.rs`:
-  one `unsafe` block, with an `#[expect(unsafe_code)]` on it, that loads
-  the JavaScript engine as the build compiled it (`Module::deserialize`);
-  compiling it at every start was nearly two seconds of every daemon's
-  start. What makes it sound is its `// SAFETY:` comment: the bytes are
-  embedded in the program with `include_bytes!`, made from the file it
-  runs by the one locked wasmtime. Any other `unsafe`, or a lint attribute
-  that lets `unsafe_code` through, fails the gate (`xtask/src/unsafety.rs`
-  lists the place with its reason).
+- **No `unsafe`, but in one crate** (`unsafe`). The workspace forbids
+  `unsafe_code`, which no attribute in a crate can lower, so the compiler
+  holds it. The one exception is `crates/precompiled`, which denies it
+  instead: one `unsafe` block, with an `#[expect(unsafe_code)]` on it,
+  that loads the JavaScript engine as the build compiled it
+  (`Module::deserialize`); compiling it at every start was nearly two
+  seconds of every daemon's start. Its `// SAFETY:` comment says what
+  makes it sound. The gate reads manifests: every other crate takes the
+  workspace's lints and says none of its own, and that one is its build
+  script and one short file, read whole by whoever reviews it.
 - **Build time, test time and what one card costs are measured and held
   to `build-budget.toml`** (`budget`; the card cost in
   `crates/api/tests/suite/costed.rs`). A figure is raised only for

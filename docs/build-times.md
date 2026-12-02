@@ -615,9 +615,9 @@ already being built.
 
 ### Build scripts watch only what exists, and never the clock
 
-Two build scripts exist. `brand` watches `brand.toml`; `modules` watches
-the JavaScript engine's file and the engine's settings
-(`src/configured.rs`), and reads nothing of the environment but what
+Two build scripts exist. `brand` watches `brand.toml`; `precompiled`
+watches the JavaScript engine's file and the engine's settings (both in
+`crates/modules`), and reads nothing of the environment but what
 cargo sets for it (`TARGET`, `OUT_DIR`).
 
 *Old:* a build script that watched `.git/HEAD` was permanently out of date
@@ -627,15 +627,17 @@ was not verified there; the rule is the cheap way never to find out.)
 
 ### The JavaScript engine is compiled as the program is built
 
-`crates/modules/build.rs` compiles the engine blueprints written as
+`crates/precompiled/build.rs` compiles the engine blueprints written as
 JavaScript run on (1.3 MB of WebAssembly) to machine code for the system
 cargo builds for, and the program loads it from its own file
-(`modules::ahead`, `Module::deserialize`, about 3 ms). Nothing is kept on
-disk beside the program, so no file anyone could replace is run as
-machine code. The program is 5.0 MB larger for it (5.3 MB built for
-Windows): the machine code, kept beside the WebAssembly it was made
-from, which the program still holds for a build that could not make
-it. A node measures which engine it had as it starts (`mw metrics
+(`precompiled::built`, which is `Module::deserialize`, about 3 ms, asked
+by `modules::ahead`). That load is the workspace's one `unsafe`, in a
+crate of its own: every other crate forbids `unsafe_code` (the `unsafe`
+gate). Nothing is kept on disk beside the program, so no file anyone could
+replace is run as machine code. The program is 5.0 MB larger for it (5.3
+MB built for Windows): the machine code, kept beside the WebAssembly it
+was made from, which the program still holds for a build that could not
+make it. A node measures which engine it had as it starts (`mw metrics
 blueprint.engine --by kind`: `built`, or `compiled` where the build could
 not make it), and the command line's suite holds a daemon to `built`.
 
@@ -661,19 +663,22 @@ dependencies are not optimised). A build after a change to any crate of
 ours does not run the script again (a change to `kernel` rebuilt
 everything above it in 10.8 s, the script not run). The script itself
 takes 1.9 s in the dev profile, where Cranelift is optimised, and 17.8 s
-in `fast` (as in `release`, which it inherits), where build dependencies
-are not. In a build of
+in `fast`, where build dependencies are not (`release`, which `fast`
+inherits that from, was not measured). In a build of
 `-p modules` from nothing on eight processors that put `modules` some
 seconds later in the dev profile (one copy of Cranelift was done at 80 s
 and the other at 85 s; the script ran from 86 s to 88 s), and nothing later
 in `fast` (the script ran from 74 s to 92 s, while the program's own
 Cranelift was still being compiled, and `modules` began at 92 s).
 
-A whole build from nothing, second copy and script included, took 148 s
-on 2026-12-02 (`cargo xtask build-times --clean`, on eight processors
-with the machine's load near 8 to 10), within `clean_dev_s` (300); no
-line before it measured one. The same line has every test in 364.6 s,
-the command line's suite 25.5 s where the line before had 61.1 s.
+A whole build from nothing, second copy and script included, took 148 s on
+2026-12-02 (`cargo xtask build-times --clean`, on eight processors with
+the machine's load near 8 to 10), within `clean_dev_s` (300). The lines
+before it that measured one are from 2026-11-11 to 15 (45, 52 and 55 s, at
+27,000 to 62,000 lines and before wasmtime came), so what this change
+alone added to a build from nothing is not in the history. The same line
+has every test in 364.6 s, the command line's suite 25.5 s where the line
+before had 61.1 s.
 
 For a target whose processor the building machine's Cranelift has no code
 for (`aarch64-apple-darwin` from here), the script says so in a warning
