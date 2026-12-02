@@ -44,6 +44,11 @@
 .cell-who > .avatar.face { width: calc(16px * var(--tall)); height: calc(16px * var(--tall)); font-size: calc(7.5px * var(--size)); }
 /* What a cell names, when the record it named has been taken away. */
 .cell-names.gone { color: var(--faint); }
+/* A page a relation names, its icon before its title; one whoever looks may not read in the faint tone (`pagenamed.tsx`). */
+.page-named { display: inline-flex; align-items: center; gap: 5px; min-width: 0; vertical-align: bottom; }
+.page-named > .page-icon { flex: none; }
+.page-named-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-named.hidden { color: var(--faint); font-style: italic; }
 /* The cell being changed is drawn over its neighbours, not cut off by them. */
 .grid td.editing { z-index: 4; }
 .cell-edit { padding: 2px; }

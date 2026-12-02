@@ -33,6 +33,14 @@ pub const EACH: &str = "each";
 pub const KINDS: &[&str] =
     &["text", "choice", "actor", "list", "number", "flag", "date", "record", "records", "document"];
 
+/// What a `record` or `records` field says it names (`of: ['@pages']`) to
+/// name pages, not rows of a table of its project: a page of a wiki
+/// (`@-topics-12`) or a library's document (`shop-docs:guides:install`),
+/// anywhere its writer may read it. Written so because no table can be
+/// called it: a table's name is a slug, which holds no `@`, so a project's
+/// own table called `pages` is never taken for it.
+pub const PAGES: &str = "@pages";
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
     pub name: String,
@@ -252,15 +260,24 @@ impl Field {
     /// For a field that names a record of a collection, or several of
     /// them (`record`, `records`), that collection.
     pub fn points_at(&self) -> Option<&str> {
-        self.of.first().map(String::as_str).filter(|_| self.kind == "record" || self.kind == "records")
+        self.of.first().map(String::as_str).filter(|of| self.names() && *of != PAGES)
+    }
+
+    /// Whether it names pages (`of: ['@pages']`) rather than rows of a table.
+    pub fn names_pages(&self) -> bool {
+        self.names() && self.of.first().is_some_and(|of| of == PAGES)
+    }
+
+    fn names(&self) -> bool {
+        self.kind == "record" || self.kind == "records"
     }
 
     /// The records a value of this field names: the one, or each of the
     /// several; none, where it names nothing or is no such field.
     pub fn named<'a>(&self, value: &'a Value) -> Vec<&'a str> {
-        match (self.points_at(), value) {
-            (Some(_), Value::String(id)) => vec![id.as_str()],
-            (Some(_), Value::Array(ids)) => ids.iter().filter_map(Value::as_str).collect(),
+        match (self.points_at().is_some() || self.names_pages(), value) {
+            (true, Value::String(id)) => vec![id.as_str()],
+            (true, Value::Array(ids)) => ids.iter().filter_map(Value::as_str).collect(),
             _ => Vec::new(),
         }
     }
@@ -271,7 +288,10 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     // What can be chosen, and what a collection is called, are written as
     // lowercase words joined by dashes, so that each is said the same way
     // everywhere.
-    let word = |value: &Value| kernel::text::slug(&kernel::text::display(value));
+    let word = |value: &Value| match kernel::text::display(value).trim() {
+        PAGES => PAGES.to_string(),
+        other => kernel::text::slug(other),
+    };
     let mut read = Vec::new();
     for (name, about) in written {
         let kind = about.get("type").and_then(Value::as_str).unwrap_or("text").to_string();

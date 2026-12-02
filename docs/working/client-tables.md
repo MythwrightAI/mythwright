@@ -200,6 +200,27 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Its layout panel offers what two rows in hand share (a library's tags, `groupable` with the
   rows); the library's page lists each band's documents by folder, and held to some tags
   (`only`) lists only the documents, none of the other files.
+- **A relation of pages** (`of: ['@pages']`, `typed::fields::PAGES`; card 751) names pages, not rows
+  of a table of its project: a wiki's page (`@-topics-12`) or a library's document
+  (`learn-docs:practice:rates`), anywhere its writer may read it. `@pages` is no table's name (a
+  table's name is a slug, with no `@`), so `of: pages` is still a project's table called that. Not
+  held to the table's workspace: pages are the factory's own (`@`) and are read by whoever reads
+  records, and the page a row comes from (a quiz's question from a learning wiki) is often in another
+  workspace than the project. The daemon asks, of each page newly named, that the writer may read it
+  (`Collections::may_name_page`, beside `may_name`): a wiki's page as the topics are read, a document
+  as its library and its file are (`may_read_path`), and refuses one that is not there and one kept
+  from them in one sentence. A library and its folders are no page a relation names.
+- In the client it is drawn and picked from the pages it has whole already, as the Pages panel lists
+  them (`topics` of `topicsread.ts`), and nothing more is asked: `usePagesNamed` in `views/others.ts`
+  hands `Named` an entry for `@pages` (`pagesNamed` in `ui/src/pagerelation.ts`, with cases) that says
+  `hidden`, so `named` calls a page not among them a hidden page (`HIDDEN_PAGE`), never by its title
+  and never asked for by id: a page taken away and one kept from the reader are the same to them. Each
+  is its icon and title (`NamedWords` in `views/pagenamed.tsx`), a link that opens it as the Pages
+  panel does (`openNamed`, `tabOfPage`); a hidden one is no link. The picker (`RelationPick`) offers
+  the pages last changed before anything is typed and finds by title (`pageOffers`: an id typed,
+  then titles that begin with it, then those that hold it), each with its icon. A column's Change
+  type and a new column offer **Pages** first among what a relation names (`KindNeeds` in
+  `views/shaping.tsx`). `pagerelation.mjs` checks it.
 - A row is opened into the rows of the tables that name it (`within.tsx`), and the side panel
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and

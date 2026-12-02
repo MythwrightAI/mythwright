@@ -13,6 +13,7 @@ import { agents, attempt, draftOf, keepDraft, me, speaker } from '../store.ts';
 import { leftFor } from '../left.ts';
 import type { Filled } from '../newcard.ts';
 import { RENAMING, asks, extras, flagColumn, inUse, names, planned, renames, sentBack, waitsFor } from '../table.ts';
+import { namesPages } from '../pagerelation.ts';
 import type { Collection } from '../api.ts';
 import type { Field, Named, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
@@ -30,6 +31,7 @@ import { answerIn } from '../cardasked.ts';
 import { CardInputs } from './cardinputs.tsx';
 import { CardParts } from './cardkind.tsx';
 import { openNamed } from './relation.tsx';
+import { usePagesNamed } from './others.ts';
 import { HeldNow } from './holding.tsx';
 import { CardHere } from './present.tsx';
 import { useJourney } from './journey.tsx';
@@ -344,8 +346,9 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
  * file of the project changes, which is how one kept as files is added to by hand. Kept by the tab under `kept`.
  */
 export function useOthers(project: string, fields: Field[], kept: string): Named {
-  const naming = [...new Set(fields.filter((field) => names(field) && field.of[0] !== 'board').map((field) => field.of[0]!))].sort().join(' ');
+  const naming = [...new Set(fields.filter((field) => names(field) && !namesPages(field) && field.of[0] !== 'board').map((field) => field.of[0]!))].sort().join(' ');
   const [others, setOthers] = useKept<Named>(kept, {});
+  const pages = usePagesNamed(fields);
   const readOthers = useMemo(
     () =>
       coalesce(() => {
@@ -366,7 +369,7 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
   );
   useEffect(readOthers, [readOthers]);
   useEvents(RENAMING, (event) => renames(event, project, naming.split(' ')) && readOthers(), [project, readOthers]);
-  return others;
+  return pages ? { ...others, ...pages } : others;
 }
 
 /**
@@ -375,7 +378,7 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
  * the board read its kinds, and a picker of none would offer nothing for as long as the form is open.
  */
 function useFilled(about: About, project: string): About {
-  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && !about.others[field.of[0]!]);
+  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && (namesPages(field) || !about.others[field.of[0]!]));
   const read = useOthers(project, missing, `card.filled:${project}`);
   return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others } };
 }

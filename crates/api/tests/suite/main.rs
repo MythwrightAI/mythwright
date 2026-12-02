@@ -201,6 +201,7 @@ mod ownstyle;
 mod ownviews;
 mod paged;
 mod pagediscussions;
+mod pagerelations;
 mod passed;
 mod passedwhole;
 mod pathed;

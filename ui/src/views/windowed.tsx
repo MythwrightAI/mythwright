@@ -260,7 +260,7 @@ export function TableLayout(props: TableProps) {
                     onClick={(event) => {
                       // A relation's words are a link to what they name; the rest of the cell is how its value is chosen.
                       const linked = field.kind === 'record' && props.of && (event.target as Element).closest('.cell-linked') ? named(field, value, props.named ?? {}) : null;
-                      if (linked && !linked.gone && props.of) return openNamed(props.of.project, field.of[0] ?? '', linked.id, props.named?.[field.of[0] ?? '']?.rows);
+                      if (linked && !linked.gone && !linked.hidden && props.of) return openNamed(props.of.project, field.of[0] ?? '', linked.id, props.named?.[field.of[0] ?? '']?.rows);
                       setEditing({ row: row.id, field: field.name, band });
                     }}
                   >
@@ -752,7 +752,8 @@ function bandOf(key: string): string | null {
 /** The way from a relation's cell to what it names, where it names a record that is there. */
 function OpensNamed({ project, field, value, named: others }: { project: string; field: Field; value: unknown; named: Named }) {
   const one = named(field, value, others);
-  if (!one || one.gone) return null;
+  // A page that whoever looks may not read is no link: what it is is not theirs to open.
+  if (!one || one.gone || one.hidden) return null;
   const of = field.of[0] ?? '';
   return (
     <button class="grid-open-named" aria-label={`Go to ${one.words}`} title={`Go to ${one.words}, of ${of}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
