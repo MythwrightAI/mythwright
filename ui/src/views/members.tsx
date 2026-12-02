@@ -64,7 +64,7 @@ export function MembersView({ at }: { at?: string }) {
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
-        <div class="view-tabs tabs-ruled members-tabs">
+        <div class="view-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
               <button key={one} type="button" role="tab" class="view-tab members-tab" data-members-tab={one} aria-selected={one === tab} aria-controls={`members-panel-${one}`} onClick={() => setTab(one)}>
