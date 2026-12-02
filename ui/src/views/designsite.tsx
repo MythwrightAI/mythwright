@@ -5,18 +5,47 @@
 // Every change is checked as the daemon checks it (`designsite.ts`) before
 // it is written; what does not check is said in its sentence.
 //
+// A page may draw a topic of the factory's, or a wiki (the page and every
+// page under it, each at its own address under the route), in a template:
+// a component of the library with a slot for the words (`article-page`
+// ships). The topic is drawn there by the renderer that draws it here
+// (`prosedrawn.ts`, which the daemon runs as it draws the site).
+//
 // Live preview opens the site as the factory serves it, through a way in
 // of its own: its pages drawn from the design as it is now and from the
-// records you may read, its forms kept in their tables. Publish writes it
-// out as plain files into the project's `site/` and says what is not right.
+// records you may read, its forms kept in their tables; each page's Preview
+// opens it there. Publish writes it out as plain files into the project's
+// `site/` and says what is not right.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Collection } from '../api.ts';
 import { api, ApiError } from '../api.ts';
 import type { Data } from '../designbound.ts';
-import type { Site, SitePage } from '../designsite.ts';
+import type { Site, SitePage, Slotted } from '../designsite.ts';
 import { checkedSite, paramOf, readSite, SITE_FILE, siteText } from '../designsite.ts';
+import { slotsIn } from '../designinstance.ts';
 import { toast } from '../store.ts';
+import { topics, wantTopics } from '../topicsread.ts';
+
+/** Each component of these, and whether it has a slot: what a page that draws a topic may be drawn in. */
+export function slottedOf(names: string[], texts: Record<string, string>): Slotted {
+  return names.map((name) => {
+    try {
+      return [name, slotsIn((JSON.parse(texts[name] ?? '{}') as { root?: unknown }).root).length > 0];
+    } catch {
+      return [name, false];
+    }
+  });
+}
+
+/** What a page draws: a screen, a topic, or a wiki. */
+type Draws = 'screen' | 'topic' | 'wiki';
+const DRAWS: { is: Draws; said: string }[] = [
+  { is: 'screen', said: 'Screen' },
+  { is: 'topic', said: 'Topic' },
+  { is: 'wiki', said: 'Wiki' },
+];
+const drawsOf = (page: SitePage): Draws => (page.topic !== undefined ? 'topic' : page.wiki !== undefined ? 'wiki' : 'screen');
 
 interface SiteProps {
   project: string;
@@ -24,6 +53,8 @@ interface SiteProps {
   text: string | null;
   /** The project's screens, by name. */
   screens: string[];
+  /** The project's components, each and whether it has a slot (what a template is): none where they are not read. */
+  components?: Slotted | null;
   writes: boolean;
 }
 
@@ -33,14 +64,14 @@ const started = (screens: string[]): Site => ({ lang: 'en', pages: screens.lengt
 /** A page's data: the table it draws one record of, picked by the field its route's param is. */
 const boundTo = (table: string, by: string | null): Data => ({ table, filter: {}, sort: null, limit: null, by });
 
-export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
+export function SitePanel({ project, text: told, screens, components = null, writes }: SiteProps) {
   // What was written here is shown until the daemon says it back, so that one change after another builds on the last.
   const [mine, setMine] = useState<string | null>(null);
   useEffect(() => {
     if (told !== null && told === mine) setMine(null);
   }, [told]);
   const text = mine ?? told;
-  const read = text === null ? null : readSite(text, screens);
+  const read = text === null ? null : readSite(text, screens, components);
   const site = read && !('wrong' in read) ? read : null;
   const [refused, setRefused] = useState<string | null>(null);
   const [tables, setTables] = useState<Collection[]>([]);
@@ -49,6 +80,11 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
   const [busy, setBusy] = useState(false);
   const [route, setRoute] = useState('');
   const [screen, setScreen] = useState('');
+  const [draws, setDraws] = useState<Draws>('screen');
+  const templates = (components ?? []).filter(([, slotted]) => slotted).map(([name]) => name);
+  // The template a page of words is given where nothing else is said: the one that ships, where the library has it.
+  const usual = templates.includes('article-page') ? 'article-page' : templates[0];
+  useEffect(wantTopics, []);
   useEffect(() => {
     let gone = false;
     api.collections(project).then(
@@ -64,7 +100,7 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
   const base = (): Site => latest.current ?? site!;
   /** Writes the site changed, checked first as the daemon checks it. */
   const write = async (next: Site) => {
-    const checked = checkedSite(JSON.parse(siteText(next)), screens);
+    const checked = checkedSite(JSON.parse(siteText(next)), screens, components);
     if ('wrong' in checked) return setRefused(checked.wrong);
     setRefused(null);
     latest.current = next;
@@ -83,11 +119,12 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
   };
   const said = (value: string): string | undefined => (value.trim() === '' ? undefined : value);
 
-  const openPreview = async () => {
+  /** Opens the live preview, at the page of `route` where one is said. */
+  const openPreview = async (route = '/') => {
     try {
       const way = await api.siteWay(project);
       setPreview(way.path);
-      window.open(way.path, '_blank', 'noopener');
+      window.open(`${way.path}${route.replace(/^\//, '')}`, '_blank', 'noopener');
     } catch (error) {
       toast(error instanceof ApiError ? error.message : String(error), true);
     }
@@ -135,6 +172,16 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
           <option key={one} value={one} />
         ))}
       </datalist>
+      <datalist id="site-topics">
+        {topics.value.map((one) => (
+          <option key={one.id} value={one.id} label={one.title} />
+        ))}
+      </datalist>
+      <datalist id="site-templates">
+        {templates.map((one) => (
+          <option key={one} value={one} />
+        ))}
+      </datalist>
       <datalist id="site-tables">
         {tables.map((one) => (
           <option key={one.name} value={one.name} />
@@ -174,15 +221,30 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
       <ul class="site-pages">
         {site.pages.map((page, at) => {
           const param = paramOf(page.route);
+          const kind = drawsOf(page);
+          const words = page.topic ?? page.wiki ?? '';
+          const titled = topics.value.find((one) => one.id === words)?.title;
           return (
-            <li key={page.route} class="site-page" data-route={page.route}>
+            <li key={page.route} class="site-page" data-route={page.route} data-draws={kind}>
               {field('Route', page.route, (value) => changePage(at, (one) => ({ ...one, route: value.trim() })))}
-              {field('Screen', page.screen, (value) => changePage(at, (one) => ({ ...one, screen: value.trim() })), { list: 'site-screens' })}
+              {kind === 'screen' && field('Screen', page.screen, (value) => changePage(at, (one) => ({ ...one, screen: value.trim() })), { list: 'site-screens' })}
+              {kind !== 'screen' && field(kind === 'topic' ? 'Topic' : 'Wiki', words, (value) => changePage(at, (one) => ({ ...one, [kind]: value.trim() })), { list: 'site-topics' })}
+              {kind !== 'screen' && field('Template', page.template ?? '', (value) => changePage(at, (one) => ({ ...one, template: said(value) })), { list: 'site-templates' })}
+              {titled && (
+                <span class="site-page-words faint" title={kind === 'wiki' ? 'This page and every page under it, each at its own address under the route' : undefined}>
+                  {kind === 'wiki' ? `${titled} and the pages under it` : titled}
+                </span>
+              )}
               {field('Title', page.title ?? '', (value) => changePage(at, (one) => ({ ...one, title: said(value) })))}
               {field('Description', page.description ?? '', (value) => changePage(at, (one) => ({ ...one, description: said(value) })), { wide: true })}
               {field('Social picture', page.image ?? '', (value) => changePage(at, (one) => ({ ...one, image: said(value) })))}
-              {field('Table', page.data?.table ?? '', (value) => changePage(at, (one) => ({ ...one, data: value.trim() ? { ...(one.data ?? boundTo(value.trim(), param)), table: value.trim() } : undefined })), { list: 'site-tables' })}
+              {kind === 'screen' && field('Table', page.data?.table ?? '', (value) => changePage(at, (one) => ({ ...one, data: value.trim() ? { ...(one.data ?? boundTo(value.trim(), param)), table: value.trim() } : undefined })), { list: 'site-tables' })}
               {page.data && field(param ? `Record by (:${param})` : 'Record by', page.data.by ?? '', (value) => changePage(at, (one) => ({ ...one, data: { ...one.data!, by: value.trim() || null } })))}
+              {param === null && (
+                <button type="button" class="link" aria-label={`Preview the page ${page.route}`} onClick={() => void openPreview(page.route)}>
+                  Preview
+                </button>
+              )}
               {writes && (
                 <button type="button" class="link" aria-label={`Remove the page ${page.route}`} onClick={() => void write({ ...base(), pages: base().pages.filter((_, n) => n !== at) })}>
                   Remove
@@ -198,15 +260,28 @@ export function SitePanel({ project, text: told, screens, writes }: SiteProps) {
           onSubmit={(event) => {
             event.preventDefault();
             const param = paramOf(route.trim());
-            const page: SitePage = { route: route.trim(), screen: screen.trim(), ...(param ? { data: boundTo(tables[0]?.name ?? 'posts', param) } : {}) };
+            const page: SitePage =
+              draws === 'screen'
+                ? { route: route.trim(), screen: screen.trim(), ...(param ? { data: boundTo(tables[0]?.name ?? 'posts', param) } : {}) }
+                : { route: route.trim(), screen: '', [draws]: screen.trim(), ...(usual ? { template: usual } : {}) };
             const next = { ...(latest.current ?? site), pages: [...(latest.current ?? site).pages, page] };
             // Cleared as it is taken, not once it is written: what is typed meanwhile is the next page's.
-            if (!('wrong' in checkedSite(JSON.parse(siteText(next)), screens))) (setRoute(''), setScreen(''));
+            if (!('wrong' in checkedSite(JSON.parse(siteText(next)), screens, components))) (setRoute(''), setScreen(''));
             void write(next);
           }}
         >
           {field('New route', route, setRoute)}
-          {field('Its screen', screen, setScreen, { list: 'site-screens' })}
+          <label class="site-field">
+            <span class="inspect-label">It draws</span>
+            <select aria-label="It draws" value={draws} onChange={(event) => setDraws(event.currentTarget.value as Draws)} onKeyDown={(event) => event.stopPropagation()}>
+              {DRAWS.map((one) => (
+                <option key={one.is} value={one.is}>
+                  {one.said}
+                </option>
+              ))}
+            </select>
+          </label>
+          {field(draws === 'screen' ? 'Its screen' : draws === 'topic' ? 'Its topic' : 'Its wiki', screen, setScreen, { list: draws === 'screen' ? 'site-screens' : 'site-topics' })}
           <button type="submit">Add page</button>
         </form>
       )}

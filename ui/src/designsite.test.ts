@@ -47,7 +47,7 @@ test('a style cascades from the widest breakpoint down, case for case with the d
 });
 
 test('a site is kept or refused in its sentence, case for case with the daemon', () => {
-  held('sites', cases('sites').map(([value, screens, meant]) => [value, wrongOf(checkedSite(value, screens as string[] | null)), meant]));
+  held('sites', cases('sites').map(([value, screens, meant, components]) => [value, wrongOf(checkedSite(value, screens as string[] | null, (components ?? null) as [string, boolean][] | null)), meant]));
 });
 
 test('an address is the page whose route it fits, fixed routes first, case for case with the daemon', () => {

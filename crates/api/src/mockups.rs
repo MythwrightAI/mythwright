@@ -70,10 +70,10 @@ async fn publish(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     if body["send"] == true {
-        return Ok(Json(sites::files(&app.studio, &id, &who).await?));
+        return Ok(Json(sites::files(&app.studio, &id, &who, &modules::drawn::topics()).await?));
     }
     let to = body["to"].as_str().unwrap_or(sites::FOLDER);
-    Ok(Json(sites::publish(&app.studio, &id, to, &who).await?.as_value()))
+    Ok(Json(sites::publish(&app.studio, &id, to, &who, &modules::drawn::topics()).await?.as_value()))
 }
 
 /// Gives whoever may read a project's design a way in to its site, drawn live.
@@ -108,7 +108,8 @@ async fn site(
 ) -> ApiResult<Response> {
     let host = headers.get(HOST).and_then(|host| host.to_str().ok());
     let (now, query) = (app.journal.now_ms(), query.unwrap_or_default());
-    Ok(sites::serve(&app.studio, &app.ways, now, host, &name, &path, &query).await?)
+    let asked = sites::Asked { name: &name, path: &path, query: &query };
+    Ok(sites::serve(&app.studio, &app.ways, now, host, asked, &modules::drawn::topics()).await?)
 }
 
 /// A form of a site drawn live, sent (`_forms/<screen>/<form>`).

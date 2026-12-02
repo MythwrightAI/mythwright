@@ -1,0 +1,211 @@
+// A topic drawn as a page of a project's site: its article as the client
+// draws it, by the same renderer (`prosedrawn.ts`), into HTML as text.
+//
+// The daemon draws a site (`design::publish`, the live preview and the
+// folder written out), so this is run there: built with what it uses into
+// one script (`crates/design/drawn/topic.js`, written by the client's build
+// and held to it by `topicsite.test.ts`), and called by the daemon's
+// JavaScript engine (`modules::warm`) with the topic and what its page
+// knows (`Asked`). What it draws holds no script: a page of a project run
+// among the words is a frame of its own (`sandbox`, never the page's
+// origin), which may run what it likes, as it does in the client.
+//
+// What a site draws its own way, beside the client: a link to a page of the
+// topics leads to where that page is on the site, or is its words where it
+// is not there; a picture is the topic's attachment as the site holds it;
+// a source's marker leads to the source in the References; a block of code
+// is its text. The page says which pictures and pages it drew, for the
+// daemon to put beside it.
+
+import { boxOf, boxedOf, isBoxLanguage } from './boxes.ts';
+import { notesOf } from './cited.ts';
+import type { Note, Notes } from './cited.ts';
+import type { Named } from './livepage.ts';
+import { EMBED_HEIGHT, pageOfLink } from './livepage.ts';
+import { attachmentOf } from './pictures.ts';
+import type { Picture } from './pictures.ts';
+import { read } from './prose.ts';
+import { infoBoxDrawn, noteDrawn, proseDrawn, seriesDrawn, tableDrawn } from './prosedrawn.ts';
+import type { BoxLines, Maker, Own } from './prosedrawn.ts';
+
+/** What the daemon hands: the topic, and what its page on the site knows. */
+export interface Asked {
+  id: string;
+  title: string;
+  body: string;
+  summary?: string;
+  /** The project the topic is a page of, whose files a relative link of its words names. */
+  project?: string | null;
+  /** Where each page of the topics that is on the site is, by its id, from this page. */
+  links?: Record<string, string>;
+  /** Where each picture attached to the topic is, by the attachment's id, from this page. */
+  pictures?: Record<string, string>;
+  /** Where the pages of projects run among the words are, from this page: `<frames><project>/<path>`. */
+  frames?: string;
+  /** The pages directly under it on the site, each its title and where it is. */
+  pages?: { title: string; href: string }[];
+}
+
+/** What it comes to: the article's HTML, the pictures it shows by their attachments' ids, and the pages of projects it runs. */
+export interface Drawn {
+  html: string;
+  pictures: string[];
+  frames: { project: string; path: string }[];
+}
+
+/** The address a link to the factory is read against: none of a page's links is ever of it on a site. */
+const ORIGIN = 'http://factory.invalid';
+
+export const escapeText = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeAttr = (text: string): string => escapeText(text).replace(/"/g, '&quot;');
+
+/** The elements that hold nothing and have no end. */
+const EMPTY = new Set(['img', 'br', 'hr', 'input', 'meta', 'link']);
+
+/** A style said as Preact takes it, as a declaration: `marginLeft: 20` is `margin-left: 20px`. */
+function styleOf(style: unknown): string {
+  if (typeof style === 'string') return style;
+  if (!style || typeof style !== 'object') return '';
+  return Object.entries(style as Record<string, unknown>)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([name, value]) => `${name.replace(/[A-Z]/g, (big) => `-${big.toLowerCase()}`)}: ${typeof value === 'number' ? `${value}px` : String(value)}`)
+    .join('; ');
+}
+
+/** HTML as text: what a site's page is made of. */
+export const HTML: Maker<string> = {
+  el(tag, attrs, kids = []) {
+    let marks = '';
+    for (const [name, value] of Object.entries(attrs ?? {})) {
+      if (name === 'key' || name === 'ref' || value === undefined || value === null || value === false) continue;
+      const called = name === 'tabIndex' ? 'tabindex' : name;
+      const said = name === 'style' ? styleOf(value) : value === true ? '' : String(value);
+      if (name === 'style' && said === '') continue;
+      marks += value === true ? ` ${called}` : ` ${called}="${escapeAttr(said)}"`;
+    }
+    return EMPTY.has(tag) ? `<${tag}${marks}>` : `<${tag}${marks}>${kids.join('')}</${tag}>`;
+  },
+  text: escapeText,
+  all: (kids) => kids.join(''),
+};
+
+/** `URL` where the engine has none (the daemon's has not): enough of it for an address of the factory read against `ORIGIN`. */
+function urlShim(): void {
+  if (typeof (globalThis as { URL?: unknown }).URL !== 'undefined') return;
+  class Address {
+    origin: string;
+    pathname: string;
+    constructor(href: string, base?: string) {
+      const whole = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)([^?#]*)/i.exec(href);
+      const from = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)/i.exec(base ?? '');
+      if (whole) [this.origin, this.pathname] = [whole[1]!.toLowerCase(), whole[2] || '/'];
+      else if (/^[a-z][a-z0-9+.-]*:/i.test(href) || !from) throw new TypeError(`${href} is no address`);
+      else [this.origin, this.pathname] = [from[1]!.toLowerCase(), (href.startsWith('/') ? href : `/${href}`).replace(/[?#].*$/, '')];
+    }
+  }
+  (globalThis as { URL?: unknown }).URL = Address;
+}
+
+/** What a site draws its own way, for the page `asked` is of; what it drew is gathered in `drawn`. */
+function ownOf(asked: Asked, drawn: Drawn): Own<string> {
+  const pictures = asked.pictures ?? {};
+  const picture = (shown: Picture, figure: boolean): string => {
+    const id = attachmentOf(shown.to);
+    const src = id === null ? undefined : pictures[id];
+    if (src === undefined || id === null) {
+      // What is not one of the topic's pictures is never fetched: an address somewhere else is a link with its caption.
+      const elsewhere = /^https?:\/\//.test(shown.to);
+      const words = escapeText(shown.caption || shown.to);
+      const inner = elsewhere ? HTML.el('a', { class: 'picture-elsewhere', href: shown.to, rel: 'noopener noreferrer' }, [words]) : HTML.el('span', { class: 'prose-picture-written' }, [words]);
+      return figure ? HTML.el('figure', { class: 'prose-figure place-across drawn-link', 'data-place': 'across' }, [inner]) : inner;
+    }
+    if (!drawn.pictures.includes(id)) drawn.pictures.push(id);
+    const img = HTML.el('img', { class: 'picture-drawn', src, alt: shown.caption, loading: 'lazy' });
+    if (!figure) return HTML.el('span', { class: 'prose-picture drawn-picture' }, [img]);
+    const place = shown.place ?? 'across';
+    const kids = [img];
+    if (shown.caption) kids.push(HTML.el('figcaption', null, [escapeText(shown.caption)]));
+    return HTML.el('figure', { class: `prose-figure place-${place} drawn-picture`, 'data-place': place }, kids);
+  };
+  const lines: BoxLines<string> = {
+    line: (text) => proseDrawn(text, { m: HTML, own: ownOf(asked, drawn) }),
+    picture: (shown) => picture(shown, true),
+  };
+  const codeBox = (text: string, lang?: string) => HTML.el('div', { class: 'code-box code-block', 'data-lang': lang }, [HTML.el('pre', { class: 'code-block-text' }, [escapeText(text)])]);
+  return {
+    words: (text) => [escapeText(text)],
+    code: (text) => [HTML.el('code', null, [escapeText(text)])],
+    // An address of the factory's own is nothing on a site: its words stand alone.
+    href: (to) => (to.startsWith('/') ? null : { href: to, rel: 'noopener noreferrer' }),
+    page: (span, inside) => {
+      const to = asked.links?.[span.topic];
+      return to === undefined ? inside : [HTML.el('a', { class: 'page-link', href: to, 'data-topic': span.topic }, inside)];
+    },
+    cite: (note, _source) => [HTML.el('sup', { class: 'cite', 'data-cite': note.label }, [HTML.el('a', { class: 'cite-mark', href: `#source-${note.n}`, 'aria-label': `Source ${note.n}` }, [String(note.n)])])],
+    picture,
+    codeBlock: (text, lang) => {
+      if (isBoxLanguage(lang)) {
+        const found = boxOf(lang, text);
+        if ('wrong' in found) return codeBox(text, lang);
+        const box = found.box;
+        const inner = box.is === 'infobox' ? infoBoxDrawn(box, HTML, lines) : box.is === 'series' ? seriesDrawn(box, asked.id, HTML, lines) : noteDrawn(box, false, HTML, lines);
+        return HTML.el('div', { class: 'box-inline', 'data-lang': lang }, [inner]);
+      }
+      return codeBox(text, lang);
+    },
+    table: (block, cells) => tableDrawn(block, HTML, cells),
+    among: (page: Named) => {
+      if (!drawn.frames.some((one) => one.project === page.project && one.path === page.path)) drawn.frames.push({ project: page.project, path: page.path });
+      const src = `${asked.frames ?? ''}${encodeURIComponent(page.project)}/${page.path.split('/').map(encodeURIComponent).join('/')}`;
+      // A place of its own: it runs what it holds, and reaches nothing of the page around it.
+      const frame = HTML.el('iframe', { class: 'live-frame', title: `${page.path} running`, sandbox: 'allow-scripts allow-forms allow-modals', src, loading: 'lazy', style: { height: page.height ?? EMBED_HEIGHT } });
+      return HTML.el('div', { class: 'live-among', 'data-page': `${page.project}:${page.path}` }, [frame]);
+    },
+    notes: (noted, said) => notesDrawn(noted, said),
+  };
+}
+
+/** The sources of a text, numbered as its markers are, each where a marker leads. */
+function notesDrawn(noted: Notes, said: (note: Note) => string[]): string {
+  const items = noted.list.map((note) =>
+    HTML.el('li', { value: note.n, id: `source-${note.n}`, 'data-note': note.label }, [HTML.el('span', { class: 'note-says' }, note.text !== null ? said(note) : [HTML.el('span', { class: 'faint' }, ['No source is written for it yet.'])])]),
+  );
+  return HTML.el('ol', { class: 'prose-notes', 'aria-label': 'Sources' }, items);
+}
+
+/**
+ * The topic's article, as the client's article is (`views/topicarticle.tsx`):
+ * its note over all, its title, its summary, its post with its boxes drawn
+ * apart (at the side, and a series placed at its end after it), its
+ * References, and the pages under it.
+ */
+export function drawTopic(asked: Asked): Drawn {
+  urlShim();
+  const drawn: Drawn = { html: '', pictures: [], frames: [] };
+  const own = ownOf(asked, drawn);
+  const lines: BoxLines<string> = { line: (text) => proseDrawn(text, { m: HTML, own }), picture: (shown) => own.picture(shown, true) };
+  const pageOf = (href: string) => pageOfLink(href, { project: asked.project ?? null, document: null }, ORIGIN);
+  const blocks = read(asked.body);
+  const boxed = boxedOf(blocks);
+  const main: string[] = [HTML.el('header', { class: 'topic-head' }, [HTML.el('h1', { class: 'topic-title' }, [escapeText(asked.title)])])];
+  if (asked.summary?.trim()) main.push(HTML.el('div', { class: 'topic-summary', 'data-part': 'summary' }, [proseDrawn(asked.summary, { m: HTML, own, pageOf })]));
+  if (asked.body.trim()) main.push(HTML.el('section', { class: 'topic-post', 'aria-label': 'Article' }, [proseDrawn(asked.body, { m: HTML, own, apart: true, notes: 'apart', pageOf })]));
+  if (boxed.end.length > 0) main.push(HTML.el('section', { class: 'topic-boxes-end', 'aria-label': 'Series', 'data-part': 'series' }, boxed.end.map((box) => seriesDrawn(box, asked.id, HTML, lines))));
+  // Its sources, numbered as the post's markers are: of its blocks as they are written, boxes and all.
+  const noted = notesOf(blocks);
+  if (noted.list.length > 0) {
+    const said = (note: Note): string[] => [proseDrawn(note.text ?? '', { m: HTML, own, notes: 'apart' })];
+    main.push(HTML.el('section', { class: 'topic-references', 'aria-label': 'References', 'data-part': 'references' }, [HTML.el('h2', { class: 'topic-part-label' }, ['References']), notesDrawn(noted, said)]));
+  }
+  const pages = asked.pages ?? [];
+  if (pages.length > 0) {
+    const listed = pages.map((page) => HTML.el('li', null, [HTML.el('a', { class: 'topic-pages-line', href: page.href }, [HTML.el('span', { class: 'topic-pages-title' }, [escapeText(page.title)])])]));
+    main.push(HTML.el('section', { class: 'topic-pages', 'aria-label': 'Pages in it' }, [HTML.el('h2', { class: 'topic-part-label' }, ['Pages in it']), HTML.el('ul', { class: 'topic-pages-list' }, listed)]));
+  }
+  const parts: string[] = [];
+  if (boxed.head) parts.push(HTML.el('section', { class: 'topic-head-note', 'aria-label': 'Note', 'data-part': 'note' }, [noteDrawn(boxed.head, true, HTML, lines)]));
+  parts.push(HTML.el('div', { class: 'topic-article-main topic-parts' }, main));
+  if (boxed.side.length > 0) parts.push(HTML.el('aside', { class: 'topic-article-boxes', 'data-part': 'boxes' }, boxed.side.map((box) => (box.is === 'infobox' ? infoBoxDrawn(box, HTML, lines) : seriesDrawn(box, asked.id, HTML, lines)))));
+  drawn.html = HTML.el('article', { class: 'topic-article', 'data-topic': asked.id }, parts);
+  return drawn;
+}

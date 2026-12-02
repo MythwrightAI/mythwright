@@ -1,0 +1,98 @@
+{
+  "name": "article-page",
+  "title": "Article page",
+  "notes": "A template for a page of words: a topic or a wiki of the factory's put on the site (a page of `design/site.json` that says `topic` or `wiki`, and `template`). Its header holds the site's name and its navigation (the slot `nav`), its middle a wiki's pages (`pages`) beside the words (`content`) at a reader's width, and its foot a line of its own.",
+  "props": [
+    { "name": "site", "type": "text", "default": "Site", "says": "The site's name, at the top of every page: the site's title where it says one." },
+    { "name": "footer", "type": "text", "default": "Written in the open.", "says": "The line at the foot of every page." }
+  ],
+  "variants": [{ "name": "Default", "props": {} }],
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Page",
+    "style": {
+      "display": "flex",
+      "flex-direction": "column",
+      "background": "{color.surface}",
+      "color": "{color.text}",
+      "typography": "{type.body}"
+    },
+    "children": [
+      {
+        "id": "header",
+        "kind": "frame",
+        "name": "Header",
+        "props": { "tag": "header" },
+        "style": {
+          "display": "flex",
+          "flex-wrap": "wrap",
+          "align-items": "center",
+          "justify-content": "space-between",
+          "gap": "{space.4}",
+          "padding": "{space.3} {space.6}",
+          "background": "{color.surface-raised}",
+          "typography": "{type.label}"
+        },
+        "at": { "phone": { "padding": "{space.3} {space.4}" } },
+        "children": [
+          { "id": "name", "kind": "text", "name": "Site name", "props": { "tag": "strong", "text": "" }, "binds": { "text": "site" }, "style": { "font-weight": "{font.weight.bold}" } },
+          {
+            "id": "nav",
+            "kind": "slot",
+            "name": "Navigation",
+            "props": { "name": "nav" },
+            "children": [
+              { "id": "nav-said", "kind": "text", "props": { "tag": "span", "text": "The site's links go here." }, "style": { "color": "{color.text-muted}" } }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "middle",
+        "kind": "frame",
+        "name": "Middle",
+        "style": {
+          "display": "flex",
+          "align-items": "flex-start",
+          "gap": "{space.6}",
+          "width": "100%",
+          "max-width": "1120px",
+          "margin": "0 auto",
+          "padding": "{space.6}",
+          "flex-grow": 1
+        },
+        "at": { "tablet": { "flex-direction": "column", "align-items": "stretch", "gap": "{space.4}" }, "phone": { "padding": "{space.4}" } },
+        "children": [
+          { "id": "pages", "kind": "slot", "name": "Pages", "props": { "name": "pages" } },
+          {
+            "id": "main",
+            "kind": "frame",
+            "name": "Main",
+            "props": { "tag": "main" },
+            "style": { "flex": "1 1 0", "min-width": 0, "max-width": "760px" },
+            "children": [
+              {
+                "id": "content",
+                "kind": "slot",
+                "name": "Content",
+                "props": { "name": "content" },
+                "children": [
+                  { "id": "content-said", "kind": "text", "props": { "tag": "p", "text": "The page's words go here." }, "style": { "color": "{color.text-muted}" } }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "footer",
+        "kind": "frame",
+        "name": "Footer",
+        "props": { "tag": "footer" },
+        "style": { "padding": "{space.4} {space.6}", "background": "{color.surface-raised}", "color": "{color.text-muted}", "typography": "{type.caption}" },
+        "children": [{ "id": "foot", "kind": "text", "name": "Footer line", "props": { "tag": "p", "text": "" }, "binds": { "text": "footer" } }]
+      }
+    ]
+  }
+}

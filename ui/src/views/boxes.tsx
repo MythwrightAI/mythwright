@@ -17,11 +17,13 @@
 
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { boxedOf, boxOf, lists } from '../boxes.ts';
+import { boxedOf, boxOf } from '../boxes.ts';
 import type { Box, BoxLanguage, InfoBox, Note, Series } from '../boxes.ts';
 import { read } from '../prose.ts';
 import { Headed, Prose } from '../ui.tsx';
-import { classes } from '../util.ts';
+import { infoBoxDrawn, noteDrawn, seriesDrawn } from '../prosedrawn.ts';
+import type { BoxLines } from '../prosedrawn.ts';
+import { MADE } from './prosemade.tsx';
 import { Pictured } from './pictured.tsx';
 
 /** Whether the text being drawn is an article's post, whose boxes are drawn apart from it and not again in it. */
@@ -41,76 +43,24 @@ function Line({ text, record }: { text: string; record: string | null }) {
   );
 }
 
+/** How a box's lines and picture are drawn here: each line as a line of text is, its picture as any picture of the topic is. */
+const linesOf = (record: string | null): BoxLines<ComponentChildren> => ({
+  line: (text) => <Line text={text} record={record} />,
+  picture: (picture) => <Pictured picture={picture} record={record} figure />,
+});
+
 export function InfoBoxDrawn({ box, record }: { box: InfoBox; record: string | null }) {
-  return (
-    <section class="info-box" aria-label={box.title}>
-      <div class="box-title">
-        <Line text={box.title} record={record} />
-      </div>
-      {box.picture && (
-        <div class="info-box-picture">
-          <Pictured picture={{ caption: box.picture.caption, to: box.picture.to, place: null }} record={record} figure />
-        </div>
-      )}
-      {box.rows.length > 0 && (
-        <table class="info-box-rows">
-          <tbody>
-            {box.rows.map((row, at) => (
-              <tr key={at}>
-                <th scope="row">
-                  <Line text={row.key} record={record} />
-                </th>
-                <td>
-                  <Line text={row.value} record={record} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
-  );
+  return <>{infoBoxDrawn(box, MADE, linesOf(record))}</>;
 }
 
 /** A series, with the page it is drawn on (`page`) marked among its pages, as where the reader is. */
 export function SeriesDrawn({ box, record }: { box: Series; record: string | null }) {
-  const here = lists(box, record);
-  return (
-    <nav class={classes('series-box', `place-${box.place}`)} aria-label={box.title} data-here={here ? '' : undefined}>
-      <div class="box-title">
-        <Line text={box.title} record={record} />
-      </div>
-      {box.groups.map((group, at) => (
-        <div class="series-group" key={at}>
-          {group.name && (
-            <div class="series-group-name">
-              <Line text={group.name} record={record} />
-            </div>
-          )}
-          <ul class="series-pages">
-            {group.pages.map((one, nth) => (
-              <li key={nth} class={classes(one.topic === record && 'here')} aria-current={one.topic === record ? 'page' : undefined}>
-                <Line text={one.line} record={record} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
+  return <>{seriesDrawn(box, record, MADE, linesOf(record))}</>;
 }
 
 /** A note pointing elsewhere: at an article's top, or where it was written. */
 export function NoteDrawn({ box, record, head }: { box: Note; record: string | null; head?: boolean }) {
-  return (
-    <div class={classes('box-note', head && 'head')} role="note">
-      {box.lines.map((line, at) => (
-        <p key={at}>
-          <Line text={line} record={record} />
-        </p>
-      ))}
-    </div>
-  );
+  return <>{noteDrawn(box, head ?? false, MADE, linesOf(record))}</>;
 }
 
 /** A box, drawn as its kind is. */

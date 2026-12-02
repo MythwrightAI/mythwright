@@ -2397,6 +2397,7 @@ name = "modules"
 version = "0.2.0"
 dependencies = [
  "behaviour",
+ "design",
  "journal",
  "kernel",
  "serde_json",

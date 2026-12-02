@@ -12,12 +12,10 @@ import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { saidOf } from '../prose.ts';
 import type { Block, Span } from '../prose.ts';
-import type { Align } from '../tables.ts';
+import { tableDrawn } from '../prosedrawn.ts';
+import { MADE } from './prosemade.tsx';
 import { WrittenTable } from './chartview.tsx';
 import { useMoreShown } from './wider.tsx';
-
-/** The class a cell of a column is drawn with, by where its words stand. */
-const alignClass = (align: Align | undefined): string | undefined => (align ? `align-${align}` : undefined);
 
 type Table = Extract<Block, { is: 'table' }>;
 
@@ -30,38 +28,10 @@ export function ProseTable({ block, drawn }: { block: Table; drawn: (spans: Span
   );
 }
 
-/** The table itself, measured for its sideways scroll each time it is drawn again in place of its chart. */
+/** The table itself, as every place draws one (`tableDrawn`), measured for its sideways scroll each time it is drawn again in place of its chart. */
 function Ruled({ block, drawn }: { block: Table; drawn: (spans: Span[]) => ComponentChildren[] }) {
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useMoreShown(frame, box);
-  return (
-    <div class="prose-table-frame wider" ref={frame}>
-      {/* Reached by the keyboard, so that one wider than its column can be scrolled with the arrows. */}
-      <div class="prose-table-box" ref={box} tabIndex={0} role="group" aria-label="Table">
-        <table class="prose-table">
-          <thead>
-            <tr>
-              {block.head.map((cell, column) => (
-                <th key={column} scope="col" class={alignClass(block.align[column])}>
-                  {drawn(cell)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {block.rows.map((row, nth) => (
-              <tr key={nth}>
-                {row.map((cell, column) => (
-                  <td key={column} class={alignClass(block.align[column])}>
-                    {drawn(cell)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <>{tableDrawn(block, MADE, drawn, { frame: { ref: frame }, box: { ref: box } })}</>;
 }

@@ -1,22 +1,20 @@
 // Small pieces every view uses.
 
-import { createContext, Fragment } from 'preact';
+import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { headingsOf } from './contents.ts';
 import type { Heading } from './contents.ts';
 import type { Handler } from './events.ts';
 import { stream } from './events.ts';
 import { usePeople } from './peopleknown.ts';
 import { phone } from './phone.ts';
-import { notesOf } from './cited.ts';
-import type { Notes } from './cited.ts';
-import { cardsIn, read } from './prose.ts';
-import type { Block, Span } from './prose.ts';
+import { cardsIn } from './prose.ts';
+import { proseDrawn } from './prosedrawn.ts';
+import type { Own } from './prosedrawn.ts';
+import { MADE } from './views/prosemade.tsx';
 import { foldSide, hasBoard, meta, projects, showCard, side } from './store.ts';
 import { classes } from './util.ts';
 import { Cite, NotesList } from './views/cited.tsx';
-import { boxedOf } from './boxes.ts';
 import { BoxesApart } from './views/boxes.tsx';
 import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
@@ -25,8 +23,7 @@ import { ProseTable } from './views/prosetable.tsx';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
-import { linesOf, pageOfLink } from './livepage.ts';
-import type { Piece } from './livepage.ts';
+import { pageOfLink } from './livepage.ts';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -212,123 +209,28 @@ export function useFocus<T extends HTMLElement>() {
  */
 export const Headed = createContext<((heading: Heading) => ComponentChildren) | null>(null);
 
-/** A heading of an article, and what stands beside it. */
-type HeadingAt = { heading: Heading; beside: ComponentChildren };
-
-/** How each kind of block `prose.ts` reads is drawn: one entry for each kind, which the types hold to every kind there is. */
-const DRAWN: { [K in Block['is']]: (block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt) => ComponentChildren } = {
-  text: (block, drawn) => <div class="prose-text">{drawn(block.spans)}</div>,
-  heading: (block, drawn, _record, at) => {
-    const heading = (
-      <div class={`prose-heading level-${block.level}`} role="heading" aria-level={block.level + 2}>
-        {drawn(block.spans)}
-      </div>
-    );
-    return at ? (
-      <div class={`prose-heading-line level-${block.level}`} data-section={at.heading.slug}>
-        {heading}
-        {at.beside}
-      </div>
-    ) : (
-      heading
-    );
-  },
-  quote: (block, drawn) => <blockquote class="prose-quote">{drawn(block.spans)}</blockquote>,
-  list: (block, drawn) => (
-    <div class="prose-list" role="list">
-      {block.items.map((item, nth) => (
-        <div class="prose-item" role="listitem" key={nth} style={item.depth > 0 ? { marginLeft: item.depth * 20 } : undefined}>
-          <span class="prose-mark">{item.mark}</span>
-          <span>{drawn(item.spans)}</span>
-        </div>
-      ))}
-    </div>
-  ),
-  table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
-  code: (block, _drawn, record) => <CodeBlock text={block.text} lang={block.lang} record={record} />,
-  figure: (block, _drawn, record) => <Pictured picture={block} record={record} figure />,
-  // A source is drawn in the list of them, at the end of what it is of, and not where it was written.
-  note: () => null,
-};
-
-/** One block, drawn as its kind is. */
-function drawnBlock<K extends Block['is']>(block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt): ComponentChildren {
-  return (DRAWN[block.is] as (block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt) => ComponentChildren)(block, drawn, record, at);
-}
-
 /**
  * Text as people write it in a channel, drawn as it is meant to look: what
- * `prose.ts` reads in it, and the rest as it was written. `attached` is
- * the record the text is of (a topic), whose attachments its pictures name.
- * Its sources are listed at its end, numbered as its markers are, unless
- * they are drawn `apart` (a topic's post, whose sources are its article's
- * References); and its boxes are left out where the article draws them
- * apart from it (`BoxesApart`, `views/boxes.tsx`).
+ * `prose.ts` reads in it, drawn by the one renderer of it (`prosedrawn.ts`),
+ * and the rest as it was written. `attached` is the record the text is of
+ * (a topic), whose attachments its pictures name. Its sources are listed
+ * at its end, unless they are drawn `apart` (a topic's post, whose sources
+ * are its article's References); and its boxes are left out where the
+ * article draws them apart from it (`BoxesApart`, `views/boxes.tsx`).
  * Inside `Headed` (an article read) each heading is known by its slug and
  * has what the page hands beside it.
  */
 export function Prose({ text, attached, notes = 'here', pages }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string }) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
+  const apart = useContext(BoxesApart);
   useAskedPaths(text);
   // Who a name is, read once for the page: a name of somebody known is drawn as a mention.
   usePeople();
   const record = attached ?? null;
-  const all = read(text);
-  const apart = useContext(BoxesApart) ? boxedOf(all).apart : null;
-  const blocks = apart?.size ? all.filter((_block, at) => !apart.has(at)) : all;
-  // Where a box was taken out from between two blocks, they keep the gap of the blank line that stood
-  // around it, and do not close up to the gap between blocks that were written together.
-  const gapped = new Set<Block>();
-  if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
-  const noted = notesOf(blocks);
-  const drawn = (spans: Span[]) => drawnOf(spans, own, record, noted);
   // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
-  const among = (block: Block) => (pages ? pagesIn(block, own) : null);
-  // Words and nothing else stay in the line they are put in, as they always have.
-  const only = blocks.length === 1 ? blocks[0] : undefined;
-  if (only?.is === 'text' && noted.list.length === 0 && !among(only)) return <span>{drawn(only.spans)}</span>;
-  // What stands at the side has the words after it go round it, and nothing after the text.
-  const aside = blocks.some((block) => block.is === 'figure' && block.place === 'side');
-  // An article's headings, each with what stands beside it, in the order they stand.
-  const headings = beside ? headingsOf(blocks) : [];
-  let nth = 0;
-  const atOf = (block: Block): HeadingAt | undefined => {
-    const heading = block.is === 'heading' && beside ? headings[nth++] : undefined;
-    return heading && beside ? { heading, beside: beside(heading) } : undefined;
-  };
-  return (
-    <>
-      {blocks.map((block, index) => {
-        const page = among(block);
-        return (
-          <Fragment key={index}>
-            {gapped.has(block) && <div class="prose-gap" aria-hidden="true" />}
-            {page
-              ? page.map((piece, nth) =>
-                  'page' in piece ? (
-                    <PageAmong key={nth} project={piece.page.project} path={piece.page.path} height={piece.page.height} where={pages!} />
-                  ) : (
-                    <div key={nth} class="prose-text">
-                      {drawn(piece.words)}
-                    </div>
-                  ),
-                )
-              : drawnBlock(block, drawn, record, atOf(block))}
-          </Fragment>
-        );
-      })}
-      {aside && <div class="prose-after-side" aria-hidden="true" />}
-      {notes === 'here' && noted.list.length > 0 && <NotesList notes={noted} drawn={(note) => drawn(note.spans ?? [])} />}
-    </>
-  );
-}
-
-/** A block of words, with each line of it that is nothing but a link to a page of a project taken out as that page; nothing where it has none. */
-function pagesIn(block: Block, own: string | null): Piece[] | null {
-  if (block.is !== 'text' || typeof location === 'undefined') return null;
-  const pieces = linesOf(block.spans, (href) => pageOfLink(href, { project: own, document: null }, location.origin));
-  return pieces.some((piece) => 'page' in piece) ? pieces : null;
+  const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
+  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes })}</>;
 }
 
 /** A card's id, pressed to see the card. */
@@ -340,57 +242,42 @@ function CardLink({ card, project, children }: { card: string; project: string; 
   );
 }
 
-/** Spans as they are drawn: a link to a page as `views/pagelink.tsx` draws it, a footnote's marker as `views/cited.tsx` does, a picture as `views/pictured.tsx` draws it, somebody named a mention, a card's id a card, a file of a project (of `own`, or one named before it) a link to it, and the rest as it is marked. */
-function drawnOf(spans: Span[], own: string | null, record: string | null, noted: Notes): ComponentChildren[] {
+/** What the client draws its own way where somebody's words are drawn: a link to a page as `views/pagelink.tsx` draws it, a footnote's marker as `views/cited.tsx` does, a picture as `views/pictured.tsx` draws it, somebody named a mention, a card's id a card, a file of a project (of `own`, or one named before it) a link to it, a block of code as `views/codeblock.tsx` draws it, and a page of a project run among the words. */
+function ownOf(own: string | null, record: string | null, where: string): Own<ComponentChildren> {
   // The projects that have a board: a card is one of theirs.
   const boards = projects.value.filter((project) => hasBoard(project.id)).map((project) => project.id);
   const cards = (text: string) => cardsIn(text, boards).map((part) => (typeof part === 'string' ? part : <CardLink {...part}>{part.card}</CardLink>));
   // Somebody named with `@` is drawn as who it names, and the words around them as the rest are.
   const named = (text: string) => withMentions(text, cards);
-  const drawn = (inside: Span[]) => drawnOf(inside, own, record, noted);
-  return spans.flatMap((span): ComponentChildren[] => {
-    if (span.is === 'text') return withPaths(span.text, own, named);
-    if (span.is === 'code') {
+  return {
+    words: (text) => withPaths(text, own, named),
+    code: (text) => {
       // An id written as code, as agents write them, is still the card.
-      const [only, ...rest] = cardsIn(span.text, boards);
+      const [only, ...rest] = cardsIn(text, boards);
       if (rest.length === 0 && only && typeof only !== 'string') {
         return [
           <CardLink {...only}>
-            <code>{span.text}</code>
+            <code>{text}</code>
           </CardLink>,
         ];
       }
       // And a path written as code, as it usually is, is still the file.
-      return [<code>{withPaths(span.text, own)}</code>];
-    }
-    if (span.is === 'bold') return [<strong>{drawn(span.inside)}</strong>];
-    if (span.is === 'italic') return [<em>{drawn(span.inside)}</em>];
-    if (span.is === 'underline') return [<u>{drawn(span.inside)}</u>];
-    if (span.is === 'strike') return [<s>{drawn(span.inside)}</s>];
-    // Only a name of the palette is ever here (`inks.ts`): drawn by the theme's colours for it (`inks.css`).
-    if (span.is === 'ink') return [span.side === 'text' ? <span class="ink" data-color={span.ink}>{drawn(span.inside)}</span> : <mark class="ink-ground" data-bg={span.ink}>{drawn(span.inside)}</mark>];
-    if (span.is === 'image') return [<Pictured picture={span} record={record} figure={false} />];
-    if (span.is === 'page') {
-      return [
-        <PageLink topic={span.topic} reply={span.reply}>
-          {drawn(span.inside)}
-        </PageLink>,
-      ];
-    }
-    if (span.is === 'cite') {
-      const note = noted.byLabel.get(span.label);
-      return note ? [<Cite note={note} source={note.spans ? drawn(note.spans) : null} />] : [];
-    }
-    if (span.is !== 'link') return [];
-    // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`).
-    if (span.to.startsWith('/')) return [<a href={span.to}>{drawn(span.inside)}</a>];
-    // Somewhere else, so in a window of its own, which is told nothing of this one.
-    return [
-      <a href={span.to} target="_blank" rel="noopener noreferrer">
-        {drawn(span.inside)}
-      </a>,
-    ];
-  });
+      return [<code>{withPaths(text, own)}</code>];
+    },
+    // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`); somewhere else, in a window of its own, which is told nothing of this one.
+    href: (to) => (to.startsWith('/') ? { href: to } : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
+    page: (span, inside) => [
+      <PageLink topic={span.topic} reply={span.reply}>
+        {inside}
+      </PageLink>,
+    ],
+    cite: (note, source) => [<Cite note={note} source={source} />],
+    picture: (picture, figure) => <Pictured picture={picture} record={record} figure={figure} />,
+    codeBlock: (text, lang) => <CodeBlock text={text} lang={lang} record={record} />,
+    table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
+    among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
+    notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
+  };
 }
 
 /**

@@ -30,7 +30,7 @@ import { Empty } from '../ui.tsx';
 import { PageActs } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { TokensPanel } from './designtokens.tsx';
-import { SitePanel } from './designsite.tsx';
+import { SitePanel, slottedOf } from './designsite.tsx';
 import { SITE_FILE } from '../designsite.ts';
 import { designApi } from '../designread.ts';
 import { CompareVersion, libraryOf } from './designversions.tsx';
@@ -228,7 +228,7 @@ export function DesignView({ project }: { project: string }) {
               ))}
             </div>
             {showing === 'site' ? (
-              <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} writes={writes} />
+              <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} components={slottedOf(names, texts)} writes={writes} />
             ) : showing === 'canvas' && viewing ? (
               <VersionShown
                 project={project}

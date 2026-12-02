@@ -1,16 +1,21 @@
 //! A project's site (`design/site.json`): its pages, each a route (`/`,
 //! `/pricing`, `/blog/:slug`) and the screen it draws, with its title,
 //! description and social picture, and what it draws of a table
-//! ([`crate::bound`]); the site's navigation, and the screen drawn where
-//! no page is. [`checked`] refuses one in a sentence, and [`matched`]
-//! finds the page an address is, both as the client does
-//! (`ui/src/designsite.ts`), case for case (`designsitecases.json`).
+//! ([`crate::bound`]); or a page that draws a topic of the factory's, or a
+//! wiki (a page and every page under it, each at its own address under
+//! the route), in a template ([`crate::topical`]); the site's navigation,
+//! and the screen drawn where no page is. [`checked`] refuses one in a
+//! sentence, and [`matched`] finds the page an address is, both as the
+//! client does (`ui/src/designsite.ts`), case for case
+//! (`designsitecases.json`).
 //!
 //! ```json
 //! { "title": "Shop", "lang": "en", "url": "https://shop.example",
 //!   "pages": [{ "route": "/", "screen": "home", "title": "Shop" },
 //!             { "route": "/blog/:slug", "screen": "post", "title": "{{title}}",
-//!               "data": { "table": "posts", "by": "slug" } }],
+//!               "data": { "table": "posts", "by": "slug" } },
+//!             { "route": "/about", "topic": "@-topics-82", "template": "article-page" },
+//!             { "route": "/docs", "wiki": "@-topics-80", "template": "article-page" }],
 //!   "nav": [{ "label": "Home", "to": "/" }],
 //!   "notFound": "missing" }
 //! ```
@@ -26,7 +31,8 @@ pub const FILE: &str = "design/site.json";
 
 /// What a site's file says, and each page.
 pub const SAID: &[&str] = &["title", "lang", "url", "pages", "nav", "notFound"];
-pub const PAGE_SAID: &[&str] = &["route", "screen", "title", "description", "image", "data"];
+pub const PAGE_SAID: &[&str] =
+    &["route", "screen", "topic", "wiki", "template", "title", "description", "image", "data"];
 /// The most pages a site has, and links its navigation.
 pub const MOST_PAGES: usize = 500;
 pub const MOST_LINKS: usize = 50;
@@ -37,7 +43,14 @@ pub const LONGEST_ROUTE: usize = 200;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Page {
     pub route: String,
+    /// The screen it draws: none (empty) where it draws a topic or a wiki.
     pub screen: String,
+    /// The topic it draws, by its id.
+    pub topic: Option<String>,
+    /// The wiki it draws: the page at the route, and every page under it at its own address below.
+    pub wiki: Option<String>,
+    /// The component a topic or a wiki is drawn in, its words in the component's slot.
+    pub template: Option<String>,
     pub title: Option<String>,
     pub description: Option<String>,
     pub image: Option<String>,
@@ -49,6 +62,22 @@ impl Page {
     pub fn param(&self) -> Option<&str> {
         self.route.split('/').find_map(|part| part.strip_prefix(':'))
     }
+
+    /// What of the topics it draws: `topic` or `wiki`, and its id.
+    pub fn words(&self) -> Option<(&'static str, &str)> {
+        match (&self.topic, &self.wiki) {
+            (Some(topic), _) => Some(("topic", topic)),
+            (None, Some(wiki)) => Some(("wiki", wiki)),
+            (None, None) => None,
+        }
+    }
+}
+
+/// Whether `id` is a topic's: `@-topics-` and its number.
+pub fn is_topic(id: &str) -> bool {
+    let start = format!("{}-{}-", kernel::place::FACTORY, kernel::topics::TOPICS);
+    id.strip_prefix(&start)
+        .is_some_and(|n| !n.is_empty() && n.len() <= 18 && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// A link of the site's navigation.
@@ -69,11 +98,33 @@ pub struct Site {
     pub not_found: Option<String>,
 }
 
-/// The site `text` holds, each page's screen one of `screens` where they
-/// are known, or why it cannot be read.
-pub fn read(text: &str, screens: Option<&[String]>) -> Result<Site, String> {
+/// What a site's pages are checked against, where it is known: the
+/// project's screens, and its components, each its name and whether it has
+/// a slot (what a template is).
+#[derive(Clone, Copy, Default)]
+pub struct Against<'a> {
+    pub screens: Option<&'a [String]>,
+    pub components: Option<&'a [(String, bool)]>,
+}
+
+/// Each component of these (each its name and what its file holds), and
+/// whether it has a slot: what a page's `template` is checked against.
+pub fn slotted(components: &[(String, String)]) -> Vec<(String, bool)> {
+    components
+        .iter()
+        .map(|(name, text)| {
+            let value: Value = serde_json::from_str(text).unwrap_or_default();
+            let mut slots = Vec::new();
+            crate::instance::slots_in(value.get("root").unwrap_or(&Value::Null), &mut slots);
+            (name.clone(), !slots.is_empty())
+        })
+        .collect()
+}
+
+/// The site `text` holds, checked against what is known, or why it cannot be read.
+pub fn read(text: &str, against: Against) -> Result<Site, String> {
     let value: Value = serde_json::from_str(text).map_err(|err| format!("The site is not JSON: {err}."))?;
-    checked(&value, screens)
+    checked(&value, against)
 }
 
 /// Whether a part of a route that is no param is one an address holds as it is.
@@ -134,7 +185,8 @@ fn text_of(who: &str, map: &Map<String, Value>, key: &str) -> Result<Option<Stri
 }
 
 /// The site `value` is, checked, or the first reason it is not one.
-pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Site, String> {
+pub fn checked(value: &Value, against: Against) -> Result<Site, String> {
+    let screens = against.screens;
     let map = value.as_object().ok_or_else(|| {
         "The site is a mapping with its `pages`, and its `title`, `lang`, `url`, `nav` and `notFound`, and this is not one."
             .to_string()
@@ -221,9 +273,42 @@ pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Site, String
                 false => format!("`{}` and `{route}` are one route: a route is one page's.", was.route),
             });
         }
-        let drawn = screen(&who, page.get("screen").unwrap_or(&Value::Null))?;
-        let data = page.get("data").map(|data| bound::data_checked(&who, "data", data, true)).transpose()?;
+        let said: Vec<&str> =
+            ["screen", "topic", "wiki"].into_iter().filter(|key| page.contains_key(*key)).collect();
+        if let [one, other, ..] = said.as_slice() {
+            return Err(format!(
+                "{who} says `{one}` and `{other}`: a page draws one screen, one topic or one wiki."
+            ));
+        }
+        let (topic, wiki) = (topic_of(&who, page, "topic")?, topic_of(&who, page, "wiki")?);
+        let words = if topic.is_some() { Some("topic") } else { wiki.as_ref().map(|_| "wiki") };
+        let drawn = match words {
+            Some(_) => String::new(),
+            None => screen(&who, page.get("screen").unwrap_or(&Value::Null))?,
+        };
+        let template = match (page.get("template"), words) {
+            (None, _) => None,
+            (Some(_), None) => {
+                return Err(format!(
+                    "{who} draws the screen `{drawn}`, which is drawn as it is: a `template` is for a page that draws a topic or a wiki."
+                ));
+            }
+            (Some(said), Some(_)) => Some(template_of(&who, said, against.components)?),
+        };
         let param = route.split('/').find_map(|part| part.strip_prefix(':'));
+        if let Some(kind) = words {
+            if page.contains_key("data") {
+                return Err(format!(
+                    "{who} draws a {kind}, which draws no record of a table: it says no `data`."
+                ));
+            }
+            if param.is_some() {
+                return Err(format!(
+                    "{who} draws a {kind}, which is no record's page: its route has no param."
+                ));
+            }
+        }
+        let data = page.get("data").map(|data| bound::data_checked(&who, "data", data, true)).transpose()?;
         match (param, data.as_ref().and_then(|data| data.by.as_deref())) {
             (Some(param), None) => {
                 return Err(format!(
@@ -240,6 +325,9 @@ pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Site, String
         site.pages.push(Page {
             route,
             screen: drawn,
+            topic,
+            wiki,
+            template,
             title: text_of(&who, page, "title")?,
             description: text_of(&who, page, "description")?,
             image: text_of(&who, page, "image")?,
@@ -286,9 +374,42 @@ pub fn checked(value: &Value, screens: Option<&[String]>) -> Result<Site, String
     Ok(site)
 }
 
+/// The topic or wiki a page says, where it says one: its id, checked.
+fn topic_of(who: &str, page: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
+    let Some(said) = page.get(key) else { return Ok(None) };
+    match said.as_str().filter(|id| is_topic(id)) {
+        Some(id) => Ok(Some(id.to_string())),
+        None if key == "topic" => Err(format!(
+            "{who} draws the topic `{}`, which is no topic's id: a topic is named by its id, like `@-topics-12`.",
+            values::shown(said)
+        )),
+        None => Err(format!(
+            "{who} draws the wiki `{}`, which is no page's id: a wiki is named by the id of its top page, like `@-topics-12`.",
+            values::shown(said)
+        )),
+    }
+}
+
+/// The template a page says, checked against the components where they are known.
+fn template_of(who: &str, said: &Value, components: Option<&[(String, bool)]>) -> Result<String, String> {
+    let name = values::shown(said);
+    if !said.is_string() || !crate::component::is_name(&name) {
+        return Err(format!("{who} is drawn in `{name}`, which is no component's name."));
+    }
+    match components.map(|all| all.iter().find(|(one, _)| *one == name)) {
+        Some(None) => Err(format!("{who} is drawn in `{name}`, which is no component of the project.")),
+        Some(Some((_, false))) => Err(format!(
+            "{who} is drawn in `{name}`, which has no slot for the page's words: give the component a slot, or choose another."
+        )),
+        _ => Ok(name),
+    }
+}
+
 /// The page of `pages` the address `path` is, and its param's value where
 /// its route has one: a route of fixed parts before one with a param, then
-/// in the order they are said. A `/` at the end is no part.
+/// in the order they are said, and then a wiki whose route the address is
+/// under, its param what is under it (`intro/setup`). A `/` at the end is
+/// no part.
 pub fn matched<'a>(pages: &'a [Page], path: &str) -> Option<(&'a Page, Option<String>)> {
     let trimmed = path.trim_end_matches('/');
     let parts: Vec<&str> = if trimmed.is_empty() { Vec::new() } else { trimmed[1..].split('/').collect() };
@@ -313,7 +434,19 @@ pub fn matched<'a>(pages: &'a [Page], path: &str) -> Option<(&'a Page, Option<St
     };
     let fixed = pages.iter().filter(|page| page.param().is_none());
     let with = pages.iter().filter(|page| page.param().is_some());
-    fixed.chain(with).find_map(|page| fits(page).map(|param| (page, param)))
+    if let Some(found) = fixed.chain(with).find_map(|page| fits(page).map(|param| (page, param))) {
+        return Some(found);
+    }
+    pages.iter().filter(|page| page.wiki.is_some()).find_map(|page| {
+        let route: Vec<&str> =
+            if page.route == "/" { Vec::new() } else { page.route[1..].split('/').collect() };
+        if parts.len() <= route.len() || !route.iter().zip(&parts).all(|(want, part)| want == part) {
+            return None;
+        }
+        let rest: Vec<String> =
+            parts[route.len()..].iter().map(|part| kernel::addressed::unwritten(part)).collect();
+        Some((page, Some(rest.join("/"))))
+    })
 }
 
 /// The route a screen is published at: the first page with no param that draws it.
