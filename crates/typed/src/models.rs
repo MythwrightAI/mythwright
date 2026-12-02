@@ -219,7 +219,7 @@ pub const TOPIC: Model = Model {
     ],
     home: None,
     doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
-            `page make --under`, `page move` and `page follow`)",
+            `page make --under`, `page move` and `page follow`; `page.make` in a blueprint)",
     // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
     // to begin with.
     aside: &[

@@ -116,12 +116,25 @@ impl Topics {
         title: &str,
         body: &str,
         under: &str,
+        made: (Option<&str>, bool),
+        by: &Principal,
+    ) -> Result<Value> {
+        self.make_under_with(title, body, under, made, Map::new(), by).await
+    }
+
+    /// The same, with `more` of what a page holds (its icon) written as it is made.
+    pub(crate) async fn make_under_with(
+        &self,
+        title: &str,
+        body: &str,
+        under: &str,
         (status, discussion): (Option<&str>, bool),
+        more: Map<String, Value>,
         by: &Principal,
     ) -> Result<Value> {
         // Under a library's page it is a document of the library.
         if let Some(shelved) = self.shelved(under, by).await? {
-            return self.make_shelved((title, body), shelved, (status, discussion), by).await;
+            return self.make_shelved((title, body), shelved, (status, discussion), more, by).await;
         }
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
         let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
@@ -135,7 +148,8 @@ impl Topics {
                 studio::models::Topic::read(&above.data).title
             ))
         })?;
-        crate::make_in(self, &table, (title, body, status, discussion), place, Some(&above.id), by).await
+        crate::make_in(self, &table, (title, body, status, discussion), (place, Some(&above.id)), more, by)
+            .await
     }
 
     /// Moves the page `named` names under the page `under` names, or to the

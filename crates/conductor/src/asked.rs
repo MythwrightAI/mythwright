@@ -215,13 +215,20 @@ impl Engine {
         Some(self.needs_of(meta).map(|needs| runs::asked::shape_of(meta, needs)))
     }
 
+    /// Whether the behaviour `shape` was made from uses `action` only where it is here ([`Meta::optional`]).
+    pub(crate) fn uses_where_here(&self, shape: &runs::Shape, action: &str) -> bool {
+        let Some(asked) = &shape.flow.asked else { return false };
+        let found = self.behaviour(&asked.name, Some(&asked.version));
+        found.is_ok_and(|found| found.meta().optional.iter().any(|one| one == action))
+    }
+
     /// What whoever runs a behaviour that says `meta` of itself must hold:
     /// what each action it may decide needs, what it holds beyond them, and
     /// what starting and calling take; or why it cannot be run here.
     pub fn needs_of(&self, meta: &Meta) -> Result<Vec<String>, String> {
         let name = &meta.name;
         let mut needs = vec!["blueprints:run".to_string()];
-        for does in &meta.does {
+        for does in meta.does.iter().filter(|does| !meta.optional.contains(does)) {
             match self.inner.registry.get(does) {
                 Some(action) => needs.extend(action.spec().capability.clone()),
                 None => {
@@ -235,6 +242,19 @@ impl Engine {
         }
         // What it holds beyond its actions, for what it calls or starts.
         needs.extend(meta.holds.iter().cloned());
+        // One it uses only where it is may come after whoever loaded it vouched for what it takes, so what it takes
+        // is what the rest of it holds, and never more: said here where it is here, and refused as it runs where not.
+        for does in &meta.optional {
+            let takes = self.inner.registry.get(does).and_then(|action| action.spec().capability.clone());
+            if let Some(takes) =
+                takes.filter(|takes| !needs.iter().any(|held| behaviour::grants(held, takes)))
+            {
+                return Err(format!(
+                    "`{name}` may decide `{does}` where it is here, which takes `{takes}`: what an action it uses only \
+                     where it is takes is held by what the blueprint holds, so add `{takes}` to its `holds`"
+                ));
+            }
+        }
         let own = |does: &String| behaviour::OWN.contains(&does.as_str()) || meta.does.contains(does);
         if let Some(stop) = meta.stops.iter().find(|stop| !own(&stop.does)) {
             let does = &stop.does;

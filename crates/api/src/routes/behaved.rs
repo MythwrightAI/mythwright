@@ -178,6 +178,13 @@ async fn show(
             "current": !factory, "shipped": true,
         }));
     }
+    // Of what each uses only where it is, which are here now.
+    let here = |name: &Value| name.as_str().is_some_and(|name| app.engine.registry().get(name).is_some());
+    for meta in versions.iter_mut().map(|one| &mut one["meta"]) {
+        if let Some(optional) = meta["optional"].as_array().cloned() {
+            meta["here"] = json!(optional.into_iter().filter(here).collect::<Vec<_>>());
+        }
+    }
     let mut answer = json!({ "name": name, "shipped": shipped.is_some(), "versions": versions });
     // One that ships in Rust is made somebody's own by writing one in
     // JavaScript from its interface and cases; what ships as JavaScript is

@@ -34,6 +34,7 @@ mod followed;
 mod graph;
 mod linked;
 pub mod live;
+mod made;
 mod narrowed;
 mod picked;
 mod revised;
@@ -64,6 +65,7 @@ pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &
     registry.emits(events::events());
     visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
     picked::register(registry, Topics::new(journal.clone(), studio.clone(), None));
+    made::register(registry, Topics::new(journal.clone(), studio.clone(), None));
 }
 
 /// A topic as it is handed out: its row, and where it is, its visuals each as an object. Its `status` is
@@ -185,13 +187,26 @@ impl Topics {
         made: (Option<&str>, bool),
         by: &Principal,
     ) -> Result<Value> {
+        self.make_with(title, body, (workspace, project), made, Map::new(), by).await
+    }
+
+    /// The same, with `more` of what a page holds (its icon) written as it is made.
+    pub(crate) async fn make_with(
+        &self,
+        title: &str,
+        body: &str,
+        (workspace, project): (Option<&str>, Option<&str>),
+        made: (Option<&str>, bool),
+        more: Map<String, Value>,
+        by: &Principal,
+    ) -> Result<Value> {
         by.require("records:write")?;
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
         let status = kernel::topics::made_status(made.0).map_err(Error::invalid)?;
         let place = self.place_said(workspace, project).await?;
         let table = self.table(by).await?;
         table.may_change(by)?;
-        make_in(self, &table, (title, body, status, made.1), place, None, by).await
+        make_in(self, &table, (title, body, status, made.1), (place, None), more, by).await
     }
 
     /// The topic `named` names: its id, or its title whatever its capitals.
@@ -669,12 +684,12 @@ async fn make_in(
     topics: &Topics,
     table: &Collection,
     (title, body, status, discussion): (String, &str, Option<&str>, bool),
-    place: Place,
-    under: Option<&str>,
+    (place, under): (Place, Option<&str>),
+    more: Map<String, Value>,
     by: &Principal,
 ) -> Result<Value> {
     let (workspace, project) = place.cells();
-    let mut data = Map::new();
+    let mut data = more;
     data.insert("title".into(), json!(title));
     data.insert("body".into(), json!(body));
     data.insert("status".into(), json!(status));
