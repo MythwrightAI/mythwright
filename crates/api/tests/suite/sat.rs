@@ -252,3 +252,47 @@ async fn a_session_whose_seat_is_in_hand_as_the_daemon_stops_goes_on_after_it_an
     let finals = said.iter().filter(|one| one.starts_with("council:review: Approved")).count();
     assert_eq!(finals, 1, "{said:?}");
 }
+
+#[tokio::test]
+async fn a_council_that_discusses_has_its_agents_talk_it_over_in_the_thread_until_they_agree_and_then_each_answers()
+ {
+    // Each says what it thinks while the council talks it over, agreeing,
+    // and approves when it is asked for its own answer.
+    let talks = |name: &'static str| -> Vec<&'static str> {
+        vec![
+            "read",
+            "where",
+            "talks it over",
+            "(",
+            "say",
+            name,
+            "say",
+            "DECISION: agree",
+            ")",
+            "say",
+            "Approved.",
+            "say",
+            "DECISION: approve",
+        ]
+    };
+    let (ann, bo) = (talks("Ann thinks it is right."), talks("Bo thinks so too."));
+    let rig = rig("api-sat-discuss", &[("ann", &ann), ("bo", &bo)]).await;
+    let (_, channel) = shop(&rig, &["ann", "bo"]).await;
+    council(&rig, json!({ "seats": ["agent:ann", "agent:bo"], "mode": "discuss", "turns": 4 })).await;
+    let after = rig.mark();
+    let root = say(&rig, &channel, "@review review shop-12").await;
+    let came = ended(&rig, after).await;
+    assert_eq!(came["outputs"]["came"], "passed", "{came}");
+
+    let said = thread(&rig, &channel, &root).await;
+    let at = |what: &str| {
+        said.iter().position(|one| one.starts_with(what)).unwrap_or_else(|| panic!("{what}: {said:?}"))
+    };
+    // Ann spoke first, then Bo, both agreeing; then each answered for itself.
+    assert!(said.iter().any(|one| one.contains("after talking it over")), "{said:?}");
+    assert!(at("agent:ann: Ann thinks it is right.") < at("agent:bo: Bo thinks so too."), "{said:?}");
+    let answers = said.iter().filter(|one| one.starts_with("agent:") && one.contains("Approved.")).count();
+    assert_eq!(answers, 2, "{said:?}");
+    assert!(said.last().unwrap().starts_with("council:review: Approved: 2 of 2"), "{said:?}");
+    assert_eq!((turns_of(&rig, "ann").await, turns_of(&rig, "bo").await), (2, 2));
+}
