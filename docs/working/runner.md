@@ -512,6 +512,13 @@ happens when the daemon stops in the middle of any of this is in
 - A way names a behaviour, or a version of the one compared
   (`<behaviour>@<version>`); a way's own is held to the version found as
   the comparison began. A way that sends a text of its own is refused.
+  A way's behaviour that says its version in its name
+  (`std/merge-train@1`) is kept as the name and the version apart, as one
+  given with `version` is: kept whole, every start of that way asked for
+  `std/merge-train@1@1`, found nothing and went as written, unlabelled,
+  while the thing was counted as given to the way (card 763). A way whose
+  behaviour is not there as a thing is started says so
+  (`instance.call_kept`) rather than going as written unsaid.
 - A way may read other words where a behaviour names a file
   (`--prompt <way>.<file>=<other file>`, `Way.prompts`,
   `crates/comparisons/src/instead.rs`): the file stood in for is words that
