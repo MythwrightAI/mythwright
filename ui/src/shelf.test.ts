@@ -31,3 +31,27 @@ test("a library's page is never named by its title, which a page of a wiki may s
   assert.deepEqual(namedIn(lines, null, 'black friday'), { found: lines[0] });
   assert.equal(named(lines, 'Black Friday')?.id, '@-topics-1');
 });
+
+test('a document is carried under another page of its own library, never under itself or where it is, and nothing else of a library is carried', async () => {
+  const { documentLands } = await import('./shelf.ts');
+  const of = (id: string, kind: 'library' | 'folder' | 'document', file: string, parent: string | null, library = 'docs') => ({ id, kind, project: 'shop', library, file, parent });
+  const lines = [
+    of('shop-docs', 'library', 'docs', null),
+    of('shop-docs:guides', 'folder', 'docs/guides', 'shop-docs'),
+    of('shop-docs:guides:install', 'document', 'docs/guides/install.md', 'shop-docs:guides'),
+    of('shop-docs:guides:install:pictures', 'document', 'docs/guides/install/pictures.md', 'shop-docs:guides:install'),
+    of('shop-docs:welcome', 'document', 'docs/welcome.md', 'shop-docs'),
+    of('shop-notes', 'library', 'notes', null, 'notes'),
+    { id: '@-topics-1', project: null, parent: null },
+  ];
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', 'shop-docs'), true);
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', 'shop-docs:welcome'), true);
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', 'shop-docs:guides'), false, 'where it is already');
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', 'shop-docs:guides:install:pictures'), false, 'under a page under it');
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', 'shop-notes'), false, 'another library');
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', '@-topics-1'), false, 'a wiki of pages');
+  assert.equal(documentLands(lines, 'shop-docs:guides:install', null), false, 'the top');
+  assert.equal(documentLands(lines, 'shop-docs:guides', 'shop-docs:welcome'), false, 'a folder is where its files are');
+  assert.equal(documentLands(lines, '@-topics-1', 'shop-docs'), false, 'a page of a wiki into a library');
+  assert.equal(documentLands(lines, '@-topics-1', null), null, "a wiki's own landing");
+});

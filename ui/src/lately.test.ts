@@ -237,3 +237,8 @@ test("a topic is a thing kept to hand, kept by its id alone, and listed in its p
   assert.deepEqual(cleaned(kept, { ...known, topics: { '@-topics-4': { workspace: 'back', project: null } } }).recent, [own]);
   assert.deepEqual(keptOf(JSON.stringify({ recent: [{ kind: 'topic', id: '@-topics-3' }, { kind: 'topic' }], pinned: [] })).recent, [{ kind: 'topic', id: '@-topics-3' }]);
 });
+
+test('a page run live kept before the word was a page\'s alone is read as the page run live it is', () => {
+  const saved = JSON.stringify({ recent: [{ kind: 'page', project: 'shop', path: 'web/index.html' }], pinned: [] });
+  assert.deepEqual(keptOf(saved).recent, [{ kind: 'livepage', project: 'shop', path: 'web/index.html' }]);
+});

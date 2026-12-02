@@ -43,6 +43,12 @@ export interface Asked {
   pictures?: Record<string, string>;
   /** Where the pages of projects run among the words are, from this page: `<frames><project>/<path>`. */
   frames?: string;
+  /**
+   * Where its file is, from the top of its project, where it is a library's document (card 735): a picture written by
+   * where it is from there (`install/shed.png`, kept beside the file) is that file of its project, shown as a page run
+   * among the words is, from `frames`.
+   */
+  document?: string | null;
   /** The pages directly under it on the site, each its title and where it is. */
   pages?: { title: string; href: string }[];
   /** What leads from this page to the top of the site (`../`), where a button's route is written from. */
@@ -120,10 +126,44 @@ function urlShim(): void {
   (globalThis as { URL?: unknown }).URL = Address;
 }
 
+/** A picture as the site draws it, from where the site keeps it (`src`). */
+function drawnPicture(shown: Picture, src: string, figure: boolean): string {
+  const img = HTML.el('img', { class: 'picture-drawn', src, alt: shown.caption, loading: 'lazy' });
+  if (!figure) return HTML.el('span', { class: 'prose-picture drawn-picture' }, [img]);
+  const place = shown.place ?? 'across';
+  const kids = [img];
+  if (shown.caption) kids.push(HTML.el('figcaption', null, [escapeText(shown.caption)]));
+  return HTML.el('figure', { class: `prose-figure place-${place} drawn-picture`, 'data-place': place }, kids);
+}
+
+/**
+ * The file of its project a picture of a library's document is, where it is written by where it is from the document
+ * (`install/shed.png`, `../pictures/kiln.jpg`): from the top of the project, or nothing for one written any other way
+ * (an attachment, an address somewhere else, one from the top of a site) or that goes above the project.
+ */
+export function besideOf(asked: Pick<Asked, 'document'>, to: string): string | null {
+  if (!asked.document || !to || /^[a-z][a-z0-9+.-]*:/i.test(to) || to.startsWith('/') || to.startsWith('#')) return null;
+  const parts = asked.document.split('/').slice(0, -1);
+  for (const part of to.split(/[?#]/)[0]!.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else parts.push(decodeURIComponent(part));
+  }
+  return parts.length ? parts.join('/') : null;
+}
+
 /** What a site draws its own way, for the page `asked` is of; what it drew is gathered in `drawn`. */
 function ownOf(asked: Asked, drawn: Drawn): Own<string> {
   const pictures = asked.pictures ?? {};
   const picture = (shown: Picture, figure: boolean): string => {
+    const beside = besideOf(asked, shown.to);
+    if (beside && asked.project) {
+      if (!drawn.frames.some((one) => one.project === asked.project && one.path === beside)) drawn.frames.push({ project: asked.project, path: beside });
+      const src = `${asked.frames ?? ''}${encodeURIComponent(asked.project)}/${beside.split('/').map(encodeURIComponent).join('/')}`;
+      return drawnPicture(shown, src, figure);
+    }
     const id = attachmentOf(shown.to);
     const src = id === null ? undefined : pictures[id];
     if (src === undefined || id === null) {
@@ -134,12 +174,7 @@ function ownOf(asked: Asked, drawn: Drawn): Own<string> {
       return figure ? HTML.el('figure', { class: 'prose-figure place-across drawn-link', 'data-place': 'across' }, [inner]) : inner;
     }
     if (!drawn.pictures.includes(id)) drawn.pictures.push(id);
-    const img = HTML.el('img', { class: 'picture-drawn', src, alt: shown.caption, loading: 'lazy' });
-    if (!figure) return HTML.el('span', { class: 'prose-picture drawn-picture' }, [img]);
-    const place = shown.place ?? 'across';
-    const kids = [img];
-    if (shown.caption) kids.push(HTML.el('figcaption', null, [escapeText(shown.caption)]));
-    return HTML.el('figure', { class: `prose-figure place-${place} drawn-picture`, 'data-place': place }, kids);
+    return drawnPicture(shown, src, figure);
   };
   const lines: BoxLines<string> = {
     line: (text) => proseDrawn(text, { m: HTML, own: ownOf(asked, drawn) }),

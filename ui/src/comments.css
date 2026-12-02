@@ -1,8 +1,8 @@
 /* Comments on a record, apart from what happened to it.
 
-   Beside a document they are the Comments tab of the panel there (`views/doctools.tsx`): every comment, oldest first,
-   each who, when and the words in a box of its own as what was said is in a history, and under them the line one is
-   added by. In the drawer for something with no page of its own (a mockup) they are the same.
+   In the drawer for something with no page of its own (a mockup) they are every comment, oldest first, each who, when
+   and the words in a box of its own as what was said is in a history, and under them the line one is added by. A
+   library's document is a page (card 735), whose comments are its page's (`views/topictalk.tsx`).
 
    In a list of records the mark is at the end of a record's line, in room
    that is kept for it whether or not it is drawn: one with nothing said

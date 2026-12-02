@@ -165,6 +165,10 @@ impl Topics {
         before: Option<&str>,
         by: &Principal,
     ) -> Result<Value> {
+        // A library's document is moved as its file is (`carried`); nothing else of a library is carried, nor into one.
+        if let Some(crate::shelf::Shelved::Document(library, record)) = self.shelved(named, by).await? {
+            return self.move_shelved((library, record), under, by).await;
+        }
         for one in [Some(named), under, before].into_iter().flatten() {
             if let Some(shelved) = self.shelved(one, by).await? {
                 return Err(shelved.refused("carried elsewhere in the tree, nor is anything carried into it"));

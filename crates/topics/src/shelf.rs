@@ -66,7 +66,7 @@ impl Shelved {
 
     /// The folder of the library the pages under it are in: the library's own (`""`), the folder's, or the one
     /// called what the document is beside it.
-    fn holds_in(&self) -> String {
+    pub(crate) fn holds_in(&self) -> String {
         match self {
             Shelved::Library(_) => String::new(),
             Shelved::Folder(_, dir) => dir.clone(),
@@ -91,7 +91,8 @@ impl Shelved {
             self.title(),
             match self {
                 Shelved::Document(..) => "a document is where its file is, and is written as its file",
-                _ => "it is where its folder is, and holds what its folder holds",
+                _ =>
+                    "it is where its folder is, holds what its folder holds, and what is done so is done to one of those",
             }
         ))
     }
@@ -131,6 +132,17 @@ fn up(path: &str) -> &str {
 }
 
 impl Topics {
+    /// A page that is read, written and talked on as a page: a page of a wiki, or a document of a library (card 735),
+    /// by its id or a wiki's page by its title. A library and a folder of one are refused: what is done so is done to
+    /// their documents.
+    pub async fn page(&self, named: &str, by: &Principal) -> Result<Record> {
+        match self.shelved(named, by).await? {
+            Some(Shelved::Document(_, record)) => Ok(record),
+            Some(other) => Err(other.refused("followed, answered, written in or given visuals")),
+            None => self.find(named, by).await,
+        }
+    }
+
     /// The libraries `by` may read, of every project: none where they may read no records.
     pub(crate) async fn libraries(&self, by: &Principal) -> Result<Vec<Collection>> {
         if !by.can("records:read") {
@@ -221,7 +233,9 @@ impl Topics {
         let (page, replies) = match &shelved {
             Shelved::Library(_) => (library_shown(&library, LAST), Vec::new()),
             Shelved::Folder(_, dir) => (folder_shown(&library, dir), Vec::new()),
-            Shelved::Document(_, record) => (shown(&library, record, true), self.replies(&record.id).await?),
+            Shelved::Document(_, record) => {
+                (shown(&library, record, true), self.document_replies(record).await?)
+            }
         };
         let id = page["id"].as_str().unwrap_or_default().to_string();
         let all = self.shelf_of(&library, by).await?;
@@ -367,13 +381,24 @@ pub(crate) fn shown(library: &Collection, record: &Record, whole: bool) -> Value
     }
     let path = path_of(library, &record.id).unwrap_or_default();
     let discussion = discussion_of(&data);
+    // How it stands is its discussion's, as a page's is: none while that is off (`kernel::topics::status_of`).
+    let mut held = data.clone();
+    held.insert(kernel::topics::DISCUSSION.into(), json!(discussion));
+    let status = kernel::topics::status_of(&held);
+    // Its visuals as they are, each kept as JSON as a record keeps a list's items, handed out as a page's are.
+    if let Some(held) = data.get(kernel::topics::visual::VISUALS).cloned() {
+        data.insert(
+            kernel::topics::visual::VISUALS.into(),
+            json!(kernel::topics::visual::visuals_of(Some(&held))),
+        );
+    }
     for (key, value) in [
+        ("status", json!(status)),
         ("kind", json!("document")),
         ("library", json!(library.name)),
         ("project", json!(library.project)),
         ("workspace", Value::Null),
         ("parent", json!(page_at(library, up(without_ending(&path))))),
-        ("status", Value::Null),
         (kernel::topics::DISCUSSION, json!(discussion)),
         ("file", json!(file_of(library, &path))),
     ] {

@@ -3,8 +3,7 @@
 // A record's history keeps both, in the order it all happened. A comment
 // is a line of it that is something said; this draws those by themselves,
 // with a line to add one, wherever the thing commented on is looked at:
-// in the panel beside a document's text on its own page (`doctools.tsx`),
-// and in the drawer for a mockup.
+// in the drawer for a mockup, and in a record's.
 // A list of records shows which of them have any, with a mark that says
 // how many and opens the record with its comments showing.
 //
@@ -106,18 +105,6 @@ function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { s
     }
   };
   return { saying, write, say };
-}
-
-/**
- * A comment begun from elsewhere on the page (a block's Comment, which names
- * the block): what was being written is kept with what it begins, and the
- * comments are then asked for, which puts the cursor at its end.
- */
-export function commentBegun(record: string, begun: (draft: string) => string, ask: () => void): void {
-  const unsaid = `say:${record}`;
-  const text = begun(draftOf(unsaid)?.text ?? '');
-  keepDraft(unsaid, text.trim() ? { text, base: '' } : null);
-  ask();
 }
 
 /**

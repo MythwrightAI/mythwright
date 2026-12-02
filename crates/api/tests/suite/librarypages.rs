@@ -224,11 +224,11 @@ async fn a_documents_discussion_is_off_until_switched_on_and_what_is_said_on_its
     assert_eq!(said, ["Which one?", "Is this current?"], "{read_now}");
     assert_eq!(rig.read("/api/pages?discussion=on").await["pages"].as_array().map(Vec::len), Some(1));
     assert_eq!(read(&dir, "docs/overview.md"), file, "switching it wrote nothing into its file");
-    // Where a document is, is where its file is.
+    // Where a document is, is where its file is: under a page of its library, and nowhere else.
     let (status, said) =
         asked(&rig, Method::POST, &format!("/api/pages/{doc}/move"), json!({ "under": null })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
-    assert!(said.contains("a document is where its file is"), "{said}");
+    assert!(said.contains("goes under a page of that library alone"), "{said}");
 }
 
 #[tokio::test]

@@ -8,10 +8,10 @@
 // with a page under it in the folder called what it is. The Pages panel has
 // the wiki first and Docs after it, a wiki said to be Shop's where it is
 // pointed at; unfolded, its folders and documents by name, the how-to holding
-// its page. A document opens as its file. A folder's menu makes a page under
+// its page. A document opens as its file, drawn as every page is (card 735). A folder's menu makes a page under
 // it, asking its title first, which is a document of the library named by
 // that title in that folder, opened as its file; a document's menu renames it,
-// which writes its heading. Nothing of the library is carried in the tree. The
+// which writes its heading. A library and its folders are not carried in the tree. The
 // project's Docs line under Resources unfolds into the same pages. A
 // document's Details say its discussion is off, and its Comments take nothing
 // on it as a whole until it is switched on there. No file was written but
@@ -101,7 +101,7 @@ try {
   expect(`the wiki of pages first and the library after it, got ${wikis.join(', ')}`, wikis.length === 2 && wikis[0].startsWith('@-topics-') && wikis[1] === 'shop-docs');
   expect('the library called Docs', (await named('shop-docs').innerText()).trim() === 'Docs');
   expect("the library said to be Shop's where it is pointed at", ((await named('shop-docs').getAttribute('title')) ?? '').includes('Shop'));
-  expect('nothing of the library carried in the tree', (await line('shop-docs').getAttribute('data-place')) === null);
+  expect('the library not carried in the tree', (await line('shop-docs').getAttribute('data-place')) === null);
   await panel.getByRole('button', { name: 'Unfold Docs', exact: true }).click();
   const under = (id) => line(id).locator(':scope > .tree > .topic-line').evaluateAll((all) => all.map((one) => one.dataset.topic));
   await shown(line('shop-docs:overview'), 'the overview under Docs');
@@ -118,7 +118,7 @@ try {
 
   // ── A document opens as its file ────────────────────────────────────────
   await named('shop-docs:guides:install').click();
-  await shown(page.locator('.doc-page .doc-body', { hasText: 'Run it.' }), 'the guide opened as its file');
+  await shown(page.locator('.topic-page[data-file="docs/guides/install.md"] .topic-post', { hasText: 'Run it.' }), 'the guide opened as its file, as a page');
   expect('its line the one open', (await named('shop-docs:guides:install').getAttribute('aria-current')) === 'true');
 
   // ── A page made under a folder is a document named by its title there ──
@@ -172,8 +172,8 @@ try {
 
   // ── A document's discussion is off until it is switched on ──────────────
   await named('shop-docs:howto', pages).click();
-  await shown(page.locator('.doc-page .doc-body', { hasText: 'The ways.' }), 'the how-to opened as its file');
-  const gear = page.locator('.doc-top .topic-drawer-open');
+  await shown(page.locator('.topic-page[data-file="docs/howto.md"] .topic-post', { hasText: 'The ways.' }), 'the how-to opened as its file, as a page');
+  const gear = page.locator('.topic-page[data-file="docs/howto.md"] .topic-drawer-open');
   await gear.click();
   const tools = page.locator('.drawer');
   await tools.getByRole('tab', { name: 'Details', exact: true }).click();
@@ -181,8 +181,8 @@ try {
   await shown(toggle, 'Discussion in its Details');
   expect('its discussion off', !(await toggle.isChecked()));
   await tools.getByRole('tab', { name: /^Comments/ }).click();
-  await shown(tools.locator('.doc-no-discussion'), 'its Comments saying its discussion is off');
-  expect('no line to say something on it as a whole', (await tools.getByLabel('Add a comment').count()) === 0);
+  await shown(tools.locator('.topic-discussion-off'), 'its Comments saying its discussion is off');
+  expect('no line to say something on it as a whole', (await tools.getByLabel('Reply to the page').count()) === 0);
   await page.screenshot({ path: `${out}/librarypages-04-off${looked}.png` });
   await tools.getByRole('tab', { name: 'Details', exact: true }).click();
   await toggle.click();
@@ -190,7 +190,7 @@ try {
   const read = JSON.parse((await cli('page', 'show', 'shop-docs:howto', '--json')).stdout);
   expect('the terminal to read its discussion on', read.page?.data?.discussion === true);
   await tools.getByRole('tab', { name: /^Comments/ }).click();
-  await shown(tools.getByLabel('Add a comment'), 'the line to say something on it once it is on');
+  await shown(tools.getByLabel('Reply to the page'), 'the line to say something on it once it is on');
   expect('its file untouched by its discussion', (await kept('howto.md')) === written['howto.md']);
   const drawer = await pageCrowded(page, '.drawer');
   expect(`nothing of the drawer over anything else: ${drawer.join('; ')}`, drawer.length === 0);

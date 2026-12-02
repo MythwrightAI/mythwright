@@ -333,3 +333,17 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
     let channels = key(&rig, &["search", "channels:read"]).await;
     assert_eq!(called(&found(&rig, Some(&channels), "flint").await), []);
 }
+
+#[tokio::test]
+async fn a_page_of_a_wiki_is_found_at_the_heading_nearest_what_matched_as_a_document_is() {
+    let rig = Rig::new().await;
+    let body = "Take the tools out.\n\n## Restoring\n\nRestore the bullace snapshot.\n";
+    rig.send("/api/pages", json!({ "title": "Rolling back", "body": body })).await;
+    let hits = found(&rig, None, "bullace").await;
+    let page = hits.iter().find(|hit| hit["kind"] == "topic").unwrap_or_else(|| panic!("{hits:?}"));
+    assert_eq!(
+        page["link"]["heading"], "Restoring",
+        "the client brings what matched under it into view: {page}"
+    );
+    assert!(page["link"]["line"].as_u64().is_some(), "{page}");
+}
