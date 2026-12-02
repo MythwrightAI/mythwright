@@ -135,6 +135,12 @@ pub struct Asked {
     pub view: Option<String>,
     /// How the reader sorts it; by number where nobody does.
     pub sort: Option<Sort>,
+    /// What rows alike in that are then sorted by, in turn.
+    pub then: Vec<Sort>,
+    /// The time zone the reader is in, by its name in the zone database:
+    /// where a filter's day said by a word (`today`) is worked out. The
+    /// factory's own where none is said.
+    pub zone: Option<String>,
     /// One band of a view gathered by a column: what the band is of.
     pub band: Option<String>,
     /// Words searched for among the columns the view shows.
@@ -241,7 +247,7 @@ pub fn walk(
             walked.looked += 1;
             let key = key_of(row.get_ref(READ)?);
             let number: i64 = row.get(3)?;
-            let place = Place { stretch, key, number };
+            let place = Place::new(stretch, key, number);
             if row.get::<_, Option<bool>>(READ + 1)?.unwrap_or(false) {
                 walked.rows.push((read_record(row)?, place.clone()));
             }
@@ -265,11 +271,12 @@ pub fn sorted(connection: &rusqlite::Connection, statement: &str) -> rusqlite::R
     let mut prepared = connection.prepare(statement)?;
     let found = prepared.query_map([], |row| {
         let record = read_record(row)?;
-        let place = Place {
-            stretch: row.get::<_, i64>(READ + 1)? as usize,
-            key: key_of(row.get_ref(READ)?),
-            number: record.number,
-        };
+        let mut place =
+            Place::new(row.get::<_, i64>(READ + 1)? as usize, key_of(row.get_ref(READ)?), record.number);
+        // What it is then sorted by is read after, as many as there are.
+        while let Ok(more) = row.get_ref(READ + 2 + place.more.len()) {
+            place.more.push(key_of(more));
+        }
         Ok((record, place))
     })?;
     found.collect()
@@ -371,7 +378,7 @@ pub fn place_at(
         let found =
             connection.query_row(&first, [], |row| Ok((key_of(row.get_ref(0)?), row.get::<_, i64>(1)?)));
         match journal::optional(found)? {
-            Some((key, number)) => return Ok(Some(Place { stretch, key, number })),
+            Some((key, number)) => return Ok(Some(Place::new(stretch, key, number))),
             None => {
                 let many: i64 =
                     connection.query_row(&format!("SELECT count(*) FROM ({walk}) WHERE ok"), [], |row| {

@@ -112,18 +112,23 @@ pub fn place(lane: Lane, row: &Laid<'_>, priorities: &[String]) -> Place {
         }
         Lane::Due => (day(row.due), Key::Number(row.position)),
     };
-    Place { stretch, key, number: row.number }
+    Place::new(stretch, key, row.number)
 }
 
 /// The order of `lane`: within a stretch, by its key and then its number,
 /// turned round for the two that put the last first.
 pub fn order(lane: Lane) -> Order {
-    Order { column: None, down: matches!(lane, Lane::Arrived | Lane::Newest), stretches: Vec::new() }
+    Order {
+        column: None,
+        down: matches!(lane, Lane::Arrived | Lane::Newest),
+        stretches: Vec::new(),
+        then: Vec::new(),
+    }
 }
 
 /// The mark of a reading of `column` in `lane`: what its cursors carry.
 pub fn marked(column: &str, lane: Lane) -> String {
-    mark(column, &[], Some(&Sort { field: lane.word().to_string(), down: false }), &[])
+    mark(column, &[], &[Sort { field: lane.word().to_string(), down: false }], &[])
 }
 
 /// A window of a column.

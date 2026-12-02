@@ -157,6 +157,16 @@ pub const VIEWS: &[Row] = &[
         "object",
         "what it is held to: a map from a field to the things a record has to hold one of there to be shown",
     ),
+    (
+        "*.filter",
+        "list",
+        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`",
+    ),
+    (
+        "*.sorts",
+        "list",
+        "what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true`",
+    ),
     ("*.columns", "list", "its columns in the order they stand"),
     ("*.freezes", "string", "for a table, the column it is frozen up to"),
     ("*.figures", "object", "for a table, a map from a column to the figure at its foot"),

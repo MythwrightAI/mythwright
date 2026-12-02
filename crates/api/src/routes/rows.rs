@@ -2,7 +2,9 @@
 //! counted of a view of it: how a page reads a table of a million rows.
 //!
 //! `GET /collections/{project}/{table}/rows` answers one window: the rows
-//! of a view (`view`) as the reader sorts it (`sort`, `down`), of one band
+//! of a view (`view`) as the reader sorts it (`sort`, `down`; several by
+//! commas, each greatest first written after `-`: `due,-points`), with a
+//! filter's days worked out in the reader's time zone (`zone`), of one band
 //! (`band`), from where they got to (`after` or `before`, a place handed
 //! out and handed back unread; `at`, a rank; or `around` a row, by its id
 //! or its number, which says whether the view shows it and where it
@@ -46,6 +48,7 @@ struct Window {
     view: Option<String>,
     sort: Option<String>,
     down: Option<String>,
+    zone: Option<String>,
     band: Option<String>,
     after: Option<String>,
     before: Option<String>,
@@ -84,9 +87,17 @@ fn asked(query: &Window) -> Result<Asked, Error> {
         }
     };
     let down = matches!(said(&query.down), Some("1" | "true" | "yes"));
+    let mut sorts = listed(said(&query.sort)).unwrap_or_default().into_iter().map(|field| {
+        match field.strip_prefix('-') {
+            Some(field) => Sort { field: field.trim().to_string(), down: true },
+            None => Sort { field, down: false },
+        }
+    });
     Ok(Asked {
         view: said(&query.view).map(str::to_string),
-        sort: said(&query.sort).map(|field| Sort { field: field.to_string(), down }),
+        sort: sorts.next().map(|first| Sort { down: first.down || down, ..first }),
+        then: sorts.collect(),
+        zone: said(&query.zone).map(str::to_string),
         // A band of rows that name nothing is said as nothing: kept as it is.
         band: query.band.clone(),
         find: said(&query.find).map(str::to_string),

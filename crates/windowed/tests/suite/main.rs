@@ -3,6 +3,7 @@
 //! comes to through the daemon, planned for a table it knows, is the
 //! studio's and the API suite's (`window.rs`, `bigtable`).
 
+mod filtered;
 mod lane;
 mod read;
 mod window;

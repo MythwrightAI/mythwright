@@ -226,11 +226,13 @@ record, or anything that deletes.
   that writes cells), and no column somebody adds is called so
   (`added::RESERVED`). A field a table declares under one of the names is
   the table's, and the row's own is not offered there (`stamps_of`).
-- A view holds to them as to any column (`only`): a time by how far back,
-  `hour`, `day`, `week` or `month` (`stamped::SINCE`, worked out at each
-  reading from the factory's clock as `Held::since`, the word being the
-  mark), and somebody by who, `me` being whoever reads (the key, read with
-  one). Which a view shows is its `stamps` (`View::stamps`): unsaid, it was
+- A view is filtered by them as by any column (its `filter`,
+  `windowed::window::filter`): a time by a day (`today`, `past_week`, an
+  exact day, from the moment it begins in the reader's zone) or by how far
+  back, `hour`, `day`, `week` or `month` (`since`, `stamped::SINCE`, worked
+  out at each reading from the factory's clock as a `Test::Moments`), and
+  somebody by who, `me` being whoever reads (the key, read with one). A view
+  saved before says `only`, read as those conditions. Which a view shows is its `stamps` (`View::stamps`): unsaid, it was
   made before a view could say and is offered them; `[]`, it said no.
   API suite `stamped.rs`, studio suite `stamped.rs`.
 
