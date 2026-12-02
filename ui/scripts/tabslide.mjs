@@ -17,8 +17,8 @@
 // and the mark is the colour that line was. On the rail, Packages pressed
 // from Channels: the mark is part of the way down between, and comes to
 // rest beside Packages at its middle, clear of it; pressed again, the
-// panel goes and so does the mark; Topics pressed then, it is beside
-// Topics from the first frame it is seen. Every row of tabs on the page
+// panel goes and so does the mark; Pages pressed then, it is beside
+// Pages from the first frame it is seen. Every row of tabs on the page
 // has one mark and no more. The drawer's tabs and the rail again on a
 // phone. The environment variables are those of walkthrough.mjs, and `LOOK`.
 import { execFile, spawn } from 'node:child_process';
@@ -278,10 +278,10 @@ try {
   await place(page, 'Packages').click();
   await sideSettled(page);
   expect('no mark on the rail with nothing pressed', (await page.locator(`${RAIL} .slide-mark`).evaluate((one) => getComputedStyle(one).display)) === 'none');
-  const back = await slid(page, RAIL, pressed('Topics'), 'y', () => place(page, 'Topics').click());
-  expect(`the rail's mark to rest beside Topics`, back.rested);
+  const back = await slid(page, RAIL, pressed('Pages'), 'y', () => place(page, 'Pages').click());
+  expect(`the rail's mark to rest beside Pages`, back.rested);
   const away = back.samples.filter((one) => one.shown && one.tab && Math.abs(one.mark.top + one.mark.height / 2 - (one.tab.top + one.tab.height / 2)) > 1);
-  expect(`the rail's mark beside Topics from the first frame it is seen, with nothing pressed before, got ${away.length} frames elsewhere`, away.length === 0);
+  expect(`the rail's mark beside Pages from the first frame it is seen, with nothing pressed before, got ${away.length} frames elsewhere`, away.length === 0);
   await sideSettled(page);
   await oneEach(page, 'with the rail and the drawer');
   expect('the drawer still open', await drawer.isVisible());

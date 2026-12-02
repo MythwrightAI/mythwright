@@ -109,9 +109,9 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', 'Name lookup', '--body', page(), '--json');
-  await cli('topic', 'make', 'Name lookup broken', '--body', page(BROKEN), '--json');
-  await cli('topic', 'make', 'Name lookup refused', '--body', page(FLOW), '--json');
+  await cli('page', 'make', 'Name lookup', '--body', page(), '--json');
+  await cli('page', 'make', 'Name lookup broken', '--body', page(BROKEN), '--json');
+  await cli('page', 'make', 'Name lookup refused', '--body', page(FLOW), '--json');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
