@@ -135,7 +135,9 @@ async fn a_row_that_comes_to_match_is_told_once_and_one_that_does_not_begins_no_
     let kept = crate::apart::rows_are_kept_where_their_lines_say(&rig).await;
     let own = journal::apart() != Some(false);
     assert!(
-        !own || kept.iter().any(|(of, table, rows)| of == "shop" && *table == "automation_acts" && *rows == 3),
+        !own || kept
+            .iter()
+            .any(|(of, table, rows)| of == "shop" && *table == "automation_acts" && *rows == 3),
         "{kept:?}"
     );
 

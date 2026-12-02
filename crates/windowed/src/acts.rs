@@ -30,6 +30,10 @@ pub const STEP: &str = "
         held INTEGER NOT NULL DEFAULT 0
     ) WITHOUT ROWID;
     CREATE INDEX automation_acts_of ON automation_acts (automation, ts);
+    -- The tables of a project that keep automations, which every write of
+    -- a row asks after: an index of those alone, so that a project with
+    -- none is answered by finding none, however many tables it has.
+    CREATE INDEX collections_automated ON collections (project) WHERE model = 'automation';
 ";
 
 /// How far back a limit counts.
@@ -76,7 +80,7 @@ pub fn rules(
     table: &str,
 ) -> rusqlite::Result<Vec<(String, String, String)>> {
     let mut asked = connection.prepare_cached(
-        "SELECT r.id, r.data, r.created_by FROM collections AS c
+        "SELECT r.id, r.data, r.created_by FROM collections AS c INDEXED BY collections_automated
          CROSS JOIN records AS r ON r.project = c.project AND r.collection = c.name
          WHERE c.project = ?1 AND c.model = 'automation'
            AND json_extract(r.data, '$.table') = ?2 AND json_extract(r.data, '$.on') = 1

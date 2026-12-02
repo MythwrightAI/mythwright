@@ -5,6 +5,38 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "automations" | "automation" => format!(
+            "{cli} record list <project> automations
+{cli} record add <project> automations title=... table=<table> when=matches if='[...]' then='[...]' on=true
+{cli} record set <automation> on=false
+{cli} apply std/automations --project <project> --environment ''
+
+An automation does something by itself when a row of a table is added
+(`when=added`), is added or changed (`changed`), or comes to match
+(`matches`, the usual: once for each row as it starts to meet the
+conditions, not again while it goes on meeting them, and again if it stops
+and comes to match anew). Rows there before it was made are not acted on.
+`if` is the conditions, as a view's filter has them, written as JSON
+(`[{{\"field\": \"seconds\", \"is\": \"gt\", \"value\": 1200}}]`); none
+is every row. `then` is what is done, in order, as JSON: `tell` somebody in
+their inbox or `ring` their bell (`\"to\": [\"user:<id>\"]`), `say` it in a
+channel, `set` a field of the row, `ask` an agent (a turn of it, which its
+program is paid for). What is said may name the row's fields by their
+headings, `{{Title}} took {{Seconds}}`. `limit` is how often it acts in an
+hour at most (60 where it says none).
+
+They are made most easily in the client: a table's Tools panel, Automations,
+New automation, which also tries one on a row with nothing done. They are
+rows of the project's `automations`, so every door to rows reads and
+changes them; the first one made applies `std/automations`, which does
+them. What one does is done by the factory's bot, within what everybody who
+wrote it may do, asked as it is saved and again each time it acts: one
+whose writer may no longer do it does nothing and says why. Nobody is told
+of a row they may not read; a table kept private, or kept outside the
+factory's database, has none. Each acting is done once wherever the daemon
+stops. A chain of automations setting one another off stops at three, and
+one never sets itself off. docs/automations.md says the rest."
+        ),
         "notices" | "notice" | "bell" => format!(
             "{cli} notices [--all] [--limit N] [--after <notice>]
 {cli} notices read <notice> | notices read --all

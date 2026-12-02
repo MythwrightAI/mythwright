@@ -238,3 +238,79 @@ fn the_words_name_the_rows_fields_by_their_headings_or_their_names() {
         assert_eq!(filled(says, said), filled_in);
     }
 }
+
+/// What writing a row costs the databases, by their own steps, in a project
+/// with no table of automations, beside no automation of its table, one and ten that it does not set off; and one
+/// that it does.
+#[tokio::test]
+async fn a_row_that_sets_nothing_off_costs_a_look_at_its_tables_automations_and_nothing_more() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let rig = crate::Rig::new().await;
+    let ada = crate::ada();
+    rig.studio.projects.create("Shop", None, &ada).await.unwrap();
+    let fields = json!({ "title": { "type": "text", "required": true }, "seconds": { "type": "number" } });
+    let builds = studio::collections::Spec::read(&fields, &json!(null), Some("local")).unwrap();
+    rig.studio.collections.ensure("shop", "builds", builds, None, &ada).await.unwrap();
+    let records = &rig.studio.records;
+    let row = |title: &str, seconds: i64| {
+        json!({ "title": title, "seconds": seconds }).as_object().cloned().unwrap()
+    };
+    let id = records.add("shop", "builds", row("gate", 10), &ada, None).await.unwrap().id;
+    rig.studio.halt();
+    let done = Arc::new(AtomicU64::new(0));
+    for db in rig.journal.dbs() {
+        let counting = done.clone();
+        let told = db.call(move |connection| {
+            connection.progress_handler(
+                1,
+                Some(move || {
+                    counting.fetch_add(1, Ordering::SeqCst);
+                    false
+                }),
+            )
+        });
+        told.await.unwrap();
+    }
+    let changed = async |seconds: i64| {
+        let before = done.load(Ordering::SeqCst);
+        records.update(&id, row("gate", seconds), &ada, None).await.unwrap();
+        done.load(Ordering::SeqCst) - before
+    };
+    let automation = |over: i64| {
+        let then = json!([{ "do": "tell", "to": ["user:ada"], "says": "{Title}" }]).to_string();
+        let condition = json!([{ "field": "seconds", "is": "gt", "value": over }]).to_string();
+        json!({ "title": "slow", "table": "builds", "when": "matches", "if": condition, "then": then, "on": true })
+            .as_object()
+            .cloned()
+            .unwrap()
+    };
+    let bare = changed(11).await;
+    // As `std/automations` declares it; the model gives it the rest.
+    let kept = json!({
+        "title": { "type": "text", "required": true }, "table": { "type": "text", "required": true },
+        "then": { "type": "text", "required": true }, "when": { "type": "choice", "of": ["matches", "added", "changed"] },
+    });
+    let mut spec = studio::collections::Spec::read(&kept, &json!(null), Some("local")).unwrap();
+    spec.model = Some("automation".into());
+    rig.studio.collections.ensure("shop", "automations", spec, None, &ada).await.unwrap();
+    let none = changed(15).await;
+    records.add("shop", "automations", automation(1_000_000), &ada, None).await.unwrap();
+    let one = changed(12).await;
+    for _ in 1..10 {
+        records.add("shop", "automations", automation(1_000_000), &ada, None).await.unwrap();
+    }
+    let ten = changed(13).await;
+    records.add("shop", "automations", automation(100), &ada, None).await.unwrap();
+    let due = changed(140).await;
+    println!(
+        "steps of a row changed in a project with no table of automations {bare}; beside automations: none {none}, one {one}, ten {ten}; one of eleven due {due}"
+    );
+    // A table with none is asked whether it has any, which costs what it did before there were any to ask of; each
+    // it has is read and judged, and none of that grows with the rows of either table.
+    assert!(
+        none <= bare + 12 && one <= none + 80 && ten <= none + 10 * 40,
+        "bare {bare}, none {none}, one {one}, ten {ten}"
+    );
+    assert!(due > ten, "one due is kept and said: {due} beside {ten}");
+}
