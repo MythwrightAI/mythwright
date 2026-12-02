@@ -34,6 +34,15 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("project", String, "the project")
         .field("shown", String, "`all` or `own`"),
+        EventSpec::new(
+            "code.tests",
+            "A block's hidden tests were kept beside its page, changed or taken away: heard by whoever may read \
+             the page, and saying nothing of what the tests are.",
+        )
+        .field("page", String, "the page: `topic:<id>`, or `file:<project>:<path>` for a document")
+        .field("name", String, "the name the block's fence gives them (`tests=<name>`)")
+        .field("by", String, "who kept them, as an actor")
+        .field("kept", Bool, "whether there are tests of that name now, or they were taken away"),
     ];
     // Heard as a project is read; each run of a topic's page takes reading
     // records too, and one kept to who ran it, being them.

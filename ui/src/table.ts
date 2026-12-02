@@ -348,7 +348,15 @@ export function said(value: unknown): string {
  * that collection's fields, and the records it has. One that has not been
  * read yet is not here.
  */
-export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string> }>;
+/** What a page that whoever looks may not read is called where a relation names it (`pagerelation.ts`). */
+export const HIDDEN_PAGE = 'Hidden page';
+
+/**
+ * The rows the fields of a table name, by what each names: rows read so far, what asks for one not read yet (`want`),
+ * those said not to be there (`gone`). Where `hidden`, every row whoever looks may read is there already and any
+ * other is one they may not read (pages, `pagerelation.ts`): said as hidden, never by what it is called.
+ */
+export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string>; hidden?: boolean }>;
 
 /**
  * What a record is known by where it is named: what the fields its table
@@ -373,13 +381,15 @@ export function knownBy(row: Row, fields: Field[]): string {
  * one not read yet is asked for and is its id meanwhile, and gone once the
  * daemon says there is no such row (`gone`).
  */
-export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean } | null {
+export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean; hidden?: boolean; icon?: string | null } | null {
   const id = said(value);
   if (id === '') return null;
   const of = others[field.of[0] ?? ''];
   if (!of) return { id, words: id, gone: false };
   const row = of.rows.find((one) => one.id === id);
-  if (row) return { id, words: knownBy(row, of.fields), gone: false };
+  // A page is drawn with its icon (`pagerelation.ts`).
+  if (row) return of.hidden ? { id, words: knownBy(row, of.fields), gone: false, icon: said(row.data.icon) || null } : { id, words: knownBy(row, of.fields), gone: false };
+  if (of.hidden) return { id, words: HIDDEN_PAGE, gone: false, hidden: true };
   if (!of.want || of.gone?.has(id)) return { id, words: id, gone: true };
   of.want(id);
   return { id, words: id, gone: false };
@@ -398,7 +408,7 @@ export function idsOf(value: unknown): string[] {
 }
 
 /** What a field that names several records holds, each as [`named`] says one. */
-export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean }[] {
+export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean; hidden?: boolean; icon?: string | null }[] {
   return idsOf(value).flatMap((id) => named(field, id, others) ?? []);
 }
 

@@ -372,7 +372,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 |---|---|---|
 | `GET /api/code` | signed in | Whether running blocks is on: while it is off, `off` with the sentence that says how it is turned on; while on, the `package`, each runner (`languages`, `tool`, `ready`, `why`, `gpu`), the `limits`, the `wall`, the `gpu`'s name, and what the asker `allowed` once. |
 | `GET /api/code/runs` | reading the page | The last run of each block of `?page=` (`topic:<id>`, `file:<project>:<path>`), as its project keeps them for the asker. |
-| `POST /api/code/run` | `extensions:<package>`, and reading the page | Runs a block behind the wall: `page`, `block`, `code` and `language` where it is written now, `allow`, `seconds`. Its `run`, or what is to be asked first (`asks`, `said`). |
+| `POST /api/code/run` | `extensions:<package>`, and reading the page | Runs a block behind the wall: `page`, `block`, `code` and `language` where it is written now, `tests` (the hidden tests its fence names where it is written now), `allow`, `seconds`. Its `run`, or what is to be asked first (`asks`, `said`); a run with hidden tests says how they went (`outcome.tests`: `passed`, `total`, `failed`). |
+| `GET /api/code/tests` | changing the page | The hidden tests of `?page=`'s blocks, each by its name, with who kept them and when. |
+| `PUT /api/code/tests` | changing the page | Keeps a block's hidden tests beside its page: `page`, `name` (as its fence says `tests=<name>`), `tests`; empty `tests` takes them away. Says `code.tests`, with nothing of what they are. |
 | `GET /api/code/projects/{project}` | `projects:read` | Whether the project keeps runs for `all` who read it or for who ran each (`own`). |
 | `PUT /api/code/projects/{project}` | `projects:write` | Sets that: `shown`. |
 
