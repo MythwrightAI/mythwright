@@ -86,6 +86,22 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.2 to 0.3
+
+A factory 0.2.0 or 0.2.1 made is taken up by 0.3.0 as it starts, with its
+work in hand. This was played: a factory 0.2.0 made, with a project whose
+fleet had two workers and two reviewers on stand-ins for agents'
+programs and five cards (one done, two being worked, one in review and
+one waiting its turn), was stopped with the daemon is stopping; what it runs is left running, and `mw up` picks it up again and started by 0.3.0 on
+the same data, and all five cards came to done with nothing failed.
+
+- **Before anything, copy the data folder** with the daemon stopped. Once
+  0.3.0 has started on it, 0.2.0 refuses it, and the copy is the way back.
+- Nothing is to be applied, and no setting is to be changed. What is new
+  (prompts as files, the new settings of limits, merging and queues)
+  starts at what 0.2.0 did until it is changed.
+- The release notes ([releases.md](releases.md), *0.3.0*) say what is new.
+
 ## From 0.1.0 to 0.2.0
 
 0.2.0 runs blueprints written in JavaScript, and no `.bp` text of
