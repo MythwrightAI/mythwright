@@ -14,7 +14,11 @@
 // (`--side-width`, which is not handed down to everything in the page:
 // `edges.css`) and the page is laid out once, at the room left it. The
 // pointer is the edge's until it is let go, wherever it goes, so it is
-// never lost on the way.
+// never lost on the way. What is at the top right of the window is not moved
+// with the page: the row of tabs there is laid out the narrower by as much
+// as the page was moved, so that Help and the bell at its end stay against
+// the window's buttons, and the room kept for those is moved back
+// (`--side-slid`, `edges.css`; `scripts/corner.mjs`).
 
 import { useRef } from 'preact/hooks';
 import { hold, type Holding, holding } from '../held.ts';
@@ -23,12 +27,17 @@ import { fitSide, setSideWidth, sideKeyed, sideRange, sideWidth, USUAL_SIDE } fr
 /** What the page beside the panel is while it is moved across (`edges.css`). */
 const SLIDING = 'side-sliding';
 
-/** What a drag of the edge moves: the shell, the panel laid out at each frame, and the page beside it, moved by a transform. */
+/**
+ * What a drag of the edge moves: the shell, the panel laid out at each frame, and the page beside it, moved by a transform;
+ * and what stays where it is at the top right of the window as the page is moved, told how far it was (`--side-slid`, `edges.css`):
+ * the row of tabs with Help and the bell at its end, and the room kept for the window's buttons beside it.
+ */
 interface Dragged {
   holding: Holding;
   shell: HTMLElement | null;
   panel: HTMLElement | null;
   page: HTMLElement | null;
+  kept: HTMLElement[];
 }
 
 export function SideEdge() {
@@ -47,6 +56,7 @@ export function SideEdge() {
     dragged.panel?.style.removeProperty('--side-width');
     dragged.page?.style.removeProperty('transform');
     dragged.page?.classList.remove(SLIDING);
+    for (const one of dragged.kept) one.style.removeProperty('--side-slid');
     edge.classList.remove('held');
     holding(false);
     setSideWidth(width, true);
@@ -72,6 +82,7 @@ export function SideEdge() {
         const shell = edge.parentElement;
         const panel = shell?.querySelector<HTMLElement>(':scope > .sidebar') ?? null;
         const page = shell?.querySelector<HTMLElement>(':scope > .main') ?? null;
+        const kept = [...(page?.querySelectorAll<HTMLElement>('.panes > :is(.tabs, .placebar):has(> .tabs-tail), .panes > .tabs-corner') ?? [])];
         // The window is as wide as it is for as long as the edge is held.
         const wide = window.innerWidth;
         const from = sideWidth.value;
@@ -83,9 +94,10 @@ export function SideEdge() {
           panel?.style.setProperty('--side-width', `${width}px`);
           page?.classList.add(SLIDING);
           page?.style.setProperty('transform', `translateX(${width - from}px)`);
+          for (const one of kept) one.style.setProperty('--side-slid', `${width - from}px`);
           edge.setAttribute('aria-valuenow', String(width));
         } });
-        held.current = { holding: holds, shell: shell ?? null, panel, page };
+        held.current = { holding: holds, shell: shell ?? null, panel, page, kept };
         edge.setPointerCapture(event.pointerId);
         edge.classList.add('held');
         holding(true);
