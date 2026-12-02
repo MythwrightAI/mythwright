@@ -128,11 +128,11 @@ try {
   // channel, where the agent's card says the same.
   const pill = page.locator('.channel > .split .agents-pill');
   await pill.waitFor();
-  expect(`the pill to say how many agents there are and nothing at work, got "${await pill.innerText()}"`, /^\d+ agents$/.test((await pill.innerText()).trim()));
+  expect(`the pill to count none at work, got "${await pill.innerText()}"`, (await pill.innerText()).trim() === '0 agents');
   await cli('board', 'move', 'shop-2', 'ready');
   const atWork = page.locator('.channel > .split .agents-pill.busy');
   await atWork.waitFor({ timeout: 15000 });
-  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, /^\d+ agents · 1 working$/.test((await atWork.innerText()).trim()));
+  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, (await atWork.innerText()).trim() === '1 agent');
   expect(`nobody to be said to be typing while a card is worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   const working = await placed();
   const quietly = await atWork.boundingBox();

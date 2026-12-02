@@ -465,15 +465,20 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, the pill of the channel's agents (`views/agentspill.tsx`): how many agents
-  there are (or bots, where there are none) and how many are at work, with a dot that breathes
-  while any is. Pressed, or Enter, it opens over the box a list of each agent and bot: its name
-  and what it runs on, as the names offered after an `@` are said, how it stands (answering, or
-  at work on a card, which is pressed to open it) with its bar, Ask (its name put in the box, as
-  the `@` button among the tools did, which it replaced) and Details (it, read about in the
-  Tools panel). The keyboard opens it at its first line, the arrows go from line to line, Escape
-  puts it away and gives the pill the keyboard back. Checked by `planbar.mjs`, `carried.mjs`,
-  `channel.mjs`, `tools.mjs`, `participants.mjs`, `phone.mjs` and `external.mjs`.
+- Beside that line, the chip of the channel's agents (`views/agentspill.tsx`), there in a channel
+  that has agents: it counts those with a turn in hand and no others (card 770: `0 agents`, `1
+  agent`), and says what it counts where it is pointed at and read out (`0 agents at work`). Its
+  dot is the theme's neutral at none and breathes while any is. It follows `working`, which the
+  events of turns beginning and ending keep, and asks nothing; a reading of the agents that a turn's
+  event overtook is not drawn over it (`refreshAgents` reads again). Pressed, or Enter, it opens over the
+  box a list of the agents doing something (at work first, then those with something waiting for
+  them): its name and what it runs on, as the names offered after an `@` are said, how it stands
+  (answering, or at work on a card, which is pressed to open it) with its bar, Ask (its name put in
+  the box) and Details (it, read about in the Tools panel). With none at work the list says so, over
+  any with something waiting, with the way to everybody in the channel. The keyboard opens it at its
+  first line, the arrows go from line to line, Escape puts it away and gives the chip the keyboard
+  back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
+  `external.mjs`.
 
 ## Changes made in turn
 

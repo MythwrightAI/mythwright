@@ -2,6 +2,7 @@
 
 mod added;
 mod apart;
+mod arranging;
 mod attaching;
 mod cards;
 mod change;
