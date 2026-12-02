@@ -128,8 +128,8 @@ export function makeBar(onAct: (act: Act) => void, onLink: (href: string) => voi
   const comment = pressable({ class: 'ghost', 'data-act': 'comment' }, 'Comment', () => onAct({ comment: true }));
   // What it costs is said before it is pressed: nothing runs until it is.
   const visualise = pressable(
-    { class: 'ghost', 'data-act': 'visualise', title: 'Visualise: an agent makes a moving picture of these words, shown beside the page. It costs one agent turn.' },
-    'Visualise',
+    { class: 'ghost', 'data-act': 'visualise', title: 'Simulate: an agent makes a moving picture of these words, shown beside the page. It costs one agent turn.' },
+    'Simulate',
     () => onAct({ visualise: true }),
   );
   el.append(commentRule, comment, visualise);

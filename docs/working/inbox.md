@@ -439,7 +439,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   pages, code, emphasis and names as mentions. Groups are not offered, as
   the composer offers none. `commentnames.mjs` checks it.
 - **Visuals** (`views/topicvisual.tsx`, `visuals.ts`, `topics::visuals`,
-  `kernel::topics::visual`, the blueprint `std/visualise`). Visualise on the
+  `kernel::topics::visual`, the blueprint `std/visualise`). Simulate on the
   bar over words of an article (it costs one agent turn, which its tip
   says; nothing runs until it is pressed) asks one of the page's project's
   agents (the agent in the role `tutor`, or one named) for a moving picture
@@ -492,7 +492,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`have`). A page written again meanwhile adds none. The writer is asked, after its text (its turn queued behind the
   one writing it), in `visualise/pick.md`, for as many passages as the page lacks of the most, two lines each
   (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
-  asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads
+  asked for through `topic.visualise` as Simulate asks for one, anchored to its words as the page reads
   them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
   (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
   same of a page by `mw topic visualise <page> --pick` (`POST /api/topics/<id>/visuals/pick`). A passage

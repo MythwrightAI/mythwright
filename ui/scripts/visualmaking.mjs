@@ -163,7 +163,7 @@ try {
       await page.screenshot({ path: `${out}/visualmaking-${look}-${name}.png` });
     };
 
-    /** Chooses `words` in the article, and presses Visualise on the bar over them. */
+    /** Chooses `words` in the article, and presses Simulate on the bar over them. */
     const visualise = async (words) => {
       for (let tries = 0; ; tries++) {
         await page.evaluate((words) => {
@@ -182,12 +182,12 @@ try {
           }
         }, words);
         const bar = page.locator('.select-bar:not([hidden])');
-        const now = await bar.getByRole('button', { name: 'Visualise', exact: true }).waitFor({ timeout: 3000 }).then(
+        const now = await bar.getByRole('button', { name: 'Simulate', exact: true }).waitFor({ timeout: 3000 }).then(
           () => true,
           () => false,
         );
-        if (now) return bar.getByRole('button', { name: 'Visualise', exact: true }).click();
-        expect(`“${words}” chosen, with Visualise on the bar over them`, tries < 3);
+        if (now) return bar.getByRole('button', { name: 'Simulate', exact: true }).click();
+        expect(`“${words}” chosen, with Simulate on the bar over them`, tries < 3);
       }
     };
     const stageNow = (stage) => shown(making.locator(`.making-stages li[data-stage="${stage}"][aria-current="step"]`), `the stage ${stage} as the one it is at`);

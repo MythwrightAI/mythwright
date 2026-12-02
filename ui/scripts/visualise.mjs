@@ -168,10 +168,10 @@ try {
     throw new Error(`expected “${words}” chosen, with the bar over them`);
   };
 
-  // ── Visualise on the bar: the drawer at Visual, what is made and by whom, then it plays ──
+  // ── Simulate on the bar: the drawer at Visual, what is made and by whom, then it plays ──
   await choose('moves every point');
-  const visualise = bar.getByRole('button', { name: 'Visualise', exact: true });
-  expect('Visualise on the bar over words of an article', await visualise.isVisible());
+  const visualise = bar.getByRole('button', { name: 'Simulate', exact: true });
+  expect('Simulate on the bar over words of an article', await visualise.isVisible());
   expect('what it costs said on its tip', ((await visualise.getAttribute('title')) ?? '').includes('one agent turn'));
   await visualise.click();
   await shown(pane, "the drawer open at Visual");
@@ -200,7 +200,7 @@ try {
   // Chosen anew: the bar put away from words stays away until something else is chosen.
   await choose('Each column');
   await choose('moves every point');
-  await bar.getByRole('button', { name: 'Visualise', exact: true }).click();
+  await bar.getByRole('button', { name: 'Simulate', exact: true }).click();
   await shown(page.locator('.visual-pane[data-visual="v1"]'), 'the visual made for the same words, opened again');
   expect('nothing asked again', (await visualsNow()).length === 1);
 

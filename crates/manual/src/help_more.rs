@@ -296,7 +296,7 @@ an agent's turn. That is the project's setting Visuals picked as a page is
 written, the row of its table `page-visuals` and of its `pages` settings
 file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
 each stands (making, made or failed, and why). `unvisualise` takes one
-away, its file into the Trash. In the client they are Visualise on the bar
+away, its file into the Trash. In the client they are Simulate on the bar
 over words chosen, and the drawer's Visual.
 
 Its title, body, summary and status are changed as any record's are:
