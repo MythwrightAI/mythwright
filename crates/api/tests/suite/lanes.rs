@@ -534,3 +534,57 @@ async fn a_card_whose_place_cannot_be_made_is_not_worked_in_the_projects_own_fol
     assert_eq!(git(&dir, &["log", "--format=%s", "-1", &format!("lane/{id}")]), format!("{id}: Add a cart"));
     assert!(!dir.join("CHANGES.md").exists());
 }
+
+/// What was said of the board, its reviews and their runs, a line each in
+/// the order it was written: what a count of reviews that came out wrong,
+/// only now and then on a machine that cannot be looked at, has to go by.
+pub(crate) async fn reviewed(rig: &Rig) -> String {
+    let topics = "board.item.*,review.*,card.*,pool.*,fleet.*,record.*,instance.*,run.started,run.finished,agent.turn.*";
+    let said =
+        rig.said(journal::EventQuery { topics: topics.into(), limit: 2000, ..Default::default() }).await;
+    let lines = said.iter().map(|event| {
+        format!(
+            "  {} {} {} {}",
+            event.seq,
+            event.topic,
+            event.source.instance.as_deref().unwrap_or("-"),
+            event.data
+        )
+    });
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// The reviews there have been of a card, each by its key.
+pub(crate) async fn reviews_of(rig: &Rig, id: &str) -> Vec<String> {
+    let all = rig.read("/api/instances?project=shop&all=true").await;
+    let named = format!("review-{id}-");
+    let mut keys: Vec<String> = all["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|one| one["key"].as_str().filter(|key| key.starts_with(&named)).map(str::to_string))
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// The reviews of the card `id` begun after `mark` that stand, by their
+/// keys: those no review has asked another in place of. A review whose
+/// session had not begun when its pool said it was listening without it
+/// ends and has another begun in its place (`unheard` in std/review), and
+/// a pool that comes to say so late, as on a loaded machine, says it after
+/// a review has asked: a card may have a review begun and ended before
+/// anybody looks at it (seen on the hosted machines).
+pub(crate) async fn reviews_standing(rig: &Rig, id: &str, mark: u64) -> Vec<String> {
+    let named = format!("review-{id}-");
+    let topics = "instance.started,review.due".into();
+    let said = rig.said(journal::EventQuery { topics, after: mark, limit: 2000, ..Default::default() }).await;
+    let replaced: Vec<&str> = said
+        .iter()
+        .filter(|event| event.topic == "review.due" && event.data["again"] == true)
+        .filter_map(|event| event.data["review"].as_str())
+        .collect();
+    let begun = said.iter().filter(|event| event.topic == "instance.started");
+    let keys = begun.filter_map(|event| event.data["key"].as_str()).filter(|key| key.starts_with(&named));
+    keys.filter(|key| !replaced.contains(key)).map(str::to_string).collect()
+}
