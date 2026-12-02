@@ -218,7 +218,7 @@ part of itself; that one is not run alone.
   at rest, over the end of the first row only where pointed at, putting the line away; at a phone's
   width, touched, the buttons shown in the row's own room.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
-  across; a topic, a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading), a
+  across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
 - `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Packages, its tip
   saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and

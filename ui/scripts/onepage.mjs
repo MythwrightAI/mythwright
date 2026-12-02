@@ -17,7 +17,8 @@
 // History is its file's: what it says now, not committed yet. Its Details
 // say its discussion and its file. Its Source marks the words a comment is
 // on, a mark pressed opening it in the drawer; and a block's Comment begins
-// a reply to the page naming the block. The environment variables are those of
+// a reply to the page naming the block. At a phone's width the path of
+// each stands whole, its buttons under it where they leave it no room. The environment variables are those of
 // walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -243,6 +244,25 @@ try {
   await shown(drawer.getByRole('switch', { name: 'Discussion', exact: true }), 'its discussion in its Details');
   await shown(drawer.locator('.doc-detail', { hasText: 'docs/guides/install.md' }), 'its file in its Details');
   await page.screenshot({ path: `${out}/onepage-03-details${looked}.png` });
+
+  // ── At a phone's width, the path of each stands whole beside or over its buttons ──
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [address, what] of [[`${url}/shop/docs/guides/install.md`, 'the guide'], [`${url}/page/The%20quince%20ledger`, 'the page of a wiki']]) {
+    await page.goto(address);
+    await shown(page.locator('.topic-page:visible .topic-post .ProseMirror').first(), `${what} at a phone's width`);
+    const ROW = '.view[data-focused="true"] .topic-page > .topic-top';
+    const path = await page.locator(ROW).first().evaluate((row) => ({
+      broken: [...row.querySelectorAll('.topic-path-page')].filter((one) => one.getClientRects().length > 1 || one.getBoundingClientRect().height > 2.2 * parseFloat(getComputedStyle(one).lineHeight || '20')).map((one) => one.textContent),
+      wide: row.scrollWidth - row.clientWidth,
+    }));
+    expect(`${what}'s path whole at a phone's width, got ${JSON.stringify(path)}`, path.broken.length === 0 && path.wide <= 0);
+    const crowded = await pageCrowded(page, ROW);
+    expect(`nothing of ${what}'s top row over anything else at a phone's width: ${crowded.join('; ')}`, crowded.length === 0);
+  }
+  await page.screenshot({ path: `${out}/onepage-04-phone${looked}.png` });
 
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);
   await browser.close();

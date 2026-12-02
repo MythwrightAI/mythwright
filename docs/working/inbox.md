@@ -212,8 +212,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - **A site's route names a library's page** (`design::site::is_topic`, `isTopic` in
   `designsite.ts`, with cases): a document's page by its id, the library or a folder as a wiki;
   `served::sitetopics` reads a library's tree from its files as `shelf` does (`shelf_of`) and a
-  document's project from its record. A picture kept beside a document's file is not drawn on the
-  site yet: it is drawn as its words.
+  document's project and file from its record (`Topic::document`). A picture written by where it is
+  from the document (`install/shed.png`) is that file of its project (`besideOf` in `topicsite.ts`),
+  put out and served as a page run among the words is (`_frames/<project>/<path>`, `framed`).
+- **How a document stands is said as a page's**: the keeper of pages keeps the document model too
+  (`Revised::keeps`, `typed::documents::PAGE`), asked in the write that keeps what is beside the file
+  (`Collections::keep_beside`, with what was kept there before): `topic.opened`, `.answered`,
+  `.closed`, `.standing`, `.untracked` and `topic.discussion.on`/`.off`, by whatever door changed
+  it, said in its project's journal and heard by whoever reads its library; no revision is kept of
+  it (its history is its file's).
+- **A search hit opens at what matched**, a page of a wiki's and a document's alike: the index hands
+  the heading a match is under for both (`fts::READ`), and `toPlace` in `views/search.tsx` brings the
+  first block that says the matched words after that heading into the middle of the window.
+- `DocPage` is a Markdown file of no library's alone: what it had for a library's document (comments,
+  marks, its library's properties and Share, a block's Comment, the drawer's Comments and History)
+  went with card 735 to the page view.
 - **A kept tab of a page run live from before card 734** (`/page/<project>/<path>`
   in what an arrangement kept, `kind: 'page'` in Recents) is read as the
   `livepage` it is and kept so the next time it is written (`fromKept` in
