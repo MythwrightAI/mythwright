@@ -37,6 +37,7 @@ import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
 import { blockHandle } from './handle.ts';
+import { heldOver } from './heldover.ts';
 import { keptPlace } from './placed.ts';
 import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
@@ -383,10 +384,10 @@ export function createWriter(options: {
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
-    // The cursor is kept clear of a head that stays in sight over the page as it scrolls (`--held-head`, a topic's page while it is written).
+    // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {
-        return 5 + (parseFloat(getComputedStyle(options.parent).getPropertyValue('--held-head')) || 0);
+        return 5 + heldOver(options.parent);
       },
       bottom: 5,
       left: 5,

@@ -491,11 +491,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   left (hidden, closed, the tab put away), with `keepalive`. What is typed
   and not yet saved is kept by the tab (`draft:<name>`). The head says how
   that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
-  while a document has the keyboard holds the composer's tools on a line of
-  their own and stays in sight as the page scrolls
-  (`.topic-page-head.is-writing`, its height said as `--held-head` to the
-  Contents column, the editor's headings scrolled to, the editor's own
-  scrolling and the bar over words chosen): `views/topicheld.tsx`.
+  while a document has the keyboard holds the composer's tools on the
+  title's line, which stays in sight as the page scrolls
+  (`.topic-page-head.is-writing`, what is held of it said as `--held-head`
+  to the Contents column, the editor's headings scrolled to, the editor's
+  own scrolling and the bar over words chosen): `views/topicheld.tsx`.
+  Where the tools are on a line under the title (a long title, a narrow
+  pane, a phone) the title's lines scroll away and that line alone is held
+  (`--head-cut`, `cutOf`). The title is not held: past it, it is the end of
+  the path (*A page's title at the end of its path*, `client-panels.md`).
 - **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another

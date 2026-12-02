@@ -21,6 +21,7 @@
 
 import { Plugin, Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { heldOver } from './heldover.ts';
 
 /**
  * What a page says as a head comes to be held over it (`--held-head`): an
@@ -29,6 +30,13 @@ import type { EditorView } from 'prosemirror-view';
  * has the keyboard, and then covered the first block in sight).
  */
 export const HELD_HEAD = 'held-head';
+
+/**
+ * The editors whose caret stays where it is as they are next given the
+ * keyboard, in sight or not: given back to one by what took it only for a
+ * press (a page's title in its breadcrumb), the caret is where it was.
+ */
+export const CARET_STAYS = new WeakSet<Element>();
 
 /** What a box covers, from the top of the window down. */
 export interface Span {
@@ -69,8 +77,7 @@ function scrollerOf(dom: HTMLElement): HTMLElement {
 function sightNow(view: EditorView): Span {
   const scroller = scrollerOf(view.dom);
   const box = scroller === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
-  const held = parseFloat(getComputedStyle(view.dom).getPropertyValue('--held-head')) || 0;
-  return sightOf(box, { top: 0, bottom: window.innerHeight }, held);
+  return sightOf(box, { top: 0, bottom: window.innerHeight }, heldOver(view.dom));
 }
 
 /** Puts a caret out of sight at the first block in sight, or the first line in sight, with nothing scrolled: whether it did. */
@@ -149,7 +156,8 @@ export function keptPlace(): Plugin {
         focus: (view) => {
           if (tabbed && tabbed.scroller.scrollTop !== tabbed.top) tabbed.scroller.scrollTop = tabbed.top;
           tabbed = null;
-          placed = !pressed && !put && placeInSight(view) ? view.state.selection : null;
+          const stays = CARET_STAYS.delete(view.dom);
+          placed = !pressed && !put && !stays && placeInSight(view) ? view.state.selection : null;
           put = false;
           return false;
         },

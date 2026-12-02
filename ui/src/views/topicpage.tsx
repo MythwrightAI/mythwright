@@ -2,6 +2,7 @@
 // wiki: where it is in its wiki over its title, each page above it pressed
 // to open it, the last being the way up; what it is called and how it
 // stands at its head, its title written in place by whoever may change it.
+// Scrolled past, its title is the end of where it is (`pagewhere.tsx`).
 // Under that it is one of two things (`partsOf` in `topicpage.ts`), with
 // nothing stored to say which:
 //
@@ -77,20 +78,19 @@ import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topics
 import { freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { crumbsOf, movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
+import { movedHereOrAway, namedIn, pathSaid, treeOfLines, underOf } from '../wikipage.ts';
 import type { Named } from '../wikipage.ts';
 import { pathOf } from '../wikis.ts';
 import { useKept } from './returned.tsx';
-import { offer } from './rowmenu.tsx';
 import { ArticleEnd } from './articleend.tsx';
-import { Article, PagesIn, ThreadPost, pageHref } from './topicarticle.tsx';
+import { Article, PagesIn, ThreadPost } from './topicarticle.tsx';
 import { sideBoxes } from './boxes.tsx';
 import type { Under } from './topicarticle.tsx';
 import { focusIn } from '../topicediting.ts';
 import type { Editing } from '../topicediting.ts';
 import { Summary } from './topicdoc.tsx';
 import { Talk } from './topictalk.tsx';
-import { FieldIcon, TopicIcon } from './pageicon.tsx';
+import { FieldIcon } from './pageicon.tsx';
 import { TopicHeadIcon } from './topicicon.tsx';
 import { AddCover, TopicCover } from './topiccover.tsx';
 import { coverOf } from '../pagecover.ts';
@@ -103,6 +103,7 @@ import type { TopicPane } from '../topicdrawer.ts';
 import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { DesignOf, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
+import { PageWhere } from './pagewhere.tsx';
 import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
@@ -140,45 +141,6 @@ function StatusBadge({ status, onOpen }: { status: Status; onOpen: () => void })
     <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} title="Its status: see and change it in Details" onClick={onOpen}>
       {status}
     </button>
-  );
-}
-
-/**
- * Where a page is, over its title: its wiki and each page above it, each
- * pressed to open it, the last being the way up. A long path keeps the
- * wiki and the last two, and the rest are a menu under `…`.
- */
-function Path({ path }: { path: Named[] }) {
-  if (path.length === 0) return null;
-  const { shown, folded } = crumbsOf(path);
-  const fold = (event: MouseEvent) => {
-    const from = event.currentTarget as HTMLElement;
-    const box = from.getBoundingClientRect();
-    const items = folded.map((page) => ({ label: page.title, act: () => openTab({ kind: 'topic', id: page.id, title: page.title }) }));
-    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'The pages between' });
-  };
-  return (
-    <nav class="topic-path" aria-label="Where it is">
-      {shown.map((page, at) => (
-        <span class="topic-path-part" key={page === 'fold' ? 'fold' : page.id}>
-          {at > 0 && (
-            <span class="topic-path-sep" aria-hidden="true">
-              ›
-            </span>
-          )}
-          {page === 'fold' ? (
-            <button type="button" class="ghost topic-path-fold" aria-haspopup="menu" aria-label={`${folded.length} pages between`} onClick={fold}>
-              …
-            </button>
-          ) : (
-            <a class="topic-path-page" href={pageHref(page)} title={at === shown.length - 1 ? `Up to ${page.title}` : page.title}>
-              <TopicIcon id={page.id} size={13} />
-              {page.title}
-            </a>
-          )}
-        </span>
-      ))}
-    </nav>
   );
 }
 
@@ -560,7 +522,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
-        <PageTop where={<Path path={read.path} />}>
+        <PageTop where={<PageWhere path={read.path} id={topic.id} title={topic.title} kept={mayChange && held.writing ? <><LiveFaces faces={together.faces} /><SavedMark said={held.said} /></> : null} />}>
           {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
           {parts.writeArticle && (
             <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
@@ -616,13 +578,15 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
           }
         />
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title">{topic.title}</h1>}
+          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title" tabIndex={-1}>{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
           <span class="grow" />
           <LiveFaces faces={together.faces} />
           {mayChange && <SavedMark said={held.said} />}
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
+        {/* Where the head ends in the page's own flow, wherever it is held: what says whether the title has left the view (`pagewhere.tsx`). */}
+        <div class="topic-head-end" aria-hidden="true" />
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />
         <DesignOf.Provider value={topic.project}>
