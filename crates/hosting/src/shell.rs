@@ -58,8 +58,10 @@ impl Action for Shell {
         Box::pin(async move {
             // Its project's folder is not moved while its program runs there.
             let (_, _use) = cx.workdir_in_use("shell").await;
-            let launch =
-                launch_from(&cx, &args, &hosting, &format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt()))?;
+            // Behind a wall unless it is the owner's own (`crate::fenced`).
+            let fenced = hosting.fence(cx.principal(), cx.project()).await.map_err(ActionError::new)?;
+            let tag = format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt());
+            let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
             let proc = launch.start()?;
             // From here on a restart can find the process again.
             cx.checkpoint(proc.saved()).await?;
@@ -82,12 +84,14 @@ impl Action for Shell {
     }
 }
 
-/// Builds a launch from the arguments shared by `shell` and services.
+/// Builds a launch from the arguments of a `shell` step, behind the wall
+/// of `fenced` where it has one.
 pub(crate) fn launch_from(
     cx: &ActionCx,
     args: &Fields,
     hosting: &Hosting,
     tag: &str,
+    fenced: Option<&crate::fenced::Fenced>,
 ) -> Result<Launch, ActionError> {
     let script = args.get("run").and_then(Value::as_str).map(str::to_string);
     let list = |key: &str| -> Option<Vec<String>> {
@@ -104,10 +108,12 @@ pub(crate) fn launch_from(
         }
         _ => return Err(ActionError::new("give one of `run`, `cmd` and `cli`, not more")),
     };
-    let base = cx.workdir();
+    // A walled step of no project works in its home: the daemon's own
+    // folder is nobody's to be shown.
+    let base = crate::fenced::working(fenced, cx.workdir(), cx.project());
     let cwd = match args.get("cwd").and_then(Value::as_str) {
         Some(relative) => base.join(relative),
-        None => base,
+        None => base.clone(),
     };
     if !cwd.is_dir() {
         return Err(ActionError::new(format!("the working directory {} does not exist", cwd.display())));
@@ -118,6 +124,11 @@ pub(crate) fn launch_from(
     }
     // Last, so that nothing written in the step stands in for one.
     hosting.hand_over(cx.secrets(), &mut env).map_err(|err| ActionError::new(err.message))?;
+    let path = env.get("PATH").cloned().or_else(|| std::env::var("PATH").ok()).unwrap_or_default();
+    let walled = fenced
+        .map(|fenced| hosting.held(fenced, &base, &cwd, &path))
+        .transpose()
+        .map_err(ActionError::new)?;
     Ok(Launch {
         script,
         argv,
@@ -130,6 +141,7 @@ pub(crate) fn launch_from(
         tag: tag.replace(['/', '\\', ':'], "_"),
         handed: cx.secrets().clone(),
         wraps: hosting.wraps(),
+        walled,
     })
 }
 

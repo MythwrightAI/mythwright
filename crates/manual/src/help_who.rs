@@ -187,7 +187,22 @@ whether a program has what it needs there, and what it says it lacks.
 A wall is held by a program of the system's (bubblewrap's `bwrap`, on
 Linux). Where there is none, or the system will not let it, an agent with a
 wall is not started, and says so; `{cli} status` says whether walls are held
-here. `{cli} up --walls off` starts a factory that holds none at all."
+here. `{cli} up --walls off` starts a factory that holds none at all.
+
+Commands a blueprint runs are walled the same way: a `shell` step (a
+pipeline's, a fleet's segment, a deploy's build), a service and its health
+check, and a step a hub sends to this device. One run for the factory's
+owner, in their session or by an instance they applied, runs as it always
+did. One run for anybody else (a person given `shell`, a key, an agent, a
+hub) is shown the system and the path to read, its project's folder to
+change (its repository but the settings and hooks git runs), and a home of
+its own, and nothing of the factory's data folder, the home of whoever runs
+the daemon or `~/.config` there: the installation's secret signs in as the
+owner. It reaches the network as the device does. Running commands is the
+owner's (`shell`), given to a person by name (`{cli} give <email> shell`);
+a key holds it only where it was made asking for it by name. Where no wall
+can be held (no `bwrap`; Windows and macOS), such a command is not started,
+and the step says so; `{cli} up --walls off` runs everybody's in the open."
         ),
         "web" => format!(
             "{cli} agent add <name> --web | --no-web

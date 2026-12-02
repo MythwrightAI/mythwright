@@ -16,6 +16,7 @@ pub mod byhand;
 pub mod events;
 pub mod examples;
 pub mod featured;
+pub mod fenced;
 pub mod followed;
 pub mod given;
 pub mod grown;

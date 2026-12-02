@@ -135,6 +135,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             // Its folder is not moved while it is being started; once it is
             // running, a move asks the services there.
             let (workdir, _use) = cx.workdir_briefly("service.start").await;
+            // Behind a wall unless it is the owner's own (`crate::fenced`), each time it is started.
+            spec.walled = hosting.fence(by, cx.project()).await.map_err(ActionError::new)?;
+            let workdir = crate::fenced::working(spec.walled.as_ref(), workdir, cx.project());
+            if let Some(walled) = spec.walled.as_mut() {
+                walled.base = Some(workdir.clone());
+            }
             let cwd = match merged.get("cwd").and_then(Value::as_str) {
                 Some(relative) => workdir.join(relative),
                 None => workdir,

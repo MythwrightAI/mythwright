@@ -336,9 +336,13 @@ its section *What is not held yet* has the full list.
 - **The Jira and Notion packages are tested with stand-ins only**,
   written from those services' documentation: neither has been run
   against the service itself yet.
-- **A wall is held around an agent's program and nothing else, and on
-  Linux only.** Commands a blueprint runs and services it hosts run as
-  you, and an agent's program can still reach the network.
+- **Walls are held on Linux only, and around an agent's program and a
+  command run for anybody but you.** Commands your own blueprints run,
+  and services they host, run as you; one run for a person you gave
+  `shell`, a key or an agent is walled, and where no wall can be held
+  (Windows, macOS, a Linux without bubblewrap) it is not run unless the
+  factory is started with `mw up --walls off`. Whatever is walled can
+  still reach the network.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
@@ -346,7 +350,7 @@ its section *What is not held yet* has the full list.
   cannot be undone, or that hands power on, asks its owner to confirm
   it's them first and is held only for a few minutes, and a key or an
   agent never holds it; but whoever can read the data folder can read
-  everything in it, and a command a blueprint runs can too. Encrypting
+  everything in it, and a command your own blueprints run can too. Encrypting
   what each person keeps private is for hosted teams, later.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
@@ -502,7 +506,7 @@ Windows asks before it starts one (**More info**, then **Run anyway**). A
 fleet needs Git for Windows, and the window needs the WebView2 runtime
 (part of Windows 11). No wall is held on Windows: an agent's program works there
 only with `--walls off` or `--no-wall`, and then sees the machine as you
-do. The window's program can connect to a daemon running in WSL
+do, and a command a blueprint runs for anybody but you only with `--walls off`. The window's program can connect to a daemon running in WSL
 (`.\mythwright.exe --url http://127.0.0.1:7700 --no-start`), though nobody
 has yet seen its window on Windows.
 

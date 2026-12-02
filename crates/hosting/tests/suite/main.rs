@@ -105,6 +105,9 @@ async fn build(
     if says {
         hosting.stands_between();
     }
+    // No walls, so that what the tests start sees the device on every
+    // system; those about walls hold their own (`walls.rs`, `fenced.rs`).
+    hosting.holds_walls(hosting::Walls::Open);
     let own = link::own::Own::open(dir).unwrap();
     hosting.keeps_secrets_in(dir.join(".secrets"), own.at_rest());
     let mut registry = Registry::new();
