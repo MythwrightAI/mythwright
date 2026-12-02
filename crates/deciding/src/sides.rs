@@ -1,9 +1,10 @@
 //! Something kept in two places brought together, asked as actions:
 //! `sides.cross` and `sides.owed`.
 //!
-//! What each works out is a function of plain values and is the kernel's
-//! ([`kernel::sides`]), offered here under the names it always had; this
-//! is how a behaviour asks it.
+//! What each works out is a function of plain values (`sided`, beside
+//! this: it was the kernel's, and came here, its only user, when the
+//! kernel reached its ceiling of size), offered here under the names it
+//! always had; this is how a behaviour asks it.
 //!
 //! It was the studio's (`studio::sides`), and came here with nothing of a
 //! table in it: a fleet's behaviours ask it as they ask the rest here.
@@ -15,7 +16,7 @@ use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use serde_json::{Map, Value, json};
 
-pub use kernel::sides::*;
+pub use crate::sided::*;
 
 pub(crate) fn register(registry: &mut Registry) {
     let spec = ActionSpec::new(
