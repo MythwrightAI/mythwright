@@ -25,6 +25,7 @@ import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { active, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
 import { tabKey } from './tab.ts';
+import { newTab } from './blanktab.ts';
 import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
@@ -221,6 +222,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
     },
     offered: () => projectInFront() !== null && readsRuns(me.value?.principal.scopes ?? []),
   },
+  // In a browser, the start page in a tab of the browser's own, the browser's tabs being the tabs there.
+  'tab.new': { run: () => Boolean(me.value) && newTab() },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.

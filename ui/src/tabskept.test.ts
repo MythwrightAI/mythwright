@@ -41,6 +41,11 @@ test('a set that was kept is read as it was: its tabs, its groups, the tab showi
   });
 });
 
+test('a new tab kept beside the start page is read as one of its own, as it was', () => {
+  const kept = row(HOME, board('shop'), { kind: 'home', n: 2 });
+  assert.deepEqual(said(setOf(JSON.parse(JSON.stringify(kept)))!), { tabs: ['home', 'board:shop', 'home:2'], layout: 'g1[home,board:shop,home:2]*home:2', focused: 'g1' });
+});
+
 test('each tab is read once, a group last used that is not there is the first, and tabs the arrangement left out join the first group', () => {
   const read = setOf({ tabs: [HOME, board('shop'), board('shop'), channel('chat')], layout: group('g1', ['home', 'board:shop'], 'board:shop'), focused: 'g7' })!;
   assert.deepEqual(said(read), { tabs: ['home', 'board:shop', 'channel:chat'], layout: 'g1[home,board:shop,channel:chat]*board:shop', focused: 'g1' });
