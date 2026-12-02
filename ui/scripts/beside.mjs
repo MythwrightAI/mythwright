@@ -539,7 +539,7 @@ try {
   await laid("in an action's form, its tabs at its top", '.drawer-body', '.record-tabs > .view-tabs, label, .form > .row > button');
   const tabRow = await drawer.locator('.record-tabs .view-tabs-list').evaluate((row) => {
     const [box, chosen] = [row.getBoundingClientRect(), row.querySelector('[aria-selected="true"]').getBoundingClientRect()];
-    return { rows: new Set([...row.children].map((one) => Math.round(one.getBoundingClientRect().top))).size, scrolls: getComputedStyle(row).overflowX, seen: chosen.left >= box.left - 0.5 && chosen.right <= box.right + 0.5 };
+    return { rows: new Set([...row.querySelectorAll(':scope > [role="tab"]')].map((one) => Math.round(one.getBoundingClientRect().top))).size, scrolls: getComputedStyle(row).overflowX, seen: chosen.left >= box.left - 0.5 && chosen.right <= box.right + 0.5 };
   });
   expect(`the tabs on one row that scrolls sideways in itself, the one showing in sight, got ${JSON.stringify(tabRow)}`, tabRow.rows === 1 && tabRow.scrolls === 'auto' && tabRow.seen);
   await page.screenshot({ path: `${out}/beside-5c-row-tabs.png` });

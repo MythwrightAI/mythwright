@@ -1001,6 +1001,30 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `sideSettled` / `sideAtRest` / `SIDE_AT_REST`. `sideslid.mjs` checks it.
 - Nothing slides where reduced motion is asked for.
 
+## The mark of a row of tabs slides
+
+- The line under the tab chosen in a row of tabs, and the line beside the place pressed on the
+  rail, is **one element per row that slides** to the tab chosen next (`<SlideMark />`,
+  `ui/src/views/slidemark.tsx`, its plain parts with their cases in `ui/src/slidemark.ts`, drawn
+  by `slidemark.css`). Every row of `.view-tab`s has one, last in its `role=tablist`: a record's
+  and a card's drawer (`recordtabs.tsx`), a page's drawer (`DrawerTabs` in `pagetop.tsx`), the
+  Tools panel (`context.tsx`), a table's views (`layouts.tsx`), About, Members, Activity,
+  Analytics, the Git page, a told line's tabs, the Design page's parts, pages and inspector; so
+  have the icon and cover pickers' shelves. The rail has one with `axis="y"` and the pressed
+  place as what it follows. A new row of tabs puts `<SlideMark />` last in it, and the row is
+  `position: relative` (`.view-tabs-list` and `.iconpick-shelves` are).
+- It is placed by its `transform` alone (stretched from `BASE` to the tab's width), so moving it
+  lays nothing out and draws nothing of the row again; it slides by a Web Animation of the
+  transform (`SLIDE_MS`, `SLIDE_EASE`). It is told where to go, never looking: what is chosen
+  changing (`aria-selected`, `aria-pressed`, by a MutationObserver of the row), tabs coming and
+  going, and any tab or the row changing size (a ResizeObserver: a count that came, the window,
+  the size of text). It slides only from one tab chosen to another; drawn first, coming from
+  nothing chosen (the side panel put away), or following a tab that changed width or moved, it is
+  put there at once, and where reduced motion is asked for it never slides. Whatever chose the
+  tab (a press, the keys), it moves the same way. A row with the mark draws no line of the tab's
+  own (`:has(> .slide-mark)`); a row without one keeps the tab's own line, unmoving.
+- `tabslide.mjs` checks it, frame by frame inside the page.
+
 ## A workspace's graph
 
 - The Graph tab (`{ kind: 'graph' }`, `/graph`, `views/graph.tsx`) draws the workspace the side panel is of: its

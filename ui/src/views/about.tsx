@@ -24,6 +24,7 @@ import { Titled } from './pagehead.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { signs } from './signs.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 export function AboutView() {
   const name = meta.value?.name ?? '';
@@ -72,6 +73,7 @@ export function AboutView() {
                 {tabCalled(one, name)}
               </button>
             ))}
+            <SlideMark />
           </div>
         </div>
       </div>

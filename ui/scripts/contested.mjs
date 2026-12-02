@@ -273,7 +273,7 @@ try {
           const [left, right] = [Math.max(box.left, row.left), Math.min(box.right, row.right)];
           return { left, right, top: box.top, bottom: box.bottom, width: right - left };
         };
-        apart([...tabs.children].map((one) => ({ one, box: seen(one.getBoundingClientRect()) })).filter((one) => one.box.width > 0), 'a tab');
+        apart([...tabs.querySelectorAll(':scope > [role="tab"]')].map((one) => ({ one, box: seen(one.getBoundingClientRect()) })).filter((one) => one.box.width > 0), 'a tab');
       }
       const scroller = tab.closest('.drawer-body') ?? tab.closest('.drawer');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) said.push(`the drawer scrolls ${scroller.scrollWidth - scroller.clientWidth}px sideways`);

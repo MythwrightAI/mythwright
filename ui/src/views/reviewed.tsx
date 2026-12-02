@@ -47,6 +47,7 @@ import { useKept } from './returned.tsx';
 import { openToldCard } from './toldcard.tsx';
 import { MeasuresView, RowsView, RunsView } from './toldread.tsx';
 import { showing, tabsOf } from '../toldread.ts';
+import { SlideMark } from './slidemark.tsx';
 
 const at = (id: string) => encodeURIComponent(id);
 
@@ -120,6 +121,7 @@ export function ToldParts({ line, kept }: { line: string; kept: boolean }) {
                 {tab.called}
               </button>
             ))}
+            <SlideMark />
           </div>
         </div>
       )}

@@ -172,7 +172,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 /* The views saved of a table: a tab each, under what the table is called. */
 /* No line under the tabs: the one that is showing is marked by its own, and a rule across the page under them and another over the heads boxed the table in twice. */
 .view-tabs { flex-basis: 100%; display: flex; align-items: center; gap: 2px; margin-top: 2px; }
-.view-tabs-list { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.view-tabs-list { position: relative; display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 /* A board's views and what can be done to the board, on one row of its head: the views on the left, the actions on the
    right. The row wraps upward: with more views than fit beside the actions, the actions are on a line above, still at
    its right, and the views have the whole of the line under them, where the row of tabs scrolls sideways and the button
