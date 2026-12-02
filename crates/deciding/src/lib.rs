@@ -49,6 +49,7 @@ pub mod picks;
 pub mod policy;
 pub mod present;
 pub mod pressed;
+pub mod prompts;
 pub mod reviews;
 pub mod rounds;
 pub mod rules;

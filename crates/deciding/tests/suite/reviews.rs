@@ -226,7 +226,8 @@ fn what_an_item_said_to_be_due_a_review_is_owed() {
 
 #[test]
 fn what_a_verdict_on_an_item_comes_to_and_what_is_said_of_it() {
-    use deciding::reviews::{VERDICT_WORDS, Verdict, VerdictCame, verdict};
+    use deciding::reviews::{VERDICT_WORDS, Verdict, VerdictCame};
+    let verdict = |asked: &Verdict| deciding::reviews::verdict(asked, &deciding::prompts::shipped);
     // A card in `review`, approved by one who looked alone; it goes on to
     // `done` with its work merged first, and is sent back to `doing`.
     let passed = || Verdict {
