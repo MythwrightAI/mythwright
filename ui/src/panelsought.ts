@@ -335,6 +335,8 @@ export function channelItems<C extends Listed>(listed: ChannelsListed<C>): Item[
 export const ofTopics = {
   closed: 'topics:closed',
   topic: (id: string) => `topic:${id}`,
+  documents: 'topics:documents',
+  project: (id: string) => `topics:project:${id}`,
 };
 
 /** A topic as the panel lists it, as much as it is found by, with the pages under it. */
@@ -348,21 +350,39 @@ export interface TopicListed {
   pages?: TopicListed[];
 }
 
+/** A project's documents as the panel lists them: what the project is called, and its libraries. */
+export interface DocumentsListed {
+  project: string;
+  name: string;
+  libraries: TopicListed[];
+}
+
 /**
  * The Topics panel as things: each page by its title, the first line of its
  * summary, its status and the project it is of, with the pages under it,
  * to which it carries its title, so that `deploying rolling` finds *Rolling
  * back* under *Deploying* and holds *Deploying* and its wiki open; the
  * wikis that are closed under a branch of their own, which carries nothing
- * (`closed` would find every one of them anyway).
+ * (`closed` would find every one of them anyway). The projects' documents
+ * are under Project documents, which is found by nothing of its own: `doc`
+ * finds the documents that say it, and not every project's. A project with
+ * one library is that library's line, found by the project's name and the
+ * library's; one with several carries its name to each.
  */
-export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[] }): Item[] {
+export function topicItems(listed: { listed: TopicListed[]; closed: TopicListed[]; documents?: DocumentsListed[] }): Item[] {
   const topic = (one: TopicListed): Item => ({
     id: ofTopics.topic(one.id),
     says: [one.title, one.summary, one.status, one.where],
     ...(one.pages?.length ? { carries: one.title, under: one.pages.map(topic) } : {}),
   });
-  return [...listed.listed.map(topic), ...(listed.closed.length > 0 ? [{ id: ofTopics.closed, says: ['Closed'], under: listed.closed.map(topic) }] : [])];
+  const project = (one: DocumentsListed): Item =>
+    one.libraries.length === 1 ? topic(one.libraries[0]!) : { id: ofTopics.project(one.project), says: [one.name], carries: one.name, under: one.libraries.map(topic) };
+  const documents = listed.documents ?? [];
+  return [
+    ...listed.listed.map(topic),
+    ...(documents.length > 0 ? [{ id: ofTopics.documents, says: [], under: documents.map(project) }] : []),
+    ...(listed.closed.length > 0 ? [{ id: ofTopics.closed, says: ['Closed'], under: listed.closed.map(topic) }] : []),
+  ];
 }
 
 // ---- Members ----------------------------------------------------------------------

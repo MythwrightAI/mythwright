@@ -200,6 +200,14 @@ test("the Topics panel's one fold, its closed topics, starts folded, is told fro
   assert.deepEqual(topicFoldsGone([TOPICS.page('@-topics-4'), TOPICS.page('@-topics-5'), TOPICS.closed], ['@-topics-4']), [TOPICS.page('@-topics-5')]);
 });
 
+test("Project documents in the Pages panel and a project in it with several libraries start folded, and are folded and unfolded with the panel's other folds", () => {
+  for (const one of [TOPICS.documents, TOPICS.project('life')]) assert.ok(ofTopicsPanel(one) && !ofChannels(one) && !ofResources(one) && !startsUnfolded(one), one);
+  assert.deepEqual(topicsUnfolded([], false, ['shop-docs'], ['life']), [TOPICS.page('shop-docs'), TOPICS.documents, TOPICS.project('life')]);
+  assert.deepEqual(foldedAll([TOPICS.documents, TOPICS.project('life'), CHANNELS.archived], ofTopicsPanel), [CHANNELS.archived]);
+  // The fold of a project none of whose libraries is there is dropped with those of pages that are not; the section's never is.
+  assert.deepEqual(topicFoldsGone([TOPICS.documents, TOPICS.project('life'), TOPICS.project('gone')], [], ['life']), [TOPICS.project('gone')]);
+});
+
 test('what a browser kept of the Messaging panel\'s two nodes is dropped as it is read, since neither folds anything now, and its closed topics are kept', () => {
   assert.deepEqual(turnedNow(['channels:node:folded', 'channels:topics', TOPICS.closed, CHANNELS.archived]), [TOPICS.closed, CHANNELS.archived]);
 });
