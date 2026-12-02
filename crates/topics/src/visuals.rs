@@ -10,11 +10,14 @@
 //! or asked for again and answered by the newer turn, is left as it is.
 //! Taken away, its file goes to the Trash.
 
+use std::collections::{BTreeSet, HashMap};
+
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
-use kernel::topics::visual::{self, MAKING, Outcome, VISUALS, Visual};
+use kernel::topics::TOPICS;
+use kernel::topics::visual::{self, MAKING, Maker, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 use studio::Record;
@@ -27,6 +30,9 @@ pub const BEHAVIOUR: &str = "std/visualise";
 
 /// The most pages a page is looked for its project above, through the pages it is under.
 const DEEPEST: usize = 64;
+
+/// As many instances as a project has of the blueprint, however many it has made visuals.
+const EVERY: usize = 1 << 40;
 
 /// What asking for a visual says.
 #[derive(Clone, Debug, Default)]
@@ -140,7 +146,7 @@ impl Topics {
         // Asked of its agent as whoever asked for it, in the page's project; each asking a key of its own.
         let mut apply = Apply::new(BEHAVIOUR, by.clone());
         apply.project = Some(project.clone());
-        apply.key = Some(format!("visual-{}-{}-{at}", found.id, one.id));
+        apply.key = Some(visual::key_of(&found.id, &one));
         let mut params = Map::new();
         for (key, value) in [
             ("project", json!(project)),
@@ -212,7 +218,7 @@ impl Topics {
         // Said first, as whoever may change the page: a turn ended by the stop says nothing over it.
         let shown = self.came_out(&found.id, id, outcome, by).await?;
         if let Some(engine) = &self.engine {
-            let key = format!("visual-{}-{}-{}", found.id, one.id, one.at);
+            let key = visual::key_of(&found.id, &one);
             let filter = InstanceFilter {
                 live_only: true,
                 project: Some(one.project.clone()).filter(|project| !project.is_empty()),
@@ -224,6 +230,58 @@ impl Topics {
             }
         }
         Ok(shown)
+    }
+
+    /// Writes failed each visual still said to be made whose blueprint will never say how it came out: its instance
+    /// is over (failed, stopped, or ended by a restart that did not take it up) or was never begun, the daemon
+    /// stopping between the two. Why is what its instance ended with, its first line, or that it was stopped. Asked as
+    /// the daemon starts, before anything is taken up, so that nothing begins a visual meanwhile; a second start
+    /// finds none left. How many were written so; what cannot be read is tried again at the next start.
+    pub async fn left_making(&self) -> Result<usize> {
+        let Some(engine) = &self.engine else { return Ok(0) };
+        let Ok(table) = self.studio.collections.get(kernel::place::FACTORY, TOPICS).await else {
+            return Ok(0);
+        };
+        let mut making: Vec<(String, Visual)> = Vec::new();
+        for (page, _, cells) in self.studio.collections.cells(&table, &[VISUALS]).await? {
+            let visuals =
+                visual::visuals_of(cells.get(VISUALS)).into_iter().filter(|one| one.status == MAKING);
+            making.extend(visuals.map(|one| (page.clone(), one)));
+        }
+        // Their makers, by the key each was applied with, from the conductor of each project they are of, as written:
+        // whether one is live, and what it ended with where it is over. A key applied twice is live where either is.
+        let mut makers: HashMap<String, (bool, Option<String>)> = HashMap::new();
+        let projects: BTreeSet<&str> = making.iter().map(|(_, one)| one.project.as_str()).collect();
+        for project in projects {
+            let filter = InstanceFilter {
+                project: Some(project.to_string()).filter(|project| !project.is_empty()),
+                behaviour: Some(BEHAVIOUR.into()),
+                limit: EVERY,
+                ..InstanceFilter::default()
+            };
+            for one in engine.instances_written(filter).await? {
+                let live = one.status.is_live();
+                let known = makers.entry(one.key).or_insert((live, one.error.clone()));
+                known.0 |= live;
+            }
+        }
+        let mut written = 0;
+        for (page, one) in making {
+            let key = visual::key_of(&page, &one);
+            let maker = match makers.get(&key) {
+                None => Maker::None,
+                Some((true, _)) => Maker::Live,
+                Some((false, error)) => Maker::Over(error.as_deref()),
+            };
+            let Some(why) = visual::left(&one, maker) else { continue };
+            let outcome =
+                Outcome { status: visual::FAILED.into(), why, asked_at: Some(one.at), ..Outcome::default() };
+            // One page that cannot be written leaves the rest to be.
+            if self.came_out(&page, &one.id, outcome, &Principal::system()).await.is_ok() {
+                written += 1;
+            }
+        }
+        Ok(written)
     }
 
     /// Takes one of a page's visuals away: what the page keeps of it, and its file, into the Trash.
