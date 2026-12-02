@@ -16,6 +16,7 @@ import { pageIn, pageSaid, pagesOf, spanOf, turned } from '../paging.ts';
 import type { Pages } from '../paging.ts';
 import type { Span } from '../rowsread.ts';
 import type { Row } from '../table.ts';
+import { useEffect, useRef } from 'preact/hooks';
 import { useKept } from './returned.tsx';
 import { signs } from './signs.tsx';
 
@@ -46,7 +47,14 @@ export interface PagesAt {
 /** The pages kept by the tab, for what a view shows (`shows`) as it is said when they are asked: the first of each once it shows other rows. */
 export function useKeptPages(name = 'rows.pages'): (shows: string) => PagesAt {
   const [kept, setKept] = useKept<{ shows: string; pages: Pages }>(name, { shows: '', pages: {} });
+  // What the view showed when it was last drawn. Once it shows other rows the pages kept are let go of, so that coming
+  // back to what it showed before (the words searched for taken away) is the first page too, as Notion has it.
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (asked.current !== null && asked.current !== kept.shows) setKept({ shows: asked.current, pages: {} });
+  });
   return (shows) => {
+    asked.current = shows;
     const pages = kept.shows === shows ? kept.pages : {};
     return {
       at: (key) => pages[key] ?? 0,

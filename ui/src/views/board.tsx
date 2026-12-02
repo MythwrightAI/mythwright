@@ -81,7 +81,7 @@ import { BoardColumn } from './boardcolumn.tsx';
 import { useColumnPages } from './boardpages.tsx';
 import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
-import { arrived, counting, dropBefore, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
+import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
 
 /** A choice of the reader's that is kept in this browser. */
@@ -181,7 +181,7 @@ export function BoardView({ project }: { project: string }) {
             setNone(found === null);
             setMissing('');
             if (found) {
-              setBoard({ ...found.board, items: moves.over(found.board.items, at) });
+              setBoard(heldOf({ ...found.board, items: moves.over(found.board.items, at) }));
               setStore(found.store);
               // A reading that a change to the views overtook says how
               // they were before it: it is not kept, and is taken again.
@@ -673,6 +673,7 @@ export function BoardView({ project }: { project: string }) {
           lines={lines}
           wrap={wrap}
           ordered={sorts.length > 0}
+          sought={typed}
           adding={adding}
           onChange={async (row, field, value) => {
             await attempt(() => api.changeItem(row.id, { [field.name]: value }));

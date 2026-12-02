@@ -224,8 +224,9 @@ export interface Board {
   rest?: [string, string, string][];
   /** What the cards answered are part of, where it was left out, by its id: what it is called. */
   called?: Record<string, string>;
-  /** Read a page at a time, the page of each column in hand where it is not the first (`longcolumns.ts`, `pageTaken`). */
+  /** Read a page at a time: the page of each column in hand where it is not the first, and the cards read as it (`longcolumns.ts`). */
   pages?: Record<string, number>;
+  held?: Record<string, string[]>;
 }
 /** One column of a board read a window at a time (`longcolumns.ts`). */
 export interface ColumnWindow {

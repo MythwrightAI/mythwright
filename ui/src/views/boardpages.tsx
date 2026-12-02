@@ -17,7 +17,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Board, Item } from '../api.ts';
-import { pageTaken } from '../longcolumns.ts';
+import { pageCards, pageTaken } from '../longcolumns.ts';
 import { pageIn, pagesOf, spanOf } from '../paging.ts';
 import { attempt } from '../store.ts';
 import { Pager, useKeptPages } from './pagedrows.tsx';
@@ -78,9 +78,10 @@ export function useColumnPages(project: string, board: Board | null, setBoard: (
       const size = paging.size;
       if (!size) return null;
       const at = pageIn(pages.at(column), total, size);
-      // Read whole, its page is cut from what is in hand; read a page at a time, what is in hand is its page.
+      // Read whole, its page is cut from what is in hand. Read a page at a time, what is in hand is its page and what
+      // came since: a card that came is shown where its rank falls inside the page, and waits for its page otherwise.
       const span = spanOf(at, cards.length, size);
-      const shown = paging.windowed ? cards.slice(0, size) : cards.slice(span.from, span.to);
+      const shown = paging.windowed ? pageCards(cards, board?.held?.[column], board?.pages?.[column] ?? 0, size, board?.windows?.[column]?.after) : cards.slice(span.from, span.to);
       const pager = pagesOf(total, size) > 1 ? <Pager of={column} page={at} count={total} size={size} what={column} go={(page) => pages.go(column, page)} /> : null;
       return { cards: shown, pager, at };
     };
