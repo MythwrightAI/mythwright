@@ -669,6 +669,12 @@ and the other at 85 s; the script ran from 86 s to 88 s), and nothing later
 in `fast` (the script ran from 74 s to 92 s, while the program's own
 Cranelift was still being compiled, and `modules` began at 92 s).
 
+A whole build from nothing, second copy and script included, took 148 s
+on 2026-12-02 (`cargo xtask build-times --clean`, on eight processors
+with the machine's load near 8 to 10), within `clean_dev_s` (300); no
+line before it measured one. The same line has every test in 364.6 s,
+the command line's suite 25.5 s where the line before had 61.1 s.
+
 For a target whose processor the building machine's Cranelift has no code
 for (`aarch64-apple-darwin` from here), the script says so in a warning
 and writes nothing, and that program compiles the engine as it first
