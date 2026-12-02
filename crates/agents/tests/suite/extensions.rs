@@ -152,6 +152,8 @@ impl Stub {
             principal: ada(),
             system: "You are builder.".into(),
             prompt: prompt.into(),
+            kind: "task".into(),
+            options: Vec::new(),
             session: session.map(str::to_string),
             model: Some("quick".into()),
             workdir: self.dir.clone(),

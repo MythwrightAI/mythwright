@@ -65,6 +65,7 @@ mod picking;
 pub mod pins;
 mod plans;
 pub mod present;
+pub mod prompts;
 pub mod real;
 mod remembered;
 pub mod removed;

@@ -63,3 +63,92 @@ async fn what_an_agent_is_told_to_end_on_as_it_chooses_or_says_what_its_work_cam
     as_kept("task-asked", &steady(&rig, &told[1].prompt, &[]));
     as_kept("task-brief", &steady(&rig, &told[1].system, &[]));
 }
+
+/// Words as a factory has them, which somebody changes while it runs:
+/// the factory's own, by the name they ship under, and a project's own,
+/// by where they are among its files.
+#[derive(Default)]
+struct Changed {
+    factory: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
+    project: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
+}
+
+impl Changed {
+    fn factory(&self, name: &str, text: &str) {
+        self.factory.lock().unwrap().insert(format!("std/prompts/{name}"), text.into());
+    }
+
+    fn project(&self, name: &str, text: &str) {
+        self.project.lock().unwrap().insert(format!("prompts/{name}"), text.into());
+    }
+}
+
+impl conductor::words::Words for Changed {
+    fn shipped(&self, name: &str) -> Option<String> {
+        self.factory.lock().unwrap().get(name).cloned()
+    }
+
+    fn own(&self, _project: &str, name: &str) -> Option<String> {
+        self.project.lock().unwrap().get(name).cloned()
+    }
+}
+
+#[tokio::test]
+async fn words_changed_while_the_daemon_runs_are_told_from_the_next_turn_and_what_is_read_back_still_reads() {
+    let rig = Rig::new().await;
+    let changed = std::sync::Arc::new(Changed::default());
+    rig.engine.set_words(changed.clone());
+    rig.agent("builder", "fake").await;
+    let ask = async |prompt: &str| {
+        let request = TurnRequest {
+            slot: "builder".into(),
+            kind: "task".into(),
+            thread: "lane:shop-1".into(),
+            prompt: prompt.into(),
+            options: vec!["done".into(), "ask".into()],
+            ..TurnRequest::default()
+        };
+        let turn = rig.agents.enqueue(request).await.unwrap();
+        let turn = soon("the turn to end", rig.agents.wait(&turn)).await.unwrap();
+        (turn, rig.fake.seen.lock().unwrap().last().unwrap().clone())
+    };
+    rig.fake.will_say("Built.\nDECISION: ask");
+    let (turn, seen) = ask("Build the cart.").await;
+    assert!(seen.system.starts_with("You are `builder`, an agent in a"), "as it ships: {}", seen.system);
+    assert!(seen.prompt.ends_with("came to:\nDECISION: <done | ask>"), "{}", seen.prompt);
+    assert_eq!(turn.decision.as_deref(), Some("ask"));
+
+    // The factory's own, changed while it runs: told from the next turn,
+    // and the word it ends on still read back.
+    changed.factory("brief.md", "You are ${name}. Say little.\n");
+    changed.factory("decision/came.md", "Last, on a line of its own: `${decision}: <${options}>`.\n");
+    rig.fake.will_say("Built it.\n`DECISION: done`.");
+    let (turn, seen) = ask("Build the cart again.").await;
+    assert_eq!(seen.system, "You are builder. Say little.");
+    assert!(
+        seen.prompt.ends_with("Last, on a line of its own: `DECISION: <done | ask>`."),
+        "{}",
+        seen.prompt
+    );
+    assert_eq!(turn.decision.as_deref(), Some("done"), "an edited file still reads back");
+
+    // A project's own is told before the factory's; one that no longer
+    // says the word it ends on is passed over for the next.
+    changed.project("brief.md", "You are ${name}, of this project only.\n");
+    changed.project("decision/came.md", "Say which of ${options} it came to.\n");
+    rig.fake.will_say("Asked.\nDECISION: ask");
+    let (turn, seen) = ask("And the till.").await;
+    assert_eq!(seen.system, "You are builder, of this project only.");
+    let factorys = "Last, on a line of its own: `DECISION: <done | ask>`.";
+    assert!(seen.prompt.ends_with(factorys), "the factory's, the project's passed over: {}", seen.prompt);
+    assert_eq!(turn.decision.as_deref(), Some("ask"));
+
+    // One with a blank it is not handed is passed over for the factory's;
+    // emptied, the brief tells nothing.
+    changed.project("brief.md", "You are ${name} of ${team}.\n");
+    let (_, seen) = ask("Something more.").await;
+    assert_eq!(seen.system, "You are builder. Say little.");
+    changed.project("brief.md", "");
+    let (_, seen) = ask("Nothing more.").await;
+    assert_eq!(seen.system, "", "emptied, nothing is told");
+}

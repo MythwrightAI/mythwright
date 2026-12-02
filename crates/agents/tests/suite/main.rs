@@ -252,8 +252,9 @@ pub fn as_kept(name: &str, text: &str) {
         std::fs::write(&at, text).unwrap();
         return;
     }
-    let kept = std::fs::read_to_string(&at)
-        .unwrap_or_else(|_| panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p agents writes it"));
+    let kept = std::fs::read_to_string(&at).unwrap_or_else(|_| {
+        panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p agents writes it")
+    });
     assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
 }
 

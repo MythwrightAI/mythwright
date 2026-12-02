@@ -29,7 +29,7 @@ use serde_json::{Map, Value, json};
 use studio::models::POLICY;
 
 use crate::together::Answer;
-use crate::{Agents, Slot, TurnInfo, TurnRequest};
+use crate::{Agents, Slot, TurnInfo, TurnRequest, prompts};
 
 /// What a card's conversation is called, before the card's id.
 pub const THREAD: &str = "card:";
@@ -480,17 +480,22 @@ impl Agents {
         came: &Talk,
     ) -> Map<String, Value> {
         let studio = &self.inner.studio;
-        let columns = studio.board.columns(&card.project).await.unwrap_or_default();
-        let mut fields = vec![format!("It is in {}, of {}.", card.status, columns.join(", "))];
+        // Each fact in the words of `prompts/card/`, the project's own where it has them.
+        let tell = |prompt: &blocks::told::Prompt, with: &[(&str, &str)]| {
+            self.told(prompt, Some(card.project.as_str()), with)
+        };
+        let (cli, id) = (brand::CLI, card.id.as_str());
+        let columns = studio.board.columns(&card.project).await.unwrap_or_default().join(", ");
+        let mut fields = vec![tell(&prompts::IN_COLUMN, &[("status", &card.status), ("columns", &columns)])];
         match &card.assignee {
-            Some(whose) if !whose.is_empty() => fields.push(format!("It is given to {whose}.")),
-            _ => fields.push("It is given to nobody.".to_string()),
+            Some(whose) if !whose.is_empty() => fields.push(tell(&prompts::GIVEN, &[("whose", whose)])),
+            _ => fields.push(tell(&prompts::UNGIVEN, &[])),
         }
         if !card.labels.is_empty() {
-            fields.push(format!("Its labels: {}.", card.labels.join(", ")));
+            fields.push(tell(&prompts::LABELS, &[("labels", &card.labels.join(", "))]));
         }
         if let Some(due) = card.due.as_deref().filter(|due| !due.is_empty()) {
-            fields.push(format!("It is wanted by {due}."));
+            fields.push(tell(&prompts::DUE, &[("due", due)]));
         }
         let data = card.card.data();
         let own: Vec<String> = POLICY
@@ -501,17 +506,8 @@ impl Agents {
             })
             .collect();
         fields.push(match own.is_empty() {
-            true => format!(
-                "Its review is its column's (`{} board review {}` says what that is).",
-                brand::CLI,
-                card.id
-            ),
-            false => format!(
-                "Its own review policy: {} (`{} board review {}` says the rest).",
-                own.join(", "),
-                brand::CLI,
-                card.id
-            ),
+            true => tell(&prompts::REVIEW, &[("cli", cli), ("card", id)]),
+            false => tell(&prompts::POLICY, &[("policy", &own.join(", ")), ("cli", cli), ("card", id)]),
         });
         for (name, value) in &card.more {
             if !value.is_null() && *value != json!("") {
@@ -537,20 +533,23 @@ impl Agents {
                             format!("- {} {}", one.commit.chars().take(10).collect::<String>(), one.subject)
                         })
                         .collect();
-                    format!(
-                        "Its work is on the branch {}, with {} commit{} the project's branch has not:\n{}\n{}\n(`{} board diff {} --whole` shows the whole change.)",
-                        worked.branch,
-                        worked.commits.len(),
-                        if worked.commits.len() == 1 { "" } else { "s" },
-                        commits.join("\n"),
-                        worked.stat,
-                        brand::CLI,
-                        card.id
-                    )
+                    let count = match worked.commits.len() {
+                        1 => "1 commit".to_string(),
+                        many => format!("{many} commits"),
+                    };
+                    let with = [
+                        ("branch", worked.branch.as_str()),
+                        ("commits", &count),
+                        ("list", &commits.join("\n")),
+                        ("stat", &worked.stat),
+                        ("cli", cli),
+                        ("card", id),
+                    ];
+                    tell(&prompts::WORKED, &with)
                 }
-                _ => "Nothing has been worked on it on a branch of its own yet.".to_string(),
+                _ => tell(&prompts::UNWORKED, &[]),
             },
-            None => "Nothing has been worked on it on a branch of its own yet.".to_string(),
+            None => tell(&prompts::UNWORKED, &[]),
         };
         let who = match newest.who.is_empty() {
             true => self.called(&newest.by).await,
@@ -565,20 +564,24 @@ impl Agents {
             (
                 "body".to_string(),
                 text(if card.body.trim().is_empty() {
-                    "It says nothing more.".into()
+                    tell(&prompts::UNSAID, &[])
                 } else {
                     card.body.clone()
                 }),
             ),
             ("fields".to_string(), text(fields.join("\n"))),
-            ("columns".to_string(), text(columns.join(", "))),
+            ("columns".to_string(), text(columns)),
             (
                 "history".to_string(),
-                text(if happened.is_empty() { "- nothing yet".into() } else { happened }),
+                text(if happened.is_empty() { tell(&prompts::UNHAPPENED, &[]) } else { happened }),
             ),
             (
                 "comments".to_string(),
-                text(if comments.is_empty() { "nothing before this".into() } else { comments.join("\n") }),
+                text(if comments.is_empty() {
+                    tell(&prompts::UNCOMMENTED, &[])
+                } else {
+                    comments.join("\n")
+                }),
             ),
             ("changed".to_string(), text(changed)),
             ("who".to_string(), text(who)),
