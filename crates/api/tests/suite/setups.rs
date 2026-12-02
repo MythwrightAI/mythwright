@@ -28,11 +28,11 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert!(given["fleet"].is_null() && given["docs"].is_null() && given["left"].is_null(), "{made}");
     // The row of its own was applied for the project as it says, by whoever added it, at the top.
     let library = rig.read(&format!("/api/instances/{}", given["notes"].as_str().unwrap())).await;
-    assert_eq!(library["instance"]["blueprint"], "std/docs@2", "{library}");
+    assert_eq!(library["instance"]["blueprint"], "std/docs@3", "{library}");
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
     // What set it up is `std/project`, applied once, whose run gave out what came of each, and which is over.
-    let set_up = of(&rig, "shop", "std/project@3").await;
+    let set_up = of(&rig, "shop", "std/project@4").await;
     assert_eq!(set_up.len(), 1, "{set_up:?}");
     assert_ne!(set_up[0]["status"], "active", "{set_up:?}");
     let live = rig.read("/api/instances?project=shop&live=true").await;
@@ -106,7 +106,7 @@ async fn a_setup_saved_under_a_name_is_chosen_by_it_and_the_factorys_default_is_
     let listed = rig.read("/api/setups").await;
     assert_eq!(listed["usual"], listed["ships"], "{listed}");
     let starts = rig.read("/api/meta").await["project_starts"].clone();
-    assert_eq!(starts.as_array().map(Vec::len), Some(9), "{starts}");
+    assert_eq!(starts.as_array().map(Vec::len), Some(8), "{starts}");
 }
 
 #[tokio::test]
@@ -173,7 +173,7 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
         ) && left.ends_with(&format!("`{} apply std/docs --project lab`", brand::CLI)),
         "{made}"
     );
-    assert_eq!(of(&rig, "lab", "std/project@3").await, Vec::<Value>::new());
+    assert_eq!(of(&rig, "lab", "std/project@4").await, Vec::<Value>::new());
     assert_eq!(of(&rig, "lab", "std/docs").await, Vec::<Value>::new());
     // And a row whose behaviour is not there is left out with why, the rest given.
     let asked =
@@ -204,15 +204,15 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     let texts: Vec<&&str> = named.iter().filter(|name| !name.contains('@')).collect();
     assert!(texts.is_empty(), "texts run in a new project: {texts:?} of {named:?}");
     for ships in [
-        "std/project@3",
-        "std/board@17",
+        "std/project@4",
+        "std/board@20",
         "std/cards@8",
-        "std/fleet@34",
+        "std/fleet@35",
         "std/arrangement@22",
         "std/pool@10",
         "std/role@7",
         "std/agent@3",
-        "std/docs@2",
+        "std/docs@3",
     ] {
         assert!(named.contains(&ships), "{ships} of {named:?}");
     }
@@ -244,7 +244,7 @@ async fn texts_of(rig: &Rig, project: &str) -> (Vec<String>, Vec<String>) {
 async fn a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_through_a_card_worked_reviewed_and_merged()
  {
     let (rig, _) = crate::fleets::rig().await;
-    let every = ["board", "fleet", "docs", "features", "timed", "ab", "pipelines", "environments", "flags"];
+    let every = ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags"];
     let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": every })).await;
     let given = &made["set_up"];
     assert!(given["left"].is_null(), "{made}");
@@ -271,17 +271,9 @@ async fn a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_
     crate::lanes::moved(&rig, &id, "done", 0).await;
     let (named, texts) = texts_of(&rig, "shop").await;
     assert!(texts.is_empty(), "texts run as a card is worked, reviewed and merged: {texts:?} of {named:?}");
-    for ships in [
-        "std/flags@",
-        "std/pipeline@",
-        "std/features@",
-        "std/timed@",
-        "std/ab@",
-        "std/review@",
-        "std/lane-round@",
-        "std/turn@",
-        "std/merge",
-    ] {
+    for ships in
+        ["std/flags@", "std/pipeline@", "std/ab@", "std/review@", "std/lane-round@", "std/turn@", "std/merge"]
+    {
         assert!(named.iter().any(|name| name.starts_with(ships)), "{ships} of {named:?}");
     }
     // And nothing of the factory's own ran a text either.

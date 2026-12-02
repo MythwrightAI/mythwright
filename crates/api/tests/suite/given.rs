@@ -113,11 +113,19 @@ async fn a_card_given_to_an_agent_is_worked_by_that_one_whoever_would_have_been_
     moved(&rig, &id, "review", 0).await;
     assert_eq!(each(&rig).await, (0, 1));
 
-    // A card given to a person is anybody's of the role, as one given to nobody is.
+    // A card given to a person is theirs: the bot leaves it where it is, and says why.
     let theirs = add(&rig, "Add a till", &[]).await;
     let me = rig.read("/api/me").await["actor"].as_str().unwrap().to_string();
     give(&rig, &theirs, &me).await;
     move_card(&rig, &theirs, "ready", None).await;
+    let card = theirs.clone();
+    let waits = rig.event("card.waiting", move |event| event.data["card"] == card.as_str()).await;
+    assert!(
+        waits.data["what"].as_str().unwrap().ends_with("it is given to a person, whose it is to move on")
+    );
+    assert_eq!(each(&rig).await, (0, 1));
+    // Given to nobody, it is anybody's of the role.
+    give(&rig, &theirs, "").await;
     moved(&rig, &theirs, "review", 0).await;
     assert_eq!(each(&rig).await, (1, 1));
 

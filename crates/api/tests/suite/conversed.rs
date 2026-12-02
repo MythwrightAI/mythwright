@@ -134,6 +134,8 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
     let (mira, nell, odo) = (person(rig, "Mira").await, person(rig, "Nell").await, person(rig, "Odo").await);
@@ -480,9 +482,10 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
     // As a program from before left it: no column that says a channel is
     // a conversation, nor one that says it is archived, no documents kept
     // to hand, no mark on a message nor discussions, no word of whether
-    // a member listens or manages, and the channels' steps eight fewer
-    // (the last two of them rewrite what a message from before said, which
-    // find nothing to do again).
+    // a member listens or manages, no project a message is about, and the
+    // channels' steps eleven fewer (two of them rewrite what a message from
+    // before said, which find nothing to do again), no tab a channel pins,
+    // and nothing of what a channel's agents are held to.
     let file = rig.dir.join("data/journal.db");
     let database = rusqlite::Connection::open(&file).unwrap();
     let steps: i64 = database
@@ -490,16 +493,20 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "DROP TABLE discussions;
+            "DROP TABLE channel_pins;
+             DROP TABLE discussions;
              DROP TABLE discussing;
              ALTER TABLE messages DROP COLUMN mark;
+             ALTER TABLE messages DROP COLUMN about;
              ALTER TABLE channel_members DROP COLUMN manages;
              ALTER TABLE channel_members DROP COLUMN listens;
              DROP TABLE channel_docs;
+             ALTER TABLE channels DROP COLUMN shown;
+             ALTER TABLE channels DROP COLUMN turns_an_hour;
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 8
+            steps - 11
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

@@ -329,7 +329,14 @@ fn mira() -> Principal {
     let mut scopes: Vec<String> =
         kernel::principal::MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
     scopes.push("secrets:use".into());
-    Principal { kind: PrincipalKind::User, id: "mira".into(), name: "mira".into(), scopes, key: None }
+    Principal {
+        kind: PrincipalKind::User,
+        id: "mira".into(),
+        name: "mira".into(),
+        scopes,
+        key: None,
+        held_back: Vec::new(),
+    }
 }
 
 #[tokio::test]
@@ -378,6 +385,8 @@ async fn no_key_an_agent_is_handed_is_in_the_file_of_its_standing_instructions()
     assert!(written.contains("The remote takes [the secret `remote-bot`] as its key."), "{written}");
     assert!(!written.contains(KEY) && !turn.reply.contains(KEY));
     assert!(!briefed.read("system").contains(KEY));
+    crate::as_kept("walled-brief", &crate::worded::steady(&briefed.rig, &written, &[]));
+    crate::as_kept("walled-handed", &crate::worded::steady(&briefed.rig, &briefed.read("system"), &[]));
 }
 
 #[tokio::test]
@@ -468,4 +477,74 @@ async fn an_agent_is_told_in_its_brief_what_its_slot_lets_it_do_and_told_again_w
     let written = std::fs::read_to_string(&file).unwrap();
     assert!(written.contains("  search: search the knowledge base\n"), "{written}");
     assert!(written.contains("Of that you hold `search` by the groups you are in"), "{written}");
+}
+
+/// Words as a factory has them, which somebody changes while it runs:
+/// the factory's own of `std/prompts/steps.md` and a project's own.
+#[derive(Default)]
+struct Steps {
+    factory: std::sync::Mutex<String>,
+    project: std::sync::Mutex<Option<String>>,
+}
+
+impl conductor::words::Words for Steps {
+    fn shipped(&self, name: &str) -> Option<String> {
+        (name == "std/prompts/steps.md").then(|| self.factory.lock().unwrap().clone())
+    }
+
+    fn own(&self, _project: &str, name: &str) -> Option<String> {
+        if name == "prompts/steps.md" { self.project.lock().unwrap().clone() } else { None }
+    }
+}
+
+#[tokio::test]
+async fn an_agent_is_asked_to_list_its_steps_only_once_somebody_turns_that_on_in_the_words_the_factory_has_now()
+ {
+    let (walls, _) = showing_its_home();
+    let briefed = Briefed::holding(walls, APART).await;
+    let steps = std::sync::Arc::new(Steps::default());
+    *steps.factory.lock().unwrap() = "Write the steps you will take as a to-do list first.\n".into();
+    briefed.rig.engine.set_words(steps.clone());
+    let file = briefed.own.join(".standin/brief.md");
+    let asked = "Write the steps you will take as a to-do list first.";
+    briefed.asks("lane:shop-1", "Look.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(!written.contains(asked), "nothing is added to what an agent is told unless asked: {written}");
+
+    let on = |steps| SlotSpec { name: "builder".into(), steps: Some(steps), ..SlotSpec::default() };
+    assert!(briefed.rig.agents.ensure(on(true), &ada()).await.unwrap().steps);
+    briefed.asks("lane:shop-1", "Look again.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(written.matches(asked).count(), 1, "the factory's words, once: {written}");
+
+    // The words changed while it runs are told from the next turn; a
+    // project's own are told before the factory's; emptied, nothing is.
+    *steps.factory.lock().unwrap() = "Number your steps before you begin.".into();
+    briefed.asks("lane:shop-1", "Look once more.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(written.contains("Number your steps before you begin.") && !written.contains(asked), "{written}");
+    *steps.project.lock().unwrap() = Some("This project keeps a checklist: write yours first.\n".into());
+    briefed.asks("lane:shop-1", "And again.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        written.contains("This project keeps a checklist: write yours first.")
+            && !written.contains("Number your"),
+        "{written}"
+    );
+    *steps.project.lock().unwrap() = Some("  \n".into());
+    briefed.asks("lane:shop-1", "And once more.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        !written.contains("checklist") && !written.contains("Number your"),
+        "emptied, nothing is added: {written}"
+    );
+
+    // Brought up again saying nothing of it, it is as it was; turned off, nothing is added.
+    *steps.project.lock().unwrap() = None;
+    let unsaid = SlotSpec { name: "builder".into(), ..SlotSpec::default() };
+    assert!(briefed.rig.agents.ensure(unsaid, &ada()).await.unwrap().steps);
+    assert!(!briefed.rig.agents.ensure(on(false), &ada()).await.unwrap().steps);
+    briefed.asks("lane:shop-1", "Look one last time.").await;
+    let written = std::fs::read_to_string(&file).unwrap();
+    assert!(!written.contains("Number your"), "turned off, nothing is added again: {written}");
 }

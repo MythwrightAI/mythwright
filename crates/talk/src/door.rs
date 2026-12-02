@@ -157,6 +157,12 @@ impl Channels {
         if !asked.kept && slug.is_empty() {
             return Err(Error::invalid("a channel needs a name with at least one letter or digit"));
         }
+        if !asked.kept && id_shaped(&slug) {
+            return Err(Error::invalid(format!(
+                "`{slug}` is written as a channel's id is, and what names a channel by its id means that channel: \
+                 an open channel is not called so; choose another name"
+            )));
+        }
         let id = self.journal.new_id("ch");
         let channel = Channel {
             // A kept channel's name is its own id: what it is called is
@@ -218,7 +224,12 @@ impl Channels {
     /// that nothing meant for a kept channel is said in an open one.
     pub async fn ensure_as(&self, asked: Asked<'_>, by: &Principal) -> Result<Channel> {
         let slug = kernel::text::slug(asked.name);
-        match self.found(&slug, by).await {
+        // Named by its id (a kept channel's name is its id), or by the
+        // id's letters as a name is written, it is that channel or none:
+        // never one made under them, which would be found as it by name.
+        let by_id = self.by_id(asked.name).await?;
+        let lookup = by_id.as_ref().map_or(slug.clone(), |row| row.id.clone());
+        match self.found(&lookup, by).await {
             Ok(open) if asked.kept && !open.kept => {
                 return Err(Error::conflict(format!(
                     "#{} is an open channel, and this asks for one kept to its members: keep that one (`{} \
@@ -229,7 +240,9 @@ impl Channels {
                 )));
             }
             Ok(open) => return Ok(open),
-            Err(refused) if refused.kind != kernel::ErrorKind::NotFound => return Err(refused),
+            Err(refused) if refused.kind != kernel::ErrorKind::NotFound || by_id.is_some() => {
+                return Err(refused);
+            }
             Err(_) => {}
         }
         // The kept channels of that project, as they were made: which is
@@ -266,6 +279,22 @@ impl Channels {
             }
             made => made,
         }
+    }
+
+    /// The channel whose id `said` is, or whose id's letters it is as a
+    /// name is written (`ch_1…` said `ch-1…`), whoever may read it: what
+    /// asks for it then finds whether it is there for them.
+    async fn by_id(&self, said: &str) -> Result<Option<Channel>> {
+        let said = said.trim().trim_start_matches('#');
+        let lettered = kernel::text::slug(said);
+        if !id_shaped(&lettered) {
+            return Ok(None);
+        }
+        Ok(self
+            .rows()
+            .await?
+            .into_iter()
+            .find(|one| one.id == said || kernel::text::slug(&one.id) == lettered))
     }
 
     /// Keeps the open channel `reader` is leave to write in to its
@@ -449,4 +478,11 @@ impl Channels {
     pub async fn step_out(&self, reader: &Reader, channel: &str, by: &Principal) -> Result<()> {
         self.leave_as(reader, channel, &by.actor(), true).await
     }
+}
+
+/// Whether a name, as names are written, is how a channel's id is
+/// written (`ch-` and sixteen letters and digits, `kernel::id::new`).
+fn id_shaped(slug: &str) -> bool {
+    slug.strip_prefix("ch-")
+        .is_some_and(|rest| rest.len() == 16 && rest.bytes().all(|one| one.is_ascii_alphanumeric()))
 }

@@ -1,7 +1,7 @@
 //! Commands about channels: listing and making them, the door of one
 //! kept to its members, what one is called, says it is for and belongs to,
 //! who manages it, the documents
-//! it keeps to hand, taking one away, what the
+//! it keeps to hand, the tabs pinned to its Tools panel, taking one away, what the
 //! factory's behaviours speak as there, and reading and saying things
 //! in one.
 
@@ -99,6 +99,12 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("docs") => return docs(client, args).await,
+        Some("pins" | "pin" | "unpin") => {
+            // Every flag is read before anything is sent.
+            let everyone = args.has("everyone");
+            let channel = which(client, args.need(2, "the channel")?).await?;
+            return crate::pinned::pinned(client, args, &channel, everyone).await;
+        }
         Some("end") => {
             let channel = which(client, args.need(2, "the channel")?).await?;
             let root = args.need(3, "the message the discussion's thread hangs from")?;
@@ -112,6 +118,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("belongs") => return crate::workspaces::belongs(client, args).await,
+        Some("limits") => return limits(client, args).await,
         Some("remove") => {
             let name = args.need(2, "the channel to remove")?.trim_start_matches('#');
             let force = if args.has("force") { "?force=true" } else { "" };
@@ -317,6 +324,9 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
         None => format!("limit={limit}"),
     };
     let found = client.get(&format!("/api/channels/{}/messages?{which}", encode(channel))).await?;
+    // Whose the channel is: a line of another project's says whose it is.
+    let of = client.get(&format!("/api/channels/{}", encode(channel))).await?;
+    let its = of["project"].as_str().unwrap_or_default().to_string();
     show(client, &found, || {
         let messages = list(&found["messages"]);
         let lines = messages
@@ -338,7 +348,13 @@ pub async fn read(client: &Client, args: &Args) -> Result<(), String> {
                 } else {
                     format!(" [attached: {}]", names.join(", "))
                 };
-                format!("[{}] {}{attached}{under}", text(message, "author_name"), text(message, "body"))
+                // A line of a project's fleet where it shares the channel says whose it is.
+                let of = match text(message, "about") {
+                    "" => String::new(),
+                    about if about == its => String::new(),
+                    about => format!(" · {about}"),
+                };
+                format!("[{}{of}] {}{attached}{under}", text(message, "author_name"), text(message, "body"))
             })
             .collect::<Vec<_>>();
         // Said once, where anything is attached: how a file is read by its id.
@@ -453,6 +469,53 @@ async fn docs(client: &Client, args: &Args) -> Result<(), String> {
             })
             .collect();
         if rows.is_empty() { "the channel keeps no documents to hand".to_string() } else { table(&rows) }
+    });
+    Ok(())
+}
+
+/// What a channel's agents are held to, or the factory's usual
+/// (`--usual`): shown, or changed by `--turns` and `--shown`, each a whole
+/// number or `usual` for what holds where the channel says nothing.
+async fn limits(client: &Client, args: &Args) -> Result<(), String> {
+    let mut said = json!({});
+    for (flag, name) in [("turns", "turns_an_hour"), ("shown", "shown")] {
+        match args.value(flag) {
+            None => {}
+            Some("usual") => said[name] = Value::Null,
+            Some(n) => {
+                let n: i64 = n.parse().map_err(|_| format!("`--{flag}` is a whole number, or `usual`"))?;
+                said[name] = json!(n);
+            }
+        }
+    }
+    let path = match args.has("usual") {
+        true => "/api/channel-limits".to_string(),
+        false => format!(
+            "/api/channels/{}/limits",
+            encode(&which(client, args.need(2, "the channel, or --usual")?).await?)
+        ),
+    };
+    let held = match said.as_object().is_some_and(|said| !said.is_empty()) {
+        true => client.call(reqwest::Method::PUT, &path, Some(said)).await?,
+        false => client.get(&path).await?,
+    };
+    let usual = args.has("usual");
+    show(client, &held, || {
+        // Of the factory's usual, what it says; of a channel, what holds and where from.
+        let line = |name: &str, what: &str, shipped: i64| match (usual, &held[name], &held["own"][name]) {
+            (true, Value::Null, _) => format!("{what}: {shipped}, as the program ships"),
+            (true, said, _) => format!("{what}: {said}, the factory's usual"),
+            (false, now, Value::Null) if held["usual"][name].is_null() => {
+                format!("{what}: {now}, as the program ships")
+            }
+            (false, now, Value::Null) => format!("{what}: {now}, the factory's usual"),
+            (false, now, _) => format!("{what}: {now}, this channel's own"),
+        };
+        [
+            line("turns_an_hour", "turns its agents', or its bots', messages may start in an hour", 30),
+            line("shown", "earlier messages an agent is shown with a new one", 12),
+        ]
+        .join("\n")
     });
     Ok(())
 }

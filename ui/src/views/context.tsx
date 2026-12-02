@@ -1,19 +1,28 @@
 // The tools panel: a second, smaller window beside a channel.
 //
-// A few tabs of what is worth having to hand while talking. Which tabs
-// there are is the reader's (`context.ts`): they are added with the + and
-// taken away with the cross on the one showing, and it comes back as it
-// was left, in whichever channel it is opened.
+// A few tabs of what is worth having to hand while talking. Which of its
+// own tabs there are is the reader's (`context.ts`), kept with their
+// account (`toolspins.ts`): they are added with the + and taken away with
+// the cross on the one showing, and it comes back as it was left, in
+// whichever channel it is opened. After them come the tabs the channel
+// pinned for everybody in it, then those the reader pinned there for
+// themselves, any page of the factory (`toolspinned.tsx`), each added from
+// the same + (`toolspicker.tsx`).
 //
 // A thread is read here too. While one is open it is the first tab, put
 // there by opening it and gone when it is closed: it is not one of the
 // reader's tabs, and is not kept.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Attachment, Board, Channel, Member, Message } from '../api.ts';
-import { addable, boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown } from '../context.ts';
+import { boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown } from '../context.ts';
+import { arrangement } from '../arrangedkept.ts';
+import { hiddenPins, panelTabs } from '../pinned.ts';
+import { pinsOf } from '../toolspins.ts';
+import { AddTab } from './toolspicker.tsx';
+import { PinnedBody, PinnedTab, pinTitle } from './toolspinned.tsx';
 import { held } from '../chosen.ts';
 import { workspaces } from '../spaces.ts';
 import { coalesce } from '../events.ts';
@@ -36,9 +45,11 @@ import { ChannelSettings } from './channelset.tsx';
 import { RunsIn } from './runsin.tsx';
 import { runsOn, Standing } from './who.tsx';
 import { AgentSeen, atWork, BotSeen, PersonSeen } from './seen.tsx';
+import { PlanBar } from './planbar.tsx';
 import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
+import { ToolsBack, useSteps } from './toolsback.tsx';
 
 interface ContextProps {
   channel: Channel;
@@ -72,26 +83,24 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
   const reading = thread !== null && front === 'thread';
   // A message being written at length has the panel to itself while its tab is in front.
   const drafting = writing !== null && front === 'write';
-  const tab = reading || drafting ? null : shown(tabs, contextTab.value);
-  const more = addable(tabs);
-  const [adding, setAdding] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!adding) return;
-    const away = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !box.current?.contains(event.target as Node)) setAdding(false);
-    };
-    window.addEventListener('pointerdown', away);
-    window.addEventListener('keydown', away);
-    return () => {
-      window.removeEventListener('pointerdown', away);
-      window.removeEventListener('keydown', away);
-    };
-  }, [adding]);
-  const named = (id: string) => PANELS.find((panel) => panel.id === id)?.name ?? id;
+  // Its own tabs, then the channel's pins the reader did not hide, then the reader's own there.
+  const everyone = pinsOf(channel.id);
+  const entries = panelTabs(tabs, everyone, arrangement.value, channel.id);
+  const ids = entries.map((one) => one.id);
+  const tab = reading || drafting ? null : shown(ids, contextTab.value);
+  const entry = entries.find((one) => one.id === tab) ?? null;
+  const named = (id: string) => {
+    const one = entries.find((each) => each.id === id);
+    if (one && one.kind !== 'own') return pinTitle(one.kind === 'everyone' ? one.pin.tab : one.tab);
+    return PANELS.find((panel) => panel.id === id)?.name ?? id;
+  };
+  const showing = (id: string) => {
+    setFront(null);
+    showContextTab(id);
+  };
   // With more tabs than the panel is wide, the one that is showing is kept in sight.
   const row = useRef<HTMLDivElement>(null);
-  useEffect(() => reveal(row.current), [reading, drafting, tab, tabs.length]);
+  useEffect(() => reveal(row.current), [reading, drafting, tab, entries.length]);
   // And as the row is made narrower or wider (the panel dragged, the window or the size of text changed), which the browser says.
   useEffect(() => {
     const at = row.current;
@@ -100,9 +109,16 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
     told.observe(at);
     return () => told.disconnect();
   }, []);
+  // What was opened from inside the panel has the way back to what showed before (`toolsback.tsx`).
+  const aside = useRef<HTMLElement | null>(null);
+  const placed = useCallback((at: HTMLElement | null) => {
+    aside.current = at;
+    drawn(at);
+  }, []);
+  useSteps(() => aside.current);
   return (
     // It says when it is where it will be, as the drawer does: at once where nothing slides it in.
-    <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={drawn}>
+    <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={placed}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={setContextWidth} />
       <div class="context-tabs tabs-ruled">
         {/* On a phone the panel is over the channel, and over the button that opened it: the way back is at its own head. */}
@@ -148,60 +164,32 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
               </span>
             </button>
           )}
-          {tabs.map((id) => (
-            <button
-              key={id}
-              role="tab"
-              class="view-tab"
-              aria-selected={id === tab}
-              onClick={() => {
-                setFront(null);
-                showContextTab(id);
-              }}
-            >
-              {named(id)}
-              <span
-                class="context-drop"
-                role="button"
-                aria-label={`Remove the ${named(id)} tab`}
-                title="Remove this tab. It can be added again with the +."
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setContextTabs(tabs.filter((one) => one !== id));
-                }}
-              >
-                ×
-              </span>
-            </button>
-          ))}
+          {entries.map((one) =>
+            one.kind === 'own' ? (
+              <button key={one.id} role="tab" class="view-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
+                {named(one.id)}
+                <span
+                  class="context-drop"
+                  role="button"
+                  aria-label={`Remove the ${named(one.id)} tab`}
+                  title="Remove this tab. It can be added again with the +."
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setContextTabs(tabs.filter((id) => id !== one.id));
+                  }}
+                >
+                  ×
+                </span>
+              </button>
+            ) : (
+              <PinnedTab key={one.id} channel={channel} entry={one} selected={one.id === tab} onSelect={() => showing(one.id)} />
+            ),
+          )}
         </div>
-        {more.length > 0 && (
-          <div class="menu-anchor" ref={box}>
-            <button class="ghost icon" aria-label="Add a tab" title="Add a tab to this panel" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-              +
-            </button>
-            {adding && (
-              <div class="menu" role="menu">
-                {more.map((panel) => (
-                  <button
-                    key={panel.id}
-                    role="menuitem"
-                    onClick={() => {
-                      setAdding(false);
-                      setContextTabs([...tabs, panel.id]);
-                      setFront(null);
-                      showContextTab(panel.id);
-                    }}
-                  >
-                    <strong>{panel.name}</strong>
-                    <span class="muted">{panel.says}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {/* Always there: the panel's own tabs not shown, a pin hidden, and any page of the factory are added from it. */}
+        <AddTab channel={channel} own={tabs} hidden={hiddenPins(everyone, arrangement.value, channel.id)} shown={ids} onShow={showing} />
       </div>
+      <ToolsBack front={reading ? 'thread' : drafting ? 'write' : null} />
       {reading && (
         <div class="context-thread" role="tabpanel" aria-label="Thread">
           {thread}
@@ -212,11 +200,12 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           {writing}
         </div>
       )}
-      <div class="context-body" role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
+      <div class={entry && entry.kind !== 'own' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
         {tab === 'media' && <Media messages={messages} />}
         {tab === 'board' && <Plan channel={channel} />}
         {tab === 'docs' && <Docs channel={channel} />}
         {tab === MEMBERS && <Members channel={channel} messages={messages} onSay={onSay} />}
+        {entry && entry.kind !== 'own' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
         {tab === null && !reading && !drafting && <p class="faint">This panel has no tabs. Add the ones you want to hand with the +.</p>}
       </div>
     </aside>
@@ -392,19 +381,21 @@ function AgentRow({ member, slot }: { member: Member; slot: string }) {
         <span class="grow" />
         <span class="faint">{on ? `agent · ${on}` : 'agent'}</span>
       </span>
-      <span class={classes('context-doing', turn ? 'working' : 'faint')}>
-        {turn ? atWork(turn) : kept?.active === false ? 'not running' : isExternal(kept) ? standingOf(kept!, Date.now()) : 'idle'}
-      </span>
+      {turn ? (
+        <PlanBar plan={turn.plan} doing={atWork(turn)} />
+      ) : (
+        <span class="context-doing faint">{kept?.active === false ? 'not running' : isExternal(kept) ? standingOf(kept!, Date.now()) : 'idle'}</span>
+      )}
       {kept && !isExternal(kept) && <span class="faint">may {kept.permission_mode}</span>}
     </MemberCard>
   );
 }
 
-/** The plan: the board's cards by where they stand. The channel's project's board, or the first there is. */
-function Plan({ channel }: { channel: Channel }) {
+/** The plan: the board's cards by where they stand. The channel's project's board, or the first there is; or one pinned to the panel. */
+function Plan({ channel, fixed }: { channel: Channel; fixed?: string }) {
   const boards = projects.value.filter((project) => hasBoard(project.id)).map((project) => project.id);
-  // Those of the workspace the side panel is of, and the channel's own.
-  const { offered, begins } = boardsShown(boards, channel.project ?? null, held.value, workspaces.value);
+  // Those of the workspace the side panel is of, and the channel's own; or the one a pinned board is of.
+  const { offered, begins } = fixed ? { offered: [fixed], begins: fixed } : boardsShown(boards, channel.project ?? null, held.value, workspaces.value);
   const [picked, setPicked] = useState<string | null>(null);
   // A card that is being looked at is on its own project's board, whichever was showing.
   const asked = contextCard.value;

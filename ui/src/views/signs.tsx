@@ -54,6 +54,9 @@ const LOCK = 'M4.2 7.4h7.6v5.8H4.2zM5.9 7.4V5.3a2.1 2.1 0 0 1 4.2 0v2.1';
 const ARCHIVE = 'M2.4 3h11.2v2.8H2.4zM3.4 5.8v7.2h9.2V5.8M6.4 8.4h3.2';
 // A shield: what a project made of a folder that was already there is, once it is trusted.
 // Of an agent's line: one stopped (a square in a ring), and one moved to somewhere else (an arrow into a place).
+// Two bars, for pausing something; a wedge, for letting it go on.
+const PAUSE = 'M5.8 3.6v8.8M10.2 3.6v8.8';
+const PLAY = 'M5.2 3.4v9.2L12.6 8z';
 const STOP = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM6.2 6.2h3.6v3.6H6.2z';
 const MOVE = 'M2.6 8h7.2M7.4 5.4L10 8l-2.6 2.6M8.8 3.2h4.6v9.6H8.8';
 const SHIELD = 'M8 1.9l5.2 1.9v3.9c0 3.1-2.2 5.4-5.2 6.4-3-1-5.2-3.3-5.2-6.4V3.8z';
@@ -71,6 +74,14 @@ const KEY = 'M5.4 6.8a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6zM7.4 7.6l5.4-5.4M1
 // A list with a small cog at its foot: what is set up for a column of a board (the rows about it of the tables beside it).
 const SET_UP = 'M2.4 3.6h8.2M2.4 7.2h6M2.4 10.8h3.6M11.6 8.6a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4zM11.6 7.2v1.4M11.6 13v1.4M8.8 10.8h1.4M13 10.8h1.4';
 // A post and two replies hanging from it: a forum's topics, the place of the rail they have.
+// Out of a box: what is shown here opened somewhere with more room (the composer into the panel, the drawer into a tab).
+const OPEN_OUT = 'M7 3.5H3.5v9h9V9M9.5 3.5h3v3M12.5 3.5L8 8';
+// Two arrows to the right: what lies at the right is put away that way (the drawer).
+const FOLD_RIGHT = 'M8 4l4 4-4 4M4 4l4 4-4 4';
+// A folder: its tab and its body, as a folder of a project's outline or files is drawn in the side panel.
+const FOLDER = 'M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h2.9l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z';
+// A sheet with its corner turned down and two lines on it: a page of a wiki that has no icon of its own.
+const PAGE = 'M4 1.9h5.2l2.8 2.8v9.4H4zM9 1.9v3h3M6.1 8.2h3.8M6.1 10.8h3.8';
 const TOPIC = 'M2.4 2.6h11.2v4H2.4zM4.4 6.6v6.2M4.4 9.4h2M4.4 12.8h2M8.4 9.4h5.2M8.4 12.8h5.2';
 // The product's mark: two strokes of a quill, filled, on a grid of its own.
 // It stands for the program itself (the rail's way to the page about it), and is drawn in the colour
@@ -80,6 +91,14 @@ const MARK = [
   'M15.79,456.19c13.22-25.51,36.69-45.46,65.18-51.26C321.88,421.26,430.45,186.68,519.43,0c-31.2,196.95-134.33,454.47-371.23,445.37-37.94.38-95.93-2.94-132.41,10.82Z',
   'M0,507.17c85.85-122.45,338.72,112.94,491.12-321.1C439.45,551.34,309.59,507.31,0,507.17Z',
 ];
+// A glass with a handle: what finds things (a board's search, the search of everything on the rail).
+const SEEK = 'M7 2.6a4.4 4.4 0 1 0 0 8.8a4.4 4.4 0 1 0 0-8.8zM10.2 10.2l3.4 3.4';
+// Lines that grow shorter: what holds a view to some of its records.
+const FILTER = 'M2.4 4h11.2M4.4 8h7.2M6.4 12h3.2';
+// An arrow up beside one down: the order a view shows its records in.
+const SORT = 'M5 13V3M2.8 5.2L5 3l2.2 2.2M11 3v10M8.8 10.8L11 13l2.2-2.2';
+// Three things and what links them: a workspace's graph.
+const GRAPH = 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -96,6 +115,7 @@ export const signs = {
   copy: () => <Sign d={COPY} />,
   sheets: () => <Sign d={SHEETS} />,
   chevron: () => <Sign d={CHEVRON} size={12} />,
+  graph: (size = 15) => <Sign d={GRAPH} size={size} />,
   foldAll: () => <Sign d={FOLD_ALL} size={14} />,
   unfoldAll: () => <Sign d={UNFOLD_ALL} size={14} />,
   link: () => <Sign d={LINK} />,
@@ -117,12 +137,21 @@ export const signs = {
   archive: (size = 15) => <Sign d={ARCHIVE} size={size} />,
   shield: () => <Sign d={SHIELD} />,
   stop: () => <Sign d={STOP} />,
+  pause: () => <Sign d={PAUSE} />,
+  play: () => <Sign d={PLAY} />,
   move: () => <Sign d={MOVE} />,
   chat: () => <Sign d={CHAT} />,
   person: () => <Sign d={PERSON} />,
   key: () => <Sign d={KEY} />,
   setUp: (size = 14) => <Sign d={SET_UP} size={size} />,
+  seek: (size = 15) => <Sign d={SEEK} size={size} />,
+  filter: () => <Sign d={FILTER} />,
+  sort: () => <Sign d={SORT} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
+  page: (size = 15) => <Sign d={PAGE} size={size} />,
+  folder: (size = 14) => <Sign d={FOLDER} size={size} />,
+  openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
+  foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (
     <svg class="sign mark" viewBox={MARK_BOX} width={size} height={size} fill="currentColor" aria-hidden="true">

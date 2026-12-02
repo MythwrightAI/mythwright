@@ -95,7 +95,7 @@ pub struct Settings {
     /// What says whether a cell that names a behaviour or a behaviour
     /// names one there is ([`crate::named`]); nothing is checked so
     /// without it.
-    engine: Option<conductor::Engine>,
+    pub(crate) engine: Option<conductor::Engine>,
     /// One turn for each project: a look, an export and an apply of one
     /// project's files never meet.
     turns: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
@@ -158,7 +158,18 @@ impl Settings {
 
     fn said(tables: &[(Collection, Vec<Record>)], columns: Option<Vec<String>>) -> Rows {
         let tables = tables.iter().map(|(collection, records)| file::table_of(collection, records)).collect();
-        Rows { columns, tables }
+        Rows { columns, tables, channel: None }
+    }
+
+    /// What a file of `kind` says of `project`'s rows now: the tables, the
+    /// board's columns where it says them, and where the fleet reports
+    /// where it says that ([`crate::reports`]).
+    async fn rows_now(&self, project: &str, kind: &Kind, tables: &[(Collection, Vec<Record>)]) -> Rows {
+        let mut said = Self::said(tables, self.columns(project, kind).await);
+        if kind.channel {
+            said.channel = self.channel_said(project).await;
+        }
+        said
     }
 
     /// The board's columns, where a file of `kind` says them and the
@@ -211,7 +222,7 @@ impl Settings {
         self.studio.projects.get(project).await?;
         let tables = self.tables(project, kind).await?;
         let kept = self.kept(project, kind).await?;
-        let said = Self::said(&tables, self.columns(project, kind).await);
+        let said = self.rows_now(project, kind, &tables).await;
         let version = match &kept {
             Some(kept) if kept.body == file::body(&said) => kept.version,
             Some(kept) => kept.version + 1,
@@ -246,7 +257,7 @@ impl Settings {
                 kind.tables.join(", ")
             )));
         }
-        let said = Self::said(&tables, self.columns(project, kind).await);
+        let said = self.rows_now(project, kind, &tables).await;
         let body = file::body(&said);
         let kept = self.kept(project, kind).await?;
         let path = file::path_of(kind, project);
@@ -337,7 +348,7 @@ impl Settings {
                 return Err(not_applied(&path, &wrong));
             }
         }
-        let said_now = Self::said(&tables, self.columns(project, kind).await);
+        let said_now = self.rows_now(project, kind, &tables).await;
         let kept = self.kept(project, kind).await?;
         if !over && let Some(kept) = &kept {
             let from = read.version.unwrap_or(0);
@@ -349,6 +360,13 @@ impl Settings {
         if columns.is_some() {
             // Checked before anything is written: the rows are written first.
             by.require("board:write")?;
+        }
+        // And where the fleet reports, the same: a channel that cannot be
+        // reported in, or a project with no fleet, refuses the whole file.
+        let channel = read.rows.channel.clone();
+        let moves = kind.channel && channel != said_now.channel;
+        if moves {
+            self.may_move(project, channel.as_deref(), by).await?;
         }
         let mut changes: Vec<Change> = Vec::new();
         for (collection, records) in &tables {
@@ -389,6 +407,12 @@ impl Settings {
         if let Some(columns) = columns {
             after.columns = Some(self.studio.board.set_columns(project, columns, by).await?);
         }
+        // Where the fleet reports is its own setting: it is applied again
+        // with the channel, after the rows, as the columns are written.
+        if moves {
+            self.moved_to(project, channel.as_deref(), by).await?;
+            after.channel = self.channel_said(project).await;
+        }
         let text = file::render(kind, project, version, &after);
         self.put_file(project, kind, &text).await?;
         Ok(Applied {
@@ -415,7 +439,7 @@ impl Settings {
         let _turn = self.turn(project).await;
         let Some(kept) = self.kept(project, kind).await? else { return Ok(Looked::NotKept) };
         let tables = self.tables(project, kind).await?;
-        let said = Self::said(&tables, self.columns(project, kind).await);
+        let said = self.rows_now(project, kind, &tables).await;
         let body = file::body(&said);
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let there = self.disk(project, kind).await;
@@ -498,15 +522,17 @@ impl Settings {
         let data = json!({ "project": project, "kind": kind.name, "path": path, "version": kept.version, "why": why });
         let kept = Kept { differs: Some(differs), ..kept };
         self.keep(project, kind, &kept, Some(("settings.refused", data))).await?;
-        // Said where the project talks, as the factory's bot, where it has
-        // a channel of its name; a channel kept to its members is not one
-        // the factory speaks in for nobody.
+        // Said where the project talks, as the factory's bot: where its fleet
+        // reports, else a channel of its name; a channel kept to its members
+        // is not one the factory speaks in for nobody.
         let channels = &self.studio.channels;
-        if let Ok(reader) = channels.may_find(project, &Principal::system()).await {
+        let talks = self.channel_said(project).await.unwrap_or_else(|| project.to_string());
+        if let Ok(reader) = channels.may_find(&talks, &Principal::system()).await {
             let body = format!(
                 "{why}\nThe file stays as it was written until it is put right; the rows are as they were."
             );
-            let _ = channels.post_speaker(&reader, project, &body, studio::Place::default()).await;
+            let place = studio::Place { about: Some(project), ..studio::Place::default() };
+            let _ = channels.post_speaker(&reader, &talks, &body, place).await;
         }
         Ok(())
     }
@@ -526,7 +552,7 @@ impl Settings {
     /// [`Settings::look_everywhere`] at a start, so that nothing written
     /// between is missed.
     pub fn hear(journal: &journal::Journal) -> journal::FollowEvery {
-        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written,project.moved";
+        const HEARD: &str = "record.created,record.updated,record.removed,collection.ensured,project.file.changed,settings.followed,settings.written,project.moved,fleet.arranged";
         journal.follow_every(journal.now(), HEARD)
     }
 
@@ -547,7 +573,7 @@ impl Settings {
         // after a start or after the folder moved, was never applied).
         let mut folders = self.folders().await;
         let named: Vec<&std::path::Path> = folders.iter().map(|(_, folder)| folder.as_path()).collect();
-        let mut changes = files.within(&named);
+        let mut changes = files.within(&named).or_looking_slowly();
         self.look_at(folders.iter().map(|(project, _)| project)).await;
         loop {
             tokio::select! {
@@ -576,6 +602,8 @@ impl Settings {
                         // The board declared again is its columns, which the board's file says.
                         ("collection.ensured", Some(typed::BOARD)) => file::kind("board"),
                         ("collection.ensured", name) => name.and_then(file::of_table),
+                        // The fleet applied again, perhaps to report elsewhere, which the team's file says.
+                        ("fleet.arranged", _) => file::kind("team"),
                         _ => event.data["collection"].as_str().and_then(file::of_table),
                     };
                     if let Some(kind) = kind {
@@ -624,6 +652,9 @@ impl Settings {
 /// table has: what the rows would say once the file is applied.
 fn with_unnamed(read: Said, now: &Rows) -> Rows {
     let columns = read.rows.columns.clone().or_else(|| now.columns.clone());
+    // Where the fleet reports is what the file says: said nothing, the
+    // project's own.
+    let channel = read.rows.channel.clone();
     let tables = now
         .tables
         .iter()
@@ -635,7 +666,7 @@ fn with_unnamed(read: Said, now: &Rows) -> Rows {
             said
         })
         .collect();
-    Rows { columns, tables }
+    Rows { columns, tables, channel }
 }
 
 fn wanted_of(change: &Change) -> Wanted {

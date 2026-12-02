@@ -221,6 +221,12 @@ pub fn turn(asked: &Turn) -> Result<TurnCame, String> {
         // A row from before the row said how the item came: what a
         // handler wrote of its being sent back.
         "back" => TurnCame::Round(round(false, true, second)),
+        // Given to another agent by somebody while it was worked, its
+        // round stopped for it (`given`); or moved into hand by somebody
+        // where its column's cards are moved on by hand, and so taken
+        // (`hand`): either way it comes to its agent as new, told what was
+        // said, and not as sent back.
+        "given" | "hand" => TurnCame::Round(round(false, false, second)),
         _ => {
             // Whether a round has been told of the move its row now says.
             let heard = word == "heard" && second.parse() == Ok(count);
@@ -267,6 +273,10 @@ pub struct Ended {
     /// ([`held`] says it is no longer the round's): a round that was
     /// stopped for that has not failed, and leaves nothing.
     pub gone: bool,
+    /// Somebody gave the item to another agent while the round was at it,
+    /// and the round was stopped for that: it has not failed, leaves
+    /// nothing, and the item's turn is asked for again, for that agent.
+    pub regiven: bool,
 }
 
 /// What a round that ended comes to, for whoever asked for it.
@@ -280,6 +290,9 @@ pub enum EndedCame {
     Freed,
     /// Nothing more: the round did what there was to do.
     Done,
+    /// It was given to another agent while the round was at it: the place
+    /// is given back here and its turn asked for again.
+    Given,
 }
 
 impl EndedCame {
@@ -288,6 +301,7 @@ impl EndedCame {
             EndedCame::Again(_) => "again",
             EndedCame::Freed => "freed",
             EndedCame::Done => "done",
+            EndedCame::Given => "given",
         }
     }
 }
@@ -299,7 +313,7 @@ impl EndedCame {
 /// said its own question said it a second time then. Said after somebody
 /// had answered, the question was back on the item for good.
 pub fn asks(asked: &Ended) -> Option<(String, String)> {
-    if !asked.asked || asked.asker.is_empty() || asked.failed {
+    if !asked.asked || asked.asker.is_empty() || asked.failed || asked.regiven {
         return None;
     }
     let question = if asked.question.is_empty() { ASKED_NOTHING } else { &asked.question };
@@ -310,7 +324,7 @@ pub fn asks(asked: &Ended) -> Option<(String, String)> {
 /// it failed, which leaves the item where it is. Like what its agent
 /// asked, it is for whoever asked for the round to say, once.
 pub fn left(asked: &Ended) -> Option<String> {
-    if asked.gone {
+    if asked.gone || asked.regiven {
         return None;
     }
     match (asked.failed && !asked.untaken, asked.left) {
@@ -322,7 +336,7 @@ pub fn left(asked: &Ended) -> Option<String> {
 }
 
 /// Every word [`ended`] can answer.
-pub const ENDED_WORDS: &[&str] = &["again", "freed", "done"];
+pub const ENDED_WORDS: &[&str] = &["again", "freed", "done", "given"];
 
 pub fn ended(asked: &Ended) -> Result<EndedCame, String> {
     if asked.tries < 0 {
@@ -331,7 +345,9 @@ pub fn ended(asked: &Ended) -> Result<EndedCame, String> {
             asked.tries
         ));
     }
-    Ok(if asked.failed || asked.untaken || asked.unreached {
+    Ok(if asked.regiven {
+        EndedCame::Given
+    } else if asked.failed || asked.untaken || asked.unreached {
         EndedCame::Freed
     } else if asked.again {
         let word = if asked.back { "again" } else { "unkept" };

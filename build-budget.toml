@@ -123,8 +123,26 @@ clean_dev_s = 300
 # 119.3 s) and on turns of the simulation, eight at once, held by the
 # scenarios that begin first. What is owed: cutting the simulation's
 # wall time (the longest scenario split or its plays made shorter, more
-# turns where memory allows), and lowering this to what that says.
-test_run_s = 300
+# turns where memory allows), and lowering this to what that says.#
+# Raised on 2026-11-30, from 300 to 400, at 391.6 s (the API's suite
+# 255.9 s, the command line's 78.7 s, the runner's 39.0 s), with the
+# machine's load near 13. This is not for something worth having but a
+# fault being put right: the command line's suite went from 26.9 s to
+# 78.7 s because one test, `packages::every_package_here_that_brings_
+# behaviours_does_what_its_cases_say`, takes 57.7 s. It is card 627, and
+# this goes back down to what is measured once it is fixed.
+#
+# Raised on 2026-12-01, from 400 to 450, at 421.8 s (the API's suite
+# 293.1 s, the command line's 56.8 s, the runner's 44.5 s), measured with
+# three workers building beside it. What was added is worth having: the
+# owner's dangerous powers held for minutes after confirming (13 tests of
+# elevation), pins of a channel's Tools panel, a workspace's graph, card
+# types described, the thin MCP door and the packages for two more agent
+# programs; the command line's suite came down from 78.7 s meanwhile.
+# Cards 708 and 709 (an environment's builders, members of environments,
+# `site serve`) came in under the same figure.
+# What is still owed is as above: the simulation's wall time, and card 627.
+test_run_s = 450
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
@@ -225,7 +243,29 @@ test_run_s = 300
 # language: its three crates (`reader`, `blueprint`, `texts`),
 # and the reader of YAML that was not ours that one test held every
 # shipped text to (`yaml-rust2`, with `arraydeque`).
-packages = 474
+#
+# Raised from 474 on 2026-11-30, at 475, for one crate of our own and no
+# new package: a project's saved requests of the API and their answers
+# (`requests`), which `api` was too near its ceiling to hold.
+#
+# Raised to 476 on 2026-11-30 for `shaped`, a crate of our own and no
+# library besides: a factory's own parts as files of its application
+# project, carried across upgrades, put between `modules` and `api` so
+# that `api`, at its ceiling, did not grow.
+#
+# Raised to 477 on 2026-11-30 for `analytics`, a crate of our own and no
+# library besides: a table's Analytics (its whole history, who looked at
+# it, who did what), apart from the studio, which had no room.
+#
+# Raised to 478 on 2026-11-30 for `design`, a crate of our own and no
+# library besides: a project's design library (tokens, components, the
+# tree of nodes every design piece after it stands on), kept out of
+# `kernel` and `studio`, each within a thousand lines of its ceiling.
+#
+# Raised to 479 on 2026-12-01 for `ran`, a crate of our own and no library
+# besides: a page's blocks of code run behind the wall (card 675), kept out
+# of `api` and `studio`, each within a few hundred lines of its ceiling.
+packages = 479
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

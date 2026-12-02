@@ -1,0 +1,23 @@
+/* Keys everywhere (card 664): one focus ring, a strong neutral (`--ring`, style.css), wherever the keyboard is moved to
+   by keys and never on a press of the pointer (`:focus-visible`, in style.css for everything). A pane given the keyboard whole (the page, the drawer)
+   wears it inside its edge; lines of the side panel, tabs and cells inside theirs, so that nothing around them cuts it. */
+.panes > .view:focus-visible, .main > .drawer:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.nav :is(button, [role="button"]):focus-visible, .tabs .tab:focus-visible, .rail-button:focus-visible, .row-menu button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.grid-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.card:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+/* Cards chosen with x, for m and a to act on together. */
+.card.card-picked { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+
+/* While cards wait for a column (m), each column shows the letter that chooses it. */
+.column { position: relative; }
+.column-key {
+  position: absolute; z-index: 2; top: 6px; right: 8px; min-width: 22px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center; border-radius: calc(6px * var(--round));
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: calc(13px * var(--size));
+  box-shadow: var(--shadow);
+}
+.board-moving {
+  margin: 0 16px 8px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: calc(6px * var(--round));
+  background: var(--accent-soft); font-size: calc(13px * var(--size));
+}

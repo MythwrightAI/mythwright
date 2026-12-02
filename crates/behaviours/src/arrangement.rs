@@ -127,7 +127,8 @@ fn agents_asked(steps: &Steps) -> Value {
         "adding": "count",
         "fill": {
             "role": { "slug_of": "title" }, "count": 1, "rank": 0, "permission": "edit", "wall": "on",
-            "git": "read", "outlives": "off", "web": "off", "prompt": "",
+            "git": "read", "outlives": "off", "web": "off", "steps": "off", "on_stop": "fail",
+            "order": "oldest", "prompt": "",
         },
         "giving": {
             "known": { "by": "again", "true": { "like": "id" }, "otherwise": { "like": "title" } },
@@ -161,6 +162,7 @@ fn stages_asked(steps: &Steps, agents: &Did, actions: &Did) -> Value {
             "hands": { "by": "merges", "std/merge": "std/pass-by-hand", "otherwise": { "like": "merges" } },
             "reports": "trouble", "after_restart": "again", "restarts": 3, "refused_means": "note",
             "moved_away": "stop", "next_after": "handed", "finish": [], "later": [], "lasts": "",
+            "driven": "bot", "paused": false, "gives": "role", "gives_to": [],
             "actions": actions.at("/rows"),
         },
         "counting": { "agents": { "of": agents.at("/rows"), "by": "role", "sum": "count", "unless": "again" } },
@@ -233,7 +235,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "permission": item["permission"], "holds": item["holds"], "wall": item["wall"],
             "reads": item["reads"], "changes": item["changes"], "git": item["git"],
             "secrets": item["secrets"], "outlives": item["outlives"], "web": item["web"],
-            "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
+            "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });

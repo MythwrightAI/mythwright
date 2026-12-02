@@ -594,3 +594,88 @@ outputs:
     let unnamed = Rig::new().await;
     assert_eq!(outputs(&unnamed).await, json!({ "slot": "builder", "told": "[]", "loose": true }));
 }
+
+#[tokio::test]
+async fn another_profile_is_started_over_from_this_ones_settings_and_never_this_one_nor_by_a_member() {
+    let shared = Shared::new();
+    let prod = factory(Some("prod"), &shared.registry()).await;
+    let mut dev = factory(Some("dev1"), &shared.registry()).await;
+    let reset = |rig: &Rig, name: &str, token: &str| {
+        let (url, name, token) = (rig.url.clone(), name.to_string(), token.to_string());
+        async move {
+            let response = reqwest::Client::new()
+                .post(format!("{url}/api/profiles/{name}/reset"))
+                .bearer_auth(token)
+                .json(&json!({}))
+                .send()
+                .await
+                .unwrap();
+            (response.status(), response.json::<Value>().await.unwrap_or_default())
+        }
+    };
+    // Starting one over cannot be put back from here: its owner confirms it's them first.
+    let (status, said) = reset(&prod, "dev1", &prod.token).await;
+    assert_eq!((status, said["error"]["kind"].as_str()), (StatusCode::FORBIDDEN, Some("elevate")), "{said}");
+    prod.send("/api/me/elevate", json!({ "password": "correct horse" })).await;
+    // Not the factory asked, which cannot start itself over.
+    let (status, said) = reset(&prod, "prod", &prod.token).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(said.to_string().contains("cannot start itself over"), "{said}");
+    // Not a profile there is not.
+    let (status, said) = reset(&prod, "nowhere", &prod.token).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    // Not by somebody who does not manage this factory.
+    prod.send("/api/tier", json!({ "tier": "premium" })).await;
+    let code = prod.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
+    let grace =
+        json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
+    let (_, grace) = prod.call(Method::POST, "/api/auth/register", None, Some(grace)).await;
+    let member = grace["token"].as_str().unwrap().to_string();
+    let (status, said) = reset(&prod, "dev1", &member).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{said}");
+    assert!(dev.config.data_dir.join("journal.db").is_file(), "nothing was done");
+
+    // Another, stopped: its folder put aside, dated, beside where it was, whole.
+    let data = dev.config.data_dir.clone();
+    dev.stop().await;
+    let (status, said) = reset(&prod, "dev1", &prod.token).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let aside = PathBuf::from(said["aside"].as_str().unwrap());
+    assert!(!data.exists(), "its folder is no longer where it was");
+    assert_eq!(aside.parent(), data.parent(), "beside it");
+    let called = aside.file_name().unwrap().to_string_lossy().into_owned();
+    let was = data.file_name().unwrap().to_string_lossy().into_owned();
+    assert!(called.starts_with(&format!("{was}.before-")), "{called}");
+    assert!(aside.join("journal.db").is_file(), "nothing of it deleted");
+    // Started again, it is a first start, on a folder of its own.
+    dev.start().await;
+    assert!(data.join("journal.db").is_file());
+    let (status, said) = dev.call(Method::GET, "/api/projects", Some(&dev.token), None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "nobody of the factory it was is known to it: {said}");
+}
+
+#[test]
+fn a_folder_started_over_is_put_beside_itself_by_when_and_only_a_profiles_own_that_is_not_asking() {
+    let data = Path::new("/home/ada/.local/share/mw-dev1");
+    let cases = [
+        (0, "mw-dev1.before-1970-01-01-000000"),
+        (1_796_112_826_623, "mw-dev1.before-2026-12-01-081346"),
+        (1_796_112_826_999 + 86_399_000, "mw-dev1.before-2026-12-02-081345"),
+    ];
+    for (now, wanted) in cases {
+        assert_eq!(api::startover::aside(data, now), data.with_file_name(wanted), "{now}");
+    }
+    let usual = Path::new("/home/ada/.local/share/mw");
+    let refused = |name: &str, data: &Path, asking: Option<&Path>, stamped: Option<&str>| {
+        api::startover::refused(name, data, usual, asking, stamped)
+    };
+    assert_eq!(refused("dev1", data, Some(usual), Some("dev1")), None, "another's, asked from the usual one");
+    assert_eq!(refused("dev1", data, None, Some("dev1")), None);
+    let said = |why: Option<String>, part: &str| {
+        assert!(why.as_deref().is_some_and(|why| why.contains(part)), "{why:?}")
+    };
+    said(refused("prod", usual, None, Some("prod")), "never started over");
+    said(refused("dev1", data, Some(data), Some("dev1")), "cannot start itself over");
+    said(refused("dev1", data, None, Some("prod")), "is the `prod` factory's");
+    said(refused("dev1", data, None, None), "there is no factory of the profile `dev1`");
+}

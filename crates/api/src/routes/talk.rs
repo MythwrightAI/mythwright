@@ -46,6 +46,7 @@ pub fn routes() -> Router<App> {
         .route("/channels/{id}/agents", post(channel_bring_in))
         .route("/channels/{id}/members", post(channel_add_person))
         .merge(super::kept::routes())
+        .merge(super::limits::routes())
         .merge(super::archived::routes())
         .route("/people", get(people))
 }
@@ -134,7 +135,7 @@ async fn messages(
         None => channels.messages(&reader, &id, query.before.as_deref(), query.limit.unwrap_or(100)).await?,
     };
     // A file of a project something names is read as whoever reads the message may read it.
-    super::posted::seen_all(&app, &who, &mut messages).await;
+    served::attachments::seen_all(&app.studio, &who, &mut messages).await;
     Ok(Json(json!({ "messages": messages })))
 }
 
@@ -212,23 +213,7 @@ async fn running(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     Ok(Json(json!({ "channel": channel.id, "instances": app.engine.shown(posting) })))
 }
 
-/// The instances that say they post in `channel`: each has a param or a
-/// word of state called `channel` that names it. Of an instance and what
-/// it started, the one at the top: stopping that stops the rest.
-pub(super) fn posts_in<'a>(channel: &studio::Channel, live: &'a [InstanceInfo]) -> Vec<&'a InstanceInfo> {
-    let names = |said: Option<&Value>| {
-        said.and_then(Value::as_str).is_some_and(|said| {
-            let said = said.trim_start_matches('#');
-            said == channel.id || said == channel.name
-        })
-    };
-    let posts = |one: &InstanceInfo| names(one.params.get("channel")) || names(one.state.get("channel"));
-    let found: Vec<&InstanceInfo> = live.iter().filter(|one| posts(one)).collect();
-    let under = |one: &InstanceInfo| {
-        one.parent.as_ref().is_some_and(|parent| found.iter().any(|other| &other.id == parent))
-    };
-    found.iter().copied().filter(|one| !under(one)).collect()
-}
+pub(super) use talk::bots::posts_in;
 
 async fn message_post(
     State(app): State<App>,
@@ -256,6 +241,11 @@ async fn message_post(
         kernel::PrincipalKind::Agent => app.agents.model_in_hand(&reader, &who.id, &id).await,
         _ => None,
     };
+    // And which project it is of, as its own answers say it.
+    let about = match who.kind {
+        kernel::PrincipalKind::Agent => app.agents.slot(&who.id).await.ok().and_then(|slot| slot.project),
+        _ => None,
+    };
     let place = studio::Place {
         reply_to: text(&body, "reply_to"),
         thread: text(&body, "thread").or(asked.as_deref()),
@@ -263,13 +253,14 @@ async fn message_post(
         attachments: &attached,
         // What its author marks it as: a plan, something to discuss.
         mark: text(&body, "mark"),
+        about: about.as_deref(),
         ..studio::Place::default()
     };
     let said = if attached.is_empty() { required(&body, "body")? } else { text(&body, "body").unwrap_or("") };
     let message = app.studio.channels.post_at(&id, &who, said, place).await?;
     // What a file of a project it names is now, as whoever posted it may read it.
     let mut answered = [message];
-    super::posted::seen_all(&app, &who, &mut answered).await;
+    served::attachments::seen_all(&app.studio, &who, &mut answered).await;
     Ok(Json(json!(answered[0])))
 }
 
@@ -348,14 +339,14 @@ async fn attachment_add(
     let channel = channels.get(&reader, &id).await?;
     let media = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok());
     let file = match &query.from {
-        Some(from) => super::posted::recognised(&app, &who, &channel, from, &bytes).await,
+        Some(from) => served::attachments::recognised(&app.studio, &who, &channel, from, &bytes).await,
         None => None,
     };
     if let Some((project, path)) = file {
         who.require("channels:write")?;
         let mut kept =
             channels.attachments.add_file(&reader, &channel.id, &who.actor(), &project, &path).await?;
-        super::posted::seen(&app, &who, &mut kept).await;
+        served::attachments::seen(&app.studio, &who, &mut kept).await;
         return Ok(Json(json!(kept)));
     }
     let kept =
@@ -363,138 +354,23 @@ async fn attachment_add(
     Ok(Json(json!(kept)))
 }
 
-/// What a view is held to, wherever it is opened: it runs in a box with no
-/// origin of its own, so it has nobody's session and can read nothing of
-/// the client; it may run its own scripts and those that are served beside
-/// the client; and it reaches nothing over the network.
-const VIEW_POLICY: &str = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'self'; \
-                           style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; \
-                           font-src data:; form-action 'none'; base-uri 'none'";
-
-/// Put ahead of a view's own page. It gives the page the reader's colours
-/// as they are told to it (`--text`, `--accent` and the rest, and a
-/// `theme` event when they change), a plain starting look, and tells the
-/// channel how tall the page is so that it is given that much room. It
-/// can say nothing to the channel but that. It asks for the colours only
-/// once the page's own scripts have run, so that one listening for them
-/// is listening by the time they come.
-const VIEW_START: &str = r#"<!doctype html><meta charset="utf-8">
-<style>html{color-scheme:light dark}body{margin:0;padding:12px;font:13px/1.5 system-ui,sans-serif;color:var(--text,CanvasText);background:transparent}</style>
-<script>(()=>{const id="__ID__",root=document.documentElement,say=(m)=>parent.postMessage(Object.assign({view:id},m),"*"),
-size=()=>say({height:Math.ceil(root.getBoundingClientRect().height)});
-addEventListener("message",(e)=>{const t=e.source===parent&&e.data&&e.data.theme;if(!t)return;
-for(const k in t.colours)root.style.setProperty("--"+k,t.colours[k]);root.style.colorScheme=t.scheme;
-window.theme=t;dispatchEvent(new CustomEvent("theme",{detail:t}))});
-addEventListener("DOMContentLoaded",()=>{new ResizeObserver(size).observe(root);size();say({ready:true})});
-addEventListener("load",size)})();</script>
-"#;
-
-/// An attachment that is a page, as it is shown in a channel: its own
-/// HTML, with a start put ahead of it, held to [`VIEW_POLICY`].
+/// An attachment that is a page, as it is shown in a channel
+/// (`served::attachments::view`).
 async fn attachment_view(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<axum::response::Response> {
-    use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS};
-    use axum::response::IntoResponse;
-    let not_a_page =
-        |name: &str| Error::invalid(format!("`{name}` is not a page, so there is nothing to show of it"));
-    let gone = |name: &str| Error::not_found(format!("the file of `{name}` is no longer here"));
-    // A page attached to a record (a topic's, put in its text) is shown as that record is read, by whoever may read it.
-    let (id, page) = if studio::attaching::is_of_a_record(&id) {
-        let (found, path) = app.studio.records.attachment(&id, &who).await?;
-        if found.media != studio::attachments::VIEW {
-            return Err(not_a_page(&found.name).into());
-        }
-        (found.id, tokio::fs::read(&path).await.map_err(|_| gone(&found.name))?)
-    } else {
-        let (found, path) = app.studio.channels.attached(&id, &who).await?;
-        if found.media != studio::attachments::VIEW {
-            return Err(not_a_page(&found.name).into());
-        }
-        let page = match found.file {
-            Some(_) => super::posted::bytes_of(&app, &who, &found).await?,
-            None => tokio::fs::read(&path).await.map_err(|_| gone(&found.name))?,
-        };
-        (found.id, page)
-    };
-    let body = format!("{}{}", VIEW_START.replace("__ID__", &id), String::from_utf8_lossy(&page));
-    let headers = [
-        (CONTENT_TYPE, "text/html; charset=utf-8"),
-        (X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        (CONTENT_SECURITY_POLICY, VIEW_POLICY),
-        (CACHE_CONTROL, "private, max-age=3600"),
-    ];
-    Ok((headers, body).into_response())
+    Ok(served::attachments::view(&app.studio, &who, &id).await?)
 }
 
-/// What is shown in the page as it is: pictures a browser draws without
-/// running anything. Everything else is handed over to be saved. An SVG is
-/// drawn by an `<img>`, which runs nothing in it, and opened by itself is
-/// held by the policy `file` sends (`sandbox`, nothing loaded): it is how a
-/// diagram is shown in a topic.
-const SHOWN: &[&str] = &[
-    "image/png",
-    "image/jpeg",
-    "image/gif",
-    "image/webp",
-    "image/avif",
-    "image/svg+xml",
-    "application/pdf",
-    "video/mp4",
-    "video/webm",
-    "text/plain",
-];
-
-/// The file of an attachment.
+/// The file of an attachment (`served::attachments::file_of`).
 async fn attachment(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<axum::response::Response> {
-    // Something attached to a record is read as that record is, by whoever may read it.
-    if studio::attaching::is_of_a_record(&id) {
-        let (found, path) = app.studio.records.attachment(&id, &who).await?;
-        let bytes = tokio::fs::read(&path).await;
-        let bytes =
-            bytes.map_err(|_| Error::not_found(format!("the file of `{}` is no longer here", found.name)))?;
-        return Ok(file(&found.name, &found.media, bytes));
-    }
-    let (found, path) = app.studio.channels.attached(&id, &who).await?;
-    // A file of a project is read as that project's file, as whoever asks may read it.
-    let bytes = match found.file {
-        Some(_) => super::posted::bytes_of(&app, &who, &found).await?,
-        None => tokio::fs::read(&path)
-            .await
-            .map_err(|_| Error::not_found(format!("the file of `{}` is no longer here", found.name)))?,
-    };
-    Ok(file(&found.name, &found.media, bytes))
-}
-
-/// A file attached, as it is handed to whoever may read it: shown where a
-/// browser draws it without running anything, and otherwise to be saved.
-fn file(name: &str, media: &str, bytes: Vec<u8>) -> axum::response::Response {
-    use axum::http::header::{
-        CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS,
-    };
-    use axum::response::IntoResponse;
-    let shown = SHOWN.contains(&media);
-    // A name is put in a header: only what cannot break out of it.
-    let name: String =
-        name.chars().map(|c| if c.is_ascii_graphic() && c != '"' && c != '\\' { c } else { '_' }).collect();
-    let headers = [
-        (CONTENT_TYPE, if shown { media.to_string() } else { "application/octet-stream".to_string() }),
-        (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
-        (CONTENT_SECURITY_POLICY, "sandbox; default-src 'none'; style-src 'unsafe-inline'".to_string()),
-        // Its address says which page asked (`by`): nothing it leads to is told where it was led from.
-        (REFERRER_POLICY, "no-referrer".to_string()),
-        (
-            CONTENT_DISPOSITION,
-            format!("{}; filename=\"{name}\"", if shown { "inline" } else { "attachment" }),
-        ),
-    ];
-    (headers, bytes).into_response()
+    Ok(served::attachments::file_of(&app.studio, &who, &id).await?)
 }
 
 /// The people with an account on this installation: who can be added to a
@@ -551,27 +427,9 @@ async fn channel_bring_in(
         who.require("channels:write")?;
     }
     let channel = app.studio.channels.get(&reader, &id).await?;
-    let spec = SlotSpec {
-        name: required(&body, "name")?.to_string(),
-        adapter: text(&body, "adapter").map(str::to_string),
-        model: text(&body, "model").map(str::to_string),
-        project: text(&body, "project").map(str::to_string).or(channel.project.clone()),
-        channel: Some(channel.id.clone()),
-        instructions: text(&body, "instructions").map(str::to_string),
-        scopes: strings(&body, "scopes"),
-        permission_mode: text(&body, "permission_mode").map(str::to_string),
-        signins: strings(&body, "signins"),
-        role: body.get("role").and_then(Value::as_str).map(str::to_string),
-        rank: body.get("rank").and_then(Value::as_i64),
-        wall: agents::walled::said(body.get("wall"))?,
-        reads: strings(&body, "reads"),
-        changes: strings(&body, "changes"),
-        git: text(&body, "git").map(str::to_string),
-        secrets: strings(&body, "secrets"),
-        outlives: agents::running::said(body.get("outlives"))?,
-        web: agents::running::said_of_the_web(body.get("web"))?,
-        environment: text(&body, "environment").map(str::to_string),
-    };
+    let asked = super::collab::slot_asked(&body)?;
+    let project = asked.project.clone().or(channel.project.clone());
+    let spec = SlotSpec { project, channel: Some(channel.id.clone()), ..asked };
     // Brought in by what an agent is set up by, as one added by hand is.
     let slot =
         crate::byhand::add(&app.engine, &app.agents, spec, crate::byhand::more_of(&body), &who).await?;

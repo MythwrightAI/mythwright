@@ -97,6 +97,8 @@ fn read(collection: &Collection, found: &Found, nth: usize) -> Record {
         created_by: "system".to_string(),
         created: found.at.0,
         updated: found.at.1,
+        edited: found.at.1,
+        edited_by: None,
     }
 }
 
@@ -237,6 +239,8 @@ impl Collections {
             created_by: "system".to_string(),
             created: 0,
             updated: 0,
+            edited: 0,
+            edited_by: None,
         };
         self.save_mockup(&about, &record).await?;
         // What was put there is found, and said, as files are.

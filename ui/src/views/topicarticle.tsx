@@ -1,6 +1,7 @@
-// A topic's article, the first of its page's tabs where it is one
+// A topic's article, its page itself where it is one
 // (`partsOf` in `topicpage.ts`): its summary where it has one, its post
-// (the article itself, read, and written as blocks once Edit is pressed),
+// (the article itself, read by anybody and written in place as blocks by
+// whoever may change it, saving itself: `topicdoc.tsx`),
 // its headings read each with what the page puts beside it (`headed`), its
 // References and the pages that link to it (`articleend.tsx`), and the
 // pages directly under it at its end. The article's column has room at its
@@ -27,7 +28,7 @@ import { BoxesApart, NoteDrawn, SeriesDrawn } from './boxes.tsx';
 import { openOf } from '../topicediting.ts';
 import type { Editing } from '../topicediting.ts';
 import { DocField } from './topicdoc.tsx';
-import { TOPIC_GLYPH } from './topics.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import type { Heading } from '../contents.ts';
 import { Headed } from '../ui.tsx';
 
@@ -52,7 +53,7 @@ export function PagesIn({ pages, mayAdd, onAdd }: { pages: Under[]; mayAdd: bool
             <li key={page.id}>
               <a class="topic-pages-line" href={pageHref(page)} data-topic={page.id}>
                 <span class="topic-pages-glyph" aria-hidden="true">
-                  {TOPIC_GLYPH}
+                  <TopicIcon id={page.id} size={14} />
                 </span>
                 <span class="topic-pages-title">{page.title}</span>
                 {how && <span class="faint topic-pages-status">{how}</span>}
@@ -77,11 +78,8 @@ interface Props {
   mayChange: boolean;
   /** Its summary's band, where the page draws one: at the top of the article. */
   summary?: ComponentChildren;
-  /** What of it is open to be written, and its post opened or left. */
+  /** Where the page asked the cursor to go. */
   editing: Editing;
-  onEditing: (open: boolean) => void;
-  /** Saves its post. */
-  onSave: (body: string) => Promise<boolean>;
   onAddPage: () => void;
   /** Saved empty, the post is no article: a topic that is no page of a wiki is a thread again. */
   onEmptied: () => void;
@@ -90,27 +88,22 @@ interface Props {
   /** A column of what is in it, at its left; and boxes beside it, at its right. */
   contents?: ComponentChildren;
   boxes?: ComponentChildren;
+  /** The cards of what was said on its words, in the page's margin at its right (`topicmargin.tsx`). */
+  margin?: ComponentChildren;
+  /** Whether there are comments on its words (or one begun), for which a centred or full-width column leaves room at its right (`appearance.css`). */
+  margined?: boolean;
   /** What stands beside each heading of its post, where it is read (`topiccontents.tsx`). */
   headed?: (heading: Heading) => ComponentChildren;
-  /** Its post saved and closed, or left: the heading of the section the cursor was in, to be read at. */
-  onBack?: (section: string | null) => void;
 }
 
 /** What says nothing is kept as nothing, and not as the empty line an emptied editor gives; saved so, the post is taken away. */
-const postSaver = (onSave: (body: string) => Promise<boolean>, onEmptied: () => void) => async (body: string) => {
-  const said = body.trim() ? body : '';
-  const kept = await onSave(said);
-  if (kept && !said) onEmptied();
-  return kept;
-};
+const keptAs = (body: string) => (body.trim() ? body : '');
 
-/** A thread's post, where the thread is a question that says something or is being written: over the pages in it and its replies. Read until Edit, as an article's is. */
+/** A thread's post, where the thread is a question that says something or is being written: over the pages in it and its replies. Written in place, as an article's is. */
 export function ThreadPost(props: {
   topic: TopicWhole;
   mayChange: boolean;
   editing: Editing;
-  onEditing: (open: boolean) => void;
-  onSave: (body: string) => Promise<boolean>;
   onEmptied: () => void;
   /** Left before anything is saved in it, where Add post began it: the question has no post again. */
   onLeave?: () => void;
@@ -125,9 +118,9 @@ export function ThreadPost(props: {
         saved={topic.body}
         editable={mayChange}
         {...openOf(props.editing, 'body')}
-        onOpen={props.onEditing}
         empty=""
-        onSave={postSaver(props.onSave, props.onEmptied)}
+        kept={keptAs}
+        onEmptied={props.onEmptied}
         onLeave={props.onLeave}
       />
     </section>
@@ -137,15 +130,14 @@ export function ThreadPost(props: {
 /** A topic's article: as a tab's panel, its note over all, its contents at its left, its boxes at its right, the article between. */
 export function Article(props: Props) {
   const { topic, pages, mayChange } = props;
-  const save = postSaver(props.onSave, props.onEmptied);
   // Whoever may not change it is shown no empty post on a page that holds pages: those are what it says.
   const post = mayChange || topic.body.trim() || pages.length === 0;
   // What its post draws apart from its text, as last saved: its note at the top, and a series at its end.
   const boxed = boxedOf(read(topic.body));
   return (
-    <div class="topic-article" role="tabpanel" id={`topic-article-${topic.id}`} aria-labelledby={`topic-tab-article-${topic.id}`}>
+    <div class="topic-article" id={`topic-article-${topic.id}`} data-margined={props.margined ? '' : undefined}>
       {boxed.head && (
-        <section class="topic-head-note" aria-label="Note">
+        <section class="topic-head-note" aria-label="Note" data-part="note">
           <NoteDrawn box={boxed.head} record={topic.id} head />
         </section>
       )}
@@ -162,18 +154,17 @@ export function Article(props: Props) {
                   saved={topic.body}
                   editable={mayChange}
                   {...openOf(props.editing, 'body')}
-                  onOpen={props.onEditing}
                   empty={mayChange ? '' : 'Nothing is written here yet.'}
-                  onSave={save}
+                  kept={keptAs}
+                  onEmptied={props.onEmptied}
                   onLeave={props.onLeave}
-                  onBack={props.onBack}
                 />
               </BoxesApart.Provider>
             </Headed.Provider>
           </section>
         )}
         {boxed.end.length > 0 && (
-          <section class="topic-boxes-end" aria-label="Series">
+          <section class="topic-boxes-end" aria-label="Series" data-part="series">
             {boxed.end.map((box, at) => (
               <SeriesDrawn key={at} box={box} record={topic.id} />
             ))}
@@ -182,7 +173,12 @@ export function Article(props: Props) {
         <ArticleEnd topic={topic.id} body={topic.body} />
         <PagesIn pages={pages} mayAdd={mayChange} onAdd={props.onAddPage} />
       </div>
-      {props.boxes && <aside class="topic-article-boxes">{props.boxes}</aside>}
+      {props.boxes && (
+        <aside class="topic-article-boxes" data-part="boxes">
+          {props.boxes}
+        </aside>
+      )}
+      {props.margin}
     </div>
   );
 }

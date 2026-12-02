@@ -4,12 +4,12 @@
 //
 // A new project's board has a second view beside Board: Order. Here a
 // board holds a chain of four cards, a diamond of four, two that wait on
-// nothing, two that wait on each other and one that waits on a card that
-// is not there; some are done, one is being worked, the chain is part of
-// one feature and the diamond of another. The order shows them in columns
+// nothing, two that wait on each other and one that waits on a card since
+// taken off the board; some are done, one is being worked, the chain is part of
+// one card of kind Feature and the diamond of another, both done. The order shows them in columns
 // by what can be begun now and what waits on what, with what is done
-// folded away and what waits in a ring set apart; in bands by the feature
-// each is part of, called what the feature is called; and ungrouped. A
+// folded away and what waits in a ring set apart; in bands by the card
+// each is part of, called what that card is called; and ungrouped. A
 // card pointed at marks what it waits on and what waits on it, and pressed
 // it opens as it does on the board. The board's own view is gathered in
 // the same bands. At a phone's width the columns scroll inside the view
@@ -29,16 +29,16 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
-import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { closeTools, detailLine, openSettings, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -50,22 +50,13 @@ const repo = resolve('..');
 const data = join(out, 'ordered-data');
 const home = join(out, 'ordered-home');
 
-// Bigger pieces of work for cards to be part of: a table and nothing more,
-// so that nobody is asked to plan anything here.
-const FEATURES = blueprint({
-  name: 'pieces',
-  description: 'The bigger pieces of work a card may be part of.',
-  holds: ['projects', 'records'],
-  steps: [{ key: 'features', do: 'collection.ensure', with: { name: 'features', fields: { title: { type: 'text', required: true } } } }],
-});
-
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -79,10 +70,6 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // A board as a new project has it, with no fleet to take the cards up and no library.
   await cli('project', 'create', 'Shop', '--without', 'fleet', '--without', 'docs');
-  await loaded(cli, home, FEATURES);
-  await cli('apply', 'pieces', '--project', 'shop');
-  await cli('record', 'add', 'shop', 'features', 'title=Fit the shop out');
-  await cli('record', 'add', 'shop', 'features', 'title=A basket');
 
   // The cards, each with what it waits on, where it is and what it is part of.
   const cards = [
@@ -98,11 +85,14 @@ try {
     ['Print the signs', [], 'ready', 0],
     ['Which came first', [12], 'backlog', 0],
     ['The other one', [11], 'backlog', 0],
-    ['Hang the lights', [99], 'backlog', 0],
+    ['Hang the lights', [14], 'backlog', 0],
+    ['Take the old lights down', [], 'backlog', 0],
   ];
   for (const [title, , status] of cards) await cli('board', 'add', 'shop', title, '--status', status);
+  // The bigger pieces of work they are part of are cards of kind Feature, done here so that the order folds them away.
+  for (const title of ['Fit the shop out', 'A basket']) await cli('board', 'add', 'shop', title, '--status', 'done', '--field', 'kind=Feature');
   for (const [nth, [, after, , part]] of cards.entries()) {
-    const set = [...(after.length ? [`after=${after.map((one) => `shop-${one}`).join(',')}`] : []), ...(part ? [`part_of=shop-features-${part}`] : [])];
+    const set = [...(after.length ? [`after=${after.map((one) => `shop-${one}`).join(',')}`] : []), ...(part ? [`part_of=shop-${cards.length + part}`] : [])];
     if (set.length) await cli('board', 'set', `shop-${nth + 1}`, ...set);
   }
 
@@ -133,6 +123,12 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
+  // What a card waits on is a card of the board when it is named; this one is taken away after, by the route the
+  // board's page takes one away by.
+  await page.evaluate(async () => {
+    const done = await fetch('/api/board/items/shop-14', { method: 'DELETE', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } });
+    if (!done.ok) throw new Error(`could not take shop-14 away: ${done.status}`);
+  });
 
   await side(page, 'Resources');
   await page.locator('.nav').getByText('Shop', { exact: true }).click();
@@ -159,16 +155,29 @@ try {
   const lane = (within, name) => within.locator('.ordered-lane').filter({ has: page.locator('.column-head', { hasText: name }) });
   const inLane = async (within, name) => (await lane(within, name).locator('.card > .card-name').allInnerTexts()).map((one) => one.trim());
   const band = (name) => page.getByRole('region', { name, exact: true });
-  // How the board's view is laid out is a line of the gear of its head, and hangs under the gear.
-  const layoutPanel = async () => {
-    await gearLine(page, /^Layout/);
-    return page.getByRole('dialog', { name: 'Layout' });
+  // How the board's view is laid out is in its Settings, the first tab of the Tools panel beside it, and what it is
+  // held to in the dropdown under its Filter (`viewtune.tsx`), on a filter of its labels.
+  const layoutPanel = () => openSettings(page);
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  const filterPanel = async () => {
+    const chip = page.locator('.view-chip[data-chip="labels"] .view-chip-said');
+    if (await chip.count()) await chip.click();
+    else {
+      await page.locator('.view .view-filter-open').first().click();
+      await dropdown.locator('.tune-pick-box').fill('Labels');
+      await page.keyboard.press('Enter');
+    }
+    await dropdown.locator('.tune-editor[data-filter="labels"]').waitFor();
+    return dropdown;
+  };
+  const filterAway = async () => {
+    await page.keyboard.press('Escape');
+    await dropdown.waitFor({ state: 'detached' });
   };
   const groupBy = async (label) => {
     const panel = await layoutPanel();
     await panel.getByRole('combobox', { name: 'Group by' }).selectOption({ label });
-    await page.keyboard.press('Escape');
-    await panel.waitFor({ state: 'detached' });
+    await closeTools(page);
   };
 
   // A new project's board has the order beside the board, with nothing done to get it.
@@ -206,11 +215,11 @@ try {
   // Of none: two that wait on nothing, one of them given to be worked; one that waits on a card that is not there; and a ring.
   const loose = band('Ungrouped');
   expect(`those that wait on nothing, and the one that waits only on what is not there, to be first, got ${await inLane(loose, 'Can begin now')}`, (await inLane(loose, 'Can begin now')).join() === 'Write the returns policy,Print the signs,Hang the lights');
-  expect('one that waits on a card that is not there to say so', (await loose.locator('.card', { hasText: 'Hang the lights' }).locator('.ordered-waits').innerText()).trim() === 'waits on shop-99, which is not here');
+  expect('one that waits on a card that is not there to say so', (await loose.locator('.card', { hasText: 'Hang the lights' }).locator('.ordered-waits').innerText()).trim() === 'waits on shop-14, which is not here');
   expect(`the two that wait on each other to be set apart, got ${await inLane(loose, 'Waits in a ring')}`, (await inLane(loose, 'Waits in a ring')).join() === 'Which came first,The other one');
   expect('each of them to be marked as in a ring', (await lane(loose, 'Waits in a ring').locator('.badge', { hasText: 'in a ring' }).count()) === 2);
   const sum = (await page.locator('.ordered-sum').innerText()).trim();
-  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '3 cards can be begun now, side by side · 2 more under way · 2 steps after them · 1 done · 2 waiting in a ring');
+  expect(`what is said above them to count what can be begun, got "${sum}"`, sum === '3 cards can be begun now, side by side · 2 more under way · 2 steps after them · 3 done · 2 waiting in a ring');
   expect(`twelve cards to be drawn, got ${await apart('in the order, in bands')}`, (await apart('in the order, in bands')) === 12);
   await still('with the order in bands');
   await page.screenshot({ path: `${out}/ordered-0-in-bands.png` });
@@ -291,8 +300,13 @@ try {
   await groupBy('Part of');
   await band('A basket').waitFor();
   expect(`the board's bands to be the same, got ${await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'))}`, (await page.locator('.bands-band').count()) === 3);
-  expect('a band of the board to hold its own cards in their columns', (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
-  expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 13);
+  // Waited for, as the page shows it: the band is drawn a moment before its columns are filled from the view just saved.
+  await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card', { hasText: 'Draw the basket' }).waitFor({ timeout: 10_000 }).catch(() => undefined);
+  const basketSaid = await band('A basket').evaluate((one) => one.innerText.replace(/\s+/g, ' '));
+  const bandsNow = await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'));
+  if (!basketSaid.includes('Draw the basket')) await page.screenshot({ path: `${out}/ordered-band-missing.png` });
+  expect(`a band of the board to hold its own cards in their columns, got "${basketSaid}" among ${bandsNow}`, (await band('A basket').locator('.column').filter({ has: page.locator('.column-head', { hasText: 'doing' }) }).locator('.card').innerText()).includes('Draw the basket'));
+  expect(`every card to be on the board once, got ${await apart('on the board in bands')}`, (await apart('on the board in bands')) === 15);
   await still('with the board in bands');
   await page.screenshot({ path: `${out}/ordered-7-the-board-in-bands.png` });
   // And a card is still carried from one column to another there, within its band.
@@ -312,7 +326,7 @@ try {
   const byLabel = await page.locator('.bands-band').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join('|'));
   expect(`the bands to be the labels by name and those with none, got ${byLabel}`, byLabel === 'before-preview|in-progress|landed|Ungrouped');
   expect('the card that holds two labels to be in both bands', (await band('before-preview').locator('[data-card="shop-2"]').count()) === 1 && (await band('in-progress').locator('[data-card="shop-2"]').count()) === 1);
-  expect(`every card to be drawn once for each label it holds, got ${await apart('on the board by label')}`, (await apart('on the board by label')) === 14);
+  expect(`every card to be drawn once for each label it holds, got ${await apart('on the board by label')}`, (await apart('on the board by label')) === 16);
   await still('with the board by label');
   await page.screenshot({ path: `${out}/ordered-11-the-board-by-label.png` });
   // It is one card: carried to another column in one band, it is there in the other too, and holds what it held.
@@ -326,29 +340,40 @@ try {
 
   // Held to a label: only the cards that hold it, said in the view's head, counted, and cleared with one press.
   const only = async (label, on) => {
-    const panel = await layoutPanel();
-    const turn = panel.getByRole('switch', { name: `Only Labels ${label}`, exact: true });
+    const panel = await filterPanel();
+    const turn = panel.locator('.tune-thing', { has: page.locator('.tag', { hasText: new RegExp(`^${label}$`) }) }).locator('input');
     if ((await turn.isChecked()) !== on) await turn.click();
-    await page.keyboard.press('Escape');
-    await panel.waitFor({ state: 'detached' });
+    await filterAway();
   };
-  const held = page.getByRole('status', { name: 'What this view is held to' });
-  const said = async () => (await held.locator('span').first().innerText()).replace(/\s+/g, ' ').trim();
-  const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.faint')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
+  // What the view is held to stands in chips under its row of views (`views/viewtune.tsx`). Held from its Filter,
+  // the board everybody sees is the reader's own until saved for everyone, which the bar under the chips says
+  // (`views/drafted.tsx`); every card again is the chip taken away.
+  const held = page.getByRole('group', { name: 'How this view is filtered and sorted' });
+  const bar = page.locator('.view-drafted');
+  const said = async () => (await held.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | ');
+  const showAll = async () => {
+    await held.getByRole('button', { name: /^Remove the filter Labels/ }).click();
+    await held.waitFor({ state: 'detached' });
+  };
+  const counted = async () => (await page.locator('.column-head').evaluateAll((heads) => heads.map((head) => Number(head.querySelector('.column-count')?.textContent ?? 0)))).reduce((sum, one) => sum + one, 0);
   await only('before-preview', true);
   await held.waitFor();
-  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 13.');
+  // The chip says the filter as it is chosen; the cards follow once the view is changed so.
+  await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 3, null, { timeout: 10_000 }).catch(() => undefined);
+  expect(`the head to say what the view is held to, got "${await said()}"`, (await said()) === 'Labels: before-preview');
+  expect('the bar to say only the reader sees it, with Save for everyone and Reset', (await bar.innerText()).includes('Only you see these changes') && (await bar.getByRole('button', { name: 'Save for everyone', exact: true }).count()) === 1 && (await bar.getByRole('button', { name: 'Reset', exact: true }).count()) === 1);
   expect('only the cards that hold the label to be drawn', (await page.locator('.board .card').count()) === 3 && (await page.locator('[data-card="shop-1"]').count()) === 0);
   expect(`the columns to count what is shown, got ${await counted()}`, (await counted()) === 3);
-  expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 13 cards');
+  expect('the head of the page to count them too', (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
   await page.screenshot({ path: `${out}/ordered-12-held-to-a-label.png` });
   await only('in-progress', true);
   await page.locator('[data-card="shop-5"]').waitFor();
-  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview or in-progress: 4 of 13.' && (await page.locator('.board .card').count()) === 4);
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  expect(`two labels to show the cards that hold either, got "${await said()}"`, (await said()) === 'Labels: before-preview, in-progress' && (await page.locator('.board .card').count()) === 4);
+  await showAll();
   await page.locator('[data-card="shop-1"]').waitFor();
-  expect('every card to be back', (await page.locator('.board .card').count()) === 13);
+  expect('every card to be back', (await page.locator('.board .card').count()) === 15);
+  // Grouped and ungrouped, held and shown whole, the board is as everybody sees it again: nothing is the reader's own.
+  await bar.waitFor({ state: 'detached' });
 
   // A view held to a label is a tab of its own, and is held still when the page is read again.
   await page.getByRole('button', { name: 'Add a view' }).click();
@@ -360,12 +385,11 @@ try {
   await renaming.getByLabel('What this view is called').fill('Before preview');
   await page.keyboard.press('Enter');
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await renaming.waitFor({ state: 'detached' });
+  await closeTools(page);
   await page.reload();
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
   await held.waitFor();
-  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Showing only cards with labels before-preview: 3 of 13.' && (await page.locator('.board .card').count()) === 3);
+  expect(`the saved view to be held still, got "${await said()}"`, (await said()) === 'Labels: before-preview' && (await page.locator('.board .card').count()) === 3 && (await page.locator('.view-head .muted').first().innerText()).trim() === '3 of 15 cards');
   const tabsNow = (await views.getByRole('tab').allInnerTexts()).map((one) => one.trim()).join();
   expect(`the view held to a label to be a tab beside the board and the order, got ${tabsNow}`, tabsNow === 'Board,Order,Before preview');
   await apart('held to a label');
@@ -383,13 +407,14 @@ try {
   await groupBy('nothing');
   await only('before-preview', true);
   await held.waitFor();
+  const wantSum = '1 card can be begun now, side by side · 1 more under way · 1 step after them · 0 done';
+  await page.waitForFunction((want) => document.querySelector('.ordered-sum')?.textContent?.trim() === want, wantSum, { timeout: 10_000 }).catch(() => undefined);
   const heldSum = (await page.locator('.ordered-sum').innerText()).trim();
   expect(`the order to say what is shown, got "${heldSum}"`, heldSum === '1 card can be begun now, side by side · 1 more under way · 1 step after them · 0 done');
   expect('a card shown to say what it waits on still', (await page.locator('[data-ordered="shop-3"] .ordered-waits').innerText()).trim() === 'waits on Put the shelves up');
   await apart('in the order held to a label');
   await page.screenshot({ path: `${out}/ordered-15-the-order-held-to-a-label.png` });
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  await showAll();
 
   // A label has a colour, worked out from what it is called and kept nowhere: the same on every card, in the
   // order and on the board, at a band's head, where a view is held to it and where it is offered to be.
@@ -422,19 +447,20 @@ try {
   await same('.bands-head', inOrder);
   expect('a band of cards that hold no label to be headed in plain words', (await band('Ungrouped').locator('.bands-head .tag').count()) === 0);
   await page.screenshot({ path: `${out}/ordered-17-labels-in-colour-by-label.png` });
-  const offered = await layoutPanel();
-  await offered.getByRole('switch', { name: 'Only Labels urgent', exact: true }).waitFor();
-  await same('[role="dialog"] [aria-label="Only by Labels"]', inOrder);
-  expect('the name beside what records are gathered by to have its room', await offered.locator('.layout-option', { hasText: 'Group by' }).locator('span').first().evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
-  await offered.getByRole('switch', { name: 'Only Labels urgent', exact: true }).click();
+  const laidOut = await layoutPanel();
+  expect('the name beside what records are gathered by to have its room', await laidOut.locator('.layout-option', { hasText: 'Group by' }).locator('span').first().evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
+  await closeTools(page);
+  const offered = await filterPanel();
+  const urgent = offered.locator('.tune-thing', { has: page.locator('.tag', { hasText: /^urgent$/ }) }).locator('input');
+  await urgent.waitFor();
+  await same('.dropdown .tune-things', inOrder);
+  await urgent.click();
   await page.screenshot({ path: `${out}/ordered-18-labels-where-a-view-is-held.png` });
-  await page.keyboard.press('Escape');
-  await offered.waitFor({ state: 'detached' });
+  await filterAway();
   await held.waitFor();
-  await same('.held', inOrder, ['urgent']);
-  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Showing only cards with labels urgent: 2 of 13.');
-  await held.getByRole('button', { name: 'Show all' }).click();
-  await held.waitFor({ state: 'detached' });
+  await same('.view-chips', inOrder, ['urgent']);
+  expect(`what the view is held to to be said in words still, got "${await said()}"`, (await said()) === 'Labels: urgent');
+  await showAll();
   // A card's labels are picked from those its board's cards already hold, not typed again for each card.
   await page.locator('.board [data-card="shop-13"]').click();
   const opened = drawerAtRest(page);
@@ -474,11 +500,12 @@ try {
   // A card is added from the order as from the board, and waiting on nothing it can be begun.
   await views.getByRole('tab', { name: 'Order', exact: true }).click();
   await page.locator('.ordered').waitFor();
-  await gearLine(page, /^Add a card/);
+  await detailLine(page, /^Add a card/);
   await page.locator('.ordered-above input').fill('Sweep up');
   await page.keyboard.press('Enter');
   await lane(page.locator('.ordered'), 'Can begin now').locator('.card', { hasText: 'Sweep up' }).waitFor();
   expect('where it was written to be put away once it is added', (await page.locator('.ordered-above').count()) === 0);
+  await closeTools(page);
 
   // A board nobody has put in order: many cards, long titles, labels, and nothing waiting on anything.
   await cli('project', 'create', 'Works', '--without', 'fleet', '--without', 'docs');

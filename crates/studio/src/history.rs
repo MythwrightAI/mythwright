@@ -75,15 +75,18 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
 /// Whether an event says only that something changed which is not news of
 /// the record: where it sits among the others, or a field its collection
 /// declared `quiet`, which is there to show what an event of its own has
-/// already said.
-fn not_news(collection: &Collection, data: &Value) -> bool {
+/// already said; but one the door that changed it said in words of its own
+/// (`crate::became::said_by_door`), which is the news.
+pub(crate) fn not_news(collection: &Collection, data: &Value) -> bool {
     let Some(changed) = data.get("changed").and_then(Value::as_array) else {
         return false;
     };
     !changed.is_empty()
         && changed.iter().all(|name| {
             name.as_str().is_some_and(|name| {
-                name == "position" || collection.field(name).is_some_and(|field| field.quiet)
+                name == "position"
+                    || (collection.field(name).is_some_and(|field| field.quiet)
+                        && crate::became::said_by_door(data, name).is_none())
             })
         })
 }
@@ -152,7 +155,7 @@ impl Collections {
     /// `shop-2-5` may be `shop`'s or `shop-2`'s: only what is kept says
     /// which, and a line of history is kept by its record whether or not
     /// the record still is.
-    fn may_keep(&self, id: &str) -> Vec<Journal> {
+    pub(crate) fn may_keep(&self, id: &str) -> Vec<Journal> {
         let mut asked: Vec<Journal> = Vec::new();
         let dashes = id.match_indices('-').map(|(at, _)| at);
         for project in dashes.map(|at| &id[..at]).chain(std::iter::once("")) {
@@ -233,6 +236,20 @@ impl Collections {
             (Some(_), None) => bot.clone(),
             (None, _) => who(identity, &event.source).await,
         };
+        // A change says what each field it changed was and came to, where
+        // its event says; the words every table that shipped said one in
+        // before it could are read as the words it is said in now.
+        let worded =
+            self.became(collection, event, identity).await.map(|words| crate::became::saying(event, words));
+        let now_said;
+        let rule = match (rule.says.as_deref(), &worded) {
+            (Some(kernel::became::BEFORE), Some(_)) => {
+                now_said = Rule { topic: rule.topic.clone(), says: Some(kernel::became::NOW_SAID.into()) };
+                &now_said
+            }
+            _ => rule,
+        };
+        let worded = worded.as_ref().unwrap_or(event);
         let said = match event.data.get("restored").and_then(Value::as_bool) == Some(true) {
             // Given back from the Trash, and not added: in the words a table
             // gives that (`<topic>.restored`), else in the usual ones.
@@ -242,9 +259,17 @@ impl Collections {
                     None => format!("{who} gave it back from the Trash"),
                 }
             }
-            false => marked(said(rule, event, &who), rule, event),
+            false => marked(said(rule, worded, &who), rule, event),
         };
         let (who, mut said) = as_called(&who, &said, &data, &bot);
+        // A reply says whom it answers, by their name as the line of what it answers has it.
+        if let Some(parent) = (event.topic == crate::records::COMMENTED)
+            .then(|| event.data.get(crate::replied::PARENT).and_then(Value::as_u64))
+            .flatten()
+        {
+            let to = self.who_said(&collection.project, &record, parent).await;
+            said = kernel::worded::replied(&said, &who, to.as_deref());
+        }
         // A change somebody asked for and another approved says who approved it.
         if let Some(by) = event.data.get("approved_by").and_then(Value::as_str) {
             let by = self::who(identity, &Source::actor(by.to_string())).await;
@@ -261,6 +286,19 @@ impl Collections {
         // read the table, as the event was, and by nobody else.
         let source = Source::actor("system").taking(collection.reads.as_deref());
         Some(Noted { project: collection.project.clone(), record, who, said, told, source, data })
+    }
+
+    /// Who did what is the line of `record`'s history at `seq`, by name as
+    /// the line has them: nothing where there is no such line.
+    async fn who_said(&self, project: &str, record: &str, seq: u64) -> Option<String> {
+        let record = record.to_string();
+        let found = self.rows(project).db().call(move |connection| {
+            let mut asked =
+                connection.prepare("SELECT who FROM record_history WHERE record = ?1 AND seq = ?2")?;
+            let mut rows = asked.query_map(params![record, seq as i64], |row| row.get::<_, String>(0))?;
+            rows.next().transpose()
+        });
+        found.await.ok().flatten()
     }
 
     /// Writes the lines an event came to, each against its record, once:
@@ -344,16 +382,20 @@ impl Collections {
         event: &Event,
         identity: &Identity,
     ) -> Option<talk::commented::Comment> {
-        // Only a page of a wiki is followed: no other record is read for it.
-        let follow = match collection.model.as_deref() == Some(kernel::topics::MODEL) {
-            true => match self.record(record).await {
-                Ok((_, kept)) => self.following(collection, &kept, event.seq).await,
-                Err(_) => Default::default(),
-            },
-            false => Default::default(),
-        };
+        // Only a page of a wiki is followed, and only a card says who of it
+        // is told what: no other record is read for it.
+        let (mut follow, mut told) = (Default::default(), Default::default());
+        if collection.model.as_deref() == Some(kernel::topics::MODEL) {
+            if let Ok((_, kept)) = self.record(record).await {
+                follow = self.following(collection, &kept, event.seq).await;
+            }
+        } else if collection.model.as_deref() == Some(crate::models::CARD.name)
+            && let Ok((_, kept)) = self.record(record).await
+        {
+            told = crate::named::notified(&kept.data);
+        }
         let whose = self.whose(&event.data, event, identity).await;
-        crate::named::comment(collection, record, event, whose, follow)
+        crate::named::comment(collection, record, event, whose, follow, told)
     }
 
     /// What a change of `record` is to whoever follows it, or a page above
@@ -524,10 +566,15 @@ impl Collections {
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
                 }
-                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN {
+                let grown = event.topic == "collection.grown";
+                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN || grown
+                {
                     let now = this.list(None).await.unwrap_or_default();
                     // One whose history was just declared, or declared differently, is given what already happened.
-                    for collection in now.iter().filter(|collection| !collection.history.is_empty()) {
+                    // Words a start gave a table that lacked them (`crate::grown`) speak from then on:
+                    // what they are of was said already, and a line keeps its words.
+                    for collection in now.iter().filter(|collection| !grown && !collection.history.is_empty())
+                    {
                         let before = declared
                             .iter()
                             .find(|was| was.project == collection.project && was.name == collection.name);

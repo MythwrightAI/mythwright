@@ -122,6 +122,8 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
     })
     .await;
     let (mut rig, gate) = (Rig::owned(rig).await, gate.unwrap());
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(&rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let mut manages: Vec<&str> = kernel::principal::MEMBER_SCOPES.to_vec();
@@ -209,6 +211,20 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
         assert!(one["started"].is_i64() && one["cost_usd"].is_number() && one["prompt"] == "", "{one}");
         assert!(one.get("asked").is_none(), "what was asked is handed to {who}: {one}");
     }
+    // The list of agents says it is at work to anybody; where, and what it answers, to a member only.
+    let at = |listed: Value| {
+        listed["agents"].as_array().unwrap().iter().find(|one| one["name"] == "scribe").unwrap()["working"]
+            .clone()
+    };
+    let (_, listed) = rig.call(Method::GET, "/api/agents", Some(&mira.token), None).await;
+    let working = at(listed);
+    assert_eq!((&working["turn"], &working["channel"]), (&json!(turn), &json!(channel)), "{working}");
+    assert!(working["reply_to"].is_string(), "{working}");
+    let (status, listed) = rig.call(Method::GET, "/api/agents", Some(&nell.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{listed}");
+    reads_none("by Nell, in the list of agents", &listed.to_string(), &marked);
+    let working = at(listed);
+    assert_eq!((&working["turn"], &working["reply_to"]), (&json!(turn), &Value::Null), "{working}");
 
     // 29: that it was queued and began was told to a member as it was
     // said, and to nobody else.

@@ -140,7 +140,14 @@ export function diagramName(text: string): string {
 }
 
 /** The smallest a diagram's words are drawn at, in pixels, where it is made smaller to fit its column. */
-export const READABLE = 11;
+export const READABLE = 10;
+
+/**
+ * How many times wider than its column a diagram may be and still be made
+ * smaller to fit it. Past it, made smaller its words and boxes are too
+ * small to read, and it is drawn as large as it was drawn, scrolled.
+ */
+export const MOST_FITTED = 1.6;
 
 /** How a diagram is drawn in its column: how wide, in pixels, and whether its box scrolls sideways for the rest. */
 export interface DiagramWidth {
@@ -152,9 +159,12 @@ export interface DiagramWidth {
  * How wide a diagram is drawn, of the width it was drawn at (`natural`),
  * the column's (`column`) and the size its words were drawn at (`text`;
  * nothing where none were measured). One narrower than the column is drawn
- * as it is; a wider one is made smaller to fit while its words still read
- * (`READABLE`), and past that is drawn at the size they read at, never
- * larger than itself, and scrolls sideways in its box.
+ * as it is. A wider one is made as small as the column where it is at most
+ * `MOST_FITTED` times as wide and its words still read so (`READABLE`), so
+ * that the whole of it is seen at once; past that it is drawn as large as
+ * it was, and scrolls sideways in its box from its left edge. Drawn at a
+ * size between, it was neither: its words were small and most of it still
+ * out of sight.
  */
 export function diagramWidth(natural: number, column: number, text: number): DiagramWidth {
   if (!(Number.isFinite(natural) && natural > 0)) return { width: 0, scrolls: false };
@@ -162,10 +172,8 @@ export function diagramWidth(natural: number, column: number, text: number): Dia
   const fit = column / natural;
   // Words never measured are taken to be the library's usual size.
   const said = Number.isFinite(text) && text > 0 ? text : 16;
-  const least = Math.min(1, READABLE / said);
-  if (fit >= least) return { width: Math.floor(column), scrolls: false };
-  const width = Math.round(natural * least);
-  return { width, scrolls: width > column };
+  if (fit * MOST_FITTED >= 1 && fit * said >= READABLE) return { width: Math.floor(column), scrolls: false };
+  return { width: Math.round(natural), scrolls: true };
 }
 
 /** The size most of a diagram's words are drawn at: the middle of the sizes measured, nothing where there are none. */

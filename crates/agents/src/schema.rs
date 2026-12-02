@@ -248,4 +248,29 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- nought: the column is added and no row is written.
     ALTER TABLE turns ADD COLUMN cost_said INTEGER;
 ",
+    "
+    -- Whether a slot's agent is asked to list its steps before it starts
+    -- and keep the list as it goes: a sentence more in what it is told,
+    -- and its program's own list turned on where its package says how.
+    -- Off unless somebody says so, for a slot from before as for a new
+    -- one, since it changes what the agent is told.
+    ALTER TABLE slots ADD COLUMN steps INTEGER NOT NULL DEFAULT 0;
+",
+    "
+    -- What stopping a slot's agent does to the turns waiting for it
+    -- (`fail`, `keep`, `hand_on`), and the order it takes them in
+    -- (`oldest`, `people_first`, `cards_first`): what was always done for
+    -- a slot from before, as for a new one, until somebody says otherwise.
+    ALTER TABLE slots ADD COLUMN on_stop TEXT NOT NULL DEFAULT 'fail';
+    ALTER TABLE slots ADD COLUMN queue_order TEXT NOT NULL DEFAULT 'oldest';
+    -- And a turn still waiting may be handed to another agent of the same
+    -- project as the one it was asked of is stopped (`hand_on`): it is
+    -- still of that project, and of the agent it was asked of once begun.
+    DROP TRIGGER IF EXISTS turns_project_stays;
+    CREATE TRIGGER turns_project_stays BEFORE UPDATE OF slot, project ON turns
+    WHEN NEW.project IS NOT OLD.project OR (NEW.slot IS NOT OLD.slot AND OLD.status IS NOT 'queued')
+    BEGIN
+        SELECT RAISE(ABORT, 'a turn is of the agent it was asked of, and of the project that agent was of then, and of no other afterwards, but that one still waiting is handed to another agent of that project');
+    END;
+",
 ];

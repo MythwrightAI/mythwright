@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changes, documentAt, fileOf, folderOf, isLibrary, pagesOf, pathOf, placeFor, shelves, titleOf } from './library.ts';
+import { changes, documentAt, fileOf, folderOf, isLibrary, pagesOf, pathOf, placeFor, placeOf, shelves, titleOf } from './library.ts';
 import type { Row } from './table.ts';
 
 const row = (id: string, data: Record<string, unknown> = {}): Row => ({ id, number: 0, data, position: 0, created: 0, updated: 0 });
@@ -47,6 +47,43 @@ test('the documents are set out by folder, the library first and each folder by 
     ['guides', ['First steps', 'Installing it']],
   ]);
   assert.deepEqual(shelves([]), []);
+});
+
+test("a library's other files are beside its documents, and a folder of files alone is a shelf of its own", () => {
+  const rows = [row('shop-docs:guides:install', { title: 'Installing it', path: 'guides/install.md' }), row('shop-docs:welcome', { title: 'Welcome', path: 'welcome.md' })];
+  const file = (path: string, dir = false) => ({ path, dir, size: 1 });
+  const entries = [
+    file('docs', true),
+    file('docs/cover.png'),
+    file('docs/guides/install', true),
+    file('docs/guides/install/map-10.png'),
+    file('docs/guides/install/map-2.png'),
+    file('docs/guides/install.md'),
+    file('docs/welcome.md'),
+    file('src/main.rs'),
+    file('docs-old/elsewhere.png'),
+  ];
+  const set = shelves(rows, entries, docs).map((shelf) => [shelf.folder, shelf.rows.map(titleOf), shelf.files.map((one) => one.path)]);
+  assert.deepEqual(set, [
+    ['', ['Welcome'], ['docs/cover.png']],
+    ['guides', ['Installing it'], []],
+    ['guides/install', [], ['docs/guides/install/map-2.png', 'docs/guides/install/map-10.png']],
+  ]);
+  // A library that is the whole project has the files that are with its documents, and not every file of the project.
+  const top = [row('shop-docs:README', { path: 'README.md' }), row('shop-docs:notes:plan', { path: 'notes/plan.md' })];
+  const project = [file('logo.png'), file('README/screen.png'), file('README/old/first.png'), file('notes/sketch.png'), file('notes/plan/board.jpg'), file('src/icon.png'), file('target/out.bin')];
+  const whole = shelves(top, project, { ...docs, at: '.' }).map((shelf) => [shelf.folder, shelf.files.map((one) => one.path)]);
+  assert.deepEqual(whole, [
+    ['', ['logo.png']],
+    ['notes', ['notes/sketch.png']],
+    ['notes/plan', ['notes/plan/board.jpg']],
+    ['README', ['README/screen.png']],
+    ['README/old', ['README/old/first.png']],
+  ]);
+  // Where a folder is from the top of the project, for what is dropped on it.
+  assert.equal(placeOf(docs, 'guides/install'), 'docs/guides/install');
+  assert.equal(placeOf(docs, ''), 'docs');
+  assert.equal(placeOf({ ...docs, at: '.' }, ''), '');
 });
 
 test('a library is read as pages at an address of its own', () => {

@@ -59,6 +59,16 @@ impl Agents {
         self.said(spec, by, standing).await.map(drop)
     }
 
+    /// What `spec` would make of the slot that is there, held to what `by`
+    /// holds as `ensure` holds it, with nothing written; nothing, of one
+    /// this factory does not start.
+    pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
+        Ok(match self.said(spec, by, true).await? {
+            Ready::Slot(said) => Some(said.slot),
+            Ready::Outside(..) => None,
+        })
+    }
+
     /// The agents a migration noted as owed a text of their own, which a
     /// start looks at once (`api::adopted`).
     pub async fn owed_texts(&self) -> Result<Vec<String>> {
@@ -102,6 +112,10 @@ impl Agents {
         self.write_slot(slot.clone()).await?;
         drop(environs);
         drop(turn);
+        // Added back, it takes up what was kept waiting for it as it stopped.
+        if slot.active && existing.as_ref().is_some_and(|was| !was.active) {
+            self.wake(&name);
+        }
 
         // The slot keeps its credential while it still says the right thing:
         // applying a fleet again must not pull the token out from under an
@@ -127,6 +141,11 @@ impl Agents {
     /// written: the slot as it would be, with the turn at choosing held.
     async fn said(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Ready<'_>> {
         by.require("agents:write")?;
+        // An agent never holds what is held only while elevated, whoever
+        // gives it (`kernel::principal::refuse_kept`).
+        if let Some(scopes) = &spec.scopes {
+            kernel::principal::refuse_kept(scopes, "an agent")?;
+        }
         let channel = spec.channel.clone();
 
         // Telling an agent to draw a sign-in hands its program a secret.
@@ -295,6 +314,15 @@ impl Agents {
             secrets,
             outlives,
             web,
+            steps: spec.steps.or(existing.as_ref().map(|slot| slot.steps)).unwrap_or(false),
+            on_stop: match spec.on_stop {
+                Some(said) => kernel::queues::OnStop::of(&said).map_err(Error::invalid)?.word().to_string(),
+                None => existing.as_ref().map_or_else(|| "fail".to_string(), |slot| slot.on_stop.clone()),
+            },
+            order: match spec.order {
+                Some(said) => kernel::queues::Order::of(&said).map_err(Error::invalid)?.word().to_string(),
+                None => existing.as_ref().map_or_else(|| "oldest".to_string(), |slot| slot.order.clone()),
+            },
             // Brought in again, one that was stopped is in and one that
             // was leaving stays; told only what it holds, it is as it was.
             active: !standing || existing.as_ref().is_none_or(|slot| slot.active),
@@ -339,12 +367,13 @@ impl Agents {
     /// Writes a slot's row, whole: a new one, or over the one of its name.
     pub(crate) async fn write_slot(&self, row: Slot) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
+        self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
         self.inner
             .journal
             .db()
             .call(move |connection| {
                 connection.execute(
-                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)"),
+                    &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)"),
                     params![
                         row.name,
                         row.adapter,
@@ -368,7 +397,10 @@ impl Agents {
                         row.outlives,
                         row.web,
                         row.since,
-                        row.environment
+                        row.environment,
+                        row.steps,
+                        row.on_stop,
+                        row.order
                     ],
                 )
             })

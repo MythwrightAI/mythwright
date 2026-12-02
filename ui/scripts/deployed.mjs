@@ -1,7 +1,9 @@
-// An environment loaded from a branch, in its drawer: a project that is a
-// repository with branches of its own and a remote beside it with one
-// more, made by the check; the blueprint it is loaded by (the factory's
-// own) said in the drawer, a name the daemon refuses said in its sentence; the branches
+// An environment loaded from a branch, in its drawer's Source and builder:
+// a project that is a repository with branches of its own and a remote
+// beside it with one more, made by the check; Run closed and saying a
+// builder is to be chosen first, the builder (the factory's own, a
+// blueprint that takes a branch) chosen in the picker by what it says it
+// does, and what Run would do said in words; the branches
 // offered, the remote's come by only once Fetch is pressed and said by
 // what came; a branch chosen and Run, the deploy's stages appearing and
 // ending as it goes, each by its key, with the page never
@@ -84,7 +86,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'),
 // Git as the check asks it: who commits is what the repository says, never whoever runs the check.
 const gitEnv = Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_(AUTHOR|COMMITTER)_/.test(name)));
 const git = (dir, ...args) => run('git', ['-C', dir, ...args], { env: gitEnv });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -159,13 +161,13 @@ try {
   await unfoldAll(page);
   let readsAfterSignIn = reads;
 
-  // ---- the environment opened, and the blueprint it is loaded by said there ------------------
+  // ---- the environment opened, and its builder chosen there ---------------------------------
   await nav.locator('[data-project="shop"]').getByText('Environments', { exact: true }).click();
   await page.getByRole('heading', { name: 'Shop environments', level: 1 }).waitFor();
   const panel = page.locator('.envs-page');
   const row = panel.locator('tr[data-environment="dev"]');
   // Nothing has run under it and it names no blueprint it is loaded by: said, with the command that names one.
-  const unsaid = /^nothing has run under it, and no blueprint loads it from a branch: `\S+ project environment shop dev deploy <blueprint>` names one$/;
+  const unsaid = /^nothing has run under it, and no builder is chosen to load it from a branch: `\S+ project environment shop dev builder <name>` chooses one$/;
   await row.locator('[data-last-run]', { hasText: unsaid }).waitFor();
   await row.click();
   const drawer = drawerAtRest(page);
@@ -173,32 +175,49 @@ try {
   const loaded = opened.locator('.envs-loaded');
   await loaded.waitFor();
   const runButton = loaded.getByRole('button', { name: 'Run', exact: true });
-  await loaded.getByText('Say the blueprint it is loaded by first.').waitFor();
-  expect('Run closed until it says a blueprint', await runButton.isDisabled());
-  const field = loaded.getByLabel('The blueprint it is loaded by');
-  await field.fill('nowhere');
-  await field.press('Enter');
-  await page.getByText('there is no blueprint `nowhere` for `shop`', { exact: false }).first().waitFor();
-  await field.fill('deploy');
+  await loaded.locator('[data-run-said]', { hasText: /^Choose a builder first: Run hands it the branch/ }).waitFor();
+  expect('Run closed until a builder is chosen', await runButton.isDisabled());
+  const builderPick = loaded.getByLabel('Builder', { exact: true });
+  await loaded.locator('.envs-builder-pick option[value="deploy"]', { hasText: 'deploy · Build the branch it is handed and serve it.' }).waitFor({ state: 'attached' });
   const said = page.waitForResponse((answer) => answer.url().endsWith('/environments/dev/deploy') && answer.request().method() === 'PUT' && answer.ok());
-  await field.press('Enter');
+  await builderPick.selectOption('deploy');
   await said;
+  await loaded.locator('[data-run-said]', { hasText: /runs deploy: Build the branch it is handed and serve it\.$/ }).waitFor();
   await loaded.getByText('It has not been run yet.').waitFor();
   await row.locator('[data-last-run]', { hasText: /^never run$/ }).waitFor();
 
   // ---- the branches, the remote's only once somebody fetches ---------------------------------
-  const select = loaded.getByLabel('The branch to load it from');
-  const offered = async () => (await select.locator('option').allInnerTexts()).map((text) => text.split(' · ')[0]);
-  await page.waitForFunction(() => document.querySelectorAll('.envs-loaded select option').length >= 3);
+  // The app's own list (`branchpick.tsx`): opened from the field, a line a branch, kept inside the window.
+  const select = loaded.getByRole('button', { name: 'The branch to load it from', exact: true });
+  const list = page.locator('.branch-list');
+  const offered = async () => {
+    await select.click();
+    await list.waitFor();
+    const names = await list.locator('.branch-line .branch-name').allInnerTexts();
+    const box = await list.boundingBox();
+    const view = page.viewportSize();
+    expect(`the list of branches inside the window, got ${JSON.stringify(box)} in ${JSON.stringify(view)}`, box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width + 0.5 && box.y + box.height <= view.height + 0.5);
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'detached' });
+    return names;
+  };
+  const pick = async (name) => {
+    await select.click();
+    await list.getByRole('option', { name: new RegExp(`^${name.replace(/[/.]/g, '\\$&')}\\b`) }).click();
+    await list.waitFor({ state: 'detached' });
+  };
+  await page.waitForFunction(() => document.querySelector('.envs-loaded .branch-field') !== null);
   expect(`the project's own branches offered, got ${await offered()}`, JSON.stringify(await offered()) === '["broken","dev","main"]');
   await page.screenshot({ path: `${out}/deployed-0-branches.png` });
   await loaded.getByRole('button', { name: 'Fetch', exact: true }).click();
   await page.getByText('Fetched. new: `origin/feature`.', { exact: true }).first().waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll('.envs-loaded select option')].some((one) => one.value === 'origin/feature'));
-  expect(`the remote's branch offered once fetched, got ${await offered()}`, (await offered()).includes('origin/feature'));
+  let once = [];
+  for (let tries = 0; tries < 20 && !once.includes('origin/feature'); tries++) once = await offered();
+  expect(`the remote's branch offered once fetched, got ${once}`, once.includes('origin/feature'));
 
   // ---- Run, and the stages as they go ---------------------------------------------------------
-  await select.selectOption('origin/feature');
+  await pick('origin/feature');
+  expect(`the field to say the branch chosen, got ${await select.innerText()}`, (await select.locator('.branch-name').innerText()) === 'origin/feature');
   expect('Run open once a branch is chosen', !(await runButton.isDisabled()));
   await page.screenshot({ path: `${out}/deployed-1-chosen.png` });
   await runButton.click();
@@ -220,7 +239,7 @@ try {
   await page.screenshot({ path: `${out}/deployed-4-done.png` });
 
   // ---- run again for a branch whose build fails ----------------------------------------------
-  await select.selectOption('broken');
+  await pick('broken');
   await runButton.click();
   await stage('broke').locator('.badge.failed').waitFor({ timeout: 20_000 });
   await ran.getByText('the branch broken does not build', { exact: false }).first().waitFor();
@@ -239,7 +258,7 @@ try {
   await branches.press('Enter');
   await rules.locator('[data-rule="branches"] [data-said]', { hasText: 'Only main and origin/* may be run under it.' }).waitFor();
   const before = await row.locator('[data-last-run]').innerText();
-  await select.selectOption('broken');
+  await pick('broken');
   await runButton.click();
   await page.getByText('`broken` may not be run under `dev` of `shop`, which lets main, origin/* alone', { exact: false }).first().waitFor();
   expect('the last run as it was, with nothing started', (await row.locator('[data-last-run]').innerText()) === before);
@@ -288,7 +307,7 @@ try {
 
   // ---- something applied under an environment from a terminal, by a key of its own and no Run -----
   const plainRow = page.locator('.envs-page tr[data-environment="dev"]');
-  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no blueprint loads it from a branch/ }).waitFor();
+  await plainRow.locator('[data-last-run]', { hasText: /^nothing has run under it, and no builder is chosen to load it from a branch/ }).waitFor();
   await load(cli, home, PREVIEW, '--project', 'plain');
   await cli('apply', 'preview', '--project', 'plain', '--environment', 'dev', '--key', 'dev-preview');
   // Followed with the page not read again: what ran under it, said as what was applied, and never "never run" beside it.
@@ -312,9 +331,9 @@ try {
   await page.locator('.envs-page tr[data-environment="dev"]').click();
   const bare = drawerAtRest(page).locator('[data-opened="dev"] .envs-loaded');
   await bare.waitFor();
-  await bare.getByLabel('The blueprint it is loaded by').fill('std/board');
-  await bare.getByLabel('The blueprint it is loaded by').press('Enter');
-  await bare.getByText('`plain` is no repository', { exact: false }).waitFor();
+  await bare.locator('.envs-builder-pick option[value="deploy"]').waitFor({ state: 'attached' });
+  await bare.getByLabel('Builder', { exact: true }).selectOption('deploy');
+  await bare.getByText('`plain` is no repository', { exact: false }).first().waitFor();
   expect('no Run for a project that is no repository', await bare.getByRole('button', { name: 'Run', exact: true }).isDisabled());
   expect('no Fetch for a project that is no repository', (await bare.getByRole('button', { name: 'Fetch', exact: true }).count()) === 0);
   await page.screenshot({ path: `${out}/deployed-9-no-repository.png` });

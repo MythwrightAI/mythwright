@@ -1,44 +1,59 @@
-// Which of a topic's documents (its post, the article, and its summary) are
-// open to be written on its page, as the page keeps it by its tab, and what
-// pressing Edit, a summary's own Edit, or opening the article at one of its
-// headings comes to (`TopicPage`'s `edit`, `views/topicdoc.tsx`). It holds
-// nothing of the page, so that its cases can read it.
+// A topic's documents (its post, the article, and its summary) as its page
+// writes them: always, in place, for whoever may change the topic, with no
+// editing to begin or end (`views/topicdoc.tsx`, saving: `topicsaving.ts`).
+// What the page keeps by its tab of them is only where it asked the cursor
+// to go: into a document that was just begun (Add summary, Write an
+// article, Add post). And what a key comes to there: Ctrl or Cmd and S
+// saves at once. It holds nothing of the page, so that its cases can read
+// it.
 
 /** A topic's documents that are written in place. */
 export type DocName = 'body' | 'summary';
 
 /**
- * Which of a topic's documents are open to be written, as its page keeps
- * it: each until it is saved or left. Each time one is opened by a press
- * (`asked` counts them) the cursor is put in the one said (`focus`), and
- * the article opened at a heading (`at`, the heading's slug: `contents.ts`)
- * has it at the start of that heading's section.
+ * Where the page asked the cursor to go, as it keeps it by its tab: into
+ * `focus`, once for each press (`asked` counts them).
  */
 export interface Editing {
-  body?: boolean;
-  summary?: boolean;
-  at?: string | null;
   focus?: DocName;
   asked?: number;
 }
 
-/** What a document is handed of what is open to be written. */
-export function openOf(editing: Editing, name: DocName): { open: boolean; focus?: number; at?: string | null } {
-  return { open: editing[name] === true, focus: editing.focus === name ? editing.asked : undefined, at: name === 'body' ? (editing.at ?? null) : null };
+/** What a document is handed of it: the press that puts the cursor in it, where one is for it. */
+export function openOf(editing: Editing, name: DocName): { focus?: number } {
+  return { focus: editing.focus === name ? editing.asked : undefined };
 }
 
-/** What is open to be written once one document is opened by a press, or left. */
-export function opened(editing: Editing, name: DocName, open: boolean, at: string | null = null): Editing {
-  if (!open) return { ...editing, [name]: false, ...(name === 'body' ? { at: null } : {}) };
-  return { ...editing, [name]: true, focus: name, asked: (editing.asked ?? 0) + 1, ...(name === 'body' ? { at } : {}) };
+/** The cursor asked into `name` by a press. */
+export function focusIn(editing: Editing, name: DocName): Editing {
+  return { focus: name, asked: (editing.asked ?? 0) + 1 };
 }
 
 /**
- * What is open once Edit is pressed at the head, or the article is opened at
- * one of its headings (`at`, its slug): the article, the cursor in it where no heading
- * is said; and its summary with it where it has one and no heading is said.
+ * A key pressed on a topic's page. `used`: something took it already (the
+ * editor saved on its own Ctrl and S). `where`: in a document, elsewhere on
+ * the page, in another field of the page (its title), or outside the page
+ * (its drawer). `over`: a dialog or a menu was open as it was pressed.
  */
-export function editAll(editing: Editing, at: string | null, summary: boolean): Editing {
-  const body = opened(editing, 'body', true, at);
-  return at === null && summary ? { ...body, summary: true } : body;
+export interface Press {
+  key: string;
+  ctrl: boolean;
+  meta: boolean;
+  alt: boolean;
+  shift: boolean;
+  used: boolean;
+  where: 'doc' | 'page' | 'field' | 'away';
+  over: boolean;
+}
+
+/**
+ * What a key comes to on a page whoever may change it writes: Ctrl or Cmd
+ * and S saves at once (`save`), and only keeps the browser from saving the
+ * page (`hold`) under a dialog or a menu. Anything else is not the page's.
+ */
+export function pressOf(press: Press, writes: boolean): 'save' | 'hold' | null {
+  if (!writes || press.used) return null;
+  const saves = press.key.toLowerCase() === 's' && (press.ctrl || press.meta) && !press.alt && !press.shift;
+  if (!saves || press.where === 'away') return null;
+  return press.over ? 'hold' : 'save';
 }

@@ -1,6 +1,8 @@
 // The daemon's API: one function per thing the client asks for, and the
 // shapes of what comes back. Nothing here keeps state.
 
+import type { Holding } from './holding.ts';
+import type { BoardRules } from './rules.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
 import type { Area } from './holds.ts';
@@ -13,7 +15,14 @@ import type { Beside, Comparison, Counts, Moved } from './comparing.ts';
 export type { Beside, BesideRow, Comparison, Counts, Moved, Way } from './comparing.ts';
 import type { Run } from './gave.ts';
 export type { Run, Step } from './gave.ts';
+import type { Device, HubLink } from './devices.ts';
+export type { Device, HubLink } from './devices.ts';
 import type { Graph } from './graph/shapes.ts';
+import type { Brought } from './brought.ts';
+import type { Route } from './tryroute.ts';
+import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
+export type { SentAnswer } from './saved.ts';
+import { type Elevation, elevating } from './elevate.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -21,6 +30,8 @@ export type Fields = Record<string, Json>;
 
 export interface Meta {
   name: string;
+  /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
+  most_file_bytes?: number;
   id: string;
   cli: string;
   version: string;
@@ -30,6 +41,8 @@ export interface Meta {
   /** What this factory's profile is called, when it has one; a daemon from before profiles says nothing. */
   profile?: string | null;
   needs_setup: boolean;
+  /** The factory's own projects, its parts and the person's notes on them, which its first steps are not about: nothing where it has none, or a daemon from before. */
+  own_projects?: (string | null)[];
   signed_in: boolean;
   /** What a new project may start with, in the order it is given; a daemon from before says nothing. */
   project_starts?: Start[];
@@ -57,6 +70,8 @@ export interface Principal {
   id: string;
   name: string;
   scopes: string[];
+  /** What this person holds only once elevated (`elevate.ts`); nothing for a program. */
+  held_back?: string[];
 }
 export interface Me {
   principal: Principal;
@@ -66,6 +81,8 @@ export interface Me {
   can_invite: boolean;
   /** Whether the account has a password to sign in with besides a link: an owner the factory made has none until they set one. */
   password?: boolean;
+  /** Until when this session is elevated, and how: nothing where it is not, or a daemon from before. */
+  elevation?: Elevation | null;
 }
 /** The factory's own bot in a channel, and the commands it takes: how each is written, and what it does. */
 export interface Speaker {
@@ -149,6 +166,8 @@ export interface Message {
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
   mark?: string | null;
+  /** The project it is about, where whoever said it works for one: a fleet's bot or agents, in a channel several share (`fleetchannel.ts`). */
+  about?: string | null;
   created: number;
 }
 export interface Item {
@@ -178,6 +197,9 @@ export interface Item {
   created_by: string;
   created: number;
   updated: number;
+  /** When it was last edited and by whom (`stamps.ts`). */
+  edited?: number | null;
+  edited_by?: string | null;
 }
 /** A line of a record's history: an event that happened to it, as it was put into words then. */
 export interface HistoryLine {
@@ -196,6 +218,25 @@ export interface Board {
   project: string;
   columns: string[];
   items: Item[];
+  /** Where it was read a column's window at a time (`first`): for each column, how many cards it has, the order it was read in and where to read on. */
+  windows?: Record<string, ColumnWindow>;
+  /** Of the cards left out, those part of another: `[id, column, part_of]`. */
+  rest?: [string, string, string][];
+  /** What the cards answered are part of, where it was left out, by its id: what it is called. */
+  called?: Record<string, string>;
+}
+/** One column of a board read a window at a time (`longcolumns.ts`). */
+export interface ColumnWindow {
+  total: number;
+  /** The order it was read in: `placed`, `arrived` (a long column as placed, from where cards arrive), `newest`, `priority`, `due`. */
+  sort: string;
+  after: string | null;
+}
+/** How a board is read a column's window at a time: how many of each, and in which order each column is shown. */
+export interface Firsts {
+  first: number;
+  sort: string;
+  lanes: Record<string, string>;
 }
 /** Records a blueprint declared for a project: what they are made of and where they are kept. */
 export interface Collection extends Sits, Guarded {
@@ -210,12 +251,18 @@ export interface Collection extends Sits, Guarded {
   at?: string | null;
   /** The instance whose blueprint declared it. */
   owner: string | null;
+  /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
+  fields_kept?: 'beside';
+  /** What the reader changed of its views and keeps to themselves until saved for everybody, each as the view would be (`drafts.ts`). */
+  drafts?: View[];
 }
 export interface Slot {
   name: string;
   adapter: string;
   model: string | null;
   project: string | null;
+  /** The role it is in within its project's team (`tutor`, `worker`), where it has one. */
+  role?: string;
   instructions: string;
   scopes: string[];
   permission_mode: string;
@@ -234,6 +281,8 @@ export interface Slot {
   web?: boolean;
   /** The key of what is running that brings it up and counts it (a fleet, by its row), where something does. */
   held_by?: string;
+  /** What stopping it does to what waits for it (`fail`, `keep`, `hand_on`); a daemon from before says nothing. */
+  on_stop?: string;
   active: boolean;
   created: number;
   updated: number;
@@ -407,41 +456,6 @@ export interface Resources {
   arch: string;
   host: string;
 }
-/** Another device of the fleet, as this one (its hub) knows it. */
-export interface Device {
-  name: string;
-  connected: boolean;
-  since: number | null;
-  last_seen: number | null;
-  info: {
-    version: string;
-    os: string;
-    arch: string;
-    cpus: number;
-    load1: number | null;
-    free_mem_mb: number;
-    free_disk_mb: number | null;
-    instances: number;
-    services: { name: string; status: string; port: number }[];
-  } | null;
-  /** The short name of the key it proved when it was let in; none while it is only invited. */
-  id: string | null;
-  /** When its invitation stops working, while it has yet to use it. */
-  invited: number | null;
-}
-/** This device's link to the hub of a fleet it has joined. */
-export interface HubLink {
-  url: string;
-  /** The short name of the key the hub proves. */
-  id: string;
-  connected: boolean;
-  since: number;
-  hub: string | null;
-  device: string | null;
-  error: string | null;
-  failures: number;
-  retry_at: number | null;
-}
 export interface Fleet {
   device: { name: string; id: string; resources: Resources | null; address: string };
   instances: Instance[];
@@ -545,7 +559,7 @@ export const session = { onExpired: () => {}, onBehind: () => {} };
  */
 const PAGE_KEY = 'page-key';
 
-function pageKey(): Record<string, string> {
+export function pageKey(): Record<string, string> {
   try {
     const key = typeof localStorage === 'undefined' ? null : localStorage.getItem(PAGE_KEY);
     return key ? { 'x-page-key': key } : {};
@@ -588,11 +602,24 @@ export function shown(address: string): string {
   return `${address}${address.includes('?') ? '&' : '?'}by=${encodeURIComponent(shows)}`;
 }
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Where a project's file is fetched as it is, by the page or its browser: a picture drawn, a video played. */
+export const projectFileUrl = (project: string, path: string) => shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
+
+/** `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be kept as it goes. */
+export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+  return asked<T>(method, path, body, how).catch(async (err) => {
+    // Refused for want of elevated access: asked once more, once the person confirmed it's them (`elevate.ts`).
+    if (err instanceof ApiError && err.kind === 'elevate' && (await elevating.confirm(err.message, `${method} /api${path.split('?')[0]}`))) return asked<T>(method, path, body, how);
+    throw err;
+  });
+}
+
+async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
+      keepalive: how.keepalive,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
@@ -637,6 +664,36 @@ export async function upload<T>(path: string, file: File): Promise<T> {
   return parsed as T;
 }
 
+/**
+ * Sends a file to be put in `folder` of a project as it is
+ * (`POST /api/projects/{id}/files`), telling `progress` how much of it has
+ * gone: a picture of tens of megabytes takes a while. What the daemon
+ * names it and how a page shows it is what comes back.
+ */
+export function bringFile(project: string, folder: string, file: File, progress: (sent: number, total: number) => void): Promise<Brought> {
+  return new Promise((done, failed) => {
+    const sending = new XMLHttpRequest();
+    sending.open('POST', `/api/projects/${encodeURIComponent(project)}/files${query({ folder, name: file.name })}`);
+    for (const [name, value] of Object.entries(pageKey())) sending.setRequestHeader(name, value);
+    if (file.type) sending.setRequestHeader('content-type', file.type);
+    sending.withCredentials = true;
+    sending.upload.onprogress = (event) => progress(event.loaded, event.lengthComputable ? event.total : file.size);
+    sending.onerror = () => failed(new ApiError(0, 'unavailable', 'The daemon is not answering.'));
+    sending.onload = () => {
+      let parsed: { error?: { kind?: string; message?: string } } | null = null;
+      try {
+        parsed = JSON.parse(sending.responseText);
+      } catch {
+        /* said below */
+      }
+      if (sending.status >= 200 && sending.status < 300) return done(parsed as unknown as Brought);
+      const large = sending.status === 413 ? `${file.name || 'That file'} is too large to put in here.` : null;
+      failed(new ApiError(sending.status, parsed?.error?.kind ?? 'error', large ?? String(parsed?.error?.message ?? `It could not be put in (${sending.status}).`)));
+    };
+    sending.send(file);
+  });
+}
+
 function query(params: Record<string, string | number | boolean | string[] | undefined | null>): string {
   // A word that is several things is said once for each (`project=a&project=b`).
   const parts = Object.entries(params)
@@ -648,6 +705,14 @@ function query(params: Record<string, string | number | boolean | string[] | und
 
 const id = encodeURIComponent;
 
+/** What a search answers: what it found, how far the index is, what it searched instead where words that found nothing were tried as near ones, and the filters it passed over and why. */
+export interface Searched {
+  hits: Hit[];
+  index: Progress;
+  instead?: string | null;
+  unread?: string[];
+}
+
 /** How many a search is asked for. As many as that found may not be all there are. */
 export const SEARCH_LIMIT = 30;
 
@@ -655,6 +720,8 @@ export const api = {
   meta: () => call<Meta>('GET', '/meta'),
   /** The factories on this device that have a profile, and where each can be opened from this page. */
   profiles: () => call<{ profiles: Profile[] }>('GET', '/profiles').then((r) => r.profiles),
+  /** Another profile on this device started over: its factory stopped, and its data folder put aside, dated. */
+  resetProfile: (name: string) => call<{ profile: string; data: string; aside: string }>('POST', `/profiles/${encodeURIComponent(name)}/reset`, {}),
   me: () => call<Me>('GET', '/me'),
   // Signed in as a page: the session is the browser's cookie, and the key
   // that goes with it is this page's to keep.
@@ -690,8 +757,9 @@ export const api = {
   /** The factory's own bot: what it is called, and what it takes when it is written to. */
   speaker: () => call<Speaker>('GET', '/system/speaker'),
   /** Adds a project, with what it is to start with by name, each with what its blueprint is handed where it says, or a row of one's own (`true`: whatever the factory's default starts with unless said; `{ setup, rows }`: of a setup it keeps), each applied as whoever is signed in; what it could not be given is said in `set_up.left`. */
-  createProject: (name: string, setUp: unknown[] | { setup: string; rows: unknown[] } | boolean, workspace?: string, path?: string) =>
-    call<Project & { set_up?: { left?: string[] } & Record<string, string | string[] | undefined> }>('POST', '/projects', { name, set_up: setUp, workspace, path }),
+  /** `channel`: a channel there is for its fleet to report in, in the place of one of its own. */
+  createProject: (name: string, setUp: unknown[] | { setup: string; rows: unknown[] } | boolean, workspace?: string, path?: string, channel?: string) =>
+    call<Project & { set_up?: { left?: string[] } & Record<string, string | string[] | undefined> }>('POST', '/projects', { name, set_up: setUp, workspace, path, channel }),
   tree: (project: string) => call<{ entries: Entry[] }>('GET', `/projects/${id(project)}/tree`).then((r) => r.entries),
   /** Has the daemon look at a project's folder for what was changed outside it. */
   scanProject: (project: string) => call<{ changes: unknown[] }>('POST', `/projects/${id(project)}/scan`, {}),
@@ -699,8 +767,11 @@ export const api = {
     call<{ content: string }>('GET', `/projects/${id(project)}/file${query({ path })}`).then((r) => r.content),
   /** Whether a path is a file of a project the reader may read, as its entry, with nothing of it read: refused as reading it would be. */
   fileThere: (project: string, path: string) => call<Entry>('GET', `/projects/${id(project)}/file${query({ path, head: true })}`),
-  writeFile: (project: string, path: string, content: string) =>
-    call<unknown>('PUT', `/projects/${id(project)}/file`, { path, content }),
+  /** `base`: what the file was when it was changed here, so that what was saved of it meanwhile is merged with it (a design file's, `merged`). */
+  writeFile: (project: string, path: string, content: string, base?: string) =>
+    call<{ merged?: string }>('PUT', `/projects/${id(project)}/file`, base === undefined ? { path, content } : { path, content, base }),
+  /** The same, as the page goes (`keepalive`): a document that saves itself saves what was typed as its window is closed. */
+  writeFileLeaving: (project: string, path: string, content: string) => call<unknown>('PUT', `/projects/${id(project)}/file`, { path, content }, { keepalive: true }),
   /** A file that is not there yet; refused where anything is there under its name. */
   newFile: (project: string, path: string, content: string) => call<Entry>('PUT', `/projects/${id(project)}/file`, { path, content, new: true }),
   /** An empty folder, with the folders it is in; refused where anything is there under its name. */
@@ -766,7 +837,18 @@ export const api = {
   bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[] }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
-  board: (project: string) => call<Board>('GET', `/board/${id(project)}`),
+  /** The board, every card of it; or, with `firsts`, each column's first window (`longcolumns.ts`). */
+  board: (project: string, firsts?: Firsts) =>
+    call<Board>('GET', `/board/${id(project)}${firsts ? query({ first: firsts.first, sort: firsts.sort, lanes: Object.keys(firsts.lanes).length ? JSON.stringify(firsts.lanes) : undefined }) : ''}`),
+  /** One card as the board lists it: read in place of the board where one card was heard to change. */
+  boardItem: (item: string) => call<Item>('GET', `/board/items/${id(item)}`),
+  /** The next window of a column of a board, in the order its window says, from where the last left off. */
+  columnCards: (project: string, column: string, sort: string, after: string | null) =>
+    call<{ cards: Item[]; after: string | null; total: number; sort: string }>('GET', `/board/${id(project)}/columns/${id(column)}/cards${query({ sort, after })}`),
+  /** Who has each card of a board just now: agents' turns on them not over, and work for them that is no agent's (`holding.ts`). */
+  holding: (project: string) => call<Holding>('GET', `/board/${id(project)}/holding`),
+  /** A board's rules, column by column, in sentences with the bot's name (`rules.ts`). */
+  boardRules: (project: string) => call<BoardRules>('GET', `/board/${id(project)}/rules`),
   /** A board's columns arranged, left to right: kept as the board's own through its blueprint applied again. */
   boardColumns: (project: string, columns: string[]) => call<{ columns: string[] }>('POST', `/board/${id(project)}/columns`, { columns }),
   /**
@@ -774,9 +856,9 @@ export const api = {
    * blueprint has made it one. What the project has is asked first, so that
    * having no board, which is how every project starts, is not an error.
    */
-  boardIfAny: async (project: string): Promise<{ board: Board; store: Collection['store']; table: Collection } | null> => {
+  boardIfAny: async (project: string, firsts?: Firsts): Promise<{ board: Board; store: Collection['store']; table: Collection } | null> => {
     const declared = (await api.collections(project)).find((one) => one.name === 'board');
-    return declared ? { board: await api.board(project), store: declared.store, table: declared } : null;
+    return declared ? { board: await api.board(project, firsts), store: declared.store, table: declared } : null;
   },
   /** The tables declared for a project. */
   collections: (project: string) =>
@@ -791,7 +873,8 @@ export const api = {
     call<Collection>('POST', `/collections/${id(project)}/${id(collection)}/views`, view),
   removeView: (project: string, collection: string, view: string) =>
     call<Collection>('DELETE', `/collections/${id(project)}/${id(collection)}/views/${id(view)}`),
-  addItem: (project: string, body: { title: string; body?: string; status?: string }) =>
+  /** Adds a card at the foot of `status` (the board's first column where none is said). `fields` is what else its board keeps of a card, each by its name. */
+  addItem: (project: string, body: { title: string; body?: string; status?: string; labels?: string[]; fields?: Record<string, unknown> }) =>
     call<Item>('POST', `/board/${id(project)}/items`, body),
   /** `note` is what is said as a card is moved: why one in review is sent back. It goes with the move and into the card's history. */
   /** `fields` is what else its board keeps of a card, each by its name; nothing after a name clears it. */
@@ -812,11 +895,25 @@ export const api = {
    * A way in to a mockup's own files, for showing it in a frame: an address that lets its holder read that one
    * folder for a while and is no credential. `address` is where the mockup is opened outside the client.
    */
-  way: (mockup: string) => call<{ path: string; address: string; expires: number }>('POST', '/mockups/way', { id: mockup }),
+  way: (mockup: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/mockups/way', { id: mockup }),
+  /**
+   * A way in to a project's pages, for running one in a frame: `path` is the page under it, from which what it uses is
+   * read anywhere in the project, for a while and for whoever asked. `address` is where it is opened outside the client.
+   */
+  pageWay: (project: string, path: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/pages/way', { project, path }),
+  /** A way in to a project's site drawn live (D7), for whoever may read its design: its forms are kept in their tables as them. */
+  siteWay: (project: string) => call<{ path: string; address: string; expires: number }>('POST', '/sites/way', { project }),
+  /** Publishes a project's site into a folder of it (`site` unless said): the files written, those put in the Trash, and what is not right. */
+  publishSite: (project: string, to?: string) =>
+    call<{ folder: string; files: string[]; removed: string[]; notes: string[] }>('POST', `/projects/${id(project)}/design/publish`, to ? { to } : {}),
   /** Says something on a record, a card included. It is kept in the record's history; what follows from it is its blueprint's to say. */
   /** `open` marks what is said public; without it, it is private. `on` is the few words of a document it is about (`anchors.ts`). */
-  say: (record: string, body: string, open = false, on?: object) =>
-    call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}) }),
+  /** `parent` makes it a reply to the comment said at that number, in its thread (`threads.ts`). */
+  say: (record: string, body: string, open = false, on?: object, parent?: number) =>
+    call<Row>('POST', `/records/${id(record)}/comments`, { body, ...(open ? { public: true } : {}), ...(on ? { anchor: on } : {}), ...(parent !== undefined ? { parent } : {}) }),
+  /** Marks what was said on the few words `on` resolved, or open again, in reply to the first of it where that is `parent`. */
+  resolve: (record: string, on: object, resolved: boolean, parent?: number) =>
+    call<Row>('POST', `/records/${id(record)}/comments`, { anchor: on, resolved, ...(parent !== undefined ? { parent } : {}) }),
   removeItem: (item: string) => call<unknown>('DELETE', `/board/items/${id(item)}`),
 
   agents: () =>
@@ -841,7 +938,7 @@ export const api = {
   models: (provider: string, fresh = false) =>
     // Asking the program again changes what the daemon remembers, so it is not a read.
     call<{ models: Model[] }>(fresh ? 'POST' : 'GET', `/providers/${encodeURIComponent(provider)}/models`).then((answer) => answer.models),
-  stopAgent: (name: string) => call<unknown>('DELETE', `/agents/${id(name)}`),
+  stopAgent: (name: string, queue?: string) => call<unknown>('DELETE', `/agents/${id(name)}${query({ queue })}`),
   turns: (name: string) => call<{ turns: Turn[] }>('GET', `/agents/${id(name)}/turns`).then((r) => r.turns),
 
   fleet: () => call<Fleet>('GET', '/fleet'),
@@ -851,8 +948,9 @@ export const api = {
     call<{ events: FleetEvent[]; last_seq: number; cursor: string }>('GET', `/events/recent${query(params)}`),
 
   /** What matches some words: everywhere, or with `project` only in that project. */
-  search: (q: string, project?: string, kind?: Hit['kind']) =>
-    call<{ hits: Hit[]; index: Progress }>('GET', `/search${query({ q, kind, project, limit: SEARCH_LIMIT })}`),
+  /** What is found for `q` (filters and all); `here` is the project being looked at, whose things count for more. */
+  search: (q: string, project?: string, kind?: Hit['kind'], here?: string) =>
+    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`),
   searchStatus: () => call<Progress>('GET', '/search/status'),
   reindex: () => call<unknown>('POST', '/search/reindex', {}),
   metrics: (params: { name: string; since?: string; by?: string; step?: string; labels?: string }) =>
@@ -875,5 +973,14 @@ export const api = {
   setTier: (tier: string) => call<{ tier: string }>('POST', '/tier', { tier }),
   credentials: () => call<{ credentials: Credential[] }>('GET', '/credentials').then((r) => r.credentials),
   /** A key that holds what whoever asks does: no scopes are named, so none is left out. */
-  issueKey: (name: string) => call<{ token: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),
+  issueKey: (name: string) => call<{ token: string; id: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),
+  /** Every route the daemon serves, by area, as its API guide writes it down (`tryroute.ts`). */
+  routes: () => call<{ areas: string[]; routes: Route[]; sender?: string }>('GET', '/routes'),
+  /** A project's saved requests of the API, and each sent through the daemon (`saved.ts`). */
+  savedRequests: (project: string) => call<{ requests: SavedRequest[] }>('GET', `/projects/${encodeURIComponent(project)}/requests`).then((r) => r.requests),
+  saveRequest: (project: string, fields: Partial<SavedData>) => call<SavedRequest>('POST', `/projects/${encodeURIComponent(project)}/requests`, fields),
+  changeRequest: (project: string, id: string, fields: Partial<SavedData>) => call<SavedRequest>('PATCH', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}`, fields),
+  savedRequest: (project: string, id: string) => call<{ request: SavedRequest; answers: Kept[] }>('GET', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}`),
+  runRequest: (project: string, id: string, asked: { environment?: string; as?: string }) =>
+    call<{ request: string; response: Kept; answer: SentAnswer }>('POST', `/projects/${encodeURIComponent(project)}/requests/${encodeURIComponent(id)}/run`, asked),
 };

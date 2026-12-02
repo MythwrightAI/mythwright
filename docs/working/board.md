@@ -4,7 +4,7 @@ This file covers what a card is and what happens to it outside the work a
 fleet does: what a card can do beyond being moved (`std/cards`), why
 nothing runs for an idle card, how a card's row and its events are kept in
 step, the `moved` field, buttons pressed on a card, sending a card back,
-what a card cost, assignees, features, pools, packages that bring in work
+what a card cost, assignees, kinds and parts, pools, packages that bring in work
 from a service, and the examples that ship. Read it before changing
 `std/cards`, `std/board`, the board in `studio`, or anything that moves,
 presses or counts a card. How the fleet works cards (stages, rounds,
@@ -38,6 +38,43 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## When a card was made and last edited
+
+- A card has what every row has (`data.md`, *What every row has that
+  nobody writes*): `created`, `created_by`, `edited`, `edited_by` on the
+  board's items as on any record. A move, a press and something said on it
+  are when it was last edited; what `std/cards` and the stages keep on it
+  for themselves (`quiet`) is not. The board's view shows them on its cards'
+  faces as quiet lines where its `stamps` say (`client-tables.md`).
+
+## What a card waits on and what it fixes
+
+- A card's `after` (the cards it waits on; **Waits on** in its form) and
+  `fixes` (the cards it is a fix for; **Fixes**) are relations to the
+  board's own cards, `records` of `board` (`behaviours::board::fields`):
+  a list of card ids, as they were when they were lists of words (one
+  that names no card is kept as nothing, as any relation's is, and a
+  change from nothing to a list of none is no change), so everything
+  that reads them (`std/cards` and the fleet's waiting, a
+  plan's `tickets.placed`, the merge train's and `std/merge`'s fixer,
+  `card.fixed` in `merge_each`, the Order view) reads what it always read.
+  A card named there is checked as any relation is: it has to be on the
+  board when it is named (`Collections::pointed`), and whoever names it has
+  to be able to read the board (`may_name`); one since taken away goes on
+  being named. `crates/api/tests/suite/cardsnamed.rs`.
+- A board made while the two were lists is made to name its cards as the
+  daemon starts (`Collections::grow`: a `list` its declaration now says is
+  `records`, never one a person added), where every word its rows hold is
+  written as a card's id (`windowed::is_record_id`), in the write that
+  says `collection.grown` with `retyped`. Where one is not, the field is
+  left a list and that is said once in the project's channel
+  (`setup::grown::LEFT`), and a start after it is put right makes it a
+  relation. No migration step: the table's row is all that changes.
+- In the form the review fields a card leaves empty say what applies
+  instead and where that comes from (`1, the column's`, `2, by default`),
+  from what `mw board review` reads (`GET /api/board/items/{id}/review`,
+  `ui/src/cardfields.ts`).
+
 ## What a card can do beyond being moved
 
 - That is not in `studio::board`. It is `std/cards`, one instance per
@@ -45,6 +82,15 @@ reviews, segments and its tables) is in `fleet.md`.
   (declared by `std/board`, not the model; `quiet`, so setting it is not a
   history line). The daemon only knows that something was said on a record
   (`Records::comment`).
+- Talking a card over with an agent named in its comments is not a handler:
+  the agents' listener asks it (`agents::carded`; `inbox.md`, *An agent
+  talked with on a card*), reading two of `std/cards`' params, `follows`
+  (whether an agent named follows the card, `on` by default) and `done`.
+  Changing them is applying the board's `std/cards` again with them
+  changed (`mw apply --instance <id> --param follows=off`,
+  `POST /api/instances/{id}/apply` with `params`, each over what it had),
+  read from the next comment; beside them it takes `history` (30) and
+  `comments` (40), how much of a card an agent asked on it is shown.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,
@@ -181,6 +227,86 @@ reviews, segments and its tables) is in `fleet.md`.
   (`studio::board::approved`). Stopped anywhere, a card is approved and
   pressed or moved, or neither (`passedwhole.rs` in the API suite).
 
+## Cards added in the client
+
+- No column has a `+`. Adding a card is the board's own action: *Add
+  card*, in a group at the right of the row the board's views are on
+  (`.board-acts` in `board.tsx`), where whatever else a board comes to
+  offer goes beside it. It opens a new card's form in the drawer
+  (`ui/src/views/newcard.tsx`), standing in the board's first column
+  until another is chosen there. There is no setting for it and nothing
+  is written in a column itself: a project that wants a `+`
+  on its columns or another way of adding has its code changed.
+- The *Add a card* of the board's Details (the last tab of the Tools
+  panel beside it, which has the gear's place) opens the same form where the view is laid
+  out as a board. Laid out as a table, list, gallery or order it still
+  writes a title in place (`NewCard` in `board.tsx`, `onAdd` of the
+  table).
+- The views and the actions share one row (`.view-bar` in `table.css`),
+  which wraps upward: with more views than fit beside the actions, the
+  views take a whole line under them and the row of tabs scrolls
+  sideways there (wheel, trackpad, touch), the button that adds a view
+  at its end; the actions do not move. The view being looked at is kept in
+  sight in that row (`reveal` in `views/sideways.ts`, called by
+  `ViewTabs`): as the page opens and as the row changes width, at once;
+  as a tab changes width (the one chosen drawn bolder), on to it;
+  as another is chosen or one is added, gliding there where motion is not
+  asked to be less. Only the row moves. On a phone the views are always
+  under the actions.
+- The form's inputs are a card's own form's, one component
+  (`ui/src/views/cardinputs.tsx`), so a field a card's form gains is
+  there for a card being added too. What it sends is worked out in
+  `ui/src/newcard.ts`, with cases.
+- Nothing is said to the board until Add is pressed: Cancel, Escape and
+  the drawer's button add nothing. What is written is kept with the
+  drawer by its tab (`useKept`), so it is back when the tab is; a form put
+  away by itself keeps nothing.
+- Adding takes the title, details, column, labels and what else the board
+  keeps of a card (`fields`); the assignee and the day are a card's own,
+  which `POST /board/<project>/items` takes none of, so they are given
+  the card in a change right after. A refused assignee is said and the
+  card is there all the same.
+- An added card is drawn at the foot of its column from what adding
+  answered, before the board is read again. A word that it moved that came
+  before the answer (a fleet takes a card on from Ready within a few
+  milliseconds) is put on it only once it has been seen where it was
+  added, so that it slides on from there (`placed` in
+  `ui/src/cardsmoved.ts`) and never appears where it was taken.
+  `addcard.mjs` checks both, and the head with few views and with many.
+- Whoever does not hold `board:write` is not offered *Add card*, and the
+  form, reached from the Details, is closed and says what adding takes.
+
+## A board read a column's window at a time
+
+- **A long column shows its newest cards, with Show more at its foot.** `GET
+  /api/board/{project}?first=50` answers each column's first fifty cards in the order the column
+  shows them (`sort`, the whole view's; `lanes`, each column's own), with for each column how many
+  cards it has, the order it was read in and a cursor to read on (`windows`); and of the cards
+  left out, those part of another (`rest`) and what the cards answered are part of
+  (`called`), so a card's face says its parts of the whole board (`api::routes::lanes`). `GET
+  /api/board/{project}/columns/{column}/cards?sort=&after=` answers the next window of one column,
+  read by the column's index alone (`Board::column`). Which cards come first, their places and the
+  cursors are `windowed::lane`, with cases in the `windowed` suite; the routes' are the API
+  suite's `boardwindows.rs`.
+- A column longer than its first window, shown as placed, is shown from where cards arrive, the
+  last put there first (`arrived`, `Lane::shown`, `shownAs` in `ui/src/longcolumns.ts`): a move
+  puts a card at a column's foot, so in Done what was finished last is at the top, a card moved
+  there appears at the top, and more is read on at the foot. A card let go in such a column is
+  placed by the order it is shown in (`dropBefore`). A column in an order of its own (newest
+  first, priority, due) is read in it.
+- A column's count in its head is always every card it has, counted as words of cards come
+  (`counting`: a card added, moved in or out, or taken away, whose word says the column it was
+  in, `status` of `board.item.removed`). A card read again where it is not in hand is put in
+  where it was added or moved there, and left out where it was changed among those not read.
+- `GET /api/board/items/{id}` reads one card as the board lists it, by whoever may read the
+  board: what the page reads of a card it heard was changed, and of a card it was asked to open
+  that it has not read.
+- Search, a filter of the whole view or of a column, bands and every other layout read the board
+  whole (`client-tables.md`). What a card's form offers to name (Part of, Waits on) and the labels
+  it offers are of the cards in hand, as a large table's relation pickers are; a card's own
+  parts are read by the form from the daemon as before (`Board::parts`). Export reads every card
+  when it is pressed (`every` of `TableActs`).
+
 ## Cards moved by people
 
 - A card somebody puts straight into `doing` is theirs: the working stage
@@ -192,6 +318,10 @@ reviews, segments and its tables) is in `fleet.md`.
 - A card somebody moves out of `doing` while its agent works on it has its
   round stopped where the stage's row says `moved_away: stop` (the
   default). See `fleet.md`, *Rounds*.
+- A card is moved by keys as by a drag: `m` then a column's letter or
+  place, to the column's foot, several at once where `x` chose them
+  (`views/boardkeys.tsx`); `a` gives it from a menu of whom its drawer
+  offers. *Keys everywhere* in `client.md` has the rest.
 
 ## Sending a card back
 
@@ -267,12 +397,91 @@ reviews, segments and its tables) is in `fleet.md`.
   order. A turn of a members-only channel is returned by `turns_for`'s
   rule: figures, not what it chose. It counts and never scores.
 
+## A card's path
+
+- Where a card has been and is expected to go is laid out once by the
+  daemon (`deciding::path`: `been` and `ahead`, pure functions with cases;
+  `agents::path`, `GET /api/board/items/{id}/path`). `mw board path` and a
+  card's Stages tab (`views/cardprocess.tsx`, `views/cardpath.tsx`, drawn
+  from `ui/src/cardpath.ts`) only render it. Nothing is stored for it.
+- Where it has been is its history, a stay per column it came to: how it
+  came and went (`board.item.moved`, `card.approved`, `card.left`,
+  `card.asked`), who held it (the agents its history names, and those
+  whose turns are of the stay's round, placed as the cost places them, by
+  what began their asking and never by time), and which round of its cost
+  the stay is part of, so a node opens that round.
+- Where it is expected to go is the board's rules as they are now, walked
+  from where it is: its column's rule says what is to happen there, then
+  each rule's `pass` is followed, with `fail`, a question waiting on an
+  answer and a card left for a person as branches beside it. A column no
+  rule moves cards out of waits for a person, who is expected to move it
+  to the next column. A loop back is a step of its own and is not
+  followed further. Nothing is guessed from what happened before.
+- What a card says of how it is worked (its review policy and asks, the
+  fields of `deciding::path::TRIED`) may be given in the query and is
+  tried over it, nothing written: the Stages tab asks again as one of
+  those inputs changes, so what is expected is redrawn before it is saved.
+  A new field a card holds that changes where it goes is read in `ahead`
+  and added to `TRIED`.
+- Where it is now and what is to happen there are one node: the step of
+  its column's rule (`here`) is said on the node of the stay it is in
+  (`laidOut`), and its branches leave that node.
+- That node says what is being done there now (`now` of the path,
+  `agents::doing`; worded by `ui/src/cardnow.ts`): an agent's turn on the
+  card in hand, how long so far, the last thing it reported (the later of
+  the last line its program printed, `agent.output`, and the last thing
+  its agent said on the card) and a pulse while it is live; else the
+  agents whose queue it waits in and how many of their turns are ahead;
+  else whoever it is given to (an agent the factory does not start, or a
+  person) and the last thing they said on it. The path is read again as a
+  turn on the card is queued, begun or ended; between readings the turns
+  are the page's fold of `agent.turn.*` (`replying.ts`), the steps are
+  followed from `agent.output` by the card its `thread` names, and how
+  long is said again each second by the page's own clock.
+- Each line a turn's program prints is kept as it is said, in a log of the
+  turn's own among the logs of runs' steps (`turn.<id>`, so it is let go
+  of with them where the factory says how long), and read as the turn's
+  log (`GET /api/board/items/{id}/turns/{turn}/log`, `mw board path
+  <card> --log`) by whoever may read the card, but for a turn of a channel
+  kept to members they do not read. Pressing the node opens it in the
+  drawer (`views/turnlog.tsx`), following new lines as they come. API suite
+  `doing.rs`, client check `cardnow.mjs`.
+
+## How long a card took
+
+- Every card's times are read from its history as they are asked, with
+  nothing to turn on and nothing kept for them (`agents::timeline`, over
+  `deciding::timed`, a function of a card's lines with its cases, and its
+  rounds as its cost lays them out, `deciding::spent`): when it was added
+  and came to the last column, how long it was in each column it left,
+  where it is now and since when, how often it was sent back and came to
+  the last column, how many rounds it was worked in and who worked it.
+- On the card they are `times` of its path, drawn under the path in its
+  Stages tab (`views/cardtimes.tsx`, worded by `ui/src/cardtimes.ts`), the
+  column it is in counted so far by the page.
+- Every card's are a view anybody who reads the board opens: Card times
+  on the board's Analytics, a window of cards at a time in the order of
+  their numbers (`GET /api/board/{project}/times`, `mw board activity
+  <project> --times`), read again as a line of the board's history is
+  written. Reading a window reads each of its cards' history and turns by
+  their indexes, and nothing of the rest of the board.
+- There is no Card times switch: it was a row of what a project starts
+  with, which put a table beside the board (`std/timed`). A project that
+  was given it keeps that table and what keeps it; nothing new is given it.
+  API suite `timeline.rs` (and `timed.rs` for the table), client check
+  `cardtimes.mjs`.
+
 ## Assignees
 
 - A card names one agent (its assignee). Each stage honours the name only
   where it is one of that stage's role in that project
   (`agents::actions::pick`): whoever planned a card is not whoever works
   it. A name that is nobody's who is up leaves the card where it is.
+- **The bot gives a card a rule takes** to the agent the rule says
+  (`agent.assign`, `fleet.md`, *Agents of the fleet*): the assignee is then
+  the bot's choice, said in the card's history as the bot's by the rule,
+  and a person's change of it while the card is in hand is heard by the
+  stage (`regiven`). A card given to a person is never taken by a rule.
 - Who the drawer offers is one function (`givable` in `ui/src/givable.ts`,
   with cases): agents of the card's own project, then of other projects in
   its workspace, then agents of no project, and whoever already has it;
@@ -291,60 +500,201 @@ reviews, segments and its tables) is in `fleet.md`.
   the same function; something new that gives a card to somebody goes
   through the board (`crates/api/tests/suite/assigned.rs`).
 
-## Features
+## Who has a card, and who is here
 
-- A feature is a record of a project's `features` and an instance of
-  `std/feature` (a card has no instance): bigger work with its own
-  pipeline that ends as cards on the project's board (`part_of`, `after`).
-  A second board is a table with a board view (`ui/src/views/laid.tsx`).
-  Nothing in the daemon knows a feature, and nothing must.
-- A feature may gather cards already on the board (`gathers`, or
-  `labelled`, which the round writes into `gathers` until it has a plan),
-  and a ticket of its plan may be one of them (`card`, its id). Three
-  blocks decide this, knowing no feature or card (`deciding::gathered`:
-  `tickets.named`, `tickets.fit`, `tickets.placed`): what a planner is
-  shown, whether a plan fits, and what each card then waits on.
-- A plan is checked against the board before anything is written and is
-  taken whole or not at all. Something new a plan may say of a card is a
-  case of `fit` first, never a step that writes before `fits` answers. An
-  existing card gets `after` and `part_of` and nothing else; it is made
-  ready only if not begun (`ready` of `tickets.placed`), never moved back.
-- **A plan is accepted by being moved on, and that is checked of whoever
-  moved it**, not whoever applied the features: what changing a card takes
-  (`actor.holds`, `board:write`), and, unless the features say
-  `accepts: anyone`, that they are a person (`who: person`).
-- Whether a record was moved on is read from the event (`chose` of
-  `record.updated`: what each changed choice now says), never from where
-  the record is when the handler hears. A handler acting on a flag being
-  ticked uses `flags` likewise. Both are built in one place (`now_says` in
-  `studio`'s `records.rs`) for both ways a record change is emitted (a
-  record changed, a document written through the daemon); something new
-  that emits `record.updated` calls it. A document changed on disk by a
-  program emits no `record.*`.
-- A field its table marks `said` (`studio::fieldsaid`) is carried in every
-  event about a record of that table, under `fields` of the event's data,
-  as the record holds it then. It is added in one place every such event
-  passes through (`Say::carrying`, called where a record is written,
-  removed and restored: `Collections::save_also`, `remove_saying`,
-  `trash_saying`, and by direct journal emits), and the event then needs
-  what reading the table needs. `quiet` or guarded fields are refused the
-  word, long text is cut at `fieldsaid::MOST`. `for:` names such a field by
-  path (`fields.sprint`, `blueprint::address::at`). Something new that
-  emits about a record goes through `carrying`.
-- A plan is taken up by its own handler (`taken`, on `feature.moved_on`),
-  asked for again when the daemon was away during somebody's move
-  (`started`, while `mover` is kept and nothing is accepted). A second run
-  finds what the first made by title among the feature's parts and makes
-  nothing twice. Acceptance is recorded only once the cards match the plan
-  (`settled`), and nothing after that step is unsafe to repeat. A step
-  added to `taken` before `settled` must be idempotent or be found again as
-  a card is (`crates/api/tests/suite/featured.rs` stops the daemon at four
-  places).
-- What a shipped fleet's architect is told (`told` of its row, set when
-  the fleet's rows are first filled) says how to order cards already
-  there: add a feature that gathers them and move nothing on. Rows filled
-  earlier keep their words; nothing rewrites a row. The command line's
-  `written.rs` checks a stand-in program following those words.
+- A card's face and form say who has it now beside whom it is assigned
+  to, never in its place: the assignee is who a person gave it to, which
+  a stage honours; this is who has it. Both are shown, and they do not
+  contradict: a stage that honours the name gives the card to that agent.
+- Who has it is read from the agents' turns, which are what an agent
+  having a card is (`agents::holding`, `GET /api/board/{project}/holding`,
+  `mw board holding`): each turn not over whose conversation names a card
+  (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
+  queued, begun and ended in the same write that says so
+  (`agent.turn.queued` carries its `thread` as `.started` does), so the
+  page reads it once and follows those events (`ui/src/holding.ts`), and a
+  daemon started again reads the turns it took up. Nothing is kept for it
+  and no behaviour changes. Work done for a card that is no agent's turn
+  (a `std/run` command, a merge, a train and its gates) is read from the
+  live instances doing it, by the param that names the card, for whoever
+  may read behaviours, and read again as one of them begins or ends.
+- Something new that has an agent work on a card is a conversation named
+  for the card (a case of `heldIn` and of `agents::holding::card_in`), and
+  is then said on the card with nothing more; something new done for a
+  card that is no agent's is a line of `WORK` in `api::routes::holding`.
+- Who is here on a card (`ui/src/present.ts`) is whoever said something
+  on it, the agents following its conversation (`talking`) and whoever is
+  answering on it now, each once and marked as which: in its Comments as a
+  channel's head shows its participants (`FacesMenu`), and on its face on
+  the line of whom it is assigned to: the assignee's face first, always
+  where it is assigned to somebody, then whoever else is here, the
+  assignee counted once (`CardHereLine`, `ui/src/faced.ts`), from who said
+  something on each card of the board (`GET
+  /api/collections/{project}/board/talked`). A card assigned to nobody
+  with nobody here has no faces. In a list or gallery whoever a cell
+  names has their face before their name.
+  Each of them pressed opens them (`readAbout`), and the way back returns.
+
+## A card's members
+
+- **Who.** Everyone on a card (`GET /api/board/items/{id}/members`, `mw
+  board members <card>`, the card's Members tab after Comments,
+  `ui/src/views/cardmembers.tsx`): its assignee, whoever has it now
+  (`agents::holding`, marked as in its review for a seat), the reviewers it
+  names, whoever commented, the agents following its conversation,
+  whoever was brought onto it, and the factory's bot where a blueprint's
+  step moved the card (`moved`) or gave it to somebody (`assigned`), as
+  its history says (`studio::done::on_card`; a step that did what an agent
+  decided is the agent's), each once and marked as which
+  (`api::routes::membered`); the bot is `kind: bot`, by its current name,
+  with no role or settings. Read by whoever may read the board.
+- **Kept.** What a card says of somebody on it is its own field `members`
+  (`models::MEMBERS`, `own`: written only by `Board::set_members`, in
+  `studio/src/board/membered.rs`), a line a member
+  (`kernel::members`: `agent:helper role=reviewer follows=off may=read
+  model=deep turns=3 cost=1.5`, `user:7 notify=all`), with cases in the
+  kernel suite's `members.rs`. A change is a change of the card, by
+  whoever may change it (`board:write`, its table's takes), never by an
+  agent of itself; said in its history as theirs in the words of what
+  changed (`kernel::members::said`, carried as `worded.members`:
+  `kernel::became::WORDED`, which says a field's change in the door's own
+  words). Made its worker, the member is given the card (its assignee) in
+  the same write: the worker is not kept beside the assignee.
+- **Each setting, and where it is held.** Every setting falls back where
+  unsaid, and the listing says beside each what applies and where from
+  (`card`, `role`, `board`, `own`, `assignee`, `fleet`).
+  - Role here: `worker` (the assignee), `reviewer` (a seat of its review:
+    `deciding::policy` reads named reviewers into the card's own policy as
+    `reviewers`, `review.owed` begins a review for them whoever of the
+    role is there, with `agent` the names and at least as many seats, and
+    `agent.task`'s `looker` seats them one a seat from the first; seated
+    each, `std/seat` takes `agent`; a change while a card waits for a
+    person, or before its review is seated, is taken in at once through
+    `retold`, the change saying `policy: ["reviewers"]`), `watcher`
+    (follows, and a person is told of every comment), `asked` (answers
+    only when named).
+  - Follows (agents): `kernel::talked::talk_as` with the card's own say
+    over the board's `follows`, in the card's conversation and in each
+    thread; set to follow, an agent follows from the first comment and is
+    not handed off. Words of stopping (`@helper stop`) still stop it: the
+    card is set there not to follow (`Agents::stopped_on`), said in its
+    history as whoever said them where they may change the card, else as
+    the factory. A person can always stop an agent by words.
+  - May (agents): `read` is refused by the board itself wherever that
+    agent changes, moves, presses or takes away the card
+    (`board::may_act`), and an agent answering on such a card adds no
+    card split off it (`api::routes::membered::may_split`); it is asked in
+    `card/only.md`. Never more than it holds.
+  - Model (agents): its turns on the card, of any of the card's
+    conversations, run on it (`Agents::model_on`, read as each turn
+    begins); the route takes only a model its package offers where its
+    package has said.
+  - Spend (agents): `turns` and `cost` over every turn it had on the card
+    (`Agents::spent_on`, a turn called off before it began not counted);
+    past either, no turn of it on the card is queued (`enqueue_chosen`),
+    and the factory says why on the card once for the same words.
+  - Notify (people): `all` tells them of every comment, as one named is;
+    `none` of none, named or not (`talk::commented::Comment`'s `every` and
+    `muted`, from `studio::named::notified`).
+- Tests: the API suite's `membered.rs`; the client check `cardmembers.mjs`.
+
+## Kinds and parts
+
+- **A board's kinds are rows of a table beside it** (`kinds`, declared by
+  `std/board` before the board: `title`, `description` (20), `colour`,
+  `icon`, and `shipped`, the word a row that ships is known by, quiet and
+  hidden). They are settings of the board: changed as any rows are (the
+  client's board **Settings**, the first tab of its Tools panel, lists them as **card types**
+  the way GitHub lists issue types: a row each in the table's order, its
+  mark in its colour, its name and description, a ⋯ with Edit and Delete
+  (to the Trash), and New type, a form of name, description and colour;
+  `views/cardtypes.tsx`; its own table under *Its tables*; `mw board
+  kinds`), and said in the board's settings file (`settings::file::KINDS`,
+  `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
+  card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
+  daemon or the client treats a kind specially**: a kind is what the
+  board's people make of it, and nothing enforces a kind against what a
+  card is part of.
+- **The kinds that ship are given once** (`rows.defaults`,
+  `studio::defaults`, generic over any table): what a table has had of
+  them is kept by project and table in the project's journal
+  (`rows.defaults`, which a copy keeps): `seen`, `given`, `declined`. A
+  table with nothing kept is given all of them, once (a board made now:
+  Feature, Task, Bug, Issue, `behaviours::board::kinds`); a table with
+  something kept is given none of them again, by an apply or a start, so
+  one taken away or renamed stays so. What this version ships and the
+  table never saw is offered (`offered.new`: "This version adds a kind,
+  Epic. Add it?"), and so is one it was given and holds no more, by its
+  `shipped` word or its title (`offered.back`: "Bug was a default and you
+  removed it. Restore?"); taken by one press or `mw board kinds take`, or
+  turned down (`decline`), after which it is offered no more. Something
+  new that ships rows for a table its people then own goes through
+  `rows.defaults`, never `rows.start`, which gives a row again once it is
+  gone.
+- **A board made before kinds is given none** (`setup::kinds`, as the
+  daemon starts, before the board is grown): its kinds table is declared
+  empty and said to have had none, so all four are offered. A board people
+  have used for a while gaining four kinds by itself would be given what
+  nobody asked for; an offer is not.
+- **A card is part of another by its `part_of`**, a `record` of the board
+  (`std/board` 19): any card of the same board, checked as any relation.
+  A board made while it was words (a feature's id) is made to name its
+  card by the grow step's retyping (`Collections::grow`: words of one,
+  `text`, that its behaviour now declares a `record`, where every word is
+  an id; the field's `quiet` is then what is declared), once its features
+  were carried (below). What a card is part of and its parts, with how
+  many are in the board's last column, is `Board::parts`
+  (`GET /api/board/items/{id}/parts`, `mw board parts`), its parts read by
+  what names it (`Collections::naming`), never by reading the board into
+  memory. The client works the same out of the board it has read
+  (`ui/src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
+  card's face and in its form (`views/cardkind.tsx`).
+- The board is filtered to a kind or a parent, and gathered by parent into
+  bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
+  `ui/src/ordered.ts` offers a `record` field, of another table or, where
+  two cards share one, of its own); the Order view keeps
+  gathering by `part_of`.
+- **Features are retired.** A feature was a record of a project's
+  `features` with an instance of `std/feature`; as the daemon starts, each
+  is carried into a card of the board (`setup::featured`): of kind Feature
+  (the board's kind called so, or the one that ships, taken and said where
+  it has none: `featured::kinded`, after the board is grown), in the
+  board's first column or, where the feature was done, its last; the cards
+  that named it, it made or gathered are made part of the card, and a
+  segment of the fleet's that went by the feature goes by the card. The
+  card says what it was carried from, with its plan, and whether what ran
+  it was stopped (`stop_retired`, `why: retired`). Each feature is carried
+  once, the card found again by what its adding said (`doing: carried
+  <feature>` of `board.item.created`) where a start stopped between; the
+  project's channel is told once; the `features` table is left as it was.
+  `std/features`, `std/feature` and `std/feature-round` still ship, so an
+  instance from before is taken up and stopped; nothing offers them.
+- **Planning is a conversation on a card**: an agent asked on a card
+  (`@shop-architect-1 plan this into cards`) is told it may add cards that
+  are part of it and wait on others (`card/acts.md`, one line), and does so
+  with `mw board add … --field part_of=<card> --field after=<card>`.
+  `crates/cli/tests/suite/written.rs` plays a stand-in that does.
+- **A kind's description** (`std/board` 20): the four that ship each have
+  one (Feature: "A new capability or request", Task: "A specific piece of
+  work", Bug: "Something isn't working", Issue: "A problem or question to
+  look into"). A board's kinds made before it are given the field as the
+  daemon starts (`setup::kinds::described`, before `setup::grown`, which
+  would otherwise say it gave an empty field), and each row that ships and
+  never said a description is given the one it ships with, whatever it is
+  called now; a row people added is given none. It is said once where the
+  project reports. Kept as pending in the project's journal
+  (`board.kinds.described`) before the table is grown, so a start stopped
+  between finishes it at the next and a description taken away after is
+  never given again. Checked by `kinded.rs` (both cases) and
+  `ui/scripts/cardtypes.mjs`.
+- The versions: `std/board` 20 declares a kind's description, 19 the
+  kinds and the two relations (16, 17, 18 and 19 stay registered,
+  answered by what it is now, what they lack given as the daemon starts); `std/fleet` 35 tells a new fleet's architect
+  nothing of features (34 stays; rows filled earlier keep their words);
+  `std/project` 4 offers no features (3 stays). Checked by the API suite's
+  `kinded.rs` (kinds, defaults remembered and offered, parts, views, and
+  features carried from a board left as an earlier version made it) and
+  `ui/scripts/kinds.mjs`.
 
 ## Pools
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bandOfRow, drawnAgain, heardBoth, holding, lookedSaid, markSaid, moves, NONE, outSaid, said, seenOf } from './rowslive.ts';
-import type { Live, Seen } from './rowslive.ts';
+import { bandOfRow, drawnAgain, heardAgain, heardBoth, holding, lookedSaid, markSaid, moves, NONE, outSaid, said, SEE_TRIES, seenOf } from './rowslive.ts';
+import type { Heard, Live, Seen } from './rowslive.ts';
 import type { Counted } from './rowsapi.ts';
 import type { Field, Row } from './table.ts';
 import type { Run } from './window.ts';
@@ -126,4 +126,17 @@ test('the band a row is gone to in is the first thing it holds in the column the
   assert.equal(bandOfRow([]), '');
   assert.equal(bandOfRow(true), 'yes');
   assert.equal(bandOfRow(3), '3');
+});
+
+test('what was asked about and not answered is heard again, beside what was heard meanwhile, being added or taken away standing', () => {
+  assert.equal(SEE_TRIES, 3);
+  const cases: [string, Record<string, Heard>, Record<string, Heard>, Record<string, Heard>][] = [
+    ['nothing heard meanwhile: what was taken, again', {}, { 'shop-stock-1': 'updated' }, { 'shop-stock-1': 'updated' }],
+    ['the same row changed again meanwhile: once', { 'shop-stock-1': 'updated' }, { 'shop-stock-1': 'updated' }, { 'shop-stock-1': 'updated' }],
+    ['added, then changed meanwhile: still added', { 'shop-stock-2': 'updated' }, { 'shop-stock-2': 'created' }, { 'shop-stock-2': 'created' }],
+    ['changed, then taken away meanwhile: taken away', { 'shop-stock-2': 'removed' }, { 'shop-stock-2': 'updated' }, { 'shop-stock-2': 'removed' }],
+    ['others heard meanwhile are kept', { 'shop-stock-3': 'created' }, { 'shop-stock-1': 'updated' }, { 'shop-stock-1': 'updated', 'shop-stock-3': 'created' }],
+    ['nothing taken: as it was', { 'shop-stock-3': 'updated' }, {}, { 'shop-stock-3': 'updated' }],
+  ];
+  for (const [said, now, taken, wanted] of cases) assert.deepEqual(heardAgain(now, taken), wanted, said);
 });

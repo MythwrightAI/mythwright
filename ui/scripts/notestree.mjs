@@ -34,7 +34,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -84,7 +84,9 @@ try {
   // One line for the five tables, called by the folder they are kept in together, and none of its own for each.
   const tree = project.locator('[data-related="years"]');
   await tree.waitFor();
-  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > .related-tree > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allInnerTexts()).map((one) => one.trim());
+  const lines = async () => (await project.locator(':scope > .tree > .nav-line > .nav-item .truncate, :scope > .tree > div > .nav-row > .nav-item .truncate, :scope > .tree > .nav-item .truncate').allTextContents()).map((one) => one.trim());
+  // Its rows as written, not as laid out: a row out of sight is not laid out (`folding.css`), and reads as nothing.
+  await project.locator('.nav-item', { hasText: 'Notes' }).first().waitFor({ state: 'attached' });
   const top = await lines();
   expect(`one Notes line under the project and no line of a period, got ${top}`, top.includes('Notes') && !top.some((one) => /Years|Quarters|Months|Weeks|Days/.test(one)));
 
@@ -100,7 +102,8 @@ try {
   const sunday = row('Sunday');
   await sunday.waitFor();
   expect('the day to say the day it is of where it is pointed at', (await sunday.locator('.nav-item').getAttribute('title')) === 'Sunday · 2026-11-29');
-  expect('nothing to unfold under a day', (await sunday.locator('.nav-twist').count()) === 0);
+  // Its toggle's room is kept, so that its mark and name stand under those of the lines over it, and there is nothing to press.
+  expect('nothing to unfold under a day', (await sunday.locator('button.nav-twist').count()) === 0);
 
   // Each level is a step further in than the one it is under, and no line overlaps the next or leaves the panel.
   // Where each line's name begins, after its arrow or its mark.
@@ -122,8 +125,9 @@ try {
   const field = november.getByLabel('What the new week is called');
   await field.waitFor();
   const plus = await november.getByRole('button', { name: 'New week in November 2026', exact: true }).boundingBox();
-  const named = await november.locator(':scope > .nav-row > .nav-item').boundingBox();
-  expect('the `+` at the end of the month\'s line, after its name', plus.x >= named.x + named.width - 1 && plus.x + plus.width <= side.x + side.width + 1);
+  const line = await november.locator(':scope > .nav-row').boundingBox();
+  // It keeps no room after the name: it lies over the line's end, on a fade (`rowacts.css`, checked by rowacts.mjs).
+  expect('the `+` at the end of the month\'s line', plus.x + plus.width <= line.x + line.width + 0.5 && plus.x + plus.width >= line.x + line.width - 8 && plus.x + plus.width <= side.x + side.width + 1);
   await field.fill('Week 49');
   await field.press('Enter');
   await row('Week 49').waitFor();

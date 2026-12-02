@@ -124,6 +124,7 @@ impl Member {
             name: "the hub".into(),
             scopes: allow,
             key: None,
+            held_back: Vec::new(),
         };
         Member {
             inner: Arc::new(Inner {

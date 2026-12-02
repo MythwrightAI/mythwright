@@ -504,10 +504,20 @@ fn turns_said(turns: i64) -> String {
     if turns == 1 { "1 turn".into() } else { format!("{turns} turns") }
 }
 
+/// What tells a sentence of a brief, by which it is and what fills its
+/// blanks ([`brief`]).
+pub type Tell<'a> = &'a dyn Fn(&str, &[(&str, &str)]) -> String;
+
 /// What `name` is told in a channel that offers `settings`: who else
 /// takes part and what each is for, how it asks them and when. Nothing
 /// for one that takes no part.
-pub fn brief(settings: &Settings, name: &str) -> String {
+///
+/// Which sentences are said, and what fills them, is decided here; the
+/// words are whoever asks's (`tell`, handed which sentence and what fills
+/// its blanks): `lead` (`advisors`), `advisor` (`lead`), `peers`
+/// (`peers`), `plans`, and `turns` (`turns`). The agents tell them in the
+/// words of files a person may change (`prompts/discussion/`).
+pub fn brief(settings: &Settings, name: &str, tell: Tell<'_>) -> String {
     if !settings.takes_part(name) {
         return String::new();
     }
@@ -526,32 +536,17 @@ pub fn brief(settings: &Settings, name: &str) -> String {
         };
     let mut lines = Vec::new();
     if settings.lead == name {
-        lines.push(format!(
-            "In this channel people talk to you. You may consult {}, for technical advice or to confirm a plan \
-             before you answer: name one with `@` in what you say, and the two of you talk it over in a thread.",
-            listed(&said(&settings.advisors))
-        ));
+        lines.push(tell("lead", &[("advisors", &listed(&said(&settings.advisors)))]));
     } else if settings.advisors.iter().any(|one| one.name == name) {
-        lines.push(format!(
-            "In this channel you advise `{}`, who talks to the people: you answer it in the thread it consults you \
-             in, and answer a person only where they name you.",
-            settings.lead
-        ));
+        lines.push(tell("advisor", &[("lead", &settings.lead)]));
     }
     let peers = said(&settings.agents);
     if settings.agents.iter().any(|one| one.name == name) && !peers.is_empty() {
-        lines.push(format!(
-            "Others here you may talk things over with: {}. Name one with `@` to ask for a second opinion, \
-             and the two of you discuss it in a thread.",
-            listed(&peers)
-        ));
+        lines.push(tell("peers", &[("peers", &listed(&peers))]));
     }
     if settings.on("plans") {
-        lines.push("When what you answer is a plan or a proposal, end your turn with `plan`, and it is discussed before anything is done.".into());
+        lines.push(tell("plans", &[]));
     }
-    lines.push(format!(
-        "A discussion is {} turns at most, and a person is asked only for what they must decide.",
-        settings.turns
-    ));
+    lines.push(tell("turns", &[("turns", &settings.turns.to_string())]));
     lines.join(" ")
 }

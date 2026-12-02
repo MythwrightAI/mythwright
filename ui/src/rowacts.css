@@ -1,0 +1,41 @@
+/* A side panel row's buttons (`views/rowacts.tsx`): its ⋯ and +, or an inbox line's ×. As Notion's sidebar, a row keeps
+   no room for them, so its name runs as far as the panel's width allows; pointed at, or with the keyboard in it, they
+   show at its end over the name, on a fade from the row's own ground: `--fade` of gradient and then the ground solid
+   under the buttons, so that the name runs out under them instead of stopping at an edge. Whatever is at the row's
+   end (an unread count, how something stands, whose a recent thing is) is under them while they show: the buttons
+   take its place there, and it is back as the pointer leaves.
+
+   The ground is the row's as it is drawn (`--row-ground`): nothing at rest, pointed at, chosen; and since a chosen
+   row's colour is laid over the panel's and lets it through, the panel's ground is laid under it (`--panel-ground`),
+   so the two together are what the row shows, in every theme, dark or light. The fade lets every press through to the
+   name under it; only the buttons are pressed. */
+.nav-row, .nav-line, .inbox-line { position: relative; --row-ground: transparent; }
+.nav-row:hover, .nav-line:hover, .inbox-line:is(:hover, :focus-within) { --row-ground: var(--bg2); }
+.nav-row.current, .nav-line:has(> .nav-item[aria-current="true"]) { --row-ground: var(--accent-soft); }
+/* Only the line pressed is lit: a line one of whose own lines is the one showing (Environments, where dev is) is not. */
+div:has(> .tree .nav-row.current) > .nav-row.current { background: transparent; --row-ground: transparent; }
+/* A line with buttons that is no row of its own (a folder's, a page's) is lit as one while pointed at, buttons and all. */
+.nav-line:not(.nav-row):hover > .nav-item:not([aria-current="true"]) { background: var(--bg2); color: var(--text); }
+.nav-acts { --fade: 28px; --panel-ground: var(--bg1); flex: none; display: flex; align-items: center; }
+.nav-acts:empty { display: none; }
+@media (hover: hover) {
+  .nav-acts {
+    position: absolute; z-index: 2; top: 0; right: 0; bottom: 0;
+    padding-left: var(--fade);
+    border-radius: 0 calc(6px * var(--round)) calc(6px * var(--round)) 0;
+    background:
+      linear-gradient(to right, transparent, var(--row-ground) var(--fade)),
+      linear-gradient(to right, transparent, var(--panel-ground) var(--fade));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .nav-acts > * { pointer-events: auto; }
+  .nav-acts > .row-more { opacity: 1; }
+  /* Pointed at; or the keyboard on it (a name pressed with the pointer keeps the keyboard, and shows nothing then);
+     or one of the buttons themselves has it, as the one pressed does while the menu it opened is there. */
+  :is(.nav-row, .nav-line, .inbox-line):is(:hover, :has(:focus-visible), :has(> .nav-acts :focus)) > .nav-acts { opacity: 1; }
+  /* An inbox line is several lines high: its × stands at the end of its first, over when it came. */
+  .inbox-line { grid-template-columns: minmax(0, 1fr); }
+  .inbox-line > .nav-acts.inbox-acts { top: 5px; bottom: auto; height: calc(20px * var(--tall)); padding-right: 4px; }
+  .inbox-acts > .inbox-away { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); margin: 0; }
+}

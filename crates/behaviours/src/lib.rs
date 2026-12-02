@@ -31,9 +31,12 @@
 
 pub mod agent;
 pub mod arrangement;
+pub mod asks;
 pub mod board;
+pub mod builders;
 pub mod cards;
 pub mod councils;
+pub mod events;
 pub mod fleet;
 pub mod gating;
 pub mod going;
@@ -52,6 +55,7 @@ pub mod reviewing;
 pub mod role;
 pub mod round;
 pub mod routes;
+mod ruling;
 pub mod run;
 pub mod seat;
 pub mod send;
@@ -81,15 +85,20 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/pipeline", include_str!("../../../behaviours/std/pipeline.js")),
     ("std/pipeline-at", include_str!("../../../behaviours/std/pipeline-at.js")),
     ("std/discuss", include_str!("../../../behaviours/std/discuss.js")),
+    ("std/visualise", include_str!("../../../behaviours/std/visualise.js")),
+    ("std/design", include_str!("../../../behaviours/std/design.js")),
     ("std/discussion", include_str!("../../../behaviours/std/discussion.js")),
     ("std/bot", include_str!("../../../behaviours/std/bot.js")),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
     ("std/timed", include_str!("../../../behaviours/std/timed.js")),
     ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
     ("std/table", include_str!("../../../behaviours/std/table.js")),
+    ("std/spaced", include_str!("../../../behaviours/std/spaced.js")),
     ("std/docs", include_str!("../../../behaviours/std/docs.js")),
     ("std/mockups", include_str!("../../../behaviours/std/mockups.js")),
+    ("std/design-library", include_str!("../../../behaviours/std/design-library.js")),
     ("std/topics", include_str!("../../../behaviours/std/topics.js")),
+    ("std/requests", include_str!("../../../behaviours/std/requests.js")),
     ("std/ab", include_str!("../../../behaviours/std/ab.js")),
     ("std/contest", include_str!("../../../behaviours/std/contest.js")),
     ("std/contended", include_str!("../../../behaviours/std/contended.js")),
@@ -112,19 +121,34 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// an instance begun under one goes on, with what it keeps. Each began
 /// what it said for each of a list as a decision of its own (`fire-1`, …),
 /// which a run begun so goes on with.
-pub const WAS: &[(&str, &str)] = &[("std/pipeline", "5"), ("std/plan", "5"), ("std/feature", "6")];
+pub const WAS: &[(&str, &str)] = &[
+    ("std/pipeline", "5"),
+    ("std/plan", "5"),
+    ("std/feature", "6"),
+    ("std/told", "6"),
+    ("std/told", "7"),
+    ("std/docs", "2"),
+    ("std/proposal", "6"),
+    ("std/requests", "1"),
+];
 
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
     into.add(Arc::new(review::Review::was()));
     into.add(Arc::new(round::behaviour()));
+    into.add(Arc::new(round::was()));
     into.add(Arc::new(work::behaviour()));
+    into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
+    into.add(Arc::new(turn::was()));
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
     into.add(Arc::new(working::behaviour()));
+    for was in working::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(reviewing::behaviour()));
     for was in reviewing::was() {
         into.add(Arc::new(was));
@@ -147,10 +171,15 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
     into.add(Arc::new(fleet::behaviour()));
+    into.add(Arc::new(fleet::was()));
     into.add(Arc::new(board::behaviour()));
-    into.add(Arc::new(board::was()));
+    for was in board::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(project::behaviour()));
+    into.add(Arc::new(project::was()));
     into.add(Arc::new(later::behaviour()));
+    into.add(Arc::new(asks::behaviour()));
 }
 
 /// Every behaviour that ships.

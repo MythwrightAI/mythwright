@@ -8,8 +8,9 @@
 //! with no model behind it. What a behaviour says without naming a bot is
 //! said by one bot, the factory's own ([`crate::speaker`]).
 //!
-//! The tables here (`channels`, `channel_members`, `messages`, and the
-//! documents a channel keeps to hand, `channel_docs`) are made
+//! The tables here (`channels`, `channel_members`, `messages`, the
+//! documents a channel keeps to hand, `channel_docs`, and the tabs it
+//! pins, `channel_pins`) are made
 //! by this crate, and written by it, but for one column: which project a
 //! channel says (`channels.project`) is written after the channel is
 //! made by `studio::workspaces` and by nothing else, with statements of
@@ -44,131 +45,7 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
-pub(crate) const SCHEMA: &[&str] = &[
-    "
-    CREATE TABLE channels (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE,
-        project TEXT,
-        topic TEXT NOT NULL,
-        created INTEGER NOT NULL
-    );
-
-    CREATE TABLE channel_members (
-        channel TEXT NOT NULL,
-        member TEXT NOT NULL,
-        name TEXT NOT NULL,
-        joined INTEGER NOT NULL,
-        PRIMARY KEY (channel, member)
-    );
-
-    CREATE TABLE messages (
-        id TEXT PRIMARY KEY,
-        channel TEXT NOT NULL,
-        author TEXT NOT NULL,
-        author_name TEXT NOT NULL,
-        body TEXT NOT NULL,
-        reply_to TEXT,
-        created INTEGER NOT NULL
-    );
-    CREATE INDEX messages_channel ON messages (channel, created);
-",
-    "
-    ALTER TABLE messages ADD COLUMN model TEXT;
-",
-    "
-    ALTER TABLE messages ADD COLUMN thread TEXT;
-    CREATE INDEX messages_thread ON messages (thread);
-",
-    "
-    ALTER TABLE messages ADD COLUMN said_by TEXT;
-",
-    // Kept to its members, and what such a channel is called: its `name`
-    // is then its own id, so that what it is called is not among the
-    // names every channel shares, where making a channel would say that
-    // one of that name is there.
-    "
-    ALTER TABLE channels ADD COLUMN kept INTEGER NOT NULL DEFAULT 0;
-    ALTER TABLE channels ADD COLUMN title TEXT;
-",
-    // Whether a kept channel's agents are asked nowhere else: for what
-    // is most closely held, an agent that has read it is given no work
-    // anywhere a word of it could follow. Not so unless said.
-    "
-    ALTER TABLE channels ADD COLUMN alone INTEGER NOT NULL DEFAULT 0;
-",
-    // Whether a kept channel is a conversation: a message written to
-    // its members, listed in each one's inbox and not among the channels
-    // ([`crate::conversed`]).
-    "
-    ALTER TABLE channels ADD COLUMN conversation INTEGER NOT NULL DEFAULT 0;
-",
-    // Archived, and when and by whom: read by whoever read it, written in
-    // by nobody, until it is given back ([`crate::archived`]). Nothing
-    // where it is not.
-    "
-    ALTER TABLE channels ADD COLUMN archived TEXT;
-",
-    // The documents a channel keeps to hand, the same for everybody in
-    // it: a library's record or a project's file an entry, by what it
-    // is said as ([`crate::docs`]).
-    "
-    CREATE TABLE channel_docs (
-        channel TEXT NOT NULL,
-        doc TEXT NOT NULL,
-        by TEXT NOT NULL,
-        added INTEGER NOT NULL,
-        PRIMARY KEY (channel, doc)
-    );
-",
-    // A message's mark, and the discussions of a channel's agents ([`crate::discussed`]).
-    "
-    ALTER TABLE messages ADD COLUMN mark TEXT;
-    CREATE TABLE discussing (
-        channel TEXT PRIMARY KEY,
-        settings TEXT NOT NULL,
-        by TEXT NOT NULL,
-        instance TEXT NOT NULL,
-        written INTEGER NOT NULL
-    );
-    CREATE TABLE discussions (
-        root TEXT PRIMARY KEY,
-        channel TEXT NOT NULL,
-        status TEXT NOT NULL,
-        why TEXT NOT NULL,
-        agents TEXT NOT NULL,
-        spoken TEXT NOT NULL,
-        asker TEXT,
-        began TEXT NOT NULL,
-        stretch INTEGER NOT NULL,
-        turns INTEGER NOT NULL,
-        last TEXT NOT NULL,
-        created INTEGER NOT NULL,
-        updated INTEGER NOT NULL
-    );
-    CREATE INDEX discussions_channel ON discussions (channel);
-",
-    // Whether a member is asked by what is said there naming nobody:
-    // everybody is, but an agent that is there to say what it is asked
-    // there, which is asked only by its name ([`Member::listens`]).
-    "
-    ALTER TABLE channel_members ADD COLUMN listens INTEGER NOT NULL DEFAULT 1;
-",
-    // Whether a member manages the channel: changes what it is called and
-    // what it says it is for, and who else manages it ([`crate::managed`]).
-    // Whoever makes one is from here; of one made before, nobody is, and
-    // whoever manages the factory is all that may.
-    "
-    ALTER TABLE channel_members ADD COLUMN manages INTEGER NOT NULL DEFAULT 0;
-",
-    "
-    -- What a program from before said names its behaviour `behaviour`.
-    UPDATE messages SET said_by = replace(said_by, '\"blueprint\":', '\"behaviour\":')
-    WHERE said_by LIKE '%\"blueprint\":%';
-",
-    // What a program from before said names its blueprint `behaviour`: it is `blueprint` again.
-    "UPDATE messages SET said_by = replace(said_by, '\"behaviour\":', '\"blueprint\":') WHERE said_by LIKE '%\"behaviour\":%';",
-];
+pub(crate) use crate::schema::SCHEMA;
 
 /// The longest message that can be posted.
 const MAX_BODY: usize = 64 * 1024;
@@ -270,6 +147,13 @@ pub struct Message {
     /// something to discuss), which nothing reads from its words.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<String>,
+    /// The project it is about, where whoever said it works for one: a
+    /// behaviour's step of a project's, or an agent of a project. In a
+    /// channel the fleets of several projects share, it is what says
+    /// which project a line is of. Nothing on what a person said, and on
+    /// what a program from before this kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
     pub created: i64,
 }
 
@@ -289,6 +173,8 @@ pub struct Place<'a> {
     pub said_by: Option<&'a SaidBy>,
     /// What its author marks it as (`kernel::discussed::MARKS`).
     pub mark: Option<&'a str>,
+    /// The project it is about ([`Message::about`]).
+    pub about: Option<&'a str>,
     /// For an agent's answer to what it was asked in this channel: in an
     /// open one it is there from what it answers, as a person is from
     /// what they say, to say what it is asked ([`Member::listens`]).
@@ -385,12 +271,13 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
         "mentions": mentions(&message.body),
         "said_by": message.said_by,
         "mark": message.mark,
+        "about": message.about,
     })
 }
 
 /// What is stored of a message.
 pub(crate) const STORED: &str =
-    "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark";
+    "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about";
 /// A channel's row, as it is read.
 const CHANNEL: &str = "id, name, project, topic, created, kept, title, alone, conversation, archived";
 
@@ -655,6 +542,8 @@ impl Channels {
     /// factory would carry a channel nobody can open.
     pub async fn remove(&self, channel: &str, by: &Principal) -> Result<Channel> {
         by.require("admin")?;
+        // It cannot be put back: done elevated.
+        by.require("elevated:erase")?;
         let found = self.found(channel, by).await?;
         let _turn = self.memory.changing().await;
         // Who is in it as it goes, which is who is told that it went.
@@ -671,6 +560,7 @@ impl Channels {
             let messages = transaction.execute("DELETE FROM messages WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_members WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -883,6 +773,7 @@ impl Channels {
             attachments: Vec::new(),
             said_by: place.said_by.cloned(),
             mark,
+            about: place.about.filter(|about| !about.is_empty()).map(str::to_string),
             created: self.journal.now_ms(),
         };
         // Somebody who comes into the channel by what they say comes in
@@ -971,7 +862,7 @@ impl Channels {
             }
             writing.transaction().execute(
                 &format!(
-                    "INSERT INTO messages ({STORED}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+                    "INSERT INTO messages ({STORED}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
                 ),
                 params![
                     row.id,
@@ -984,7 +875,8 @@ impl Channels {
                     row.model,
                     row.thread,
                     row.said_by.as_ref().map(|said| json!(said).to_string()),
-                    row.mark
+                    row.mark,
+                    row.about
                 ],
             )?;
             let source = Source::actor(&row.author).taking(channel.takes(&[]).as_deref());

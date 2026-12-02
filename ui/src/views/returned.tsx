@@ -59,9 +59,17 @@ const within = (root: Element): Element[] => [root, ...root.querySelectorAll('*'
 const sign = (one: Element): string => signOf(one.tagName, one.classList);
 
 /** Where a part that was scrolled is, among what is found now. */
-function partAt(root: Element, kept: Scrolled): Element | null {
+export function partAt(root: Element, kept: Scrolled): Element | null {
   if (kept.nth < 0) return root;
   return within(root).filter((one) => sign(one) === kept.sign)[kept.nth] ?? null;
+}
+
+/** Where each part of what is found is scrolled now, as it is kept here: those scrolled at all, but for what `skip` says. */
+export function scrollsIn(root: Element, skip: (part: Element) => boolean = () => false): Scrolled[] {
+  const all = within(root);
+  return all
+    .filter((one) => (one.scrollTop !== 0 || one.scrollLeft !== 0) && !skip(one))
+    .map((part) => ({ sign: part === root ? '' : sign(part), nth: part === root ? -1 : all.filter((one) => sign(one) === sign(part)).indexOf(part), top: Math.round(part.scrollTop), left: Math.round(part.scrollLeft) }));
 }
 
 /**
@@ -126,15 +134,25 @@ export function Returned({ scope, find, children }: { scope: string; find: () =>
         return part ? [[part, one] as const] : [];
       }),
     );
+    // Where each part is among those of its kind is read again whenever anything is kept, and never kept from
+    // when the part was first scrolled: one of its kind drawn before it since (a step's output read after the
+    // next one's, which scrolled itself to its end) moves it on, and two parts kept at one place were put back
+    // on the first of them, one over the other. Not as the view is taken off the page: by then the tab shown
+    // next may be drawn in the same place.
+    const keep = () => {
+      for (const [one] of scrolled) if (!root.contains(one)) scrolled.delete(one);
+      const all = within(root);
+      for (const [part, was] of scrolled) {
+        if (part !== root) scrolled.set(part, { ...was, sign: sign(part), nth: all.filter((one) => sign(one) === sign(part)).indexOf(part) });
+      }
+      remember(scope, 'scrolled', [...scrolled.values()].filter((one) => one.top !== 0 || one.left !== 0));
+    };
     const heard = (event: Event) => {
       const part = event.target;
       // What keeps where it was scrolled to itself (the code editor, which alone knows how tall its lines are) is its own.
       if (!(part instanceof Element) || !root.contains(part) || part.closest('[data-scrolls-itself]')) return;
-      const was = scrolled.get(part);
-      const nth = part === root ? -1 : (was?.nth ?? within(root).filter((one) => sign(one) === sign(part)).indexOf(part));
-      scrolled.set(part, { sign: part === root ? '' : sign(part), nth, top: Math.round(part.scrollTop), left: Math.round(part.scrollLeft) });
-      for (const [one] of scrolled) if (!root.contains(one)) scrolled.delete(one);
-      remember(scope, 'scrolled', [...scrolled.values()].filter((one) => one.top !== 0 || one.left !== 0));
+      scrolled.set(part, { sign: part === root ? '' : sign(part), nth: -1, top: Math.round(part.scrollTop), left: Math.round(part.scrollLeft) });
+      keep();
     };
     root.addEventListener('scroll', heard, true);
     return () => {

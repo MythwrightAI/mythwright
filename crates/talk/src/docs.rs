@@ -88,6 +88,28 @@ impl Doc {
         Ok(Doc::File { project: project.trim().to_string(), path: path.to_string() })
     }
 
+    /// What a request names: `doc` as it is said, `record`, or `project`
+    /// and `path`.
+    pub fn asked(body: &serde_json::Value) -> Result<Doc> {
+        let text =
+            |key: &str| body.get(key).and_then(serde_json::Value::as_str).filter(|text| !text.is_empty());
+        if let Some(doc) = text("doc") {
+            return Doc::parse(doc);
+        }
+        if let Some(record) = text("record") {
+            return match record.contains('/') {
+                true => Err(Error::invalid(format!("`{record}` is no library's record"))),
+                false => Doc::parse(record),
+            };
+        }
+        match (text("project"), text("path")) {
+            (Some(project), Some(path)) => Doc::file(project, path),
+            _ => Err(Error::invalid(
+                "say the document: `record` (a library's, by its id), or `project` and `path` (a project's file)",
+            )),
+        }
+    }
+
     /// The text it is kept and said by.
     pub fn key(&self) -> String {
         match self {

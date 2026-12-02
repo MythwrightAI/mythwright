@@ -1,14 +1,16 @@
-// A channel while its fleet's agents are at work: who is working on a card,
-// and who is writing there.
+// A channel while its fleet's agents are at work, and while a person
+// writes there: who is said to be typing, and the pill of the agents.
 //
 //   DAEMON=../target/debug/factory node scripts/carried.mjs [out-dir]
 //
 // The one who works here is a stand-in that takes its time and changes
-// nothing, so that there is a while to look. Working a card is said in
-// the channel its fleet reports in as working on it, in a quiet line of
-// its own, and nobody is said to be typing; an agent answering what was
-// said there is. The environment variables are those of
-// walkthrough.mjs.
+// nothing, so that there is a while to look. An agent is never said to be
+// typing: working a card, or answering what was said, it is said by the
+// pill of the channel's agents beside the line over the box, which says
+// how many are at work and opens to what each does (a card pressed there
+// opens it). Nell, a second person, writing in the channel or a thread
+// of it is said in the line, with its dots. The environment variables are
+// those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -18,7 +20,7 @@ import { chromium } from 'playwright-core';
 import { beginsWhereWritten, boxes, DOT, over, paste, standOneOverAnother } from './attaching.mjs';
 import { toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { offeredWhole, toolMenuWhole } from './offered.mjs';
+import { agentsWhole, offeredWhole, toolMenuWhole } from './offered.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { threadStep } from './threadstep.mjs';
 import { saysWhere } from './where.ts';
@@ -29,19 +31,28 @@ const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
 const repo = resolve('..');
 const data = join(out, 'carried-data');
 const home = join(out, 'carried-home');
+const hers = join(out, 'carried-home-nell');
 
 await mkdir(out, { recursive: true });
-for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
-await mkdir(home, { recursive: true });
-const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
+for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
+const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
+const env = as(home);
 // Reads what it is asked, waits, and says it is done.
 const slow = join(home, 'slow.sh');
 await writeFile(slow, '#!/bin/sh\ncat >/dev/null\nsleep 7\necho It is done.\n');
 await chmod(slow, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `slow=${slow}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `slow=${slow}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(hers) });
+// Nell writing, as her page says it while there is something in her box: again every two seconds until she stops.
+let writingNow = null;
+const stopsWriting = () => {
+  clearInterval(writingNow);
+  writingNow = null;
+};
 
 let failed = null;
 try {
@@ -55,6 +66,18 @@ try {
   await cli('record', 'set', 'shop-agents-1', 'adapter=slow');
   await cli('board', 'add', 'shop', 'Add a shopping cart');
   await cli('board', 'add', 'shop', 'Add a till');
+  await cli('tier', 'premium');
+  const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
+  await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
+  await cli('channel', 'add', 'shop', 'Nell');
+  const listed = JSON.parse((await cli('channel', 'list', '--json')).stdout);
+  const shopId = (listed.channels ?? listed).find((one) => one.name === 'shop').id;
+  const writes = (thread = null) => {
+    stopsWriting();
+    const say = () => nell('api', 'POST', `/api/channels/${shopId}/typing`, '--body', JSON.stringify(thread ? { thread } : {})).catch(() => undefined);
+    void say();
+    writingNow = setInterval(say, 2000);
+  };
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -75,7 +98,7 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
-  // While an agent is writing in a channel, the channel says so in a line
+  // While a person is writing in a channel, the channel says so in a line
   // at the top of the box one writes in, over its tools, beginning where
   // what is written begins, whose room is there whether or not anybody is
   // writing, so that nothing moves as it comes and goes.
@@ -100,35 +123,48 @@ try {
   expect(`nobody to be said to be writing yet, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // An agent working a card that its fleet reports in this channel is at work and not writing here: nobody
-  // is said to be typing, and a quiet line of its own, at the other end of that line's room, says who is at work on
-  // what, moving nothing; pressed, the card is opened beside the channel, where the agent's card says the same.
+  // is said to be typing, and the pill of the channel's agents, at the other end of that line's room, says one is
+  // at work, moving nothing; opened, its line says it works on the card, and pressed, the card is opened beside the
+  // channel, where the agent's card says the same.
+  const pill = page.locator('.channel > .split .agents-pill');
+  await pill.waitFor();
+  expect(`the pill to say how many agents there are and nothing at work, got "${await pill.innerText()}"`, /^\d+ agents$/.test((await pill.innerText()).trim()));
   await cli('board', 'move', 'shop-2', 'ready');
-  const atWork = page.locator('.working-line');
-  await atWork.getByText('shop-worker-1 is working on shop-2', { exact: true }).waitFor({ timeout: 15000 });
+  const atWork = page.locator('.channel > .split .agents-pill.busy');
+  await atWork.waitFor({ timeout: 15000 });
+  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, /^\d+ agents · 1 working$/.test((await atWork.innerText()).trim()));
   expect(`nobody to be said to be typing while a card is worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   const working = await placed();
   const quietly = await atWork.boundingBox();
+  const room = await page.locator('.channel > .split .composer-status').boundingBox();
   expect(
     `nothing to move as a card is worked: the box was at ${unworked.written.y} and is at ${working.written.y}, the line at ${unworked.said.y} and ${working.said.y}, the list ${unworked.list.height} and ${working.list.height} tall`,
     unworked.written.y === working.written.y && unworked.said.y === working.said.y && unworked.list.height === working.list.height,
   );
   expect(
-    `the line of who is at work to lie in the room of who is typing, over where one writes: it is at ${JSON.stringify(quietly)}, that room at ${JSON.stringify(working.said)}`,
-    quietly.y >= working.said.y - 0.5 && quietly.y + quietly.height <= working.said.y + working.said.height + 0.5 && quietly.x >= working.said.x - 0.5 && quietly.x + quietly.width <= working.said.x + working.said.width + 0.5,
+    `the pill to lie in the line's room beside who is typing, over where one writes: it is at ${JSON.stringify(quietly)}, that room at ${JSON.stringify(room)}, who is typing at ${JSON.stringify(working.said)}`,
+    quietly.y >= room.y - 0.5 && quietly.y + quietly.height <= room.y + room.height + 0.5 && quietly.x >= working.said.x + working.said.width - 0.5 && quietly.x + quietly.width <= room.x + room.width + 0.5 && room.y + room.height <= working.written.y,
   );
-  expect('no dots in the line of who is at work', (await atWork.locator('.typing-dots').count()) === 0);
+  expect('no dots for an agent at work', (await page.locator('.channel > .split .typing-dots').count()) === 0);
   {
     const near = await page.locator('.composer').boundingBox();
     await page.screenshot({ path: `${out}/carried-5-working.png`, clip: { x: working.list.x, y: near.y - 60, width: working.list.width, height: near.height + 60 } });
   }
-  await atWork.getByRole('button', { name: 'shop-worker-1 is working on shop-2' }).click();
+  await pill.click();
+  const agentsListed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await agentsListed.getByRole('group', { name: 'shop-worker-1' }).waitFor();
+  // Only the one at work is listed: not the architect, idle, nor the factory's bot.
+  const listedNow = await agentsListed.locator('.agents-line .asked-name').allTextContents();
+  expect(`only the worker at work to be listed, got ${listedNow.join()}`, listedNow.join() === 'shop-worker-1' && (await agentsListed.locator('.agents-none').count()) === 0);
+  await agentsListed.getByRole('group', { name: 'shop-worker-1' }).getByRole('button', { name: 'working on shop-2' }).click();
   const tools = page.getByRole('complementary', { name: 'Tools' });
   await toolsAtRest(page).waitFor();
   expect('the card to be opened beside the channel', (await tools.getByRole('tab', { name: /^Board\b/ }).getAttribute('aria-selected')) === 'true' && (await tools.innerText()).includes('shop-2'));
   await page.screenshot({ path: `${out}/carried-5-working-card.png` });
   await tools.getByRole('tab', { name: /^Channel\b/ }).click();
   const workerCard = tools.locator('.context-member.agent', { hasText: 'shop-worker-1' });
-  await workerCard.locator('.context-doing', { hasText: 'working on shop-2' }).waitFor();
+  // What it is doing is a bar on its line, said to whoever reads it out (`views/planbar.tsx`): no list of steps here.
+  await workerCard.locator('.plan-bar.plan-working[aria-label="working on shop-2"]').waitFor();
   // Read about there, the one at work says what its program sees of this device: it runs on a program, and a
   // program is kept behind a wall.
   await workerCard.click();
@@ -141,10 +177,15 @@ try {
   expect(`nobody to be typing still, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await tools.waitFor({ state: 'detached' });
-  await atWork.waitFor({ state: 'detached', timeout: 30000 });
+  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
   expect(`nobody to have been typing as the card was worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
-  // While an agent answers what was said in the channel, it is writing there.
+  // While an agent answers what was said in the channel it is at work, and still not said to be typing.
+  await cli('post', 'shop', '@shop-architect-1 what goes in the cart?');
+  await atWork.waitFor({ timeout: 15000 });
+  expect(`an agent answering not to be said to be typing, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
+  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
+  // While a person writes in the channel, they are said to be writing there.
   const quiet = await placed();
   // Sixteen pixels as the usual height of things goes, and as tall as that is where a theme says otherwise.
   const sixteen = await page.evaluate(() => {
@@ -156,9 +197,9 @@ try {
   });
   expect(`the line's room to be there with nobody writing, ${sixteen} tall, got ${JSON.stringify(quiet.said)}`, quiet.said.height === sixteen);
   expect('no such line among what was said', (await page.locator('.messages .typing-line').count()) === 0);
-  await cli('post', 'shop', '@shop-architect-1 what goes in the cart?');
+  writes();
   await page.waitForFunction(() => /is typing/.test(document.querySelector('.channel > .split .typing-line')?.textContent ?? ''), null, { timeout: 15000 });
-  expect(`the line to say who is writing, got "${await line.innerText()}"`, (await line.innerText()).trim() === 'shop-architect-1 is typing…');
+  expect(`the line to say who is writing, got "${await line.innerText()}"`, (await line.innerText()).trim() === 'Nell is typing…');
   const busy = await placed();
   // Where the words begin (the dots before them), against where the name of whoever said something does, by the boxes.
   expect(`the line to be over where one writes: it is at ${JSON.stringify(busy.said)}, what is written at ${JSON.stringify(busy.written)}`, busy.said.y + busy.said.height <= busy.written.y);
@@ -221,7 +262,7 @@ try {
   expect('the dots to be inside the line\'s own room', first.inside);
   expect(`the dots to move, got ${first.moving.join()}`, first.running && first.moving.every((name) => name === 'typing-dot'));
   expect('the dots to be in the theme\'s own colour', first.themed);
-  expect(`the dots to say nothing of their own, got "${first.said}"`, first.said.trim() === 'shop-architect-1 is typing…');
+  expect(`the dots to say nothing of their own, got "${first.said}"`, first.said.trim() === 'Nell is typing…');
   await page.waitForFunction((was) => [...document.querySelectorAll('.channel > .split .typing-line .typing-dots i')].map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|') !== was, first.looks, { timeout: 3000 });
   const moved = await placed();
   expect(
@@ -236,7 +277,8 @@ try {
   const near = await page.locator('.composer').boundingBox();
   await page.screenshot({ path: `${out}/carried-6-typing-still.png`, clip: { x: near.x, y: near.y - 40, width: Math.min(near.width, 640), height: near.height + 40 } });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // And nothing moves when it has stopped.
+  // And nothing moves when she has stopped.
+  stopsWriting();
   await page.waitForFunction(() => (document.querySelector('.channel > .split .typing-line')?.textContent ?? '').trim() === '', null, { timeout: 20000 });
   const after = await placed();
   expect(`nothing to move as the writing stops: the box was at ${busy.written.y} and is at ${after.written.y}`, after.written.y === busy.written.y && after.said.y === busy.said.y);
@@ -256,7 +298,7 @@ try {
   // Who can be named, offered after an @, and the menus of the composer's tools, whole and over everything they lie on,
   // at three widths and a phone's.
   const toolMenus = async (scope, said, called) => {
-    await toolMenuWhole(page, expect, scope, /^Ask an agent or a bot/, 'Agents and bots in this channel', said, `${out}/carried-asking-${called}.png`);
+    if ((await page.locator(`${scope} .agents-pill`).count()) > 0) await agentsWhole(page, expect, scope, said, `${out}/carried-agents-${called}.png`);
     await toolMenuWhole(page, expect, scope, 'Kind of line', 'Kind of line', said, `${out}/carried-kinds-${called}.png`);
   };
   const named = async (scope, said, sizes) => {
@@ -279,7 +321,8 @@ try {
   await page.getByRole('button', { name: 'Write under the channel again' }).click();
   await page.locator('.context-write').waitFor({ state: 'detached' });
 
-  // A thread says who is writing in it in a line over its box, beginning where what is written in it begins. The architect is asked there, and takes its time answering.
+  // A thread says who is writing in it in a line over its box, beginning where what is written in it begins. The
+  // architect is asked there and takes its time answering, said by nobody as typing; Nell writes there, and is.
   const root = page.locator('.channel > .split .messages .message').last();
   await root.hover();
   await root.getByRole('button', { name: 'Reply in thread' }).click();
@@ -294,13 +337,15 @@ try {
   await beginsWhereWritten(page, expect, '.thread', 'in a thread with nobody writing');
   const rootId = await root.getAttribute('data-id');
   await cli('post', 'shop', '@shop-architect-1 what comes after the cart?', '--thread', rootId);
+  await page.waitForFunction(() => document.querySelectorAll('.thread .messages .message').length > 1, null, { timeout: 30000 });
+  writes(rootId);
   await page.waitForFunction(() => /is typing/.test(document.querySelector('.thread .typing-edge')?.textContent ?? ''), null, { timeout: 30000 });
   const threadLine = page.locator('.thread .typing-edge');
-  expect(`the thread's line to say who is writing there, got "${await threadLine.innerText()}"`, (await threadLine.innerText()).trim() === 'shop-architect-1 is typing…');
-  // Said once, where it writes: the channel's own line does not name whoever is writing in a thread of it.
+  expect(`the thread's line to say who is writing there, got "${await threadLine.innerText()}"`, (await threadLine.innerText()).trim() === 'Nell is typing…');
+  // Said once, where she writes: the channel's own line does not name whoever is writing in a thread of it.
   {
     const there = await page.locator('.channel > .split .typing-line').innerText();
-    expect(`the channel's line not to name who is writing in a thread, got "${there}"`, !there.includes('shop-architect-1'));
+    expect(`the channel's line not to name who is writing in a thread, got "${there}"`, !there.includes('Nell'));
   }
   const threadBusy = await boxes(page, inThread);
   await beginsWhereWritten(page, expect, '.thread', 'while somebody is writing in a thread');
@@ -324,6 +369,7 @@ try {
   // Named in the thread, in the panel beside the channel under its tabs: the list was cut off under them.
   // And in a window too low for it over the box, where it goes under or scrolls in itself.
   await named('.thread', 'named in a thread', [...sizes, { width: 1100, height: 420 }]);
+  stopsWriting();
   // A picture pasted in the thread waits over its box and over the line there, and moves neither.
   const before = await boxes(page, inThread);
   await paste(reply, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }] });
@@ -350,9 +396,10 @@ try {
 } catch (err) {
   failed = err;
 } finally {
+  stopsWriting();
   daemon.kill('SIGTERM');
   await new Promise((gone) => daemon.on('exit', gone));
-  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+  for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 }
 if (failed) {
   console.error(failed);

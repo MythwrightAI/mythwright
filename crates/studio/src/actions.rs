@@ -40,6 +40,27 @@ pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionE
         .ok_or_else(|| ActionError::new("which project? give `project`, or apply this blueprint within one"))
 }
 
+/// A table as `collection.ensure` is asked to declare it, by `behaviour`.
+pub fn declared(args: &Fields, behaviour: &str) -> kernel::Result<crate::collections::Spec> {
+    let fields = args.get("fields").cloned().unwrap_or(Value::Null);
+    let views = args.get("views").cloned().unwrap_or(Value::Null);
+    Ok(crate::collections::Spec::read(&fields, &views, text(args, "store").as_deref())?
+        .kept_at(text(args, "at").as_deref())
+        .modelled(text(args, "model").as_deref())
+        .taking(text(args, "takes").as_deref())?
+        .read_by(text(args, "reads").as_deref())?
+        .steering(text(args, "steers").as_deref())
+        .keeping_fields(text(args, "fields_kept").as_deref())?
+        .sitting(text(args, "beside").as_deref(), text(args, "about").as_deref())?
+        .grouped(args.get("groups").unwrap_or(&Value::Null))?
+        .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
+        .titled(text(args, "title").as_deref())?
+        .described(text(args, "description").as_deref())?
+        .with_history(args.get("history").unwrap_or(&Value::Null))?
+        .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
+        .declared_by(behaviour))
+}
+
 /// What `wrote` of an action that adds is.
 const WROTE: &str = "the agent whose work it is added from, as an actor (`agent:<name>`), where that is known from what is written: its history says so beside this blueprint. Anything else, or nothing, says nobody";
 
@@ -76,12 +97,14 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
 fn kept(registry: &mut Registry, studio: &Studio) {
     crate::rows::register(registry, studio);
     crate::first::register(registry, studio);
+    crate::defaults::register(registry, studio);
     talk::answered::register(registry);
     crate::cards::register(registry, studio);
     crate::pressed::register(registry, studio);
     crate::said::register(registry, studio);
     crate::questioned::register(registry, studio);
     crate::change::register(registry, studio);
+    crate::historied::register(registry, studio);
     talk::register(registry, &studio.channels);
 
     add(
@@ -153,8 +176,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .within("views", kernel::inside::VIEWS)
         .arg("store", T::String, "where the records are kept: `local`, this installation's database (the default), `files`, one file a record in the project, `service`, a store service another blueprint hosts, `documents`, the Markdown files of a folder of the project as they are, or `mockups`, the folders of a folder of the project that each hold a page")
         .arg("at", T::String, "for `store: service`, the address the store service answers at: what the blueprint that hosts it gives out as `url`; for `store: documents` or `mockups`, the folder of the project they are in (the one called what the collection is, unless said)")
+        .arg("fields_kept", T::String, "for `store: documents`, where what its documents say beyond their title, text and place is kept: `file`, a block of settings at the head of each file (the usual), or `beside`, the factory's own data, a row of each document's by its id, with nothing written into the files for it; a field a file's own block says is still read and written there, and whether a document is public is its file's either way. Declared again so, nothing in a file is written over")
         .arg("model", T::String, "the model its records are, where they are one this program itself reads: `card`, for a board. A field of the model that is declared must be what the model says; one left out that a record can do without is there all the same")
-        .arg("history", T::Any, "which events are kept as the history of its records: a list of topics or groups of them (`board.item.*`), or a map from each to the sentence said of it, with what the event says of itself in braces (`{actor} moved it from {from} to {to}`)")
+        .arg("history", T::Any, "which events are kept as the history of its records: a list of topics or groups of them (`board.item.*`), or a map from each to the sentence said of it, with what the event says of itself in braces (`{actor} moved it from {from} to {to}`). Of a change of a record's fields a sentence may say `{changes}`, each field it changed from what to what (`changed its priority from low to high`, `added the label ui`, a long text only `changed its body`), and `{was}` and `{now}`, or `{was.<field>}` and `{now.<field>}`; a field's change is said in words of its own under `<topic>.<field>` (`changed its due date from {was} to {now}`), and of a list under `<topic>.<field>.added` and `<topic>.<field>.taken` (`now waits on {added}`)")
         .arg("takes", T::String, "a scope changing its records takes beside what changing any record does, such as `agents:write` for a table a fleet is arranged by; whoever declares it, or declares it again, must hold it")
         .arg("reads", T::String, "a scope reading its records takes beside what reading any record does, such as `private:notes` for a table that is kept from whoever was not given that: its records, the files it keeps them in and what is said of them are then theirs alone who hold it; whoever declares it, or declares it again, must hold it")
         .arg("steers", T::String, "another collection of the project whose records these steer, such as `agents` for the table that says what a fleet's agents are given to do: what those records do, and for whom, goes by what a record here says, so one is added or changed here only by whoever could write each of those as it stands (what its cells take, and each scope a list of its own gives); declaring it again without this takes `admin`")
@@ -175,22 +199,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let name = text(&args, "name").unwrap_or_default();
-            let fields = args.get("fields").cloned().unwrap_or(Value::Null);
-            let views = args.get("views").cloned().unwrap_or(Value::Null);
-            let spec = crate::collections::Spec::read(&fields, &views, text(&args, "store").as_deref())?
-                .kept_at(text(&args, "at").as_deref())
-                .modelled(text(&args, "model").as_deref())
-                .taking(text(&args, "takes").as_deref())?
-                .read_by(text(&args, "reads").as_deref())?
-                .steering(text(&args, "steers").as_deref())
-                .sitting(text(&args, "beside").as_deref(), text(&args, "about").as_deref())?
-                .grouped(args.get("groups").unwrap_or(&Value::Null))?
-                .by_hand(args.get("by_hand").unwrap_or(&Value::Null))?
-                .titled(text(&args, "title").as_deref())?
-                .described(text(&args, "description").as_deref())?
-                .with_history(args.get("history").unwrap_or(&Value::Null))?
-                .anew(args.get("anew").and_then(Value::as_bool).unwrap_or(false))
-                .declared_by(cx.behaviour());
+            let spec = declared(&args, cx.behaviour())?;
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.instance()), cx.principal()).await?;
             // The instance whose behaviour said so is the one that has it.
@@ -278,6 +287,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                     .get("due")
                     .and_then(Value::as_str)
                     .map(|day| (!day.is_empty()).then(|| day.to_string())),
+                ..Changes::default()
             };
             let id = text(&args, "id").unwrap_or_default();
             let through = through(&cx);
@@ -472,14 +482,16 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         ActionSpec::new("record.update", "Change some of a record's fields, leaving the others as they are.")
             .required("id", T::String, "the record")
             .required("fields", T::Object, "the fields to change, each by its name; empty to clear one")
+            .arg("worded", T::Object, "what the line of the record's history says of the change, by field, in place of what each changed from and to: `{ due: \"studied it: good, next in 6 days\", grade: \"\" }`, a field said as nothing being said with the others")
             .capability("records:write")
             .output("data", "what it now holds")
             .idempotent(),
         |studio, cx, args| async move {
             let id = text(&args, "id").unwrap_or_default();
             let fields = args.get("fields").and_then(Value::as_object).cloned().unwrap_or_default();
+            let worded = args.get("worded").and_then(Value::as_object).cloned().unwrap_or_default();
             let through = through(&cx);
-            Ok(json!(studio.records.update(&id, fields, cx.principal(), Some(&through)).await?))
+            Ok(json!(studio.records.update_worded(&id, fields, worded, cx.principal(), Some(&through)).await?))
         },
     );
 

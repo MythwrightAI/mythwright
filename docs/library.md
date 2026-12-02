@@ -13,6 +13,7 @@ files the factory made. They are the files already in the folder.
 mw apply std/docs --project shop                       # the folder `docs`
 mw apply std/docs --project shop --param folder=notes  # another folder
 mw apply std/docs --project shop --param folder=.      # the whole project
+mw apply std/docs --project shop --param fields_kept=beside  # tags kept beside the files
 ```
 
 The project then has **Docs** beside its board in the side panel.
@@ -51,8 +52,11 @@ a blueprint of your own decides as it is:
   Folders that are never listed (`target`, `node_modules`, `.git` and the
   like) are skipped, and a link that leads out of the folder is not
   followed.
-- **Its title** is the heading it begins with (`# Installing it`). A file
-  with no heading at the top is called by its file name.
+- **Its title** is the heading it begins with (`# Installing it`). HTML
+  comments before it, each on lines of its own (`<!-- public -->`, or a
+  `<!-- … -->` of several lines), are passed over: a guide that begins
+  with one is called by the heading after it. A file with no heading at
+  the top is called by its file name.
 - **Its body** is the rest of the file.
 - **Its `path`** is where it is in the library: `guides/install.md`.
 - **Any other field its table declares** (`tags`, in `std/docs`) is kept
@@ -68,9 +72,27 @@ a blueprint of your own decides as it is:
   ```
 
   A document has the block only when something is in it. Lines in the
-  block that are not fields of the table are left exactly as they are.
-  The block is read leniently: `tags: [how-to, first steps]` is the same
+  block that are not fields of the table are left exactly as they are,
+  and so is a line that already says what the document now says. The
+  block is read leniently: `tags: [how-to, first steps]` is the same
   list.
+- **Or beside the file**, where the library says so: `fields_kept: "beside"`
+  on its `collection.ensure`, `--param fields_kept=beside` of `std/docs`.
+  Its fields are then kept in the factory's own data, a row for each
+  document that has any, by its id, and nothing is written into a file
+  for them: a repository's documents look on its host's pages as they
+  always did. A file that has a block still has it read, and a field its
+  block says is written there (the block stands over what is kept beside
+  it). A library switches by being declared again so (`mw apply std/docs
+  --project shop --param fields_kept=beside`): no file is written by
+  that, and a field a file's block says stays there. Switched back to
+  `file`, what was kept beside the files is no longer read, and is there
+  again if it is switched to `beside` once more.
+- **Whether it is public** (the `public` field of `std/docs`, which says
+  what `std/site` writes out) is the file's either way: `public: true` in
+  its block, or a first line `<!-- public -->`, which a repository's page
+  of the file does not show. Turned on, a file with no block is given that
+  line, and turned off it loses it; nothing else of the file is written.
 
 Nothing is added to a file to make it a document. A file written in an
 editor, by an agent, or arriving with a change to the project is in the
@@ -84,7 +106,9 @@ Shop's `docs` library is `shop-docs:guides:install`. So it is the same
 document on every device with the same files, and after a restart.
 
 **A moved file is a different document.** Moves are not followed: what
-was said on the document, and its history, stay with the old id. To move
+was said on the document, its history, and what its library kept beside
+its file, stay with the old id. A file taken away and given back, or
+written there again, has them again. To move
 a document, move the file; you cannot change a document's `path` field.
 
 ## Writing and changing documents
@@ -112,16 +136,190 @@ mw record remove shop-docs:guides:releases
 `record.add` names the file after the title when no `path` is given, and
 never writes over a document that is already there.
 
+## Pictures and other files
+
+A library holds more than its documents: any file in its folder is part
+of it, and the library's page lists each folder's other files under its
+documents, with how large each is. (A library that is the whole project,
+`folder=.`, lists only the files that are with its documents: in a
+folder that holds one, or in the folder beside one.) Pictures and files
+come in the way they do in a channel, by pasting or dropping them, and
+are kept as plain files that any other program reads too.
+
+### Pasted or dropped into a document
+
+A picture or any other file pasted or dropped into a document, written
+in place or in its **Source**, is kept **beside the document, in a folder
+named as the document is** without its `.md`, and written in the text
+where the caret was, each on a line of its own:
+
+```markdown
+# Installing it
+
+![](install/map-of-the-floor.png)
+[wiring.pdf](install/wiring.pdf)
+```
+
+That is what `guides/install.md` is given: its files go in
+`guides/install/`, the folder is made the first time, and the document
+names each from where it is, as Markdown names a file beside it. So the
+pages the library is read as, the pages it is written out as, an editor
+elsewhere and an agent reading the folder all find them. A picture is
+written as a picture and drawn where it is, in the document and in
+**Preview as published** alike; anything else is a link by its name, which opens the file.
+Several can be pasted or dropped at once.
+
+- **What is taken.** Anything a channel takes. A PNG, JPEG, GIF, WebP,
+  AVIF or SVG is a picture; an SVG with script in it is kept as a file
+  and linked, never drawn. A picture copied from a program in a kind no
+  browser shows (a BMP or TIFF from the clipboard) is made a PNG as it is
+  pasted. Anything else (a PDF, a video, a sound, an archive, a drawing
+  program's own file) is kept as it is.
+- **What it is called.** The name it came with, made safe to keep on any
+  system and to write in an address: spaces and the letters a system or
+  Markdown would take for something else (`<>:"|?*()[]{}#%`) become `-`,
+  no dot or dash is left at either end, a name a Windows device has
+  (`CON`, `NUL`) is given `-file`, and the ending is written small. A
+  picture pasted with no name of its own is called by when it was pasted
+  (`pasted-20261129-091634.png`). Where the name is taken in the folder,
+  the next number goes before the ending (`map-2.png`): nothing is ever
+  written over.
+- **How large.** At most 32 MB a file, which the daemon says
+  (`most_file_bytes` of `/api/meta`). A larger one is refused before
+  anything is sent, saying how large it is and what the most is. While a
+  large one is on its way, a line at the foot of the page says how much
+  of it has gone. Files are sent one at a time.
+
+The same is one request for any client or script, which writes the file
+and says so (`project.file.changed`, with who brought it) in one step:
+
+```sh
+curl -X POST --data-binary @map.png -H 'content-type: image/png' \
+  "http://127.0.0.1:7700/api/projects/shop/files?folder=docs/guides/install&name=map.png"
+```
+
+The answer says where it went (`path`), what it is called, how large it
+is, and how a page shows it (`shown`: `picture`, `video`, `sound`, `pdf`
+or `file`).
+
+### Dropped on a folder
+
+Files dropped on a folder in the library's page go in that folder, and
+are listed there at once; dropped elsewhere on the page they go in the
+folder being looked at, and dropped on the library's line in the side
+panel, in the library's own folder. They are named the same way.
+
+### A file opens as itself
+
+Pressing a file in the library, or a picture in a document, opens it in
+its own tab:
+
+- **A picture** fitted to the room it has, with **100%** to see it as
+  large as it is, **−** and **+** between, and how large it is in pixels.
+  **Previous** and **Next** (or the arrow keys) step through the pictures
+  of its folder in the order of their names; `0` fits it again, `1` is
+  100%, and a double press goes between the two.
+- **A PDF** in the browser's own viewer.
+- **A video or a sound** in the browser's own player, which can start
+  anywhere in it.
+- **A 3D model** (`.glb`, `.gltf`, `.obj`, `.stl`) drawn, to be looked at
+  from any side: drag to turn it, the wheel (or a pinch) to come nearer,
+  and drag with the right button (or two fingers) to move it. **Reset
+  view** (or `0`) sees it again from where it was first seen, **Fit** fits
+  the whole of it to the room it has from where it is seen now, and
+  **Floor** shows or hides the floor under it. A line says how large it is
+  along its own axes and how many triangles it has
+  (`2 × 1 × 0.5 m · 12 triangles`): a glTF is in metres by its standard,
+  and an OBJ or an STL, which say nothing of their units, in units. It is
+  drawn among the page's own colours, dark or light, in a light set that
+  takes no side. A `.gltf` reads its buffers and pictures from beside it, by
+  the addresses it names them by (`ship.bin`, `textures/hull.png`), as a
+  document names its files; one that names a file at an address elsewhere,
+  or one that is not there, is not drawn, and says which. Compressed glTF
+  (Draco, meshopt, KTX2) is drawn too, decoded by decoders that are part
+  of the client. An OBJ is drawn in one grey: its materials file is not
+  read. An STL stands on its Z, as a model to be printed does. A model that
+  cannot be read says why, and one this browser cannot draw (no WebGL 2)
+  says so; each offers **Download**.
+- **Anything else** by its name and size, with **Download**.
+
+A file open this way that another program saves over (a model exported
+again from a 3D program over the one in the library's folder, a picture
+saved again from a drawing program) is read and drawn again where it is,
+with nothing reloaded: a model seen from where it was turned, zoomed and
+moved to, a picture at the zoom it had, a video or a sound from where it
+was played to. So is a glTF when a file beside it that it reads (its
+buffer, a picture of it) is saved again, and a picture's tile in a
+gallery. A large file that a program is still writing is drawn once it is
+whole: the daemon says how large a file is each time it changes, and what
+was read is drawn only where it is that large. A model or a picture that
+cannot be read as it is now stays drawn as it was, with why over it, until
+it is saved again. One that is deleted, moved or renamed says so in its
+place, and is shown again if it comes back. Only files in a library's
+folder (or a project's mockups) are followed as they change; any other is
+read again when the project's files are next looked over.
+
+A text file opens to be read as before. Nothing a file holds runs on the
+page, and nothing is fetched from anywhere but the daemon: each is handed
+over as what its name says it is, told not to be guessed at, and (but for
+a PDF, which the browser's viewer opens apart from the page) sandboxed.
+
+### Galleries
+
+A folder with pictures or 3D models has **Gallery** under its files. It
+opens the folder by itself, with **Files** and **Gallery** at its head: the
+gallery is every picture of the folder as a large thumbnail and every model
+as a tile with its name and what kind of model it is, by name, and pressing
+one opens it over the page as large as it can be, with the same ways to
+look at it and to step to the others. A model's tile is a mark, never a
+drawing of it: nothing is drawn of a model until it is opened. Its folder's name at the head of
+its files opens the folder by itself the same way, and **Every folder**
+goes back to the whole library.
+
+A document that uses pictures has **Pictures** at its head, with how many:
+the same gallery, of the pictures it uses, in the order it uses them.
+
+Thumbnails are the pictures themselves drawn small by the browser, so a
+folder of very large pictures fetches each whole as it comes into view;
+nothing is made smaller on the daemon.
+
+What draws a model (three.js and its loaders) is a part of the client of
+its own, fetched from the daemon the first time a model is opened, so a
+page that opens none never loads it.
+
+### Kept private with the library
+
+Everything brought into a library is in its folder, so a library kept
+private (`reads`, below) keeps its pictures and files private too: they
+are read only by whoever reads its documents, and by nobody else in any
+way, as listed files, as files read, as the pictures of its pages, by
+searching, in what is said as they are written, or from behind the wall
+of an agent working in the project. Nobody who may not read the library
+can put a file in it either.
+
+## A page that runs, among the words
+
+A link to an `.html` file of the project, on a line of its own, has the
+page run there, as the factory serves it: `[The simulator](../web/index.html)`
+under a write-up shows the simulator itself, with a bar over it and a
+foot to make it taller by, and the same link in a sentence opens it in a
+tab. What a page may reach, and the rest, is in
+[Mockups](mockups.md#any-page-of-a-project).
+
 ## Other views of a library
 
 The library's page lists documents by folder. Anyone who reads it can
 save other views of the same documents beside that, one tab each, as on a
 board: a table (a row per document, its fields edited in their cells), a
 gallery, or a calendar (by the day each was made, or by a date field the
-library declares). A saved view belongs to the library, so the next
-person to open the page has it too; which view you are looking at is
-kept in your browser. The same holds for any table a blueprint declares,
-and for a project's mockups.
+library declares). A list, the library's own among them, can be
+gathered by its tags from **Layout**: a band for each tag, a document
+with two tags in both, as Notion gathers by a multi-select, and those
+with none under a band of their own. Any view can be filtered to some
+tags (**Filter**, under the view's tabs), as any table's view is. A saved view belongs to the
+library, so the next person to open the page has it too; which view you
+are looking at is kept in your browser. The same holds for any table a
+blueprint declares, and for a project's mockups.
 
 ### Opening a row into what names it
 
@@ -169,11 +367,18 @@ of it; each table keeps its own folder.
 A field that names a record is a relation. Wherever it is shown, it says
 what it names by its title and opens it when pressed; wherever it is
 changed, it is chosen from that table by typing some of the title, not
-by writing an id. At the top of a document's page, in **Write**, are its
+by writing an id. At the top of a document's page, over its text, are its
 properties: the fields its library declares, a day's **Week** among
-them. Choosing another week there writes `week: "life-weeks:2026-w47"`
-into the file's settings, and the day is under that week from then on.
-A property cannot be changed while the document has unsaved changes.
+them, each a row of its name and its value, as Notion has a page's. One
+that says nothing says **Empty**. Pressing a value changes it there:
+**Public** is a switch, **Tags** are chosen from the tags the library's
+documents have, or a new one is typed in, a choice from its options, a
+text or a number is written in place and a day picked. Choosing another
+week writes `week: "life-weeks:2026-w47"` into the file's settings (or
+beside the file, where the library keeps its fields there), and the day
+is under that week from then on. A property cannot be changed while the
+document has unsaved changes, nor by somebody who may not change the
+document, and it says why when pointed at.
 
 A library kept private keeps its records out of the tree too: whoever
 may not read the days sees the tree end at the weeks.
@@ -205,42 +410,57 @@ nobody saw who made them. The change is in the library at once and the
 search finds it; whatever keeps the project's history (git, for example)
 has the rest.
 
-### The comments panel
+### A document's page
 
-In the client, a document's comments are in a panel beside its text on
-its own page. The speech bubble at the end of the page's head, just after
-the gear, opens it and shows how many comments there are. The panel has
-three tabs:
+In the client, a document opens as a page of a wiki does. Its top row has
+where it is at the left (its project, each folder, and its name) and how
+saving stands beside that; at the right, **Pictures** where it has any,
+**Share** where its library marks documents public, **Source**, then
+**Aa** (how it is read), its address, its pin, and the gear.
 
+It is written in place, always: there is no mode to choose and nothing
+to press to keep it. What is typed is saved a second after typing stops,
+at once on Ctrl and S, and as the page is left for another or the window
+is closed; the top row says **Saving…**, **Saved**, or **Not saved** where
+a save failed (it is tried again by the next typing or Ctrl and S).
+**Source** shows the Markdown as the file says it, written in and saved
+the same way; pressed again, it is the page again.
+
+The gear opens the drawer beside the page, with three tabs:
+
+- **Details**: what the document is: where it is, its library, its size,
+  when it was changed and by whom, whether it is marked public, and how
+  many comments it has. Under that, what can be done with it:
+  **Preview as published** (the page it would be published as, until
+  **Preview** at the top row is pressed again), **Duplicate**,
+  **Export as Markdown**, **Copy path**, **Copy link**, the project's
+  activity and measurements, and **Delete this file…**.
 - **Comments**: every comment, with who said it, when, and the words,
   newest last. Under them is **Add a comment** (Enter sends; Shift+Enter
   starts a new line). A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
   public one, use the terminal or a blueprint
   (`mw record comment <document> --public <words...>`). The comments are
-  the history lines that are something said.
-- **Details**: what the document is: where it is, its library, its size,
-  when it was changed and by whom, whether it is marked public, and how
-  many comments it has.
+  the history lines that are something said. The tab says how many.
 - **History**: everything that happened to it, in order, comments
-  included. **History** in the gear of the page's head opens it too.
+  included.
 
-Drag the panel's edge to widen it. It stays open, on the tab you left it
-on, when you come back to the document's tab. On a phone it takes the
+Drag the drawer's edge to widen it. It opens again on the tab you left it
+on, and comes back with the document's tab. On a phone it takes the
 whole screen.
 
 In the library's list, the mark at the end of a document's line says how
 many comments it has, and stays current as comments are made. On a
 document with none, the mark shows only while its line is pointed at or
-the mark has keyboard focus. Either way it opens the document with the
-panel on its comments and the cursor ready to add one. The counts are
+the mark has keyboard focus. Either way it opens the document with its
+drawer on its comments and the cursor ready to add one. The counts are
 read once for the whole library
 (`GET /api/collections/<project>/<library>/commented`), not per document.
 
 ### Comments on a few words
 
 A comment can be about a few words of a document. Select words within
-one block in **Write**; when you let go, a small bar with **Comment**
+one block of a document; when you let go, a small bar with **Comment**
 appears over them, and what you then say is about those words.
 
 Other programs write the file too, so nothing of the comment is kept in
@@ -264,7 +484,7 @@ this order (`ui/src/anchors.ts`, with its cases):
    the kept ones;
 4. otherwise, not found.
 
-Found words are marked in **Write** and **Source** alike, by colour only:
+Found words are marked in the document and its **Source** alike, by colour only:
 pointing at a mark moves nothing. Pressing a mark opens its comments,
 with a line to add another on the same words, and the mark is drawn as
 the open one while they show. They open beside the text, at the height
@@ -275,17 +495,18 @@ room: while the document has comments on its words, its column sits
 further left (and narrower only where it must), so a pressed mark already
 has its room, stays under the pointer, and nothing moves when the
 comments are put away. When even that would leave too narrow a column (a
-narrow tab, a phone), they open at the top of **Comments** in the panel.
+narrow tab, a phone), they open at the top of **Comments** in the drawer.
 
-Every comment on words is listed in the panel too, saying what it is on.
-A comment whose words are no longer found says what it was about and that
-those words are gone. It is never dropped. **Page**, the document as it
-is published, draws no marks: every comment is listed beside it, each
+Every comment on words is listed in the drawer's **Comments** too, saying
+what it is on. A comment whose words are no longer found says what it was
+about and that those words are gone. It is never dropped. **Preview as
+published** draws no marks: every comment is listed in the drawer, each
 saying what it is on.
 
-A Markdown file that belongs to no library has none of this; its page is
-like any file's. Which document a file is depends only on where it is,
-as above.
+A Markdown file that belongs to no library is written in place the same,
+and its drawer has **Details** alone: nothing is said on it and no
+history is kept of it. Which document a file is depends only on where it
+is, as above.
 
 Comments are not part of the document's file, and none of them is
 written out when the library is written out as pages.
@@ -347,7 +568,7 @@ http://127.0.0.1:7700/library/<project>/<library>/
   throughout, and its contents list follows the same order. The rule is
   one function, `kernel::contents`, with its cases.
 - **Each document** is the page that publishing would make of it (the
-  same code as the **Page** view), so `guides/install.md` is at
+  same code as **Preview as published**), so `guides/install.md` is at
   `/library/shop/docs/guides/install.md`. Links between documents, and
   pictures beside them, work as written in the files.
 - **Nothing in a page runs.** A document may contain anything, so its
@@ -464,5 +685,9 @@ would be written and leave it.
 - A check of the output against names that must not appear in it.
 - Following a moved file.
 - A library kept anywhere but in a project's files.
+- Thumbnails made smaller on the daemon: a gallery fetches each picture
+  whole.
+- Files larger than 32 MB: each file is read whole into memory as it is
+  written and handed over.
 - Listing a library without reading every document in it: a very large
   library is read whole each time it is listed.

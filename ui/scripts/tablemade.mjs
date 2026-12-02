@@ -48,7 +48,7 @@ const TABLES = blueprint({
   steps: [['notes'], ['diary', { reads: 'private:journal' }]].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
 });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env: as(home),
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -106,7 +106,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     if (how.isMobile) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
     }
     await unfoldAll(page);
@@ -184,7 +184,7 @@ try {
   // ── Made from Shop's row ─────────────────────────────────────────────────
   const page = await signedIn();
   const second = await signedIn();
-  const usual = ['Insights/', 'Board', 'Diary', 'Notes', 'Blueprints'];
+  const usual = ['Insights/', 'Board', 'Diary', 'Notes'];
   await drawn(page, usual, 'Shop as the terminal arranged it');
   await tableOn(page, 'More for Shop', 'a');
   expect('the dialog to say where it is made', (await dialog(page).locator('h2').textContent()).includes('New table in Shop'));
@@ -203,7 +203,7 @@ try {
   await dialog(page).waitFor({ state: 'detached' });
   await page.locator('.view-head h1', { hasText: 'Reading list' }).waitFor();
   expect('its tab called what it was called', (await page.locator('.tab', { hasText: 'Reading list' }).count()) > 0);
-  const made = ['Insights/', 'Board', 'Diary', 'Notes', 'Reading list', 'Blueprints'];
+  const made = ['Insights/', 'Board', 'Diary', 'Notes', 'Reading list'];
   await drawn(page, made, 'the table among what nobody placed, in the usual order');
   await drawn(second, made, 'the table on the page never read again');
 
@@ -215,7 +215,7 @@ try {
   await makeIt(page).click();
   await dialog(page).waitFor({ state: 'detached' });
   await page.locator('.view-head h1', { hasText: 'Test runs' }).waitFor();
-  const inside = ['Insights/', 'Insights/Test runs', 'Board', 'Diary', 'Notes', 'Reading list', 'Blueprints'];
+  const inside = ['Insights/', 'Insights/Test runs', 'Board', 'Diary', 'Notes', 'Reading list'];
   await drawn(page, inside, 'the table in Insights, unfolded for it');
   await unfold(second, shop(second).locator('[data-outline] > div > .nav-line > .nav-item', { hasText: 'Insights' }));
   await drawn(second, inside, 'the table in Insights on the page never read again');
@@ -226,7 +226,7 @@ try {
 
   // ── A member: the daemon's refusal, in words that say nothing of the diary ──
   const hers_ = await signedIn({ who: 'nell' });
-  await drawn(hers_, ['Insights/', 'Insights/Test runs', 'Board', 'Notes', 'Reading list', 'Blueprints'], 'Shop on her page, with no diary');
+  await drawn(hers_, ['Insights/', 'Insights/Test runs', 'Board', 'Notes', 'Reading list'], 'Shop on her page, with no diary');
   await tableOn(hers_, 'More for Shop');
   await dialog(hers_).getByLabel('Table name').fill('Diary');
   expect('Make it open for a name her page does not know', !(await makeIt(hers_).isDisabled()));

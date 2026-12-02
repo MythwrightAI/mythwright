@@ -28,9 +28,10 @@ use crate::run::{RunCx, record};
 use crate::task;
 use runs::sink::{Sink, log_id};
 
-/// How many times `on_fail` hooks may send a step back for another go.
-/// Bounded so an agent that keeps answering "retry" cannot loop forever.
-pub(crate) const MAX_RECOVERIES: u32 = 2;
+/// How many times `on_fail` hooks may send a step back for another go
+/// where its decision does not say (`recoveries`). Bounded so an agent
+/// that keeps answering "retry" cannot loop forever.
+pub(crate) const MOST_RECOVERIES: u32 = 2;
 
 #[derive(Clone, Debug)]
 pub(crate) struct StepResult {
@@ -524,7 +525,9 @@ pub(crate) async fn exec_step(
                         if timed_out && !step.on_timeout.is_empty() { "on_timeout" } else { "on_fail" };
                     around.ending(&cx, &step.id, 0, list, hooks, &failed, true, after.is_empty()).await
                 };
-                if decision == Some(Decision::Retry) && recoveries < MAX_RECOVERIES {
+                if decision == Some(Decision::Retry)
+                    && recoveries < step.recoveries.unwrap_or(MOST_RECOVERIES)
+                {
                     recoveries += 1;
                     tries = 0;
                     cx.say(

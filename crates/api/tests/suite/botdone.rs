@@ -34,7 +34,13 @@ async fn done(rig: &Rig, token: &str) -> Vec<(String, String)> {
     assert_eq!(status, StatusCode::OK, "{answer}");
     let line =
         |one: &Value| (one["kind"].as_str().unwrap().to_string(), one["said"].as_str().unwrap().to_string());
-    answer["done"].as_array().unwrap().iter().map(line).collect()
+    answer["done"].as_array().unwrap().iter().filter(|one| !given_kinds(one)).map(line).collect()
+}
+
+/// Whether a line of what the bot did is a kind the board was given as it
+/// was made, by the board's own blueprint and not the one played here.
+fn given_kinds(one: &Value) -> bool {
+    one["collection"] == "kinds" && crate::bare(one["via"].as_str().unwrap_or_default()) == "std/board"
 }
 
 #[tokio::test]
@@ -75,7 +81,10 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     assert_eq!(answer["name"], "conductor");
     let first = answer["done"].as_array().unwrap();
     assert!(
-        first.iter().all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
+        first
+            .iter()
+            .filter(|one| !given_kinds(one))
+            .all(|one| crate::bare(one["via"].as_str().unwrap_or_default()) == "does"),
         "{answer:#}"
     );
     assert!(
@@ -99,7 +108,23 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     let nothing = key(&rig, &grace.token, &["records:read"]).await;
     assert_eq!(done(&rig, &nothing).await, Vec::<(String, String)>::new());
 
-    // Called something else, the bot is said by its new name in every line.
+    // Called something else, the bot is said by its new name in every line,
+    // and what it said under the old one is still its own.
     rig.send("/api/system/speaker", json!({ "name": "foreman" })).await;
-    assert!(done(&rig, &grace.token).await.contains(&record("foreman added it to draft")));
+    let renamed = done(&rig, &grace.token).await;
+    assert!(renamed.contains(&record("foreman added it to draft")), "{renamed:?}");
+    assert!(renamed.contains(&open), "what it said as conductor: {renamed:?}");
+
+    // A bot given its old name since is another: what that one says is not the factory's bot's.
+    let params = json!({ "channel": "general", "name": "conductor", "run": "" });
+    let other = json!({ "blueprint": "std/bot", "key": "bot-conductor", "params": params, "wait": true });
+    rig.send("/api/apply", other).await;
+    let says = "blueprint: as-old\npermissions: [channels]\nsteps:\n  say: { do: channel.post, with: { channel: general, body: Not the factory's., as: conductor } }\n";
+    let said = rig.send("/api/apply", json!({ "source": says, "wait": true })).await;
+    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    let (_, read) = rig.call(Method::GET, "/api/channels/general/messages", Some(&rig.token), None).await;
+    assert!(read.to_string().contains("Not the factory's."), "{read}");
+    let after = done(&rig, &rig.token).await;
+    assert!(!after.iter().any(|(_, words)| words == "Not the factory's."), "{after:?}");
+    assert!(after.contains(&open), "{after:?}");
 }

@@ -40,7 +40,7 @@ const looked = `${process.env.LOOK ? '-looked' : ''}${scheme === 'light' ? '-lig
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -99,11 +99,11 @@ try {
   // ── Nell follows the wiki with its pages, from its head ────────────────
   const page = await signedIn('nell@example.com', { width: 1280, height: 860 });
   await at(page, `#/topic/${encodeURIComponent(wiki)}`);
-  const head = page.locator('.topic-page-head');
+  const head = page.locator('.topic-top');
   const bell = head.locator('.head-follow');
   await bell.waitFor();
   expect('Follow said, not pressed', (await bell.getAttribute('aria-pressed')) === 'false' && (await bell.innerText()).includes('Follow'));
-  await crowded(page, '.topic-page-head', 'in the wiki page head at 1280');
+  await crowded(page, '.topic-top', 'in the wiki page head at 1280');
   await bell.click();
   const menu = page.getByRole('menu', { name: 'Follow' });
   await menu.waitFor();
@@ -111,7 +111,7 @@ try {
   expect(`This page and This page and the pages under it offered, got ${JSON.stringify(offered)}`, offered.includes('This page') && offered.includes('This page and the pages under it'));
   await page.screenshot({ path: `${out}/following-0-offered${looked}.png` });
   await menu.getByRole('menuitem', { name: /^This page and the pages under it/ }).click();
-  await page.locator('.topic-page-head .head-follow[aria-pressed="true"]').waitFor();
+  await page.locator('.topic-top .head-follow[aria-pressed="true"]').waitFor();
   expect('Following said once followed', (await bell.innerText()).includes('Following'));
   await page.screenshot({ path: `${out}/following-1-following${looked}.png` });
 
@@ -155,10 +155,10 @@ try {
   // ── At a phone's width ──────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { width: 390, height: 844 });
   await at(phone, `#/topic/${encodeURIComponent(wiki)}`);
-  const phoneBell = phone.locator(`.topic-page[data-topic="${wiki}"] .topic-page-head .head-follow[aria-pressed="true"]`);
+  const phoneBell = phone.locator(`.topic-page[data-topic="${wiki}"] .topic-top .head-follow[aria-pressed="true"]`);
   await phoneBell.waitFor();
   await inWindow(phone, phoneBell, 'the Follow bell at a phone');
-  await crowded(phone, `.topic-page[data-topic="${wiki}"] .topic-page-head`, 'in the wiki page head at a phone');
+  await crowded(phone, `.topic-page[data-topic="${wiki}"] .topic-top`, 'in the wiki page head at a phone');
   await phone.screenshot({ path: `${out}/following-4-phone-head${looked}.png` });
   await phone.goto(`${url}/settings`);
   const phonePanel = phone.locator('.following-panel');

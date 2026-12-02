@@ -1,11 +1,109 @@
 # Projects: setup, pipelines, environments and flags
 
-This file covers what a project is given when it is added (`std/project` and
+This file covers the factory's own workspace and its parts, what a project is given when it is added (`std/project` and
 setups), its folder moved on the disk, what can be given to it later, how a project's pipelines are run by
 the rows of its `triggers` table, a project's environments and their secrets,
 feature flags, and the application's own experiments. Read it before changing
 how a project is set up, how a pipeline is triggered, or anything an
 environment holds.
+
+## The factory's own workspace and its parts
+
+- A new factory (one whose owner its start made: `Node::start`'s `made`)
+  is given, as it starts and before `system.started`, a workspace named
+  after the product (`brand::DISPLAY`; one of that name is used where there
+  is one) holding two projects (`shaped::given`): the **application
+  project** (`<DISPLAY>`, a number after it where that is taken), with a
+  board and a library, its folder in the factory's place for projects and
+  holding each part the factory runs as a file, in its first commit; and
+  the **internal project** (`<DISPLAY> internal`), a board and a library
+  whose `docs/overview.md` says what the two are for. Each step is kept as
+  done (`Standing::Giving`), so a start stopped half way gives the rest.
+  `Config::gives_workspace`, said by `serve.rs` unless `--workspace off`
+  (`<PREFIX>_WORKSPACE=off`); a test's node gives nothing. The CLI suite's
+  commands and every client check but `walkthrough.mjs` and `shaped.mjs`
+  start their factories with it off.
+- **A factory from before** (an owner, and nothing kept of the parts) is
+  offered it once (`shaped::offered`): `part.offered`, a told line in its
+  owner's inbox whose place is `settings`, which the client opens as
+  Settings, and the Settings panel (`views/partspanel.tsx`); yes
+  (`POST /api/parts/workspace` `set_up: true`, `mw part set-up`) gives it,
+  no is kept (`part.declined`). Both take `admin`. The offer says what it
+  would make (`shaped::given::would_make`, `makes` of `GET /api/parts`, the
+  inbox line, `mw part`): the two projects' names, and the projects already
+  of the internal project's kind (`given::internal_kind`: called as it is,
+  a number after it or not), of which Settings chooses the first at first.
+  Yes with `internal` (`mw part set-up --internal <project>`, Settings'
+  Internal project) takes that project as the internal one in place of
+  making one: put in the workspace, and nothing of it changed (card 633).
+- **The parts** (`shaped::catalog`): `blueprints/std/<name>.js` (each of
+  `behaviours::SCRIPTS`, its `version` line taken out so that a changed one
+  loads as the factory's own, whose version is its hash), `prompts/<name>.md`
+  (`std/prompts/<name>.md` as a behaviour names them), `packages/<folder>/
+  extension.yaml` (each that came with the installation, `Config::
+  packages_dir`), `themes/<id>.json` (the client's three, held to
+  `ui/src/themes.ts` by the crate's suite), and `settings/std/<name>.toml`
+  (each Rust behaviour that takes settings, a line a setting with its
+  sentence above it, one with no default as a remark).
+- **What ships, kept beside**: each part as it was last written from what
+  ships, in the factory's place for the application project's own
+  (`<data>/blueprints/projects/<project>/shipped/<path>`), out of the
+  repository, so no branch of an agent's changes it. A file that differs
+  is the factory's own (`Shaped::own`), and is read in place of what ships
+  wherever a part is read: words (`shaped::words::Found::shipped`, through
+  which the runner and `agents::carded` find every word), what came of the
+  packages (`Agents::came_with`: `mw package list` then says the installed
+  copy is not what came, and `mw package update` installs it; nothing
+  installs it unasked), the themes offered to everybody (`GET /api/themes`,
+  each `part-<id>` with `stands_for` where it is one that ships, which the
+  client wears in its place), and what a behaviour is applied with unless
+  told (`conductor::words::Defaults`, filled in `Engine::read` for a
+  setting the request does not say, checked against the behaviour's kinds
+  by `shaped::words::fitted`). A file holding the marks of a merge is not
+  read.
+- **Loaded live** (`shaped::followed`): the application project's folders
+  are followed (`hosting::Watch`, and `project.file.changed` of the
+  project), and each `blueprints/**/*.js` the factory changed is loaded as
+  the factory's own (`modules::Kept::load_in`, no project) as whom the
+  parts were given to, within `settings::allowed()`: one that may run a
+  command or use a secret is refused, said once, and is loaded by hand.
+  Put back as it ships, what was loaded is taken away
+  (`blueprint.removed`) and what ships is found again. A part that cannot
+  be used as it is (a setting of another kind, a theme that does not read,
+  a manifest that does not check, a file still marked) is said once in
+  the owner's inbox and as `part.refused`.
+- **An upgrade** (`shaped::upgraded`, as the node starts, after
+  `take_up`): a part whose file is as it was written is written again as
+  it ships, and committed as the factory (`committed`), all said once as
+  `part.updated`; a file taken away is left away; one changed here to what
+  ships now is only kept beside; one changed here and left
+  (`State::left`) is left; any other changed here whose shipped version
+  changed is left as it is and waits (`part.waiting`, `State::waiting`):
+  a card on the application project's board (`Merge the new <path>`,
+  raised where an earlier version had one) whose body is the diff of what
+  ships now against what it began from, the diff of the file against the
+  same, and the two put together a line at a time (`shaped::merged`,
+  diff3 by the base's lines neither side changed, a place both changed
+  marked between `<<<<<<< yours` and `>>>>>>> as it ships now`), and a
+  line in the owner's inbox. What becomes of it (`POST
+  /api/parts/settle`, `mw part take|keep|leave|hand`, Settings), each
+  `admin`, each then keeping what ships beside: `take` writes the merge;
+  `keep` leaves the file; `leave` leaves it and offers no new version of
+  it again; `hand` writes the merge, marks and all, commits it, gives the
+  project the usual fleet where it has none and puts the card in `ready`.
+  Played by the API suite's `shaped.rs`, which makes an earlier program's
+  shipped text by writing what is kept beside while the node is stopped,
+  and by `ui/scripts/shaped.mjs`.
+- **The factory's own stylesheet** (`shaped::styled`): `styles/custom.css`
+  of the application project, which is no part that ships (never written,
+  merged or refused). `styles/` is followed with the other folders; as the
+  file's text changes (its hash kept as `State::style`), and as it is
+  switched (`State::style_off`, `PUT /api/parts/css`, `mw part css
+  on|off`, `admin`), `part.style` is said, heard by `themes:read`, and every
+  page wears it again. Served by `GET /api/parts/style`; what it names beside
+  it by `GET /api/parts/style/file`. The client's side is *The factory's own
+  stylesheet* in `client.md`; played by the API suite's `ownstyle.rs` and
+  `ui/scripts/ownstyle.mjs`.
 
 ## A project's library and records
 
@@ -118,9 +216,12 @@ environment holds.
   it is back. Its rows are what the project starts with.
 - Each row is a blueprint (one that ships, a package's, or somebody's own) and
   what it is handed. The shipped default is that behaviour's own `rows`
-  (`usual::shipped`): a board, a fleet, a library, and features, card times,
-  A/B tests, pipelines and environments, the last five given only where asked
-  for. A new factory's new project runs no text at all (`setups.rs`,
+  (`usual::shipped`): a board, a fleet, a library, and A/B tests,
+  pipelines, environments, flags and a design library, the last five given
+  only where asked for. Card times are no row: every card's are on it
+  (`board.md`, *How long a card took*). Features are no longer a row: they are cards of the board
+  (`board.md`, *Kinds and parts*), and a row of a retired behaviour a
+  factory kept in a setup of its own is left out (`usual::RETIRED`). A new factory's new project runs no text at all (`setups.rs`,
   `simulated::made`). A row has: a name; what it is called where a person chooses it (Board,
   Fleet, Docs: `title`); how it is said in a sentence (`said`); a description;
   its blueprint or behaviour; whether it is on unless said; what it cannot be had without;
@@ -153,6 +254,12 @@ environment holds.
   (`given::named`). A project's own fleet text from before is no longer
   run (*As built: nothing runs a text by default, and an upgrade
   carries what runs*, `behaviours.md`).
+- A project may be made with its fleet reporting in a channel there is
+  (`channel` of `POST /api/projects`, `project create --channel`, the
+  dialog's *Its fleet reports in*): the fleet row is handed the channel's
+  id in place of being told the project's, so no channel of the project's
+  is made (`fleet.md`, *Where a fleet reports*). Checked before the
+  project is made; refused where no fleet is asked for.
 - `std/project` applies each row as whoever asked and makes nothing itself.
   Somebody who may not apply a blueprint is given the project alone and told
   why. A row left out for lack of what it needs (a fleet with no board) is
@@ -207,11 +314,11 @@ environment holds.
 - The client is handed the rows (`project_starts` of `/api/meta`) and draws a
   switch for each. Each row says where it is offered (`offered`): `adding`, in
   the dialog that adds a project (`offeredAt` in `ui/src/starts.ts`), or the
-  name of something it needs, on whose page it is offered (features: `board`,
-  a gear menu line on the board's page, `startLines` in
+  name of something it needs, on whose page it is offered (A/B testing: `board`,
+  first in the Details of the Tools panel beside the board, `startDetails` in
   `ui/src/views/starts.tsx`).
 - `offered` only decides where a switch is drawn. By name, any row can be
-  given while adding (`--with features`, `set_up`) or to an existing project
+  given while adding (`--with ab`, `set_up`) or to an existing project
   (`POST /api/projects/{id}/starts` with `names`, `usual::give_later`): the
   same asking of the same blueprints as the caller, refused whole without
   `blueprints:run` (checked before anything about the project is revealed),
@@ -224,10 +331,13 @@ environment holds.
 - While a start is being given it is asked for once (`giving` in
   `starts.tsx`); on, it is closed; lacking what it needs, closed with why; for
   somebody who may not apply, no line while off and a sentence while on.
-  Checked by `ui/scripts/features.mjs`.
+  Checked by `ui/scripts/detailswitch.mjs`.
 - Something new a project starts with is a row of `std/project` and nothing in
-  the client; something new offered on a page is that page handing its head
-  `startLines`.
+  the client; something new offered on a page is that page handing its
+  Details `startDetails` (the `lead` of `TableDetails`).
+- The design row (`std/design-library`, `--with design`, `mw design init`) writes
+  the design library that ships into the project's `design` folder where its
+  files are not there (`design.init`; [design.md](design.md)).
 - The environments row (`std/environments`) makes `dev` and `prod` with no
   variables unless its `names` says others (action `environment.ensure` of
   `blocks`, as whoever adds the project). It is off unless asked for, because
@@ -312,6 +422,18 @@ environment holds.
   emitted once it is back.
 - The simulation plays a run asked by hand, stopped at every point and
   restarted (`crates/api/tests/suite/triggering.rs`).
+- A pipeline checks an API with the action `requests.run` (`folder`, and
+  `environment`): every saved request of that folder sent in turn, each
+  answer kept with what came of its checks, the step failing where one
+  failed (`failing: false` says not to), and what it came to measured
+  and said as `requests.ran` (passed, failed, how long). One request to
+  an address outside the factory is `http.request`, which takes
+  `http:send` of whoever applied the triggers (`crates/requests`;
+  played in the API suite's `checked.rs`).
+- A pipeline publishes the project's site with the action `design.publish`
+  (`to`: a folder of the project, `site` unless said; `served::sites`,
+  `docs/working/design.md`, *Websites*), as whoever the run is: a step like
+  any other, before a step that copies the folder where it is served.
 
 ### Triggers and environments
 
@@ -361,6 +483,62 @@ environment holds.
   `to_an_agent`). A name the application itself sets in a program's
   environment is never marked (`may_hand`). Anything new an environment holds
   is off for agents unless marked.
+
+### Members of the page, and of an environment
+
+- Who sees a project's environments is `environments::members`: open
+  unless somebody is named. The page's members (the environments as a
+  whole) are kept beside them by the project
+  (`runs::beside::PROJECT_ENVIRONMENTS_MEMBERS`, key `<project>` and a line
+  break), written with `project.environment.members` as one write holding
+  the turn (`members::say_page`, `Engine::say_environments_page`); an
+  environment's are a field of it (`Environment::members`, said by
+  `say_members` through `change_environment`, `changed.members`). Both are
+  held for every conductor (`Held::page`, `Held::admits`), loaded as the
+  conductor takes up (`members::hold`) and forgotten with the project.
+- Who sees is one rule, `members::Looking` (`sees_page`, `sees`): whoever
+  holds `environments:secrets` manages them and sees all; anybody else
+  where every list that names somebody names them. The routes ask it
+  through `seen` and `page_seen` (`routes/environments.rs`): the page kept
+  from somebody is refused with a sentence (`page_kept_from`), an
+  environment kept from them is answered as one not there (`missing`) and
+  left out of lists (environments, flags). Something new that hands out an
+  environment, or fills from one, asks `seen`.
+- What runs is held to it where it comes to run under one
+  (`Held::holding`, `Entering::manages`, `rules::not_a_member`), what an
+  agent's instance reads of one and the secrets it is handed
+  (`Engine::environment_view`, `secret_for`), what an agent's program is
+  handed (`Agents::under` in `keys.rs`, which refuses its turn), and what a
+  saved request is filled from (`requests::sent`).
+- `members` is a word beside an environment's name
+  (`members::RESERVED`), which no environment may be called.
+
+### Builders and New
+
+- An environment's builder is the behaviour it says it is loaded by
+  (`Environment::deploy`), one of those the project finds that take a
+  `branch` (`GET /api/projects/{id}/builders`, `routes/builders.rs`; Run
+  and `PUT …/deploy` find it with the project, `behaviour_params_in`).
+- New writes one of a few shapes (`behaviours::builders`, `SHAPES`, a
+  template each with its tests in the behaviours suite) as JavaScript and
+  loads it as the project's own through the one loader
+  (`modules::Loading`, vouched as any load is), refusing a name the
+  project has. What a person said is written as the defaults of its
+  settings, as JSON. Each checks the branch out as a worktree in
+  `.builds/<environment>` first. A static site is served by the program's
+  own `site serve` (`served::plain`), as the store program is hosted.
+  Played with the stand-in in the API suite's `builders.rs`; a container
+  image is asked what it would run (`/try`), with nothing run.
+
+### Saved requests under an environment
+
+- `{{name}}` in a saved request of the API (`requests` crate) is filled as it is sent from the
+  environment it is sent under (`environments::filled`): a variable where it has one of the name,
+  else its secret, and refused naming what is neither. An agent is filled with what is marked for
+  agents alone and refused an unmarked secret, as what it applies is; anybody else needs
+  `secrets:use` to have a secret filled. The secret's value is in the request handed to the route
+  and nowhere else: what is kept and answered writes it as its name (`filled::hidden`). Something
+  new that fills from an environment for something sent goes through `filled`.
 
 ### An instance's environment
 

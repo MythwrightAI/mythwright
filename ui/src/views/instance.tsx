@@ -147,7 +147,7 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
 
 /** The drawer, opened from where an instance is listed: its details, read and followed while it is open. */
 export function showDetails(instance: Instance): void {
-  drawer.value = { title: titleOf(instance), body: () => <ReadDetails key={instance.id} id={instance.id} />, gone: goneBy(() => api.instance(instance.id)) };
+  drawer.value = { title: titleOf(instance), body: () => <ReadDetails key={instance.id} id={instance.id} />, gone: goneBy(() => api.instance(instance.id)), page: { tab: { kind: 'instance', id: instance.id } } };
 }
 
 function ReadDetails({ id }: { id: string }) {

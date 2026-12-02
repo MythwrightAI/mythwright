@@ -17,23 +17,22 @@
 //   - sorted by a column, greatest first, by the daemon: the first row is
 //     the greatest, and the count the same;
 //   - a figure at a column's foot, the daemon's, of every row;
-//   - held to one thing of a column: the count and the figure of those
-//     rows, and the rows drawn only those;
+//   - held to one thing of a column, from its menu's Filter, which opens
+//     the view's Filter dropdown: the count and the figure of those rows,
+//     the rows drawn only those, and a chip under the row of tools, whose
+//     × shows them all again;
 //   - gathered by a column, each band's head saying how many the daemon
 //     counted;
 //   - searched for the middle of a commit among them: the count and the
 //     rows only those found, and nothing said of how far it looked once
 //     it went through every row;
-//   - a row gone to that the view does not show (by Ctrl and G): said
-//     what keeps it out, and opened all the same; one gone to by its
-//     number, brought into view and marked;
 //   - a row on the screen changed from a terminal drawn changed where it
 //     is, the page not read again;
 //   - sorted, and from a terminal a row on the screen changed so that it
 //     would stand elsewhere, one taken away and one added before them
-//     all: drawn where each is, marked or struck, the new one counted,
-//     nothing on the screen moved, and Show reading it again with the row
-//     at the top of the screen where it was to a pixel;
+//     all: the view read again by itself a moment after, the row taken
+//     away gone, nothing marked and no line asking for a press, and the
+//     row at the top of the screen where it was to a pixel;
 //   - another tab shown and this one again: drawn at once, the same row at
 //     the top of the screen within a pixel, and read again behind;
 //   - frozen up to what a row is known by, scrolled sideways, and nothing
@@ -95,7 +94,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -154,7 +153,7 @@ try {
   };
   const show = async (page, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -163,7 +162,7 @@ try {
     await nav.getByText('Shop', { exact: true }).waitFor();
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: /Runs$/ }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: 'Runs', exact: true }).first());
     await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };
@@ -319,14 +318,15 @@ try {
   // ---- held to the failed runs
   await openMenu(page, 'Result');
   await line(page, /^Filter/).click();
-  await line(page, 'Only Result failed').click();
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await dropdown.locator('.tune-thing', { hasText: /^failed$/ }).locator('input').check();
   await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await dropdown.waitFor({ state: 'detached' });
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
   await page.waitForFunction((want) => (document.querySelector('.split tr.grid-figures td[data-figure="seconds"]')?.textContent ?? '').includes(want), String(sum(failed)));
   screen = await onScreen(page);
   expect('only failed runs drawn', screen.every((one) => one.cells.includes('failed')));
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-chip[data-chip="result"]').waitFor();
   await page.screenshot({ path: `${out}/bigtable-3-held${looked}.png` });
 
   // ---- searched for the middle of a commit, among the failed runs: what the daemon found, counted
@@ -344,34 +344,9 @@ try {
   await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
 
-  // ---- a row gone to that the view does not show: said why, and opened all the same
-  await page.locator('.split .grid-scroll').focus();
-  await page.keyboard.press('Control+G');
-  expect('Ctrl and G in the box that goes to a row', await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Go to a row, by its id or its number'));
-  await page.keyboard.type('1');
-  await page.keyboard.press('Enter');
-  await page.locator('.rows-find [role="status"]').getByText('It is not in this view: Result keeps it out.').waitFor();
-  await page.locator('.rows-find').getByRole('button', { name: 'Open it' }).click();
-  await page.locator('.drawer').getByText('shop-runs-1', { exact: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('.drawer').waitFor({ state: 'detached' });
-  await openMenu(page, 'Result');
-  await line(page, /^Filter/).click();
-  await line(page, 'Show all').click();
-  await page.keyboard.press('Escape');
+  // ---- the filter taken away by its chip's ×: every row again for what follows
+  await page.locator('.view-chip[data-chip="result"] .view-chip-out').click();
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(ROWS));
-
-  // ---- a row gone to by its number: read about it, brought into view and marked
-  const goneTo = Math.floor(ROWS * 0.6);
-  await page.getByRole('textbox', { name: 'Go to a row, by its id or its number' }).fill(String(goneTo));
-  await page.getByRole('textbox', { name: 'Go to a row, by its id or its number' }).press('Enter');
-  await page.locator(`.split tr.grid-gone-to[data-row$="-${goneTo}"]`).waitFor();
-  screen = await onScreen(page);
-  inPlace(screen, 'gone to');
-  expect(`the row gone to on the screen, got ${screen.map((one) => one.rank).join(',')}`, screen.some((one) => one.id.endsWith(`-${goneTo}`)));
-  await page.screenshot({ path: `${out}/bigtable-3-gone${looked}.png` });
-  await scrollTo(page, 0);
-  await onScreen(page);
 
   // ---- gathered by the result, each band counted by the daemon
   await choose(page, 'Result', 'Group');
@@ -402,8 +377,8 @@ try {
   expect('the page not read again for it', await page.evaluate(() => window.readOnce === true));
 
   // ---- sorted, and from a terminal a row on the screen changed where it would stand elsewhere, one taken away and one
-  // added before them all: each drawn where it is or counted, nothing on the screen moved, until Show reads it again
-  // with the row at the top where it was
+  // added before them all: the view is read again by itself a moment after (the owner, 2026-12-01: "just make it update
+  // in real time"), with the row at the top of the screen where it was
   await page.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = 0));
   await choose(page, 'Seconds', 'Sort ascending');
   await page.waitForFunction(() => document.querySelector('.split table.grid thead th[data-column="seconds"]')?.getAttribute('aria-sort') === 'ascending');
@@ -412,16 +387,12 @@ try {
   await cli('record', 'set', before[2].id, 'seconds=999');
   await cli('record', 'remove', before[4].id);
   await cli('record', 'add', 'shop', 'runs', 'title=Run newest', 'result=passed', 'seconds=-1', 'commit=new');
-  await page.locator('.split .grid-live-line').getByText('1 new row · 1 moved · 1 no longer here').waitFor();
-  await page.locator(`.split tr[data-row="${before[2].id}"][data-live="moved"]`).waitFor();
-  await page.locator(`.split tr[data-row="${before[4].id}"][data-live="removed"]`).waitFor();
-  screen = await onScreen(page);
-  expect(`nothing on the screen moved, got ${screen.map((one) => one.id).join(' ')}`, screen.slice(0, 8).every((one, nth) => one.id === before[nth].id && Math.abs(one.top - before[nth].top) < 1));
-  await page.screenshot({ path: `${out}/bigtable-4-changed${looked}.png` });
   await page.mouse.move(1, 859);
-  await crowdedAt(page, 'with what changed counted');
-  await page.locator('.split .grid-live-line').getByRole('button', { name: 'Show' }).click();
-  await page.locator('.split .grid-live-line').waitFor({ state: 'detached' });
+  // Read again by itself: the row taken away is gone from the screen, nothing is drawn marked, and no line asks for a press.
+  await page.waitForFunction((gone) => {
+    const box = document.querySelector('.split .grid-scroll');
+    return box && !box.querySelector(`tr[data-row="${gone}"]`) && !box.querySelector('tr[data-live]') && !document.querySelector('.split .grid-live-line');
+  }, before[4].id);
   await page.waitForFunction(({ id, at }) => {
     const box = document.querySelector('.split .grid-scroll');
     const row = box?.querySelector(`tr[data-row="${id}"]`);

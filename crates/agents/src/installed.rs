@@ -54,14 +54,33 @@ fn differing_manifests(installed: &str, came: &str) -> Option<Differs> {
     Some(differs)
 }
 
+/// What says a package's manifest in place of the one of its folder that
+/// came with this installation, by the folder's name.
+pub type Over = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
 impl Agents {
+    /// Hands in what the factory keeps of its own of the manifests of the
+    /// packages that came with it: what came is read through it from then.
+    pub fn came_with(&self, over: Over) {
+        let _ = self.inner.came_over.set(over);
+    }
+
+    /// Every package that came with this installation, as the factory has
+    /// it: read from disk each time.
+    pub(crate) fn came_all(&self) -> BTreeMap<String, Arc<Extension>> {
+        let Some(dir) = &self.inner.config.offered else { return BTreeMap::new() };
+        match self.inner.came_over.get() {
+            Some(over) => extension::load_all_with(dir, &|folder| over(folder)).0,
+            None => extension::load_all(dir).0,
+        }
+    }
+
     /// The packages that came with the product and are not installed. They
     /// are read from disk each time: it is a rare question, and the folder
     /// may have changed.
     pub fn offered(&self) -> Vec<Arc<Extension>> {
-        let Some(dir) = &self.inner.config.offered else { return Vec::new() };
+        let found = self.came_all();
         let installed = self.inner.extensions.lock().expect("agents lock");
-        let (found, _) = extension::load_all(dir);
         found.into_values().filter(|extension| !installed.contains_key(&extension.name)).collect()
     }
 
@@ -69,8 +88,7 @@ impl Agents {
     /// not: what tells one installed from a file of somebody's own from
     /// one that came. Read from disk each time, as [`Agents::offered`] is.
     pub fn came_names(&self) -> std::collections::BTreeSet<String> {
-        let Some(dir) = &self.inner.config.offered else { return Default::default() };
-        extension::load_all(dir).0.into_keys().collect()
+        self.came_all().into_keys().collect()
     }
 
     /// The installed packages that are not the ones of their names that
@@ -89,8 +107,7 @@ impl Agents {
     /// earlier: a copy its owner changed reads as one an earlier program
     /// shipped does ([`crate::came`]).
     pub fn behind_by(&self) -> BTreeMap<String, Differs> {
-        let Some(dir) = &self.inner.config.offered else { return BTreeMap::new() };
-        let (came, _) = extension::load_all(dir);
+        let came = self.came_all();
         let installed = self.inner.extensions.lock().expect("agents lock");
         installed
             .values()
@@ -104,8 +121,7 @@ impl Agents {
     /// The packages that came with the product, read as they are now, or
     /// why there is none called `name`.
     fn came(&self, name: &str) -> Result<Arc<Extension>> {
-        let found =
-            self.inner.config.offered.as_ref().map(|dir| extension::load_all(dir).0).unwrap_or_default();
+        let found = self.came_all();
         if let Some(extension) = found.get(name) {
             return Ok(extension.clone());
         }

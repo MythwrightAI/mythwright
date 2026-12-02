@@ -58,7 +58,8 @@ pub const MOST_FOLDERS: usize = 500;
 /// `behaviours` is what a project's blueprints were listed under for a
 /// while before they were called blueprints again: an outline that places
 /// it is still read, and it names nothing drawn.
-pub const KEYS: &[&str] = &["board", "environments", "pipelines", "blueprints", "behaviours", "git", "repo"];
+pub const KEYS: &[&str] =
+    &["board", "design", "environments", "pipelines", "blueprints", "behaviours", "git", "repo"];
 /// The keys of a thing that are a word and then a name.
 pub const NAMED: &[&str] = &["table:", "library:", "mockups:", "entry:"];
 
@@ -187,7 +188,7 @@ pub fn unfit_key(key: &Value) -> Option<String> {
     }
     Some(format!(
         "`{text}` is no thing of a project: a thing is `board`, `table:<name>`, `library:<name>`, \
-         `mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."
+         `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`, `git`, `repo` or `entry:<path>`."
     ))
 }
 

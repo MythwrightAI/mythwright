@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, COLUMN, Item, Through, item, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{CARD, Card, POLICY};
+use crate::models::{ASKS, CARD, Card, MEMBERS, POLICY};
 
 /// Fields of a card that can be changed without moving it.
 #[derive(Clone, Debug, Default)]
@@ -21,6 +21,13 @@ pub struct Changes {
     /// What else its board keeps of it, each field by its name: the
     /// sprint a card is in, on a board whose behaviour declared one.
     pub more: Map<String, Value>,
+    /// Who is on it and what each is to do there (`kernel::members`):
+    /// handed only by its Members (`Board::set_members`), which is the
+    /// field's one door.
+    pub members: Option<Vec<String>>,
+    /// What the event says beside, of the change: the words a door said a
+    /// field's change in (`kernel::became::WORDED`), and what else it says.
+    pub said: Map<String, Value>,
 }
 
 /// How a card is changed ([`Board::change`]): who every check is asked
@@ -53,6 +60,7 @@ impl Changes {
             }),
             due: take("due").map(text),
             more: fields,
+            ..Changes::default()
         }
     }
 }
@@ -104,7 +112,10 @@ impl Board {
     pub async fn change(&self, id: &str, changes: Changes, doing: Doing<'_>) -> Result<Option<Item>> {
         let Doing { by, said_as, through, said, also, dry } = doing;
         let (board, mut record) = self.card(id).await?;
+        // What every cell held before, for the event to say what each it changes was.
+        let before = record.data.clone();
         let was = item(record.clone());
+        super::may_act(&was.card, by, through, id)?;
         let mut card = was.card.clone();
         // What the event says changed: each field by the name it is known by.
         let mut changed: Vec<String> = Vec::new();
@@ -137,18 +148,29 @@ impl Board {
             card.due = due;
             changed.push("due".into());
         }
+        if let Some(members) = changes.members.filter(|members| *members != was.members) {
+            card.members = members;
+            changed.push(MEMBERS.into());
+        }
+        let beside = changes.said;
         // What each cell of the board's own held before it was changed.
         let mut held = Map::new();
         let had = card.data();
         for (name, value) in changes.more {
-            // Its own review policy is set by name, as what its board keeps beyond a card's own is.
-            let policy = POLICY.contains(&name.as_str());
+            // Its own review policy, and where what its worker asks goes, are
+            // set by name, as what its board keeps beyond a card's own is.
+            let policy = POLICY.contains(&name.as_str()) || ASKS.contains(&name.as_str());
             if CARD.has(&name) && !policy {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
                 return Err(Error::invalid(own_among(&name, "changed", how)));
             }
-            // Nothing written and nothing kept are the same nothing.
-            let nothing = |value: &Value| value.is_null() || value.as_str().is_some_and(str::is_empty);
+            // Nothing written and nothing kept are the same nothing: no
+            // words, and a list of none, which a relation keeps as nothing.
+            let nothing = |value: &Value| {
+                value.is_null()
+                    || value.as_str().is_some_and(str::is_empty)
+                    || value.as_array().is_some_and(Vec::is_empty)
+            };
             let kept = if policy { had.get(&name) } else { card.more.get(&name) }.unwrap_or(&Value::Null);
             if *kept != value && !(nothing(kept) && nothing(&value)) {
                 held.insert(name.clone(), kept.clone());
@@ -174,7 +196,7 @@ impl Board {
         let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
         let updated = |record: &Record| {
             let item = item(record.clone());
-            let data = json!({
+            let mut data = json!({
                 "id": item.id, "project": item.project, "title": item.title, "status": item.status,
                 "assignee": item.assignee, "changed": changed,
                 // What a card asks is its title and its body: whatever plans
@@ -182,8 +204,9 @@ impl Board {
                 // through the names.
                 "reworded": changed.iter().any(|name| name == "title" || name == "body"),
             });
+            crate::became::carry(&board, &changed, &before, &record.data, &mut data);
             let (source, mut data) = told_as(said_as, through, said, data);
-            for (key, value) in more.as_object().into_iter().flatten() {
+            for (key, value) in more.as_object().into_iter().flatten().chain(beside.iter()) {
                 data[key] = value.clone();
             }
             vec![Say::new("board.item.updated", (source, data))]

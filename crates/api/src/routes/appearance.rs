@@ -24,7 +24,7 @@ async fn read(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
     Ok(Json(json!(app.studio.appearance.of(&who).await?)))
 }
 
-/// Keeps the asker's setting whole: `{ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif" }`.
+/// Keeps the asker's setting whole: `{ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "page": "centred" }`.
 async fn keep(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     Ok(Json(json!(app.studio.appearance.keep(&who, &body).await?)))
 }

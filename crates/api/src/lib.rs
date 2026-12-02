@@ -10,12 +10,9 @@
 //! `/api/events`. Nothing in the API is meant to be asked repeatedly; a
 //! client reads a thing once and then follows the stream.
 
-mod address;
 pub mod commands;
-mod cursor;
 pub mod documented;
 mod documents;
-pub mod drain;
 pub mod events;
 mod filed;
 mod followers;
@@ -26,24 +23,18 @@ mod loaded;
 mod mockups;
 pub mod opened;
 mod packaged;
-pub mod releases;
-pub mod resuming;
 mod routes;
-mod searched;
 mod spent;
 mod state;
 mod taken;
 mod through;
 mod trash;
-mod whose;
-mod words;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use address::{let_go_of, listen_at};
 use agents::Agents;
 use conductor::{Engine, Registry};
 use folders::{DATABASE_FILE, LOCK_PATIENCE, own_url};
@@ -52,6 +43,7 @@ use hosting::Hosting;
 use journal::{Db, Journal, Logs};
 use kernel::{Clock, Error, Result, Source, SystemClock};
 use serde_json::json;
+use served::listening::{let_go_of, listen_at};
 use studio::Studio;
 use tokio::task::AbortHandle;
 
@@ -59,6 +51,7 @@ use tokio::task::AbortHandle;
 // under the names it always had.
 pub use folders::{
     across, arrival, folder, moved, place, profile, project_folder, registry, repack, restarting, snapshot,
+    startover,
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
@@ -67,15 +60,14 @@ pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
 // to first, is `served`'s, offered here under the names it always had.
+pub use pages::releases;
 pub use served::client as ui;
 pub use served::client::within as client_file;
-pub use served::{sent, store};
+pub use served::{drain, plain, resuming, sent, store};
 
 /// How often measurements are written to disk, where any are worth a
 /// write (`Journal::flush_metrics_when_due`).
 const FLUSH_EVERY: Duration = Duration::from_secs(10);
-/// How often this device's own load and memory are sampled.
-const SAMPLE_EVERY: Duration = Duration::from_secs(30);
 /// How long a node that stops waits for its databases' files to be free.
 /// Each thread ends what it was in the middle of, and then the database
 /// brings its log back and holds the file to the disk as it is closed:
@@ -206,10 +198,20 @@ pub struct Config {
     /// repository holds themselves, and who git commits as there is
     /// whoever runs them.
     pub commits_first: bool,
+    /// Whether a new factory is given its workspace of its own parts, and
+    /// one from before offered it (`shaped`): said by every program that
+    /// runs one unless told not to. Unsaid, nothing is given or offered,
+    /// which is how a test's own node is.
+    pub gives_workspace: bool,
     /// A start held as it is about to take up what it was doing, already
     /// answering (`resuming::Held`): for a test that asks it things
     /// meanwhile. Never said for a factory that is run.
     pub held: Option<Arc<resuming::Held>>,
+    /// How long a way in to a page or a mockup lasts, in milliseconds,
+    /// where it is not an hour (`served::ways::LASTS_MS`): said by
+    /// whoever starts the factory (`--way-lasts`), to see what a page
+    /// left open past its way in does.
+    pub way_lasts_ms: Option<i64>,
 }
 
 impl Config {
@@ -241,7 +243,9 @@ impl Config {
             user_home: None,
             makes_owner: false,
             commits_first: false,
+            gives_workspace: false,
             held: None,
+            way_lasts_ms: None,
         }
     }
 }
@@ -466,21 +470,41 @@ impl Node {
         folders::register(&mut registry, copied, studio.projects.clone());
         told::register(&mut registry, &journal, &studio);
         outline::register(&mut registry, outline::Outlines::new(journal.clone(), studio.clone()));
-        topics::register(&mut registry);
-        registry.emits(modules::events::events());
+        topics::register(&mut registry, &journal, &studio);
+        // Its steps find the keeper of saved requests once the routes it sends through are there (below).
+        let requests_later = requests::actions::Later::default();
+        requests::register(&mut registry, requests_later.clone());
+        analytics::register(&mut registry);
+        registry.emits(modules::events::events()).emits(shaped::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
         restarting::register(&mut registry, restarting.clone(), agents.clone());
-        documented::register(&mut registry, studio.clone());
+        served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry);
+        design::actions::register(&mut registry, studio.projects.clone());
+        // A page's blocks of code, run while a package that says runners is installed.
+        let installed = agents.clone();
+        let finder: ran::Finder = Arc::new(move || {
+            installed.extensions().iter().find_map(|extension| {
+                let runners = extension.runs.clone()?;
+                Some(ran::Runs { package: extension.name.clone(), runners })
+            })
+        });
+        let scratch = data.join("run").join("code");
+        let ran =
+            ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())
+                .await?;
+        ran::register(&mut registry, &ran);
+        served::sites::register(&mut registry, studio.clone(), modules::drawn::topics());
         // After everything that is fixed: what the installed packages
         // declare, asked for each time, since packages come and go.
         registry.also(agents.actions(&hosting));
         // Every crate has said what it emits. From here a handler on a
         // topic of this program's that is not among them is a mistake,
         // and (where this is run to be tested) so is an event that is.
+        registry.emits(behaviours::events::events());
         registry.emits(events::events()).emits_no_more();
         // What comes and goes with a package is asked of the engine's
         // registry as it is then, held weakly. The journal holds what
@@ -494,7 +518,7 @@ impl Node {
             let engine = described.clone();
             // And an event of a project's slot or channel says which
             // project, which is what whose it is, is read from.
-            let whose = whose::Whose::default();
+            let whose = behaviour::whose::Whose::default();
             journal.hold(Arc::new(move |topic, data| {
                 let engine = engine.get().and_then(conductor::Downgraded::upgrade);
                 let described = match (own.get(topic), engine) {
@@ -514,7 +538,14 @@ impl Node {
         let _ = described.set(engine.downgrade());
         engine.in_profile(name.clone().unwrap_or_default());
         let place = state::Place {
-            registry: join(&config, &studio, &journal, name.as_deref().unwrap_or_default(), addr).await,
+            registry: registry::join(
+                config.registry.as_deref(),
+                &config.data_dir,
+                &studio,
+                &journal,
+                (name.as_deref().unwrap_or_default(), addr),
+            )
+            .await,
             profile: name,
             data: kernel::whole::whole(data).unwrap_or_else(|_| data.clone()),
             cookie: state::cookie_for(stamp.as_ref()),
@@ -533,10 +564,23 @@ impl Node {
         let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
         // And where the words they read are found: what ships, what each
         // was loaded or brought with, and a project's own.
-        engine.set_words(Arc::new(words::Found {
-            projects: studio.projects.clone(),
+        // The factory's own parts first (`shaped`), read from its application project.
+        let handed = shaped::Handed {
+            journal: journal.clone(),
+            studio: studio.clone(),
+            engine: engine.clone(),
+            agents: agents.clone(),
             kept: behaviours.clone(),
-            brought: brought.clone(),
+            packages: config.packages_dir.clone(),
+            gives: config.gives_workspace,
+        };
+        let shaped = shaped::Shaped::open(handed).await?;
+        let (projects, kept, from) = (studio.projects.clone(), behaviours.clone(), brought.clone());
+        engine.set_words(Arc::new(shaped::words::Found {
+            projects,
+            kept,
+            brought: from,
+            shaped: shaped.reading(),
         }));
 
         // An owner before anybody is answered, where there is none and the
@@ -570,8 +614,14 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought),
+            (behaviours, brought, shaped, ran),
         );
+        app.ways.lasting(config.way_lasts_ms);
+        // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
+        let kept = app.weak();
+        let keeper: requests::actions::Keeper =
+            Arc::new(move || App::kept(&kept).map(|app| routes::saved::keeper(&app)));
+        let _ = requests_later.set(keeper);
         // Answered from here, before what it was doing is taken up: what
         // is read is answered at once, and what changes anything waits
         // until that is done (`resuming`). Each request with where it came
@@ -595,17 +645,20 @@ impl Node {
             }
         };
         commands::listen(&app);
+        // A new factory given its workspace, one from before offered it, and its parts brought to what ships.
+        shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
         let settings_heard = settings::Settings::hear(&journal);
         app.settings.look_everywhere().await;
         // What reads the tables for the index, before it reads anything.
-        searched::install(&studio);
+        served::indexed::install(&studio);
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
         tasks.push(tokio::spawn(housekeeping(journal.clone())).abort_handle());
-        tasks.push(tokio::spawn(sample(journal.clone(), data.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
+        tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(loaded::keep(app.clone())).abort_handle());
@@ -615,11 +668,15 @@ impl Node {
         };
         tasks.push(tokio::spawn(watched).abort_handle());
         tasks.push(tokio::spawn(documents::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(mockups::follow(app.clone())).abort_handle());
         let followed = app.settings.clone().follow(settings_heard, app.hosting.watch().clone());
         tasks.push(tokio::spawn(followed).abort_handle());
         tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::topics::follow_writers(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::topics::follow_boards(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
 
@@ -815,10 +872,23 @@ async fn take_up(app: &App) -> Result<usize> {
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;
+    // A slot that has come to say otherwise of what its program may do
+    // than what brings it up is set again by that ([`setup::followed`]).
+    setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
+    // A board made by an earlier version is given the table of its
+    // kinds ([`setup::kinds`]), and a project's features become cards of
+    // its board ([`setup::featured`]), before the board is grown: a card's
+    // kind names a row of that table, and the cards a feature made name
+    // the card it became. Kinds from before a kind had a description are
+    // given one, said as such ([`setup::kinds::described`]).
+    setup::kinds::take_up(&app.engine, &app.studio).await;
+    setup::featured::take_up(&app.engine, &app.studio).await;
+    setup::kinds::described(&app.engine, &app.studio).await;
     // A project's fleet and board made by an earlier version are given
     // the fields they now declare, once ([`setup::grown`]).
     setup::grown::take_up(&app.engine, &app.studio, &app.journal).await;
+    setup::featured::kinded(&app.engine, &app.studio).await;
     // Last: resumed steps for other devices are waiting by the time the
     // links come back, and this device's own hub finds it ready.
     app.gateway.start().await?;
@@ -851,41 +921,6 @@ impl Drop for Node {
             db.close();
         }
     }
-}
-
-/// Puts a starting factory among the factories on its device: where it is
-/// now, and the directories its projects are in, are written to the list,
-/// and from here on the list is asked before a directory becomes a project.
-///
-/// A list that cannot be written does not stop a factory. It is then not
-/// found by name and not kept out of another's directories, and says so in
-/// its own log. A factory with no profile that has adopted nothing has
-/// nothing to say, and writes nothing.
-async fn join(
-    config: &Config,
-    studio: &Studio,
-    journal: &Journal,
-    profile: &str,
-    addr: SocketAddr,
-) -> Option<registry::Registry> {
-    let registry = registry::Registry::at(config.registry.as_ref()?);
-    let held = registry::Held::new(registry.clone(), &config.data_dir, profile);
-    studio.projects.held_through(Arc::new(held));
-    let holds: Vec<PathBuf> = studio
-        .projects
-        .list()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|project| project.path.into())
-        .collect();
-    if let Err(err) = registry.started(&config.data_dir, profile, addr, &holds) {
-        let effect = "this factory is not found by its profile's name, and a directory it holds is not \
-                      refused to a factory of another profile";
-        let data = json!({ "what": "the list of factories on this device", "reason": err.message, "effect": effect });
-        let _ = journal.emit("system.degraded", Source::actor("system"), data).await;
-    }
-    Some(registry)
 }
 
 /// Writes measurements out regularly and drops what is too old to matter.
@@ -921,35 +956,5 @@ async fn housekeeping(journal: Journal) {
             }
             let _ = journal.prune_metrics(now - KEEP_METRICS_MS).await;
         }
-    }
-}
-
-/// Measures this device: how loaded it is and how much memory is free.
-/// Without this, "is the hub struggling?" is a guess.
-async fn sample(journal: Journal, data: PathBuf) {
-    let clock = journal.clock().clone();
-    loop {
-        let path = data.clone();
-        if let Ok(Ok(found)) = tokio::task::spawn_blocking(move || hosting::resources(&path)).await {
-            let device = journal.device().to_string();
-            let labels = [("device", device.as_str())];
-            // Quietly: the device is sampled whether or not anything is
-            // happening, and a factory at rest is not written to for it.
-            journal.measure_quietly("device.free_mem_mb", &labels, found.free_mem_mb as f64, true);
-            if let Some(load) = found.load1 {
-                journal.measure_quietly(
-                    "device.load_per_cpu",
-                    &labels,
-                    load / found.cpus.max(1) as f64,
-                    true,
-                );
-            }
-            if let Some(disk) = found.free_disk_mb {
-                journal.measure_quietly("device.free_disk_mb", &labels, disk as f64, true);
-            }
-            let data = serde_json::to_value(&found).unwrap_or_default();
-            journal.emit_ephemeral("device.sample", Source::actor("system"), data);
-        }
-        clock.sleep(SAMPLE_EVERY).await;
     }
 }

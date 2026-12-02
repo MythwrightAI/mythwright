@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/project";
-pub const VERSION: &str = "3";
+pub const VERSION: &str = "4";
 
 /// What a project is set up with unless somebody says, a row for each
 /// thing, given in order: what ships as the usual.
@@ -40,19 +40,9 @@ pub fn rows() -> Value {
             "says": "A library of the project's documents: the Markdown files of its docs folder as pages, with two to begin with.",
             "blueprint": "std/docs", "table": "docs",
         },
-        {
-            "name": "features", "title": "Features", "said": "features",
-            "says": "Work bigger than a card, and cards put in order together: an agent says how it would be done and which cards wait on which, and you accept it.",
-            "blueprint": "std/features", "on": false, "needs": ["board", "fleet"],
-            "why": "a feature is planned by one of the fleet and comes to cards of the board",
-            "table": "features", "told": ["project", "channel"], "offered": "board",
-        },
-        {
-            "name": "timed", "title": "Card times", "said": "card times",
-            "says": "How long each card took: from being added to done, in each column, how often it was sent back and who worked it, a row for each card that is done.",
-            "blueprint": "std/timed", "on": false, "needs": ["board"], "why": "it is read from the board's cards",
-            "table": "timed", "told": ["project"], "offered": "board",
-        },
+        // How long each card took is no setting: every card's times are on it
+        // and on its board's Analytics (`agents::timeline`). A project that
+        // was given them keeps its table and what keeps it (`std/timed`).
         {
             "name": "ab", "title": "A/B testing", "said": "A/B testing",
             "says": "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.",
@@ -77,6 +67,11 @@ pub fn rows() -> Value {
             "why": "a flag says what it says in each of the project's environments", "table": "flags",
             "told": ["project"],
         },
+        {
+            "name": "design", "title": "Design library", "said": "a design library",
+            "says": "Tokens with light and dark, a button, an input, a card and a nav bar drawn with them, and a sign-in screen on a canvas, as files of its design folder, shown on its Design page.",
+            "blueprint": "std/design-library", "on": false,
+        },
     ])
 }
 
@@ -100,6 +95,15 @@ pub fn behaviour() -> Stands {
     // the way, as the text's step was taken up.
     meta.keeps_nothing = false;
     Stands { meta, next }
+}
+
+/// The same under the version before it, whose rows offered a
+/// project's features, which are cards of its board now (`setup::featured`):
+/// a project set up under it goes on under what it is now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "3".into();
+    was
 }
 
 /// What is next for `view`.

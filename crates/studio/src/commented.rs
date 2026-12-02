@@ -56,4 +56,43 @@ impl Collections {
             .await?;
         Ok(counted.into_iter().filter(|(record, _)| collection.owns(record)).collect())
     }
+
+    /// Who said something on each record of `collection`, by the record's
+    /// id: each once, by their actor and the name they said it under,
+    /// in the order they first said something there, and only records
+    /// something was said on. Asked as the count is, of the lines of the
+    /// table's records alone.
+    pub async fn talked(&self, collection: &Collection) -> Result<BTreeMap<String, Vec<Talker>>> {
+        let begins = begins(collection);
+        let end = format!("{begins}{}", char::MAX);
+        let found: Vec<(String, Talker)> = self
+            .rows(&collection.project)
+            .db()
+            .call(move |connection| {
+                connection
+                    .prepare(
+                        "SELECT record, actor, who, MIN(seq) AS first FROM record_history
+                         WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND actor IS NOT NULL
+                         GROUP BY record, actor ORDER BY record, first",
+                    )?
+                    .query_map(params![begins, end, COMMENTED], |row| {
+                        Ok((row.get(0)?, Talker { actor: row.get(1)?, who: row.get(2)? }))
+                    })?
+                    .collect()
+            })
+            .await?;
+        let mut talked: BTreeMap<String, Vec<Talker>> = BTreeMap::new();
+        for (record, talker) in found.into_iter().filter(|(record, _)| collection.owns(record)) {
+            talked.entry(record).or_default().push(talker);
+        }
+        Ok(talked)
+    }
+}
+
+/// Somebody who said something on a record: their actor (`user:<id>`,
+/// `agent:<name>`), and the name they said it under.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct Talker {
+    pub actor: String,
+    pub who: String,
 }

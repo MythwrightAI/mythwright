@@ -44,7 +44,7 @@ for (const dir of [home, hers, outside]) await mkdir(dir, { recursive: true });
 // The daemon and each command line are given a home of their own, so that nothing here reads or writes what a
 // factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -165,8 +165,8 @@ try {
   await row(other, 'lobby').locator('.nav-item').click();
   await row(panel, 'general').click({ button: 'right' });
   await choose(page, 'Pin to the top');
-  // What is pinned is a branch, folded as every branch of the panel starts (`folding.mjs`), and unfolded as a person would.
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).click();
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs`).
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await panel.locator('.grouped.pinned .grouped-channel', { hasText: 'general' }).waitFor();
 
   // ── Archived from its row's menu, behind a question ──────────────────────
@@ -232,7 +232,7 @@ try {
   await theirs.locator('.channel .message', { hasText: 'a marker' }).waitFor();
   expect('nothing of what was refused on either page', !(await theirs.locator('body').innerText()).match(/sloe|medlar/) && !(await page.locator('body').innerText()).match(/sloe|medlar/));
   expect(`nothing counted as waiting unread on Nell's page, got ${await other.locator('.count').count()}`, (await other.locator('.count').count()) === 0);
-  expect('nothing out of sight said to wait', (await theirs.locator('.space-out').count()) === 0);
+  expect('nothing out of sight said to wait', (await theirs.locator('.bell-dot').count()) === 0 && !/of another workspace$/.test(await theirs.evaluate(() => document.querySelector('.tabs-tail .bell')?.getAttribute('aria-label') ?? '')));
 
   // ── Found ───────────────────────────────────────────────────────────────
   // By the panel's box, under the Archived part, held open though it was folded on her page.
@@ -260,7 +260,7 @@ try {
   // ── A phone's width ─────────────────────────────────────────────────────
   await cli('channel', 'archive', 'general');
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   const small = phone.getByRole('navigation', { name: 'Channels' });
   await part(small).waitFor();

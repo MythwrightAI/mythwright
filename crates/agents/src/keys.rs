@@ -179,7 +179,24 @@ impl Agents {
         let (Some(project), false) = (slot.project.as_deref(), slot.environment.is_empty()) else {
             return Ok(None);
         };
-        let held = self.inner.environs.get().and_then(|held| held.of(project, &slot.environment));
+        let environs = self.inner.environs.get();
+        // One kept to its members hands an agent that is not one nothing, and its turn does not start.
+        let actor = format!("agent:{}", slot.name);
+        if environs.is_some_and(|held| {
+            held.of(project, &slot.environment).is_some() && !held.admits(project, &slot.environment, &actor)
+        }) {
+            return Err(format!(
+                "`{}` works under the environment `{}` of `{project}`, which is kept to its members, and it is \
+                 not one: its program is handed nothing of it. Whoever manages it adds it (`{cli} project \
+                 environment {project} {} members add {}`), or say another environment for it",
+                slot.name,
+                slot.environment,
+                slot.environment,
+                slot.name,
+                cli = brand::CLI
+            ));
+        }
+        let held = environs.and_then(|held| held.of(project, &slot.environment));
         held.map(Some).ok_or_else(|| {
             format!(
                 "`{}` works under the environment `{}` of `{project}`, which is not there any more: its program \

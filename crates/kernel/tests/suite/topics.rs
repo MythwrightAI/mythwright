@@ -2,9 +2,9 @@
 //! comes to, and where a reply goes among the others.
 
 use kernel::topics::{
-    DEPTH, Line, Link, PARENT, Place, Tree, between, chain, change_said, followed_then, landing, link_of,
-    linking_of, links_in, links_to, made_status, placed_under, revised, status_of, status_said,
-    tells_followers, title_key, titled,
+    DEPTH, Latest, Line, Link, MOST_SITTING, PARENT, Place, SITTING_MS, Tree, between, chain, change_said,
+    folds, followed_then, icon_said, landing, link_of, linking_of, links_in, links_to, made_status,
+    placed_under, revised, sitting_said, status_of, status_said, tells_followers, title_key, titled,
 };
 use serde_json::{Map, Value, json};
 
@@ -24,6 +24,50 @@ fn a_title_is_some_words_on_one_line_and_not_too_many() {
     assert_eq!(titled("  Why the build\nis slow ").unwrap(), "Why the build is slow");
     assert!(titled("   ").unwrap_err().contains("is words"));
     assert!(titled(&"x".repeat(201)).unwrap_err().contains("200 characters"));
+}
+
+#[test]
+fn an_icon_is_an_emoji_or_a_name_of_the_set_and_none_is_the_plain_pages() {
+    let cases: &[(&str, Option<&str>)] = &[
+        ("🚀", Some("🚀")),
+        (" 📘 ", Some("📘")),
+        // Joined emoji, and one with its mark of being drawn as one.
+        ("👩\u{200d}💻", Some("👩\u{200d}💻")),
+        ("❤\u{fe0f}", Some("❤\u{fe0f}")),
+        ("book-open", Some("book-open")),
+        ("Book-Open", Some("book-open")),
+        ("rocket", Some("rocket")),
+        ("x2", Some("x2")),
+        // In a colour of the theme's, said in any capitals.
+        ("book-open:blue", Some("book-open:blue")),
+        ("Rocket:Accent", Some("rocket:accent")),
+        ("none", None),
+        ("None", None),
+        ("", None),
+        ("   ", None),
+    ];
+    for (said, is) in cases {
+        assert_eq!(icon_said(said).unwrap().as_deref(), *is, "{said:?}");
+    }
+    for colour in ["mauve", ""] {
+        let refused = icon_said(&format!("rocket:{colour}")).unwrap_err();
+        let said = refused.contains("the colour of the text") && refused.contains("blue, red");
+        assert!(said && refused.contains(&format!("`{colour}`")), "{refused}");
+    }
+    for wrong in [
+        "book open",
+        "-book",
+        "book--open",
+        "book-",
+        "🚀 rocket",
+        "a🚀",
+        "🚀:blue",
+        &"🚀".repeat(17),
+        &"a".repeat(65),
+    ] {
+        let refused = icon_said(wrong).unwrap_err();
+        assert!(refused.contains("one emoji") && refused.contains("`none`"), "{wrong:?}: {refused}");
+    }
 }
 
 #[test]
@@ -378,4 +422,130 @@ fn a_text_that_links_to_a_page_says_whether_only_a_series_box_does_and_which() {
     }
     let both = linking_of(&series("Meditation"), page).and(linking_of("[b](topic:@-topics-4)", page));
     assert_eq!(both.series_only(), None, "a page's summary that links counts with its post");
+}
+
+#[test]
+fn a_cover_is_a_picture_of_the_page_or_of_its_library_or_one_of_the_gallerys_and_nothing_else() {
+    use kernel::topics::cover::{Cover, cover_of, cover_said};
+    let kept: &[(&str, Option<Cover>)] = &[
+        ("", None),
+        ("attachment:ratt_1a2b3c", Some(Cover::Attached("ratt_1a2b3c".into()))),
+        (
+            "library:docs/Pictures/Harbour Map.PNG",
+            Some(Cover::Library("docs/Pictures/Harbour Map.PNG".into())),
+        ),
+        ("library:map.svg", Some(Cover::Library("map.svg".into()))),
+        ("gradient:dusk", Some(Cover::Gradient("dusk".into()))),
+        ("colour:blue", Some(Cover::Colour("blue".into()))),
+    ];
+    for (said, is) in kept {
+        let read = cover_of(said).unwrap();
+        assert_eq!(&read, is, "{said:?}");
+        assert_eq!(read.map(|cover| cover.written()).unwrap_or_default(), *said, "written back as it was");
+    }
+    for wrong in [
+        "https://example.com/a.png",
+        "//example.com/a.png",
+        "data:image/png;base64,AAAA",
+        "a.png",
+        "attachment:",
+        "attachment:msg_1",
+        "attachment:ratt_../x",
+        "library:",
+        "library:/etc/a.png",
+        "library:../a.png",
+        "library:docs/../../a.png",
+        "library:docs//a.png",
+        "library:docs\\a.png",
+        "library:notes.md",
+        "library:picture",
+        "gradient:rainbow",
+        "gradient:Dusk",
+        "colour:mauve",
+        "colour:",
+        " gradient:dusk",
+        "none",
+    ] {
+        let refused = cover_of(wrong).unwrap_err();
+        assert!(
+            refused.contains("a cover is") && refused.contains(&format!("`{wrong}`")),
+            "{wrong:?}: {refused}"
+        );
+    }
+    assert!(cover_of(&format!("library:{}.png", "a".repeat(600))).is_err(), "a path is not too long");
+
+    // Said on the command line: the gallery by its name, its kind said or not, in any capitals.
+    let said: &[(&str, Option<Cover>)] = &[
+        ("none", None),
+        (" NONE ", None),
+        ("", None),
+        ("Dusk", Some(Cover::Gradient("dusk".into()))),
+        ("GRADIENT:sea", Some(Cover::Gradient("sea".into()))),
+        ("blue", Some(Cover::Colour("blue".into()))),
+        ("color:Green", Some(Cover::Colour("green".into()))),
+        ("colour:accent", Some(Cover::Colour("accent".into()))),
+        ("library:Guides/Map.png", Some(Cover::Library("Guides/Map.png".into()))),
+    ];
+    for (words, is) in said {
+        assert_eq!(&cover_said(words).unwrap(), is, "{words:?}");
+    }
+    for wrong in ["gradient:blue", "colour:dusk", "rainbow", "https://example.com/a.png"] {
+        assert!(cover_said(wrong).unwrap_err().contains("a cover is"), "{wrong:?}");
+    }
+}
+
+#[test]
+fn a_covers_band_stands_from_its_pictures_top_to_its_foot_and_a_library_is_a_projects() {
+    use kernel::topics::cover::{fits, position_of};
+    assert_eq!(position_of(&Value::Null).unwrap(), None);
+    assert_eq!(position_of(&json!(0)).unwrap(), Some(0.0));
+    assert_eq!(position_of(&json!(37.5)).unwrap(), Some(37.5));
+    assert_eq!(position_of(&json!(100)).unwrap(), Some(100.0));
+    for wrong in [json!(-1), json!(100.5), json!("50"), json!(true)] {
+        assert!(position_of(&wrong).unwrap_err().contains("0"), "{wrong}");
+    }
+
+    let shop = row(json!({ "project": "shop", "cover": "library:docs/a.png", "cover_position": 20 }));
+    assert!(fits(&shop, "cover").is_ok() && fits(&shop, "cover_position").is_ok());
+    let loose = row(json!({ "workspace": "home", "cover": "library:docs/a.png" }));
+    assert!(fits(&loose, "cover").unwrap_err().contains("has no library"));
+    let gallery = row(json!({ "workspace": "home", "cover": "gradient:dusk", "title": 3 }));
+    assert!(fits(&gallery, "cover").is_ok());
+    assert!(fits(&gallery, "title").is_ok(), "a field of no cover is the table's to say");
+    assert!(fits(&row(json!({ "cover": null })), "cover").is_ok());
+    assert!(fits(&row(json!({ "cover": 3 })), "cover").unwrap_err().contains("a cover is"));
+    assert!(fits(&row(json!({ "cover_position": 101 })), "cover_position").is_err());
+}
+
+#[test]
+fn a_sitting_is_named_in_letters_digits_and_dashes_and_nothing_is_none() {
+    assert_eq!(sitting_said(None), Ok(None));
+    assert_eq!(sitting_said(Some(&Value::Null)), Ok(None));
+    assert_eq!(sitting_said(Some(&json!("s-1a2b"))), Ok(Some("s-1a2b".to_string())));
+    for refused in [json!(""), json!("a b"), json!("x".repeat(MOST_SITTING + 1)), json!(3), json!("ü")] {
+        assert!(sitting_said(Some(&refused)).is_err(), "{refused}");
+    }
+}
+
+#[test]
+fn a_save_is_kept_in_the_latest_revision_only_in_its_sitting_by_its_writer_within_ten_minutes_and_never_the_making()
+ {
+    let latest = Latest { nth: 2, by: Some("user:ada".into()), sitting: Some("s-1".into()), at: 1_000 };
+    let at = |later: i64| 1_000 + later;
+    assert!(folds(Some(&latest), Some("s-1"), Some("user:ada"), at(5_000)));
+    assert!(
+        folds(Some(&latest), Some("s-1"), Some("user:ada"), at(SITTING_MS)),
+        "ten minutes is still the sitting"
+    );
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:ada"), at(SITTING_MS + 1)), "longer is another");
+    assert!(!folds(Some(&latest), Some("s-2"), Some("user:ada"), at(5)), "another sitting");
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:grace"), at(5)), "somebody else");
+    assert!(!folds(Some(&latest), None, Some("user:ada"), at(5)), "a save by another door");
+    assert!(!folds(Some(&latest), Some("s-1"), None, at(5)), "nobody said");
+    assert!(!folds(None, Some("s-1"), Some("user:ada"), at(5)), "no revision yet");
+    assert!(
+        !folds(Some(&Latest { nth: 1, ..latest.clone() }), Some("s-1"), Some("user:ada"), at(5)),
+        "the making stays"
+    );
+    assert!(!folds(Some(&latest), Some("s-1"), Some("user:ada"), 999), "a clock gone back");
 }

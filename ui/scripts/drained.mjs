@@ -64,7 +64,7 @@ const held = () =>
       });
 const words = [standin, 'swallow', 'held', `127.0.0.1:${hold.address().port}`, 'builder', 'say', 'done'].join(' ');
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${words}`], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `writer=${words}`], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

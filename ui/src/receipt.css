@@ -1,0 +1,9 @@
+/* Under a message an agent has: who has it and how it stands (`views/receipt.tsx`). Quiet, as what the factory says of it is. */
+.receipts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+.receipt { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 0; font-size: calc(12px * var(--size)); color: var(--faint); text-decoration: none; }
+.receipt:hover { color: var(--dim); text-decoration: underline; }
+.receipt-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; flex: none; }
+.receipt.at { color: var(--dim); }
+.receipt.at .receipt-dot { background: var(--agent); border-color: var(--agent); animation: receipt-breathe 1.6s ease-in-out infinite; }
+@keyframes receipt-breathe { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .receipt.at .receipt-dot { animation: none; } }

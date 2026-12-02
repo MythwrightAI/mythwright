@@ -79,7 +79,9 @@ pub fn events() -> Vec<EventSpec> {
             .field("path", String, "the file, from the top of the project")
             .field("folders", List, "every folder it is in, the outermost first, each from the top of the project")
             .field("kind", String, "what kind of file it is by its name: what follows the last dot of it, and nothing where there is none")
-            .field("change", String, "`added`, `changed` or `removed`"),
+            .field("change", String, "`added`, `modified` or `removed`")
+            .maybe("size", Int, "how large it is now, in bytes; not said where it was removed. A program writing a large file is heard of as it writes, each time with how much is there, so what was read of a file is the whole of what was said where it is this large; the last change is said once the writing is done")
+            .maybe("modified", Int, "when it was last written, in milliseconds since 1970, as the system says; not said where it was removed"),
         EventSpec::new("project.folder.made", "A folder was made in a project, empty, through the factory.")
             .field("project", String, "the project")
             .field("path", String, "the folder, from the top of the project")

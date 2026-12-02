@@ -12,6 +12,11 @@
 // up to date, never answered). A wiki's page or a thread that gathers what
 // is known has no status at all.
 
+import { settingsOf } from './pagesettings.ts';
+import type { PageSettings } from './pagesettings.ts';
+import { visualsOf } from './visuals.ts';
+import type { Visual } from './visuals.ts';
+
 /** Where a topic stands, in the order the daemon offers them. */
 export const STATUSES = ['open', 'answered', 'closed', 'standing'] as const;
 export type Status = (typeof STATUSES)[number];
@@ -29,6 +34,8 @@ export interface TopicLine {
   project: string | null;
   /** The page it is under, by its id; nothing for a wiki. */
   parent: string | null;
+  /** What stands before its title: an emoji or an icon's name, as its `icon` field holds it (`pageicon.ts`); nothing for the plain page's. */
+  icon: string | null;
   /** Where it stands among the pages beside it. */
   position: number;
   replies: number;
@@ -45,6 +52,14 @@ export interface TopicWhole extends TopicLine {
   answer: number | null;
   followers: string[];
   createdBy: string | null;
+  /** The wide picture across the top of its page, as its `cover` field holds it (`pagecover.ts`); nothing for none. */
+  cover: string | null;
+  /** How far down its cover's picture the band shows, 0 to 100; nothing for the middle. */
+  coverPosition: number | null;
+  /** The moving pictures agents made of it, in the order they were asked for (`visuals.ts`). */
+  visuals: Visual[];
+  /** How its page is drawn where a project's site shows it (`pagesettings.ts`). */
+  page: PageSettings;
 }
 
 /** What the daemon hands of a topic, as it is handed (`topics::shown`). */
@@ -58,6 +73,7 @@ export interface Handed {
   updated?: number;
   replies?: number;
 }
+
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const placeOf = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
@@ -116,6 +132,7 @@ export function lineOf(handed: Handed): TopicLine {
     created: handed.created ?? 0,
     updated: handed.updated ?? handed.created ?? 0,
     parent: placeOf(data.parent),
+    icon: placeOf(data.icon),
     position: typeof handed.position === 'number' && Number.isFinite(handed.position) ? handed.position : (handed.number ?? 0),
   };
 }
@@ -131,6 +148,10 @@ export function wholeOf(handed: Handed): TopicWhole {
     answer: data.answer === null || data.answer === undefined || data.answer === '' || !Number.isFinite(answer) ? null : answer,
     followers: Array.isArray(data.followers) ? data.followers.filter((one): one is string => typeof one === 'string') : [],
     createdBy: handed.created_by ?? null,
+    cover: placeOf(data.cover),
+    coverPosition: typeof data.cover_position === 'number' && Number.isFinite(data.cover_position) ? data.cover_position : null,
+    visuals: visualsOf(data.visuals),
+    page: settingsOf(data),
   };
 }
 
@@ -166,6 +187,8 @@ export function whereSaid(line: Pick<TopicLine, 'project'>, projects: readonly {
 /** Whether an event is of the topics' table or of a topic, and of which: so that what follows topics reads them again, and a topic's page itself. */
 export function topicOfEvent(event: { topic: string; data?: unknown }): { topic: string | null } | null {
   const data = (event.data ?? {}) as Record<string, unknown>;
+  // What pages writing it together say to one another (steps, who is here) changes nothing kept of it.
+  if (event.topic.startsWith('topic.live.')) return null;
   if (event.topic.startsWith('topic.')) return { topic: typeof data.record === 'string' ? data.record : null };
   if (!event.topic.startsWith('record.')) return null;
   const id = typeof data.id === 'string' ? data.id : null;
@@ -183,18 +206,13 @@ export function titled(typed: string): { title: string; refused: string | null }
   return { title, refused: null };
 }
 
-/** The tabs of a topic that is an article: the article itself, its talk (its replies), and its history (its revisions). */
-export type TopicPart = 'article' | 'talk' | 'history';
-
 /** What a topic's page draws of it, and what its head offers to add. */
 export interface PartsShown {
   /**
-   * Whether it is an article, with its talk on a tab of its own beside it; a
-   * topic that is not is a thread, its replies drawn directly with no tabs.
+   * Whether it is an article, its replies in its drawer's Comments beside
+   * it; a topic that is not is a thread, its replies drawn on the page.
    */
   article: boolean;
-  /** The tab that shows: nothing for a thread, unless its history is asked for. */
-  showing: TopicPart | null;
   /** Whether its summary is drawn: where it says something, or is being written. */
   summary: boolean;
   /** Whether a thread draws its post, over its replies: a tracked question's, where it says something or is being written. */
@@ -207,7 +225,7 @@ export interface PartsShown {
 
 /**
  * What a topic's page draws, from the topic alone and what this reader
- * chose on it, with nothing stored. A question that is tracked (open,
+ * pressed on it, with nothing stored. A question that is tracked (open,
  * answered or closed) is talked out, so it is a thread whatever its post
  * says, its post drawn over its replies where it says something. Any other
  * is an article where its post says something or it is a page under
@@ -216,12 +234,11 @@ export interface PartsShown {
  * where it says something, or where whoever may change it pressed Add
  * summary. Each part not drawn is offered to whoever may change it, and
  * never to anybody else: Write an article on a thread that may be one, Add
- * post on a question. A thread's history shows in its place where it is
- * asked for.
+ * post on a question.
  */
 export function partsOf(
   topic: Pick<TopicWhole, 'body' | 'summaryWhole' | 'parent'> & { status?: Status | null },
-  how: { mayChange: boolean; chosen: TopicPart | null; writing: boolean; summing: boolean },
+  how: { mayChange: boolean; writing: boolean; summing: boolean },
 ): PartsShown {
   const question = topic.status === 'open' || topic.status === 'answered' || topic.status === 'closed';
   const says = topic.body.trim() !== '';
@@ -231,7 +248,6 @@ export function partsOf(
   const summary = topic.summaryWhole.trim() !== '' || (how.mayChange && how.summing);
   return {
     article,
-    showing: article ? (how.chosen ?? 'article') : how.chosen === 'history' ? 'history' : null,
     summary,
     post,
     addSummary: how.mayChange && !summary,

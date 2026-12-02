@@ -110,6 +110,8 @@ const CARD_WIDTH = 300;
 const GAP = 12;
 /** How long a card stays after the pointer leaves it or what it is about: long enough to cross from one to the other. */
 const LINGER_MS = 180;
+/** As long, where the card stands beside the side panel: the pointer has the rest of the panel's width to cross to reach it. */
+const LINGER_BESIDE_MS = 450;
 /** Roughly how tall a card is, to decide whether it fits under what it is about. */
 const CARD_HEIGHT = 230;
 
@@ -134,10 +136,18 @@ export function Who(props: { member: Member; children: ComponentChildren; class?
   const onPress = props.still ? undefined : (props.onPress ?? about);
   const says = props.says || (!props.onPress && about ? `About ${member.name}` : undefined);
   const anchor = useRef<HTMLSpanElement>(null);
-  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; beside?: boolean } | null>(null);
   const show = () => {
     const box = anchor.current?.getBoundingClientRect();
     if (!box) return;
+    // Named in the side panel, it stands beside the panel, level with the line, so it covers no other line of the
+    // panel; kept inside the window. Where there is no room beside the panel (a phone's, as wide as the window), it is
+    // placed as anywhere else.
+    const side = anchor.current?.closest('.sidebar')?.getBoundingClientRect();
+    if (side && side.right + GAP + CARD_WIDTH <= window.innerWidth - 8) {
+      setAt({ left: side.right + GAP, top: Math.max(8, Math.min(box.top, window.innerHeight - CARD_HEIGHT - 8)), beside: true });
+      return;
+    }
     // Kept inside the window, under what it is about, or above when there is no room under.
     const left = Math.max(8, Math.min(box.left, window.innerWidth - CARD_WIDTH - 8));
     if (box.bottom + GAP + CARD_HEIGHT > window.innerHeight) setAt({ left, bottom: window.innerHeight - box.top + GAP });
@@ -164,7 +174,7 @@ export function Who(props: { member: Member; children: ComponentChildren; class?
     // A finger that was lifted has not left: a browser that says it has is saying where a pointer it does not have would be.
     if (wasShown.current !== undefined) return;
     stay();
-    going.current = setTimeout(hide, LINGER_MS);
+    going.current = setTimeout(hide, at?.beside ? LINGER_BESIDE_MS : LINGER_MS);
   };
   // One that is still on its way out goes at once when another is shown.
   const open = () => {

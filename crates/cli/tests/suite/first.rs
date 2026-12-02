@@ -28,7 +28,7 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
         lines.iter().filter_map(|line| line.strip_prefix("  ")?.split_once("  ")).collect();
     let mut names: Vec<&str> = applied.iter().map(|(_, behaviour)| *behaviour).collect();
     names.sort_unstable();
-    assert_eq!(names, ["std/board@17", "std/docs@2", "std/fleet@34"], "{said}");
+    assert_eq!(names, ["std/board@20", "std/docs@3", "std/fleet@35"], "{said}");
     assert!(said.contains("its agents are still up: ") && said.contains("shop-worker-1"), "{said}");
     assert!(said.contains(&format!("`{cli} agent stop <name>`")), "{said}");
     assert!(

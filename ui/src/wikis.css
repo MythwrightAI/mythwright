@@ -2,8 +2,19 @@
    as the side panel draws them; what is its own is here. A closed page is faint where it stands, and what is under it
    is not. */
 .wiki-page.closed > :is(.nav-line, .nav-row) > .nav-item { opacity: 0.6; }
-/* The `+` stands after the menu at the line's end, in room kept whether or not it is drawn, as the menu's is. */
+/* The `+` stands after the menu at the line's end, among the row's buttons (`rowacts.css`). */
 .row-more.wiki-add { font-size: calc(15px * var(--size)); line-height: 1; }
+/* A page's icon, for whoever may change it a button of its own (`views/treeicon.tsx`): as wide as the icon, so that
+   the icon stands where a line's mark stands and the name where a line's name begins, in every column the panel
+   draws (`marked` in `folding.css`), and nothing of it lies over the box beside it; pointed at, its ground reaches a
+   little past it, drawn and taking no room. */
+.wiki-icon { flex: none; display: inline-grid; place-items: center; width: 14px; height: 20px; margin: 0 calc(var(--mark-in, 8px) / 2 + 3px) 0 0; padding: 0; border: 0; border-radius: calc(4px * var(--round)); background: transparent; color: inherit; }
+.wiki-icon:hover, .wiki-icon[aria-expanded="true"] { background: var(--bg3); box-shadow: 0 0 0 3px var(--bg3); }
+.nav-row.marked > .wiki-icon + .nav-item { padding-left: 0; }
+/* Where chevrons were chosen, a page that holds none has its icon where a line's mark is, `--mark-in` in. */
+.nav-row.wiki-leaf > .nav-item, .nav-row.wiki-leaf > .nav-item:hover, .nav-row.wiki-leaf > .nav-item[aria-current="true"] { padding-left: var(--mark-in, 8px); }
+.nav-row.wiki-leaf > .wiki-icon { margin: 0 7px 0 var(--mark-in, 8px); }
+.nav-row.wiki-leaf > .wiki-icon + .nav-item { padding-left: 0; }
 /* A page's title written in its line as it is made: the field where the title is, as tall as the line. */
 .nav-item.wiki-writing { display: flex; align-items: center; min-width: 0; flex: 1; cursor: text; }
 .wiki-title-field { flex: 1; min-width: 0; height: calc(22px * var(--tall)); padding: 0 4px; font: inherit; font-size: calc(13px * var(--size)); }

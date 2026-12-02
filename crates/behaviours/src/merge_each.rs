@@ -110,6 +110,7 @@ fn meta() -> Meta {
             "review.verdict",
             "board.get",
             "board.add",
+            "text.put",
             "board.move",
             "actor.holds",
             "channel.post",
@@ -166,15 +167,21 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
     let item = plan.text("item").to_string();
     let merging = merging::read(plan)?;
     let (here, pass) = plan.columns();
-    let message = format!("{item}: {}", plan.text("title"));
+    let message = deciding::templated::filled(
+        &merging.message,
+        deciding::templated::MESSAGE,
+        &item,
+        plan.text("title"),
+    );
     // Into the project's branch as its folder has it, which is the text's
-    // way; or into a branch the row names, gathered and brought forward.
+    // way, as the row says it goes in; or into a branch the row names,
+    // gathered and brought forward.
+    let mut asked = json!({ "item": item, "message": message, "bring": true });
+    if merging.merge_as != "merge" {
+        asked["as"] = json!(merging.merge_as);
+    }
     let (merged, merge_failed, why) = match merging.into.as_deref() {
-        None => match plan.tried(
-            "merged",
-            "place.merge",
-            json!({ "item": item, "message": message, "bring": true }),
-        )? {
+        None => match plan.tried("merged", "place.merge", asked)? {
             Ok(out) => (out.clone(), false, text_at(out, "/why").to_string()),
             Err(why) => (Value::Null, true, why),
         },
@@ -190,12 +197,10 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
     };
     let person = by.is_some() || plan.flag("person");
     let by = by.map_or_else(|| plan.text("by").to_string(), str::to_string);
-    let then = plan.needed(
-        "then",
-        "review.verdict",
-        json!({
+    let mut asked = json!({
             "verdict": "passed",
             "merged": came,
+            "branch": text_at(&merged, "/branch"),
             "failed": merge_failed,
             "why": why,
             "conflict": text_at(&merged, "/said"),
@@ -213,8 +218,12 @@ pub(crate) fn merge(plan: &mut Plan<'_>, by: Option<&str>) -> Option<Came> {
             "against": plan.about("against"),
             "seats": plan.about("looked"),
             "person": person,
-        }),
-    )?;
+    });
+    // As many of the files that conflict as the row says are named.
+    if merging.conflicts_named > 0 {
+        asked["named"] = json!(merging.conflicts_named);
+    }
+    let then = plan.needed("then", "review.verdict", asked)?;
     let word = text_at(then, "/word").to_string();
     let mut result = Came {
         came: word.clone(),
@@ -301,7 +310,6 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
     let (item, project) = (plan.text("item").to_string(), plan.text("project").to_string());
     let (channel, actor) = (plan.text("channel").to_string(), plan.text("actor").to_string());
     let (from, to) = (plan.text("from").to_string(), plan.text("to").to_string());
-    let branch = format!("lane/{item}");
     let may = plan.tried("may", "actor.holds", json!({ "actor": actor, "scope": "projects:write" }))?;
     let holds = may.as_ref().ok().and_then(|out| out.get("holds")).and_then(Value::as_bool);
     let nothing = || Some(json!({ "came": "nothing", "merged": "", "says": "", "behind": false }));
@@ -313,6 +321,9 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
         false => Some(()),
     };
     if holds != Some(true) {
+        // Not merged, nothing asked git which branch it has: it is named as
+        // it was always called (a template a stage's row says is not read here).
+        let branch = format!("lane/{item}");
         let unmerged =
             json!({ "topic": "card.unmerged", "card": item, "project": project, "branch": branch });
         plan.decide("unmerged", "emit", unmerged)?;
@@ -355,6 +366,10 @@ fn by_hand(plan: &mut Plan<'_>) -> Option<Value> {
     let name = may.as_ref().ok().map(|out| text_at(out, "/name")).unwrap_or_default().to_string();
     let came = merge(plan, Some(&name))?;
     if came.merged == "merged" {
+        let branch =
+            plan.view.done("merged").and_then(|done| done.ended()).map(|out| text_at(out, "/branch"));
+        let branch =
+            branch.filter(|said| !said.is_empty()).map_or_else(|| format!("lane/{item}"), str::to_string);
         let said =
             json!({ "topic": "card.merged", "card": item, "project": project, "branch": branch, "by": name });
         plan.decide("said", "emit", said)?;

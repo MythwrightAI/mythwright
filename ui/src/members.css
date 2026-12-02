@@ -26,3 +26,35 @@
   .people-listed .person-message { height: calc(34px * var(--tall)); }
   .people-listed .person-line .row-more { width: calc(34px * var(--tall)); height: calc(34px * var(--tall)); }
 }
+/* The Bots tab: the factory's own bot as a panel of its own, its name renamed in its head, then a line for each other bot,
+   as wide as the panel and no wider: where it is and its blueprint give way before what it answers to and whether it runs. */
+.bots-page { grid-template-columns: minmax(0, 1fr); }
+.bots-page .panel-head { flex-wrap: wrap; row-gap: 6px; }
+.bots-page .panel-head > h2.grow { flex: 1 0 auto; min-width: 0; }
+.bots-page .panel-head > .muted { min-width: 0; }
+.bots-own-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 28px; padding: 0 14px 12px; min-width: 0; }
+.bots-own-body > * { min-width: 0; }
+.bots-own-about { margin: 0 0 6px; }
+.bots-own-body .holds-table { max-width: 100%; }
+/* Where the page is wide, what it may ask beside what it did lately. */
+@media (min-width: 1100px) {
+  .bots-own-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .bots-own-about { grid-column: 1 / -1; }
+}
+.bots-renaming { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 14px 10px; }
+.bots-renaming input { flex: 1 1 160px; min-width: 0; max-width: 320px; }
+.bots-listed > ul { list-style: none; margin: 0; padding: 0 0 4px; }
+.bots-listed .bot-line + .bot-line { border-top: 1px solid var(--line); }
+.bots-listed .bot-open { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: calc(40px * var(--tall)); padding: 2px 14px; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; }
+.bots-listed .bot-open:hover { background: var(--bg2); }
+/* The name is the last to give way: where it is and its blueprint go first. */
+.bots-listed .bot-name { flex: 0 0 auto; max-width: 45%; min-width: 0; }
+.bots-listed .bot-where, .bots-listed .bot-blueprint { flex: 0 4 auto; min-width: 0; font-size: calc(12px * var(--size)); }
+.bots-listed .bot-answers { flex: none; font-size: calc(12px * var(--size)); }
+.bots-listed .bot-runs { flex: none; margin-left: auto; font-size: calc(12px * var(--size)); }
+.bots-listed .bot-runs.running { color: var(--ok); }
+.bots-listed .bot-runs.still { color: var(--dim); }
+.bots-listed .bots-none { padding: 0 14px 12px; margin: 0; }
+@media (pointer: coarse) {
+  .bots-listed .bot-open { min-height: calc(46px * var(--tall)); }
+}

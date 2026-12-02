@@ -31,11 +31,12 @@ import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { listsRuns } from '../blueprintlist.ts';
+import { hiddenNow, hide, showHidden } from '../arrangedkept.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { newTabLines } from './newtab.tsx';
 import type { Tab } from '../tab.ts';
+import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
@@ -49,9 +50,12 @@ export function listingOf(project: Project): Listing {
     tables: tablesOf(id),
     libraries: librariesOf(id),
     mockups: mockupsOf(id),
+    design: hasDesign(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
-    blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
+    // No Blueprints line under a project for now (the owner, 2026-12-01: a list of `std/...` names says little to most
+    // people); the project's Blueprints page is still opened from its tab, the palette and Activity.
+    blueprints: false,
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
@@ -189,11 +193,36 @@ export function thingLines(project: Project, thing: string): Offered[] {
   return tab ? [...lines, ...newTabLines(tab)] : lines;
 }
 
+/**
+ * The line of a thing's menu that hides it from the project's tree for
+ * whoever reads it, and them alone: kept with how they arranged the panel,
+ * and given back by Show hidden lines on the project's menu. Set apart
+ * where other lines stand above it (`apart`).
+ */
+export function hideLine(project: Project, thing: string, apart: boolean): Offered {
+  return {
+    label: "Hide from this project's tree",
+    mark: signs.out(),
+    apart,
+    act: () => {
+      void hide(project.id, thing);
+      toast(`Hidden from ${project.name}'s tree for you: Show hidden lines on ${project.name}'s menu brings it back.`, false, () => void hide(project.id, thing, false));
+    },
+  };
+}
+
+/** The line of a project's menu that shows again what its reader hid from its tree, where they hid anything. */
+export function shownLine(project: Project): Offered[] {
+  const hidden = hiddenNow(project.id).size;
+  if (hidden === 0) return [];
+  return [{ label: hidden === 1 ? 'Show the hidden line' : `Show ${hidden} hidden lines`, mark: signs.plus(), act: () => void showHidden(project.id) }];
+}
+
 /** What a thing of a project's outline opens, by its key: nothing for one that opens nothing of its own (Blueprints). */
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
-  if (thing === 'board' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
+  if (thing === 'board' || thing === 'design' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
   return null;
 }
 

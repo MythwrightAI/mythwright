@@ -22,6 +22,8 @@
    row's middle (`--row-half`), stopping short of its mark; it stops at the last. So every level is one step further
    in, `--mark-in` and 7px and `--tree-in`, the same at every level. Dragged narrow, the room before a mark and
    beside a line gives way, the same at every level, before any name is cut to nothing. */
+@property --mark-in { syntax: '<length>'; inherits: true; initial-value: 8px; }
+@property --tree-in { syntax: '<length>'; inherits: true; initial-value: 7px; }
 .sidebar {
   --mark-in: clamp(2px, calc((var(--side-width, 252px) - 180px) / 6 + 2px), 8px);
   --tree-in: clamp(3px, calc((var(--side-width, 252px) - 180px) / 9 + 3px), 7px);
@@ -34,6 +36,21 @@
 .tree > *::before { content: ""; position: absolute; left: calc(-1 * var(--tree-in, 7px)); top: 0; bottom: 0; border-left: 1px solid var(--line-strong); }
 .tree > *:last-child::before { bottom: auto; height: var(--row-half, 13.5px); }
 .tree > *::after { content: ""; position: absolute; left: calc(-1 * var(--tree-in, 7px)); top: var(--row-half, 13.5px); width: calc(var(--tree-in, 7px) + var(--mark-in, 8px) - 2px); border-top: 1px solid var(--line-strong); }
+
+/* A line of a project's tree in the Resources panel (`Line` in views/navtree.tsx): its toggle and its mark, each in a
+   column of its own, then its name, so that at every depth the marks stand one under the other and so do the names.
+   The toggle is where every row's mark is (`--mark-in` from the row's left), so the tree's lines meet it as they meet
+   any; a line nothing can be in keeps the toggle's room, and the line across stops where a toggle would be. Dragged
+   narrow, the room between toggle, mark and name gives way with the room before the toggle, before a name is cut. */
+.nav-row.marked > .nav-twist { width: calc(var(--mark-in, 8px) * 1.625 + 14px); margin-left: 0; padding-left: var(--mark-in, 8px); }
+.nav-row.marked > .nav-item, .nav-row.marked > .nav-item:hover, .nav-row.marked > .nav-item[aria-current="true"] { padding-left: 0; gap: calc(var(--mark-in, 8px) / 2 + 3px); }
+.nav-row.marked > .nav-item > .glyph { display: inline-grid; place-items: center; height: 14px; line-height: 1; }
+.nav-row.marked > .nav-item > .glyph > svg { display: block; }
+.nav-item .project-name { font-weight: 600; color: var(--text); }
+/* What a line unfolded with nothing in it says, quietly, where the mark of something in it would stand. */
+.tree > .nav-note.inside { padding-left: calc(var(--mark-in, 8px) * 1.625 + 14px); }
+/* A project whose tables could not be read says so under what it lists, with a way to ask again (`views/projecttree.tsx`). */
+.nav-note.tables-unread button.link { height: auto; font-size: inherit; }
 
 /* A line of a tree carried to another place (`views/treedrag.tsx`, a project's by `views/outlinedrag.tsx`): drawn fainter where it stands,
    with what is under it, and nothing of the tree moved; what says where it would land lies over the page, out of
@@ -48,3 +65,18 @@ body.outline-carrying, body.outline-carrying * { cursor: grabbing; user-select: 
 .table-layouts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .table-layouts legend { padding: 0; margin-bottom: 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
 .table-layouts label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+/* While an edge is held (`edge-held`, `held.ts`), a line of the side panel out of sight is not laid out
+   (`content-visibility`), standing by its usual height: dragging the panel's edge lays out the panel at every frame
+   (`views/sideedge.tsx`), and a long tree was most of what that cost. Only then: left on as the panel scrolls, a line
+   coming into sight was drawn a frame after it got there, and showed as an empty, black patch (`sidescroll.mjs`).
+   Nothing scrolls while an edge is held. Not while pointed at or holding the keyboard, so that nothing of it is cut
+   off then. Only where the panel has that edge, beside the page: on a phone (`phone.css`) it has none. */
+@media not ((max-width: 760px) or ((pointer: coarse) and (max-height: 520px))) {
+  .edge-held .nav :is(.nav-line, .nav-row):not(:hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto calc(27px * var(--tall)); }
+}
+
+/* The client's own furniture (the rail, the side panel's lines, the tabs) is never selected as text: a selection begun
+   in a page stops at the page instead of running on over the side panel's names, as an application's would. What may
+   be typed into or copied there still can be. */
+.rail, .sidebar, .tabs { -webkit-user-select: none; user-select: none; }
+.sidebar :is(input, textarea, [contenteditable='true']) { -webkit-user-select: text; user-select: text; }

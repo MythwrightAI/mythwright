@@ -48,7 +48,7 @@ const hers = join(out, 'inbox-home-nell');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -113,7 +113,7 @@ try {
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
   };
   const rail = (on, name) => on.locator('.rail').getByRole('button', { name, exact: true });
-  // The rail's places by their boxes, in their order: the inbox directly below Resources and over Packages, as big as the others,
+  // The rail's places by their boxes, in their order: the inbox directly below Resources and over Search, as big as the others,
   // in the rail, and its count over its own corner and no other place.
   const railed = async (on, what) => {
     const found = await on.evaluate(() => {
@@ -125,16 +125,16 @@ try {
     });
     const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
     const at = (name) => found.places[names.indexOf(name)];
-    expect(`${what}: the inbox to be directly below Resources and over Packages, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Packages') === names.indexOf('Inbox') + 1);
+    expect(`${what}: the inbox to be directly below Resources and over Search, got ${JSON.stringify(names)}`, names.indexOf('Inbox') === names.indexOf('Resources') + 1 && names.indexOf('Search') === names.indexOf('Inbox') + 1);
     // The places of the side panel in their order (Topics just after the channels), each as big as the others, one under the next.
-    const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'];
+    const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
     expect(`${what}: the rail's places to be ${order.join(', ')}, got ${JSON.stringify(names)}`, JSON.stringify(names.slice(0, order.length)) === JSON.stringify(order));
     order.slice(1).forEach((name, nth) => {
       const [up, down] = [at(order[nth]).box, at(name).box];
       expect(`${what}: ${name} to stand under ${order[nth]}, as big as it is and inside the rail, got ${JSON.stringify({ up, down })}`, down.top >= up.bottom - 0.5 && Math.abs(down.left - up.left) < 0.5 && Math.abs(down.width - up.width) < 0.5 && Math.abs(down.height - up.height) < 0.5 && down.left >= found.strip.left - 0.5 && down.right <= found.strip.right + 0.5);
     });
-    const [over, inbox, under] = [at('Resources').box, at('Inbox').box, at('Packages').box];
-    expect(`${what}: the inbox to stand under Resources and over Packages, as big as they are, got ${JSON.stringify({ over, inbox, under })}`, inbox.top >= over.bottom - 0.5 && under.top >= inbox.bottom - 0.5 && Math.abs(inbox.left - over.left) < 0.5 && Math.abs(inbox.width - over.width) < 0.5 && Math.abs(inbox.height - over.height) < 0.5);
+    const [over, inbox, under] = [at('Resources').box, at('Inbox').box, at('Search').box];
+    expect(`${what}: the inbox to stand under Resources and over Search, as big as they are, got ${JSON.stringify({ over, inbox, under })}`, inbox.top >= over.bottom - 0.5 && under.top >= inbox.bottom - 0.5 && Math.abs(inbox.left - over.left) < 0.5 && Math.abs(inbox.width - over.width) < 0.5 && Math.abs(inbox.height - over.height) < 0.5);
     expect(`${what}: the inbox to be inside the rail`, inbox.left >= found.strip.left - 0.5 && inbox.right <= found.strip.right + 0.5);
     if (found.counted) {
       const c = found.counted;
@@ -179,7 +179,9 @@ try {
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
   const HEAD = '.brand > span:first-child, .brand button, .inbox-says, .inbox-all';
-  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words';
   const laidOut = async (on, what) => {
     const side = on.getByRole('navigation', { name: 'Inbox' });
     await apart(side, HEAD, `the head of the box ${what}`);
@@ -238,13 +240,13 @@ try {
   await rail(page, 'Channels').click();
   await channels.waitFor();
   // The side panel folded away, the rail stays, and says it still.
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.shell.side-closed').waitFor();
   await waits(page, 4, 'with the side panel folded away');
   await railed(page, 'with the side panel folded away');
   await page.screenshot({ path: `${out}/inbox-2-rail-folded.png` });
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
   await sideSettled(page);
   await channels.waitFor();
 
@@ -350,10 +352,10 @@ try {
 
   // ── A phone's width ─────────────────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  // The side panel starts put away there, and the rail with it: what brings them says that something waits.
-  await phone.locator('.tabs-side.tabs-side-waiting').waitFor();
+  // The side panel starts put away there, and the rail with it: what waits in the inbox is counted on the bell, at the top right.
+  await phone.locator('button.bell .bell-count').filter({ hasText: /^[1-9]/ }).waitFor();
   expect('no rail while the panel is away on a phone', !(await phone.locator('.rail').isVisible()));
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.getByRole('navigation', { name: 'Channels' }).waitFor();
   await waits(phone, 1, 'on a phone');

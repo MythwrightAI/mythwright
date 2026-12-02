@@ -21,6 +21,7 @@ fn table(name: &str, fields: Value) -> Collection {
         takes: None,
         reads: None,
         steers: None,
+        fields_kept: Default::default(),
         shown: Default::default(),
         created: 0,
         updated: 0,
@@ -55,11 +56,13 @@ fn record(number: i64, data: Value) -> Record {
         created_by: "user:ada".into(),
         created: 0,
         updated: 0,
+        edited: 0,
+        edited_by: None,
     }
 }
 
 fn rows_of(tables: Vec<file::Table>) -> Rows {
-    Rows { columns: None, tables }
+    Rows { columns: None, tables, channel: None }
 }
 
 fn team() -> &'static file::Kind {
@@ -249,7 +252,7 @@ fn a_file_heard_changed_is_never_applied_with_what_lets_a_program_at_the_device_
 #[test]
 fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none() {
     let board = file::kind("board").unwrap();
-    let rows = Rows { columns: Some(vec!["ready".into(), "done".into()]), tables: Vec::new() };
+    let rows = Rows { columns: Some(vec!["ready".into(), "done".into()]), tables: Vec::new(), channel: None };
     let text = file::render(board, "shop", 2, &rows);
     assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");
     assert_eq!(file::read(board, &text, &[]).unwrap().rows.columns, rows.columns);
@@ -257,6 +260,35 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
     assert!(wrong[0].starts_with("line 1: `columns` is the board's columns"), "{wrong:?}");
     let wrong = file::read(team(), "columns = [\"ready\"]\n", &[]).unwrap_err();
     assert!(wrong[0].starts_with("line 1: a team file has no `columns`"), "{wrong:?}");
+}
+
+#[test]
+fn a_teams_file_says_the_channel_its_fleet_reports_in_where_it_is_not_its_own_and_a_board_file_has_none() {
+    let rows = Rows { channel: Some("self-education".into()), ..rows_of(Vec::new()) };
+    let text = file::render(team(), "shop", 4, &rows);
+    assert!(text.contains("version = 4\nchannel = \"self-education\"\n"), "{text}");
+    assert_eq!(file::read(team(), &text, &[]).unwrap().rows.channel.as_deref(), Some("self-education"));
+    // Said with its `#`, or as nothing, it is the same; left out, the project's own.
+    assert_eq!(
+        file::read(team(), "channel = \"#general\"\n", &[]).unwrap().rows.channel.as_deref(),
+        Some("general")
+    );
+    assert_eq!(file::read(team(), "channel = \" \"\n", &[]).unwrap().rows.channel, None);
+    assert_eq!(file::read(team(), "version = 1\n", &[]).unwrap().rows.channel, None);
+    assert!(!file::render(team(), "shop", 4, &rows_of(Vec::new())).contains("channel"));
+    let wrong = file::read(team(), "channel = 3\n", &[]).unwrap_err();
+    assert!(
+        wrong[0].starts_with("line 1: `channel` is the channel the project's fleet reports in"),
+        "{wrong:?}"
+    );
+    let wrong = file::read(file::kind("board").unwrap(), "channel = \"general\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a board file has no `channel`"), "{wrong:?}");
+    let moved = settings::versions::between(&rows_of(Vec::new()), &rows);
+    assert_eq!(moved, ["made the fleet report in #self-education"]);
+    assert_eq!(
+        settings::versions::between(&rows, &rows_of(Vec::new())),
+        ["made the fleet report in the project's own channel"]
+    );
 }
 
 #[test]

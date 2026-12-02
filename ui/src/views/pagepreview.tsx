@@ -21,6 +21,7 @@ import { topicOfEvent, wholeOf } from '../topicpage.ts';
 import type { TopicLine, TopicWhole } from '../topicpage.ts';
 import { topics, topicsApi, topicsRead } from '../topicsread.ts';
 import { Floating } from './offered.tsx';
+import { FieldIcon } from './pageicon.tsx';
 
 /** How wide the card is, where the window has the room. */
 const CARD_WIDTH = 340;
@@ -99,7 +100,10 @@ export function PagePreview({ anchor, line, reply, id, onEnter, onLeave, onOpen 
     >
       <div class="page-card-in" id={id} onMouseEnter={onEnter} onMouseLeave={onLeave} data-topic={line.id}>
         <div class="page-card-head">
-          <strong class="page-card-title">{shown.title}</strong>
+          <strong class="page-card-title">
+            <FieldIcon said={line.icon} size={15} />
+            {shown.title}
+          </strong>
           {(shown.wiki || shown.under) && (
             <span class="page-card-where">
               {shown.wiki && <>in {shown.wiki}</>}

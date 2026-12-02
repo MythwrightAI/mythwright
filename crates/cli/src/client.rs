@@ -58,25 +58,14 @@ pub fn config_dir() -> PathBuf {
     brand::config_dir()
 }
 
-/// Where the daemon keeps its data unless told otherwise.
+/// Where the daemon keeps its data unless told otherwise (`api::profile::usual_data`).
 pub fn data_dir() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from));
-    base.unwrap_or_else(|| home.join(".local").join("share")).join(brand::ID)
+    api::profile::usual_data()
 }
 
-/// Where a factory with a profile keeps its data unless told
-/// otherwise: beside where one with none does, with the name added, so
-/// that starting `dev1` can never land on the data of another.
+/// Where a factory with a profile keeps its data unless told otherwise (`api::profile::data_of`).
 pub fn data_dir_of(profile: &str) -> PathBuf {
-    let unnamed = data_dir();
-    let folder = format!("{}-{profile}", brand::ID);
-    unnamed.parent().map_or_else(|| PathBuf::from(&folder), |beside| beside.join(&folder))
+    api::profile::data_of(profile)
 }
 
 /// Where the session with a factory is kept: one file for the daemon found
@@ -422,14 +411,97 @@ impl Client {
     }
 
     async fn answer(&self, request: reqwest::RequestBuilder) -> Result<Value, String> {
+        let again = request.try_clone();
         let response = self.sent(request).await?;
         let status = response.status();
+        // Refused for want of elevated access, by a person's session: this
+        // one request asked again, elevated by itself by proving this
+        // machine's data folder where it can, and said so.
+        if status == reqwest::StatusCode::FORBIDDEN
+            && let Some(again) = again
+            && self.token.as_deref().is_some_and(|token| token.starts_with("ses_"))
+        {
+            let text = response.text().await.map_err(|err| format!("reading the answer failed: {err}"))?;
+            let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
+            if body["error"]["kind"] != "elevate" {
+                return Err(self.refused(status, body).await);
+            }
+            let again = match self.data_proof(Ok(self.data_asked())).await {
+                Ok((nonce, proof)) => {
+                    eprintln!("elevated for this command, proved by this machine's data folder");
+                    again.header(crate::elevated::ONCE, format!("{nonce}.{proof}"))
+                }
+                // Somebody at a terminal who cannot read the folder may
+                // confirm with their password, which elevates the session.
+                Err(_) if std::io::IsTerminal::is_terminal(&std::io::stdin()) => {
+                    let password = crate::work::ask("your password, to confirm it's you", true)?;
+                    let asked = self.http.post(format!("{}/api/me/elevate", self.url));
+                    let asked = asked.json(&json!({ "password": password }));
+                    let answer = self.sent(asked).await?;
+                    if !answer.status().is_success() {
+                        let status = answer.status();
+                        let said: Value = answer.json().await.unwrap_or(Value::Null);
+                        return Err(self.refused(status, said).await);
+                    }
+                    again
+                }
+                Err(_) => return Err(self.refused(status, body).await),
+            };
+            let response = self.sent(again).await?;
+            let status = response.status();
+            let text = response.text().await.map_err(|err| format!("reading the answer failed: {err}"))?;
+            let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
+            return match status.is_success() {
+                true => Ok(body),
+                false => Err(self.refused(status, body).await),
+            };
+        }
         let text = response.text().await.map_err(|err| format!("reading the answer failed: {err}"))?;
         let body: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
         if status.is_success() {
             return Ok(body);
         }
         Err(self.refused(status, body).await)
+    }
+
+    /// What proves that this machine can read the data folder of the
+    /// factory at this address: a nonce the daemon gave and what the
+    /// installation's secret makes of it. The folder is the one asked for
+    /// (`--data`, the profile, the usual place) where it is the one served
+    /// at this address, else the one the daemon says it keeps its data in,
+    /// which it says to a program on this machine.
+    pub async fn data_proof(&self, data: Result<PathBuf, String>) -> Result<(String, String), String> {
+        let asked = self.http.post(format!("{}/api/auth/once/asked", self.url)).json(&json!({})).send().await;
+        let asked: Value = match asked {
+            Ok(answer) => answer.json().await.unwrap_or(Value::Null),
+            Err(_) => return Err(format!("nothing is answering at {}", self.url)),
+        };
+        let nonce = asked["nonce"].as_str().ok_or("the daemon gave nothing to prove")?.to_string();
+        let serves =
+            |folder: &Path| api::folder::served(folder).map(url_of).as_deref() == Some(self.url.as_str());
+        let said = asked["data"].as_str().map(PathBuf::from);
+        let Some(data) = data.ok().filter(|folder| serves(folder)).or(said.filter(|folder| serves(folder)))
+        else {
+            return Err(format!(
+                "this command line cannot read the data folder of the factory served at {url}, which only \
+                 whoever runs that factory, on its machine, can. Sign in (`{cli} login`), or say where it keeps \
+                 its data (`--data <folder>`)",
+                url = self.url,
+                cli = brand::CLI
+            ));
+        };
+        let proof = api::opened::proves(&data, &nonce).map_err(|err| err.message)?;
+        Ok((nonce, proof))
+    }
+
+    /// Where this command line looks for the data folder of the factory it
+    /// asks, to prove it can read it: the profile's, the one the
+    /// environment says, or the usual place.
+    pub fn data_asked(&self) -> PathBuf {
+        match &self.named {
+            Some(named) => named.data.clone(),
+            None => env("DATA_DIR").map(PathBuf::from).unwrap_or_else(data_dir),
+        }
     }
 
     /// What is said of an answer that refused, from what the daemon said.

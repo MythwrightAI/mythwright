@@ -29,6 +29,12 @@ pub fn behaviour() -> Stands {
         ("role", "text", text("reviewer"), "The role whose agents sit."),
         ("picks", "text", text("first"), "Which of the role's free agents sits."),
         (
+            "agent",
+            "text",
+            text(""),
+            "The agent the card names to sit here, by name, in place of one of the role.",
+        ),
+        (
             "after_restart",
             "text",
             text("again"),
@@ -66,7 +72,7 @@ fn sat(steps: &mut Steps) -> Option<()> {
     let asked = crate::review::asked_parts(&item, &card, &asks, &shown, &seats);
     let asked = steps.must("asked", "text.put", asked)?.out;
     let thread = format!("review:{}", crate::stepped::shown(&item));
-    let looked = json!({
+    let mut looked = json!({
         "role": steps.about("role"),
         "pick": steps.about("picks"),
         "thread": format!("{thread}:{seat}"),
@@ -79,6 +85,10 @@ fn sat(steps: &mut Steps) -> Option<()> {
         "cwd": shown.get("dir").cloned().unwrap_or(json!("")),
         "prompt": asked.get("text").cloned().unwrap_or(Value::Null),
     });
+    // Named by the card, it is the one who sits, of whatever role.
+    if let Some(agent) = steps.about("agent").as_str().filter(|agent| !agent.is_empty()) {
+        looked["slot"] = json!(agent);
+    }
     let looked = steps.step("looked", "agent.task", looked)?;
     // A seat nobody could take, or whose agent could not do it, marks
     // neither, in the words of why.

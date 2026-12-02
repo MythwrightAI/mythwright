@@ -1,6 +1,8 @@
 /* Follow at the top of a page (views/followbutton.tsx): a bell and a word, the bell filled and lit while it is followed;
    on a phone's width the word gives way and the bell is what is pressed. */
-.head-follow { flex: none; gap: 5px; padding: 0 8px; color: var(--faint); }
+.head-follow { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; color: var(--faint); line-height: 1; }
+/* The bell and the word on one line, their middles level. */
+.head-follow > svg { display: block; flex: none; }
 .head-follow:hover, .head-follow[aria-expanded="true"] { color: var(--text); }
 .head-follow[aria-pressed="true"] { color: var(--accent); }
 @media (max-width: 480px) { .head-follow-says { display: none; } .head-follow { padding: 0 6px; } }

@@ -58,7 +58,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -90,6 +90,15 @@ try {
   };
   const VIEWPORT = { width: 1280, height: 860 };
   const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+  // Looked at as somebody who may not write records: whoever may has a topic's article written in place, where a view is
+  // the picture it is written as.
+  await context.route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    const me = await answer.json();
+    if (!me.principal) return route.fulfill({ response: answer });
+    me.principal.scopes = me.principal.scopes.flatMap((scope) => (scope === '*' ? ['projects', 'channels', 'records:read', 'board', 'inbox', 'themes', 'search', 'blueprints:read'] : scope === 'records' || scope === 'records:write' ? ['records:read'] : [scope]));
+    await route.fulfill({ response: answer, json: me });
+  });
   const page = await context.newPage();
   lastPage = page;
   page.on('pageerror', (err) => problems.push(err.message));

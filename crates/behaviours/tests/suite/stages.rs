@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "18", "updated", "tidied"),
+        ("std/working", "21", "updated", "regiven"),
         ("std/reviewing", "20", "updated", "marked"),
         ("std/planning", "7", "updated", "taken_off"),
     ] {
@@ -249,11 +249,24 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
         asked("std/working", "go", event("pool.granted", json!({ "as": "shop-1", "pool": "" }))).done(vec![
             ended("card", "board.get", card("ready", json!({}))),
             ended("mine", "board.update", json!({})),
+            ended("given", "agent.assign", json!({ "came": "role", "agent": "shop-worker-1", "given": true, "meant": true, "role": "worker" })),
         ])
     };
+    // The rule takes it, and the bot gives it to an agent before its round asks anybody.
+    let given = asked("std/working", "go", event("pool.granted", json!({ "as": "shop-1", "pool": "" })))
+        .done(vec![
+            ended("card", "board.get", card("ready", json!({}))),
+            ended("mine", "board.update", json!({})),
+        ]);
+    let (decided, answer) = given.answer();
+    assert_eq!(decided, ["card board.get", "mine board.update", "given agent.assign"]);
+    assert_eq!(
+        (&answer["do"][2]["with"]["id"], &answer["do"][2]["with"]["column"]),
+        (&json!("shop-1"), &json!("ready"))
+    );
     let (decided, answer) = go().answer();
-    assert_eq!(decided, ["card board.get", "mine board.update", "round call"]);
-    let round = &answer["do"][2]["with"];
+    assert_eq!(decided, ["card board.get", "mine board.update", "given agent.assign", "round call"]);
+    let round = &answer["do"][3]["with"];
     assert_eq!((&round["blueprint"], &round["as"]), (&json!("std/lane-round"), &json!("round-shop-1")));
     assert_eq!(round["with"]["from"], "ready");
     assert_eq!(round["with"]["asking"], "41", "{round}");

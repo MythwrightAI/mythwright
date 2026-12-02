@@ -47,6 +47,9 @@ pub struct Entering<'a> {
     pub branch: Option<&'a str>,
     /// The run that asks for it, where a step of one does.
     pub run: Option<&'a str>,
+    /// Whether whom it acts for manages the project's environments, and
+    /// so is not held to who they are kept to (`crate::members`).
+    pub manages: bool,
 }
 
 impl<'a> Entering<'a> {
@@ -56,7 +59,12 @@ impl<'a> Entering<'a> {
     pub fn of(by: &'a str, params: &'a kernel::Fields, run: Option<&'a str>) -> Entering<'a> {
         let branch =
             params.get("branch").and_then(serde_json::Value::as_str).filter(|branch| !branch.is_empty());
-        Entering { by, branch, run }
+        Entering { by, branch, run, manages: false }
+    }
+
+    /// The same, for whom it acts for managing the project's environments or not.
+    pub fn managing(self, manages: bool) -> Entering<'a> {
+        Entering { manages, ..self }
     }
 }
 
@@ -141,4 +149,14 @@ pub fn branch_refused(branch: &str) -> Option<String> {
              `origin/main`), and `*` at its end is any branch beginning so (`release/*`)"
         )
     })
+}
+
+/// What is said of something started under `name` of `project`, kept to its
+/// members, for somebody who is not one.
+pub fn not_a_member(project: &str, name: &str) -> String {
+    format!(
+        "`{name}` of `{project}` is kept to its members, and whoever this is started for is not one: whoever \
+         manages its environments adds them (`{} project environment {project} {name} members add <who>`)",
+        brand::CLI
+    )
 }

@@ -60,7 +60,7 @@ await mkdir(pictures, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--walls', 'off'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -174,9 +174,9 @@ try {
   // The shop's board, a card for each order paid; the side panel put away for its five columns.
   await page.goto(`${url}/shop/board`);
   await page.getByText('Pack order o-18', { exact: true }).first().waitFor();
-  await page.getByRole('button', { name: 'Collapse the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await picture('event', 400);
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
 
   // The bot asked three things from the channel, each answered before the next is asked.
   const asked = ['@conductor board add Order more tape --label supplies', '@conductor board move shop-1 doing', '@conductor board'];

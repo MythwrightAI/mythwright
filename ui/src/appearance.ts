@@ -2,7 +2,11 @@
 // is laid out, whether the client is light, dark or as the system asks,
 // whether a long article's contents are shown beside it or hidden
 // until asked for (`views/topiccontents.tsx`), and whether an article and
-// a library's document are read in sans or serif letters.
+// a library's document are read in sans or serif letters, and whether a
+// tree of the side panel folds by a box with a plus or a minus (the usual)
+// or by a chevron that turns, as Notion's does (`folds`), and where a page's
+// reading column stands in the room the page has: at its left, in its
+// middle, or across all of it, as Notion offers a page full width (`page`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -25,6 +29,8 @@ export interface Appearance {
   colour: string;
   contents: string;
   typeface: string;
+  folds: string;
+  page: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -35,8 +41,11 @@ export interface AppearanceWord {
   label: string;
 }
 
+/** What a setting that is none of its words until one is chosen is meanwhile (`page`): nothing is kept of it. */
+export const UNCHOSEN = '';
+
 /** Each thing a setting says, what it is called and its words in the order they are offered: the first said is the usual. */
-export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[] }[] = [
+export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[]; settingsOnly?: boolean }[] = [
   {
     setting: 'text',
     label: 'Text',
@@ -81,10 +90,33 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'serif', label: 'Serif' },
     ],
   },
+  {
+    // The whole side panel's, not what is read: offered in Settings, and not from a reading page's head.
+    setting: 'folds',
+    label: 'Tree folds',
+    usual: 'boxes',
+    settingsOnly: true,
+    words: [
+      { word: 'boxes', label: 'Boxes' },
+      { word: 'chevrons', label: 'Chevrons' },
+    ],
+  },
+  {
+    // Where the column stands: offered last, under what it is read in. Nothing until it is chosen (`UNCHOSEN`), so
+    // that each page stands as it always did (a topic at the left, a document in the middle) for whoever never chose.
+    setting: 'page',
+    label: 'Page',
+    usual: UNCHOSEN,
+    words: [
+      { word: 'left', label: 'Left' },
+      { word: 'centred', label: 'Centred' },
+      { word: 'full', label: 'Full width' },
+    ],
+  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

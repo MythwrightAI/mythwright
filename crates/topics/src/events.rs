@@ -53,6 +53,78 @@ pub fn events() -> Vec<EventSpec> {
         .field("was", Object, "where it was: `parent`, the page it was under, and `position`"),
         topic("topic.followed", "Somebody follows a topic now, or follows it no longer.")
             .field("follows", Bool, "whether they follow it now"),
+        topic(
+            "topic.live.steps",
+            "Steps a page writing a topic with others sent, taken by the daemon at the version they come to: passed on \
+             to whoever reads the topic, and never kept (`live`).",
+        )
+        .field("field", String, "the document they are of: `body` or `summary`")
+        .field("from", Int, "the version they were taken at")
+        .field("version", Int, "the version they come to")
+        .field("steps", List, "the steps, as the page that sent them wrote them")
+        .field("client", String, "the page that sent them")
+        .field("room", String, "the room they were taken in, as the page joined it"),
+        topic(
+            "topic.live.here",
+            "Somebody with a topic's page open said where they are in it (the document, their cursor and selection), or \
+             that the page went: passed on to whoever reads the topic, and never kept.",
+        )
+        .field("client", String, "their page")
+        .field("gone", Bool, "whether the page went")
+        .maybe("name", String, "what they are called")
+        .maybe("field", String, "the document their cursor is in")
+        .maybe("anchor", Int, "where the other end of their selection is, at `version`")
+        .maybe("head", Int, "where their cursor is, at `version`")
+        .maybe("version", Int, "the version of the document the places are at")
+        .maybe("agent", Bool, "whether they are an agent")
+        .maybe("writes", Bool, "whether they may write it"),
+        topic(
+            "topic.visual",
+            "A visual of a page (a moving picture an agent makes of a passage, or a simulation of a section's ideas) was \
+             asked for, came out, or was taken away (`kernel::topics::visual`).",
+        )
+        .field("visual", String, "which of the page's visuals, by its id (`v1`, …)")
+        .field("status", String, "how it stands now: `making`, `made`, `failed`, or `removed`")
+        .field("kind", String, "what it is of: a `passage`, or a `simulation`")
+        .field("file", String, "its file, from the top of its project"),
+        design(
+            "design.live.here",
+            "Somebody with a project's design canvas open said where they are on it (its page, their pointer in the \
+             board's coordinates, what they have selected, where they look and whom they follow), or that the page \
+             went: passed on to whoever may read the design, and never kept (`designs`).",
+        )
+        .field("client", String, "their page")
+        .field("gone", Bool, "whether the page went")
+        .maybe("name", String, "what they are called")
+        .maybe("agent", Bool, "whether they are an agent")
+        .maybe("writes", Bool, "whether they may change the design")
+        .maybe("canvas", Object, "where they are: `page`, `pointer` (`x`, `y` on the board, and the `frame` it is over), `selection` (`screen` and its `nodes`), `view` (`x`, `y` and `zoom` of the middle of what they see) and `following` (the page they follow)"),
+        design(
+            "design.versioned",
+            "A project's design was named a version: every file of it kept whole as it is, to be opened, compared and \
+             restored by its name.",
+        )
+        .field("name", String, "what the version is called")
+        .field("files", Int, "how many files it keeps")
+        .maybe("restored", String, "the version it is the design restored from, where it is one a restore made"),
+        design(
+            "design.restored",
+            "A project's design was put back as one of its versions had it: what it was before named a version first, \
+             and what it came to named a version of its own, so that nothing is lost.",
+        )
+        .field("name", String, "the version restored")
+        .field("before", String, "the version the design as it was before is kept as")
+        .field("version", String, "the version the design restored is kept as")
+        .field("written", List, "the files written back, each from the top of the project")
+        .field("removed", List, "the files the version had not, put into the Trash"),
     ];
-    behaviour::events::heard(all, &[("topic", "records:read")])
+    behaviour::events::heard(all, &[("topic", "records:read"), ("design", "projects:read")])
+}
+
+fn design(name: &str, says: &str) -> EventSpec {
+    EventSpec::new(name, says).field("project", String, "the project whose design it is").maybe(
+        "by",
+        String,
+        "who did it, as an actor",
+    )
 }

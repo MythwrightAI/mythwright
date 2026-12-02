@@ -235,11 +235,21 @@ impl Engine {
     /// taken away. What is below it keeps what it runs, and is applied
     /// again on its own to take it.
     pub async fn apply_again(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
-        self.apply_again_taking(id, by, force, take).await
+        self.apply_again_changed(id, by, (force, take), kernel::Fields::new()).await
     }
 
-    /// The same, as `apply_again` does.
-    async fn apply_again_taking(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
+    /// The same, with the settings `changed` says changed, each over what
+    /// it was started with and the rest as they were: a setting of a
+    /// behaviour that stands, changed while it runs, as a child is too,
+    /// which what started it gave its settings.
+    pub async fn apply_again_changed(
+        &self,
+        id: &str,
+        by: Principal,
+        (force, take): (bool, bool),
+        changed: kernel::Fields,
+    ) -> Result<Applied> {
+        let by = by.for_later();
         // Before anything is said of the instance: it needs what applying needs.
         by.require("blueprints:run")?;
         // Noted before it is read: what is asked is what it has, and it
@@ -249,7 +259,7 @@ impl Engine {
         // Applied again by the conductor that keeps it.
         let conductor = self.of(instance.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
-            return Box::pin(conductor.apply_again_taking(id, by, force, take)).await;
+            return Box::pin(conductor.apply_again_changed(id, by, (force, take), changed)).await;
         }
         let (mut name, key) = (instance.behaviour.clone(), instance.key.clone());
         if take && let Some((bare, _)) = behaviour::of_source(&instance.source) {
@@ -276,10 +286,12 @@ impl Engine {
                  was changed. Stop it and let what started it start it again."
             )));
         }
+        let mut params = instance.params;
+        params.extend(changed);
         let request = Apply {
             behaviour: name,
             source: None,
-            params: instance.params,
+            params,
             key: Some(instance.key),
             parent: instance.parent,
             target: instance.target,

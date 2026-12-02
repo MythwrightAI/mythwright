@@ -49,7 +49,7 @@ const folders = { Shop: join(out, 'lately-shop'), Depot: join(out, 'lately-depot
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, ...Object.values(folders)]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -168,7 +168,9 @@ try {
       const heads = [...list.querySelectorAll(':scope > h3')].map((one) => ({ says: one.childNodes[0].textContent.trim(), drawn: drawn(one), at: box(one) }));
       const lines = [...list.querySelectorAll('.lately-line')].map((row) => ({
         row: box(row),
-        parts: [...row.querySelector('.nav-item').children, row.querySelector('.row-more')].filter(Boolean).map(box),
+        // Its menu keeps no room: shown, it lies over the line's end on a fade (`rowacts.css`, checked by rowacts.mjs).
+        parts: [...row.querySelector('.nav-item').children].map(box),
+        more: row.querySelector('.row-more') ? box(row.querySelector('.row-more')) : null,
         name: box(row.querySelector('.truncate')),
       }));
       const foot = nav.querySelector('.space-foot');
@@ -182,7 +184,7 @@ try {
     expect(`some lines to be listed ${where}`, got.lines.length > 0);
     for (const one of got.lines) {
       const apart = one.parts.every((part, at) => at === 0 || one.parts[at - 1].right <= part.left + 0.5);
-      const inside = one.parts.every((part) => part.left >= one.row.left - 0.5 && part.right <= one.row.right + 0.5);
+      const inside = [...one.parts, ...(one.more ? [one.more] : [])].every((part) => part.left >= one.row.left - 0.5 && part.right <= one.row.right + 0.5);
       expect(`nothing of a line to lie over anything else of it, and all of it to be in its row and the list ${where}: ${JSON.stringify(one)} in ${JSON.stringify(got.list)}`, apart && inside && one.row.left >= got.list.left - 0.5 && one.row.right <= got.list.right + 0.5);
       expect(`a line's name to have room to be read in ${where}: ${JSON.stringify(one)}`, one.name.right - one.name.left >= 24);
     }
@@ -202,7 +204,7 @@ try {
   // ---- things opened, as a person opens them: listed the latest first
   // What is pressed in the panel, by what it says: a line under Factory, a family of blueprints and one of them, and what a project has.
   const says = (words) => page.getByText(words, { exact: true });
-  const factory = (name) => resources.locator('.nav > .tree > button.nav-item', { has: says(name) });
+  const factory = (name) => resources.locator('.nav > .tree > button.nav-item, .nav > .tree > div > .nav-row > button.nav-item', { has: says(name) });
   const has = (id, name) => resources.locator(`[data-project="${id}"] .tree button.nav-item`, { has: says(name) });
   const readme = async (id, name) => {
     const fold = resources.getByRole('button', { name: `Unfold ${name} repo`, exact: true });
@@ -452,7 +454,7 @@ try {
   // ---- at a phone's width
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await side('Resources');

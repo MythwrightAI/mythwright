@@ -206,7 +206,7 @@ impl TurnInfo {
     /// The same turn with its words left out: what somebody who does
     /// not read the kept channel it is of is shown of it. When it was,
     /// how long it took, how it ended and what it cost stay.
-    fn without_its_words(self) -> TurnInfo {
+    pub(crate) fn without_its_words(self) -> TurnInfo {
         TurnInfo {
             thread: String::new(),
             prompt: String::new(),
@@ -322,8 +322,7 @@ impl Agents {
                  sign-in, for every agent signed in that way"
                 );
                 // The copy installed here may be from before the package said so.
-                let came = self.inner.config.offered.as_ref().map(|dir| crate::extension::load_all(dir).0);
-                let came = came.and_then(|mut came| came.remove(adapter));
+                let came = self.came_all().remove(adapter);
                 let newer = match came.is_some_and(|came| !came.wall.signin.is_empty()) {
                     true => format!(
                         ". The package `{adapter}` that came with this installation says it, and the one installed \

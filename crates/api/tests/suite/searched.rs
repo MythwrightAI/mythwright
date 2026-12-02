@@ -210,6 +210,26 @@ async fn a_topic_and_what_was_said_on_it_are_found_under_its_wiki_and_a_reply_by
 }
 
 #[tokio::test]
+async fn words_in_a_colour_are_found_by_what_they_say_and_the_colour_is_no_word_of_them() {
+    let rig = Rig::new().await;
+    let body =
+        "Restore the <span data-color=\"blue\">quince</span> snapshot <mark data-bg=\"amber\">first</mark>.";
+    rig.send("/api/topics", json!({ "title": "Rolling back", "body": body })).await;
+
+    let hits = found(&rig, None, "quince").await;
+    assert_eq!(called(&hits), [pair("topic", "Rolling back")]);
+    let snippet = hits[0]["snippet"].as_str().unwrap();
+    assert!(
+        !snippet.contains("data-color") && !snippet.contains("<mark"),
+        "the passage reads as the page does: {snippet}"
+    );
+    assert!(snippet.contains("\u{e000}quince\u{e001} snapshot first"), "{snippet}");
+    for word in ["span", "color", "blue", "amber", "mark"] {
+        assert_eq!(called(&found(&rig, None, word).await), [], "{word} is no word of it");
+    }
+}
+
+#[tokio::test]
 async fn a_document_of_a_library_is_found_as_one_at_the_heading_nearest_what_matched() {
     let rig = Rig::new().await;
     life(&rig).await;

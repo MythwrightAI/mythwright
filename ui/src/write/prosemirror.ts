@@ -10,59 +10,53 @@ import { baseKeymap, chainCommands, exitCode, setBlockType, toggleMark, wrapIn }
 import { dropCursor } from 'prosemirror-dropcursor';
 import { gapCursor } from 'prosemirror-gapcursor';
 import { history, redo, undo } from 'prosemirror-history';
-import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules';
+import { inputRules } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import type { MarkType, Node as Doc } from 'prosemirror-model';
+import type { Node as Doc } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import { EditorState, Plugin, PluginKey, Selection, TextSelection } from 'prosemirror-state';
 import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
-import { isBox, matching, splitHead } from './blocks.ts';
+import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
+import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
+import { blocksRun } from './ran.ts';
+import type { Running } from './ran.ts';
+import { drawnAsRead } from './drawn.ts';
+import { carriedOn, confirmed, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
+import type { Cursor } from './collab.ts';
+import type { Drawing } from './drawn.ts';
+import { pagesAmong } from './livened.ts';
+import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
-import { parsed, schema, written } from './markdown.ts';
+import { parsed, schema } from './markdown.ts';
+import { keptDoc } from './kept.ts';
+import { pressedStays } from './pressed.ts';
+import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
 import { blockHandle } from './handle.ts';
 import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
 import type { Picturing } from './pictured.ts';
-import { commented, markComments, showOpen } from './selected.ts';
+import { blocksOfDoc, commented, markComments, showOpen } from './selected.ts';
+import { markVisuals, visualMarks } from './visualmarks.ts';
+import type { VisualMark } from './visualmarks.ts';
+import { actOn, chooseIn, formatBar } from './formatbar.ts';
+import type { Act } from './barbuilt.ts';
+import { found, rangeOf } from '../anchors.ts';
+import type { Anchor } from '../anchors.ts';
+import { backToText, blockRules, markRules } from './typing.ts';
 import type { Commenting } from './selected.ts';
 import type { OnWords } from '../anchored.ts';
+import type { Tool } from '../format.ts';
+import { commandOf } from './tooled.ts';
+import { vimmed } from './vimmed.ts';
 
 const { nodes, marks } = schema;
 
-/** Text between two markers becomes marked text: `**this**` becomes bold. */
-function markRule(pattern: RegExp, mark: MarkType): InputRule {
-  return new InputRule(pattern, (state, match, start, end) => {
-    const inner = match[2];
-    if (!inner) return null;
-    const from = start + (match[1]?.length ?? 0);
-    return state.tr.replaceWith(from, end, schema.text(inner, [mark.create()])).removeStoredMark(mark);
-  });
-}
-
-const typed = inputRules({
-  rules: [
-    textblockTypeInputRule(/^(#{1,3})\s$/, nodes.heading, (match) => ({ level: match[1]!.length })),
-    // A list that is typed is a tight one, its items on consecutive lines,
-    // which is how a person writes a list in a file.
-    wrappingInputRule(/^\s*[-+*]\s$/, nodes.bullet_list, () => ({ tight: true })),
-    wrappingInputRule(/^(\d+)\.\s$/, nodes.ordered_list, (match) => ({ order: Number(match[1]), tight: true })),
-    wrappingInputRule(/^\s*>\s$/, nodes.blockquote),
-    textblockTypeInputRule(/^```$/, nodes.code_block),
-    new InputRule(/^(?:---|___)$/, (state, _match, start, end) => {
-      const rule = nodes.horizontal_rule.create();
-      return state.tr.replaceWith(start - 1, end, [rule, nodes.paragraph.create()]);
-    }),
-    markRule(/(^|[^*])\*\*([^*]+)\*\*$/, marks.strong),
-    markRule(/(^|[^*_])[*_]([^*_]+)[*_]$/, marks.em),
-    markRule(/(^|[^`])`([^`]+)`$/, marks.code),
-    ...footnoteRules,
-  ],
-});
+const typed = inputRules({ rules: [...blockRules, ...markRules, ...footnoteRules] });
 
 /** What choosing a block from the menu does to the line it was asked on. */
 function turnInto(block: Block['id']): Command {
@@ -124,7 +118,7 @@ function asking(state: EditorState): Asking | null {
 const menuKey = new PluginKey('blocks');
 
 /** The `/` menu; it offers a picture or a page only where the document takes them (`picturing`), and an article's boxes only where it links to pages (`boxes`). */
-function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: boolean): Plugin {
+function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: boolean, offered: () => readonly Offered[]): Plugin {
   const box = document.createElement('div');
   box.className = 'block-menu';
   box.hidden = true;
@@ -139,13 +133,23 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     // The `/…` goes, and the line becomes what was asked for.
     view.dispatch(view.state.tr.delete(now.from, view.state.selection.from));
     if (block.id === 'picture') return picturing && choosePicture(view, picturing);
+    if (block.text !== undefined) {
+      // What a design library offers is Markdown, put in as the blocks it reads as, where the line was, drawn as it is
+      // read; the caret goes on in a line after it, so that writing goes on (Edit as text changes it).
+      const { $from } = view.state.selection;
+      const made = parsed(block.text).content.addToEnd(nodes.paragraph.create());
+      const tr = view.state.tr.replaceWith($from.before(), $from.after(), made);
+      view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve($from.before() + made.size - 1))).scrollIntoView());
+      view.focus();
+      return;
+    }
     turnInto(block.id)(view.state, view.dispatch);
     view.focus();
   };
 
   const draw = (view: EditorView) => {
     const now = asking(view.state);
-    shown = now && now.from !== putAway ? matching(now.typed).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
+    shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
     if (!now || now.from !== putAway) putAway = now ? putAway : -1;
     box.hidden = shown.length === 0;
     if (box.hidden) return;
@@ -216,14 +220,6 @@ const hint = new Plugin({
   },
 });
 
-/** At the very start of a heading, a quote or code, backspace makes it plain text again. */
-const backToText: Command = (state, dispatch) => {
-  const { $from, empty } = state.selection;
-  if (!empty || $from.parentOffset > 0 || $from.parent.type === nodes.paragraph) return false;
-  if (!$from.parent.isTextblock) return false;
-  return setBlockType(nodes.paragraph)(state, dispatch);
-};
-
 export interface Writer {
   destroy(): void;
   focus(): void;
@@ -231,12 +227,57 @@ export interface Writer {
   mark(comments: OnWords[]): void;
   /** Draws the mark of these comments as the one whose card is open. */
   opened(seqs: number[]): void;
+  /** Draws a play mark beside the words each of these visuals is of, where they are found. */
+  visuals(visuals: VisualMark[]): void;
   /** The words of its headings that a page reads as headings (levels 1 to 3), in the order they stand. */
   headings(): string[];
   /** Puts the cursor at the start of the section under the `nth` of those, with its heading at the top of what shows. */
   toSection(nth: number): void;
   /** Which of those the cursor is under: none (-1) before the first. */
   sectionOf(): number;
+  /** Uses one of the composer's tools on what is chosen, as a box written as a document does (`tooled.ts`), and gives it the keyboard back. */
+  use(tool: Tool): void;
+  /** Chooses the words an anchor is about, where they are found, with the keyboard in the editor: whether they were. */
+  choose(anchor: Anchor): boolean;
+  /** Puts `markdown` in as blocks of their own after the block that holds the words of `anchor`, or else after the heading that says `heading`, or else at the end; written as typed, so that a page written with others sends it on. */
+  putAfter(anchor: Anchor | null, heading: string, markdown: string): void;
+  /** Does to the words chosen what the bar over them would (`formatbar.ts`). */
+  act(act: Act): void;
+  /** What it says now, as it is written back (`markdown.ts`). */
+  written(): string;
+  /** Where the browser's selection is in it, by its positions, where it is in it: what a press or a choice made in it came to. */
+  chosenInPage(): { anchor: number; head: number } | null;
+  /** Chooses from `anchor` to `head` (the cursor where they are the same), as near as the document has them, and takes the keyboard. */
+  chooseAt(anchor: number, head: number): void;
+  /** What `markdown` would say once read into it and written back: the same text in the editor's own way of writing it. */
+  normal(markdown: string): string;
+  /** Where it says what `markdown` says (steps taken from others came to it), it is written back as that text from now on: whether it does. */
+  keepAs(markdown: string): boolean;
+  /**
+   * Shows `markdown` in place of what it says, changing only the blocks that differ, as one step that undoing does not
+   * take back (it is what somebody else wrote, or what a save was put together as): the rest of the document, the
+   * cursor and what is chosen stay where they were, and nothing is drawn anew but what changed. Written with others,
+   * it is a change of this page's to send them (`mine`), or one they have already (the room's own text).
+   */
+  replace(markdown: string, mine?: boolean): void;
+  /** Written with others (`live`): its own steps not yet taken by the room, at its version. */
+  sendable(): { version: number; steps: unknown[] } | null;
+  /** The first `taken` of them were taken. */
+  confirm(taken: number): void;
+  /** Steps of others the room took after its version: false where they do not go onto what it has. */
+  receive(steps: unknown[]): boolean;
+  /** Set to the room's text at `version`, with nothing unsent: joined afresh. */
+  restart(markdown: string, version: number): void;
+  /** The version of the room it is at. */
+  version(): number;
+  /** How many of its own steps are not yet taken. */
+  unsent(): number;
+  /** Carried on in a room joined afresh at `version` whose text is `markdown`, made from what it said as it was saved. */
+  carryOn(markdown: string, version: number): void;
+  /** The version what it shows will be at once its own steps are taken: what places in it are said at. */
+  shownAt(): number;
+  /** Others' cursors and selections, drawn in their colours. */
+  cursors(all: Cursor[]): void;
 }
 
 /** The headings a page reads as headings (`prose.ts` reads `#` to `###`), where each is in the document, in order. */
@@ -263,21 +304,51 @@ export function createWriter(options: {
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is, which is not offered. */
   linking?: Linking;
+  /** What its `/` menu offers beside every document's blocks, where it links pages: its project's design library's (`layoutoffered.ts`). */
+  offered?: () => readonly Offered[];
+  /** Where its links are written, and what draws a page among its words where a line is nothing but a link to one. */
+  pages?: PagesIn;
+  /** What draws a block the page read draws in place of its text (a table, a diagram, a box) so wherever the caret is not in it (`drawn.ts`). */
+  drawing?: Drawing;
+  /** Written with others, at this version of the room's document (`collab.ts`). */
+  live?: number;
+  /** Where its blocks of code may be run: the page it is, and what draws each block's Run (`ran.ts`). */
+  running?: Running;
+  /** Shown and not written in: what it says cannot be changed here, and it takes no keyboard. */
+  readOnly?: boolean;
+  /** Told where the cursor and the other end of the selection are as they move. */
+  onSelect?: (anchor: number, head: number) => void;
 }): Writer {
   const { head, body } = splitHead(options.markdown);
+  // What it was given, kept so that what is written back is that text where nobody changed it, byte for byte, and only
+  // the blocks somebody changed written again (`kept.ts`): made again whenever it is given a text whole.
+  let keeping: Kept = keptDoc(body);
+  const writtenNow = (): string => head + keeping.written(view.state.doc);
   const view = new EditorView(options.parent, {
+    editable: () => !options.readOnly,
     state: EditorState.create({
       doc: parsed(body),
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
-        blockMenu(options.parent, options.picturing, Boolean(options.linking)),
+        blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
+        ...(options.pages ? [pagesAmong(options.pages)] : []),
+        ...(options.running ? [blocksRun(options.running)] : []),
+        ...(options.live !== undefined ? [live(options.live), cursors()] : []),
         numbered,
         sourceCards,
         commented(options.parent, options.commenting),
+        visualMarks(),
+        formatBar(options.parent, options.commenting),
+        // After the bar, so that Escape puts the bar away before it draws again a block being written.
+        ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
+        // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
+        vimmed(),
         typed,
+        // Where a press puts the cursor, before anything puts back what the editor had (`pressed.ts`).
+        pressedStays(),
         keymap({
           'Mod-z': undo,
           'Shift-Mod-z': redo,
@@ -285,6 +356,8 @@ export function createWriter(options: {
           'Mod-b': toggleMark(marks.strong),
           'Mod-i': toggleMark(marks.em),
           'Mod-e': toggleMark(marks.code),
+          'Mod-u': toggleMark(marks.underline),
+          'Shift-Mod-x': toggleMark(marks.strike),
           'Mod-s': () => {
             options.onSave();
             return true;
@@ -306,12 +379,24 @@ export function createWriter(options: {
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
-    nodeViews: { image: pictureView(options.picturing?.record ?? null) },
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null) },
+    // The cursor is kept clear of a head that stays in sight over the page as it scrolls (`--held-head`, a topic's page while it is written).
+    scrollMargin: {
+      get top() {
+        return 5 + (parseFloat(getComputedStyle(options.parent).getPropertyValue('--held-head')) || 0);
+      },
+      bottom: 5,
+      left: 5,
+      right: 5,
+    },
     dispatchTransaction(transaction: Transaction) {
+      // What the room answers may come after the page that asked is gone (its tab closed or turned): a destroyed editor takes nothing.
+      if (view.isDestroyed) return;
       view.updateState(view.state.apply(transaction));
       // Only a change to the document is a change to the file: opening one
       // and moving about in it must not rewrite it.
-      if (transaction.docChanged) options.onChange(head + written(view.state.doc));
+      if (transaction.docChanged) options.onChange(writtenNow());
+      if (transaction.docChanged || transaction.selectionSet) options.onSelect?.(view.state.selection.anchor, view.state.selection.head);
     },
   });
   // A click in the margin round the document, or below its last line, is a
@@ -330,6 +415,7 @@ export function createWriter(options: {
     },
     focus: () => view.focus(),
     mark: (comments) => markComments(view, comments),
+    visuals: (visuals) => markVisuals(view, visuals),
     opened: (seqs) => showOpen(view, seqs),
     headings: () => headingsIn(view.state.doc).map(({ node }) => node.textContent.trim()),
     toSection: (nth) => {
@@ -349,5 +435,114 @@ export function createWriter(options: {
       const at = view.state.selection.from;
       return headingsIn(view.state.doc).filter((heading) => heading.pos < at).length - 1;
     },
+    use: (tool) => {
+      commandOf(tool)?.(view.state, view.dispatch);
+      view.focus();
+    },
+    choose: (anchor) => {
+      const blocks = blocksOfDoc(view.state.doc);
+      const at = found(anchor, blocks);
+      if (!at) return false;
+      const { from, to } = rangeOf(at, blocks);
+      chooseIn(view, from, to);
+      return true;
+    },
+    putAfter: (anchor, heading, markdown) => {
+      const { doc } = view.state;
+      const blocks = blocksOfDoc(doc);
+      const at = anchor ? found(anchor, blocks) : null;
+      let place = doc.content.size;
+      const inside = at ? blocks[at.block]!.at[at.from] : undefined;
+      if (inside !== undefined) place = doc.resolve(inside).after(1);
+      else if (heading.trim()) {
+        doc.forEach((node, offset) => {
+          if (place === doc.content.size && node.type.name === 'heading' && node.textContent.trim() === heading.trim()) place = offset + node.nodeSize;
+        });
+      }
+      view.dispatch(view.state.tr.insert(place, parsed(markdown).content).scrollIntoView());
+    },
+    act: (act) => actOn(view, act),
+    written: writtenNow,
+    keepAs: (markdown) => {
+      const text = keptDoc(splitHead(markdown).body);
+      if (!text.doc.eq(view.state.doc)) return false;
+      keeping = text;
+      return true;
+    },
+    chosenInPage: () => {
+      const chosen = document.getSelection();
+      if (!chosen || !chosen.anchorNode || !chosen.focusNode || !view.dom.contains(chosen.anchorNode) || !view.dom.contains(chosen.focusNode)) return null;
+      try {
+        return { anchor: view.posAtDOM(chosen.anchorNode, chosen.anchorOffset), head: view.posAtDOM(chosen.focusNode, chosen.focusOffset) };
+      } catch {
+        return null;
+      }
+    },
+    chooseAt: (anchor, head) => {
+      const { doc } = view.state;
+      const within = (at: number) => Math.max(0, Math.min(at, doc.content.size));
+      const chosen = TextSelection.between(doc.resolve(within(anchor)), doc.resolve(within(head)));
+      view.dispatch(view.state.tr.setSelection(chosen));
+      view.focus();
+    },
+    normal: (markdown) => {
+      const split = splitHead(markdown);
+      const text = keptDoc(split.body);
+      return split.head + text.written(text.doc);
+    },
+    replace: (markdown, mine = false) => {
+      const next = parsed(splitHead(markdown).body);
+      // What it is written back as is that text from now on, whatever of it changes here.
+      keeping = keptDoc(splitHead(markdown).body);
+      const { doc } = view.state;
+      const start = doc.content.findDiffStart(next.content);
+      if (start === null) return;
+      let { a: endA, b: endB } = doc.content.findDiffEnd(next.content)!;
+      // Where the two ends cross (a run repeated), the shorter side is taken past the start.
+      const overlap = start - Math.min(endA, endB);
+      if (overlap > 0) {
+        endA += overlap;
+        endB += overlap;
+      }
+      const tr = view.state.tr.replace(start, endA, next.slice(start, endB)).setMeta('addToHistory', false);
+      view.dispatch(mine ? tr : theirs(tr));
+    },
+    sendable: () => sendable(view.state),
+    confirm: (taken) => view.dispatch(confirmed(view.state, taken)),
+    receive: (steps) => {
+      // Steps that do not go onto the document it has (it went another way than the room): the page joins afresh.
+      try {
+        view.dispatch(received(view.state, schema, steps));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    restart: (markdown, version) => {
+      const next = parsed(splitHead(markdown).body);
+      keeping = keptDoc(splitHead(markdown).body);
+      // Only what differs is replaced, so that the cursor stays where it was in what did not change.
+      const { doc } = view.state;
+      const tr = view.state.tr;
+      const start = doc.content.findDiffStart(next.content);
+      if (start !== null) {
+        let { a: endA, b: endB } = doc.content.findDiffEnd(next.content)!;
+        const overlap = start - Math.min(endA, endB);
+        if (overlap > 0) {
+          endA += overlap;
+          endB += overlap;
+        }
+        tr.replace(start, endA, next.slice(start, endB));
+      }
+      view.dispatch(restarted(tr, version));
+    },
+    version: () => versionOf(view.state),
+    shownAt: () => shownAt(view.state),
+    unsent: () => unsentOf(view.state),
+    carryOn: (markdown, version) => {
+      keeping = keptDoc(splitHead(markdown).body);
+      view.dispatch(carriedOn(view.state, parsed(splitHead(markdown).body), version));
+    },
+    cursors: (all) => view.dispatch(showCursors(view.state, all)),
   };
 }

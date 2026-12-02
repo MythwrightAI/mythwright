@@ -5,7 +5,7 @@
 //
 // Ada, who owns the factory, on a page that is never read again, and
 // from a terminal. A card with a log attached from the terminal: its
-// drawer's one row of tabs says Details, Comments, History and
+// drawer's one row of tabs says Details, Comments, Members, History and
 // Attachments (1). Opened, each is said with how big it is, who added it
 // and when; the log is read in place. A picture pasted into the tab and a
 // file dropped on it are added, and the tab says how many; the picture is
@@ -53,7 +53,7 @@ const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwH
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -132,8 +132,8 @@ try {
   page.on('load', () => (loads += 1));
   const drawer = await opened(page);
   await tab(drawer).filter({ hasText: 'Attachments (1)' }).waitFor();
-  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim());
-  expect(`Details, Comments, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Comments', 'History', 'Attachments (1)']));
+  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  expect(`Details, Stages, Comments, Members, History and Attachments (1) in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Stages', 'Comments', 'Members', 'History', 'Attachments (1)']));
   await tab(drawer).click();
   const files = drawer.locator('.record-files');
   await files.locator('.record-file').first().waitFor();
@@ -204,7 +204,7 @@ try {
   const resources = other.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(other);
-  await other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: /Trash$/ }).click();
+  await other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Trash', exact: true }).click();
   const held = other.locator('.trash-kind[data-kind="attachment"] .trash-thing', { hasText: 'till.bin' });
   await held.waitFor();
   const where = (await held.locator('.trash-where').innerText()).trim();

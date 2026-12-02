@@ -17,7 +17,9 @@
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { call, shown } from '../api.ts';
+import { call, projectFileUrl, shown } from '../api.ts';
+import { openTab } from '../store.ts';
+import type { Filed } from '../write/pictured.ts';
 import type { Attachment } from '../api.ts';
 import { stream } from '../events.ts';
 import { drawnAs, elsewhereSaid, missingSaid, VIEW_MEDIA } from '../pictures.ts';
@@ -73,6 +75,13 @@ function listedOf(record: string): Signal<Listed[] | null> {
   return kept;
 }
 
+/** A file of the project pressed in a text: opened as itself, in place of whatever a browser would do with its address. */
+function opened(event: MouseEvent, project: string, path: string): void {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  openTab({ kind: 'file', project, path });
+}
+
 /** Where the file of an attachment is fetched from, by the page or its browser. */
 export const pictureFile = (id: string) => shown(`/api/attachments/${encodeURIComponent(id)}`);
 
@@ -82,13 +91,13 @@ export const pictureFile = (id: string) => shown(`/api/attachments/${encodeURICo
  * words. `record` is what the text is of, whose attachments it may name;
  * `still` is for the editor, where pressing it chooses it and opens nothing.
  */
-export function Pictured({ picture, record, figure, still }: { picture: Picture; record: string | null; figure: boolean; still?: boolean }) {
+export function Pictured({ picture, record, files, figure, still }: { picture: Picture; record: string | null; files?: Filed | null; figure: boolean; still?: boolean }) {
   const attached = record ? listedOf(record).value : null;
-  const drawn = drawnAs(picture, attached);
+  const drawn = drawnAs(picture, attached, files?.document);
   // Which address could not be read: a picture led elsewhere since is tried anew.
   const [failed, setFailed] = useState<string | null>(null);
   // Only as a picture: one tried as a picture before the record's attachments were read may be a page.
-  const missing = failed === picture.to && drawn.as === 'picture';
+  const missing = failed === picture.to && (drawn.as === 'picture' || drawn.as === 'here');
   const caption = picture.caption.trim();
   let shownAs;
   if (drawn.as === 'written') return <span class="prose-picture-written">{drawn.text}</span>;
@@ -111,6 +120,28 @@ export function Pictured({ picture, record, figure, still }: { picture: Picture;
     // As a figure, read, the ways to look at it larger are under it, beside its caption.
     if (figure && !still) return <ViewFigure page={page} place={picture.place ?? 'across'} caption={caption} saved={one?.name ?? page.name} />;
     shownAs = <ViewFrame attachment={page} tallest={VIEW_TALLEST} />;
+  } else if (drawn.as === 'here') {
+    // Only a text that is a document of a project's is read for paths.
+    const project = files?.project ?? '';
+    const path = drawn.path;
+    const name = path.split('/').pop() ?? path;
+    if (drawn.shown === 'picture') {
+      const img = <img class="picture-drawn" src={projectFileUrl(project, path)} alt={caption} title={figure ? undefined : caption || undefined} loading="lazy" onError={() => setFailed(picture.to)} />;
+      // Pressed, it opens as itself, full size, among the pictures of its folder.
+      shownAs = still ? (
+        img
+      ) : (
+        <a class="picture-open" href={projectFileUrl(project, path)} title={caption ? `${caption}: open it` : `Open ${name}`} onClick={(event) => opened(event, project, path)}>
+          {img}
+        </a>
+      );
+    } else {
+      shownAs = (
+        <a class="picture-file" href={projectFileUrl(project, path)} title={`Open ${name}`} onClick={(event) => opened(event, project, path)}>
+          {caption || name}
+        </a>
+      );
+    }
   } else if (drawn.as === 'file') {
     shownAs = (
       <a class="picture-file" href={pictureFile(drawn.id)} download={drawn.name} title="Save a copy of it">

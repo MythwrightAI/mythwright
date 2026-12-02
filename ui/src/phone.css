@@ -38,7 +38,8 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open, .grid-open-named { display: inline-flex; height: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
+  .grid-open-named { width: calc(26px * var(--tall)); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
@@ -117,9 +118,6 @@
   .space-pick { min-height: calc(44px * var(--tall)); }
   .space-said > strong { font-size: calc(16px * var(--size)); }
   .space-face { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); font-size: calc(14px * var(--size)); }
-  .foot-help { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); }
-  .space-out { min-width: 24px; height: calc(22px * var(--tall)); border-radius: calc(11px * var(--round)); font-size: calc(12.5px * var(--size)); line-height: calc(22px * var(--tall)); }
-  .space-out-press { min-width: 40px; height: calc(40px * var(--tall)); }
   .space-foot { padding: 6px 8px; }
   /* A menu's lines are a finger's height where a finger chooses. */
   .row-menu button { height: calc(40px * var(--tall)); font-size: calc(15px * var(--size)); }
@@ -136,6 +134,10 @@
      under it: the name drawn back over the arrow's button lay over it by as much. */
   .nav-row.inner .nav-twist { width: calc(var(--mark-in, 8px) + 25px); margin-left: -4px; padding-left: calc(var(--mark-in, 8px) + 4px); }
   .nav-row.inner .nav-item { margin-left: 0; }
+  /* A line of a project's tree keeps its toggle and its mark in columns of their own here too, the toggle as wide as a
+     finger wants and drawn back as the arrow above is, so that every line's mark stands where the others' do. */
+  .nav-row.marked > .nav-twist { width: calc(var(--mark-in, 8px) + 25px); margin-left: -4px; padding-left: calc(var(--mark-in, 8px) + 4px); }
+  .tree > .nav-note.inside { padding-left: calc(var(--mark-in, 8px) + 21px); }
   .nav-who { min-height: calc(40px * var(--tall)); font-size: calc(14px * var(--size)); }
   .nav-note { padding: 10px 8px; }
   /* The tree's lines meet its rows at their middles, which are lower in a taller row. */
@@ -158,6 +160,9 @@
   .view-head { padding: calc(10px * var(--density)) 12px calc(8px * var(--density)); gap: 8px; }
   .view-head > * { max-width: 100%; }
   .view-tabs { min-width: 0; }
+  /* A board's actions stay at the top right, and its views always have the row under them, however few they are. */
+  .view-bar > .view-tabs { flex-basis: 100%; }
+  .board-act { height: calc(38px * var(--tall)); }
   .view-body { padding: 4px 12px 20px; }
   .empty { padding: 32px 16px; }
 
@@ -175,7 +180,7 @@
   /* A dialog fits the screen, and what is in it scrolls when it does not fit the dialog: its buttons are always reached. */
   .scrim { place-items: center; overflow-y: auto; padding: calc(10px + var(--top)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .scrim.plain { padding: calc(var(--bar) + 10px + var(--top)) 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .modal, .modal.wide, .modal.setting-up { width: min(480px, 100%); max-height: calc(100dvh - 20px - var(--top) - env(safe-area-inset-bottom, 0px)); }
+  .modal, .modal.wide, .modal.wide.search-dialog, .modal.setting-up { width: min(480px, 100%); max-height: calc(100dvh - 20px - var(--top) - env(safe-area-inset-bottom, 0px)); }
   .modal { overflow-y: auto; padding: 18px 16px; }
   /* Its foot reaches the dialog's edges, which are nearer here. */
   .modal-foot { bottom: -18px; margin: 0 -16px -18px; padding: 12px 16px 18px; }
@@ -203,7 +208,7 @@
   /* ---- a channel ---------------------------------------------------------- */
 
   /* Its head is one line: what it is called gives way to what is done there. */
-  .channel, .doc-with { grid-template-columns: minmax(0, 1fr) !important; }
+  .channel, .table-with { grid-template-columns: minmax(0, 1fr) !important; }
   .channel > .split { min-width: 0; }
   /* What the channel is for is a line of its own under that one (`topic.css`), so the head wraps; what it is called
      is held to nothing as lines are made (`flex-basis: 0`), so it never pushes what is done there onto a line of its own. */
@@ -218,7 +223,7 @@
   /* The measures what a message says begins by (`--said-side` and the rest, in `style.css`), closer here. */
   :root { --said-side: 4px; --said-gap: 9px; }
   .messages { padding: calc(6px * var(--density)) var(--said-side) calc(10px * var(--density)); overscroll-behavior: contain; }
-  .messages > * + * { margin-top: calc(4px * var(--density)); }
+  .messages > :not(:first-child) { margin-top: calc(4px * var(--density)); }
   .message { grid-template-columns: var(--said-face) minmax(0, 1fr); gap: var(--said-gap); padding: calc(6px * var(--density)) var(--said-pad); }
   .message .body { font-size: calc(15px * var(--size)); }
   .message .replies { min-height: calc(32px * var(--tall)); font-size: calc(13px * var(--size)); }
@@ -237,7 +242,7 @@
   /* What the empty box says is one line of it, cut short: two would be cut through the middle. */
   .composer-box textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Flush with what is written, which starts further in here. */
-  .composer-box > .typing-line { padding-left: 6px; }
+  .composer-status > .typing-line { padding-left: 6px; }
   /* Over a thread's box the same: the composer's margin, and the box's padding, edge and field's padding. */
   .typing-line.typing-edge { margin: 0 8px 4px; padding: 0 13px; }
   /* Its tools are one line, scrolled, with what attaches before them and what
@@ -250,10 +255,13 @@
   .format { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; min-height: calc(40px * var(--tall)); }
   .format button.icon { flex: none; width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(16px * var(--size)); opacity: 0.75; }
   .format button.icon.wide { width: 46px; }
-  /* Who can be asked, and what moves the box into the panel: as big to touch as the tools beside them. */
-  .asking { flex: none; }
-  .composer-foot .asking-button, .composer-foot .widen { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(17px * var(--size)); }
-  .asking-menu button { height: auto; min-height: calc(44px * var(--tall)); padding: 7px 8px; }
+  /* The pill of the channel's agents, what it opens to, and what moves the box into the panel: as big to touch as the
+     tools beside them. The line the pill is on is as tall as it is. */
+  .composer-box > .composer-status { height: calc(40px * var(--tall)); }
+  .agents-pill { height: calc(40px * var(--tall)); min-width: 40px; padding: 0 12px; font-size: calc(13px * var(--size)); }
+  .composer-foot .widen { flex: none; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(17px * var(--size)); }
+  .agents-line-do button { height: calc(40px * var(--tall)); min-width: 56px; }
+  .agents-everyone { display: inline-flex; align-items: center; min-height: calc(40px * var(--tall)); }
   .format-rule { flex: none; }
   /* The menu of the tools is over the box, not in the line that scrolls, which would cut it off. */
   .format-lines { position: static; flex: none; }
@@ -271,12 +279,12 @@
   .typing-edge + .composer .composer-box:has(.composer-over > .attaching) > .composer-note { bottom: calc(100% + 16px * var(--tall) + 8px + var(--waiting, 74px)); }
 
   /* The tools panel, and a thread read in it, have the screen; the way back is at their head. */
-  .context, .doc-tools {
+  .context, .table-tools {
     position: fixed; z-index: 12; inset: 0; border-left: 0;
     padding: var(--top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
   /* Its copy going out has the screen as it had. */
-  .context-leaving, .doc-tools-leaving { position: fixed; z-index: 12; inset: 0; width: auto; }
+  .context-leaving, .table-tools-leaving { position: fixed; z-index: 12; inset: 0; width: auto; }
   .panel-edge { display: none; }
   .context-tabs { gap: 4px; padding: 6px 8px 0; }
   .context-tabs .view-tabs-list { flex: 1; overscroll-behavior-x: contain; }
@@ -298,7 +306,7 @@
   .card { padding: 11px 12px; }
   .column-head { padding: 8px 8px 4px 12px; }
   .column-head button.icon { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); font-size: calc(18px * var(--size)); }
-  .column-head button.column-set { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); margin: -8px 0; }
+  .column-head button.column-set, .column-head button.column-menu { width: calc(38px * var(--tall)); height: calc(38px * var(--tall)); margin: -8px 0; }
   .view-tab { height: calc(40px * var(--tall)); padding: 0 12px; }
   .view-tabs .menu-anchor > button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(18px * var(--size)); }
 
@@ -354,4 +362,9 @@
 
   /* A document is read to the edges of the screen. */
   .page { padding: 24px 16px 72px; }
+}
+
+/* A thread on a phone is the whole screen, with no channel's composer beside it to stand above: a small step only. */
+@media (max-width: 760px) {
+  .channel { --thread-step: 12px; }
 }

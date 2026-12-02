@@ -36,3 +36,27 @@ async fn a_channel_is_renamed_from_the_terminal() {
     assert!(told.contains("channel rename <channel> <name>"), "{told}");
     assert!(told.contains("channel manager <channel> <who> [--not]"), "{told}");
 }
+
+#[tokio::test]
+async fn what_a_channels_agents_are_held_to_is_said_and_changed_from_the_terminal_its_own_over_the_factorys()
+{
+    let rig = Rig::signed_in().await;
+    rig.run(&["channel", "create", "general"]).await.ok();
+    let shipped = rig.run(&["channel", "limits", "general"]).await.ok();
+    assert!(shipped.contains("may start in an hour: 30, as the program ships"), "{shipped}");
+    assert!(shipped.contains("with a new one: 12, as the program ships"), "{shipped}");
+
+    let usual = rig.run(&["channel", "limits", "--usual", "--turns", "10"]).await.ok();
+    assert!(usual.contains("may start in an hour: 10, the factory's usual"), "{usual}");
+    let own = rig.run(&["channel", "limits", "general", "--shown", "40"]).await.ok();
+    assert!(own.contains("in an hour: 10, the factory's usual"), "{own}");
+    assert!(own.contains("with a new one: 40, this channel's own"), "{own}");
+    let back = rig.run(&["channel", "limits", "general", "--shown", "usual"]).await.ok();
+    assert!(back.contains("with a new one: 12, as the program ships"), "{back}");
+    let refused = rig.run(&["channel", "limits", "general", "--turns", "many"]).await;
+    assert!(
+        refused.code != 0 && refused.err.contains("`--turns` is a whole number, or `usual`"),
+        "{}",
+        refused.err
+    );
+}

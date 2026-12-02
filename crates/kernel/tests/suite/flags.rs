@@ -1,11 +1,9 @@
 //! A project's feature flags as plain values (`kernel::flags`): what a
 //! flag is called, what it may say, whether a change of it waits for a
-//! go-ahead, which are past their day and a percentage flag started as a
-//! comparison, each a table of cases.
+//! go-ahead and which are past their day, each a table of cases.
 
 use kernel::flags::{
-    Came, Compared, Kind, asks, change, compared, day_of, due, is_flags, key, off, refused_name, said, shown,
-    variable, widens,
+    Came, Kind, asks, change, day_of, due, is_flags, key, off, refused_name, said, shown, variable, widens,
 };
 use serde_json::{Value, json};
 
@@ -142,40 +140,5 @@ fn a_flag_is_due_once_its_day_is_past_and_its_owner_is_told_how_to_take_it_out()
     ];
     for (ms, day) in days {
         assert_eq!(day_of(*ms), *day, "{ms}");
-    }
-}
-
-#[test]
-fn a_percentage_flag_is_started_as_two_ways_given_its_part_and_the_rest_and_nothing_else_is() {
-    let asked = |percentage: Value, param: &'static str| Compared {
-        flag: "New checkout",
-        environment: "prod",
-        percentage: Box::leak(Box::new(percentage)),
-        project: "shop",
-        behaviour: "std/work",
-        per: "item",
-        param,
-        counts: Vec::new(),
-    };
-    let compare = compared(asked(json!(25), "flag")).unwrap();
-    assert_eq!(compare.name, "flag-new-checkout-prod");
-    assert_eq!(
-        (compare.of.as_str(), compare.per.as_deref(), compare.project.as_deref()),
-        ("std/work", Some("item"), Some("shop"))
-    );
-    let ways: Vec<(String, u32, Value)> =
-        compare.ways.iter().map(|way| (way.name.clone(), way.share, json!(way.with))).collect();
-    assert_eq!(
-        ways,
-        [("on".to_string(), 25, json!({ "flag": "on" })), ("off".to_string(), 75, json!({ "flag": "off" }))]
-    );
-    for (percentage, param, why) in [
-        (json!("on"), "flag", "no percentage"),
-        (json!(0), "flag", "nothing to put beside it"),
-        (json!(100), "flag", "nothing to put beside it"),
-        (json!(30), "", "`param`"),
-    ] {
-        let refused = compared(asked(percentage, param)).map(|_| ()).unwrap_err();
-        assert!(refused.contains(why), "{refused}");
     }
 }

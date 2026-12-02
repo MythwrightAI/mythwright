@@ -18,7 +18,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -37,7 +38,7 @@ await mkdir(home, { recursive: true });
 // Started as the window starts it when it finds none running: with a word
 // on why, for the factory's log.
 const NOTE = 'The daemon was not running, so the window started it. It keeps running when the window is closed.';
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--note', NOTE], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--note', NOTE], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -128,6 +129,7 @@ try {
     await page.locator('.nav').getByText('Activity', { exact: true }).click();
     // The factory's log says when it started, and why, as it was told. It is the factory's own and no workspace's: every workspace is what shows it.
     await page.getByLabel(/^What is shown of /).selectOption({ label: 'All workspaces' });
+    await page.getByRole('tab', { name: 'Log', exact: true }).click();
     const started = page.locator('.factory-log tr', { hasText: 'Started' }).first();
     await started.waitFor();
     expect(`the log to say why the daemon was started, and it says ${JSON.stringify(await started.innerText())}`, (await started.innerText()).includes(NOTE));

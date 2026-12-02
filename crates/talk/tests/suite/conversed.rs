@@ -440,7 +440,7 @@ async fn an_agent_the_factory_does_not_start_is_of_a_kept_channel_it_is_in_as_a_
 
     // Not a kept channel it is not in, by any of them; nor is one that
     // is said to be outside and is in nothing of anything.
-    let stray = agent("stray", &["channels", "private"]);
+    let stray = agent("stray", &["channels", "elevated:read"]);
     for (by, channel) in [(&scout, &other.id), (&stray, &kept.id), (&stray, &other.id)] {
         closed(channels.may_read(channel, by).await.unwrap_err(), channel);
         closed(channels.may_write(channel, by).await.unwrap_err(), channel);
@@ -464,7 +464,7 @@ async fn an_agent_the_factory_does_not_start_is_of_a_kept_channel_it_is_in_as_a_
     assert!(!journal.may_tell(&lacks, &message));
     // What the factory's owner holds reads nothing for it, and it is
     // told nothing by being named: that it left is said to who is in it.
-    let trusted = agent("scout", &["channels", "private"]);
+    let trusted = agent("scout", &["channels", "elevated:read"]);
     closed(channels.may_read(&other.id, &trusted).await.unwrap_err(), &other.id);
     channels.leave(&writes, &kept.id, "agent:scout").await.unwrap();
     let left = rig.events("channel.left").await.pop().unwrap();

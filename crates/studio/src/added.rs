@@ -322,10 +322,7 @@ fn forget(view: &mut View, name: &str) {
         widths.remove(name);
     }
     view.shown.widths.take_if(|widths| widths.is_empty());
-    if let Some(only) = &mut view.only {
-        only.remove(name);
-    }
-    view.only.take_if(|only| only.is_empty());
+    view.forget_column(name);
     view.group.take_if(|group| group == name);
     view.done.take_if(|done| done == name);
 }
@@ -463,7 +460,7 @@ impl Collections {
             }
             // A column taken away, or made another kind, takes its index with it (`indexes`).
             if done.did == "removed" || done.did == "retyped" {
-                transaction.execute_batch(&kernel::window::statements::dropped(
+                transaction.execute_batch(&windowed::window::statements::dropped(
                     &project,
                     &name,
                     &done.field,
@@ -492,7 +489,9 @@ impl Collections {
             writing.say("collection.fields", source, said)?;
             if let Some(view) = &done.view {
                 let said = json!({ "project": project, "name": name, "view": view });
-                writing.say("collection.views", Source::actor(actor.clone()), said)?;
+                let mine = table.views.iter().find(|one| &one.name == view).and_then(View::private_to);
+                let source = Source::actor(actor.clone()).taking(mine.map(kernel::principal::own).as_deref());
+                writing.say("collection.views", source, said)?;
             }
             // A board's columns are what its cards' column can be: put in
             // order here, they are the board's columns set.
@@ -582,7 +581,7 @@ impl Collections {
                 )));
             }
         }
-        let place = new.place;
+        let (place, actor) = (new.place, by.actor());
         self.reshape(&table, by, move |table| {
             let names: Vec<&str> = table.fields.iter().map(|field| field.name.as_str()).collect();
             if plain::free(&plain::name(&label), &names) != field.name {
@@ -611,7 +610,8 @@ impl Collections {
                 if table.views.is_empty() && !first.name.is_empty() && first.check(&table.fields).is_ok() {
                     table.views.push(first);
                 }
-                if let Some(view) = table.views.iter_mut().find(|view| view.name == place.view.trim()) {
+                let seen = |view: &&mut View| view.name == place.view.trim() && view.seen_by(&actor);
+                if let Some(view) = table.views.iter_mut().find(seen) {
                     view.shown.order = Some(placed);
                     // It is somebody's from here on, and says what it leaves out as one of theirs does.
                     if !view.saved {
@@ -726,14 +726,8 @@ impl Collections {
                     one.of_chosen = if one.added { Vec::new() } else { now.clone() };
                     one.of = now;
                     let mut views = false;
-                    for only in table.views.iter_mut().filter_map(|view| view.only.as_mut()) {
-                        if let Some(held) =
-                            only.get_mut(&of).filter(|held| held.iter().any(|one| gone.contains(one)))
-                        {
-                            held.retain(|one| !gone.contains(one));
-                            views = true;
-                        }
-                        only.retain(|_, held| !held.is_empty());
+                    for view in &mut table.views {
+                        views |= view.options_gone(&of, &gone);
                     }
                     Ok(Done { views, ..Done::of(&of, "options") })
                 })
@@ -779,10 +773,8 @@ impl Collections {
                         *option = to.clone();
                     }
                     let mut views = false;
-                    for held in table.views.iter_mut().filter_map(|view| view.only.as_mut()?.get_mut(&of)) {
-                        for option in held.iter_mut().filter(|option| **option == from) {
-                            (*option, views) = (to.clone(), true);
-                        }
+                    for view in &mut table.views {
+                        views |= view.option_renamed(&of, &from, &to);
                     }
                     Ok(Done { views, renamed: Some((from, to)), ..Done::of(&of, "options") })
                 })

@@ -154,15 +154,91 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     assert_eq!(answer["end"], "back", "{answer}");
     assert!(answer["said"]["says"].as_str().unwrap().contains("1 failed"), "{answer}");
 
+    // The card's words are put together from files a person may change,
+    // and the card is added with what they came to.
     let carding = json!({ "after": "make test" });
-    let answer = asked(&each, &view(through(carding.clone(), failed)));
+    let mut done = through(carding.clone(), failed);
+    let answer = asked(&each, &view(done.clone()));
+    assert_eq!(decided(&answer)[6..], ["fix-title text.put", "fix-body text.put"], "{answer}");
+    let with = json!({ "command": "make test", "item": "shop-1", "words": "1 failed" });
+    assert_eq!(answer["do"][6]["with"]["parts"], json!([{ "from": "merge/fix-title.md", "with": with }]));
+    assert_eq!(answer["do"][7]["with"]["parts"], json!([{ "from": "merge/fix-body.md", "with": with }]));
+    done.push(ended("fix-title", "text.put", json!({ "text": "Fix shop-1", "said": true })));
+    done.push(ended("fix-body", "text.put", json!({ "text": "It broke:\n1 failed", "said": true })));
+    let answer = asked(&each, &view(done));
     assert_eq!(decided(&answer).last().unwrap(), "follow-up board.add", "{answer}");
-    assert_eq!(
-        answer["do"].as_array().unwrap().last().unwrap()["with"]["fields"]["fixes"],
-        json!(["shop-1"])
-    );
+    let added = &answer["do"].as_array().unwrap().last().unwrap()["with"];
+    assert_eq!(added["fields"]["fixes"], json!(["shop-1"]));
+    assert_eq!((&added["title"], &added["body"]), (&json!("Fix shop-1"), &json!("It broke:\n1 failed")));
     let passed = json!({ "code": 0, "stdout": "", "stderr": "" });
     assert_eq!(decided(&asked(&each, &view(through(carding, passed)))), ["end on"]);
+}
+
+#[test]
+fn a_check_after_a_merge_that_never_exits_is_begun_again_as_often_as_the_row_says() {
+    let each = MergeEach::default();
+    let cut = |key: &str| Done {
+        status: DoneStatus::Failed,
+        why: Some("it was cut off".into()),
+        ..ended(key, "shell", Value::Null)
+    };
+    let through = |row: Value, ran: Vec<Done>| {
+        let mut done = vec![
+            ended("row", "record.list", stages(row)),
+            ended("merged", "place.merge", json!({ "came": "merged" })),
+            ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false })),
+            ended("follows", "place.follows", json!({ "reverts": [], "again": [] })),
+            ended("card", "board.get", json!({ "id": "shop-1", "more": {} })),
+        ];
+        done.extend(ran);
+        View { about: card_about(), done, ..View::default() }
+    };
+    // As it ships, three times: the second and the third under keys of their own.
+    let usual = json!({ "after": "make test" });
+    assert_eq!(
+        decided(&asked(&each, &through(usual.clone(), vec![cut("after")]))).last().unwrap(),
+        "after-again-2 shell"
+    );
+    let twice = vec![cut("after"), cut("after-again-2")];
+    assert_eq!(decided(&asked(&each, &through(usual.clone(), twice))).last().unwrap(), "after-again-3 shell");
+    // Once, where the row says so: what it said is what failed.
+    let once = json!({ "after": "make test", "rerun_most": 1 });
+    let answer = asked(&each, &through(once, vec![cut("after")]));
+    assert_eq!(decided(&answer)[6..], ["fix-title text.put", "fix-body text.put"], "{answer}");
+    assert_eq!(answer["do"][6]["with"]["parts"][0]["with"]["words"], "it was cut off");
+}
+
+#[test]
+fn a_card_gathered_onto_a_branch_that_keeps_moving_is_gathered_as_often_as_the_row_says_and_then_is_stuck() {
+    let each = MergeEach::default();
+    let moving = |row: Value, times: usize| {
+        let mut done = vec![ended("row", "record.list", stages(row))];
+        for nth in 1..=times {
+            done.push(ended(&format!("gathered-{nth}"), "place.gather", json!({ "came": "gathered" })));
+            done.push(ended(&format!("forwarded-{nth}"), "place.forward", json!({ "came": "diverged" })));
+            done.push(ended(&format!("cleared-{nth}"), "place.clear", json!({})));
+        }
+        View { about: card_about(), done, ..View::default() }
+    };
+    let verdict = |answer: &Value| {
+        answer["do"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["key"] == "then")
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    // As it ships, a third time after two.
+    let usual = json!({ "into": "train/c" });
+    assert_eq!(decided(&asked(&each, &moving(usual.clone(), 2))).last().unwrap(), "gathered-3 place.gather");
+    let stuck = verdict(&asked(&each, &moving(usual, 3)));
+    assert_eq!(stuck["with"]["merged"], "stuck", "{stuck}");
+    assert!(stuck["with"]["why"].as_str().unwrap().contains("each of the 3 times"), "{stuck}");
+    // Twice, where the row says so.
+    let twice = json!({ "into": "train/c", "regather_most": 2 });
+    let stuck = verdict(&asked(&each, &moving(twice, 2)));
+    assert!(stuck["with"]["why"].as_str().unwrap().contains("each of the 2 times"), "{stuck}");
 }
 
 #[test]

@@ -85,7 +85,19 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
     let dir = scratch("documented-topics");
     let described = described(&dir).await;
     let mut written = BTreeSet::new();
-    for file in ["help.rs", "help_copies.rs", "help_first.rs", "help_who.rs"] {
+    for file in [
+        "help.rs",
+        "help_copies.rs",
+        "help_first.rs",
+        "help_who.rs",
+        "help_elevated.rs",
+        "help_pins.rs",
+        "help_history.rs",
+        "help_limits.rs",
+        "help_steps.rs",
+        "help_limits.rs",
+        "help_queue.rs",
+    ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
         written.extend(arms(topic));
@@ -286,7 +298,7 @@ fn takes_a_value(form: &str, flag: &str) -> bool {
 /// asked what they read: they start a daemon, open a browser, or work on
 /// a factory's files.
 const ACT_HERE: &[&str] =
-    &["up", "serve", "open", "repack", "apart", "store", "credential", "profiles", "docs"];
+    &["up", "serve", "open", "repack", "apart", "store", "site", "credential", "profiles", "docs"];
 
 /// What `form` comes to typed with nothing it leaves to be said: its
 /// words, the first of each choice, `one` for each thing to be named, as
@@ -374,15 +386,23 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
 const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("agent", "invite"),
     ("agent", "stop"),
+    ("api", "run"),
     ("apply", "fleet"),
     ("board", "give"),
+    ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),
+    ("design", "ask"),
+    ("design", "history"),
     ("device", "invite"),
     ("file", "read"),
+    ("fleet", "channel"),
     ("inbox", "read"),
+    ("part", "decline"),
+    ("project", "git"),
     ("settings", "apply"),
     ("settings", "follow"),
+    ("site", "serve"),
     ("store", "serve"),
     ("texts", "follow"),
     ("topic", "follow"),

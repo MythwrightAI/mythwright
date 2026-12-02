@@ -17,10 +17,10 @@ for what somebody will look for later: *Which database for the shop*,
 ## Where they are
 
 **Topics** has a place of its own on the rail at the left, just after the
-channels (Alt and 5 shows it). Its panel lists the topics of the
+channels (Alt and 2 shows it). Its panel lists the topics of the
 workspace the side panel is of, the latest written first, each with how
-it stands where it is answered, closed or standing and its project's name
-where it is a project's. Those that are closed are folded under **Closed**, which says
+it stands where it is answered, closed or standing; pointed at, a line
+says the project a wiki is of. Those that are closed are folded under **Closed**, which says
 how many there are. The box at the panel's head finds a topic by its
 title, by the first line of its summary, by how it stands and by its
 project.
@@ -80,56 +80,137 @@ own workspace: a whole wiki is put in another with `mw topic move <wiki>
 --workspace W`. `mw topic show` says where a page is and the pages under
 it. In this version the Topics panel still lists every page flat.
 
+## A page's icon
+
+A page may have an icon of its own: an emoji, or one of the client's own
+drawings. It stands before the page's title wherever the page is named
+(the Topics panel, its tab, a link to it, a search's results and the
+inbox) and large above its title on its page. A page with none shows a
+plain page.
+
+On the page, point at its head and press **Add icon** above the title, or
+press the icon it has: the picker offers emoji and the drawings, each on a
+tab of its own, with a box to find one by name and **Remove**, which
+brings back the plain page. From a terminal:
+
+```sh
+mw topic icon "Handbook" 📘
+mw topic icon "Deploying" rocket
+mw topic icon "Deploying" none
+```
+
+A drawing is named as the picker names it, in small letters and dashes
+(`book-open`), and is drawn in the colour of the text, as the plain page
+is. On the picker's **Icons** tab it may be given one of the theme's
+colours instead, which is written after a colon (`mw topic icon Handbook
+book-open:blue`, or `--colour blue`): grey, accent, amber, green, blue,
+red, purple, rose or olive. An emoji keeps its own colours. The icon is the topic's `icon` field, so `mw record set
+<topic> icon=📘` does the same, and each change is a line of its history.
+
+In the Topics panel, a page that holds pages shows its icon, which turns
+into the arrow that folds it while the line is pointed at; on a phone the
+arrow is always there.
+
+## A page's cover
+
+A page may have a cover: a wide picture across the top of its page, above
+its icon and title, which the icon overlaps. It is on the page only, never
+in the Topics panel. Point at the page's head and press **Add cover**
+beside Add icon: the picker has three tabs.
+
+- **Gallery**: gradients and plain colours made of the theme's own, so
+  each reads in the light and in the dark.
+- **Upload**: a picture chosen from the computer, pasted or dropped. It is
+  attached to the page, so whoever may read the page reads it, and nobody
+  else.
+- **Library**: the pictures of the page's project's libraries, each read as
+  its library is: whoever may not read the library sees a plain band. A
+  page of a workspace has no library.
+
+Point at the cover for **Change cover**, **Remove** and, on a picture,
+**Reposition**: drag the picture up or down, then **Save position**. From
+a terminal:
+
+```sh
+mw topic cover "Handbook" dusk
+mw topic cover "Handbook" colour:blue
+mw topic cover "Handbook" --file harbour.png --position 30
+mw topic cover "Handbook" --library docs/pictures/harbour.png
+mw topic cover "Handbook" --position 70
+mw topic cover "Handbook" none
+```
+
+The gradients are dusk, dawn, sea, forest, ember, orchid, slate and
+meadow; the colours are those an icon may be drawn in. The cover is the
+topic's `cover` field (`attachment:<id>`, `library:<path>`,
+`gradient:<name>` or `colour:<name>`) and the position its `cover_position`
+field, from 0 (the picture's top) to 100 (its foot), the middle where it
+says nothing. Anything else written there is refused, and nothing in it is
+ever fetched from anywhere. Each change is a line of the page's history.
+
 ## Its page
 
 A topic opens as a page of its own, and its address is its title
 (`/topic/Why the build is slow`, as the address bar says it). At its head
-are its title, how it stands where it has a status (open, answered, closed
-or standing), where it is and how many replies it has. Whoever may change
-it chooses its status there, or **Not tracked** for none.
+are its title and, where it has a status, how it stands (open, answered,
+closed or standing). At the right of its head, after Follow and the
+others, the gear opens its **drawer**, which holds the rest of it, a tab
+each:
 
-Under that, a topic is one of two things, by how it stands and what it
+- **Details**: its status, which whoever may change it chooses there, or
+  **Not tracked** for none (**Add status** where it has none); where it is
+  (its project, or its workspace); the page it is under in its wiki, and
+  **Move to…**, which moves it as the Topics panel does; who made it and
+  when; who follows it.
+- **Comments**, with how many replies it has (`Comments (3)`): the reply
+  that answered it first while it stands answered, then a box that begins
+  a new chain, then the replies as a tree. Only an article's drawer has
+  Comments: a thread's replies are the page itself.
+- **History**, with how many revisions it has (`History (12)`): each
+  revision of what it says.
+
+Its status, pressed by its title, opens the drawer at Details. The drawer
+opens again at the tab it was last open at.
+
+The page itself is one of two things, by how it stands and what it
 holds:
 
 - An **article**: a topic that is no tracked question (it is standing, or
   has no status) whose post says something, and every such page of a wiki
-  under another page, written or not. It has three tabs under its
-  head. **Article** is the page itself: its summary, its post (the
-  article), and the pages under it, listed at its end. **Talk** is its
-  replies, and says how many there are: the reply that answered it comes
-  first while it stands answered, then a box that begins a new chain, then
-  the replies as a tree. **History** is each revision of what it says.
+  under another page, written or not. The page is the article alone: its
+  summary, its post (the article), and the pages under it, listed at its
+  end.
 - A **thread**: a question tracked as open, answered or closed, whatever
   its post says, since a question is talked out; and any other topic with
-  no post. It has no tabs: under its head are its summary, the reply that
-  answered it, a question's post, the pages under it and its replies.
-  **History** at its head shows its history in their place, and pressed
-  again, them.
+  no post. Under its head are its summary, the reply that answered it, a
+  question's post, the pages under it and its replies.
 
 Every part is there only where it says something. The **summary**, what
 is known now in a few lines, is drawn only once somebody writes one:
 **Add summary** at the head adds it, and emptying it (or **Remove
 summary**) takes it away again. **Write an article**, at the head of a
-thread that is no tracked question, brings the two tabs and opens Article
-to write it in; an article saved empty that is no page of a wiki is a
+thread that is no tracked question, makes it an article to write in; an article saved empty that is no page of a wiki is a
 thread again. A question with no post offers **Add post** instead, which
 writes it in the thread; a question taken off tracking (**Not tracked**,
 or Standing) whose post says something is an article. Nothing else is
 kept to say which a topic is.
 
 A page made under a page (**+ New page**, or the `+` of its line in the
-Topics panel) opens on Article, its title chosen to be written and its
+Topics panel) opens as its article, its title chosen to be written and its
 post under it. A wiki made from the panel's head is a thread until
 something is written in it: its first reply is its first post, and Write
 an article makes it an article.
 
-An address of a topic opens its article; one that ends in `#talk` opens
-its talk, and `#talk/r-42` its talk at the reply said at 42, marked and
-brought into view; `#history` opens its history, and `#history/3` its
-third revision; `#s/rolling-back` opens its article at the heading
-Rolling back. An inbox line of a reply opens the page so, at that
-reply. Which tab shows is kept while the page is open elsewhere, and the
-address bar says it.
+An address of a topic opens its page, with no drawer; one that ends in
+`#comments` opens its drawer at Comments, and `#comments/r-42` at the
+reply said at 42, marked and brought into view (`#talk` and
+`#talk/r-42`, as they were written before, open the same); `#history`
+opens it at History, and `#history/3` at the third revision; `#details`
+at Details; `#s/rolling-back` opens its article at the heading Rolling
+back. An inbox line of a reply, a search hit on one and a link to one
+open the page so, at that reply; on a thread, the reply is marked on the
+page itself. Which tab the drawer is open at is kept while the page is
+open elsewhere, and the address bar says it.
 
 ### Contents and sections
 
@@ -231,10 +312,13 @@ the column scrolls sideways in its own box, a shade at the edge that has
 more, never the page. Tables are drawn wherever words are: a post, a
 reply, a channel's message, an agent's answer.
 
-After **Edit**, a table is a block of its own holding its lines as they
-were written, edited as text and saved as it was: nothing else of the
-post is changed by opening it and saving it. An editor of tables by their
-cells is not in this version.
+While a post is written, a table (and a diagram, and a box) is drawn as
+it is read. Its lines as they were written show only when asked for:
+**Edit as text** at its top right, Enter with it chosen (a press on it,
+or the arrows, choose it), or Ctrl, Shift and E beside it. They are
+edited as text and saved as they were, and **Done** or Escape draws it
+again: nothing else of the post is changed by opening it and saving it.
+An editor of tables by their cells is not in this version.
 
 ## Pictures and diagrams
 
@@ -440,9 +524,52 @@ wrong. The links in boxes are links like any other: they lead where they
 say and count in **Linked from**. An article with none of these looks as
 it did.
 
+## Laying a page out
+
+A page shown on a project's site can be laid out with blocks, typed with
+`/` as every other block is: **Two columns**, **Three columns**,
+**Section** (a band on a colour of the project's design library),
+**Cards**, **Button**, **Gallery**, **Component** (one of the design
+library's, as the Design page draws it) and **Form**. Each is a block of
+code in a language of its own, so the page stays text an agent writes
+and a person can compare: a few `key: value` lines, then what it holds,
+a column or a card ending at a line `---`. A block that holds blocks of
+code is fenced by four marks:
+
+`````
+````columns
+## Still water
+Ponds and lakes.
+---
+## Moving water
+```button
+text: See the guide
+to: /guide
+```
+````
+`````
+
+What the menu offers, and what each puts in, is the project's
+`design/blocks.json` (a new design library has the ones above), so a
+project can offer its own. In the factory they are drawn as the site
+draws them; a button leads somewhere only on the site.
+
+**How the page is drawn on the site** is said in its drawer's **Page**
+tab: the template (a component of the project's design library with a
+slot), how wide its words are (a width of the library, or the whole
+width), how its cover is shown (a band over the words, its title over
+it, or none), and a colour of the library for each part of the template.
+A route of the site that names a template of its own is drawn in that
+one. They are the topic's fields `page_template`, `page_width`,
+`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`):
+
+```
+mw record set @-topics-12 page_template=article-page page_width=width.wide page_hero=title
+```
+
 ## Replies
 
-**Reply to the topic**, over the replies (on Talk, for an article),
+**Reply to the topic**, over the replies (in the drawer's Comments, for an article),
 begins a new chain; **Reply** under any reply answers that one, and is
 drawn under it. Replies nest eight deep; one written to a reply at the
 eighth level stands beside it. A chain longer than five starts folded
@@ -532,6 +659,56 @@ is told by their line of the page, not named besides. Somebody who may
 no longer read the topics is told nothing of them, and the lines they
 have are not shown while that lasts.
 
+## The graph
+
+**Graph**, at the head of the Topics panel (the mark of three dots and
+the lines between them), or *Open the graph of the workspace* from the
+commands (Ctrl, Shift and P), opens a tab that draws the workspace the
+panel is of as a graph, as Obsidian draws a vault: every page of its
+wikis, every document of its projects' libraries, every card and every
+record of its other tables, a dot each, and a line for each link between
+them. A page or a document links to what it links to in its words
+(*Links and sources*, above; a document also to another of its library
+by where that is, `[the kiln](guides/kiln.md)`); a card to the card it is
+part of and the cards it fixes; a record to each record a field of it
+names. Each kind has a colour of the theme's, said in the filters, and a
+dot is larger the more it is linked; the names of the most linked are
+drawn, and in a small graph every name.
+
+At its head the graph can be narrowed to one project (which leaves out
+the workspace's own wikis), to some kinds, and to the things whose titles
+hold some words; **2D** and **3D** draw it flat or in depth. Flat, it is
+moved by a drag and zoomed by the wheel (or two fingers); in 3D it is
+turned by a drag, zoomed by the wheel and moved by a drag with the right
+button. Pointed at, a dot lights itself and what it is linked to and dims
+the rest. A browser that cannot draw in 3D (no WebGL 2, or it turned off)
+says so in a sentence, with a way back to the flat graph.
+
+Pressed, a dot opens the drawer with what is known of it: what it is and
+where it lives (its workspace, project and table or file), the first
+lines of what it says, when it was last edited and by whom, **Open** (its
+page, its card on its board, its row over its table, its document), and
+what it links to and what links to it. Each of those goes to that thing
+in the graph, its drawer with it; the mark beside each opens its page.
+
+By the keyboard alone, the graph takes the keyboard like a page: the
+arrows (and h, j, k, l) go from the thing chosen to the one linked to it
+nearest that way (to the nearest thing that way where none linked to it
+is), Enter opens its drawer, `o` its page, Escape closes the drawer and
+then chooses nothing, `/` goes to the filter (Enter there goes back to the
+graph at the first thing found), `d` switches 2D and 3D, `0` fits it to
+its room and `+` and `-` zoom. Each is a command, in Settings › Keys
+under *On a graph*, to be bound again there.
+
+The graph holds only what whoever looks may read: a table kept private
+is drawn for nobody who does not hold what it is kept under, and nor is
+any line to or from one of its records. It is read once as it is shown,
+and again whenever something that changes it is said (a page, a card or
+a record written, a document saved, a table declared), never on a timer.
+Reading a workspace of two thousand pages of a few kilobytes each,
+linked to one another, and a thousand cards (three thousand things and
+some four and a half thousand links) takes the daemon about 80 ms.
+
 ## Who sees what
 
 Topics are the factory's own, not one project's. Every topic is read by
@@ -587,6 +764,7 @@ as:
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
 | `GET /api/topics/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
 | `GET /api/topics/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
+| `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |
 | `PATCH /api/records/<id>` | Its title, body, summary or status, under `fields`, as any record's. |
 
 What a blueprint hears of a topic is `topic.revised`, `topic.answered`,

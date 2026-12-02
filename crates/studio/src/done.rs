@@ -93,3 +93,26 @@ impl Collections {
         Ok(done)
     }
 }
+
+/// What the bot did to a card, by the lines of its history (`history`,
+/// as `Collections::history` reads them): `moved` where a behaviour's step
+/// moved it, `assigned` where one gave it to somebody (a board's rule
+/// among them). A step that did what an agent decided is that agent's
+/// doing, and not counted.
+pub fn on_card(history: &[Line]) -> Vec<&'static str> {
+    let bots = history.iter().filter(|line| {
+        kernel::worded::through(&line.data).is_some() && kernel::worded::decided(&line.data).is_none()
+    });
+    let mut did = Vec::new();
+    for line in bots {
+        let changed = line.data.get("changed").and_then(Value::as_array);
+        let assigned = line.topic == "board.item.updated"
+            && changed.is_some_and(|names| names.iter().any(|name| name == "assignee"));
+        for (mark, so) in [("moved", line.topic == "board.item.moved"), ("assigned", assigned)] {
+            if so && !did.contains(&mark) {
+                did.push(mark);
+            }
+        }
+    }
+    did
+}

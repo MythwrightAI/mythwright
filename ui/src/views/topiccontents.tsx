@@ -1,9 +1,9 @@
 // A topic's article as a long page is read: its Contents, drawn from its
 // headings once it has at least `CONTENTS_FROM` of them (`contents.ts`),
 // each entry taking the reader to its heading; and beside each heading, a
-// link mark that copies the address of the article there (`#s/<slug>`)
-// and, to whoever may change the topic, Edit, which opens the article at
-// that section (`TopicPage`'s `edit`).
+// link mark that copies the address of the article there (`#s/<slug>`).
+// Whoever may change the topic has the article as it is written, always,
+// and its Contents take them to the editor's headings.
 //
 // On a wide page the Contents are a column at the article's left, staying
 // in view as the article scrolls, the section being read marked; on a
@@ -69,11 +69,20 @@ export function useSections(body: string, onArticle: boolean, drawn: unknown[]) 
   const done = useKeptRef('jumped', 0);
   const jumpTo = (section: string) => setJump((was) => ({ section, nth: (was?.nth ?? done.current) + 1 }));
   useEffect(() => {
-    if (!jump || jump.nth === done.current || !page.current) return;
-    const found = sectionsIn(page.current).find((one) => one.slug === jump.section);
-    if (!found) return;
-    done.current = jump.nth;
-    found.at.scrollIntoView({ block: 'start' });
+    const at = page.current;
+    if (!jump || jump.nth === done.current || !at) return;
+    const take = () => {
+      const found = sectionsIn(at).find((one) => one.slug === jump.section);
+      if (!found) return false;
+      done.current = jump.nth;
+      found.at.scrollIntoView({ block: 'start' });
+      return true;
+    };
+    if (take()) return;
+    // Not drawn yet (the editor is made a moment after the page): taken there as soon as it is.
+    const watching = new MutationObserver(() => take() && watching.disconnect());
+    watching.observe(at, { childList: true, subtree: true });
+    return () => watching.disconnect();
   }, [jump?.nth, ...drawn]);
   useEffect(() => {
     if (!onArticle && jump) setJump(null);
@@ -82,8 +91,8 @@ export function useSections(body: string, onArticle: boolean, drawn: unknown[]) 
   return { page, jump, jumpTo, headings };
 }
 
-/** What stands beside each heading of the article read: a link mark that copies its address, and to whoever may change it, Edit. */
-export function headingMarks(topic: string, mayChange: boolean, onJump: (section: string) => void, onEdit: (section: string) => void) {
+/** What stands beside each heading of the article read (by whoever may only read it): a link mark that copies its address. */
+export function headingMarks(topic: string, onJump: (section: string) => void) {
   return (heading: Heading): ComponentChildren => {
     const link = sectionLink(topic, heading.slug);
     return (
@@ -102,11 +111,6 @@ export function headingMarks(topic: string, mayChange: boolean, onJump: (section
         >
           {signs.link()}
         </a>
-        {mayChange && (
-          <button type="button" class="ghost prose-heading-edit" aria-label={`Edit section ${heading.title}`} onClick={() => onEdit(heading.slug)}>
-            Edit
-          </button>
-        )}
       </span>
     );
   };

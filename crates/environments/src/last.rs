@@ -144,12 +144,14 @@ pub fn last(
     };
     match deploy {
         None => {
-            let command = format!("`{} project environment {project} {name} deploy <blueprint>`", brand::CLI);
+            let command = format!("`{} project environment {project} {name} builder <name>`", brand::CLI);
             let said = match nothing {
                 Some(nothing) => {
-                    format!("{nothing}, and no blueprint loads it from a branch: {command} names one")
+                    format!(
+                        "{nothing}, and no builder is chosen to load it from a branch: {command} chooses one"
+                    )
                 }
-                None => format!("No blueprint loads it from a branch: {command} names one"),
+                None => format!("No builder is chosen to load it from a branch: {command} chooses one"),
             };
             plain("unsaid", said)
         }

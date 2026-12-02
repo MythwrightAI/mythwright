@@ -385,11 +385,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         }
     }
     let indexed = read.iter().filter(|field| field.indexed).count();
-    if indexed > kernel::window::MOST_INDEXED {
+    if indexed > windowed::window::MOST_INDEXED {
         return Err(Error::invalid(format!(
             "{indexed} fields say `indexed`, and a table has {} kept in order at most: say it of those it is \
              sorted or held by most",
-            kernel::window::MOST_INDEXED
+            windowed::window::MOST_INDEXED
         )));
     }
     Ok(read)
@@ -588,6 +588,9 @@ pub fn known(collection: &Collection, name: &str) -> Result<()> {
     if collection.field(name).is_some() {
         return Ok(());
     }
+    if let Some(stamp) = kernel::stamped::of(name) {
+        return Err(Error::invalid(kernel::stamped::refused(stamp, &collection.name)));
+    }
     let known: Vec<&str> = collection.fields.iter().map(|field| field.name.as_str()).collect();
     Err(Error::invalid(format!(
         "`{name}` is not a field of `{}`; its fields are: {}",
@@ -641,6 +644,9 @@ pub fn may_set<'a>(
     for field in collection.fields.iter().filter(|field| field.takes_each) {
         let (name, table, who) = (&field.name, &collection.name, &by.name);
         let said = record.get(name).map(scopes).unwrap_or_default();
+        // What it gives is given to something that acts later: never what
+        // is held only while elevated.
+        kernel::principal::refuse_kept(&said, &format!("what `{name}` of `{table}` gives"))?;
         let gives = if said.is_empty() { &field.unsaid } else { &said };
         let Some(scope) = gives.iter().find(|scope| !by.can(scope)) else { continue };
         let written = held.get(name.as_str()).is_some_and(|was| !kernel::principal::covers(was, scope));

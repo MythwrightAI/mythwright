@@ -33,7 +33,7 @@ async fn keeps(rig: &Rig, token: &str, path: &str, body: Value) -> Value {
 
 fn hers() -> Value {
     json!({ "groups": [{ "id": "g1", "name": "Quince", "channels": ["ch_greengage", "ch_medlar"] }],
-            "pinned": ["ch_damson"], "things": ["/board/sloe"] })
+            "pinned": ["ch_damson"], "things": ["/board/sloe"], "hidden": ["sloe/blueprints"] })
 }
 
 #[tokio::test]
@@ -69,9 +69,9 @@ async fn how_somebody_arranged_the_side_panel_is_theirs_wherever_they_sign_in_an
     }
     assert_eq!(arranged(rig, &mira.token).await["arrangement"], Value::Null);
 
-    // 3: kept, it is hers, said to her alone and whole, and there for her
-    // signed in again, as in another browser, and for a key of hers that
-    // reads it.
+    // 3: kept, it is hers, said to her alone and whole (the lines she hid
+    // from a project's tree with it), and there for her signed in again,
+    // as in another browser, and for a key of hers that reads it.
     let kept = keeps(rig, &mira.token, "/api/arranged", hers()).await;
     assert_eq!((&kept["arrangement"], &kept["nth"]), (&hers(), &json!(1)));
     to_mira.until("ch_greengage").await;

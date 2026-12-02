@@ -26,6 +26,7 @@ fn person(name: &str, scopes: &[&str]) -> Principal {
         name: name.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -200,8 +201,9 @@ async fn one_with_work_in_hand_is_not_taken_away_until_it_is_stopped_or_has_fini
     assert_eq!(refused.kind, ErrorKind::Conflict);
     let why = format!(
         "`builder` has 2 pieces of work in hand, and taking an agent away is not a way of calling work off. Stop \
-         it first, which ends what it is doing and calls off what waits behind that (`{cli} agent stop builder`), \
-         or let it finish what it has (`{cli} agent stop builder --idle`); then take it away",
+         it first, which ends what it is doing and calls off what waits behind that (`{cli} agent stop builder --queue \
+         fail`, said again of one stopped that kept it), or let it finish what it has (`{cli} agent stop builder \
+         --idle`); then take it away",
         cli = brand::CLI
     );
     assert_eq!(refused.message, why);

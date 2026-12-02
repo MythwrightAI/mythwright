@@ -176,7 +176,13 @@ impl Engine {
     /// where `name` names one: for what fits what it hands on to what it
     /// calls by name, which reads a text's own otherwise.
     pub fn behaviour_params(&self, name: &str) -> Option<Vec<runs::Param>> {
-        let source = self.behaviour_source(name)?;
+        self.behaviour_params_in(name, None)
+    }
+
+    /// The same, of what `name` finds for what begins in `project`: the
+    /// project's own first.
+    pub fn behaviour_params_in(&self, name: &str, project: Option<&str>) -> Option<Vec<runs::Param>> {
+        let source = self.behaviour_source_in(name, project)?;
         Some(self.behaviour_checked(&source)?.ok()?.params)
     }
 

@@ -12,15 +12,22 @@ ceilings, one test binary per crate) are at the end.
   never those after it:
   `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `conductor`, `projects` →
-  `blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
+  `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-  `behaviours` → `gateway` → `folders` → `setup`, `served`, `modules` →
-  `api` → `cli`.
+  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+  `agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
+  `modules`, `requests` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
-  `cargo build` and the gates skip it (`cargo build -p desktop`).
+  `cargo build` and the gates skip it (`cargo build -p desktop`;
+  `cargo clippy -p desktop --all-targets` and `cargo test -p desktop`
+  for its lints and suite). `main.rs` is the window and nothing that
+  can be decided without one: what is decided is in the library, as
+  functions of plain values with their cases in `tests/suite`, such as
+  where the window opens and what is kept of where it was left
+  (`desktop::placed`, kept in `window.json` in the user's settings
+  folder, `brand::config_dir`).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but
@@ -40,12 +47,13 @@ ceilings, one test binary per crate) are at the end.
   nothing in the workspace, each with a table of cases in its suite:
   `Clock`, `principal`, `pool`, `why`, `git`, `gathered`, `sides`, `rows`,
   `tickets`, `first`, `pressed`, `cards`, `addressed`, `given`, `walked`,
-  `window`, `outline`, `go`, `flags`, durations (`duration`), what a value
+  `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
 - **`journal`**: events and the databases: one thread per database,
   writes with the events they emit (`Journal::write`, `together`), the
-  giver of event numbers, places across journals (`every`), migrations
+  giver of event numbers, places across journals (`every`) and a place
+  as the text it is handed out and back as (`cursor`), migrations
   (`steps`), commit gathering, checkpoints, copies and moves of journals.
 - **`behaviour`**: what a behaviour is, as plain values: the interface
   every behaviour meets (`Behaviour`: `meta`, `next`), what it says of
@@ -54,8 +62,11 @@ ceilings, one test binary per crate) are at the end.
   one (`Behaviours`, `Loads`, `Shipped`) and the bounds; and what every
   crate describes itself by: the catalog of actions (`catalog`:
   `ActionSpec`, `intrinsics`), events (`events`: `EventSpec`, `EventList`),
-  labels, the kinds of a value (`types::ValueType`), times of day (`at`)
-  and the topics only the program says (`topics`). Names no piece of
+  labels, the kinds of a value (`types::ValueType`), times of day (`at`),
+  the topics only the program says (`topics`), which an event said from
+  outside may be and what it may carry (`outside`), and the check, in a
+  build made to be tested, that an event of a project's slot or channel
+  says its project (`whose`). Names no piece of
   work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
@@ -67,7 +78,9 @@ ceilings, one test binary per crate) are at the end.
   a running instance comes to from its definition alone (`ran`), event delivery to handlers (`delivery`),
   turns taken by key (`turns`), work done whole once begun (`whole`),
   the pure half of a run a behaviour decides (`asked`),
-  what a run holds back until its next write (`held`), stops under way
+  what a run holds back until its next write (`held`), a run as it is
+  handed to whoever may or may not be told what set it off (`handed`),
+  stops under way
   (`stops`), what a run left under way results in (`left`), and what is
   kept beside the rows (`beside`). `conductor` re-exports it
   (`conductor::InstanceInfo`, `conductor::copy`). Something new of the
@@ -77,8 +90,9 @@ ceilings, one test binary per crate) are at the end.
   credentials of keys, agents and devices, groups, given scopes, callers
   that sign what they send (`people::callers`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
-  clock), stored as text and never acted on. Knows no project, table or
-  channel. Its tables migrate under the name `identity` and are still
+  clock, what they changed of a view and keep to themselves until saved:
+  `drafted`), stored as text and never acted on. Knows no project, table or
+  channel but by its name as text. Its tables migrate under the name `identity` and are still
   listed with the studio's (`studio::copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
 - **`manual`**: what the program says of itself: command-line help, the
@@ -93,15 +107,20 @@ ceilings, one test binary per crate) are at the end.
 - **`windowed`**: a table's rows read a window at a time as plain values:
   a row as a record (`Record`, `read_record`, `record_id`), records kept
   as files (`windowed::files`), what a window asks and returns (`Asked`,
-  `Answer`, `Reading`), the reads `kernel::window` plans, counts kept by
-  a table's write mark (`Counts`) and indexed columns (`Indexes`).
+  `Answer`, `Reading`), what decides a window as functions of plain
+  values (`windowed::window`: the order, what a view shows, where a
+  reading got to, how a window is read, `plan`, the figures and the
+  statements; it came out of `kernel` when that was at its ceiling), the
+  reads it plans, counts kept by a table's write mark (`Counts`) and
+  indexed columns (`Indexes`).
   Planning a window of a studio table, managing its indexes and asking
   who may read it stay in `studio::window` and `studio::indexes`.
   Something new a window reads over a connection goes here.
 - **`environments`**: the factory profile's variables
   (`environments::factory::Held`, the turn `Held::changing`) and a
   project's environments as plain values (`environments::project`),
-  with rules, flags and what is held for every conductor (`held`). The
+  with rules, flags and what is held for every conductor (`held`), and
+  what is asked of one over the API as plain values (`asked`). The
   runner offers it as `conductor::profile`, `Engine::variables`,
   `Engine::set_variables`, and keeps each environment with its events
   in `conductor::environs`.
@@ -128,37 +147,93 @@ ceilings, one test binary per crate) are at the end.
   `blocks::register`, and what parts put together come to (`parts`).
 - **`talk`**: channels, who is in each, messages and attachments, the
   factory's bot, inboxes, conversations, kept channels, the bot's
-  commands (`talk::bidden`, `asking`, `commanded`). Knows no project
+  commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
+  follows something what changed and each digest as it is due
+  (`talk::followers`, asking the factory what things are called through
+  `followers::Named`). Knows no project
   table or file. Its actions are added from `Studio::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
   `events.rs`). Something new of a conversation, a bot block, or what
   somebody is told goes here.
 - **`pages`**: a page made from a document (`pages::made`), a library
-  written out as pages (`pages::site`), and a document and a mockup as
-  files (`pages::document`, `pages::mockup`). Offered as `studio::pages`,
+  written out as pages (`pages::site`), a document and a mockup as
+  files (`pages::document`, `pages::mockup`), and the notes of each
+  release that came with the program as a page (`pages::releases`,
+  offered as `api::releases`). Offered as `studio::pages`,
   `studio::site`, `studio::documents`, `studio::mockups`. Something new
   of how a page is made, or of a document or mockup as a file, goes
   here; making a record of one is the studio's.
+- **`design`**: a project's design library as files ([design.md](design.md)):
+  its tokens (`tokens`, the W3C design-tokens form with light and dark),
+  the tree of nodes a component and later a screen is (`tree`), a
+  component (`component`), what a value of each type may be (`values`),
+  each read and checked as plain values and refused in a sentence held
+  to the client's by one table of cases (`ui/src/designcases.json`);
+  whether a file written may be (`design::checked`, which the file routes
+  ask), the library that ships (`starter`) and the action that writes it
+  (`design.init`, `actions`). Something new of a design file's form goes
+  here; drawing one is the client's (`ui/src/designrender.ts`). A topic as
+  a page of a site (`topical`) is drawn by the client's renderer of a topic,
+  kept beside the crate as one script (`drawn/topic.js`, written by the
+  client's build) and run by `modules::drawn`.
 - **`workspaces`**: workspaces and which projects and channels belong to
   each (`Workspaces`, `place_new`, `forget_project`, `place_channel`).
   Offered as `studio::workspaces`. Something new of a workspace's goes
   here.
-- **`search`**: the search index, in a database of its own (`Search`).
-  It reads projects' files and cards back as plain values through
-  `search::Indexed`, which `studio`'s `indexed.rs` implements, and every
-  table's rows, the topics with what was said on them and which folders
-  are libraries through `search::Rows` (`rows.rs`), which `api`'s
-  `searched.rs` implements over the tables alone (holding the studio
-  there would hold it from being let go). A library's Markdown files are
-  found as documents, at the heading nearest what matched
-  (`kernel::sought::heading_at`). Projects, channels, people, agents and
-  runs are not indexed: they are few, or (runs) said too often, and are
-  found by what they are called as a search is answered
-  (`search::named`, listed by `searched::named` as its asker may read
-  them). Whoever answers a search holds each hit to how its kind is read
-  (`readable` in `routes/fleet.rs`). Something new the index reads of the
-  studio is a method of `Indexed`; of tables, of `Rows`; something found by
-  its name, a `Named` there.
+- **`search`**: search, on this machine, in a database of its own
+  (`Search`), made of parts that can be swapped and added to.
+  - *The index* is a trait, `search::Index` (`index.rs`): put, take out,
+    find with filters, a limit and an offset, its words from a letter (for
+    a word typed wrong), how it splits what it holds (`analyse`), clear.
+    SQLite's FTS5 is the one that ships (`fts.rs`: an `entries` table, an
+    index of words and one of every three letters kept from it by
+    triggers, `fts5vocab` over the words), chosen by the setting `index`
+    among those offered (`Search::offer_index`). The search's own suite
+    runs one set of cases against FTS5 and against an index kept in
+    memory (`tests/suite/memory.rs`, which the studio's suite takes in
+    too). A second index (Tantivy, or vectors for search by meaning)
+    meets the same trait; one by meaning would be kept beside the words
+    one and blended where the found are ranked (`ranked.rs`).
+  - *Sources* (`sources.rs`): each kind indexed is a `search::Source`,
+    saying what events it hears, everything it holds for a full pass,
+    what an event changes, and who may read what is found of it (by its
+    reference's beginning). Files and documents (`files.rs`), messages
+    (`said.rs`), cards (`cards.rs`) and rows and topics (`rows.rs`) read
+    back through `search::Indexed` (which `studio`'s `indexed.rs`
+    implements) and `search::Rows` (which `served`'s `indexed.rs` implements
+    over the tables alone, holding the studio there would hold it from
+    being let go). What a blueprint puts in with `search.put` (`own.rs`)
+    is kept as a row of the small durable state of the journal that keeps
+    its project's records, in the write that says `search.put`, so it is
+    read into any index made again. Another source is
+    `Search::add_source`.
+  - *What is asked* is `search::query::read`, a pure function with its
+    table of cases: words (the last a beginning unless a space follows
+    it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
+    `before:`, `after:` and any `field:value` (a `*` at its end for a
+    beginning). The client's chips read the same pieces
+    (`ui/src/queried.ts`).
+  - *Finding* (`finding.rs`): the index is asked a page at a time, each
+    page ranked (`ranked.rs`: the index's score times the kind's weight,
+    the project looked at, how lately it changed) and held to the reader
+    by each hit's source, until the limit is full or `most_read` is read,
+    so somebody who may read little still gets as many as there are.
+    Where nothing at all was found, each word that finds nothing alone is
+    tried as the index's word nearest it (`near.rs`), and the answer says
+    what was searched instead. Each search is said (`search.searched`,
+    passed on, not kept) and measured (`search.searched`, by whether near
+    words were tried).
+  - *Settings* (`tuning.rs`): every weight and choice with its default
+    and checks, kept as one row of the factory's journal (`search`,
+    `settings`) written with `search.tuned`; the defaults were chosen
+    against the cases in the suite's `ranked.rs`. They live here, not in
+    `settings`, which stands above the search and keeps a project's rows.
+  Projects, channels, people, agents and runs are not indexed: they are
+  few, or (runs) said too often, and are found by what they are called
+  as a search is answered (`search::named`, listed by `served::named`
+  as its asker may read them). Something new the index reads of the
+  studio is a method of `Indexed`; of tables, of `Rows`; a new kind of
+  thing found, a `Source`; something found by its name, a `Named`.
 - **`typed`**: a table as plain values, asking nothing of a database, a
   journal or a project's files: what a collection is and where its
   records are kept (`Collection`, `Store`, `LAYOUTS`, `STAMPS`, `BOARD`),
@@ -166,7 +241,7 @@ ceilings, one test binary per crate) are at the end.
   (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
   a value takes (`takes`, `stood`), what is declared of a collection
   and what reading or changing one takes (`declared`: `Spec`,
-  `may_change`, `may_read`), its views (`views`), how it is shown
+  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), how it is shown
   (`shown`), the icon a field declares (`icons`), how a document or a
   mockup is known (`documents`, `mockups`), and the records this program
   itself reads, field by field (`models`). It came out of `studio` when
@@ -177,10 +252,16 @@ ceilings, one test binary per crate) are at the end.
   the rows or the other tables is the studio's.
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `conductor` and answers the
-  four questions the runner asks through `conductor::Compared`.
+  four questions the runner asks through `conductor::Compared`. The
+  shapes of a comparison and what is a function of them alone
+  (`comparisons::shaped`, with the rule its shares grow by,
+  `shaped::rolled`), and what a percentage flag started as one asks for
+  (`comparisons::flagged`), came out of `kernel` when that was at its
+  ceiling, with their cases.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
-  file watching (`hosting::Watch`), routers and rollouts.
+  file watching (`hosting::Watch`), routers and rollouts, and this device
+  measured as the daemon runs (`hosting::sampled`, `device.sample`).
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
@@ -195,13 +276,17 @@ ceilings, one test binary per crate) are at the end.
   are added, so add new ones at the end. A new block that uses no agent
   goes here, in a file of its own.
 - **`trash`**: reading the Trash, giving things back, deleting for good
-  and emptying it (`trash::Trash`).
+  and emptying it (`trash::Trash`), and what keeps it as the daemon runs
+  and how long the owner says what is deleted is kept (`trash::kept`).
 - **`places`**: a piece of work's place in a project's repository (the
   actions `place.make`, `place.keep`, `place.send`, `place.merge`,
   `place.clear`, `place.changed`, `place.take`, `place.follows`,
   `place.gather`, `place.forward`), the per-repository turn and git calls
-  they share, and the repository as the Git page reads and follows it
-  (`places::seen`). `agents` holds one (`Places`) and asks it to let git
+  they share, the repository as the Git page reads and follows it
+  (`places::seen`), one commit of it as its view shows it, and which words
+  are commits (`places::commit`), and its branches as Run reads them and
+  what its remotes have, fetched when a person asks (`places::fetched`).
+  `agents` holds one (`Places`) and asks it to let git
   finish as the daemon stops (`Agents::settle`).
 - **`told`**: what a line something told shows beside its words as the
   reader reads it now (`told::parts`) and presses on it (`told::press`);
@@ -214,15 +299,25 @@ ceilings, one test binary per crate) are at the end.
 - **`outline`**: the keeper of every project's side-panel outline
   (`Outlines`, event `project.arranged`). The plain values are
   `kernel::outline`.
+- **`analytics`**: a table's Analytics (`Analytics`): everything that
+  happened to its records, read from `record_history` a window at a time
+  by two indexes of the studio's tables (`feed`, `kinds`), who did what,
+  counted (`counted`), and who looked, kept once a viewer a page a half
+  hour in `page_views` (`viewed`), with the factory's setting and each
+  person's own (events `collection.viewed`, `system.views`,
+  `identity.views`). Something new read from what history keeps of a
+  whole table goes here.
 - **`topics`**: the keeper of a forum's topics (revisions, replies, the
-  context an agent is given).
+  context an agent is given), and a workspace's graph: its pages,
+  documents, cards and records and what links them, as the reader may read
+  them (`graph`; what it comes to as plain values is `kernel::graph`).
 - **`extensions`**: what a package says and how one turn of its program
   runs: the manifest (`Extension`), declared actions (`declared`,
   `program`, `performed::once`), behaviours and words it brings
   (`brought`), how a manifest is read (`reading`: the syntax blueprints
   were written in, with the expressions and templates a manifest's agent
-  and actions are still written with), what it shows of a repository
-  (`shown`), how its program is handed a sign-in (`handed`), wall needs (`walled::Needs`,
+  and actions are still written with), a package as it is listed
+  (`Extension::listed`), what it shows of a repository (`shown`), how its program is handed a sign-in (`handed`), wall needs (`walled::Needs`,
   `Behind`), and one turn (`Adapter`, `Turn`, `running`). Emits no event.
   Offered as `agents::extension`, `agents::adapter`, `agents::Turn`.
   Something new a package says, or a turn is run with, goes here.
@@ -240,11 +335,22 @@ ceilings, one test binary per crate) are at the end.
   each is first asked for. Something new of hosting, flags, pipelines,
   A/B tests and their judges, or anything else a team is likely to
   change is a file there, with its cases in its meta.
+- **`ran`**: a page's blocks of code run behind the wall: the blocks of a
+  page that name their language (`blocks`), what is asked once before a
+  run (`asked`: no wall, the GPU, a page somebody else wrote in), one step
+  held to its limits by the system's own (`limited`), the run itself
+  (scratch folder, wall with no network, build then run), the last run of
+  each block kept with its page (`kept`, the factory's own tables), and
+  `code.run` for a blueprint while it is on. Which languages and toolchains
+  is a package's (`extensions::runners`); it is on while one that says
+  runners is installed. Routes in `api`'s `routes/coded.rs`.
 - **`gateway`**: devices and their hub (`hub`, `member`, `door`,
-  `place`).
+  `place`), and an invitation as it is asked for and answered
+  (`invited`).
 - **`folders`**: a factory's data folder as files, with no daemon needed:
   who holds the folder (`folder`), its name (`profile`), the factories on
-  the device (`registry`), a copy and a factory started from one
+  the device (`registry`) and where a page in one can open another
+  (`reached`), a copy and a factory started from one
   (`snapshot`, `arrival`, `tree`), a project moved to a journal of its
   own (`moved`), the database written out again (`repack`), where the
   running program is (`place`), and a factory restarted by a step
@@ -266,13 +372,23 @@ ceilings, one test binary per crate) are at the end.
   `api::examples`; its tests are the API suite's `usual.rs`, `byhand.rs`,
   `examples.rs`.
 - **`served`**: what the daemon serves over HTTP beside the API routes,
-  and what every request is checked against first: the client's files
-  (`client`), whether a request was addressed to this daemon and from an
+  and what every request is checked against first: something attached
+  to a message or a record as it is handed to whoever may read it, a file
+  of a project posted as that file among it (`attachments`), the client's
+  files (`client`), whether a request was addressed to this daemon and from an
   allowed origin (`guard`, `Names`), reading through what was sent past a
   route's limit before a refusal (`sent`), library pages (`library`),
-  mockups under a way in (`mockups`, `Ways`), and the store program
-  (`store`). Registers `system.answer_as` (`served::register`). Offered
-  as `api::ui`, `api::client_file`, `api::store`, `api::sent`. Something
+  ways in (`ways`, `Ways`) and mockups and a project's pages served under
+  one (`mockups`, `pages`), where a node listens (`listening`), what may
+  change anything held while the daemon takes up what it was doing
+  (`resuming`), a daemon asked to stop once what it has in hand is done
+  (`drain`, handed what of the daemon it waits on as a `drain::Daemon`),
+  what the search index reads of the studio's tables, installed by `api`
+  as the studio is opened (`indexed`), what a search finds by what it is
+  called, as its asker may read it (`named`, which came out of `api` at its
+  ceiling), and the store program (`store`). Registers `system.answer_as`
+  (`served::register`). Offered as `api::ui`, `api::client_file`,
+  `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
   JavaScript engine in `engine/`): a script (`script`) or a module of its
@@ -285,6 +401,38 @@ ceilings, one test binary per crate) are at the end.
   `behaviour::Loads`) and the factory's keeper of the versions loaded
   (`kept`, a `behaviour::Behaviours`). Just below `api`, so that only
   `api` and `cli` link `wasmtime`.
+- **`requests`**: a project's saved requests of the API, in folders, and
+  each answer they were given: rows of `requests` and `responses` (models
+  `request` and `response`), declared by `std/requests`, applied as the
+  first is saved. A request is sent to this daemon's own routes as
+  whoever sends it, handed by `api` as a closure (`Routes`) that puts
+  `commands::Within` on it, so nothing here knows the router; `{{name}}`
+  is filled from an environment (`environments::filled`) and a secret's
+  value is in the request handed to the route and nowhere else
+  (`sent`). What a request may say is `written`, with its cases. A
+  request whose path is an address (`http://…`) is sent by the daemon to
+  that address (`outside`), only for whoever holds `http:send`. What is
+  checked of each answer (status, a JSON path's value, how soon) is
+  `checks`, with its cases, kept with the answer. A folder of them run as
+  one is `collected` (`requests.ran`, measured), and the steps any
+  blueprint can take are `actions`: `requests.run` and `http.request`,
+  which find the keeper through `actions::Later`, handed by `api` once its
+  routes are there. The API's routes are `routes/saved.rs`, thin.
+- **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
+  that a person may change (the blueprints that ship as JavaScript, the
+  words agents are told, the packages' manifests, the client's themes and
+  what the blueprints that ship in Rust are applied with), held as files
+  of its application project (`catalog`), read from there first
+  (`words::Found`, which the runner finds words through;
+  `conductor::words::Defaults`; `agents::Agents::came_with`), loaded as
+  the factory's own blueprint as a file is saved (`followed`), and
+  carried across an upgrade: what was not changed written again, what
+  was offered as a card with a three-way merge (`merged`, `upgraded`,
+  `settled`). The workspace given to a new factory and offered to one
+  from before (`given`, `offered`). Just below `api`, since it uses
+  `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
+  Something new a factory reads that a person may change goes here as a
+  kind of part.
 - **`api`**: the node and the HTTP routes (`routes/`), the `App`, the
   event stream, the bot's command routes (`api::commands`).
 - **`cli`**: the `mw` command line, including the wrapper word and the

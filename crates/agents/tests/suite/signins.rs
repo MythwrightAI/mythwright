@@ -667,6 +667,7 @@ async fn only_the_owner_manages_sign_ins_and_telling_an_agent_to_draw_one_takes_
         name: "Bo".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     // Everything a person is given by default, which is not the owner's.
     let bo = member(kernel::principal::MEMBER_SCOPES);

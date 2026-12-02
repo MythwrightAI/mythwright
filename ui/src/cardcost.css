@@ -12,7 +12,15 @@
 .cost-round-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 40px; align-items: center; column-gap: 8px; min-height: calc(28px * var(--tall)); }
 .cost-round-n { color: var(--text); font-weight: 600; white-space: nowrap; }
 .cost-round-came { min-width: 0; color: var(--dim); overflow-wrap: anywhere; }
-.cost-round-said { margin: 0; padding-left: 8px; border-left: 2px solid var(--line-strong); color: var(--text); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+.cost-round-said { display: grid; gap: 4px; margin: 0; padding-left: 10px; border-left: 2px solid var(--line-strong); color: var(--text); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+/* Who decided the round and how, above what they said. */
+.cost-round-head { margin: 0; font-size: calc(12px * var(--size)); }
+/* What they said, as the Markdown it is: folded past a few lines, the fold fading out rather than cut through a line. */
+.cost-round-words > :first-child { margin-top: 0; }
+.cost-round-words > :last-child { margin-bottom: 0; }
+.cost-round-words.folded { max-height: calc(var(--folded-lines) * 1.55em); overflow: hidden; }
+.cost-round-words.folded.cut { mask-image: linear-gradient(to bottom, black 70%, transparent); }
+.cost-round-more { justify-self: start; font-size: calc(12px * var(--size)); }
 .cost-turns { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; color: var(--text); font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
 .cost-turns > li { min-width: 0; overflow-wrap: anywhere; }
 .cost-round-spent { margin: 0; font-size: calc(11.5px * var(--size)); font-variant-numeric: tabular-nums; }

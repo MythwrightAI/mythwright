@@ -51,7 +51,7 @@ const TABLES = blueprint({
 // The daemon and the command line are given homes of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env: as(home),
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -95,7 +95,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     if (how.isMobile) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
     }
     await unfoldAll(page);
@@ -147,27 +147,27 @@ try {
 
   // ── Nobody arranged it: as it always was ────────────────────────────────
   const page = await signedIn('ada@example.com');
-  const usual = ['Board', 'Deployments', 'Diary', 'Notes', 'Test-runs', 'Blueprints'];
+  const usual = ['Board', 'Deployments', 'Diary', 'Notes', 'Test-runs'];
   await drawn(page, usual, "Shop as nobody arranged it, in the order it always was");
   await page.screenshot({ path: `${out}/outlined-1-usual.png` });
   const second = await signedIn('ada@example.com');
   const theirs = await signedIn('nell@example.com');
-  await drawn(theirs, ['Board', 'Deployments', 'Notes', 'Test-runs', 'Blueprints'], "Shop on Nell's page, without the diary she may not read");
+  await drawn(theirs, ['Board', 'Deployments', 'Notes', 'Test-runs'], "Shop on Nell's page, without the diary she may not read");
 
   // ── Arranged from a terminal, drawn on a page that is never read again ───
   const made = (await outline('--folder', 'Insights', '--put', 'table:test-runs', 'table:deployments', 'table:diary', '--in', 'Insights')).stdout;
   expect(`the terminal to say what it made, got ${made}`, made.includes('made the folder `Insights`') && made.includes('    table:diary'));
   // A folder starts folded, as everything of the panel does; what nobody placed is after it in the usual order.
-  await drawn(second, ['Insights/', 'Board', 'Notes', 'Blueprints'], 'Shop arranged, Insights folded');
+  await drawn(second, ['Insights/', 'Board', 'Notes'], 'Shop arranged, Insights folded');
   await folderLine(second, 'Insights').click();
-  await drawn(second, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], 'Insights unfolded');
+  await drawn(second, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes'], 'Insights unfolded');
   await second.screenshot({ path: `${out}/outlined-2-arranged.png` });
   // A table in it opens as it always did.
   await shop(second).locator('.nav-item', { hasText: 'Test-runs' }).click();
   await second.locator('.view-head h1', { hasText: 'Test-runs' }).waitFor();
   // Nell's Insights holds what she may read of it.
   await folderLine(theirs, 'Insights').click();
-  await drawn(theirs, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Board', 'Notes', 'Blueprints'], "Insights on Nell's page");
+  await drawn(theirs, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Board', 'Notes'], "Insights on Nell's page");
   await theirs.screenshot({ path: `${out}/outlined-3-member.png` });
 
   // ── Found by the panel's box, and the folds as they were after ───────────
@@ -181,7 +181,7 @@ try {
   await shop(page).locator(':scope > .tree').waitFor({ state: 'detached' });
   expect('Shop folded again once the box is emptied', (await shop(page).locator(':scope > .tree').count()) === 0);
   await unfoldAll(page);
-  await drawn(page, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], 'Expand all unfolding Insights with the rest');
+  await drawn(page, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes'], 'Expand all unfolding Insights with the rest');
 
   // ── Nothing over anything else, at three widths and a phone's ───────────
   for (const width of [1280, 1000, 800]) {
@@ -190,15 +190,15 @@ try {
   }
   await page.screenshot({ path: `${out}/outlined-5-narrow.png` });
   const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await drawn(phone, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes', 'Blueprints'], "Shop on a phone, Expand all having unfolded Insights");
+  await drawn(phone, ['Insights/', 'Insights/Test-runs', 'Insights/Deployments', 'Insights/Diary', 'Board', 'Notes'], "Shop on a phone, Expand all having unfolded Insights");
   await crowded(phone, "the side panel at a phone's width");
   await phone.screenshot({ path: `${out}/outlined-6-phone.png` });
 
   // ── Called something else, removed and forgotten, from a terminal ────────
   await outline('--rename', 'Insights', '--to', 'Runs');
-  await drawn(second, ['Runs/', 'Runs/Test-runs', 'Runs/Deployments', 'Runs/Diary', 'Board', 'Notes', 'Blueprints'], 'the folder called something else');
+  await drawn(second, ['Runs/', 'Runs/Test-runs', 'Runs/Deployments', 'Runs/Diary', 'Board', 'Notes'], 'the folder called something else');
   await outline('--remove', 'Runs');
-  await drawn(second, ['Test-runs', 'Deployments', 'Diary', 'Board', 'Notes', 'Blueprints'], 'what was in a folder removed where it was');
+  await drawn(second, ['Test-runs', 'Deployments', 'Diary', 'Board', 'Notes'], 'what was in a folder removed where it was');
   await outline('--forget');
   await drawn(second, usual, 'Shop as it was before anybody arranged it');
   await second.screenshot({ path: `${out}/outlined-7-forgotten.png` });

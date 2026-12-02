@@ -97,7 +97,22 @@ pub struct Model {
     /// What writes the fields it keeps for itself (`own`), for whoever is
     /// refused one at a door that writes any record.
     pub doors: &'static str,
+    /// The fields that are set on a record only where it is to differ from
+    /// what applies otherwise (a card's own settings): given where a
+    /// collection leaves them out, they are no column of a view to begin
+    /// with, as a collection that declares them says of them too.
+    pub aside: &'static [&'static str],
+    /// What a value of one of its fields may be beyond what the field's
+    /// kind takes, asked of the record as a change leaves it and the
+    /// field's name, at every door that writes a record
+    /// ([`values_refused`]); none where the kind says all.
+    pub fits: Option<Fits>,
 }
+
+/// What says whether a field of a record (its name), as the record holds
+/// it once changed, is what its model allows: a sentence of what it may be
+/// where it is not.
+pub type Fits = fn(&Map<String, Value>, &str) -> std::result::Result<(), String>;
 
 /// What a card is: the fields `Card` reads, in the order they are shown.
 pub const CARD: Model = Model {
@@ -127,13 +142,29 @@ pub const CARD: Model = Model {
         Has { name: "picks", kind: "text", required: false, own: false },
         Has { name: "seating", kind: "text", required: false, own: false },
         Has { name: "decides", kind: "text", required: false, own: false },
+        // Where what its worker asks or reports for a person goes, where
+        // that is not as its column says, a field at a time, over the
+        // stage's row (`deciding::asks`). Unsaid (empty) is the column's.
+        Has { name: "asks_first", kind: "text", required: false, own: false },
+        Has { name: "asks_wait", kind: "text", required: false, own: false },
+        Has { name: "asks_then", kind: "text", required: false, own: false },
+        Has { name: "asks_lead", kind: "text", required: false, own: false },
+        // Who is on it beyond who has it, and what each is to do on it
+        // (`kernel::members`), written through its Members alone.
+        Has { name: MEMBERS, kind: "list", required: false, own: true },
     ],
     home: Some("board"),
-    doors: "the board, as a card is moved and pressed",
+    doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
+    aside: &ASKS,
+    fits: None,
 };
 
 /// The field of a card that says how it came to be where it is.
 pub const MOVED: &str = "moved";
+
+/// The field of a card that says who is on it and what each is to do
+/// there, a line a member (`kernel::members`).
+pub const MEMBERS: &str = "members";
 
 /// The field of a card that keeps what was pressed on it.
 pub const PRESSED: &str = "pressed";
@@ -146,6 +177,11 @@ pub const GIVEN: &str = "given";
 /// The fields of a card that are its own review policy, which whoever may
 /// change the card sets by name, as any field its board keeps.
 pub const POLICY: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"];
+
+/// The fields of a card that say where what its worker asks or reports
+/// for a person goes, over its column's (`deciding::asks`), which whoever
+/// may change the card sets by name.
+pub const ASKS: [&str; 4] = ["asks_first", "asks_wait", "asks_then", "asks_lead"];
 
 /// What can be pressed on a card in a column (`kernel::pressed::Action`
 /// reads a row of one): a table that says it is one of these, and sits
@@ -165,6 +201,8 @@ pub const ACTION: Model = Model {
     ],
     home: None,
     doors: "nothing",
+    aside: &[],
+    fits: None,
 };
 
 /// What a topic is (`kernel::topics`): a forum's topic, a row of the
@@ -184,14 +222,114 @@ pub const TOPIC: Model = Model {
         Has { name: "answer", kind: "text", required: false, own: false },
         // The page it is under, by its id; nothing for a wiki.
         Has { name: kernel::topics::PARENT, kind: "text", required: false, own: true },
+        // What stands before its title wherever it is named (`kernel::topics::icon_said`).
+        Has { name: kernel::topics::ICON, kind: "text", required: false, own: false },
+        // The wide picture across the top of its page, and how far down it its band shows (`kernel::topics::cover`).
+        Has { name: kernel::topics::COVER, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::COVER_POSITION, kind: "number", required: false, own: false },
+        // How its page is drawn where a project's site shows it (`kernel::topics::page`).
+        Has { name: kernel::topics::page::TEMPLATE, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::WIDTH, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::HERO, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
+        // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
+        Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
     ],
     home: None,
     doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
             `topic make --under`, `topic move` and `topic follow`)",
+    // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
+    // to begin with.
+    aside: &[
+        kernel::topics::ICON,
+        kernel::topics::COVER,
+        kernel::topics::COVER_POSITION,
+        kernel::topics::page::TEMPLATE,
+        kernel::topics::page::WIDTH,
+        kernel::topics::page::HERO,
+        kernel::topics::page::BACKGROUNDS,
+        kernel::topics::visual::VISUALS,
+    ],
+    // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
+    fits: Some(kernel::topics::fits),
+};
+
+/// What a request saved to be sent again is: a request of the factory's
+/// own API, or of an address outside it, with its method, path, query,
+/// headers and body, each of which may say `{{name}}` of an environment,
+/// who it is sent as, the folder it is kept in and what is checked of
+/// each answer (`requests::checks`). The answers it was given are rows of `responses`, each
+/// naming it; the newest of them are listed on it by the keeper of saved
+/// requests alone (`answers`).
+pub const REQUEST: Model = Model {
+    name: "request",
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "method", kind: "text", required: true, own: false },
+        Has { name: "path", kind: "text", required: true, own: false },
+        Has { name: "query", kind: "text", required: false, own: false },
+        Has { name: "headers", kind: "text", required: false, own: false },
+        Has { name: "body", kind: "text", required: false, own: false },
+        Has { name: "as", kind: "text", required: false, own: false },
+        Has { name: "folder", kind: "text", required: false, own: false },
+        Has { name: "notes", kind: "text", required: false, own: false },
+        Has { name: "environment", kind: "text", required: false, own: false },
+        Has { name: "checks", kind: "text", required: false, own: false },
+        Has { name: "answers", kind: "list", required: false, own: true },
+    ],
+    home: None,
+    doors: "sending it (Send on a saved request in Try, `api run`)",
+    aside: &[],
+    fits: None,
+};
+
+/// What one answer to a saved request is, as it was sent and kept: its
+/// status, how long it took, how large it was and its body up to what is
+/// kept, with what was sent written with each secret as its name, and
+/// what came of each of the request's checks, a line each, and whether
+/// every one held (neither, where it checked nothing).
+pub const RESPONSE: Model = Model {
+    name: "response",
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "request", kind: "record", required: false, own: false },
+        Has { name: "status", kind: "number", required: false, own: false },
+        Has { name: "ms", kind: "number", required: false, own: false },
+        Has { name: "size", kind: "number", required: false, own: false },
+        Has { name: "body", kind: "text", required: false, own: false },
+        Has { name: "cut", kind: "flag", required: false, own: false },
+        Has { name: "kind", kind: "text", required: false, own: false },
+        Has { name: "sent", kind: "text", required: false, own: false },
+        Has { name: "as", kind: "text", required: false, own: false },
+        Has { name: "environment", kind: "text", required: false, own: false },
+        Has { name: "checks", kind: "list", required: false, own: false },
+        Has { name: "passed", kind: "flag", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: None,
+};
+
+/// What a project's setting of visuals picked as its pages are written is (`kernel::topics::visual::TABLE`): the one
+/// row the keeper of topics reads before a writer is asked for passages, and `std/visualise` reads after, checked
+/// at every door that writes it (a cell, a settings file, `topic visuals`).
+pub const PAGE_VISUALS: Model = Model {
+    name: kernel::topics::visual::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "on", kind: "flag", required: false, own: false },
+        Has { name: "most", kind: "number", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    // Whether it is on, and how many at most, from 0 to `MOST_WRITTEN`.
+    fits: Some(kernel::topics::visual::fits),
 };
 
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC];
+pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.
@@ -211,6 +349,26 @@ pub fn own_refused<'a>(
             model.name, model.doors
         ))),
     }
+}
+
+/// Says that each field of `named` is what `collection`'s model says it may
+/// be, of the record as the change leaves it (`data`): a sentence of what it
+/// may be where one is not.
+pub fn values_refused<'a>(
+    collection: &crate::Collection,
+    named: impl Iterator<Item = &'a String>,
+    data: &Map<String, Value>,
+) -> Result<()> {
+    let fits = collection
+        .model
+        .as_deref()
+        .and_then(|model| MODELS.iter().find(|one| one.name == model))
+        .and_then(|model| model.fits);
+    let Some(fits) = fits else { return Ok(()) };
+    for name in named {
+        fits(data, name).map_err(Error::invalid)?;
+    }
+    Ok(())
 }
 
 /// The model of the collection called `collection`: the one its behaviour
@@ -259,10 +417,18 @@ impl Model {
                         said(has.kind, has.required)
                     )));
                 }
-                None => declared.push(has.field(Vec::new())),
+                None => declared.push(self.given(has)),
             }
         }
         Ok(declared)
+    }
+
+    /// A field of the model as it is given to a collection that leaves it
+    /// out: one set aside is no column of a view to begin with.
+    fn given(&self, has: &Has) -> Field {
+        let mut field = has.field(Vec::new());
+        field.hidden |= self.aside.contains(&has.name);
+        field
     }
 
     /// Gives a collection declared before the model had them the fields
@@ -270,7 +436,7 @@ impl Model {
     pub fn complete(&self, fields: &mut Vec<Field>) {
         for has in self.fields.iter().filter(|has| has.stands_alone()) {
             if !fields.iter().any(|field| field.name == has.name) {
-                fields.push(has.field(Vec::new()));
+                fields.push(self.given(has));
             }
         }
     }
@@ -356,6 +522,22 @@ pub struct Card {
     pub seating: Option<String>,
     #[serde(default, deserialize_with = "some_text")]
     pub decides: Option<String>,
+    /// Where what its worker asks or reports for a person goes, each where
+    /// it says one and nothing where the column's is to be taken (`ASKS`):
+    /// on the card or in the channel first, how long it waits there for an
+    /// answer, where it goes then, and whether the card's lead is named.
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_first: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_wait: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_then: Option<String>,
+    #[serde(default, deserialize_with = "some_text")]
+    pub asks_lead: Option<String>,
+    /// Who is on it beyond who has it, and what each is to do on it, a
+    /// line a member (`kernel::members`): written through its Members alone.
+    #[serde(default, deserialize_with = "kept")]
+    pub members: Vec<String>,
     /// What else its board keeps of it: the fields the board's behaviour
     /// declared beyond a card's own, each by its name, where it has one.
     /// Nothing here reads them; they are carried.
@@ -490,6 +672,30 @@ pub struct Topic {
     /// The page it is under, by its id; nothing for a wiki.
     #[serde(default, deserialize_with = "kept")]
     pub parent: Option<String>,
+    /// What stands before its title: an emoji, or the name of an icon of
+    /// the client's set; nothing for the plain page's.
+    #[serde(default, deserialize_with = "kept")]
+    pub icon: String,
+    /// The wide picture across the top of its page: `attachment:<id>`,
+    /// `library:<path>`, `gradient:<name>` or `colour:<name>`; nothing for none.
+    #[serde(default, deserialize_with = "kept")]
+    pub cover: String,
+    /// How far down its cover's picture the band shows, 0 to 100; nothing for the middle.
+    #[serde(default, deserialize_with = "kept")]
+    pub cover_position: Option<f64>,
+    /// How its page is drawn where a project's site shows it (`kernel::topics::page`), each nothing where it says nothing.
+    #[serde(default, deserialize_with = "kept")]
+    pub page_template: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub page_width: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub page_hero: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub page_backgrounds: String,
+    /// The moving pictures agents made of its passages and sections, in the order they were asked for, each as JSON
+    /// (`kernel::topics::visual::visuals_of` reads them).
+    #[serde(default, deserialize_with = "kept")]
+    pub visuals: Vec<String>,
 }
 
 impl Topic {
@@ -497,6 +703,57 @@ impl Topic {
     /// left where it is, since the keeper reads nothing of it.
     pub fn read(data: &Map<String, Value>) -> Topic {
         let own: Map<String, Value> = TOPIC
+            .fields
+            .iter()
+            .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))
+            .collect();
+        serde_json::from_value(Value::Object(own)).unwrap_or_default()
+    }
+}
+
+/// A saved request, as the keeper of saved requests reads it out of its
+/// row. Its fields are `REQUEST`'s, one for one; a test says so.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Request {
+    #[serde(default, deserialize_with = "kept")]
+    pub title: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub method: String,
+    /// From the daemon's address, without the query: `/api/records/{{card}}`.
+    #[serde(default, deserialize_with = "kept")]
+    pub path: String,
+    /// A parameter a line, `name=value`, as they are read and not encoded.
+    #[serde(default, deserialize_with = "kept")]
+    pub query: String,
+    /// A header a line, `Name: value`.
+    #[serde(default, deserialize_with = "kept")]
+    pub headers: String,
+    /// JSON once each `{{name}}` in it is filled, or nothing.
+    #[serde(default, deserialize_with = "kept")]
+    pub body: String,
+    /// Who it is sent as: `me`, whoever sends it, or a key of theirs by its id.
+    #[serde(default, rename = "as", deserialize_with = "kept")]
+    pub sent_as: String,
+    /// The folder it is kept in, `/` between one folder and one inside it.
+    #[serde(default, deserialize_with = "kept")]
+    pub folder: String,
+    #[serde(default, deserialize_with = "kept")]
+    pub notes: String,
+    /// The environment it is sent under unless another is chosen.
+    #[serde(default, deserialize_with = "kept")]
+    pub environment: String,
+    /// What is checked of each answer, a check a line (`requests::checks`).
+    #[serde(default, deserialize_with = "kept")]
+    pub checks: String,
+    /// The newest of its answers, by their ids, the newest first.
+    #[serde(default, deserialize_with = "kept")]
+    pub answers: Vec<String>,
+}
+
+impl Request {
+    /// The request a record's `data` holds.
+    pub fn read(data: &Map<String, Value>) -> Request {
+        let own: Map<String, Value> = REQUEST
             .fields
             .iter()
             .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))

@@ -107,21 +107,30 @@ export function turnable(kind: Kind | null): Block[] {
 }
 
 /** One line of the menu a block's handle opens, before it is drawn. */
-export type Line = { said: string } | { turn: Kind; label: string; chosen: boolean } | { act: 'duplicate' | 'up' | 'down' | 'comment' | 'delete'; label: string; apart?: boolean };
+export type Line =
+  | { said: string }
+  | { turn: Kind; label: string; chosen: boolean }
+  | { act: 'duplicate' | 'up' | 'down' | 'comment' | 'delete' | 'see' | 'simulate'; label: string; apart?: boolean };
 
 /**
  * The menu of a block: what it may be turned into, with what it is marked,
  * then what is done to it. A line is there only where pressing it does
  * something: no Move up for the first block, no Comment where the
- * document takes none.
+ * document takes none. A heading or a diagram of a document whose page asks
+ * agents for visuals (`visuals`) has Ask for a simulation, and See it in
+ * action where one is known for it.
  */
-export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean }): Line[] {
+export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean } }): Line[] {
   const turns = turnable(block.kind);
   const lines: Line[] = turns.length ? [{ said: 'Turn into' }, ...turns.map((one) => ({ turn: one.id, label: one.label, chosen: one.id === block.kind }))] : [];
   const acts: Line[] = [{ act: 'duplicate', label: 'Duplicate' }];
   if (block.at > 0) acts.push({ act: 'up', label: 'Move up' });
   if (block.at < block.of - 1) acts.push({ act: 'down', label: 'Move down' });
   if (block.comments) acts.push({ act: 'comment', label: 'Comment' });
+  if (block.visuals && ['h1', 'h2', 'h3', 'code'].includes(block.kind ?? '')) {
+    if (block.visuals.known) acts.push({ act: 'see', label: 'See it in action' });
+    acts.push({ act: 'simulate', label: 'Ask for a simulation' });
+  }
   acts.push({ act: 'delete', label: 'Delete' });
   if (lines.length) acts[0] = { ...acts[0]!, apart: true } as Line;
   return [...lines, ...acts];

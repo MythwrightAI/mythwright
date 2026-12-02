@@ -98,6 +98,182 @@ record, or anything that deletes.
 - `rows.read`'s `count` is how many rows the table has, whatever `saying`
   asked. Whether any row matched is `steps.<id>.out.those[0] == null`.
 
+## What a change's line of history says
+
+- A line of a record's history for a change of its fields says what each
+  field changed from and to, in the words the client shows each value in
+  (`kernel::became`, worded in `studio::became` as the line is written): a
+  person or an agent by name (`history::who`), a record named by what it
+  is called (`calls`, else its title), a day as `30 Nov 2026`, nothing as
+  `nothing` (`nobody` for a person, `nothing (normal)` for a choice whose
+  nothing stands for a word). A list says what came into it and went
+  (`added the label ui`, `took away the label board`); a long text (over
+  80 characters, more than one line, a document) says only `changed its
+  body`. Several fields are one line naming each.
+- It is said from what the event carries, never from the record as it is
+  when the line is written, which may have changed again since:
+  `record.updated` and `board.item.updated` carry `was` and `now` of each
+  changed field whose values are both short and which an event may carry
+  (not `quiet`, and saying nothing of what giving it a value takes), put
+  in the write by `became::carry`. Something new that writes a change of a
+  record's fields calls it beside `now_says`. A field the event does not
+  carry is said only to have changed, as a line written before this was.
+- A table's history may say `{changes}`, `{was}`, `{now}`, `{was.<field>}`
+  and `{now.<field>}`, and a field's own words under `<topic>.<field>`, or
+  of a list `<topic>.<field>.added` and `.taken` (the board's `after`:
+  `now waits on {added}`). The sentence the shipped tables said a change in
+  before (`{actor} changed its {changed}`, `became::BEFORE`) is said as
+  `{actor} {changes}` wherever the event says which fields changed, so a
+  table declared by an earlier version says it too; any other sentence a
+  table declares is said as written. A shipped table made by an earlier
+  version is given the rules its behaviour now declares and it has none of
+  for their event as the daemon starts (`worded` of `collection.grown`,
+  below), never one it holds. A line written is never said again.
+- The earlier text of a field of words (`text`, `document`) is kept, as a
+  wiki's page keeps its revisions: what it held before a change, in a row
+  of `record_earlier` written in the write of the change (`studio::earlier`,
+  in `save_also` and `put_many_saying`, with the row as it was there),
+  under the number of the event that said it, which is the number of the
+  line of the record's history. The event names the fields kept
+  (`earlier`), so the line does too, and the client offers Earlier text on
+  a line naming one it does not say from and to itself. What a field said
+  after the change is what the next change kept, or what it says now
+  (`typed::earlier`, with its cases in the studio suite), read at a line
+  as the record's history is (`GET /api/records/{id}/earlier/{seq}`,
+  `views/earlier.tsx`, `mw record earlier <record> <number>`, the number
+  `board history` puts before such a line). Nothing is kept of a record made, a field kept for
+  itself, or a table kept as files, by a store service or as documents or
+  mockups, whose writes are not the journal's. A row goes with its project
+  (`forget_project`) and into a copy, as the record's history does. API
+  suite `earlier.rs`, client check `earlier.mjs`.
+
+## A table's whole history, and who looked at it
+
+- A table's Analytics (`analytics`; a board's from Analytics in its head,
+  any table's from its Details, `GET /api/collections/{project}/{name}/activity`
+  and `…/analytics`, `mw board activity`) reads what history already
+  keeps: every line of its records' histories, newest first, a window at
+  a time, held to whom a line is credited to, its kind
+  (`analytics::kinds`, a function of the line and the same test as SQL,
+  with cases holding the two together), a record and a span. Nothing is
+  kept for it beside two indexes of `record_history`, made by the
+  studio's step after the last: the table a line is of as its record's
+  id says it (`analytics::feed::KEPT`: `shop-`, `shop-notes-`,
+  `shop-docs:`), then when; and the same with whom it is credited to
+  between (`CREDITED`: what a blueprint's step did is the deciding
+  agent's, else the bot's, `system`, as `kernel::worded::as_called` says
+  it). A statement reads by one of them (`INDEXED BY`), or by the
+  history's key for one record. A window cost the same steps beside 2,000
+  lines and 20,000 (`costs.rs` in the analytics suite); measured over
+  400,000 lines in memory, release build: the indexes made in 0.45 s, a
+  window 0.05 to 0.21 ms whole, by who, by kind, over a span or further
+  on, who did what over all of it 387 ms and over its last tenth 36 ms
+  (counts read every line of their span, which is what counting is).
+- The page is tabs (`views/analytics.tsx`, the tab kept with the page's
+  tab): Views (who looked, by day), Members (who did what), Card times (a
+  board's alone) and History (every line, held as asked).
+- Who did what is counted per actor a line is credited to (made, moved,
+  finished: moved into the board's last column, changed, commented, all
+  lines), in the order of who did anything last, never scored or ranked.
+- Who looked is kept, one row a viewer, a page (the table, or one of its
+  records) and a half hour (`page_views`, in the journal that keeps the
+  project's records, `Told::Says("project")`, carried by a copy), in the
+  write that says `collection.viewed`, quietly: heard by whoever may read
+  the table, of a private table only by whoever holds its scope
+  (`Source::taking`), and told in nobody's inbox. Kept for a person or an
+  agent who read the board (`GET /api/board/{project}`) or a record
+  (`GET /api/records/{id}`) whole, or whom the client showed a table or a
+  record (`POST …/viewed`, from a table's page, a row's form and a card's
+  drawer); held in memory for the half hour so a page read again writes
+  nothing. Whether views are kept is the factory's (`system.views`, on
+  where unsaid, `admin` to change) and each person's own
+  (`identity.views`, heard by them alone); both are words of the
+  factory's `kv` (`views`), which a copy keeps. A person who says theirs
+  are not kept is not kept from then and not shown among who looked.
+  API suite `analysed.rs`, CLI suite `analysed.rs`, client check
+  `analysed.mjs`.
+
+## Everything's history in one place
+
+- Activity's History (`GET /api/history`, `analytics::history`, `mw
+  history`) is every line of every record's history whoever asks may
+  read, of every project and of the factory's own pages (topics, at
+  `@`), newest first, a window at a time. Record histories are what
+  keeps history lines with a `said`: cards, rows, documents, pages,
+  settings rows (the fleet's `agents`, a project's flags with what each
+  said in each environment), so a thing of each kind is a table
+  (`thing_of`, by where the table is, how it keeps its rows and which
+  settings file says it). A channel keeps no history lines: what is
+  said in one is the channel, read as the channel is.
+- **Nothing is kept for it, and nothing is scanned.** For each table the
+  reader may read (`Collection::may_read`, a private table's own scope
+  among it), the newest lines after where the window begins are read by
+  the table's own index of Analytics (`record_history_kept`, or
+  `record_history_credited` held to who), at most a window and one more
+  each, in the journal that keeps the table's records; the newest of
+  all of them are the window. A window costs what the number of tables
+  asks, beside a short history or a long one (`everything.rs` in the
+  analytics suite counts the steps). A table kept from the reader is
+  asked of no journal. Two tables whose records' ids begin the same are
+  one walk, each line read as the table that owns its record, told apart
+  by the project its event named where both are in one journal.
+- A place is when, the event's number, then the record
+  (`<ts>.<seq>.<record>`): numbers are the factory's, one giver for
+  every journal, so a window goes on from its place whatever was written
+  since. Narrowed by projects, the factory's pages are those placed in a
+  project of them or in the workspace asked (`workspace`), read by the
+  page's row beside the walk.
+- Words (`q`) are a check of each line beside the walk (what it says,
+  whom it says did it), as a table's search is: each table is walked at
+  most `STRETCH` lines a window, and where one was cut there, the window
+  ends at the newest place a table was cut at, says `next`, and may be
+  short or empty; a request looks through a few such windows before it
+  answers. API suite `histories.rs`, CLI suite `histories.rs`, client
+  check `everyhistory.mjs`.
+
+## What every row has that nobody writes
+
+- Every record has four things no table declares and nobody writes, as
+  Notion gives every database Created time, Created by, Last edited time
+  and Last edited by: `created`, `created_by`, `edited` and `edited_by`
+  (`kernel::stamped`, `windowed::Record`). Each is a column of the row in
+  `records`, kept in the write of what made or changed it, so a window is
+  sorted and held to them by an index of the column as by any field's
+  (`Column::stamp`, `cell_sql`), and nothing reads the journal to know.
+  Measured against what the journal already keeps (a hundred thousand
+  rows, four hundred thousand lines of history, in memory): the first
+  hundred by the last line of each one's history took 226 ms, a lookup a
+  row that grows with the table and that no index orders; by the column's
+  index, 0.11 ms. The step that gave the rows from before their columns
+  took 0.43 s over the same.
+- `edited` and `edited_by` are the last write that is news of the row
+  (`whole::edited`, over `history::not_news`): a change of a field its
+  history tells, a move, a press, and something said on it, which writes
+  both in the comment's own write (`Records::say_on`) and nothing else of
+  the row. A change of only what is `quiet`, or of where it sits, leaves
+  them. `edited_by` is the actor the event says (`key:<id>` for a key).
+  `updated` stays when the row was last written whatever was, which an ask
+  to change it is held to (`approvals::stands`): a comment must not make
+  an ask stale, so the two are apart.
+- A row from before was given, by the step that added the columns, the
+  ts and actor of the last line of its history, else `updated` and, where
+  that was as it was made, `created_by`. A table kept as files, by a store
+  service or as documents says when it was last written, by nobody known.
+- Nobody writes them: a field of that name the table does not declare is
+  refused in a sentence that says so (`fields::known`, through every door
+  that writes cells), and no column somebody adds is called so
+  (`added::RESERVED`). A field a table declares under one of the names is
+  the table's, and the row's own is not offered there (`stamps_of`).
+- A view is filtered by them as by any column (its `filter`,
+  `windowed::window::filter`): a time by a day (`today`, `past_week`, an
+  exact day, from the moment it begins in the reader's zone) or by how far
+  back, `hour`, `day`, `week` or `month` (`since`, `stamped::SINCE`, worked
+  out at each reading from the factory's clock as a `Test::Moments`), and
+  somebody by who, `me` being whoever reads (the key, read with one). A view
+  saved before says `only`, read as those conditions. Which a view shows is its `stamps` (`View::stamps`): unsaid, it was
+  made before a view could say and is offered them; `[]`, it said no.
+  API suite `stamped.rs`, studio suite `stamped.rs`.
+
 ## Fields that name records
 
 - A field names one record (`record`) or several of one collection
@@ -221,7 +397,19 @@ record, or anything that deletes.
   table runs that behaviour. Only what is missing by name is added, with
   what the declaration says of it; nothing the table has is changed or
   taken away, and a column somebody added under a name the behaviour came
-  to declare stays theirs. The fields, `collection.grown` and a note owed
+  to declare stays theirs. So are the rules of its history: each one the
+  behaviour declares and the table has none of for that event is added
+  (a board's `board.item.updated.after.added`), and a rule the table holds,
+  whoever wrote it, stays as written (`worded` of `collection.grown`). A
+  rule given speaks from then on: the keeper of histories reads the tables
+  again on `collection.grown` and goes back over nothing, and a line
+  already written keeps its words. One thing is changed of what it has: words it
+  declared that the behaviour now declares a relation (a list as
+  `records`, a card's `after` and `fixes`; a text as `record`, a card's
+  `part_of`) is made one where every word its rows hold is written as an
+  id of what it names, keeping every value and taking what the
+  declaration says of being `quiet` (`retyped` of `collection.grown`);
+  otherwise it stays as it was and that is said once. The fields, `collection.grown` and a note owed
   to the project (`studio::grown::OWED`) are one write; the note is said
   in the project's channel and taken away, and a start stopped between the
   two says it at the next. A field newly needed over rows that have none,
@@ -232,6 +420,16 @@ record, or anything that deletes.
   (`crates/api/tests/suite/upgraded.rs`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
+- A view is shared or private (`View::visibility`, `owner`; `typed::whose`);
+  every view a behaviour declares is shared, and the views kept from before
+  were made shared by the studio's last step of `collections`. A table
+  declared again keeps the views people saved (`whose::kept_over`): a shared
+  one under a declared name stands in its place, the rest come after, and a
+  private one whose name the declaration now takes under a name made free. What
+  somebody changed of a shared view and keeps to themselves is not the
+  table's: it is a row of the factory's `drafted` (`people::drafted`), under
+  their account, the project, the table and the view's name; it follows a
+  view renamed and goes with one taken away.
 
 ## Settings files: rows mirrored as TOML
 
@@ -276,7 +474,7 @@ record, or anything that deletes.
 ## Reading a table a window at a time
 
 - A table is read a window at a time by the daemon (`GET …/rows`,
-  `…/rows/counted`). `kernel::window` decides (order and stretches, what a
+  `…/rows/counted`). `windowed::window` decides (order and stretches, what a
   view shows, where a reading got to, `plan`, the figures checked against
   `ui/src/figurecases.json`, and `window::statements`); `studio::window` runs
   those statements.
@@ -300,8 +498,13 @@ record, or anything that deletes.
   reading costs the same steps beside a hundred rows and a hundred thousand
   (`ROWS=1000000` by hand); the studio suite checks every statement against
   its plan and every window against the in-memory rules.
+- One column of a table laid out in columns (a board's) is read a window at a time by
+  `windowed::lane`: the column's rows in the order the column shows them (as placed, from where
+  rows arrive, newest, priority, due), its places handed out as cursors marked with the column
+  and its order, read from the rows of the column alone (`board.md`, *A board read a column's
+  window at a time*).
 - Search (`find`) is a check per row beside the view's filter
-  (`kernel::window::found`, one rule both in memory and as SQL, part of a
+  (`windowed::window::found`, one rule both in memory and as SQL, part of a
   reading's mark). Going to a row by id or number (`around`) counts its rank
   off the index where no row check applies (`Shape::before`,
   `sorted_before`) and reads backward and forward from it (`From::Of`); a row
@@ -340,3 +543,33 @@ record, or anything that deletes.
   Undo where it deletes, never "Delete forever".
 - A channel is trashed through `trash::Trash::delete_channel`. A table cannot
   be deleted this way: only a blueprint declares one.
+
+## Comments and replies
+
+- A comment on a record is a `record.commented` event and a line of the
+  record's history; nothing of the record changes (`Records::say_on`). A reply
+  says what it answers: `parent`, the number that comment was said at in the
+  record's project's journal, which is its line's `seq` (`Records::comment_under`,
+  `POST /api/records/{id}/comments` with `parent`, `mw record comment
+  --reply-to <seq>`; `board history` numbers what was said). It is checked to
+  be something said on that record and put under it where it is no deeper
+  than replies go, else beside the deepest (`studio::replied`,
+  `kernel::topics::placed_under`). A comment from before replies says no
+  `parent` and is read as answering nothing; nothing kept was changed.
+- Its line says whom it replied to (`kernel::worded::replied`, called from
+  `history::line` with the name on the line of what it answers): the usual
+  `<who> said: <words>` becomes `<who> replied to <them>: <words>`, a table's
+  own words gain `(replying to <them>)`. An agent's answer on a card or in a
+  topic is a reply and is said so.
+- A reply is read and told as every comment of its record is: a private
+  table's replies by whoever holds its `reads`, and nobody else is told of
+  one (API suite `replied.rs`).
+- What was said on a few words of a document (`anchor`) is resolved, or
+  opened again, by a comment of its own on the same words that says
+  `resolved` (`true` or `false`; `Saying::resolved`, `records::RESOLVED`,
+  `POST /api/records/{id}/comments` with `resolved`, its words then
+  optional, `mw record comment --on ... --resolve | --reopen`). The last
+  that says either is how they stand: the client marks resolved words no
+  more and keeps every comment (`resolvedOf` in `ui/src/anchored.ts`,
+  `resolvedChains` in `ui/src/replies.ts` for a topic's Comments). Nothing
+  said before is changed. Saying `resolved` without `anchor` is refused.

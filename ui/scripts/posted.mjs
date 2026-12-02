@@ -42,7 +42,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -240,8 +240,10 @@ try {
     if (open && width <= 760) await awayButton.waitFor();
     if ((await awayButton.count()) > 0) await awayButton.click();
     await chip(page, 'shop/docs/brief.md').waitFor();
-    // The pointer off the messages: what is done with a message is shown over it while it is pointed at.
+    // The pointer and the keyboard off the messages: what is done with a message is shown over it while it is pointed at
+    // or has the keyboard, and a dialog closed gives the keyboard back to what opened it (Add to project…, in a message).
     await page.mouse.move(1, height - 1);
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.closest('.message') ? document.activeElement.blur() : undefined));
     const channel = await pageCrowded(page);
     expect(`nothing of the channel's chips over anything else or outside the window at ${width}: ${channel.join('; ')}`, channel.length === 0);
     await page.screenshot({ path: `${out}/posted-6-chips-${width}${looked}.png` });

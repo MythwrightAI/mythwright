@@ -205,6 +205,7 @@ done as a text's step was):
 | `timeout` | How long its step may take (`2m`) | `timeout` |
 | `retry` | `{ "max", "backoff", "factor", "max_backoff" }`: tried again where it fails | `retry` |
 | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | What is done as its step starts, goes well, fails, runs out of time, ends: each `{ "do", "with", "when" }`, filled from the step (`${self.error}`); as it fails or runs out of time an entry may be `retry`, `continue` or `fail` | the step's hooks |
+| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`conductor`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
@@ -1811,6 +1812,48 @@ something posts in it now names and the side panel and a channel's
 list of what runs in it show; the client finds a channel's discussions,
 and the settings of what runs in a channel, by either name.
 
+## As built: a table studied as flashcards (`std/spaced`)
+
+`std/spaced` 1 (`behaviours/std/spaced.js`) schedules the rows of any
+table for review, as flashcards. It takes the project, the table, the
+names of four of its fields (`due`, a date; `interval` and `ease`,
+numbers; `grade`, the field a row is graded in; each defaults to that
+name), the four words a grade is (`grades`, default `again`, `hard`,
+`good`, `easy`) and the zone its days are counted in (`zone`, default
+`UTC`; the client's Study layout applies it with the reader's own).
+
+- **As it is applied** the table is made to keep the history of a change
+  to its rows (`collection.history`, `{ record.updated: "" }`), where it
+  keeps none of that event: a table made from the side panel
+  (`std/table`) keeps no history at all, and what the schedule writes is
+  said in it. Nothing else of the table is changed, and words of its
+  history it has stand.
+- **A row graded** (`record.updated` naming the grade, or a row added; in
+  the row's own turn) is read, and where its grade is one of the four its
+  next interval and ease are worked out (SM-2 with fixed first steps; the
+  rule is written at the top of the script, and its cases are a table,
+  `SCHEDULED`, beside six more): again, a day and ease less 0.2; hard,
+  the interval times 1.2 and ease less 0.15; good, 1 then 3 days then the
+  interval times the ease; easy, 3 days new, else 1.3 times what good
+  gives, and ease plus 0.15; the ease never under 1.3, whole days, good
+  and easy at least a day more than before, at most 36,500 days. The day
+  is asked of `day.after` (`blocks::days`, the factory's clock and
+  `behaviour::at::days_from`), since a behaviour has no clock: today in
+  the zone, and so many days after. The due day, interval, ease and the
+  grade cleared are one `record.update`, whose `worded` (new: a field's
+  change said in the writer's words, `kernel::became::WORDED`, carried in
+  `record.updated`) says the line: `<bot> studied: good, next in 6 days`.
+  Its own write is not heard by it again.
+- **A row with no due day is due now**, and is not written: the Study
+  layout and `mw study` count it among the due.
+- A day is the shortest step, since the row keeps a day: a card graded
+  again is due tomorrow, not in ten minutes.
+
+API suite `spaced.rs` (a table made as a person makes one, graded through
+every grade in a zone behind UTC, the ease floor, a table that is not
+there); `shippedjs.rs` loads it and runs its cases; the behaviour suite's
+`at.rs` holds `days_from`.
+
 ## As built: A/B tests and their judges in JavaScript
 
 Section 5 had these in Rust; the later rule (Rust for the core
@@ -2268,7 +2311,15 @@ done at once, and is left as it is.
 answered by what ships now, so an instance begun under it goes on with
 what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for
 the scripts, `behaviours::WAS` (`std/pipeline` 5, `std/plan` 5,
-`std/feature` 6), which `modules::Scripts::was` finds under the version
+`std/feature` 6, `std/proposal` 6: 7 takes a move into its column said
+late, as the daemon came back, for the card coming and not for a sending
+back, card 629; raced against 6 through a comparison on the same work in
+`proposalraced.rs`, 6 as it last shipped kept as `raced/proposal6.js`:
+in 240 plays 7 came to what 6 did in all but 5, 30 runs, 99 steps, 263
+events, 11 said and 6 turns of the architect each, the same cards, plans
+and history lines; in those 5, with the daemon stopped while the fleet
+was still settling, 6 planned a late card twice, 33, 113, 293, 12 and 7;
+7 never did), which `modules::Scripts::was` finds under the version
 named (`hostscripts.rs`). A run begun under the version before and taken
 up across the upgrade had begun deciding item by item: one whose view has
 the first item's decision (`granted-0`, `fire-1`, `added-1`, …) goes on
@@ -3188,6 +3239,82 @@ policy*).
   `simulated::policied` (a council given in work, the card's and the
   column's policies changed between marks, stopped at each place of the
   council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
+
+## As built: where a worker's questions and reports go
+
+The case: a worker's report that its change was written but not run went
+to the project's channel, while the person worked from the card with an
+agent following it there, and was never seen. What a worker has for a
+person is now said on the card first, naming the card's lead, and in the
+channel only where nobody answers on the card within a wait (`docs/fleet.md`,
+*Where a worker's questions and reports go*).
+
+- **Versions.** `std/working` 19 (18 kept; 20 since, *a board's rules*) works out where it goes and
+  starts `std/asks` 1 (new) once the round has ended; `std/lane-round` 17
+  (16 kept), `std/work` 13 (12 kept) and `std/turn` 10 (9 kept) take
+  `posts` and then say nothing of it themselves; `std/board` 18 (16 and 17 kept) declares a card's four
+  fields; `std/told` 7 (6 kept, `WAS`) hands `naming` on. Each earlier
+  version is the same behaviour under its old number. A round asked for
+  without `posts` (by a stage or a project's own text from before) says
+  what it always said, where it always said it.
+- **Settings.** Four cells of `stages` (`asks_first`, `asks_wait`,
+  `asks_then`, `asks_lead`, grown into older tables as the daemon starts)
+  and the same four fields of a card (`typed::models::ASKS`), read by
+  `deciding::asks` with cases in the `deciding` suite; shown by `GET
+  /api/board/items/{id}/asks` and `mw board asks`.
+- **Events.** `card.asked` is described where it is emitted
+  (`behaviours::events`, `naming` among it). An event of a family anybody
+  may say (`card.*`) was held to its description only where the family
+  was the program's own, so one described is now held to it whatever its
+  family (`behaviour::EventList::fault`); and the API suite's
+  `emitted.rs` reads the behaviours' source for every topic they emit,
+  listing those not described yet.
+- **The timer** is the runner's own `wait` (an event with `timeout`, kept
+  in the step's checkpoint), a row of *Being told, not looking*.
+- **Held by** the API suite's `leads.rs` (followed and answered, nobody
+  answering with and without a lead, a question answered by the lead,
+  each setting by the row and by the card, what is shown) and
+  `asksplayed.rs` (stopped at each place of the saying and the wait).
+
+## As built: a board's rules, and the bot giving the cards it takes
+
+The case: the bot already made a board's moves (a card's history said
+*conductor moved it from ready to doing · via std/lane-round*), but people
+saw a "stage" on the column a card was taken from, nothing on the column
+it went to, and nobody's name in its Assigned to. A stage is now said as a
+rule of the bot's, the bot gives each card it takes to an agent, and how a
+rule goes is three settings with defaults that are what it always did
+(`docs/fleet.md`, *A stage is a rule of the bot's*).
+
+- **Versions.** `std/working` 20 (18 and 19 kept, the same behaviour under
+  their numbers): `agent.assign` before each round, `rules.takes` in
+  `begun` and `go`, and three handlers more (`assigned`, `regiven`, and
+  `by_hand` in `back`), heard last. A stage carried over from 19 runs 20's
+  code, as a Rust behaviour does: its row says nothing of `driven`,
+  `paused` or `gives`, which `std/arrangement` fills with `bot`, `false` and
+  `role`, so the one thing it does that it did not is to write whom a card
+  is given to. The round, the work and the turn are unchanged: a round is
+  asked of the agent the card was given to by its `agent`, which it always
+  took.
+- **Settings.** Four cells of `stages` (`driven`, `paused`, `gives`,
+  `gives_to`; grown into older tables as the daemon starts), read by
+  `deciding::rules` with cases in the `deciding` suite.
+- **Blocks.** `rules.takes` (whether a card is taken now, and why not),
+  `rules::chosen` (who gets it), `rules::said` (each column's sentences,
+  what a rule says where it brings cards, the head's few words), and two
+  words of `work`: `given` and `hand` of `work.turn`, `given` of
+  `work.ended`.
+- **Shown by** `GET /api/board/{project}/rules` (`agents::rules`), `mw board
+  rules`, `mw help rules`, and each column's one menu in the client
+  (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
+  with the board's view (`lanes` of a view, `typed::views::Lane`).
+- **Not raced.** What a running stage does is unchanged where its row says
+  nothing new, but the assignee it writes; no comparison was run of 19
+  against 20.
+- **Held by** the API suite's `ruled.rs` (given by the bot and said so,
+  paused, moved on by a person, each way of choosing, a card given to a
+  person, one given to an agent, one given to another agent while worked),
+  the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
 
 ## As built: every feature of the runner reached and played
 

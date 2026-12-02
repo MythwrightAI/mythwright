@@ -38,7 +38,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -103,8 +103,8 @@ try {
   const names = rail.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
   const at = names.indexOf(`About ${NAME}`);
   expect(`the mark's place just over who is signed in and Settings at the rail's foot, got ${names.join(', ')}`, at === names.length - 3 && names[at + 1].startsWith('You:') && names[at + 2] === 'Settings');
-  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 5).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'].join());
-  const [extensions, about, settings] = [rail.places[4].box, rail.places[at].box, rail.places.at(-1).box];
+  expect(`the side panel's places first, as they were, got ${names.join(', ')}`, names.slice(0, 6).join() === ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'].join());
+  const [extensions, about, settings] = [rail.places[5].box, rail.places[at].box, rail.places.at(-1).box];
   const told = JSON.stringify({ extensions, about, settings, strip: rail.strip });
   expect(`the mark's place as big as the others, in line with them and inside the rail: ${told}`, Math.abs(about.width - settings.width) < 0.5 && Math.abs(about.height - settings.height) < 0.5 && Math.abs(about.left - settings.left) < 0.5 && about.left >= rail.strip.left - 0.5 && about.right <= rail.strip.right + 0.5);
   expect(`the mark's place under the side panel's and over the foot's, none over another: ${told}`, about.top >= extensions.bottom - 0.5 && about.bottom <= rail.places[at + 1].box.top + 0.5);
@@ -241,7 +241,7 @@ try {
   // ---- a phone: the mark on the rail by touch, and each tab -----------------------------------------------------------
   const phone = await opened({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await signIn(phone, 'ada@example.com');
-  const opener = phone.getByRole('button', { name: 'Expand the side panel' });
+  const opener = phone.getByRole('button', { name: 'Expand the side panel', exact: true });
   await opener.tap();
   await sideSettled(phone);
   const onPhone = phone.locator('.rail').getByRole('button', { name: `About ${NAME}`, exact: true });

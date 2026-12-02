@@ -27,7 +27,7 @@ import { gitListed } from '../gitpage.ts';
 import { outlineOf } from '../outlined.ts';
 import { placed, placedItems } from '../foldered.ts';
 import { anyShown, everywhere, keptItems, memberItems, MOST_FILES, narrowed, nothingFound, projectItem, seekHint } from '../panelsought.ts';
-import { everybody } from './direct.tsx';
+import { botsListed, everybody } from './direct.tsx';
 import { touched } from '../phone.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
@@ -37,6 +37,7 @@ import { treeCalled } from '../related.ts';
 import { tableCalled } from '../called.ts';
 import { tabKey as tabKeyOf } from '../tab.ts';
 import { titled } from '../table.ts';
+import { hasDesign } from '../designheld.ts';
 import { tabTitle } from '../workbench.tsx';
 import { listed as listedIn } from '../workspaces.ts';
 
@@ -150,7 +151,7 @@ export function NothingFound({ text, files }: { text: string; files?: boolean })
 export const Sought = createContext<Found | null>(null);
 
 /** The Factory's lines, as what is found knows them. */
-export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', trash: 'factory:trash' };
+export const FACTORY = { activity: 'factory:activity', metrics: 'factory:metrics', api: 'factory:api', trash: 'factory:trash' };
 
 /** What the Resources panel lists, in the order it draws it (`SECTIONS`), held to what was typed. */
 export function resourcesFound(text: string): { found: Found | null; any: boolean } {
@@ -171,6 +172,7 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         tables: tablesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? calledOf(project.id, name) })),
         libraries: librariesOf(project.id).map((name) => ({ name, label: treeCalled(name, listedOf(project.id)) ?? titled(name) })),
         mockups: mockupsOf(project.id).map((name) => ({ name, label: titled(name) })),
+        design: hasDesign(project.id),
         blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[project.id]),
         files: project.folder !== 'own' ? (trees.value[project.id] ?? []) : null,
         environments: namesOf(project.id),
@@ -181,8 +183,9 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
     ),
     { id: FACTORY.activity, says: ['Activity'] },
     { id: FACTORY.metrics, says: ['Measurements'] },
+    { id: FACTORY.api, says: ['API', 'routes', 'HTTP'] },
     // Everybody here and the agents of the workspace, under the Members line (`direct.tsx`), found by name and by the words beside each.
-    ...memberItems(everybody.value),
+    ...memberItems([...everybody.value, ...botsListed.value.map((line) => ({ actor: line.key, name: line.name, said: line.said }))]),
     { id: FACTORY.trash, says: ['Trash', 'deleted'] },
   ];
   const found = narrowed(items, text);

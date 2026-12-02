@@ -1,8 +1,9 @@
 //! One test binary for the crate; add modules here.
 //!
 //! The window itself is not tested here: these cover how the app decides
-//! where the daemon is and whether it needs starting, and (in `window`) what
-//! it and the client say to each other about the window.
+//! where the daemon is and whether it needs starting, (in `window`) what
+//! it and the client say to each other about the window, and (in `placed`)
+//! where the window opens and what is kept of where it was.
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -116,6 +117,7 @@ fn trouble_is_shown_as_a_page_with_the_message_made_safe() {
 }
 
 mod asked;
+mod placed;
 mod window;
 
 #[test]

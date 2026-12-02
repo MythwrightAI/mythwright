@@ -80,8 +80,9 @@ fn row_of<'a>(rows: &'a [Record], project: &str, flag: &str) -> kernel::Result<&
     }
 }
 
-async fn environment(app: &App, project: &str, name: &str) -> kernel::Result<Environment> {
-    app.engine.environment_of(project, name).await?.ok_or_else(|| super::environments::missing(project, name))
+/// `name` of `project`, as `who` may see it (`environments::members`).
+async fn environment(app: &App, who: &Principal, project: &str, name: &str) -> kernel::Result<Environment> {
+    super::environments::seen(app, who, project, name).await
 }
 
 /// Each flag with what it says in each environment, the environments, and
@@ -91,7 +92,11 @@ async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     who.require("projects:read")?;
     app.studio.projects.get(&id).await?;
     let rows = rows(&app, &id, &who).await?;
-    let environments = app.engine.environments_of(&id).await?;
+    // What each says, of those whoever asks sees (`environments::members`).
+    let looking = environments::members::Looking::of(&who);
+    let page = app.engine.environments_page(&id).await?;
+    let mut environments = app.engine.environments_of(&id).await?;
+    environments.retain(|one| looking.sees(&page, one));
     // An agent is shown what is marked for agents, as of any variable.
     let agent = who.kind == PrincipalKind::Agent;
     let shown_of = |environment: &Environment, variable: &str| {
@@ -150,7 +155,7 @@ async fn set(
     app.studio.projects.get(&id).await?;
     let rows = rows(&app, &id, &who).await?;
     let row = row_of(&rows, &id, &flag)?;
-    let environment = environment(&app, &id, &name).await?;
+    let environment = environment(&app, &who, &id, &name).await?;
     let (called, kind) = (cell(row, "name"), Kind::read(&cell(row, "kind")));
     let asked = body.get("value").cloned().unwrap_or(Value::Null);
     let was = environment.vars.get(&flags::variable(&called)).map(|var| var.value.clone());
@@ -235,7 +240,7 @@ async fn taken_away(
     let row = row_of(&rows, &id, &flag).ok();
     let called = row.map(|row| cell(row, "name")).unwrap_or_else(|| flag.clone());
     let kind = row.map_or(Kind::Switch, |row| Kind::read(&cell(row, "kind")));
-    environment(&app, &id, &name).await?;
+    environment(&app, &who, &id, &name).await?;
     let flagging = Flagging {
         project: &id,
         environment: &name,
@@ -269,7 +274,7 @@ async fn compare(
     let row = row_of(&rows, &id, &flag)?;
     let called = cell(row, "name");
     let name = text("environment");
-    let environment = environment(&app, &id, &name).await?;
+    let environment = environment(&app, &who, &id, &name).await?;
     let says =
         environment.vars.get(&flags::variable(&called)).map(|var| var.value.clone()).unwrap_or(Value::Null);
     let counts = match body.get("counts") {
@@ -278,7 +283,7 @@ async fn compare(
             .map_err(|wrong| Error::invalid(format!("`counts` is each thing to count: {wrong}")))?,
     };
     let (behaviour, per, param) = (text("blueprint"), text("per"), text("param"));
-    let asked = flags::compared(flags::Compared {
+    let asked = comparisons::flagged::compared(comparisons::flagged::Compared {
         flag: &called,
         environment: &name,
         percentage: &says,

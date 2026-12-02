@@ -106,6 +106,8 @@ impl Board {
                     created_by: card.9.clone(),
                     created: card.10,
                     updated: card.11,
+                    edited: card.11,
+                    edited_by: None,
                 };
                 self.collections.restore(&collection, record).await?;
             }

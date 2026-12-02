@@ -6,24 +6,45 @@ use journal::optional;
 use kernel::Event;
 
 use crate::filed::NTH;
-use crate::{Agents, Slot, TurnRequest};
-
-/// How many earlier messages of a channel an agent is shown with a new one.
-const CONTEXT_MESSAGES: usize = 12;
-
-/// How a file is shown to whoever reads a channel, as an agent asked there
-/// is told: attached with this program's own command. Told nothing, one
-/// said where its file was, in a folder of the device the reader has no
-/// way to.
-fn attaching(channel: &str) -> String {
-    format!(
-        "To show somebody a file, attach it, since where it is on this device means nothing to whoever \
-         reads the channel: `{cli} post {channel} --attach <file> <words>`",
-        cli = brand::CLI
-    )
-}
+use crate::{Agents, Slot, TurnRequest, prompts};
 
 impl Agents {
+    /// What an agent asked in a channel that is not its project's own is
+    /// told first: that it answers for its own project there, since the
+    /// fleets of others may report there too. Nothing in its project's own.
+    fn told_whose(&self, agent: &str, projects: &[(String, String)], channel: Option<&str>) -> String {
+        match projects.iter().find(|(name, _)| name == agent) {
+            Some((_, project)) if Some(project.as_str()) != channel => {
+                let with = [("agent", agent), ("project", project.as_str())];
+                format!("{} ", self.told(&prompts::WHOSE, Some(project), &with))
+            }
+            _ => String::new(),
+        }
+    }
+
+    /// Each of `listening` with the project it is of, by its id and by
+    /// what it is called; one of no project is of none here. Read only
+    /// where there are several to choose among.
+    async fn listening(
+        &self,
+        listening: &[&str],
+        projects: &[(String, String)],
+    ) -> Vec<(String, String, String)> {
+        let mut heard = Vec::new();
+        for agent in listening {
+            let project = projects.iter().find(|(name, _)| name == agent).map(|(_, project)| project.clone());
+            let project = project.unwrap_or_default();
+            let called = match (listening.len() > 1, project.is_empty()) {
+                (true, false) => {
+                    self.inner.studio.projects.get(&project).await.map(|one| one.name).unwrap_or_default()
+                }
+                _ => String::new(),
+            };
+            heard.push((agent.to_string(), project, called));
+        }
+        heard
+    }
+
     /// Whether `slot` has a turn for `message` already, in any file that
     /// holds a turn of its. An agent has one turn for a message however
     /// many times the message is seen, which the database holds for the
@@ -91,6 +112,26 @@ impl Agents {
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
         newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(channel, _)| channel)
+    }
+
+    /// The card `slot` has a turn in hand on just now, asked there in what
+    /// is said on it (`crate::carded`), the newest where it has several:
+    /// where what it asks for while it works is told back.
+    pub async fn card_in_hand(&self, slot: &str) -> Option<String> {
+        let (lookup, held) = (slot.to_string(), self.may_hold(slot));
+        let in_hand = move |connection: &mut rusqlite::Connection| {
+            optional(connection.query_row(
+                &format!(
+                    "SELECT thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' AND channel IS NULL \
+                     AND kind = 'message' AND thread LIKE 'card:%' ORDER BY rowid DESC LIMIT 1"
+                ),
+                [&lookup],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+            ))
+        };
+        let newest = self.of_each(held, in_hand).await.ok()?;
+        let (thread, _) = newest.into_iter().flatten().max_by_key(|(_, nth)| *nth)?;
+        thread.strip_prefix(crate::carded::THREAD).map(str::to_string)
     }
 
     /// The model that writes what `slot` posts for itself in `channel` while
@@ -200,6 +241,9 @@ impl Agents {
                 }
             }
         }
+        // Whose each is, for what is said naming nobody where several listen.
+        let projects: Vec<(String, String)> =
+            slots.iter().filter_map(|slot| Some((slot.name.clone(), slot.project.clone()?))).collect();
         // One this factory does not start is asked nothing by what is
         // said: a message that names it is there for it to read, and
         // starts nothing. Nor is it the channel's one agent, to whom
@@ -256,8 +300,24 @@ impl Agents {
             };
             match already {
                 Some(agent) => targets.push(agent),
-                None if listening.len() == 1 => targets.push(listening[0]),
-                None => {}
+                // In the channel itself, its one listening agent; of
+                // several (the fleets of several projects share it), the
+                // one whose project it names (`kernel::shared`).
+                None => {
+                    let body = text("body");
+                    let heard = self.listening(&listening, &projects).await;
+                    let heard: Vec<kernel::shared::Listening> = heard
+                        .iter()
+                        .map(|(agent, project, called)| kernel::shared::Listening {
+                            agent: agent.as_str(),
+                            project: project.as_str(),
+                            called: called.as_str(),
+                        })
+                        .collect();
+                    if let Some(agent) = kernel::shared::heard_by(&body, &heard) {
+                        targets.extend(listening.iter().copied().find(|one| *one == agent));
+                    }
+                }
             }
         }
         targets.retain(|name| author != format!("agent:{name}"));
@@ -272,36 +332,35 @@ impl Agents {
         // What the agent is shown: in a thread, the thread; otherwise the
         // channel's recent messages. An agent in a thread can still read
         // the channel for itself when it needs to.
+        // How a file is shown to whoever reads it: attached with this
+        // program's own command. Told nothing, one said where its file
+        // was, in a folder of the device the reader has no way to.
+        let (name, whose) = (channel.name.as_str(), channel.project.as_deref());
+        let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
+        // How many earlier messages it is shown, as the channel says.
+        let context = studio.channels.limits_of(&channel_id).await.shown.max(0) as usize;
         let (mut prompt, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
                     said.iter().filter(|message| message.id != message_id).cloned().collect();
                 // The message the thread hangs from is always shown, with
                 // the most recent of what was said under it.
-                let skip = earlier.len().saturating_sub(CONTEXT_MESSAGES).max(1).min(earlier.len());
+                let skip = earlier.len().saturating_sub(context).max(1).min(earlier.len());
                 let mut shown: Vec<_> = earlier.first().cloned().into_iter().collect();
                 shown.extend(earlier.into_iter().skip(skip));
                 // Which thread, and how something is put in it: its answer
                 // is said here for it, and a file it has made it posts
                 // itself, which lands here while it answers and in the
                 // channel at any other time unless it says the thread.
-                let opening = format!(
-                    "You are in a thread in the channel #{name}. Only the thread is shown here; \
-                     `{cli} read {name}` shows what was said in the channel itself, if you need it. \
-                     What you answer is said in this thread, and so is what you post in #{name} while you \
-                     answer. {attach} (with `--thread {root}` at any other time, and `--top` to say it in \
-                     the channel itself).",
-                    name = channel.name,
-                    cli = brand::CLI,
-                    attach = attaching(&channel.name),
-                );
-                (opening, shown)
+                let with =
+                    [("channel", name), ("cli", brand::CLI), ("attach", &attach), ("root", root.as_str())];
+                (self.told(&prompts::IN_THREAD, whose, &with), shown)
             }
             None => (
-                format!("You are in the channel #{}. {}.", channel.name, attaching(&channel.name)),
+                self.told(&prompts::IN_CHANNEL, whose, &[("channel", name), ("attach", &attach)]),
                 studio
                     .channels
-                    .messages(own, &channel_id, Some(&message_id), CONTEXT_MESSAGES)
+                    .messages(own, &channel_id, Some(&message_id), context)
                     .await
                     .unwrap_or_default(),
             ),
@@ -338,19 +397,22 @@ impl Agents {
                 .collect()
         };
         if !history.is_empty() {
-            prompt.push_str(" Earlier messages, oldest first:\n");
+            prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
             for message in &history {
                 let attached = files(&message.attachments);
-                prompt.push_str(&format!("[{}] {}{attached}\n", message.author_name, message.body));
+                // A line of another project's than the channel's says whose it is.
+                let of = match &message.about {
+                    Some(about) if channel.project.as_ref() != Some(about) => format!(" · {about}"),
+                    _ => String::new(),
+                };
+                prompt.push_str(&format!("[{}{of}] {}{attached}\n", message.author_name, message.body));
             }
         }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
-        prompt.push_str(&format!(
-            "\nThe newest message, from {}, is for you:\n{}{}",
-            text("author_name"),
-            text("body"),
-            files(&newest.unwrap_or_default())
-        ));
+        let newest = format!("{}{}", text("body"), files(&newest.unwrap_or_default()));
+        let author = text("author_name");
+        let with = [("author", author.as_str()), ("message", newest.as_str())];
+        prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
         // A thread is a conversation of its own, and remembered as one.
         let conversation = match &thread {
             Some(root) => format!("thread:{root}"),
@@ -366,7 +428,7 @@ impl Agents {
                 slot: name.to_string(),
                 kind: "message".into(),
                 thread: conversation.clone(),
-                prompt: prompt.clone(),
+                prompt: format!("{}{prompt}", self.told_whose(name, &projects, channel.project.as_deref())),
                 channel: Some(channel_id.clone()),
                 reply_to: Some(message_id.clone()),
                 // Where the channel takes plans, the agent says whether its answer is one.

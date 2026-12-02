@@ -30,6 +30,7 @@ pub mod door;
 pub mod events;
 pub mod http;
 pub mod hub;
+pub mod invited;
 pub mod member;
 pub mod own;
 pub mod place;
@@ -538,6 +539,7 @@ impl Gateway {
             name: linked.device.clone(),
             scopes: linked.scopes.clone(),
             key: None,
+            held_back: Vec::new(),
         }
     }
 

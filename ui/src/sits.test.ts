@@ -51,6 +51,14 @@ test('what sits beside a table is listed by name, whatever order its tables were
   assert.deepEqual(besideOf('notes', [stages, notes, segments, board, agents]), []);
 });
 
+test('a project\'s setting kept as a table beside its board is no table of the board\'s, and no line of its own either', () => {
+  const visuals = table('page-visuals', { beside: 'board', model: 'page-visuals' });
+  assert.deepEqual(besideOf('board', [stages, visuals, board, agents]).map((one) => one.name), ['agents', 'stages']);
+  assert.equal(sitsBeside(visuals, [stages, visuals, board, agents]), 'board', 'beside the board, so no line under the project');
+  const plain = table('page-visuals', { beside: 'board' });
+  assert.deepEqual(besideOf('board', [plain, board]).map((one) => one.name), ['page-visuals'], 'a table of that name that is no setting is listed');
+});
+
 test('a row is about what its table\'s field says, and about what it is called where that says nothing', () => {
   assert.equal(aboutOf(stages, row('stages', 1, { title: 'work', column: 'ready' })), 'ready');
   // A cell never filled, emptied, or filled with spaces says nothing.

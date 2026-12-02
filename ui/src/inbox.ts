@@ -27,6 +27,7 @@
 // What reads and follows is `inboxed.ts`.
 
 import { partsOf } from './codeblocks.ts';
+import { plainOf } from './prose.ts';
 import { withOf } from './conversed.ts';
 import { hashed } from './kept.ts';
 import { ago, when } from './util.ts';
@@ -68,6 +69,9 @@ export interface OnRecord {
   topic?: string;
   /** What that change did, in a few words, where it is no comment (`Revised the page`): said in place of words. */
   did?: string;
+  /** Where it is a reply: who said the comment it answers, and that comment's place in the history (`threads.ts`). */
+  replied?: string;
+  parent?: number;
 }
 
 /** One line of the box, as it was read. */
@@ -96,6 +100,8 @@ export interface Line {
   on_record?: OnRecord;
   /** What a blueprint told it with beside its words, each a part with a `kind` (`reviewed.ts`): as kept, and read for what each comes to now. */
   parts?: unknown[];
+  /** Whose words a told line hands on, where they are an agent's, by its name, as it was when it was told. */
+  agent?: string;
 }
 
 /** What is said of a box as it changes, as far as these go by it. */
@@ -124,10 +130,10 @@ export function ofConversation(line: Line): boolean {
   return line.said?.conversation === true;
 }
 
-/** Where a line is of, in a few words: its channel as it is called, with that it is a thread where it is one; a conversation by what it is about and who else is in it. */
+/** Where a line is of, in a few words: its channel as it is called, with that it is a thread where it is one; a conversation by what it is about and who else is in it; a record by what it is called, with whom a reply answers. */
 export function whereOf(line: Line): string {
   const on = line.on_record;
-  if (on) return `on ${[...(on.path ?? []), on.title ?? on.record].join(' › ')}`;
+  if (on) return `on ${[...(on.path ?? []), on.title ?? on.record].join(' › ')}${on.replied ? `, in reply to ${on.replied}` : ''}`;
   const said = line.said;
   if (!said) return '';
   if (said.conversation) return `${said.channel_title ?? ''} · with ${withOf(said.members ?? [], line.owner)}`;
@@ -141,9 +147,13 @@ export function fromOf(line: Line): string {
   return line.said?.author_name ?? line.on_record?.who ?? line.from.slice(line.from.indexOf(':') + 1);
 }
 
-/** What a line says: the message's words, or its own; of a change of a page that is no reply, what it did. */
+/**
+ * What a line says, on one line: the message's words, or its own; of a change of a page that is no reply, what it
+ * did. Its marks are drawn as nothing (`plainOf`): a told line is mostly an agent's Markdown, and the box said its
+ * `**` and backticks as they were written.
+ */
 export function wordsOf(line: Line): string {
-  return (line.said?.body ?? line.on_record?.did ?? line.on_record?.body ?? line.says ?? '').replace(/\s+/g, ' ').trim();
+  return plainOf(line.said?.body ?? line.on_record?.did ?? line.on_record?.body ?? line.says ?? '');
 }
 
 /** What a line is called, whole, for whoever hears it read out or points at it. */
@@ -302,7 +312,7 @@ export function isOf(id: string, event: Changed): boolean {
 }
 
 /** What a line a blueprint told opens. */
-export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string };
+export type Thing = { kind: 'channel'; id: string } | { kind: 'running'; id: string } | { kind: 'run'; id: string } | { kind: 'record'; id: string } | { kind: 'settings'; id: string };
 
 /**
  * What pressing a line a blueprint told opens, by the id it says:
@@ -316,6 +326,8 @@ export function thingOf(line: Line, channels: string[]): Thing | null {
   const id = line.kind === 'told' ? line.place.trim() : '';
   if (!id) return null;
   if (channels.includes(id)) return { kind: 'channel', id };
+  // What the daemon offers that is answered in Settings (the workspace of the factory's own parts).
+  if (id === 'settings') return { kind: 'settings', id };
   // As an id of something running is told wherever one is written (`running.ts`): long, with a figure in it.
   if (/^in_(?=[a-z]*\d)[0-9a-z]{10,}$/.test(id)) return { kind: 'running', id };
   // A run is told the same way, beginning as a run's id does.

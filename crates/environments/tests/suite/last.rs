@@ -112,12 +112,12 @@ fn something_running_under_it_with_no_run_read_is_said_and_never_that_it_never_r
 fn where_nothing_ran_one_that_names_no_deploy_blueprint_says_the_command_that_names_one() {
     let nothing = Read { whole: true, ..Read::default() };
     let unsaid = last("shop", "dev", None, None, Some(&nothing));
-    let command = format!("`{} project environment shop dev deploy <blueprint>`", brand::CLI);
+    let command = format!("`{} project environment shop dev builder <name>`", brand::CLI);
     assert_eq!(
         said(&unsaid),
         (
             "unsaid",
-            format!("nothing has run under it, and no blueprint loads it from a branch: {command} names one")
+            format!("nothing has run under it, and no builder is chosen to load it from a branch: {command} chooses one")
                 .as_str(),
             None
         )
@@ -126,13 +126,13 @@ fn where_nothing_ran_one_that_names_no_deploy_blueprint_says_the_command_that_na
     assert_eq!(
         last("shop", "dev", None, None, Some(&cut)).said,
         format!(
-            "nothing among the project's latest {RUNS} runs ran under it, and no blueprint loads it from a branch: {command} names one"
+            "nothing among the project's latest {RUNS} runs ran under it, and no builder is chosen to load it from a branch: {command} chooses one"
         )
     );
     // Whoever may not be told what runs is told only what the environment says of itself.
     assert_eq!(
         last("shop", "dev", None, None, None).said,
-        format!("No blueprint loads it from a branch: {command} names one")
+        format!("No builder is chosen to load it from a branch: {command} chooses one")
     );
 }
 

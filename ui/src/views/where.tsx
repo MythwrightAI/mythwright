@@ -13,7 +13,8 @@
 // It is words and nothing is pressed: an upright mark filled with the
 // accent, on the rail among the buttons, was taken for one of them. The
 // way to the others on the device is in Settings, with what a
-// profile is. They are read when that is shown, not kept: which
+// profile is, and, for whoever manages this factory, the way to start
+// another over (`profilereset.tsx`). They are read when that is shown, not kept: which
 // factories are on the device changes rarely, and nothing here asks
 // again on a timer.
 
@@ -21,7 +22,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { alone, places } from '../profiles.ts';
 import type { Profile } from '../profiles.ts';
-import { meta } from '../store.ts';
+import { me, meta } from '../store.ts';
+import { StartOver } from './profilereset.tsx';
 import { Prose } from '../ui.tsx';
 import { classes } from '../util.ts';
 
@@ -73,6 +75,10 @@ export function WherePanel() {
 function Listed() {
   const [found, setFound] = useState<Profile[] | null>(null);
   const [problem, setProblem] = useState('');
+  // Another profile being started over, by name (`profilereset.tsx`): offered to whoever manages this factory.
+  const [starting, setStarting] = useState<string | null>(null);
+  const scopes = me.value?.principal.scopes ?? [];
+  const manages = scopes.includes('*') || scopes.includes('admin');
   useEffect(() => {
     let stale = false;
     api.profiles().then(
@@ -105,7 +111,7 @@ function Listed() {
               </>
             );
             return (
-              <li key={place.key} aria-current={place.here ? 'true' : undefined}>
+              <li key={place.key} aria-current={place.here ? 'true' : undefined} class="where-line">
                 {/* Another factory is another address: it is gone to, as any page is, and asks who is there. */}
                 {place.to ? (
                   <a class="where-place" href={place.to}>
@@ -114,11 +120,17 @@ function Listed() {
                 ) : (
                   <div class={classes('where-place', place.here && 'here')}>{inside}</div>
                 )}
+                {manages && !place.here && (
+                  <button type="button" class="ghost where-reset" onClick={() => setStarting(place.name)}>
+                    Start over…
+                  </button>
+                )}
               </li>
             );
           })}
         </ul>
       )}
+      {starting && <StartOver name={starting} onClose={() => setStarting(null)} />}
       {found && alone(found) && (
         <p class="faint">
           There is no other on this device. <code>{meta.value?.cli} up --profile &lt;name&gt;</code> starts one.

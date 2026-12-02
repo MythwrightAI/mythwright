@@ -36,7 +36,7 @@ async fn sent_back(rig: &Rig, id: &str, note: Option<&str>) {
 async fn runs_of(rig: &Rig, handler: &str) -> usize {
     let all = rig.read("/api/instances?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@18")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@21")
     {
         let id = one["id"].as_str().unwrap().to_string();
         if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
@@ -201,6 +201,7 @@ async fn a_cards_history_says_who_sent_it_back_and_why_and_each_round_of_work() 
         [
             "Ada added it to draft",
             "Ada moved it from draft to ready",
+            "conductor assigned it to shop-worker-1 · by the rule for Ready",
             "conductor moved it from ready to doing",
             "shop-worker-1 worked on it",
             branch.as_str(),

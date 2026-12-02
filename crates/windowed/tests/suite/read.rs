@@ -1,5 +1,5 @@
-use kernel::window::figures::Counting;
 use serde_json::json;
+use windowed::window::figures::Counting;
 use windowed::{Answer, Counts, RECORD, read_record};
 
 #[test]
@@ -7,13 +7,18 @@ fn a_record_is_read_from_its_row_by_the_columns_said_for_it() {
     let connection = rusqlite::Connection::open_in_memory().unwrap();
     let statement = format!(
         "SELECT {RECORD} FROM (SELECT 'shop-3' AS id, 'shop' AS project, 'board' AS collection, 3 AS number, \
-         '{{\"title\":\"Tea\"}}' AS data, 2.5 AS position, 'user:ada' AS created_by, 10 AS created, 20 AS updated)"
+         '{{\"title\":\"Tea\"}}' AS data, 2.5 AS position, 'user:ada' AS created_by, 10 AS created, 20 AS updated, NULL AS edited, NULL AS edited_by)"
     );
     let record = connection.query_row(&statement, [], read_record).unwrap();
     assert_eq!(record.id, "shop-3");
     assert_eq!(record.number, 3);
     assert_eq!(record.data.get("title"), Some(&json!("Tea")));
     assert_eq!((record.position, record.created, record.updated), (2.5, 10, 20));
+    assert_eq!(
+        (record.edited, record.edited_by),
+        (20, None),
+        "a row from before was last edited as it was written"
+    );
 }
 
 #[test]
@@ -55,6 +60,8 @@ fn a_record_written_as_a_file_is_read_back_as_it_was() {
         created_by: "user:ada".into(),
         created: 1,
         updated: 2,
+        edited: 2,
+        edited_by: Some("user:bea".into()),
     };
     let text = windowed::files::write(&fields, &record);
     assert!(text.starts_with("---\nstatus: \"ready\"\n"));

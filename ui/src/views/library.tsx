@@ -5,29 +5,47 @@
 // adds is the library itself: what there is, a new document, the library
 // read as pages, and which documents something was said on: a mark with
 // how many, which opens the document with its comments showing over its
-// text. What was said is read there, on the document's own page.
+// text. What was said is read there, on the document's own page. Beside
+// the documents are the library's other files (pictures and anything
+// brought into a document or dropped on a folder, `brought.ts`): a folder
+// can be looked at alone, as its files or as a gallery of its pictures
+// (and its 3D models),
+// and files dropped on a folder go in it.
 
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { CHANGES, changes, fileOf, folderOf, isLibrary, pathOf, placeFor, shelves, titleOf } from '../library.ts';
-import type { Kept } from '../library.ts';
-import { agents, attempt, collections, openTab, projectName } from '../store.ts';
+import { galleryIn, isGalleryFile, shownOf } from '../brought.ts';
+import type { Shown } from '../brought.ts';
+import { CHANGES, changes, fileOf, folderOf, isLibrary, pathOf, placeFor, placeOf, shelves, titleOf } from '../library.ts';
+import type { Kept, Shelf } from '../library.ts';
+import { agents, attempt, collections, openTab, projectName, trees } from '../store.ts';
 import type { Field as Column, Row } from '../table.ts';
 import { columns as columnsOf, titled } from '../table.ts';
-import { Empty, Field, Modal, useEvents, useFocus } from '../ui.tsx';
-import { ago } from '../util.ts';
+import { Empty, Field, Modal, Pills, useEvents, useFocus } from '../ui.tsx';
+import { ago, classes, fileSize } from '../util.ts';
+import { dropped, useDropping } from './bringing.tsx';
+import { Gallery } from './gallery.tsx';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
+import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
+import { Bands } from './ordered.tsx';
 import { libraryShare } from './shared.tsx';
 import { TableActs } from './tablehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
 import { Titled } from './pagehead.tsx';
 import { Turn } from './table.tsx';
 import { opensInto, Within } from './within.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+
+/** How a folder of a library is looked at alone: its documents and files, or its pictures. */
+type Look = 'files' | 'gallery';
+
+/** What a file of a library is marked with, by how it is shown. */
+const KIND_MARK: Record<Shown, string> = { picture: '▣', video: '▶', sound: '♪', pdf: '▤', model: '⬡', text: '≡', file: '◫' };
 
 export function LibraryView({ project, name }: { project: string; name: string }) {
   const library = (collections.value[project] ?? []).find((one) => one.name === name && isLibrary(one));
@@ -45,12 +63,19 @@ export function LibraryView({ project, name }: { project: string; name: string }
   const said = useCommented(project, name);
   // The documents that are opened into what names them, where anything does.
   const [opened, setOpened] = useKept<string[]>('library.opened', []);
+  // The folder looked at alone (`''` the library's own), and how; every folder where none is.
+  const [at, setAt] = useKept<string | null>('library.at', null);
+  const [looked, setLook] = useKept<Look>('library.look', 'files');
+  // Files dropped on a folder go in it; on the page elsewhere, in the folder looked at.
+  const dropping = useDropping((folder, files) => library && void dropped(project, placeOf(library, folder), files));
   const deeper = opensInto(project, name);
   // What its documents name, where a field names records of another table.
   const others = useNamed(project, library?.fields ?? [], name);
   // Its own look is the list, by folder; whoever reads it saves other views
   // of the same documents beside that: a table, a gallery, a calendar.
   const views = useViews(project, library, name, 'list');
+  // How it is laid out, filtered and sorted, in a panel beside it that its tab keeps.
+  const tools = useTableTools();
   if (!library) {
     return (
       <Empty title="There is no library here">
@@ -70,19 +95,31 @@ export function LibraryView({ project, name }: { project: string; name: string }
     const made = await attempt(() => api.addRecord(project, library.name, fields));
     if (made) openTab({ kind: 'file', project, path: fileOf(library, made) });
   };
-  const byFolder = (
-    <div class="rows-page">
-      {rows?.length === 0 && (
-        <Empty title="No documents yet">
-          Write the first one here, or put a Markdown file in {folder ? <code>{folder}/</code> : 'the project'}: it is in the library as soon as it is there.
-        </Empty>
-      )}
-      {shelves(rows ?? []).map((shelf) => (
-        <section key={shelf.folder} class="library-shelf" aria-label={shelf.folder || titled(name)}>
-          {shelf.folder && <h2>{shelf.folder}/</h2>}
-          <div class="rows-list">
-            {shelf.rows.map((row) => (
-              <Fragment key={row.id}>
+  const tree = trees.value[project] ?? [];
+  // Looking at one folder: its documents and files, or its pictures as a gallery.
+  const within = (all: Shelf[]) => (at === null ? all : all.filter((shelf) => at === '' || shelf.folder === at || shelf.folder.startsWith(`${at}/`)));
+  // Gathered by a field (tags), each thing it names is a band of the documents that name it, by folder within it;
+  // held to some, only the documents that hold one are listed, and none of the other files.
+  const gathered = library.fields.find((field) => field.name === views.group);
+  const held = views.filter.length > 0;
+  const look = (folder: string, how: Look) => {
+    setAt(folder);
+    setLook(how);
+  };
+  const shelfOf = (shelf: Shelf) => {
+    const pictures = shelf.files.filter((one) => isGalleryFile(one.path)).length;
+    return (
+      <section key={shelf.folder} class={classes('library-shelf', dropping.over === shelf.folder && 'dropping')} aria-label={shelf.folder || titled(name)} {...dropping.on(shelf.folder)}>
+        {shelf.folder && (
+          <h2>
+            <button type="button" class="ghost link library-folder" title={`Look in ${shelf.folder}/ alone`} onClick={() => look(shelf.folder, 'files')}>
+              {shelf.folder}/
+            </button>
+          </h2>
+        )}
+        <div class="rows-list">
+          {shelf.rows.map((row) => (
+            <Fragment key={row.id}>
               <div class="library-line">
                 {deeper && (
                   <Turn
@@ -99,19 +136,85 @@ export function LibraryView({ project, name }: { project: string; name: string }
                 </button>
                 <CommentMark count={said[row.id] ?? 0} title={titleOf(row)} onOpen={() => comment(row)} />
               </div>
-                {deeper && opened.includes(row.id) && (
-                  <div class="rows-within">
-                    <Within project={project} name={name} id={row.id} />
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </div>
-        </section>
-      ))}
+              {deeper && opened.includes(row.id) && (
+                <div class="rows-within">
+                  <Within project={project} name={name} id={row.id} />
+                </div>
+              )}
+            </Fragment>
+          ))}
+          {shelf.files.map((file) => (
+            <div key={file.path} class="library-line">
+              <button class="rows-line library-file" title={`Open ${file.path}`} onClick={() => openTab({ kind: 'file', project, path: file.path })}>
+                <span class="library-file-kind" aria-hidden="true">
+                  {KIND_MARK[shownOf(file.path) ?? 'file']}
+                </span>
+                <span class="truncate">{file.path.split('/').pop()}</span>
+                <span class="grow" />
+                <span class="faint">{fileSize(file.size)}</span>
+              </button>
+            </div>
+          ))}
+        </div>
+        {pictures > 0 && (
+          <button type="button" class="ghost library-gallery" title={`The pictures of ${shelf.folder ? `${shelf.folder}/` : 'the library'} as a gallery`} onClick={() => look(shelf.folder, 'gallery')}>
+            Gallery ({pictures})
+          </button>
+        )}
+      </section>
+    );
+  };
+  const byFolder = (shown: Row[]) => (
+    <div class={classes('rows-page', 'library-folders', dropping.over === (at ?? '') && 'dropping')} {...dropping.on(at ?? '')}>
+      {at !== null && (
+        <div class="library-at">
+          <button type="button" class="ghost" onClick={() => setAt(null)}>
+            ← Every folder
+          </button>
+          <strong class="truncate">{at ? `${at}/` : folder ? `${folder}/` : 'The project'}</strong>
+          <Pills
+            value={looked}
+            options={[
+              ['files', 'Files'],
+              ['gallery', 'Gallery'],
+            ]}
+            onChange={setLook}
+          />
+        </div>
+      )}
+      {at !== null && looked === 'gallery' ? (
+        <Gallery project={project} pictures={galleryIn(tree, placeOf(library, at)).map((one) => one.path)} label={`The pictures of ${at ? `${at}/` : 'the library'}`} />
+      ) : (
+        <>
+          {rows?.length === 0 && shelves([], tree, library).length === 0 && (
+            <Empty title="No documents yet">
+              Write the first one here, or put a Markdown file in {folder ? <code>{folder}/</code> : 'the project'}: it is in the library as soon as it is there.
+            </Empty>
+          )}
+          {gathered ? (
+            <Bands rows={shown} by={gathered} named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }} at={views.at} each={(only) => within(shelves(only ?? shown, held ? [] : tree, library)).map(shelfOf)} />
+          ) : (
+            within(shelves(shown, held ? [] : tree, library)).map(shelfOf)
+          )}
+          <p class="faint library-drop-said">Drop pictures or files on a folder to put them in it, or paste them into a document.</p>
+        </>
+      )}
     </div>
   );
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <ViewsTools
+          tools={tools}
+          views={views}
+          rows={rows}
+          what="document"
+          details={() => <TableDetails tab={{ kind: 'library', project, name }} table={library} rows={rows} what="document" />}
+        />
+      )}
+    >
     <div class="split">
       <div class="view-head">
         <Titled>
@@ -130,12 +233,13 @@ export function LibraryView({ project, name }: { project: string; name: string }
         </Titled>
         <span class="grow" />
         {/* The library as pages, and written out as pages, is what it is shared by. */}
-        <TableActs tab={{ kind: 'library', project, name }} table={library} rows={rows} share={() => libraryShare(project, library)} />
+        <TableActs tab={{ kind: 'library', project, name }} table={library} rows={rows} share={() => libraryShare(project, library)} tool={tools.tool} />
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} onTool={tools.show} />
       </div>
+      <div class="table-body">
       {rows === null ? (
         <div class="rows-page">
           <p class="faint">Reading</p>
@@ -143,7 +247,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
       ) : (
         <Laid
           views={views}
-          own={{ list: () => byFolder }}
+          own={{ list: byFolder }}
           fields={columnsOf(library.fields).filter((field) => field.name !== 'body')}
           rows={rows}
           onAdd={(title) => void write(title)}
@@ -158,8 +262,10 @@ export function LibraryView({ project, name }: { project: string; name: string }
           }}
         />
       )}
+      </div>
       {adding && <NewDocument project={project} library={library} canPlace={library.fields.some((field) => field.name === 'path')} onClose={() => setAdding(false)} />}
     </div>
+    </TableWith>
   );
 }
 

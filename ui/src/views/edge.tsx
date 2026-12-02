@@ -9,7 +9,11 @@
 //
 // While it is held the width goes straight onto the layout, once a frame
 // (`held.ts`): whoever keeps the width is told when the edge is let go,
-// and the channel beside the panel is not drawn again on the way.
+// and the channel beside the panel is not drawn again on the way. It is
+// laid out at each width, unlike the page beside the side panel
+// (`sideedge.tsx`): it lays out only what is in sight, and slowed eight
+// times the panel's edge is still at the pointer at every frame
+// (`tools.mjs`).
 
 import { useRef } from 'preact/hooks';
 import { fitWidth } from '../context.ts';

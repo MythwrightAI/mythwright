@@ -32,6 +32,7 @@ pub fn person(name: &str, scopes: &[&str], key: Option<&str>) -> Principal {
         name: name.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: key.map(str::to_string),
+        held_back: Vec::new(),
     }
 }
 

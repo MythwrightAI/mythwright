@@ -1,7 +1,7 @@
 //! A settings file as text, and as the rows it says.
 //!
 //! A file is of one kind ([`KINDS`]: the team, the board, the pipelines,
-//! the hosting), a table of rows for each table of the project it
+//! the pages, the hosting), a table of rows for each table of the project it
 //! mirrors, each row written `[[agents]]` with a cell to a line. A row is
 //! known by its title (its `name` where its table has no title), so a
 //! file names no record's number and carries from one project to
@@ -38,6 +38,9 @@ pub struct Kind {
     pub about: &'static str,
     /// Whether it says the board's columns too (`columns = [...]`).
     pub columns: bool,
+    /// Whether it says where the project's fleet reports too
+    /// (`channel = "..."`; [`crate::reports`]).
+    pub channel: bool,
 }
 
 /// Every kind of settings file, each a file of a project's.
@@ -46,16 +49,18 @@ pub const KINDS: &[Kind] = &[
         name: "team",
         folder: "teams",
         tables: &["agents"],
-        about: "Who works the project's board: a row is so many agents of one role.",
+        about: "Who works the project's board, and where its fleet reports: a row is so many agents of one role.",
         columns: false,
+        channel: true,
     },
     Kind {
         name: "board",
         folder: "boards",
-        tables: &["stages", "segments", "actions", "tells", "chain"],
-        about: "How work goes on the project's board: its columns, what is done with a card in each, what \
-                more is done with it, what is pressed on it, and who is told.",
+        tables: &["kinds", "stages", "segments", "actions", "tells", "chain"],
+        about: "How work goes on the project's board: its columns, the kinds its cards may be, what is done \
+                with a card in each column, what more is done with it, what is pressed on it, and who is told.",
         columns: true,
+        channel: false,
     },
     Kind {
         name: "pipelines",
@@ -63,6 +68,17 @@ pub const KINDS: &[Kind] = &[
         tables: &["triggers"],
         about: "What runs the project's pipelines, and when.",
         columns: false,
+        channel: false,
+    },
+    Kind {
+        name: "pages",
+        folder: "pages",
+        tables: &[kernel::topics::visual::TABLE],
+        about: "How the project's pages are written: whether a page's writer picks the passages a moving picture \
+                would help most as it writes or revises the page, each made a visual, and how many at most a page. \
+                Asking for a visual at will is never limited.",
+        columns: false,
+        channel: false,
     },
     Kind {
         name: "hosting",
@@ -70,8 +86,13 @@ pub const KINDS: &[Kind] = &[
         tables: &["flags"],
         about: "The project's feature flags: what each is. What one says in an environment is kept there.",
         columns: false,
+        channel: false,
     },
 ];
+
+/// What a team file's `channel` is, said where it is not that.
+pub const CHANNEL_IS: &str = "`channel` is the channel the project's fleet reports in, by its name, as `channel = \"general\"`; \
+                              left out, it reports in the project's own";
 
 /// The most sentences a refusal says; the rest are counted.
 const MOST_SAID: usize = 20;
@@ -176,10 +197,13 @@ pub struct Table {
 }
 
 /// What a file says of the rows: the board's columns, where it says
-/// them, and its tables.
+/// them, the channel the fleet reports in, where it is not the
+/// project's own, and its tables.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rows {
     pub columns: Option<Vec<String>>,
+    /// By its name; nothing for the project's own.
+    pub channel: Option<String>,
     pub tables: Vec<Table>,
 }
 
@@ -257,6 +281,9 @@ pub fn body(rows: &Rows) -> String {
     if let Some(columns) = &rows.columns {
         let _ = writeln!(out, "columns = {}", written(&Value::from(columns.clone())));
     }
+    if let Some(channel) = &rows.channel {
+        let _ = writeln!(out, "channel = {}", quoted(channel));
+    }
     for table in &rows.tables {
         if table.unnamed > 0 {
             let _ = write!(
@@ -280,13 +307,13 @@ pub fn body(rows: &Rows) -> String {
 }
 
 /// A key as TOML writes it: bare where it can be.
-fn key(name: &str) -> String {
+pub fn key(name: &str) -> String {
     let bare = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if bare { name.to_string() } else { quoted(name) }
 }
 
 /// A value as TOML writes it.
-fn written(value: &Value) -> String {
+pub fn written(value: &Value) -> String {
     match value {
         Value::String(text) if text.contains('\n') => lines(text),
         Value::String(text) => quoted(text),
@@ -556,10 +583,20 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
             ("columns", _) if kind.columns => wrong.push(format!(
                 "line {line}: `columns` is the board's columns, left to right, each a word, as `columns = [\"ready\", \"done\"]`"
             )),
+            ("channel", Top::Value(toml::Value::String(named))) if kind.channel => {
+                let named = named.trim().trim_start_matches('#').trim();
+                said.rows.channel = (!named.is_empty()).then(|| named.to_string());
+            }
+            ("channel", _) if kind.channel => wrong.push(format!("line {line}: {CHANNEL_IS}")),
             (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
                     let said = kind.tables.iter().map(|table| said_as(table));
-                    let near = nearest(name, said.clone().chain(["kind", "name", "version", "columns"]));
+                    let tops = ["kind", "name", "version", "columns", "channel"];
+                    let near = nearest(name, said.clone().chain(tops.into_iter().filter(|top| match *top {
+                        "columns" => kind.columns,
+                        "channel" => kind.channel,
+                        _ => true,
+                    })));
                     wrong.push(format!(
                         "line {line}: a {} file has no `{name}`{}; it says {}",
                         kind.name,

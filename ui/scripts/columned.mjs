@@ -42,7 +42,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { detailLine } from './gear.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -74,7 +74,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -141,7 +141,7 @@ try {
   /** Shows one of the project's tables, from the side panel. */
   const show = async (page, table, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -151,7 +151,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
   };
   const grid = (page, within = '') => page.locator(`${within} table.grid`.trim());
@@ -304,7 +304,7 @@ try {
 
   // ---- inserted on either side of a column, from its menu
   await open(page, 'Points');
-  expect(`the lines of a declared number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
+  expect(`the lines of a declared number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
   await line(page, 'Insert left').click();
   await menu(page).waitFor({ state: 'detached' });
   await form(page).waitFor();
@@ -556,7 +556,7 @@ try {
 
   // ---- the fleet's agents' table, with a column of somebody's, and the fleet applied again
   await show(page, 'board');
-  await gearLine(page, /^Agents/);
+  await detailLine(page, /^Agents/);
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();
   await page.locator(DRAWER).getByRole('button', { name: 'Open as a tab' }).click();
@@ -571,6 +571,8 @@ try {
   await page.locator('tr[data-row="shop-agents-1"]').getByText('ours', { exact: true }).waitFor();
   // A declared column of the fleet's says the fleet reads it, and offers nothing that would change it.
   await open(page, 'Count');
+  // What declares the table is learnt as the menu first asks, and its line is drawn once it is known.
+  await menu(page).locator('button.headmenu-whose').waitFor();
   const fleets = await said(page);
   expect(`a column the fleet declares to say so and offer no change of type and no delete, got ${fleets.join(' | ')}`, fleets.some((one) => one.startsWith('This column is read by ')) && !fleets.includes('Change type') && !fleets.includes('Delete column'));
   await laidOut(page, '.headmenu', 'the menu of a column the fleet declares');

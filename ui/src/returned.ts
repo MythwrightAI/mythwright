@@ -60,6 +60,18 @@ export function keepsDrawer(owner: string | null, showing: string): boolean {
  */
 export const drawerKeeper = { away: (_showing: string): void => {}, back: (): void => {}, forget: (_key: string | null): void => {} };
 
+/** What a scope keeps now, set aside while what it is the scope of is away (a drawer left on the way back). */
+export function keptOf(scope: string): Map<string, unknown> | undefined {
+  const kept = memory.get(scope);
+  return kept && new Map(kept);
+}
+
+/** Puts back what a scope kept, in place of whatever it keeps now: nothing, where nothing was set aside. */
+export function keepAgain(scope: string, kept: Map<string, unknown> | undefined): void {
+  if (kept) memory.set(scope, new Map(kept));
+  else memory.delete(scope);
+}
+
 /** Lets go of one scope, and nothing else. */
 export function forgetScope(scope: string): void {
   memory.delete(scope);

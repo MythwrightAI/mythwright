@@ -83,12 +83,3 @@ export function languageOfPath(path: string): Language {
   if (ending === 'lock' && name.endsWith('.json.lock')) return 'json';
   return BY_ENDING[ending] ?? 'text';
 }
-
-const PICTURES = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'svg']);
-
-/** Whether a file is a picture, to be shown and not read as text. A drawing written as text is still shown. */
-export function isPicture(path: string): boolean {
-  const name = (path.split('/').pop() ?? path).toLowerCase();
-  const dot = name.lastIndexOf('.');
-  return dot > 0 && PICTURES.has(name.slice(dot + 1));
-}

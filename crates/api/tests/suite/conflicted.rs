@@ -287,3 +287,29 @@ async fn a_card_left_for_a_person_having_been_sent_back_as_often_as_allowed_is_t
     moved(&rig, &id, "done", left.seq).await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2);
 }
+
+#[tokio::test]
+async fn a_worker_whose_branch_no_longer_merges_is_told_as_many_of_the_files_that_conflict_as_its_stage_says()
+{
+    // Its worker changes two files the project's branch changes too.
+    let (rig, at) = rig(&["append", "NOTES.md", "changed"]).await;
+    let pipe = hold(&at);
+    let dir = shop(&rig, json!({})).await;
+    change(&rig, "stages", "review", json!({ "conflicts_named": 1 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
+    for file in ["CHANGES.md", "NOTES.md"] {
+        std::fs::write(dir.join(file), "something else\n").unwrap();
+    }
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "--quiet", "-m", "meanwhile"]);
+    crate::pass(&pipe, 8);
+
+    // One is named, and git is said to name the other.
+    let back = rig
+        .event("board.item.moved", |event| event.data["from"] == "review" && event.data["to"] == "doing")
+        .await;
+    let note = back.data["note"].as_str().unwrap();
+    assert!(note.contains("what conflicts is marked in CHANGES.md and 1 more (`git diff"), "{note}");
+}

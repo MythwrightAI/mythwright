@@ -1,22 +1,20 @@
 // Small pieces every view uses.
 
-import { createContext, Fragment } from 'preact';
+import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { headingsOf } from './contents.ts';
 import type { Heading } from './contents.ts';
 import type { Handler } from './events.ts';
 import { stream } from './events.ts';
 import { usePeople } from './peopleknown.ts';
 import { phone } from './phone.ts';
-import { notesOf } from './cited.ts';
-import type { Notes } from './cited.ts';
-import { cardsIn, read } from './prose.ts';
-import type { Block, Span } from './prose.ts';
+import { cardsIn } from './prose.ts';
+import { proseDrawn } from './prosedrawn.ts';
+import type { Own } from './prosedrawn.ts';
+import { MADE } from './views/prosemade.tsx';
 import { foldSide, hasBoard, meta, projects, showCard, side } from './store.ts';
 import { classes } from './util.ts';
 import { Cite, NotesList } from './views/cited.tsx';
-import { boxedOf } from './boxes.ts';
 import { BoxesApart } from './views/boxes.tsx';
 import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
@@ -24,6 +22,9 @@ import { PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
+import { PageAmong } from './views/livepage.tsx';
+import { pageOfLink } from './livepage.ts';
+import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -70,19 +71,37 @@ export function Pills<T extends string>(props: { value: T; options: readonly (T 
  * on the bare page instead of dimming an empty one.
  */
 export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boolean; class?: string; children: ComponentChildren }) {
-  useEffect(() => {
+  // Listened for as it is drawn, not after it is painted: its box has the caret by then (`useFocus`), and Escape
+  // pressed at once was otherwise heard by nothing.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') props.onClose?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [props.onClose]);
+  // What had the keyboard as it opened, which has it back as it goes; meanwhile the keyboard is in it, and Tab goes round it.
+  const came = useRef(typeof document === 'undefined' ? null : document.activeElement);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const dialog = box.current;
+    // The dialog itself, where nothing in it took the keyboard: what is in it (a list of options that opens as it is gone
+    // to) is gone to by Tab.
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    const back = came.current;
+    return () =>
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if (back instanceof HTMLElement && back.isConnected && (!now || now === document.body)) back.focus({ preventScroll: true });
+      });
+  }, []);
+  const round = (event: KeyboardEvent) => box.current && tabRound(event, box.current);
   return (
     <div
       class={classes('scrim', props.plain && 'plain')}
       onMouseDown={(event) => event.target === event.currentTarget && props.onClose?.()}
     >
-      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true">
+      <div class={classes('modal', props.wide && 'wide', props.class)} role="dialog" aria-modal="true" ref={box} tabIndex={-1} onKeyDown={round}>
         {props.children}
         {/* A wide one has no button of its own to close it: it is left by pressing beside it, and on a phone there is no beside. */}
         {phone.value && props.wide && props.onClose && (
@@ -93,6 +112,28 @@ export function Modal(props: { onClose?: () => void; wide?: boolean; plain?: boo
       </div>
     </div>
   );
+}
+
+/** Tab, and Shift and Tab, kept inside `box` (a dialog, a picker over the page): past its last stop to its first, and back. */
+export function tabRound(event: KeyboardEvent, box: HTMLElement): void {
+  if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey) return;
+  const all = focusables(box);
+  // With nothing in it to stop at (the shortcuts), the keyboard stays on the dialog itself.
+  if (all.length === 0) return event.preventDefault();
+  const [first, last] = [all[0]!, all[all.length - 1]!];
+  if (event.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+/** What Tab stops at in `within`, in order: what is pressed or written in, and shows. */
+export function focusables(within: Element): HTMLElement[] {
+  const all = within.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+  return [...all].filter((one) => one.tabIndex >= 0 && one.getClientRects().length > 0);
 }
 
 export function Empty({ title, children }: { title: string; children?: ComponentChildren }) {
@@ -169,101 +210,28 @@ export function useFocus<T extends HTMLElement>() {
  */
 export const Headed = createContext<((heading: Heading) => ComponentChildren) | null>(null);
 
-/** A heading of an article, and what stands beside it. */
-type HeadingAt = { heading: Heading; beside: ComponentChildren };
-
-/** How each kind of block `prose.ts` reads is drawn: one entry for each kind, which the types hold to every kind there is. */
-const DRAWN: { [K in Block['is']]: (block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt) => ComponentChildren } = {
-  text: (block, drawn) => <div class="prose-text">{drawn(block.spans)}</div>,
-  heading: (block, drawn, _record, at) => {
-    const heading = (
-      <div class={`prose-heading level-${block.level}`} role="heading" aria-level={block.level + 2}>
-        {drawn(block.spans)}
-      </div>
-    );
-    return at ? (
-      <div class={`prose-heading-line level-${block.level}`} data-section={at.heading.slug}>
-        {heading}
-        {at.beside}
-      </div>
-    ) : (
-      heading
-    );
-  },
-  quote: (block, drawn) => <blockquote class="prose-quote">{drawn(block.spans)}</blockquote>,
-  list: (block, drawn) => (
-    <div class="prose-list" role="list">
-      {block.items.map((item, nth) => (
-        <div class="prose-item" role="listitem" key={nth} style={item.depth > 0 ? { marginLeft: item.depth * 20 } : undefined}>
-          <span class="prose-mark">{item.mark}</span>
-          <span>{drawn(item.spans)}</span>
-        </div>
-      ))}
-    </div>
-  ),
-  table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
-  code: (block, _drawn, record) => <CodeBlock text={block.text} lang={block.lang} record={record} />,
-  figure: (block, _drawn, record) => <Pictured picture={block} record={record} figure />,
-  // A source is drawn in the list of them, at the end of what it is of, and not where it was written.
-  note: () => null,
-};
-
-/** One block, drawn as its kind is. */
-function drawnBlock<K extends Block['is']>(block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt): ComponentChildren {
-  return (DRAWN[block.is] as (block: Extract<Block, { is: K }>, drawn: (spans: Span[]) => ComponentChildren[], record: string | null, at?: HeadingAt) => ComponentChildren)(block, drawn, record, at);
-}
-
 /**
  * Text as people write it in a channel, drawn as it is meant to look: what
- * `prose.ts` reads in it, and the rest as it was written. `attached` is
- * the record the text is of (a topic), whose attachments its pictures name.
- * Its sources are listed at its end, numbered as its markers are, unless
- * they are drawn `apart` (a topic's post, whose sources are its article's
- * References); and its boxes are left out where the article draws them
- * apart from it (`BoxesApart`, `views/boxes.tsx`).
+ * `prose.ts` reads in it, drawn by the one renderer of it (`prosedrawn.ts`),
+ * and the rest as it was written. `attached` is the record the text is of
+ * (a topic), whose attachments its pictures name. Its sources are listed
+ * at its end, unless they are drawn `apart` (a topic's post, whose sources
+ * are its article's References); and its boxes are left out where the
+ * article draws them apart from it (`BoxesApart`, `views/boxes.tsx`).
  * Inside `Headed` (an article read) each heading is known by its slug and
  * has what the page hands beside it.
  */
-export function Prose({ text, attached, notes = 'here' }: { text: string; attached?: string; notes?: 'here' | 'apart' }) {
+export function Prose({ text, attached, notes = 'here', pages }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string }) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
+  const apart = useContext(BoxesApart);
   useAskedPaths(text);
   // Who a name is, read once for the page: a name of somebody known is drawn as a mention.
   usePeople();
   const record = attached ?? null;
-  const all = read(text);
-  const apart = useContext(BoxesApart) ? boxedOf(all).apart : null;
-  const blocks = apart?.size ? all.filter((_block, at) => !apart.has(at)) : all;
-  // Where a box was taken out from between two blocks, they keep the gap of the blank line that stood
-  // around it, and do not close up to the gap between blocks that were written together.
-  const gapped = new Set<Block>();
-  if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
-  const noted = notesOf(blocks);
-  const drawn = (spans: Span[]) => drawnOf(spans, own, record, noted);
-  // Words and nothing else stay in the line they are put in, as they always have.
-  const only = blocks.length === 1 ? blocks[0] : undefined;
-  if (only?.is === 'text' && noted.list.length === 0) return <span>{drawn(only.spans)}</span>;
-  // What stands at the side has the words after it go round it, and nothing after the text.
-  const aside = blocks.some((block) => block.is === 'figure' && block.place === 'side');
-  // An article's headings, each with what stands beside it, in the order they stand.
-  const headings = beside ? headingsOf(blocks) : [];
-  let nth = 0;
-  const atOf = (block: Block): HeadingAt | undefined => {
-    const heading = block.is === 'heading' && beside ? headings[nth++] : undefined;
-    return heading && beside ? { heading, beside: beside(heading) } : undefined;
-  };
-  return (
-    <>
-      {blocks.map((block, index) => (
-        <Fragment key={index}>
-          {gapped.has(block) && <div class="prose-gap" aria-hidden="true" />}
-          {drawnBlock(block, drawn, record, atOf(block))}
-        </Fragment>
-      ))}
-      {aside && <div class="prose-after-side" aria-hidden="true" />}
-      {notes === 'here' && noted.list.length > 0 && <NotesList notes={noted} drawn={(note) => drawn(note.spans ?? [])} />}
-    </>
-  );
+  // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
+  const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
+  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes })}</>;
 }
 
 /** A card's id, pressed to see the card. */
@@ -275,66 +243,68 @@ function CardLink({ card, project, children }: { card: string; project: string; 
   );
 }
 
-/** Spans as they are drawn: a link to a page as `views/pagelink.tsx` draws it, a footnote's marker as `views/cited.tsx` does, a picture as `views/pictured.tsx` draws it, somebody named a mention, a card's id a card, a file of a project (of `own`, or one named before it) a link to it, and the rest as it is marked. */
-function drawnOf(spans: Span[], own: string | null, record: string | null, noted: Notes): ComponentChildren[] {
+/** What the client draws its own way where somebody's words are drawn: a link to a page as `views/pagelink.tsx` draws it, a footnote's marker as `views/cited.tsx` does, a picture as `views/pictured.tsx` draws it, somebody named a mention, a card's id a card, a file of a project (of `own`, or one named before it) a link to it, a block of code as `views/codeblock.tsx` draws it, and a page of a project run among the words. */
+function ownOf(own: string | null, record: string | null, where: string): Own<ComponentChildren> {
   // The projects that have a board: a card is one of theirs.
   const boards = projects.value.filter((project) => hasBoard(project.id)).map((project) => project.id);
   const cards = (text: string) => cardsIn(text, boards).map((part) => (typeof part === 'string' ? part : <CardLink {...part}>{part.card}</CardLink>));
   // Somebody named with `@` is drawn as who it names, and the words around them as the rest are.
   const named = (text: string) => withMentions(text, cards);
-  const drawn = (inside: Span[]) => drawnOf(inside, own, record, noted);
-  return spans.flatMap((span): ComponentChildren[] => {
-    if (span.is === 'text') return withPaths(span.text, own, named);
-    if (span.is === 'code') {
+  return {
+    words: (text) => withPaths(text, own, named),
+    code: (text) => {
       // An id written as code, as agents write them, is still the card.
-      const [only, ...rest] = cardsIn(span.text, boards);
+      const [only, ...rest] = cardsIn(text, boards);
       if (rest.length === 0 && only && typeof only !== 'string') {
         return [
           <CardLink {...only}>
-            <code>{span.text}</code>
+            <code>{text}</code>
           </CardLink>,
         ];
       }
       // And a path written as code, as it usually is, is still the file.
-      return [<code>{withPaths(span.text, own)}</code>];
-    }
-    if (span.is === 'bold') return [<strong>{drawn(span.inside)}</strong>];
-    if (span.is === 'italic') return [<em>{drawn(span.inside)}</em>];
-    if (span.is === 'underline') return [<u>{drawn(span.inside)}</u>];
-    if (span.is === 'strike') return [<s>{drawn(span.inside)}</s>];
-    if (span.is === 'image') return [<Pictured picture={span} record={record} figure={false} />];
-    if (span.is === 'page') {
-      return [
-        <PageLink topic={span.topic} reply={span.reply}>
-          {drawn(span.inside)}
-        </PageLink>,
-      ];
-    }
-    if (span.is === 'cite') {
-      const note = noted.byLabel.get(span.label);
-      return note ? [<Cite note={note} source={note.spans ? drawn(note.spans) : null} />] : [];
-    }
-    if (span.is !== 'link') return [];
-    // Somewhere else, so in a window of its own, which is told nothing of this one.
-    return [
-      <a href={span.to} target="_blank" rel="noopener noreferrer">
-        {drawn(span.inside)}
-      </a>,
-    ];
-  });
+      return [<code>{withPaths(text, own)}</code>];
+    },
+    // An address of this factory's own is opened beside what is open, as any link to one on the page is (`address.ts`); somewhere else, in a window of its own, which is told nothing of this one.
+    href: (to) => (to.startsWith('/') ? { href: to } : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
+    page: (span, inside) => [
+      <PageLink topic={span.topic} reply={span.reply}>
+        {inside}
+      </PageLink>,
+    ],
+    cite: (note, source) => [<Cite note={note} source={source} />],
+    picture: (picture, figure) => <Pictured picture={picture} record={record} figure={figure} />,
+    codeBlock: (text, lang) => <CodeBlock text={text} lang={lang} record={record} />,
+    table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
+    among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
+    notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
+    token: tokenDrawn,
+    // A route of a site leads nowhere here: the button says where it leads there.
+    route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
+    embed: (embed) => <DesignEmbed embed={embed} record={record} />,
+    undrawn: (lang, text, wrong) => <LayoutUndrawn lang={lang} text={text} wrong={wrong} />,
+  };
 }
 
 /**
- * What folds and unfolds a branch of a tree: a small box with a plus in it
- * while what is under it is folded away, and a minus while it is shown.
- * The lines of the tree run from box to box (`.tree` in the styles).
+ * What folds and unfolds a branch of a tree: a small box with a plus in
+ * it while what is under it is folded away, and a minus while it is
+ * shown; or, for whoever chose chevrons in Settings (`folds` of their
+ * appearance, worn as `data-folds` on the page), a chevron that points at
+ * the name while folded (▸) and down while shown (▾), as Notion's does.
+ * Both are drawn and the page's mark says which shows (`style.css`), so
+ * nothing is drawn again as the choice changes. Either stands in the
+ * square the tree's lines run to (`.tree` in the styles).
  */
 export function Twist({ open }: { open: boolean }) {
   return (
     <span class={classes('twist', open && 'open')} aria-hidden="true">
-      <svg viewBox="0 0 11 11">
+      <svg class="twist-box" viewBox="0 0 11 11">
         <rect x="0.5" y="0.5" width="10" height="10" rx="1.5" />
         <path d={open ? 'M3 5.5h5' : 'M3 5.5h5M5.5 3v5'} />
+      </svg>
+      <svg class="twist-chevron" viewBox="0 0 16 16">
+        <path d="M6.2 3.6L10.6 8l-4.4 4.4" />
       </svg>
     </span>
   );

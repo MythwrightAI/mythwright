@@ -48,6 +48,11 @@ pub const ANCHOR: &str = "anchor";
 /// What a behaviour's step that says which saying it is keeps with it.
 pub const ONCE: &str = "once";
 
+/// What something said on a few words says where it marks what was said on
+/// them resolved (`true`), or open again (`false`): the last that says
+/// either is how they stand. Nothing said before is changed.
+pub const RESOLVED: &str = "resolved";
+
 /// How many of what was said lately in a project a step done again looks
 /// through for its own.
 const LATELY: usize = 500;
@@ -68,7 +73,35 @@ pub(crate) struct Saying<'a> {
     /// for it ([`Records::answer`]): who it is said by is not asked
     /// whether they may change the record.
     pub answered: bool,
+    /// The agents it asks by naming them, where a behaviour's step says it
+    /// for an agent (`record.ask` with `naming`): kept with it, so that
+    /// what is said on a card asks them (`kernel::talked::Speaker::Asking`).
+    pub naming: &'a [String],
+    /// Whether it marks what was said on its words resolved, or open again
+    /// ([`RESOLVED`]); nothing, where it does neither.
+    pub resolved: Option<bool>,
 }
+
+impl<'a> Saying<'a> {
+    /// Something plainly said: not public, on no words, asking nobody.
+    pub(crate) fn plain(body: &'a str) -> Self {
+        Saying {
+            body,
+            public: false,
+            anchor: None,
+            once: None,
+            asker: None,
+            parent: None,
+            answered: false,
+            naming: &[],
+            resolved: None,
+        }
+    }
+}
+
+/// What something said on a record keeps of the agents it asks by naming
+/// them ([`Saying::naming`]).
+pub const NAMING: &str = "naming";
 
 /// The most that is said on a record at once.
 const MAX_SAID: usize = 16 * 1024;
@@ -88,12 +121,15 @@ pub struct Checked {
     collection: Collection,
     record: Record,
     changed: Vec<String>,
+    /// What each cell it changes held before.
+    was: Map<String, Value>,
 }
 
 impl Checked {
-    /// The table, the record as it is to be written, and the cells it changes.
-    pub(crate) fn parts(self) -> (Collection, Record, Vec<String>) {
-        (self.collection, self.record, self.changed)
+    /// The table, the record as it is to be written, the cells it changes
+    /// and what each held before.
+    pub(crate) fn parts(self) -> (Collection, Record, Vec<String>, Map<String, Value>) {
+        (self.collection, self.record, self.changed, self.was)
     }
 }
 
@@ -151,6 +187,8 @@ impl Records {
         not_a_board(&collection, "added")?;
         collection.may_change(by)?;
         crate::models::own_refused(&collection, fields.keys())?;
+        crate::models::values_refused(&collection, fields.keys(), &fields)?;
+        self.attached_own(&collection, None, &fields).await?;
         let last = self.collections.last_position(&collection).await?;
         let created = |record: &Record| {
             let mut about = Self::about(record);
@@ -251,6 +289,34 @@ impl Records {
         }
     }
 
+    /// The same, said in the record's history in `worded`'s words, each
+    /// a field's (`kernel::became::WORDED`) in place of what it changed
+    /// from and to: nothing more is said where it says nothing.
+    pub async fn update_worded(
+        &self,
+        id: &str,
+        fields: Map<String, Value>,
+        worded: Map<String, Value>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<Record> {
+        if worded.values().any(|words| !words.is_string()) {
+            return Err(Error::invalid(
+                "`worded` says a field's change in words, as `{ due: \"next in 6 days\" }`: each is a text",
+            ));
+        }
+        by.require("records:write")?;
+        let _turn = self.collections.changing(id).await;
+        match self.checked(id, fields, by).await? {
+            Checking::Same(record) => Ok(record),
+            Checking::Change(checked) if worded.is_empty() => self.write(*checked, by, through).await,
+            Checking::Change(checked) => {
+                let more = json!({ kernel::became::WORDED: worded });
+                self.write_also(*checked, by, through, (more, None)).await
+            }
+        }
+    }
+
     /// Every check a change of `fields` of the record `id` is asked, of
     /// `by` and the record as it is now, with what it would change; nothing
     /// is written. Whoever asks holds the record's turn
@@ -277,6 +343,10 @@ impl Records {
             record.data.insert(cell.name.clone(), cell.after.clone());
         }
         let changed: Vec<String> = cells.into_iter().map(|cell| cell.name).collect();
+        crate::models::values_refused(&collection, changed.iter(), &record.data)?;
+        if changed.iter().any(|name| name == kernel::topics::COVER) {
+            self.attached_own(&collection, Some(id), &record.data).await?;
+        }
         crate::fields::stamp(&collection, &mut record.data, &changed, by, false)?;
         let given = changed
             .iter()
@@ -284,14 +354,41 @@ impl Records {
         crate::fields::may_set(&collection, &record.data, given, by)?;
         self.collections.steered(&collection, by).await?;
         self.collections.may_name(&collection, &record.data, Some(&was), by).await?;
-        Ok(Checking::Change(Box::new(Checked { collection, record, changed })))
+        Ok(Checking::Change(Box::new(Checked { collection, record, changed, was })))
+    }
+
+    /// Says that the picture a topic's cover names is attached to that
+    /// topic (`id`; none for one being made, which has nothing attached
+    /// yet): a cover is read as the page is, so it is never another
+    /// record's.
+    pub(crate) async fn attached_own(
+        &self,
+        collection: &Collection,
+        id: Option<&str>,
+        data: &Map<String, Value>,
+    ) -> Result<()> {
+        if collection.model.as_deref() != Some(kernel::topics::MODEL) {
+            return Ok(());
+        }
+        let Some(named) = kernel::topics::cover::attached_named(data) else { return Ok(()) };
+        let attached = match id {
+            Some(id) => self.collections.attached_to(collection, id).await?,
+            None => Vec::new(),
+        };
+        if attached.iter().any(|one| one.id == named) {
+            return Ok(());
+        }
+        Err(Error::invalid(format!(
+            "`{named}` is not attached to this page: attach the picture to it first (`record attach`), then make it \
+             its cover"
+        )))
     }
 
     /// Writes a change every check has passed ([`Records::checked`]), with
     /// what is said of it, as said by `by` or through `through`, under the
     /// turn the checks were asked in.
     pub async fn write(&self, checked: Checked, by: &Principal, through: Option<&Through>) -> Result<Record> {
-        self.write_also(checked, by, through, None).await
+        self.write_also(checked, by, through, (Value::Null, None)).await
     }
 
     /// The same, with what more is said of it (`more`, put into what
@@ -302,13 +399,13 @@ impl Records {
         checked: Checked,
         by: &Principal,
         through: Option<&Through>,
-        also: Option<(Value, crate::whole::Also)>,
+        (more, also): (Value, Option<crate::whole::Also>),
     ) -> Result<Record> {
-        let Checked { collection, record, changed } = checked;
-        let (more, also) = also.map_or((Value::Null, None), |(more, also)| (more, Some(also)));
+        let Checked { collection, record, changed, was } = checked;
         let updated = |record: &Record| {
             let mut data = Self::about(record);
             now_says(&collection, &changed, &record.data, &mut data);
+            crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
             data["changed"] = json!(changed);
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -365,13 +462,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        self.say_on(
-            id,
-            Saying { body, public: false, anchor: None, once: None, asker: None, parent, answered: false },
-            by,
-            through,
-        )
-        .await
+        self.say_on(id, Saying { parent, ..Saying::plain(body) }, by, through).await
     }
 
     /// Says something on a record about a few words of it (`anchor`: the
@@ -389,21 +480,37 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Record> {
-        Ok(self
-            .say_on(
-                id,
-                Saying { body, public, anchor, once: None, asker: None, parent: None, answered: false },
-                by,
-                through,
-            )
-            .await?
-            .0)
+        Ok(self.say_on(id, Saying { public, anchor, ..Saying::plain(body) }, by, through).await?.0)
+    }
+
+    /// Says something on a record as [`Records::comment_on`] does, in reply
+    /// to what was said there at `parent` where that is one
+    /// (`crate::replied`): what is said, and the number it was said at.
+    /// `marked` is whether it is public, what words of a document it is
+    /// about, as there, and whether it marks what was said on them resolved
+    /// or open again ([`RESOLVED`]), which only something said on words does.
+    pub async fn comment_under(
+        &self,
+        id: &str,
+        body: &str,
+        (public, anchor, resolved): (bool, Option<&kernel::anchor::Anchor>, Option<bool>),
+        parent: Option<u64>,
+        by: &Principal,
+        through: Option<&Through>,
+    ) -> Result<(Record, u64)> {
+        if resolved.is_some() && anchor.is_none() {
+            return Err(Error::invalid(
+                "only what is said on a few words is resolved: say which (`anchor`), as the comments it resolves do",
+            ));
+        }
+        let saying = Saying { public, anchor, parent, resolved, ..Saying::plain(body) };
+        self.say_on(id, saying, by, through).await
     }
 
     /// What every way of saying something on a record comes to, of what
     /// [`Saying`] says: what a behaviour's step that says which saying it is
     /// (`once`) says is kept with that, so that the step done again finds it
-    /// ([`Records::said_once`]). What is said, and the number it was said at.
+    /// ([`Records::once_at`]). What is said, and the number it was said at.
     pub(crate) async fn say_on(
         &self,
         id: &str,
@@ -411,7 +518,7 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<(Record, u64)> {
-        let Saying { body, public, anchor, once, asker, parent, answered } = saying;
+        let Saying { body, public, anchor, once, asker, parent, answered, naming, resolved } = saying;
         let (collection, record) = match self.collections.record(id).await {
             Ok(found) => found,
             // Whoever may change neither kind of record is not told
@@ -457,9 +564,15 @@ impl Records {
         if let Some(once) = once {
             data[ONCE] = json!(once);
         }
+        if let Some(resolved) = resolved {
+            data[RESOLVED] = json!(resolved);
+        }
         crate::left::mark(through, &mut data);
         if let Some(asker) = asker.filter(|asker| !asker.is_empty()) {
             data["asker"] = json!(asker);
+        }
+        if !naming.is_empty() {
+            data[NAMING] = json!(naming);
         }
         if let Some(parent) = parent {
             data[crate::replied::PARENT] = json!(self.placed_under(&record, parent).await?);
@@ -472,7 +585,28 @@ impl Records {
         };
         // What is said is kept as its saying and no other way: where
         // that fails nothing was kept, and whoever said it is told so.
-        let said = self.journal.emit(COMMENTED, source, data).await.map_err(|err| {
+        // Something said on a record kept here is when it was last edited,
+        // in the write that keeps it.
+        let said = match collection.store {
+            crate::collections::Store::Local => {
+                let (actor, id) = (source.actor.clone(), record.id.clone());
+                let kept = self.collections.rows(&record.project).write(move |writing| {
+                    let at = writing.ts();
+                    writing.transaction().execute(
+                        "UPDATE records SET edited = ?2, edited_by = ?3 WHERE id = ?1",
+                        rusqlite::params![id, at, actor],
+                    )?;
+                    writing.say(COMMENTED, source, data)
+                });
+                kept.await.and_then(|(_, said)| {
+                    said.into_iter()
+                        .find(|one| one.topic == COMMENTED)
+                        .ok_or_else(|| Error::unavailable("the journal kept nothing of it"))
+                })
+            }
+            _ => self.journal.emit(COMMENTED, source, data).await,
+        };
+        let said = said.map_err(|err| {
             Error::unavailable(format!(
                 "What was said on `{id}` was not kept, and nobody has heard it: {}. Say it again.",
                 err.message.trim_end_matches('.')
@@ -481,12 +615,12 @@ impl Records {
         Ok((record, said.seq))
     }
 
-    /// Whether something said on `record` already says it is the saying
-    /// `once` names: a step done again after a stop looks here before it
-    /// says it a second time. Of what was said in its project lately, the
-    /// newest first: a step under way when the daemon stopped said what it
-    /// said a moment before.
-    pub(crate) async fn said_once(&self, record: &str, once: &str) -> Result<bool> {
+    /// The number of what was said on `record` that already says it is the
+    /// saying `once` names, where something does: a step done again after
+    /// a stop looks here before it says it a second time. Of what was said
+    /// in its project lately, the newest first: a step under way when the
+    /// daemon stopped said what it said a moment before.
+    pub(crate) async fn once_at(&self, record: &str, once: &str) -> Result<Option<u64>> {
         let project = self.collections.record(record).await?.1.project;
         let lately = journal::EventQuery {
             topics: COMMENTED.into(),
@@ -495,10 +629,13 @@ impl Records {
             ..Default::default()
         };
         let said = self.journal.of(Some(&project)).read(lately).await?;
-        Ok(said.iter().any(|event| {
-            event.data.get("id").and_then(Value::as_str) == Some(record)
-                && event.data.get(ONCE).and_then(Value::as_str) == Some(once)
-        }))
+        Ok(said
+            .iter()
+            .find(|event| {
+                event.data.get("id").and_then(Value::as_str) == Some(record)
+                    && event.data.get(ONCE).and_then(Value::as_str) == Some(once)
+            })
+            .map(|event| event.seq))
     }
 
     /// One record, by its id.
@@ -537,6 +674,22 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
         self.collections.commented(&collection).await
+    }
+
+    /// Who said something on each record of a collection, for whoever may
+    /// read its records: what a card's face shows of who talks on it.
+    pub async fn talked(
+        &self,
+        project: &str,
+        collection: &str,
+        by: &Principal,
+    ) -> Result<std::collections::BTreeMap<String, Vec<crate::commented::Talker>>> {
+        if !by.can("board:read") {
+            by.require("records:read")?;
+        }
+        let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
+        collection.may_read(by)?;
+        self.collections.talked(&collection).await
     }
 
     /// Takes a record away, into the Trash where the factory keeps what
@@ -605,6 +758,9 @@ impl Records {
             return;
         }
         now_says(&collection, &changed, &holds, &mut data);
+        // What it held before, read as the library reads a document.
+        let held = crate::documents::read(&collection, &path, was, (0, 0), 0).data;
+        crate::became::carry(&collection, &changed, &held, &holds, &mut data);
         data["changed"] = json!(changed);
         let (source, data) =
             crate::fieldsaid::onto(&collection, &holds, said_of(&collection, by, None, data));

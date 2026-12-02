@@ -73,7 +73,7 @@ export interface Doing {
   words: string;
 }
 
-const HOW = { works: 'working on', plans: 'planning', reviews: 'reviewing' } as const;
+const HOW = { works: 'working on', plans: 'planning', reviews: 'reviewing', talks: 'answering on' } as const;
 
 /**
  * What a list says an agent is doing: stopped, whatever else is known of

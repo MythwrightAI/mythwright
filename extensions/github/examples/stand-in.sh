@@ -75,6 +75,53 @@ json() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/\\t/g' | awk 'BEGIN { ORS = "" } NR > 1 { print "\\n" } { print }'
 }
 
+# What was said on an issue, each thing as the API gives it, in order,
+# with who said it, their standing and whether it was said from here (it
+# carries a mark). Read in one pass: a case has three hundred said on one,
+# and the nine programs a loop of shell started for each were a third of
+# what that case took.
+said_on() {
+  names=$(ls "$here/said/$1" 2>/dev/null | sort -n)
+  [ -n "$names" ] || return 0
+  printf '%s\n' "$names" | awk -v dir="$here/said/$1" -v number="$1" -v there="$there" '
+    # A text as it is written inside JSON, as `json` writes it.
+    function json(text,    out, at, c) {
+      out = ""
+      for (at = 1; at <= length(text); at++) {
+        c = substr(text, at, 1)
+        if (c == "\\") c = "\\\\"
+        else if (c == "\"") c = "\\\""
+        else if (c == "\t") c = "\\t"
+        else if (c == "\n") c = "\\n"
+        out = out c
+      }
+      return out
+    }
+    {
+      said = $0
+      path = dir "/" said
+      first = ""
+      words = ""
+      n = 0
+      while ((getline line < path) > 0) {
+        if (++n == 1) { first = line; continue }
+        gsub(/\r/, "", line)
+        words = words (n > 2 ? "\n" : "") line
+      }
+      close(path)
+      # What a command substitution leaves of it: no ends of lines after it.
+      sub(/\n+$/, "", words)
+      by = first
+      sub(/ .*/, "", by)
+      known = (first ~ / (OWNER|MEMBER|COLLABORATOR)$/) ? "true" : "false"
+      who = by
+      if (known == "false") who = by ", who has no standing in the repository,"
+      ours = (index(words, "<!-- said ") > 0) ? "true" : "false"
+      printf "%s{\"id\":\"c%s-%s\",\"by\":\"%s\",\"who\":\"%s\",\"trusted\":%s,\"body\":\"%s\",\"url\":\"%s/%s#issuecomment-%s\",\"ours\":%s}", \
+        (NR > 1 ? "," : ""), number, said, json(by), json(who), known, json(words), there, number, said, ours
+    }'
+}
+
 # What a file of an issue holds, or nothing.
 of() {
   [ -f "$here/issues/$1/$2" ] && cat "$here/issues/$1/$2"
@@ -242,19 +289,7 @@ case "$1 $2" in
     trusted=false
     case "$association" in OWNER | MEMBER | COLLABORATOR) trusted=true ;; esac
     [ "${editor:-$author}" != "$author" ] && [ "${renamer:-$author}" != "$author" ] && trusted=true
-    list=""
-    for said in $(ls "$here/said/$number" 2>/dev/null | sort -n); do
-      first=$(head -n 1 "$here/said/$number/$said")
-      by=${first%% *}
-      known=false
-      case "$first" in *" OWNER" | *" MEMBER" | *" COLLABORATOR") known=true ;; esac
-      who=$by
-      [ "$known" = false ] && who="$by, who has no standing in the repository,"
-      words=$(tail -n +2 "$here/said/$number/$said" | tr -d '\r')
-      ours=false
-      case "$words" in *"<!-- said "*) ours=true ;; esac
-      list="$list${list:+,}{\"id\":\"c$number-$said\",\"by\":\"$(json "$by")\",\"who\":\"$(json "$who")\",\"trusted\":$known,\"body\":\"$(json "$words")\",\"url\":\"$there/$number#issuecomment-$said\",\"ours\":$ours}"
-    done
+    list=$(said_on "$number")
     printf '{"number":%s,"url":"%s/%s","title":"%s","body":"%s","closed":%s,"labels":%s,"stamp":"%s","author":"%s","trusted":%s,"said":[%s]}\n' \
       "$number" "$there" "$number" "$(json "$(of "$number" title)")" "$(json "$body")" "$closed" "$(labels "$number")" "$(of "$number" stamp)" "$(json "$author")" "$trusted" "$list"
     ;;

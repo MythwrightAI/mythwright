@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
-import { environmentsOf, readEnvironments } from '../envsheld.ts';
+import { environmentsOf, pagesOf, readEnvironments } from '../envsheld.ts';
 import { lastRunSaid } from '../envrun.ts';
 import type { Last } from '../envrun.ts';
 import { hrefOf, opens } from '../address.ts';
@@ -21,6 +21,7 @@ import { drawer, me, openTab, projects } from '../store.ts';
 import { Empty, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { asking, openEnvironment, openedEnvironment } from './envdrawer.tsx';
+import { KeptMark, openPageMembers } from './envmembers.tsx';
 import { PageActs } from './pagehead.tsx';
 import { FlagsPart } from './projectflags.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
@@ -29,6 +30,7 @@ export function ProjectEnvironments({ project }: { project: string }) {
   const may = mayOf(me.value?.principal.scopes ?? []);
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   const environments = environmentsOf.value[project];
+  const page = pagesOf.value[project];
   const [running, setRunning] = useState<Running[]>([]);
   const [adding, setAdding] = useState(false);
 
@@ -58,11 +60,19 @@ export function ProjectEnvironments({ project }: { project: string }) {
     <div class="envs-page">
       <div class="view-head">
         <h1 class="grow truncate">
+          {(page?.members.length ?? 0) > 0 && <KeptMark what="This page" />}
           {name} {headWord(project, 'environments', 'environments')}
           <ThingWas project={project} thing="environments" />
         </h1>
-        <PageActs tab={{ kind: 'environments', project }} last={!may.change} />
-        {may.change && (
+        {/* Who sees them: the page's members, in the drawer, as a topic's Details is opened. */}
+        {!page?.refused && (
+          <button type="button" class="envs-members-head" data-page-members-open onClick={() => openPageMembers(project, name)}>
+            Members{(page?.members.length ?? 0) > 0 ? ` · ${page!.members.length}` : ''}
+          </button>
+        )}
+        {/* Its gear holds its own lines alone, and it has none: the link is the button beside it (the owner's word). */}
+        <PageActs own tab={{ kind: 'environments', project }} last={!may.change} />
+        {may.change && !page?.refused && (
           <button class="primary" onClick={() => setAdding(true)}>
             Add an environment
           </button>
@@ -71,7 +81,11 @@ export function ProjectEnvironments({ project }: { project: string }) {
       <div class="view-body stack envs-body">
         {adding && <AddEnvironment project={project} onClose={() => setAdding(false)} onMade={(made) => openEnvironment(project, made)} />}
         <div class="panel envs-panel">
-          {environments === undefined ? (
+          {page?.refused ? (
+            <p class="muted envs-pad" data-kept-from>
+              {page.refused.charAt(0).toUpperCase() + page.refused.slice(1)}
+            </p>
+          ) : environments === undefined ? (
             <p class="muted envs-pad">Reading its environments…</p>
           ) : rows.length === 0 ? (
             <Empty title="No environments yet">
@@ -101,7 +115,10 @@ export function ProjectEnvironments({ project }: { project: string }) {
                     onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), press(row.name))}
                   >
                     <td>
-                      <code>{row.name}</code>
+                      <span class="envs-row-name">
+                        <code>{row.name}</code>
+                        {row.kept && <KeptMark what={row.name} />}
+                      </span>
                     </td>
                     <td class="muted">{counted(row.vars, 'variable')}</td>
                     <td class="muted">{row.secrets === null ? 'not shown' : counted(row.secrets, 'secret')}</td>

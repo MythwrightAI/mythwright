@@ -32,7 +32,8 @@ const SHORT = 'Where releases are said';
 
 /** Turns the side panel to a view on the rail, unless it is showing already. */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
 }
 
@@ -203,7 +204,7 @@ export async function topic({ page, out, expect, cli, who }) {
     await phone.getByLabel('Password').fill(who.password);
     await phone.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
     await phone.locator('.panes').waitFor();
-    await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(phone);
     await phone.locator('.sidebar').waitFor();
     const channels = phone.locator('.rail').getByRole('button', { name: 'Channels', exact: true });

@@ -33,21 +33,22 @@
   :where(.topic-article:has(> .topic-article-boxes)) nav.contents:not(.is-open) :is(.contents-list, .contents-hide), :where(.topic-article:has(> .topic-article-boxes)) .contents-title { display: none; }
 }
 @container (width >= 800px) {
-  :where(.topic-article:not(:has(> .topic-article-boxes))) .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: 0; align-self: flex-start; }
-  :where(.topic-article:not(:has(> .topic-article-boxes))) nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
+  :where(.topic-article:not(:has(> .topic-article-boxes))) .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px)); align-self: flex-start; }
+  :where(.topic-article:not(:has(> .topic-article-boxes))) nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px - (var(--top-row, 0px) + var(--held-head, 0px))); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
   :where(.topic-article:not(:has(> .topic-article-boxes))) .contents-fold { display: none; }
 }
 @container (width >= 1100px) {
-  .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: 0; align-self: flex-start; }
-  nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
+  .topic-article-contents:has(> nav.contents) { flex: none; position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px)); align-self: flex-start; }
+  nav.contents { box-sizing: border-box; width: calc(210px * var(--size)); max-height: calc(100vh - 120px - (var(--top-row, 0px) + var(--held-head, 0px))); overflow-y: auto; padding: calc(4px * var(--density)) 0 12px; }
   .contents-fold { display: none; }
 }
 /* A heading of an article read: its words, then its link mark and its section's Edit, which show as it is pointed at or
    has the keyboard, and always where nothing points. */
-.prose-heading-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; scroll-margin-top: 8px; }
+/* A heading scrolled to stands under the page's top row, which stays in sight over it (`--top-row`). */
+.prose-heading-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; scroll-margin-top: calc(var(--top-row, 0px) + 8px); }
 .prose-heading-line > .prose-heading { min-width: 0; }
 .prose-heading-line + *, .code-box + .prose-heading-line { margin-top: 6px; }
-.topic-post .ProseMirror :is(h1, h2, h3) { scroll-margin-top: 8px; }
+.topic-post .ProseMirror :is(h1, h2, h3) { scroll-margin-top: calc((var(--top-row, 0px) + var(--held-head, 0px)) + 8px); }
 .prose-heading-acts { display: inline-flex; align-items: center; gap: 2px; opacity: 0; font-size: calc(12px * var(--size)); font-weight: 400; }
 .prose-heading-line:hover .prose-heading-acts, .prose-heading-acts:focus-within { opacity: 1; }
 .prose-heading-mark { display: inline-flex; align-items: center; justify-content: center; width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); border-radius: calc(5px * var(--round)); color: var(--faint); }

@@ -118,6 +118,9 @@ pub(crate) const SCHEMA: &[&str] = &[
     "
     ALTER TABLE inbox ADD COLUMN parts TEXT;
 ",
+    "
+    ALTER TABLE inbox ADD COLUMN agent TEXT;
+",
 ];
 
 /// What kind of thing a line is.
@@ -196,6 +199,13 @@ pub struct Line {
     /// Handed out without the cards a part kept (`kernel::parts::shown`).
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "parts_shown")]
     pub parts: Option<serde_json::Value>,
+    /// Whose words it hands on, where a behaviour's telling says they are
+    /// an agent's: the agent, by its name, as it was when it was told
+    /// (the card's agent that said why it could not go on), whoever the
+    /// card is given to since. Nothing otherwise, and on a line told
+    /// before this was kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
     /// How many times it was told.
     pub count: u32,
     /// When it was first told, and when it was last.
@@ -232,6 +242,8 @@ pub struct Tell {
     pub said_by: Option<String>,
     /// What a behaviour tells with beside its words, as they are kept.
     pub parts: Option<serde_json::Value>,
+    /// Whose words it hands on, where they are an agent's ([`Line::agent`]).
+    pub agent: Option<String>,
 }
 
 impl Tell {
@@ -248,6 +260,7 @@ impl Tell {
             says: None,
             said_by: None,
             parts: None,
+            agent: None,
         }
     }
 
@@ -265,12 +278,12 @@ impl Tell {
             says: None,
             said_by: Some(message.to_string()),
             parts: None,
+            agent: None,
         }
     }
 }
 
-const LINE: &str =
-    "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts";
+const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent";
 
 fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
     Ok(Line {
@@ -289,6 +302,7 @@ fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
         read: row.get(12)?,
         away: row.get(13)?,
         parts: row.get::<_, Option<String>>(14)?.and_then(|kept| serde_json::from_str(&kept).ok()),
+        agent: row.get(15)?,
     })
 }
 
@@ -562,9 +576,19 @@ impl Inbox {
             Some((id, _)) => {
                 transaction.execute(
                     "UPDATE inbox SET place = ?2, came_from = ?3, why = ?4, says = ?5, said_by = ?6,
-                            count = count + 1, raised = ?7, read = NULL, away = NULL, parts = ?8
+                            count = count + 1, raised = ?7, read = NULL, away = NULL, parts = ?8, agent = ?9
                      WHERE id = ?1",
-                    params![id, tell.place, tell.from, tell.why, tell.says, tell.said_by, now, parts],
+                    params![
+                        id,
+                        tell.place,
+                        tell.from,
+                        tell.why,
+                        tell.says,
+                        tell.said_by,
+                        now,
+                        parts,
+                        tell.agent
+                    ],
                 )?;
                 id
             }
@@ -572,7 +596,7 @@ impl Inbox {
                 let id = kernel::id::new("inb", now);
                 transaction.execute(
                     &format!(
-                        "INSERT INTO inbox ({LINE}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11)"
+                        "INSERT INTO inbox ({LINE}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12)"
                     ),
                     params![
                         id,
@@ -585,7 +609,8 @@ impl Inbox {
                         tell.says,
                         tell.said_by,
                         now,
-                        parts
+                        parts,
+                        tell.agent
                     ],
                 )?;
                 id

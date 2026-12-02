@@ -73,7 +73,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     assert!(how.data["by"].as_str().unwrap().starts_with("user:"), "{}", how.data);
     assert!(asked(&rig, &rig.token, "@conductor status").await.contains("is running. "));
     let alive = asked(&rig, &rig.token, "@conductor instances").await;
-    assert!(alive.contains("std/board@17 as ") && alive.contains(": active"), "{alive}");
+    assert!(alive.contains("std/board@20 as ") && alive.contains(": active"), "{alive}");
     assert_eq!(asked(&rig, &rig.token, "@conductor agent list").await, "There are no agents.");
     let help = asked(&rig, &rig.token, "@conductor help").await;
     assert!(help.contains("`board move <card> <column> [--note TEXT] [--give N]`"), "{help}");
@@ -566,6 +566,12 @@ async fn a_projects_records_are_listed_shown_and_changed_through_the_bot_and_non
         asked(&rig, &rig.token, "@conductor record comment shop-sprints-1 Two weeks is short").await,
         "Said on `shop-sprints-1`."
     );
+    // A line of a record's history is written a moment after what it is of, by the keeper of histories.
+    rig.event("collection.history", |event| {
+        event.data["record"] == "shop-sprints-1"
+            && event.data["said"].as_str().is_some_and(|said| said.contains("Two weeks is short"))
+    })
+    .await;
     let history = rig.read("/api/records/shop-sprints-1/history").await;
     assert!(history.to_string().contains("Two weeks is short"), "{history}");
     // A table kept private is not listed in a channel, whose members may not read it.
@@ -642,7 +648,7 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
     assert!(
         asked(&rig, &rig.token, &format!("@conductor instance {instance}"))
             .await
-            .contains("runs std/docs@2 as ")
+            .contains("runs std/docs@3 as ")
     );
     assert_eq!(
         asked(&rig, &rig.token, &format!("@conductor stop {instance}")).await,

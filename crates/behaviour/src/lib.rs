@@ -26,11 +26,13 @@ pub mod events;
 pub mod inside;
 pub mod labels;
 mod meta;
+pub mod outside;
 mod read;
 mod shipped;
 pub mod topics;
 pub mod types;
 mod view;
+pub mod whose;
 
 use std::sync::Arc;
 

@@ -1,28 +1,33 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DOC_TABS, detailsOf, tabOf, toolSaid } from './doctools.ts';
+import { DOC_TABS, detailsOf, docTabs, gearSaid, tabOf } from './doctools.ts';
 import type { Known } from './doctools.ts';
 
-test('the panel beside a document has Comments, Details and History, in that order', () => {
+test('the drawer of a document has Details, Comments and History, in the order a topic\'s drawer has them', () => {
   assert.deepEqual(
     DOC_TABS.map(({ name }) => name),
-    ['Comments', 'Details', 'History'],
+    ['Details', 'Comments', 'History'],
   );
 });
 
-test('the tab that shows is the one kept, and Comments where nothing that is a tab was kept', () => {
+test('a document of a library has all three tabs, any other Details alone', () => {
+  assert.deepEqual(docTabs(true), ['details', 'comments', 'history']);
+  assert.deepEqual(docTabs(false), ['details']);
+});
+
+test('the tab that shows is the one kept among those the drawer has, and Details otherwise', () => {
   assert.equal(tabOf('details'), 'details');
   assert.equal(tabOf('history'), 'history');
   assert.equal(tabOf('comments'), 'comments');
-  assert.equal(tabOf(undefined), 'comments');
-  assert.equal(tabOf('media'), 'comments');
-  assert.equal(tabOf(3), 'comments');
+  assert.equal(tabOf(undefined), 'details');
+  assert.equal(tabOf('media'), 'details');
+  assert.equal(tabOf(3), 'details');
+  assert.equal(tabOf('comments', false), 'details');
 });
 
-test('the button in the head is called what it opens, with how many comments there are where there are any', () => {
-  assert.equal(toolSaid(0), 'Comments and details');
-  assert.equal(toolSaid(1), 'Comments and details, 1 comment');
-  assert.equal(toolSaid(7), 'Comments and details, 7 comments');
+test('the gear is called what its drawer holds', () => {
+  assert.equal(gearSaid(true), 'Details, comments and history');
+  assert.equal(gearSaid(false), 'Details');
 });
 
 const known: Known = {

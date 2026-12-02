@@ -1,12 +1,21 @@
 //! What the daemon serves over HTTP beside the routes of its API, and what
 //! every request is held to before a route is looked at.
 //!
-//! The client's files and the notice that they were replaced ([`client`]);
+//! Something attached to a message or a record, as it is handed to
+//! whoever may read it ([`attachments`]); the client's files and the
+//! notice that they were replaced ([`client`]);
 //! whether a request was addressed to this daemon and comes from where it
 //! may ([`guard`], with the names it answers to); what is sent past what a
 //! route takes, read through before a refusal goes back ([`sent`]); a
 //! library's documents followed where they are and served as pages
-//! ([`library`]); mockups served under a way in ([`mockups`]); and the
+//! ([`library`]); what a way in is ([`ways`]), and mockups and a
+//! project's pages served under one ([`mockups`], [`pages`]); a project's
+//! site published and served live ([`sites`]); what a search finds by
+//! what it is called, as its asker may read it ([`named`]); where a
+//! node listens, and waiting for its address to be let go of
+//! ([`listening`]); what may change anything held while the daemon takes
+//! up what it was doing ([`resuming`]), and a daemon asked to stop once
+//! what it has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
 //! and is run as a program of its own ([`store`]).
 //!
@@ -19,13 +28,25 @@
 //! what is here, and adds what is registered here where it always was
 //! ([`register`]).
 
+pub mod attachments;
 pub mod client;
+pub mod documented;
+pub mod drain;
 pub mod events;
 pub mod guard;
+pub mod indexed;
 pub mod library;
+pub mod listening;
 pub mod mockups;
+pub mod named;
+pub mod pages;
+pub mod plain;
+pub mod resuming;
 pub mod sent;
+pub mod sites;
+pub mod sitetopics;
 pub mod store;
+pub mod ways;
 
 use std::sync::Arc;
 

@@ -8,8 +8,9 @@
 //!
 //! And what holds agents back that answer each other where no discussion
 //! does: so many turns an hour that messages of agents, and apart from
-//! them of bots, may start in one channel, kept across a restart, after
-//! which they wait for a person, who is told in their inbox.
+//! them of bots, may start in one channel (as the channel says, else the
+//! factory's usual: `talk::limited`), kept across a restart, after which
+//! they wait for a person, who is told in their inbox.
 
 use kernel::discussed::Takes;
 use kernel::{Event, Principal};
@@ -17,9 +18,6 @@ use serde_json::{Value, json};
 
 use crate::Agents;
 
-/// Turns one channel's agents may start by their own messages within an
-/// hour, and its bots by theirs, each counted apart.
-const MOST_AN_HOUR: usize = 30;
 const HOUR: i64 = 3_600_000;
 
 /// What a message comes to where its channel offers discussions.
@@ -83,9 +81,20 @@ impl Agents {
 
     /// What `slot` is told of the others it may talk things over with in
     /// `channel`; nothing where it offers no discussions.
-    pub(crate) fn discussing_told(&self, channel: Option<&str>, slot: &str) -> String {
+    pub(crate) fn discussing_told(&self, channel: Option<&str>, slot: &str, of: Option<&str>) -> String {
         let offered = channel.and_then(|channel| self.inner.studio.channels.discussing(channel));
-        match offered.map(|settings| kernel::discussed::brief(&settings, slot)) {
+        // Each sentence in the words of `prompts/discussion/`.
+        let tell = |part: &str, with: &[(&str, &str)]| {
+            let prompt = match part {
+                "lead" => &crate::prompts::LEAD,
+                "advisor" => &crate::prompts::ADVISOR,
+                "peers" => &crate::prompts::PEERS,
+                "plans" => &crate::prompts::PLANS,
+                _ => &crate::prompts::TURNS,
+            };
+            self.told(prompt, of, with)
+        };
+        match offered.map(|settings| kernel::discussed::brief(&settings, slot, &tell)) {
             Some(said) if !said.is_empty() => format!("\n\n{said}"),
             _ => String::new(),
         }
@@ -94,7 +103,8 @@ impl Agents {
     /// Whether a message by `author` in `channel` may start turns: a
     /// person's always, and lets agents and bots that were waiting go on;
     /// an agent's or a bot's while that channel's agents, or its bots,
-    /// have started fewer than so many in the last hour. The one that
+    /// have started fewer than its limits say in the last hour, read as
+    /// each message comes, so a change holds from the next. The one that
     /// would be the next after that is answered by nobody: it is said in
     /// the channel, once, and the person last talking there is told.
     pub(crate) async fn may_start(&self, channel: &studio::Channel, author: &str) -> bool {
@@ -118,7 +128,8 @@ impl Agents {
             kept["at"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
         at.retain(|then| now - then < HOUR);
         let noted = kept["noted"].as_i64().filter(|then| now - then < HOUR);
-        if at.len() < MOST_AN_HOUR {
+        let most = self.inner.studio.channels.limits_of(&channel.id).await.turns_an_hour;
+        if (at.len() as i64) < most {
             at.push(now);
             let _ = journal.kv_set("agents", &key, &json!({ "at": at, "noted": noted })).await;
             return true;
@@ -158,6 +169,7 @@ impl Agents {
             place: channel.id.clone(),
             said_by: format!("answering {} {kind}", channel.id),
             parts: vec![json!({ "kind": "message", "channel": channel.id, "message": said.id })],
+            agent: String::new(),
         };
         let _ = channels.tell(&Principal::system(), told).await;
     }
@@ -169,10 +181,9 @@ impl Agents {
         let own = &studio::Channels::daemon("what an agent asked in a thread is shown of it");
         let said = self.inner.studio.channels.thread(own, root).await.unwrap_or_default();
         let shown: String = said.iter().map(|one| format!("[{}] {}\n", one.author_name, one.body)).collect();
-        let name =
-            self.inner.studio.channels.get(own, channel).await.map(|found| found.name).unwrap_or_default();
-        format!(
-            "You are in a thread in the channel #{name}. What was said in it, oldest first:\n{shown}\n{prompt}"
-        )
+        let found = self.inner.studio.channels.get(own, channel).await.ok();
+        let (name, of) = found.map(|found| (found.name, found.project)).unwrap_or_default();
+        let with = [("channel", name.as_str()), ("said", &shown), ("asked", &prompt)];
+        self.told(&crate::prompts::THREAD_SHOWN, of.as_deref(), &with)
     }
 }

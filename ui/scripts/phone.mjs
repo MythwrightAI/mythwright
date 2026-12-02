@@ -20,7 +20,7 @@ import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
 import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { gearLine, menuOf, openGear } from './gear.mjs';
+import { closeTools, openDetails, openSettings, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -196,7 +196,7 @@ async function walk(browser, url, width, whole, problems) {
 
   // ---- the frame: the side panel lies over the page, and gets out of the way --
   const panel = page.locator('.sidebar');
-  const opener = page.getByRole('button', { name: 'Expand the side panel' });
+  const opener = page.getByRole('button', { name: 'Expand the side panel', exact: true });
   expect('the side panel to start put away', (await panel.count()) === 0 && !(await page.locator('.rail').isVisible()));
   await touchable(opener, 'what brings the side panel');
   await seen('start');
@@ -213,7 +213,7 @@ async function walk(browser, url, width, whole, problems) {
   const lying = await onScreen(panel, 'the side panel');
   expect(`some of the page to be left beside the side panel, to touch to put it away, and the panel reaches ${lying.x + lying.width} of ${width}`, lying.x + lying.width <= width - 40);
   for (const name of ['Channels', 'Resources', 'Packages', 'Settings']) await touchable(page.locator('.rail').getByRole('button', { name, exact: true }), `${name} on the rail`);
-  await touchable(page.getByRole('button', { name: 'Collapse the side panel' }), 'what puts the side panel away');
+  await touchable(page.getByRole('button', { name: 'Collapse the side panel', exact: true }), 'what puts the side panel away');
   await seen('side-panel-channels');
   // Touching the page beside it puts it away.
   await page.touchscreen.tap(width - 16, 400);
@@ -225,7 +225,7 @@ async function walk(browser, url, width, whole, problems) {
   await page.locator('.rail').getByRole('button', { name: 'Packages', exact: true }).tap();
   await page.getByRole('navigation', { name: 'Packages' }).waitFor();
   await seen('side-panel-extensions');
-  await page.getByRole('button', { name: 'Collapse the side panel' }).tap();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
   await sideSettled(page);
   await panel.waitFor({ state: 'detached' });
   await opener.tap();
@@ -253,20 +253,34 @@ async function walk(browser, url, width, whole, problems) {
   await onScreen(page.locator('.composer-box').first(), 'the box to write in');
   await touchable(send, 'what sends a message');
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
-  // Who can be asked is behind one of the tools, however many there are: the list is on the screen, each big enough to touch.
-  const asking = channel.locator('.asking-button');
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
-  await touchable(asking, 'what lists who can be asked');
+  // The pill of the channel's agents over the box lists those at work: on the screen, and with nobody at work just
+  // now its sentence that none is, the way to everybody in the channel in it big enough to touch.
+  const asking = channel.locator('.agents-pill');
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await touchable(asking, 'what lists the agents at work');
+  await channel.locator('.agents-pill:not(.busy)').waitFor({ timeout: 30000 });
   await asking.tap();
-  await onScreen(askable, 'the list of who can be asked');
-  // Every agent, and after them the factory's own bot, which is asked as they are.
-  const offered = await askable.getByRole('menuitem').evaluateAll((all) => all.map((one) => `${one.querySelector('.asking-bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
-  expect(`every agent to be in the list, and the factory's bot after them, got ${offered}`, offered.slice(0, 5).join() === 'agent:builder,agent:reviewer,agent:planner,agent:tester,agent:writer' && offered.length === 6 && offered[5].startsWith('bot:'));
-  await touchable(askable.getByRole('menuitem').first(), 'one of those who can be asked');
+  await onScreen(atWork, 'the list of the agents at work');
+  expect(`no line for an idle agent nor for a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  await onScreen(atWork.locator('.agents-none'), 'the sentence that none of them is at work');
+  await touchable(atWork.getByRole('button', { name: 'Everyone in the channel' }), 'the way to everybody in the channel');
   await seen('channel-asking');
   await asking.tap();
-  await askable.waitFor({ state: 'detached' });
+  await atWork.waitFor({ state: 'detached' });
   expect('the box not to have the caret before it is touched, which would bring the keyboard up', await page.evaluate(() => document.activeElement?.tagName !== 'TEXTAREA'));
+  // Who can be asked is offered behind an @ typed in the box: every agent, and after them the factory's own bot,
+  // which is asked as they are, each big enough to touch.
+  await type(box, '@');
+  const askable = page.locator('.mentions.offered[aria-label="Mention"]');
+  await onScreen(askable, 'the list of who can be asked');
+  const offered = await askable.locator('[role=option]').evaluateAll((all) => all.map((one) => `${one.querySelector('.glyph')?.classList.contains('bot') ? 'bot' : 'agent'}:${one.querySelector('.asked-name').textContent}`));
+  expect(`every agent to be offered, and the factory's bot after them, got ${offered}`, offered.slice(0, 5).join() === 'agent:@builder,agent:@reviewer,agent:@planner,agent:@tester,agent:@writer' && offered.length === 6 && offered[5].startsWith('bot:'));
+  await touchable(askable.locator('[role=option]').first(), 'what asks one of those who can be asked');
+  await seen('channel-mention');
+  await page.keyboard.press('Escape');
+  await askable.waitFor({ state: 'detached' });
+  await box.fill('');
+  await page.evaluate(() => document.activeElement?.blur());
   const newestAboveBox = async (what) => {
     const last = await said.last().boundingBox();
     const list = await channel.locator('.messages').boundingBox();
@@ -377,9 +391,9 @@ async function walk(browser, url, width, whole, problems) {
   await back.tap();
   await beside.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: '# general' }).waitFor();
-  // Touching one of those who can be asked begins asking it.
-  await asking.tap();
-  await askable.getByRole('menuitem', { name: /builder/ }).tap();
+  // Touching one of those who can be asked, behind an @, begins asking it.
+  await type(box, '@');
+  await askable.getByRole('option', { name: /@builder/ }).tap();
   expect(`touching an agent in the list to begin asking it, and the box holds ${JSON.stringify(await box.inputValue())}`, (await box.inputValue()) === '@builder ');
   await box.fill('');
   await box.evaluate((area) => area.blur());
@@ -453,13 +467,13 @@ async function walk(browser, url, width, whole, problems) {
   await touchable(beside.getByRole('button', { name: 'Back to the board' }), 'the way back from a card in the panel');
   await beside.getByRole('button', { name: 'Back to the board' }).tap();
   if (whole) {
-    // The usual tabs are every tab there is: one taken away is offered again by the `+`.
+    // One of the usual tabs taken away is offered again by the `+`, among the pages that can be pinned there.
     await beside.getByRole('tab', { name: 'Docs' }).scrollIntoViewIfNeeded();
     await beside.getByRole('button', { name: 'Remove the Docs tab' }).tap();
     await beside.getByRole('button', { name: 'Add a tab' }).tap();
-    await onScreen(beside.getByRole('menu'), 'the menu of tabs to add');
+    await onScreen(beside.getByRole('dialog', { name: 'Add a tab' }), 'what the + opens, of tabs to add');
     await seen('context-add-a-tab');
-    await beside.getByRole('menuitem', { name: /Docs/ }).tap();
+    await beside.getByRole('option', { name: /^Docs/ }).tap();
     await beside.getByRole('tab', { name: 'Docs', selected: true }).waitFor();
   }
   await back.tap();
@@ -567,18 +581,17 @@ async function walk(browser, url, width, whole, problems) {
       await seen('card-moved');
     }
   }
-  // What can be done to a board, and how it is laid out, are lines of the gear of its head, and what they open fits.
-  await onScreen(await openGear(page, 'tap'), 'the board\'s gear, with its tools');
+  // What can be done to a board is its Details, and how it is laid out its Settings, both in the Tools panel beside
+  // it, which has the screen on a phone; what they hold fits.
+  await openDetails(page, 'tap');
+  await onScreen(toolsOf(page), 'the board\'s Details, with its tools');
   await seen('board-tools');
-  await page.locator('.view-head h1').tap();
-  await menuOf(page).waitFor({ state: 'detached' });
   if (whole) {
-    await gearLine(page, /^Layout/, 'tap');
-    await onScreen(page.getByRole('dialog', { name: 'Layout' }), 'the menu of layouts');
+    await openSettings(page, 'tap');
+    await onScreen(toolsOf(page), 'the board\'s settings');
     await seen('board-layout-menu');
-    await page.locator('.view-head h1').tap();
-    await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
   }
+  await closeTools(page, 'tap');
 
   // The same cards laid out other ways: each read, each scrolling within itself.
   const views = page.getByRole('tablist', { name: 'Views' });
@@ -739,9 +752,9 @@ async function walk(browser, url, width, whole, problems) {
     // A project's files, and one of them.
     await resources();
     await nav.getByText('Repo', { exact: true }).tap();
-    await page.locator('.view tr.clickable').first().waitFor();
+    await page.locator('.view .repo-line').first().waitFor();
     await seen('files');
-    await page.locator('.view tr.clickable', { hasText: 'README.md' }).tap();
+    await page.locator('.view .repo-line .nav-item', { hasText: 'README.md' }).tap();
     await page.waitForTimeout(600);
     await seen('file');
 
@@ -760,7 +773,7 @@ async function walk(browser, url, width, whole, problems) {
     if (asked.length > 0) {
       console.log(`${width}  no package's page opened: ${asked.join(', ')} is installed here with its program, which the page would ask for its models`);
       await seen('extensions-listed');
-      await page.getByRole('button', { name: 'Collapse the side panel' }).tap();
+      await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).tap();
       await sideSettled(page);
     } else {
       await page.locator('.ext-open').first().tap();
@@ -785,7 +798,7 @@ async function walk(browser, url, width, whole, problems) {
     if ((await talk.getAttribute('aria-pressed')) !== 'true') await talk.tap();
     await type(page.getByLabel('Search these channels', { exact: true }), 'checkout');
     await page.getByRole('button', { name: 'Search everything for “checkout”', exact: true }).tap();
-    expect('the search to open with what was typed in the box', (await page.getByLabel('Search', { exact: true }).inputValue()) === 'checkout');
+    expect('the search to open with what was typed in the box', (await page.getByRole('textbox', { name: 'Search', exact: true }).inputValue()) === 'checkout');
     await page.locator('.hit').first().waitFor();
     await onScreen(dialog, 'the search');
     await seen('search');
@@ -828,7 +841,7 @@ await mkdir(out, { recursive: true });
 for (const old of await readdir(out)) if (/^phone-\d+-\d+-.*\.png$/.test(old)) await rm(join(out, old));
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });

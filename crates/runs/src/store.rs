@@ -194,7 +194,9 @@ pub struct Version {
 }
 
 fn principal_text(principal: &Principal) -> String {
-    serde_json::to_string(principal).unwrap_or_default()
+    // What an instance runs with is never what is held only while
+    // elevated: a dangerous act is a person's, done directly.
+    serde_json::to_string(&principal.for_later()).unwrap_or_default()
 }
 
 /// Writes down a definition an instance was given, after the ones before

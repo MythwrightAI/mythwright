@@ -33,6 +33,7 @@ import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { ProjectActs } from './trusted.tsx';
 import { headWord } from './thingwas.tsx';
+import { asOpened } from '../tab.ts';
 
 /** How many cards of a column are shown before the rest are counted. */
 const SHOWN = 4;
@@ -253,7 +254,7 @@ export function ProjectHome({ id }: { id: string }) {
                     if (part === '..') at.pop();
                     else if (part !== '.' && part !== '') at.push(decodeURIComponent(part));
                   }
-                  if (at.length > 0) openTab({ kind: 'file', project: id, path: at.join('/') });
+                  if (at.length > 0) openTab(asOpened({ kind: 'file', project: id, path: at.join('/') }));
                 }}
               />
             </div>
@@ -307,7 +308,7 @@ function Find({ project, name }: { project: string; name: string }) {
       title: entry.name,
       where: parentOf(entry.path),
       snippet: null as string | null,
-      open: () => openTab({ kind: 'file', project, path: entry.path }),
+      open: () => openTab(asOpened({ kind: 'file', project, path: entry.path })),
     })),
     ...hits
       .filter((hit) => !(hit.link.path && named.has(hit.link.path)))

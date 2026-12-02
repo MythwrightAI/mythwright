@@ -28,6 +28,21 @@ the stand-in program (`crates/hosting/standin`).
   `byhand`, so that a project's fork of `std/agent` sets it up. A setting new
   to a slot is a param of `std/agent` (with its `description`), a line of
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
+- A turn is started as its slot says (`permission_mode`, the wall, `web`),
+  and nothing else is read: not the row, the stage, nor whoever moved the
+  card. The one thing a card says of it is the model its turns there run
+  on and how much it may spend there, where the card's Members say
+  (`agents::oncard`; `board.md`, *A card's members*). A slot is written by whatever ensures it, and a `call` of a child
+  with the params it has runs nothing, so a slot something else wrote over
+  stayed so while its row and its own `std/agent` instance said otherwise
+  (an earlier build's role, left alive under an arrangement that had
+  failed, set a `full` worker back to `edit` and its turns were refused
+  every command). Each start compares, for every agent an instance of
+  `std/agent` keyed by its name holds, what that instance's params would
+  make of the slot (`Agents::would_be`) with the slot, and applies the
+  instance again where they differ (`setup::followed`,
+  `agent.slot.set_again`). An agent two such instances hold is left as it
+  is. Test: the API suite's `permitted.rs`.
 - An agent's name is unique in the whole factory (`slots.name`), so the fleet
   names each after its project and row (`shop-worker-1`), and work asked of a
   role never goes to another project's agent (`Agents::available_apart`).
@@ -81,7 +96,9 @@ the stand-in program (`crates/hosting/standin`).
 
 - An agent's answer is posted where it was asked, by the daemon
   (`turns.rs`), as the agent and on the leave of whoever asked it there:
-  `Channels::post_answer` in a channel, `Records::answer` in a topic. The
+  `Channels::post_answer` in a channel, `Records::answer` in a topic and on
+  a card (`agents::carded`; `docs/working/inbox.md`, *An agent talked with on
+  a card*). The
   agent's own scopes are not asked (one with no `channels:write` or
   `records:write` still answers), and it is given nothing: what it posts with
   its own credential is asked of it as ever. An answer that cannot be said
@@ -120,7 +137,11 @@ the stand-in program (`crates/hosting/standin`).
 - An agent is in a channel to listen, or only to answer what it is asked
   there (`Member::listens`, `channel_members.listens`). Only a listening agent
   is the channel's one agent, to whom messages naming nobody go (`heard.rs`),
-  and only listening ones count in `agent.present`. Everybody brought in by a
+  and only listening ones count in `agent.present`. Where several listen (the
+  fleets of several projects share the channel), what names nobody goes to
+  the one whose project it names alone, else to nobody (`kernel::shared`;
+  `fleet.md`, *Where a fleet reports*), and an agent asked in a channel that
+  is not its project's is told it answers there for its own (`whose`). Everybody brought in by a
   door listens (`join`, `bring`, `std/agent`'s `joins`); never the reverse.
 - An agent comes in to answer (`Channels::bring_asked`) four ways: a fleet
   brings each agent into the channel it reports in (`reports` of
@@ -136,6 +157,84 @@ the stand-in program (`crates/hosting/standin`).
   Something new that has an agent report in a channel calls `bring_asked`
   first. Tests: `members.rs` (talk), `posting.rs` (API),
   `ui/scripts/reported.mjs`.
+- An agent is never said to be typing: the line over where one writes says
+  which people are (`channel.typing`, *What an agent is doing* in
+  `docs/working/client.md`). The channel's agents are a pill beside that
+  line, saying how many are at work and opening to what each does: answering
+  (a turn that writes where it was asked, `writesThere` in `ui/src/typing.ts`),
+  at work on a card (pressed, the card opens), with the bar of its steps.
+  Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.
+
+### What a turn says as it goes: its words and its steps
+
+- What a turn's program prints is read by its package's rules
+  (`extensions::extension::Reading`): `show` is said as it comes
+  (`agent.output`, kept as the turn's log, `crate::doing`), and `plan` and
+  `task` are its list of tasks (`extensions::planned`): the whole list as the
+  program says it, or one task at a time by its id. Each change of the list
+  is said whole, as it comes and kept nowhere (`agent.planned`, emitted by
+  `crate::plans::telling`; its words go through what takes a handed key out,
+  as what it prints does). A list said again the same is not said twice. The
+  client keeps the latest with the turn it follows (`working` in
+  `ui/src/store.ts`) and draws it as a bar of segments.
+- Nothing asks a program for a list. A slot may ask for one: `steps` (a
+  column of `slots`; `std/agent`'s and `std/role`'s setting, the fleet's
+  `agents` row's cell, `--steps` of `mw agent add`, the agent's setup in the
+  client). On, the words of `std/prompts/steps.md` (one sentence as it
+  ships, `behaviours/std/prompts/steps.md`) are added to its brief, read as
+  each turn begins (`Agents::steps_told`): a project's own
+  `prompts/steps.md` first, else the factory's, which is its application
+  project's `prompts/steps.md` where it changed that part (`shaped`), else
+  what ships; changed while the daemon runs, they are told from the next
+  turn, and emptied, nothing is; and
+  `turn.steps` is true for its package, which turns its program's own list on
+  where it keeps one only when told to (the claude package by a variable,
+  `env`). Off, which it is unless somebody says so, nothing is added. Played
+  by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
+  `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
+
+### What waits for an agent: stopping it, and the order it takes it in
+
+- Two settings of a slot (card 721), each a column of `slots` (`on_stop`,
+  `queue_order`; one migration step), a param of `std/agent` and
+  `std/role`, a cell of the fleet's `agents` row (`on_stop`, `order`), an
+  option of `mw agent add` (`--on-stop`, `--order`) and a choice in the
+  agent's setup in the client; words and their cases are
+  `kernel::queues`. `mw help queue` says them.
+- `on_stop` is what stopping it at once does with the turns waiting for it
+  (`crate::stopping`, `Agents::stop_as`, which `deactivate` calls with the
+  slot's word): `fail` (the default, what was always done: each fails
+  saying its agent was stopped), `keep` (each stays queued; the worker
+  takes nothing queued while its slot is stopped, `turns::next`, and is
+  woken as the slot is written active again, `ensured`), `hand_on` (each
+  is moved, in one write with `agent.turn.handed`, to another active agent
+  of the same role and project, the one with least in hand first, where
+  that one may be asked in its kept channel and has no turn for the same
+  message; one nobody may take is kept). `queue` of `DELETE
+  /api/agents/{name}`, of `agent.stop` and `mw agent stop --queue` says it
+  for one stop. What is in hand is stopped where it is, whichever is said.
+  A project forgotten fails all of it, as ever.
+- `order` is the order its worker takes what waits: `oldest` (the
+  default), `people_first` (a turn a message asked for, `kind` `message`
+  asked in no asker's word, before card and task work), `cards_first`.
+  The worker reads it, and whether its slot is stopped, from memory
+  (`kernel::queues::Held`, loaded as the daemon starts and kept as each
+  slot is written), so choosing asks no database more than it did.
+- Kept turns are rows of `turns`, so a daemon started meanwhile finds
+  them waiting still. Played by the API suite's `stopping.rs`.
+
+### A turn that met a file of its own being written
+
+- A turn whose program ended within its first seconds saying a file of its
+  own is empty or cannot be read, as its package says such a failure reads
+  (`agent.retry`, `extensions::retried`), is tried once more after a moment
+  (`crate::again`, in `Agents::attempt`'s loop): `agent.turn.again` is said
+  in the journal that keeps the turn, with the card its conversation is
+  about (`deciding::spent::card_in`), which is a line of the card's history
+  (`std/board`'s words). Whatever sign-in it held is given back while it
+  waits; one called off while it waits is not tried again. Failed the same
+  way again it is left as any failure is. Played by the API suite's
+  `rewritten.rs`, with a stand-in that fails so once and then works (card 644).
 
 ## Walls, homes and what an agent is told
 
@@ -186,11 +285,79 @@ the stand-in program (`crates/hosting/standin`).
   saying so where unsupported). A client check whose stand-in reads or writes
   outside its project starts the daemon with `--walls off`.
 
+### The words an agent is told are files
+
+- Everything the daemon tells an agent in words of its own, and not in a
+  behaviour's (`text.put`), is a file of `behaviours/std/prompts/` with
+  blanks (`${name}`), listed in `behaviours::words` and so a part of every
+  factory (`prompts/<file>` of its application project, `shaped`). It is
+  read each time it is told (`blocks::told::Prompt::told`): a project's own
+  `prompts/<file>` among its own files first, then the factory's, else what
+  ships. A person edits one while the daemon runs and the next turn is told
+  it; nothing is built or started again. Emptied, a file tells nothing.
+- What fills a blank is a fact worked out in code (where the agent works,
+  what its wall shows it, what it holds, which keys, which files conflict);
+  the words around it are the file's. A conditional sentence is a file of
+  its own, told where the fact says (`brief/git/read.md` only for an agent
+  that may read its repository). The joints between the pieces (a blank
+  line before a part that is there) stay in code, so a file says its own
+  words and nothing of where it goes.
+- A file is held to the blanks it is handed (`Prompt::takes`) and to those
+  it must say (`Prompt::needs`): the word for a step and each state of one
+  in `finish.md` (`${step}`, `${done}`, `${not_done}`; read back by
+  `deciding::finished::said`, which reads the same constants it hands,
+  `STEP` and `STATES`), and the decision line of `decision/*.md`
+  (`${decision}`, `${options}`; read back by `agents::chosen`, by
+  `chosen::DECISION`). One that names a blank it is not handed, or leaves
+  out one it must say, is passed over for the next and what ships is told
+  (`Prompt::unfit`); the factory's own is refused where the parts are
+  looked at, and its owner told why (`part.refused`, `shaped::followed`).
+- The files and their blanks (`crates/agents/src/prompts.rs`,
+  `crates/deciding/src/prompts.rs`; each crate's `PROMPTS`):
+
+| File | Told | Blanks |
+|---|---|---|
+| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `docs` `allowed` `steps` `standing` |
+| `brief/place.md`, `brief/place-project.md` | where it works | `cwd` `project`; `project` |
+| `brief/keys.md` | the keys it is handed, by variable | `keys` |
+| `brief/wall.md` | that it works behind a wall | `git` |
+| `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
+| `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
+| `steps.md` | asking it to list its steps (`Slot::steps`) | none |
+| `brief/allowed.md` | what its slot lets it do (`allowed.rs`) | `held` `nothing` `groups` `device` `mode` `web` `signin` `cli` |
+| `brief/allowed/{nothing,groups,unwalled,walled,shown,mode,web,no-web,signin,drawn,subscription,key,named}.md` | each part of that | `areas`; `scopes`; none; none; `reads` `changes`; `mode` `means`; none; none; none; `draws`; none; none; `signin` |
+| `decision/choose.md`, `decision/came.md` | the line a consult, or work that ends more than one way, ends on (`turns.rs`) | `decision` `options` (both needed) |
+| `channel/{attach,in,thread,earlier,newest,whose,thread-shown}.md` | where a message asks it (`heard.rs`, `discussing.rs`) | `cli` `channel`; `channel` `attach`; `channel` `cli` `attach` `root`; none; `author` `message`; `agent` `project`; `channel` `said` `asked` |
+| `discussion/{lead,advisor,peers,plans,turns}.md` | who else takes part in a channel's discussions (`kernel::discussed::brief` puts them together) | `advisors`; `lead`; `peers`; none; `turns` |
+| `docs/{described,kept,file,record,attached,attachment}.md` | the channel's documents and a card's attachments (`docs.rs`) | `topic`; `documents`; `title` `path` `project` `cli`; `title` `doc` `project` `cli`; `card` `attached`; `name` `media` `size` `who` `cli` `id` |
+| `card/{in,given,ungiven,labels,due,review,policy,worked,unworked,unsaid,unhappened,uncommented}.md` | what fills `card.md`'s blanks (`carded.rs`) | `status` `columns`; `whose`; none; `labels`; `due`; `cli` `card`; `policy` `cli` `card`; `branch` `commits` `list` `stat` `cli` `card`; none; none; none; none |
+| `finish.md` | how work is finished, and how the agent says it (`deciding::finished::told`, `turn.came`'s `checklist`) | `item` `steps` `checked` `step` `done` `later` `not_done` (`step`, `done`, `not_done` needed) |
+| `finish/{later,named,cut,cut-plain,cut-told}.md` | what is checked later; what is asked once its time ran out | `later`; `item` `named`; `item` `said`; none; `checklist` |
+| `merge/{behind,behind-more,git-said,conflict}.md` | where its branch no longer merges (`deciding::reviews`) | `did` `item` `files` `said`; `files` `more`; `conflict`; `did` `item` `conflict` |
+| `judge/{entry,way,unhidden,unsaid,changed,patch}.md` | each entry a judge is shown (`contested::shown`) | `letter` `way` `key` `unhidden` `said` `changed` `patch`; `way`; none; none; `changed`; `patch` |
+| `working/regiven.md` | a card given to another agent while one was at it (`std/working`, by `text.put`) | none |
+| `merge/fix-title.md`, `merge/fix-body.md`, `merge/train-fix-title.md`, `merge/train-fix-body.md` | the card that puts right what a merge or a train broke (`std/merge-each`, `std/merge-train`, by `text.put`) | `item`; `command` `item` `words`; `cards`; `gates` `cards` `onto` `words` |
+
+- The words as they ship say what the code said before they were files,
+  byte for byte: the agents suite's `worded.rs` (and `docsed.rs`,
+  `briefed.rs`), the deciding suite's `worded.rs`, the kernel suite's
+  `discussed.rs` and the API suite's `talkedon.rs` hold them to
+  `tests/suite/told/*.txt` (`WRITE_TOLD=1` writes them again, for a change
+  of words meant). A new file the daemon tells is a `prompt!` of its
+  crate's `PROMPTS` and a line of `behaviours::words::WORDS`; the shaped
+  suite holds the two to each other.
+
 ### What takes `shell`
 
 - Removing a wall or showing a program more of the device takes `shell`
   (`Agents::wall_of`; `takes` on those cells of a fleet's row, for `off` alone
   on `wall`). New ways of setting `wall`, `reads` or `changes` ask the same.
+  Said at the door a person adds or changes an agent by, it takes
+  `elevated:grant` too, held only while elevated (`setup::byhand::past_its_wall`,
+  `docs/working/security.md`): a program past its wall can read the data
+  folder, and so act as the owner. What brings an agent up again (a fleet's
+  row, `std/agent`) asks `shell` alone of whoever applied it.
 - So does turning on a program outliving the daemon (`Agents::outlives_of`;
   `takes: { on: shell }`), and letting it use the web unasked
   (`Agents::web_of`, the slot's `web`), since a wall does not hold the network.
@@ -400,7 +567,22 @@ external agent is in a kept channel as a person is.
 - The command line keeps its token in the user's settings, one file per agent
   name and factory address (`crates/cli/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
-  precedence.
+  precedence. `agent join` also prints the lines a coding agent's instructions
+  file needs (`external::instructions`), which steer it to `mw --as`.
+- The MCP door (`crates/cli/src/mcp.rs`, `mw mcp --as <name>`) is only for an
+  app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
+  `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
+  `initialize` for 2025-11-25 and before). One tool, `mw`: it starts this same
+  program again (`current_exe`, never a shell) with `--as <name> --url <url>`
+  and the words, held to two minutes and 60,000 bytes of output, each cut
+  said. What it runs is an allow-list (`crates/cli/src/offered.rs`): commands
+  that act on the factory; refused with a sentence are the machine's own
+  (up, down, open, profiles, docs, ...), credentials (key, invite, secret,
+  signin, caller, device, `agent invite|join|leave`), flags that name a local
+  file (`--from`, `--out`, `--attach`, `--file`, `--view`, `record attach`,
+  `blueprint load`, `design publish --to`) or say who and where (`--as`,
+  `--url`, `--token`, `--profile`). A new command is not offered until it is
+  listed there. Played by the CLI suite's `mcp.rs`.
 - Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external`; what it is doing is the cards given to it that are in hand
@@ -496,6 +678,11 @@ external agent is in a kept channel as a person is.
   The record is found from the suffixes of the holding instance's key, only if
   it is a record of the agent's project whose table has the cell. New hints
   toward "a real agent" use `real::how`. Checked by `fleets.rs`, `written.rs`.
+- Whether it is asked only to choose, and among what, it reads from the
+  turn (`kind` and `options` of `extensions::adapter::Turn`), never from the
+  words it is asked in, which are the factory's to change
+  (`decision/*.md`). Nothing new an adapter does rests on the words of a
+  prompt.
 
 ## Draining the daemon
 

@@ -49,7 +49,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that nothing here reads or writes what a factory
 // already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -164,7 +164,7 @@ try {
       },
       [a.toString('base64'), b.toString('base64')],
     );
-  const button = (on) => on.locator('.view-head').getByRole('button', { name: 'Appearance', exact: true });
+  const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Appearance', exact: true });
   const line = (on, name) => on.getByRole('menuitemradio', { name, exact: true });
 
   const page = await signedIn();
@@ -301,7 +301,7 @@ try {
   // ── A document of a library ─────────────────────────────────────────────
   await toPanel(page, 'Resources');
   await unfoldAll(page);
-  await page.locator('.nav [data-project]').getByRole('button', { name: / Docs$/ }).click();
+  await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
   const DOC = '.doc-body.reading-column .writer .ProseMirror';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();
@@ -347,7 +347,7 @@ try {
 
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.waitForFunction(() => document.documentElement.dataset.readWidth === 'wide');
-  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await openTopic(phone, true);
   // The panel is put away as the topic is opened: the page is touched once it has gone.

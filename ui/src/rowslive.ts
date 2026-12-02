@@ -28,6 +28,7 @@
 
 import { said as cellSaid, heading } from './table.ts';
 import type { Field, Row, Sort } from './table.ts';
+import { sortList } from './viewfilter.ts';
 import type { Counted, Read } from './rowsapi.ts';
 import type { Run } from './window.ts';
 
@@ -70,13 +71,28 @@ export function heardBoth(was: Heard | undefined, now: Heard): Heard {
 }
 
 /**
+ * What was heard, with what was taken to be asked about and not answered
+ * (`taken`, heard before it) put back: so that a reading that never came
+ * (dropped on its way, the daemon away a moment) leaves nothing drawn as
+ * it was before what it was asked for.
+ */
+export function heardAgain(now: Record<string, Heard>, taken: Record<string, Heard>): Record<string, Heard> {
+  const both = { ...now };
+  for (const [id, kind] of Object.entries(taken)) both[id] = now[id] ? heardBoth(kind, now[id]) : kind;
+  return both;
+}
+
+/** How many times running what was heard is asked about again where it is not answered, before the next word of a change asks. */
+export const SEE_TRIES = 3;
+
+/**
  * Whether a row would stand elsewhere now: where the view is sorted by a
  * column or gathered by one and what the row says there changed. A view
  * nobody sorts is read by the number each row was given, which never
  * changes.
  */
-export function moves(was: Row, now: Row, sort: Sort | null, by: string | null): boolean {
-  return [sort?.field, by].some((field) => field && cellSaid(was.data[field]) !== cellSaid(now.data[field]));
+export function moves(was: Row, now: Row, sort: Sort | Sort[] | null, by: string | null): boolean {
+  return [...sortList(sort).map((one) => one.field), by].some((field) => field && cellSaid(was.data[field]) !== cellSaid(now.data[field]));
 }
 
 /** The row of `id` wherever the runs of any band hold it, with the band's key. */
@@ -112,7 +128,7 @@ export function seenOf(
   seen: Seen[],
   heard: Record<string, Heard>,
   mine: Set<string>,
-  sort: Sort | null,
+  sort: Sort | Sort[] | null,
   by: string | null,
 ): { bands: Record<string, Run[]>; live: Live; appended: string[]; dropped: string[] } {
   const next = { ...bands };
@@ -124,7 +140,7 @@ export function seenOf(
     const held = holding(next, one.id);
     if (held.length === 0) {
       const added = one.in && heard[one.id] === 'created';
-      if (added && (mine.has(one.id) || !sort)) appended.push(one.id);
+      if (added && (mine.has(one.id) || sortList(sort).length === 0)) appended.push(one.id);
       else if (added && !fresh.includes(one.id)) fresh.push(one.id);
       if (!one.in) {
         const at = fresh.indexOf(one.id);

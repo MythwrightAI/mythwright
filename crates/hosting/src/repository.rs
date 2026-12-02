@@ -79,29 +79,6 @@ impl Git {
             (false, false) => said,
         }
     }
-
-    /// What an agent is told of it, ahead of what it is asked.
-    pub fn told(self) -> &'static str {
-        match self {
-            Git::Off => {
-                "The project's repository is not shown to you: git has nothing to work with here. What you \
-                 change is committed for you when you have finished."
-            }
-            Git::Read => {
-                "A repository's own folder (`.git`) is there to read and not to change, so do not commit: what \
-                 you change is committed for you when you have finished."
-            }
-            Git::Commit => {
-                "You may commit your own work with git. The repository's settings and hooks, and branches that \
-                 are not yours, are not yours to change; what you leave uncommitted is committed for you when \
-                 you have finished."
-            }
-            Git::Write => {
-                "You may use git on the repository as you need to: commit, branch, merge, tag. Its settings and \
-                 hooks are not yours to change."
-            }
-        }
-    }
 }
 
 /// The worktree's own part of the repository, from what its `.git` file

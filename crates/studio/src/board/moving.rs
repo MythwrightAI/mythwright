@@ -100,6 +100,7 @@ impl Board {
         // table it is asked what any change of one is.
         self.collections.steered(&board, by).await?;
         let mut card = Card::read(std::mem::take(&mut record.data));
+        super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
         let moves = Moved::read(&card.moved).map_or(0, |moved| moved.count);
         if through.and_then(|through| through.had).is_some_and(|had| had != moves) {
@@ -134,12 +135,14 @@ impl Board {
         // it there: whatever reads the row next knows it, whoever has
         // heard of the move by then. A board whose own behaviour keeps
         // something else under that name is left what it keeps.
+        let mut counted = None;
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =
                 if through.is_some() { "blueprint" } else { actor.split(':').next().unwrap_or_default() };
             let words = note.map(str::trim).unwrap_or_default().to_string();
             card.moved =
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
+            counted = Some(moves + 1);
         }
         record.data = card.data();
         // That it moved is kept in the write that puts it there: stopped
@@ -166,6 +169,9 @@ impl Board {
             }
             if give > 0 {
                 data["given"] = json!(give);
+            }
+            if let Some(moves) = counted {
+                data["moves"] = json!(moves);
             }
             let told = match (through, said) {
                 (None, Some(said)) => (Source::actor(said), data),

@@ -77,7 +77,7 @@ await mkdir(join(shop, 'docs', 'old'), { recursive: true });
 await writeFile(join(shop, 'docs', 'old', 'notes.md'), '# Notes\n');
 await writeFile(join(shop, 'README.md'), '# Shop\n');
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -130,7 +130,7 @@ try {
   // What the panel draws, a line a thing in order: a heading with + or − as it is unfolded or folded, a line by its words.
   const drawn = () =>
     panel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('h3 .section-fold, .nav-item, .nav-twist')]
+      [...nav.querySelectorAll('h3 .section-fold, .nav-item, button.nav-twist')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => {
           if (one.matches('.section-fold')) return `${one.getAttribute('aria-expanded') === 'true' ? '−' : '+'}${one.textContent.trim()}`;
@@ -192,7 +192,7 @@ try {
   page.on('request', (request) => /\/(tree|scan)$/.test(new URL(request.url()).pathname) && fileReads.push(request.url()));
 
   // ---- with nothing kept: three parts unfolded, and everything under them folded
-  const fresh = '−Projects + Shop −Factory Activity Measurements + Members Trash';
+  const fresh = '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash';
   await until(drawn, fresh, 'Projects and Factory unfolded, Shop folded under them, and no Recents with nothing lately opened');
   await headingsInOrder(['Projects', 'Factory'], 'with nothing kept');
   await page.screenshot({ path: `${out}/folding-0-fresh.png` });
@@ -208,7 +208,7 @@ try {
   await until(drawn, fresh, 'Factory unfolded again by Enter');
   await panel.getByRole('button', { name: 'Fold Projects', exact: true }).focus();
   await page.keyboard.press('Space');
-  await until(drawn, '+Projects −Factory Activity Measurements + Members Trash', 'Projects folded by Space');
+  await until(drawn, '+Projects −Factory + Activity + Measurements + API + Members + Trash', 'Projects folded by Space');
   await page.keyboard.press('Space');
   await until(drawn, fresh, 'Projects unfolded again by Space, and Shop folded in it');
   // A part kept folded stays folded when the page is read again.
@@ -223,7 +223,7 @@ try {
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Projects − Shop Board Blueprints + Repo −Factory Activity Measurements + Members Trash';
+  const unfolded = '−Projects − Shop + Board + Repo −Factory + Activity + Measurements + API + Members + Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -232,7 +232,7 @@ try {
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed again");
   await until(drawn, unfolded, 'Shop still unfolded, pressed again by its name');
   await press('Fold Shop');
-  await until(drawn, '−Projects + Shop −Factory Activity Measurements + Members Trash', 'Shop folded by its arrow');
+  await until(drawn, '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash', 'Shop folded by its arrow');
   // By Enter on its name too, and kept when the page is read again.
   await shopName.focus();
   await page.keyboard.press('Enter');
@@ -259,7 +259,7 @@ try {
   await page.getByRole('menu').getByText('Pin to the top', { exact: true }).click();
   // Something pinned and something lately opened at once: all five parts, by their boxes, in the panel's order.
   await page.mouse.move(900, 700);
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await headingsInOrder(['Pinned', 'Recents', 'Projects', 'Factory'], 'with something pinned and something lately opened');
   // Shop's page, opened by its name above, is taken out of Recents, so that Recents goes.
   const shopRecent = panel.locator('.lately-recent .lately-line', { has: page.locator('.truncate', { hasText: /^Shop$/ }) });
@@ -267,12 +267,11 @@ try {
   await shopRecent.getByRole('button', { name: 'More for Shop', exact: true }).click();
   await page.getByRole('menu').getByText('Remove from Recents', { exact: true }).click();
   await page.mouse.move(900, 700);
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   expect('Recents to be drawn no longer, its one thing pinned', (await panel.getByRole('button', { name: 'Fold Recents', exact: true }).count()) === 0);
-  await press('Unfold Pinned');
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
-  await until(drawn, '−Pinned Shop board −Projects − Shop Board Blueprints + Repo +Factory', 'Factory folded again by its press');
+  await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Repo +Factory', 'Factory folded again by its press');
 
   // ---- Collapse all and Expand all
   await press('Collapse all');
@@ -282,10 +281,12 @@ try {
   const readsBefore = fileReads.length;
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
-  const everything = '−Pinned Shop board −Projects − Shop Board Blueprints + Repo −Factory Activity Measurements − Members Ada Trash';
+  // The board's cards were never read: they are left folded.
+  // A Factory line's parts are unfolded too: Activity's tabs, Measurements' charts, the API's areas, the kinds in the Trash.
+  const everything = "−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Instances Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, instances and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments";
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
-  expect(`nothing folded but the files that were not looked at, got ${JSON.stringify(shut)}`, shut.length === 1);
+  expect(`nothing folded but the board's cards and the files that were not read, got ${JSON.stringify(shut)}`, shut.length === 2);
   expect(`Expand all to ask the daemon for no project's files, and it asked ${fileReads.length - readsBefore} times`, fileReads.length === readsBefore);
   await page.screenshot({ path: `${out}/folding-2-expanded.png` });
   // The files read, by their own arrow: Expand all then unfolds them and their folders too.
@@ -296,7 +297,7 @@ try {
   await press('Expand all');
   await panel.locator('[data-project="shop"] .nav-item', { hasText: 'notes.md' }).waitFor();
   const expanded = await drawn();
-  expect(`the files and their folders unfolded once they were read, got "${expanded}"`, expanded.includes('− Repo −docs −old notes.md README.md'));
+  expect(`the files and their folders unfolded once they were read, got "${expanded}"`, expanded.includes('− Repo − −docs − −old notes.md README.md'));
 
   // ---- kept when the page is read again
   await press('Fold Factory');
@@ -312,14 +313,14 @@ try {
   await until(drawn, '+Pinned +Projects +Factory', 'everything folded before typing');
   const box = panel.getByRole('searchbox').or(panel.locator('.panel-seek input')).first();
   await box.fill('notes');
-  await until(drawn, '−Projects − Shop − Repo −docs −old notes.md', 'what was found held open, folded though everything was');
+  await until(drawn, '−Projects − Shop − Repo − −docs − −old notes.md', 'what was found held open, folded though everything was');
   await box.fill('activity');
-  await until(drawn, '−Factory Activity', 'a line of the factory found, its part held open');
+  await until(drawn, '−Factory + Activity', 'a line of the factory found, its part held open and folded itself');
   await box.press('Escape');
   await until(drawn, '+Pinned +Projects +Factory', 'the folds as they were once the box is emptied');
 
   // ---- the Channels panel: every branch starts folded, and says what waits unread under it
-  const channelsRail = page.getByRole('button', { name: 'Channels', exact: true });
+  const channelsRail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
   const channelsPanel = page.locator('nav.sidebar[aria-label="Channels"]');
   const toChannels = async () => {
     if ((await channelsRail.getAttribute('aria-pressed')) !== 'true') await channelsRail.click();
@@ -333,7 +334,7 @@ try {
   // name, with how many wait unread in brackets and the few faint words of a folded part in square ones.
   const listed = () =>
     channelsPanel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('.nav-twist, .nav-item')]
+      [...nav.querySelectorAll('button.nav-twist, .nav-item')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => {
           if (one.matches('.nav-twist')) return one.getAttribute('aria-expanded') === 'true' ? '−' : '+';
@@ -401,13 +402,13 @@ try {
   await untipped(channelsPanel, 'More for #design', "a channel's row");
   await rowOf('general').click({ button: 'right' });
   await choose('Pin to the top');
-  await until(listed, `+ Pinned + Shop(${waiting}) − Work + design + Archived[1]`, 'what is pinned a branch of its own, folded');
+  await until(listed, `− Pinned + general + Shop(${waiting}) − Work + design + Archived[1]`, 'what is pinned a branch of its own, unfolded');
   // Who is in a channel folds under it as it always did.
   await inChannels('Unfold design').click();
   await channelsPanel.getByRole('button', { name: 'People', exact: true }).waitFor();
   // Who is in it is unfolded as a channel is first unfolded, and is folded here by hand, for Expand all to unfold again.
   await inChannels('People').click();
-  await until(listed, `+ Pinned + Shop(${waiting}) − Work − design +People −Agents + Archived[1]`, 'who is in a channel folded by hand');
+  await until(listed, `− Pinned + general + Shop(${waiting}) − Work − design +People −Agents + Archived[1]`, 'who is in a channel folded by hand');
 
   // ---- Collapse all and Expand all of the Channels panel
   await stays(channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }), () => channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }).click(), 'Collapse all is pressed');
@@ -476,7 +477,7 @@ try {
   };
   const wikis = () =>
     topicsPanel.locator('.nav').evaluate((nav) =>
-      [...nav.querySelectorAll('.nav-item, .nav-twist')]
+      [...nav.querySelectorAll('.nav-item, button.nav-twist')]
         .filter((one) => one.getBoundingClientRect().height > 0)
         .map((one) => (one.matches('.nav-twist') ? (one.getAttribute('aria-expanded') === 'true' ? '−' : '+') : (one.querySelector('.truncate')?.textContent.trim() ?? '')))
         .join(' '),
@@ -550,7 +551,7 @@ try {
   // On a phone the side panel is put away while something is shown, and brought back by its button, with the rail.
   // It is put away a moment after the window is made narrow: asked straight away whether it shows, it still did,
   // was not brought back, and was gone a moment later (four times in six at the largest size and the most compact density).
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await toResources();
   await boxes("at a phone's width");
@@ -575,8 +576,8 @@ try {
   await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
   const smallPanel = small.locator('nav.sidebar[aria-label="Resources"]');
   const bringBack = async () => {
-    await small.getByRole('button', { name: 'Expand the side panel' }).or(smallPanel).first().waitFor();
-    if ((await smallPanel.count()) === 0) await small.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await small.getByRole('button', { name: 'Expand the side panel', exact: true }).or(smallPanel).first().waitFor();
+    if ((await smallPanel.count()) === 0) await small.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(small);
     const smallRail = small.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await smallRail.getAttribute('aria-pressed')) !== 'true') await smallRail.tap();

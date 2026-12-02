@@ -24,8 +24,11 @@
 // again, the setup is chosen at the top and its rows are its own, and
 // whoever manages the factory saves the table as its default. Each by the
 // boxes at three widths and a phone's, plainly and with
-// `LOOK="size=largest density=compact"`. The environment variables are
-// those of walkthrough.mjs.
+// `LOOK="size=largest density=compact"`. Last, with a channel there to
+// share, a project whose fleet reports in it: chosen under its folder,
+// where the fleet is on, it is made with no channel of its own, and its
+// fleet's line in the shared channel says its project beside the bot.
+// The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -48,7 +51,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that nothing here reads or writes what a
 // factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -92,24 +95,27 @@ try {
   // A row for each thing, called by its name, in the list's order; each with what it is set up with, folded.
   const rows = dialog.locator('.setup-row');
   const titles = await rows.evaluateAll((all) => all.map((row) => row.querySelector('.grow')?.firstChild?.textContent?.trim()));
-  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments and Flags, got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags');
+  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments, Flags and Design library, got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags,Design library');
   const fold = (title) => dialog.getByRole('button', { name: `Settings of ${title}`, exact: true });
-  for (const title of titles) {
+  // The design library is set up with nothing to choose: no fold, its switch still in the column.
+  expect('no settings to fold for the design library', (await fold('Design library').count()) === 0);
+  const folding = titles.filter((title) => title !== 'Design library');
+  for (const title of folding) {
     await fold(title).waitFor();
     expect(`the settings of ${title} to be folded as it opens`, (await fold(title).getAttribute('aria-expanded')) === 'false');
   }
   const settings = (title) => dialog.getByRole('group', { name: `Settings of ${title}`, exact: true });
-  for (const title of titles) {
+  for (const title of folding) {
     await fold(title).click();
     await settings(title).waitFor();
   }
   // What each is set up with is its blueprint's own settings, less what it is told of the project.
   const labels = async (title) => settings(title).locator('.comparing-label').evaluateAll((all) => all.map((one) => one.firstChild.textContent.trim()));
-  expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database');
+  expect(`the board's settings, got ${(await labels('Board')).join(', ')}`, (await labels('Board')).join() === 'columns,store,database,kinds');
   expect(`the fleet's settings, got ${(await labels('Fleet')).join(', ')}`, (await labels('Fleet')).join() === 'planned,review,proposal,push,fetch,base,remote,key,agents,stages');
-  expect(`the library's setting, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder');
+  expect(`the library's settings: its folder, and where its documents' own fields are kept, got ${(await labels('Docs')).join(', ')}`, (await labels('Docs')).join() === 'folder,fields_kept');
   expect(`the environments' setting, got ${(await labels('Environments')).join(', ')}`, (await labels('Environments')).join() === 'names');
-  expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').inputValue()) === 'docs');
+  expect('a box to begin as what its blueprint says', (await settings('Docs').getByRole('textbox').first().inputValue()) === 'docs');
 
   // By the boxes: nothing over anything else of it or outside it, every switch in one column, the dialog in the
   // window, and nothing scrolling sideways.
@@ -170,7 +176,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Docs given another folder: its row says one setting is changed.
-  await settings('Docs').getByRole('textbox').fill('notes');
+  await settings('Docs').getByRole('textbox').first().fill('notes');
   await fold('Docs').locator('.setup-changed', { hasText: '1 set' }).waitFor();
   // Pipelines turned on and given a number that is not one: said with whose setting it is, and nothing is made.
   await dialog.getByRole('switch', { name: 'Pipelines', exact: true }).check();
@@ -272,9 +278,53 @@ try {
   await third.getByRole('group', { name: 'Saving the table', exact: true }).getByRole('button', { name: 'Save', exact: true }).click();
   await third.getByRole('group', { name: 'Saving the table', exact: true }).waitFor({ state: 'detached' });
   const usual = (await asked('/api/setups')).usual.map((row) => `${row.name}${row.on ? '' : ' off'}`);
-  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,features off,timed off,ab off,pipelines off,environments off,flags off,mockups');
+  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
+
+  // A channel there is, several projects' fleets may report in: chosen as the project is made, it makes none of its own.
+  await cli('channel', 'create', 'self-education');
+  const channelsPanel = page.getByRole('button', { name: 'Channels', exact: true });
+  await channelsPanel.click();
+  const listed = page.locator('nav[aria-label="Channels"] .nav-item', { hasText: 'self-education' });
+  await listed.waitFor();
+  await panel();
+  await page.getByRole('button', { name: 'New project' }).click();
+  const fourth = page.getByRole('dialog');
+  await fourth.getByLabel('Name', { exact: true }).fill('Optics');
+  await page.screenshot({ path: `${out}/settingup-shared-open.png` });
+  const reports = fourth.getByLabel(/^Its fleet reports in/);
+  expect(`a channel of its own to be what is chosen at first, got ${await reports.inputValue()}`, (await reports.inputValue()) === '');
+  const offered = await reports.locator('option').allInnerTexts();
+  // A workspace's: those of other projects are theirs.
+  expect(`its own and the workspace's channel to be offered, got ${offered.join(', ')}`, offered.join() === 'A channel of its own,#self-education, shared');
+  await reports.selectOption({ label: '#self-education, shared' });
+  for (const [width, height] of [
+    [1280, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await looked(`with where its fleet reports chosen, at ${width} wide`);
+    await page.screenshot({ path: `${out}/settingup-shared-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Without its fleet, nothing reports anywhere, and nothing is asked.
+  await fourth.getByRole('switch', { name: 'Fleet', exact: true }).uncheck();
+  expect('no channel to be asked with no fleet', (await fourth.getByLabel(/^Its fleet reports in/).count()) === 0);
+  await fourth.getByRole('switch', { name: 'Fleet', exact: true }).check();
+  await reports.selectOption({ label: '#self-education, shared' });
+  await fourth.getByRole('button', { name: 'Create', exact: true }).click();
+  await fourth.waitFor({ state: 'detached' });
+  const reported = (await asked('/api/projects/optics/fleet/channel')).channel;
+  expect(`its fleet to report in the channel chosen, got ${reported}`, reported === 'self-education');
+  const named = (await asked('/api/channels')).channels.map((one) => one.name);
+  expect(`no channel of its own, got ${named.join(', ')}`, !named.includes('optics') && named.includes('self-education'));
+  // Its fleet's line there says whose it is, beside who said it.
+  await channelsPanel.click();
+  await listed.click();
+  const up = page.locator('.channel .message', { hasText: 'The fleet for optics is up.' });
+  await up.locator('.about-project', { hasText: 'Optics' }).waitFor();
+  await page.screenshot({ path: `${out}/settingup-shared-channel.png` });
 
   expect(`no errors on the page: ${problems.join(' | ')}`, problems.length === 0);
   await browser.close();

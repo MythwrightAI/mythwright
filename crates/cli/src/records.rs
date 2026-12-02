@@ -37,6 +37,21 @@ fn held(record: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
+/// When a record was made and last edited and by whom, which every record
+/// has and nobody writes: a line each, after what it holds.
+fn stamped(record: &Value) -> Vec<String> {
+    let when = |at: &str| record[at].as_i64().filter(|at| *at > 0).map(kernel::clock::rfc3339);
+    let who = |by: &str| record[by].as_str().map(|by| format!(" by {by}")).unwrap_or_default();
+    let mut lines = Vec::new();
+    if let Some(made) = when("created") {
+        lines.push(format!("  created: {made}{}", who("created_by")));
+    }
+    if let Some(edited) = when("edited") {
+        lines.push(format!("  last edited: {edited}{}", who("edited_by")));
+    }
+    lines
+}
+
 /// What a project's collection is made of: its fields, each with its `kind`.
 async fn fields_of(client: &Client, project: &str, collection: &str) -> Result<Vec<Value>, String> {
     let declared = client.get(&format!("/api/collections?project={}", encode(project))).await?;
@@ -79,7 +94,41 @@ pub async fn held_by(
     pairs: &[&str],
     was: Option<&Value>,
 ) -> Result<Map<String, Value>, String> {
-    said(pairs, &fields_of(client, project, collection).await?, was)
+    let fields = fields_of(client, project, collection).await?;
+    let mut given = said(pairs, &fields, was)?;
+    named_by_title(client, project, &fields, &mut given).await?;
+    Ok(given)
+}
+
+/// A field that names one record (`record`) given what the record is
+/// called, and not its id, given its id: `kind=Bug` is the board's kind
+/// called Bug. What names nothing by either is sent as it was written,
+/// and the daemon says why it names nothing.
+async fn named_by_title(
+    client: &Client,
+    project: &str,
+    fields: &[Value],
+    given: &mut Map<String, Value>,
+) -> Result<(), String> {
+    for field in fields.iter().filter(|field| field["kind"] == "record") {
+        let (name, of) = (text(field, "name"), field["of"][0].as_str().unwrap_or_default());
+        let Some(Value::String(said)) = given.get(name) else { continue };
+        let looks_like_id =
+            said.starts_with(&format!("{project}-")) && said.ends_with(|end: char| end.is_ascii_digit());
+        if said.trim().is_empty() || looks_like_id {
+            continue;
+        }
+        let path = format!("/api/collections/{}/{}/records", encode(project), encode(of));
+        let records = client.get(&path).await?;
+        let wanted = said.trim().to_lowercase();
+        let found = list(&records["records"]).iter().find(|record| {
+            record["data"]["title"].as_str().is_some_and(|title| title.trim().to_lowercase() == wanted)
+        });
+        if let Some(id) = found.and_then(|record| record["id"].as_str()) {
+            given.insert(name.to_string(), json!(id));
+        }
+    }
+    Ok(())
 }
 
 /// The things a list is written as after `=`: the words between commas.
@@ -116,9 +165,10 @@ fn said(pairs: &[&str], fields: &[Value], was: Option<&Value>) -> Result<Map<Str
             .ok_or_else(|| format!("`{pair}` should be `field=value`, as in `title=November`"))?;
         let kind_of =
             |name: &str| fields.iter().find(|field| field["name"] == name).map(|field| text(field, "kind"));
-        // One thing more of a list, whole: what holds a comma is said so.
+        // One thing more of a list, whole: what holds a comma is said so;
+        // and one more record named of those a field names (`after+=shop-4`).
         if let Some(name) = name.strip_suffix('+') {
-            if kind_of(name) != Some("list") {
+            if !matches!(kind_of(name), Some("list" | "records")) {
                 return Err(format!(
                     "`{name}+=` adds one thing to a list, and `{name}` is no list of this table's: say                      `{name}=<value>`"
                 ));
@@ -188,6 +238,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &found, || {
                 let mut lines = vec![format!("{}  of {}", text(&found, "id"), text(&found, "collection"))];
                 lines.extend(held(&found).into_iter().map(|(name, value)| format!("  {name}: {value}")));
+                lines.extend(stamped(&found));
                 lines.join("\n")
             });
         }
@@ -212,13 +263,21 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 untaken(&gone, said)
             });
         }
+        Some("earlier") => crate::earlier::earlier(client, args).await?,
         Some(doing @ ("attach" | "attachments" | "detach")) => {
             crate::attached::record(client, args, doing).await?
         }
         Some("comment") => {
             let id = args.need(2, "the record")?;
             let said = args.rest(3);
-            if said.is_empty() {
+            // Marks what was said on the words `--on` names resolved, or open again: it may then say nothing else.
+            let resolved = match (args.has("resolve"), args.has("reopen")) {
+                (true, true) => return Err("`--resolve` or `--reopen`, not both".into()),
+                (true, false) => Some(true),
+                (false, true) => Some(false),
+                (false, false) => None,
+            };
+            if said.is_empty() && resolved.is_none() {
                 return Err("missing what to say: `record comment <record> <words...>`".into());
             }
             // Private unless said: `--public` marks it, wherever among
@@ -227,6 +286,20 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             // About a few words of a document (`--on`), with what is either side of them and the headings over
             // them, which the daemon checks; without, it is about the whole record.
             let mut asked = json!({ "body": said, "public": public });
+            if let Some(resolved) = resolved {
+                asked["resolved"] = json!(resolved);
+            }
+            // A reply to a comment of the record, by its number (`seq`, which `board history` says):
+            // put in that comment's thread.
+            let reply_to = match args.value("reply-to") {
+                Some(seq) => Some(seq.trim_start_matches('#').parse::<u64>().map_err(|_| {
+                    format!("`--reply-to` takes the number of the comment it answers (its `seq` in the record's history), not `{seq}`")
+                })?),
+                None => None,
+            };
+            if let Some(seq) = reply_to {
+                asked["parent"] = json!(seq);
+            }
             if let Some(quote) = args.value("on") {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
                 let under = args.values("under");
@@ -234,8 +307,13 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             }
             let path = format!("/api/records/{}/comments", encode(id));
             let on = client.post(&path, asked).await?;
-            show(client, &on, || {
-                format!("said {}on {}", if public { "publicly " } else { "" }, text(&on, "id"))
+            show(client, &on, || match reply_to {
+                Some(seq) => format!(
+                    "replied {}to {seq} on {}",
+                    if public { "publicly " } else { "" },
+                    text(&on, "id")
+                ),
+                None => format!("said {}on {}", if public { "publicly " } else { "" }, text(&on, "id")),
             });
         }
         Some("title") => {
@@ -258,14 +336,54 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{collection}` of `{project}` is called {called} now; its name is as it was")
             });
         }
+        Some("views") => {
+            // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let path = format!("/api/collections/{}/{}/views", encode(project), encode(collection));
+            let found = client.get(&path).await?;
+            show(client, &found, || views_said(&found));
+        }
+        Some("share") => {
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let view = args.need(4, "the view")?;
+            let path = format!(
+                "/api/collections/{}/{}/views/{}/share",
+                encode(project),
+                encode(collection),
+                encode(view)
+            );
+            let found = client.post(&path, json!({})).await?;
+            show(client, &found, || {
+                format!("`{view}` of `{collection}` is shared: everybody who may read the table sees it now")
+            });
+        }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())
+}
+
+/// A table's views, a line each: its name, its layout, who sees it, and
+/// whether whoever asks has changed it and kept that to themselves.
+fn views_said(found: &Value) -> String {
+    let drafted: Vec<&str> = list(&found["drafts"]).iter().filter_map(|one| one["name"].as_str()).collect();
+    let rows: Vec<Vec<String>> = list(&found["views"])
+        .iter()
+        .map(|view| {
+            let name = text(view, "name");
+            let who = match text(view, "visibility") {
+                "private" => "private: only you".to_string(),
+                _ => "shared: everybody".to_string(),
+            };
+            let unsaved = if drafted.contains(&name) { "changed by you, not saved" } else { "" };
+            vec![name.to_string(), text(view, "kind").to_string(), who, unsaved.to_string()]
+        })
+        .collect();
+    if rows.is_empty() { "no views are kept of it: it is shown as it is".to_string() } else { table(&rows) }
 }

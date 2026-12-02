@@ -44,7 +44,7 @@ pub fn list(value: &Value) -> &[Value] {
 /// Asks for a line of input. A secret is not echoed when typed at a
 /// terminal that can be told so, which is Unix's (`stty`); elsewhere it
 /// is shown as it is typed.
-fn ask(label: &str, secret: bool) -> Result<String, String> {
+pub(crate) fn ask(label: &str, secret: bool) -> Result<String, String> {
     eprint!("{label}: ");
     let _ = std::io::stderr().flush();
     let hide = secret && cfg!(unix) && std::io::stdin().is_terminal();
@@ -272,7 +272,22 @@ pub async fn whoami(client: &Client) -> Result<(), String> {
     let me = client.get("/api/me").await?;
     show(client, &me, || {
         let scopes: Vec<&str> = list(&me["principal"]["scopes"]).iter().filter_map(Value::as_str).collect();
-        format!("{} ({})\nmay: {}", text(&me["principal"], "name"), text(&me, "actor"), scopes.join(", "))
+        let mut said = format!(
+            "{} ({})\nmay: {}",
+            text(&me["principal"], "name"),
+            text(&me, "actor"),
+            scopes.join(", ")
+        );
+        // What is held only while elevated, and whether it is now.
+        let back: Vec<&str> = list(&me["principal"]["held_back"]).iter().filter_map(Value::as_str).collect();
+        match crate::elevated::said(&me) {
+            Some(elevated) => said.push_str(&format!("\n{elevated}")),
+            None if !back.is_empty() => {
+                said.push_str(&format!("\nonce elevated: {} (`{} elevate`)", back.join(", "), brand::CLI))
+            }
+            None => {}
+        }
+        said
     });
     Ok(())
 }
@@ -321,6 +336,8 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
             // And with what it is not given unless said.
             let with = args.values("with");
             let (path, workspace) = (args.value("path"), args.value("workspace"));
+            // A channel there is for its fleet to report in, in the place of one of its own.
+            let channel = args.value("channel");
             let set_up = match (bare, without.is_empty() && with.is_empty() && setup.is_none()) {
                 (true, true) => json!(false),
                 (true, false) => {
@@ -364,8 +381,13 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                     }
                 }
             };
+            if bare && channel.is_some() {
+                return Err("`--channel` is where the project's fleet reports, and `--bare` gives it none: say one or \
+                            the other"
+                    .into());
+            }
             let body = json!({
-                "name": name, "path": path, "set_up": set_up, "workspace": workspace,
+                "name": name, "path": path, "set_up": set_up, "workspace": workspace, "channel": channel,
             });
             let project = client.post("/api/projects", body).await?;
             let tree = client.get(&format!("/api/projects/{}/tree", text(&project, "id"))).await?;
@@ -525,6 +547,7 @@ pub async fn fleet(client: &Client, args: &Args) -> Result<(), String> {
             });
             Ok(())
         }
+        Some("channel") => crate::created::reports(client, args).await,
         None | Some("status") => status(client).await,
         Some(other) => Err(format!("`fleet {other}` is not a command; try `fleet init <project>`")),
     }
@@ -561,8 +584,15 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
     // An instance that is there, applied again as it is, with what it was
     // started with; with `--take`, by what its behaviour's name finds now.
     if let Some(instance) = args.value("instance") {
-        let body =
+        let mut body =
             json!({ "force": args.has("force"), "wait": !args.has("no-wait"), "take": args.has("take") });
+        // Settings changed, each over what it has (`--param key=value`).
+        for pair in args.values("param") {
+            let (key, value) =
+                pair.split_once('=').ok_or_else(|| format!("`--param {pair}` should be `key=value`"))?;
+            body["params"][key] =
+                serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_string()));
+        }
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }

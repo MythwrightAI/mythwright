@@ -172,3 +172,48 @@ async fn a_turn_past_its_time_has_its_program_stopped_and_its_agent_asked_once_w
     let total = &measured["series"][0]["total"];
     assert_eq!((&total["count"], &total["max"]), (&json!(1), &json!(21.0 * 60_000.0)), "{measured}");
 }
+
+#[tokio::test]
+async fn a_card_nearly_done_is_given_again_as_often_as_its_stage_says_and_a_change_of_it_holds_for_the_next_card()
+ {
+    // A worker that never writes the docs, however often it is asked.
+    let rig = &Rig::owned(
+        Rig::with("api-finishing-again", |config, _| {
+            let writes = [
+                "swallow",
+                "say",
+                "I made the cart.",
+                "say",
+                "STEP 1: done",
+                "say",
+                "STEP 2: not done: no time",
+                "say",
+                "DECISION: done",
+            ];
+            let looks = ["swallow", "say", "It does what the card asks.", "say", "DECISION: approve"];
+            config.adapters.push(("writer".into(), crate::standin::argv(&writes)));
+            config.adapters.push(("critic".into(), crate::standin::argv(&looks)));
+        })
+        .await,
+    )
+    .await;
+    shop(rig, json!({})).await;
+    let left = |card: String| move |event: &kernel::Event| event.data["card"] == card.as_str();
+
+    // Twice more than the first time, then left for a person.
+    let mut row = finishing();
+    row["again_most"] = json!(2);
+    change(rig, "stages", "work", row).await;
+    let cart = add(rig, "Add a cart", &[]).await;
+    move_card(rig, &cart, "ready", None).await;
+    let first = rig.event("card.left", left(cart.clone())).await;
+    assert_eq!(first.data["as"], "unfinished", "{first:?}");
+    assert_eq!(given(rig, WORKER).await.len(), 3);
+
+    // Changed while the daemon runs: the next card is never given again.
+    change(rig, "stages", "work", json!({ "again_most": 0 })).await;
+    let till = add(rig, "Add a till", &[]).await;
+    move_card(rig, &till, "ready", None).await;
+    rig.event("card.left", left(till.clone())).await;
+    assert_eq!(given(rig, WORKER).await.len(), 4);
+}

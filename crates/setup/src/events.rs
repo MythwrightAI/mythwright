@@ -30,6 +30,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("blueprint", String, "the text's name")
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
+        EventSpec::new(
+            "agent.slot.set_again",
+            "As the daemon started, an agent's slot said otherwise of what its program may do than the instance that brings it up was applied with, and that instance was applied again as it is, so that its turns are started as it says.",
+        )
+        .field("slot", String, "the agent's name")
+        .field("instance", String, "the instance that brings it up, applied again")
+        .field("differed", List, "what the slot said otherwise: `permission`, `wall`, `reads`, `changes`, `git`, `outlives`, `web`")
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("run", String, "how the run that set it again ended")
+        .maybe("error", String, "why it could not be applied again, where it could not; the slot is as it was"),
     ];
     behaviour::events::heard(
         all,
@@ -37,6 +47,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.setup.saved", "projects:read"),
             ("project.setup.removed", "projects:read"),
             ("project.text_retired", "projects:read"),
+            ("agent.slot.set_again", "agents:read"),
         ],
     )
 }

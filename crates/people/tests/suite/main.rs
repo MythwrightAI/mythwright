@@ -7,6 +7,7 @@ mod given;
 mod groups;
 mod handle;
 mod identity;
+mod keymap;
 mod outside;
 mod themes;
 
@@ -14,7 +15,7 @@ use std::sync::Arc;
 
 use journal::Journal;
 use kernel::ManualClock;
-use people::{Appearance, Arranged, Clocked, Identity, Themes};
+use people::{Appearance, Arranged, Clocked, Identity, Keymaps, Themes};
 
 pub struct Rig {
     pub identity: Identity,
@@ -22,6 +23,7 @@ pub struct Rig {
     pub arranged: Arranged,
     pub clocked: Clocked,
     pub appearance: Appearance,
+    pub keymaps: Keymaps,
     pub journal: Journal,
     pub clock: ManualClock,
 }
@@ -35,6 +37,7 @@ impl Rig {
         let arranged = Arranged::open(journal.clone()).await.unwrap();
         let clocked = Clocked::open(journal.clone()).await.unwrap();
         let appearance = Appearance::open(journal.clone()).await.unwrap();
-        Rig { identity, themes, arranged, clocked, appearance, journal, clock }
+        let keymaps = Keymaps::open(journal.clone()).await.unwrap();
+        Rig { identity, themes, arranged, clocked, appearance, keymaps, journal, clock }
     }
 }

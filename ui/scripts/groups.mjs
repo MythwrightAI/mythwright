@@ -43,7 +43,7 @@ const home = join(out, 'groups-home');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -219,10 +219,10 @@ try {
   for (const [width, height] of [[1280, 860], [1000, 800], [800, 800], [390, 844]]) {
     await page.setViewportSize({ width, height });
     // A screen that has just become a phone's has its side panel put away (`clearSide`), a moment after it is told so.
-    if (width < 760) await page.getByRole('button', { name: 'Expand the side panel' }).waitFor();
+    if (width < 760) await page.getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
     await sideSettled(page);
     if (!(await panel.isVisible())) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).click();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
       await sideSettled(page);
     }
     await panel.waitFor();
@@ -239,7 +239,7 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   if (!(await panel.isVisible())) {
-    await page.getByRole('button', { name: 'Expand the side panel' }).click();
+    await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
     await sideSettled(page);
   }
   await panel.waitFor();
@@ -250,9 +250,7 @@ try {
   await row('ops').hover();
   await page.getByRole('button', { name: 'More for #ops' }).click();
   await choose('Pin to the top');
-  // What is pinned is a branch, folded as every branch of the panel starts (`folding.mjs` holds the rest of that).
-  expect(`what is pinned to be a branch, folded, got ${await listed()}`, (await listed()) === 'Pinned[] | design | Work[] | Later[random]');
-  await unfold(page, 'Pinned');
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs` holds the rest of that).
   expect(`the pinned channels to be at the top and nowhere else, got ${await listed()}`, (await listed()) === 'Pinned[general ops] | design | Work[] | Later[random]');
   await page.screenshot({ path: `${out}/groups-3-pinned.png` });
   // is still there after the page is read again,
@@ -354,7 +352,7 @@ try {
     await phone.getByLabel('Email').fill('ada@example.com');
     await phone.getByLabel('Password').fill('correct horse');
     await phone.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
-    await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(phone);
     await phone.locator('.sidebar').waitFor();
     // The panel comes as it was last shown: Channels is pressed only where it is another's, since pressed again it would close.

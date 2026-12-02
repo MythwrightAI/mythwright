@@ -36,8 +36,8 @@
 // plainly and with `LOOK="size=largest density=compact"`; on a phone the
 // title of a page made by the `+` written in its line before the page is
 // opened, which puts the panel away. A page made by the `+` is an article,
-// opened on Article with its post to write in; a reply to it from a
-// terminal is counted by Talk and drawn there. (Open in a new
+// opened as its article alone with its post to write in; a reply to it from
+// a terminal is counted by Comments in its drawer and drawn there. (Open in a new
 // tab is a browser's line alone, and is held by `inplace.mjs`.)
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -50,6 +50,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { closePane, openPane, paneTab } from './topicdrawer.mjs';
 import { joined, namesCut } from './joined.mjs';
 
 const run = promisify(execFile);
@@ -63,7 +64,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -134,7 +135,7 @@ try {
       if (one.matches('.topic-line')) {
         let depth = 0;
         for (let at = one.parentElement.closest('.tree'); at && nav.contains(at); at = at.parentElement.closest('.tree')) depth += 1;
-        const twist = one.querySelector(':scope > .nav-row > .nav-twist');
+        const twist = one.querySelector(':scope > .nav-row > button.nav-twist');
         const mark = twist ? (twist.getAttribute('aria-expanded') === 'true' ? '▾' : '▸') : '·';
         const item = one.querySelector(':scope > :is(.nav-row, .nav-line) > .nav-item');
         const input = item.querySelector('input');
@@ -167,7 +168,7 @@ try {
   const menuOf = async (nav, title, line) => {
     const row = lineOf(nav, title);
     await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .row-more').first().click();
+    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .row-more').first().click();
     const menu = nav.page().getByRole('menu');
     await menu.waitFor();
     if (line) await menu.getByRole('menuitem', { name: line, exact: true }).click();
@@ -176,7 +177,7 @@ try {
   const plusOf = async (nav, title) => {
     const row = lineOf(nav, title);
     await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .wiki-add').click();
+    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .wiki-add').click();
   };
   const field = panel.getByRole('textbox', { name: 'Page title', exact: true });
   const written = async (title) => {
@@ -191,10 +192,10 @@ try {
   };
 
   // ── The tree, in the order the wikis were made, folded as it starts ──────────
-  await until(page, '▸Handbook | ·Payment provider options(Shop)', 'each wiki in the order it was made, the one with pages folded as it starts');
-  await until(other, '▸Handbook | ·Payment provider options(Shop)', 'the same on the second page');
+  await until(page, '▸Handbook | ·Payment provider options', 'each wiki in the order it was made, the one with pages folded as it starts');
+  await until(other, '▸Handbook | ·Payment provider options', 'the same on the second page');
   await panel.getByRole('button', { name: 'Unfold Handbook', exact: true }).click();
-  await until(page, '▾Handbook | -·Getting started | -·Deploying | ·Payment provider options(Shop)', 'its pages under it, unfolded by its arrow');
+  await until(page, '▾Handbook | -·Getting started | -·Deploying | ·Payment provider options', 'its pages under it, unfolded by its arrow');
   await laid(page, 'with a wiki unfolded');
   expect('a fold kept for the page as the panel names it', (await page.evaluate(() => localStorage.getItem('client.turned'))).includes(`channels:topics:page:${handbook}`));
 
@@ -202,30 +203,29 @@ try {
   await plusOf(panel, 'Deploying');
   await page.waitForFunction((said) => [...document.querySelectorAll('.topic-page-title')].some((one) => (one.value ?? one.innerText) === said), 'Untitled');
   expect('no dialog asked for it', (await page.getByRole('dialog').count()) === 0);
-  await until(page, '▾Handbook | -·Getting started | -▾Deploying | --·[Untitled] | ·Payment provider options(Shop)', 'the page made under it, the line unfolded, its title in a field');
+  await until(page, '▾Handbook | -·Getting started | -▾Deploying | --·[Untitled] | ·Payment provider options', 'the page made under it, the line unfolded, its title in a field');
   await page.screenshot({ path: `${out}/wikis-01-written.png` });
   await written('Rolling back');
   await page.waitForFunction((said) => [...document.querySelectorAll('.topic-page-title')].some((one) => (one.value ?? one.innerText) === said), 'Rolling back');
   await page.getByRole('tab', { name: /Rolling back/ }).first().waitFor();
-  const deep = '▾Handbook | -·Getting started | -▾Deploying | --·Rolling back | ·Payment provider options(Shop)';
+  const deep = '▾Handbook | -·Getting started | -▾Deploying | --·Rolling back | ·Payment provider options';
   await until(page, deep, 'its title saved by Enter');
-  // A wiki's page is an article: it opens on Article, ready to write, and its replies are on Talk, which counts them.
-  const opened = page.locator('.topic-page', { has: page.locator('.topic-path-page', { hasText: 'Deploying' }) });
-  const tabsOf = opened.getByRole('tablist', { name: 'Article, talk and history' });
-  await tabsOf.getByRole('tab', { name: 'Article', exact: true, selected: true }).waitFor();
+  // A wiki's page is an article: it opens as its article, ready to write, and its replies are in its drawer's Comments, which counts them.
+  const opened = page.locator('.topic-page[data-shows="article"]', { has: page.locator('.topic-path-page', { hasText: 'Deploying' }) });
+  await opened.waitFor();
+  expect('no tabs on the page', (await opened.getByRole('tablist').count()) === 0);
   expect('its article to write in, empty', (await opened.locator('.topic-post .ProseMirror').count()) === 1);
+  const comments = await openPane(page, 'comments', "the page's drawer at Comments");
   await cli('topic', 'reply', 'Rolling back', 'Which tag is the last good one?');
-  const talkTab = tabsOf.getByRole('tab', { name: /^Talk/ });
-  await page.waitForFunction((one) => one.innerText.replace(/\s+/g, ' ') === 'Talk 1', await talkTab.elementHandle());
-  await talkTab.click();
-  await opened.locator('.topic-talk .topic-reply', { hasText: 'Which tag is the last good one?' }).waitFor();
+  await page.waitForFunction((one) => one.innerText.replace(/\s+/g, ' ').trim() === 'Comments (1)', await paneTab(page, 'comments').elementHandle());
+  await comments.locator('.topic-talk .topic-reply', { hasText: 'Which tag is the last good one?' }).waitFor();
   await page.screenshot({ path: `${out}/wikis-07-talk.png` });
-  await tabsOf.getByRole('tab', { name: 'Article', exact: true }).click();
+  await closePane(page);
   // Three deep, from the `+` and left Untitled by Escape, and one more from a terminal.
   await plusOf(panel, 'Rolling back');
   await written(null);
   await made('To staging', '--under', deploying);
-  const three = '▾Handbook | -·Getting started | -▾Deploying | --▾Rolling back | ---·Untitled | --·To staging | ·Payment provider options(Shop)';
+  const three = '▾Handbook | -·Getting started | -▾Deploying | --▾Rolling back | ---·Untitled | --·To staging | ·Payment provider options';
   await until(page, three, 'a page three deep left Untitled by Escape, and one made from a terminal after the pages there are');
   await there.getByRole('button', { name: 'Unfold Handbook', exact: true }).click();
   await there.getByRole('button', { name: 'Unfold Deploying', exact: true }).click();
@@ -254,7 +254,7 @@ try {
   await dialog.getByLabel('Title').fill('Checking it took');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
-  const renamed = '▾Handbook | -▾Getting started | --·First steps | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging | ·Payment provider options(Shop)';
+  const renamed = '▾Handbook | -▾Getting started | --·First steps | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging | ·Payment provider options';
   await until(page, renamed, 'Rename… saving its title');
   await other.getByRole('button', { name: 'Unfold Getting started', exact: true }).click();
   await until(other, renamed, 'and the second page following');
@@ -272,32 +272,32 @@ try {
   expect(`the box narrowing what is offered, got ${await offered()}`, (await offered()) === 'Payment provider options');
   await page.keyboard.press('Enter');
   await dialog.waitFor({ state: 'detached' });
-  const underOther = '▾Handbook | -▾Getting started | --·First steps | ▾Payment provider options(Shop) | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging';
+  const underOther = '▾Handbook | -▾Getting started | --·First steps | ▾Payment provider options | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging';
   await until(page, underOther, 'Deploying, with what is under it, moved under another wiki by Enter, and that wiki unfolded for it');
   await menuOf(panel, 'First steps', 'Move to…');
   await dialog.locator('.wiki-move', { hasText: 'Getting started' }).waitFor();
   await dialog.locator('.wiki-move', { hasText: /^Handbook$/ }).click();
   await dialog.waitFor({ state: 'detached' });
-  const within = '▾Handbook | -·Getting started | -·First steps | ▾Payment provider options(Shop) | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging';
+  const within = '▾Handbook | -·Getting started | -·First steps | ▾Payment provider options | -▾Deploying | --▾Rolling back | ---·Checking it took | --·To staging';
   await until(page, within, 'a page moved within its wiki, at the end of the page it went under');
   await menuOf(panel, 'Checking it took', 'Move to…');
   await dialog.locator('.wiki-move', { hasText: 'A wiki of its own' }).click();
   await dialog.waitFor({ state: 'detached' });
-  const toTop = '▾Handbook | -·Getting started | -·First steps | ▾Payment provider options(Shop) | -▾Deploying | --·Rolling back | --·To staging | ·Checking it took(Shop)';
+  const toTop = '▾Handbook | -·Getting started | -·First steps | ▾Payment provider options | -▾Deploying | --·Rolling back | --·To staging | ·Checking it took';
   await until(page, toTop, 'a page moved to the top, a wiki of its own after the others, of the place of the wiki it was in');
-  await until(other, toTop.replace('▾Payment provider options(Shop) | -▾Deploying', '▸Payment provider options(Shop)').replace(' | --·Rolling back | --·To staging', ''), 'the second page following every move');
+  await until(other, toTop.replace('▾Payment provider options | -▾Deploying', '▸Payment provider options').replace(' | --·Rolling back | --·To staging', ''), 'the second page following every move');
 
   // ── The panel's box, Collapse all and Expand all ───────────────────────────
   const box = panel.getByRole('searchbox', { name: 'Search these topics', exact: true });
   await box.fill('deploying staging');
-  await until(page, '▾Payment provider options(Shop) | -▾Deploying | --·To staging', 'a page found by its title and the page above it, what it is under held open');
+  await until(page, '▾Payment provider options | -▾Deploying | --·To staging', 'a page found by its title and the page above it, what it is under held open');
   await laid(page, 'with a page looked for');
   await box.fill('rolling');
-  await until(page, '▾Payment provider options(Shop) | -▾Deploying | --·Rolling back', 'a page found by its own title');
+  await until(page, '▾Payment provider options | -▾Deploying | --·Rolling back', 'a page found by its own title');
   await box.press('Escape');
   await until(page, toTop, 'the folds as they were once the box is emptied');
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
-  await until(page, '▸Handbook | ▸Payment provider options(Shop) | ·Checking it took(Shop)', 'every page folded by Collapse all');
+  await until(page, '▸Handbook | ▸Payment provider options | ·Checking it took', 'every page folded by Collapse all');
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await until(page, toTop, 'every page that holds pages unfolded by Expand all');
 
@@ -308,7 +308,7 @@ try {
   await cli('record', 'set', closedWiki, 'status=closed');
   await lineOf(panel, 'First steps').locator('.nav-hint', { hasText: 'closed' }).waitFor();
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
-  const closed = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Payment provider options(Shop) | -▾Deploying | --·Rolling back | --·To staging | ▾Closed[1] | -·Checking it took(Shop)~';
+  const closed = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Payment provider options | -▾Deploying | --·Rolling back | --·To staging | ▾Closed[1] | -·Checking it took~';
   await until(page, closed, 'a closed page faint where it is, and a closed wiki under Closed, unfolded by Expand all');
   await laid(page, 'with what is closed');
   await page.mouse.move(900, 700);
@@ -331,7 +331,7 @@ try {
   await page.screenshot({ path: `${out}/wikis-06-question.png` });
   await dialog.getByRole('button', { name: 'Move it', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
-  const left = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Closed[1] | -·Checking it took(Shop)~';
+  const left = '▾Handbook | -·Getting started | -·First steps(closed)~ | ▾Closed[1] | -·Checking it took~';
   await until(page, left, 'the wiki gone from this workspace with its pages');
   await panel.locator('.space-foot .space-pick').click();
   await page.getByRole('menuitemradio', { name: /^Back office(:|$)/ }).click();
@@ -344,9 +344,9 @@ try {
   // ── Move to Trash, with Undo ──────────────────────────────────────────────
   await menuOf(panel, 'Getting started', 'Move to Trash');
   await page.locator('.toast', { hasText: 'Getting started: Moved to Trash' }).waitFor();
-  const trashed = '▾Handbook | -·First steps(closed)~ | ▾Closed[1] | -·Checking it took(Shop)~';
+  const trashed = '▾Handbook | -·First steps(closed)~ | ▾Closed[1] | -·Checking it took~';
   await until(page, trashed, 'the page moved to the Trash');
-  await until(other, trashed.replace('▾Closed[1] | -·Checking it took(Shop)~', '▸Closed[1]'), 'and gone on the second page');
+  await until(other, trashed.replace('▾Closed[1] | -·Checking it took~', '▸Closed[1]'), 'and gone on the second page');
   // What is given back from the Trash, and with what under it a page goes there, is the Trash's, and not held here.
   expect('Undo offered with it', (await page.locator('.toast', { hasText: 'Getting started' }).getByRole('button', { name: 'Undo' }).count()) === 1);
 
@@ -375,7 +375,7 @@ try {
   await page.screenshot({ path: `${out}/wikis-07-narrow.png` });
 
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toPanel(phone, 'Topics', true);
   const small = phone.getByRole('navigation', { name: 'Topics', exact: true });
@@ -384,7 +384,7 @@ try {
   expect('the `+` and the menu drawn under a finger', await small.locator('.topic-line .wiki-add').first().evaluate((one) => getComputedStyle(one).opacity === '1'));
   await laid(phone, "at a phone's width, touched");
   await phone.screenshot({ path: `${out}/wikis-08-phone.png` });
-  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .wiki-add').tap();
+  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .wiki-add').tap();
   const smallField = small.getByRole('textbox', { name: 'Page title', exact: true });
   await smallField.waitFor();
   await phone.waitForFunction(() => document.activeElement?.matches('.wiki-title-field'));

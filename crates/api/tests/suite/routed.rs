@@ -177,3 +177,63 @@ fn every_route_the_daemon_serves_is_written_down_in_the_api_guide_and_the_guide_
          Written down and not served (take it out of the guide, or write it as it is now served): {unserved:?}"
     );
 }
+
+#[tokio::test]
+async fn the_daemon_answers_every_route_it_serves_with_its_scope_and_the_guide_s_worked_example_to_whoever_is_signed_in()
+ {
+    let rig = crate::Rig::new().await;
+    let told = rig.read("/api/routes").await;
+    let routes = told["routes"].as_array().unwrap();
+    // What the guide sends its requests with, which the client copies a request as.
+    assert!(!told["sender"].as_str().unwrap().is_empty(), "{}", told["sender"]);
+    let listed: BTreeSet<String> = routes
+        .iter()
+        .map(|route| format!("{} {}", route["method"].as_str().unwrap(), route["path"].as_str().unwrap()))
+        .collect();
+    assert_eq!(listed.len(), routes.len(), "each route is listed once");
+    let served = served();
+    let unlisted: Vec<&String> = served.difference(&listed).collect();
+    let unserved: Vec<&String> = listed.difference(&served).collect();
+    assert!(
+        unlisted.is_empty() && unserved.is_empty(),
+        "`GET /api/routes` lists every route served, from the tables of docs/api/routes.md, and none other.\n\
+         Served and not listed (give each a row of its area's table): {unlisted:?}\nListed and not served: {unserved:?}"
+    );
+    // Each says the scope it takes and what it does, under an area the answer names, in the guide's order.
+    let areas: Vec<&str> =
+        told["areas"].as_array().unwrap().iter().map(|area| area.as_str().unwrap()).collect();
+    assert_eq!(areas.first(), Some(&"Signing in, and who is asking"), "{areas:?}");
+    for route in routes {
+        assert!(areas.contains(&route["area"].as_str().unwrap()), "{route}");
+        assert!(
+            !route["scope"].as_str().unwrap().is_empty() && !route["does"].as_str().unwrap().is_empty(),
+            "{route}"
+        );
+    }
+    let find = |method: &str, path: &str| {
+        routes
+            .iter()
+            .find(|route| route["method"] == method && route["path"] == path)
+            .unwrap_or_else(|| panic!("{method} {path}"))
+    };
+    // The scopes a route names are each one there is, as it is held.
+    let moved = find("PATCH", "/api/board/items/{id}");
+    assert_eq!(moved["scopes"], serde_json::json!(["board:write"]), "{moved}");
+    assert_eq!(find("GET", "/api/meta")["scopes"], serde_json::json!([]));
+    // Where the guide writes a request out, it is the route's example: the path and body as sent, and what came back.
+    let example = &moved["example"];
+    assert_eq!(example["path"], "/api/board/items/shop-1", "{moved}");
+    assert_eq!(example["body"], serde_json::json!({ "status": "ready" }), "{moved}");
+    let answer: serde_json::Value = serde_json::from_str(example["answer"].as_str().unwrap()).unwrap();
+    assert_eq!(answer["status"], "ready", "{answer}");
+    let added = &find("POST", "/api/board/{project}/items")["example"];
+    assert_eq!(added["body"]["title"], "Write a README for the shop", "{added}");
+    // One written out only as a shell works it out (a body made by `jq`), or a stream followed, is no example.
+    assert!(find("POST", "/api/blueprints").get("example").is_none());
+    assert!(find("GET", "/api/events").get("example").is_none());
+    // A route the guide writes no request for has none.
+    assert!(find("DELETE", "/api/groups/{group}").get("example").is_none());
+    // Nobody who is not signed in is told.
+    let (status, refused) = rig.call(reqwest::Method::GET, "/api/routes", None, None).await;
+    assert_eq!(status, reqwest::StatusCode::UNAUTHORIZED, "{refused}");
+}

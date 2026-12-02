@@ -28,6 +28,9 @@ serde_json = { workspace = true }
 wry = { workspace = true }
 tao = { workspace = true }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { workspace = true }
+
 [[test]]
 name = "suite"
 path = "tests/suite/main.rs"

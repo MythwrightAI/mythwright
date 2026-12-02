@@ -42,7 +42,7 @@ export const DEEPEST = 12;
 export const MOST_NODES = 2000;
 export const MOST_FOLDERS = 500;
 // `behaviours` is where a project's blueprints were listed for a while before they were called blueprints again: still read, it names nothing drawn.
-const KEYS = ['board', 'environments', 'pipelines', 'blueprints', 'behaviours', 'git', 'repo'];
+const KEYS = ['board', 'design', 'environments', 'pipelines', 'blueprints', 'behaviours', 'git', 'repo'];
 const NAMED = ['table:', 'library:', 'mockups:', 'entry:'];
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
@@ -63,7 +63,7 @@ export function unfitKey(key: unknown): string | null {
   if (CONTROL.test(key)) return "A thing's key is one line of text.";
   if (letters(key) > LONGEST_KEY) return `A thing's key is ${LONGEST_KEY} letters at most, and this one is ${letters(key)}.`;
   if (KEYS.includes(key) || NAMED.some((begins) => key.length > begins.length && key.startsWith(begins))) return null;
-  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`environments\`, \`pipelines\`, \`blueprints\`, \`git\`, \`repo\` or \`entry:<path>\`.`;
+  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`design\`, \`environments\`, \`pipelines\`, \`blueprints\`, \`git\`, \`repo\` or \`entry:<path>\`.`;
 }
 
 /** What a folder is called, trimmed, or why `name` is not that. */
@@ -422,6 +422,8 @@ export interface Listing {
   tables: string[];
   libraries: string[];
   mockups: string[];
+  /** Whether it has a design library (`design/tokens.json`), and so a Design line. */
+  design?: boolean;
   environments: boolean;
   pipelines: boolean;
   /** Whether the reader may read what runs, and so has a line for the blueprints the project runs. */
@@ -437,6 +439,7 @@ export function keysOf(listing: Listing): string[] {
     ...listing.tables.map((name) => `table:${name}`),
     ...listing.libraries.map((name) => `library:${name}`),
     ...listing.mockups.map((name) => `mockups:${name}`),
+    ...(listing.design ? ['design'] : []),
     ...(listing.environments ? ['environments'] : []),
     ...(listing.pipelines ? ['pipelines'] : []),
     ...(listing.blueprints ? ['blueprints'] : []),

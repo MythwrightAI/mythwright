@@ -57,6 +57,10 @@ mod wrong;
 
 pub use fitted::{COUNCIL, NOT_HANDED, as_kind, coming, council, fitted};
 use gave::WORDS_GIVEN;
+
+/// What a thing done with an item gives out of what was said for a person,
+/// gathered over the whole going through the list (`std/turn` with `posts`).
+pub const REPORTED: &str = "reported";
 pub use gave::{Gave, RAN_WORDS, Ran, gave, ran};
 pub use most::beyond;
 pub use recorded::{LAST_LINES, MOST_PRINTED, RESULTS, Recorded, recorded};
@@ -159,8 +163,20 @@ impl Said {
 
 /// The cells of a row that a segment may be handed, where it declares
 /// a param of that name.
-pub const CELLS: &[&str] =
-    &["role", "picks", "seats", "needed", "ends", "yes", "no", "command", "record_to", "warn_after"];
+pub const CELLS: &[&str] = &[
+    "role",
+    "picks",
+    "seats",
+    "needed",
+    "ends",
+    "yes",
+    "no",
+    "command",
+    "record_to",
+    "warn_after",
+    "tail",
+    "again_most",
+];
 
 /// The cells of a row that say a time (`20m`), which a segment is handed
 /// only where it is one.
@@ -665,6 +681,14 @@ pub fn register(registry: &mut Registry) {
             for (name, value) in out {
                 let says = !matches!(&value, Value::Null) && value.as_str() != Some("");
                 if says && !WORDS_GIVEN.contains(&name.as_str()) {
+                    // What each thing reported for a person is gathered, the
+                    // first first: each is said where its round's asker says.
+                    if let (REPORTED, Value::Array(more)) = (name.as_str(), &value) {
+                        let mut all = journey.get(REPORTED).and_then(Value::as_array).cloned().unwrap_or_default();
+                        all.extend(more.iter().cloned());
+                        journey.insert(name, Value::Array(all));
+                        continue;
+                    }
                     journey.insert(name, value);
                 }
             }
@@ -825,6 +849,11 @@ pub fn register(registry: &mut Registry) {
         .arg("also", T::String, "and what it printed where errors go")
         .arg("why", T::String, "why it could not be run, where it could not")
         .arg("unrun", T::String, "why it was not run at all, where it was not: it is left for a person")
+        .arg(
+            "tail",
+            T::Int,
+            "how many characters of the end of what it printed are said of it; 1200, if 0 or not said",
+        )
         .output("came", "`on`, `back` or `left`")
         .output("says", "what is said with the word")
         .idempotent(),
@@ -840,6 +869,7 @@ pub fn register(registry: &mut Registry) {
                     .filter(|said| !said.trim().is_empty())
                     .collect::<Vec<_>>()
                     .join("\n"),
+                tail: number(&args, "tail"),
                 why: text(&args, "why"),
                 unrun: text(&args, "unrun"),
             };

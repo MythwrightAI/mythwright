@@ -46,7 +46,7 @@ async function read(channel: string): Promise<void> {
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
 
 /** Opens the form of what `instance` is applied with, made from what its blueprint says it takes now, in the drawer. */
-async function openSettings(instance: Instance, channel: Channel): Promise<void> {
+export async function openSettings(instance: Instance, channel: Channel): Promise<void> {
   // A blueprint runs by its name and version (`std/bot@4`), and takes what its current version takes.
   const meta = await metaOf(instance.blueprint);
   if (!meta) {

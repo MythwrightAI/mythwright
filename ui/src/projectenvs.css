@@ -42,10 +42,24 @@
 .envs-opened .envs-new > button { grid-column: 1 / -1; justify-self: start; }
 /* Loaded from a branch: its blueprint, a branch with Fetch and Run beside it that go under it where there is no room, and the run. */
 .envs-loaded .envs-field > input, .envs-loaded .envs-field > select { max-width: none; }
-.envs-branch { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; min-width: 0; }
-.envs-branch > .envs-field { flex: 1 1 14em; }
-.envs-branch select { box-sizing: border-box; width: 100%; min-width: 0; }
-.envs-branch-acts { display: inline-flex; gap: 8px; flex: none; }
+/* Source and builder: each a line with what is chosen and what is done beside it, which goes under it where there is no room; neutral, as the rest of the drawer. */
+.envs-branch, .envs-builder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.envs-branch > .branch-field { flex: 1 1 14em; width: auto; }
+.envs-branch > button, .envs-builder-row > button { flex: none; }
+.envs-builder-pick { flex: 1 1 14em; box-sizing: border-box; min-width: 0; max-width: 100%; }
+.envs-run-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; min-width: 0; }
+.envs-run-row > button { flex: none; font-weight: 600; }
+.envs-run-row > p { flex: 1 1 16em; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* New…: the shapes as cards a radio each, its fields and a name, in a box of the drawer's own lines. */
+.envs-newbuilder { display: grid; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); min-width: 0; }
+.envs-shapes { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.envs-shapes > legend { padding: 0; margin-bottom: 4px; color: var(--dim); }
+.envs-shape { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); cursor: pointer; min-width: 0; }
+.envs-shape.chosen { border-color: var(--line-strong); background: var(--bg3); }
+.envs-shape > input { width: auto; min-width: 0; height: auto; margin: 3px 0 0; accent-color: var(--text); flex: none; }
+.envs-shape-said { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.envs-newbuilder .envs-field > input { max-width: none; }
+.envs-newbuilder-wrong { margin: 0; }
 .envs-ran { display: grid; gap: 8px; min-width: 0; }
 .envs-ran > p { margin: 0; overflow-wrap: anywhere; }
 .envs-ran table { width: 100%; }
@@ -74,3 +88,17 @@
   .envs-ran td, .envs-ran th { padding-left: 6px; padding-right: 6px; }
   .envs-ran .panel > table:has(th:nth-child(4)) { min-width: 0; }
 }
+/* Who they are kept to: a lock beside what is members-only, and the members a line each, a face and a name, with Remove. */
+.envs-row-name { display: inline-flex; align-items: center; white-space: nowrap; }
+.envs-kept { display: inline-flex; align-items: center; flex: none; margin: 0 6px; color: var(--dim); vertical-align: middle; }
+.envs-members-head { flex: none; }
+.envs-members-part { display: grid; gap: 8px; min-width: 0; }
+.envs-members-part > p { margin: 0; }
+.envs-members-list, .envs-members-offered { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.envs-member { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.envs-member-name { min-width: 0; overflow-wrap: anywhere; }
+.envs-members-add { justify-self: start; }
+.envs-members-adding { display: grid; gap: 6px; min-width: 0; }
+.envs-members-adding > input { box-sizing: border-box; width: 100%; min-width: 0; }
+.envs-members-offer { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; text-align: left; }
+.envs-members-page { display: grid; gap: 8px; min-width: 0; }

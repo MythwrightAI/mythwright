@@ -32,10 +32,12 @@ pub mod file;
 mod followed;
 mod kept;
 mod named;
+pub mod reports;
 pub mod versions;
 
 pub use followed::{Following, NEVER, allowed};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
+pub use reports::Reports;
 
 /// Says what this crate emits.
 pub fn register(registry: &mut conductor::Registry) {

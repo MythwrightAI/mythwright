@@ -23,15 +23,26 @@ import { chromium } from 'playwright-core';
 import { blueprint } from './behaved.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { droppedByNetwork } from './networked.mjs';
 import { openAdding } from './adding.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine, gearOf, headButtons } from './gear.mjs';
+import { closeTools, detailLine, headButtons, openSettings } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
+/** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
+async function blueprintsPage(page) {
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('blueprints of this project');
+  await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
+  await page.keyboard.press('Enter');
+}
+
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // On the rail: the Factory's parts in Resources have a line called Channels too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -85,7 +96,8 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, col
 const problems = [];
 page.on('pageerror', (err) => problems.push(`page error: ${err.message}`));
 page.on('console', (message) => {
-  if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  // A request the browser dropped as the network changed is the machine's doing (`networked.mjs`).
+  if (message.type() === 'error' && !droppedByNetwork(message.text())) problems.push(`console: ${message.text()}`);
 });
 
 let step = 0;
@@ -121,16 +133,19 @@ await shot('add-an-agent');
 await page.getByRole('button', { name: 'Add agent', exact: true }).click();
 await page.getByText('builder is listening').waitFor();
 
-// 6-7. Ask it for a project; it appears under Resources.
-await say('Please set up a new project called Riverside Shop');
+// 6-7. Ask it for a project; it appears under Resources. Expand all is pressed before it is asked for, and
+// so before the project can be listed: what it unfolds is what is read as it is pressed, and the project is
+// to come folded, as one added later does. Pressed after asking, it found the project there or not as the
+// agent's answer raced it, and one it found was unfolded, saying "Nothing inside" (card 691).
 await side(page, 'Resources');
+await say('Please set up a new project called Riverside Shop');
 await page.locator('.nav').getByText('Riverside Shop').waitFor();
 await page.locator('.messages .avatar.agent').first().waitFor();
 await shot('project-scaffolded');
 
 // The project's name opens its own page. An agent adds a project alone, and nobody said a folder for
-// it: nothing is listed under it yet, no Repo that nobody asked for among them, and there is no
-// arrow that would unfold nothing.
+// it: nothing is listed under it yet, no Repo that nobody asked for among them. It has its toggle all
+// the same, as every page of a tree does, and unfolded it says that nothing is inside.
 await page.locator('.nav').getByText('Riverside Shop', { exact: true }).click();
 await page.getByRole('heading', { name: 'Riverside Shop', level: 1 }).waitFor();
 await page.locator('.tile', { hasText: 'Board' }).waitFor();
@@ -141,7 +156,13 @@ const nav = page.locator('.nav');
 const theirs = nav.locator('[data-project="riverside-shop"]');
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('a project nobody said a folder for has a Repo listed under it');
 if ((await theirs.locator(':scope > .tree > *').count()) !== 0) problems.push('a project that was added alone has something listed under it');
-if ((await page.getByRole('button', { name: /^(Fold|Unfold) Riverside Shop$/ }).count()) !== 0) problems.push('a project with nothing under it has an arrow that would unfold nothing');
+const toggle = page.getByRole('button', { name: 'Unfold Riverside Shop', exact: true });
+if ((await toggle.count()) !== 1) problems.push('a project with nothing under it has no toggle, as every line of the tree has');
+else {
+  await toggle.click();
+  await theirs.locator(':scope > .tree > .nav-note', { hasText: 'Nothing inside' }).waitFor();
+  await page.getByRole('button', { name: 'Fold Riverside Shop', exact: true }).click();
+}
 // Nothing stands between a project and what it has: no line there says what kind of project it is.
 if ((await nav.getByText('App', { exact: true }).count()) !== 0) problems.push('a project is said to have an app');
 
@@ -156,7 +177,7 @@ await shot('no-board-yet');
 await theirs.locator(':scope > .nav-row .nav-item').click();
 await page.getByRole('button', { name: 'Its repo', exact: true }).click();
 await page.getByRole('heading', { name: 'Riverside Shop repo', level: 1 }).waitFor();
-await page.locator('.files tbody').getByText('README.md').first().waitFor();
+await page.locator('.files .repo-tree').getByText('README.md', { exact: true }).first().waitFor();
 if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push('opening the files of a project put a Repo line under it');
 
 // The board, by hand. The panel lists the projects and then the
@@ -175,9 +196,8 @@ await page.getByRole('button', { name: 'Give it a board', exact: true }).click()
 await page.getByText('Riverside Shop has its board.').waitFor();
 await page.locator('.column', { hasText: 'review' }).waitFor();
 await shot('board-given');
-// What runs in the project: its Blueprints page, under it in the side panel now that something runs.
-await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+// What runs in the project: its Blueprints page, by the palette's command from its board in front.
+await blueprintsPage(page);
 const blueprints = page.locator('.blueprints-page[data-project="riverside-shop"]');
 const boardRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/board"]');
 await boardRow.waitFor();
@@ -293,8 +313,8 @@ await page.evaluate(async () => {
 await say('Now set up the fleet for Riverside Shop');
 await page.getByText('The fleet for riverside-shop is set up', { exact: false }).first().waitFor();
 await page.locator('.tab', { hasText: 'Riverside Shop repo' }).click();
-await page.locator('.files tbody tr').first().waitFor();
-if ((await page.locator('.files tbody').getByText(/\bfleet\./).count()) !== 0) problems.push("a file of the fleet's is listed among the project's repository's files");
+await page.locator('.files .repo-line').first().waitFor();
+if ((await page.locator('.files .repo-tree').getByText(/\bfleet\./).count()) !== 0) problems.push("a file of the fleet's is listed among the project's repository's files");
 await page.locator('.tab', { hasText: 'general' }).click();
 await shot('fleet-set-up');
 
@@ -308,7 +328,8 @@ await shot('fleet-is-up');
 
 // 12. What runs: the fleet is listed on the project's Blueprints page, with its settings and its runs.
 await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Board' }).first().click();
+await blueprintsPage(page);
 const fleetRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/fleet"]');
 await fleetRow.waitFor();
 await fleetRow.locator('.blueprint-name button').click();
@@ -345,7 +366,7 @@ await backToGuide();
 // The board, to add a card to.
 await whatNext.locator('[data-next="card"] button').click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
-await gearOf(page).waitFor();
+await page.locator('.view-head .head-acts .head-tool').waitFor();
 await backToGuide();
 // The experiment: the example's blueprints loaded into the factory by the daemon, which says which; asked again it is the same.
 await whatNext.locator('[data-next="experiment"] button').click();
@@ -362,43 +383,62 @@ await page.locator('.tabs .tab', { hasText: 'Settings' }).waitFor({ state: 'deta
 
 // Who is in the fleet is a table of the project, there once the fleet is:
 // a row for each kind of agent, changed where it is. It sits beside the
-// board, and is opened from the gear of the board's head, beside it.
+// board, and is opened from the board's Details, in the Tools panel beside it.
 await side(page, 'Resources');
 await nav.getByText('Board', { exact: true }).click();
 await page.locator('.view-head h1', { hasText: /board$/ }).waitFor();
-await gearLine(page, /^Agents/);
+await detailLine(page, /^Agents/);
 await drawerAtRest(page).locator('table.grid tr[data-row="riverside-shop-agents-3"]').waitFor();
 const rows = (await drawerAtRest(page).locator('table.grid tbody tr[data-row] td.grid-title').allInnerTexts()).map((one) => one.replace(/\s*OPEN\s*$/i, '').trim());
 if (rows.join() !== 'architect,worker,reviewer') problems.push(`the fleet's agents are first ${rows.join()}`);
 await shot('fleet-agents');
+// The drawer put away, and then the panel, so that the story goes on from the board as it was.
+await page.keyboard.press('Escape');
+await drawerAtRest(page).waitFor({ state: 'detached' });
+await closeTools(page);
 
 // Beyond the story: every other view, in the state the story left.
 await nav.getByText('Board', { exact: true }).click();
-// What can be done to a board, how it is laid out among it, is lines of the gear of its head, which has no
-// button of its own for them or for its tables.
-const tool = (name) => gearLine(page, name);
-if ((await headButtons(page)).some((one) => /^(Its tables|Tools)/.test(one))) problems.push(`the board's head still has a button for its tables or its tools: ${(await headButtons(page)).join(' | ')}`);
-await tool('Add a card');
-await page.getByPlaceholder('What needs doing?').fill('Add a shopping cart');
-await page.keyboard.press('Enter');
-await page.locator('.card', { hasText: 'Add a shopping cart' }).waitFor();
+// What can be done to a board is lines of its Details, and how it is laid out its Settings, both tabs of the Tools
+// panel beside it, which its one Tools button, the last of its head, opens (`tabletools.mjs`); the head has no gear and
+// no button of its own for them or for its tables, and the button is pressed only while the panel is open.
+const tool = (name) => (String(name) === String(/^Settings/) ? openSettings(page) : detailLine(page, name));
+if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
+const panelButton = page.locator('.view-head .head-acts .head-tool');
+if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
+// A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
+// are on (the Details' line opens the same form): the form stands in the board's first column, and Add puts the card
+// there and the drawer away.
+const addCard = page.locator('.view-head .board-acts').getByRole('button', { name: 'Add card', exact: true });
+await addCard.click();
+const newCard = drawerAtRest(page).getByRole('form', { name: 'New card', exact: true });
+await newCard.getByLabel('Title', { exact: true }).fill('Add a shopping cart');
+const standsIn = await newCard.getByRole('combobox', { name: /^Column/ }).inputValue();
+if (standsIn !== 'backlog') problems.push(`a card added from the board's Add card stands in ${standsIn}, and the board's first column is backlog`);
+await newCard.getByRole('button', { name: 'Add', exact: true }).click();
+await page.locator('.board .column[data-column="backlog"] .card', { hasText: 'Add a shopping cart' }).waitFor();
+await page.locator('.drawer').waitFor({ state: 'detached' });
 // One card is one card. And the board's five columns are all in the window
-// at this width with the side panel open, each with its `+` inside it: the
-// last was cut off at the window's edge, its `+` with it.
+// at this width with the side panel open, each with how many cards it has
+// inside it and none with a `+` of its own: the last was cut off at the
+// window's edge, the end of its head with it. Add card is in the window too.
 const counted = (await page.locator('.view-head .muted').first().innerText()).trim();
 if (counted !== '1 card') problems.push(`a board with one card says "${counted}"`);
 const columnsAt = await page.locator('.board > .column').evaluateAll((all) =>
   all.map((column) => {
     const box = column.getBoundingClientRect();
-    const plus = column.querySelector('.column-head button[aria-label^="Add a card"]')?.getBoundingClientRect();
-    return { left: box.left, right: box.right, plus: plus ? { left: plus.left, right: plus.right } : null };
+    const count = column.querySelector('.column-head > .faint')?.getBoundingClientRect();
+    return { left: box.left, right: box.right, count: count ? { left: count.left, right: count.right } : null, plus: column.querySelector('.column-head button[aria-label^="Add a card"]') !== null };
   }),
 );
 if (columnsAt.length !== 5) problems.push(`the board has ${columnsAt.length} columns`);
 for (const [nth, column] of columnsAt.entries()) {
   if (column.right > 1440 || column.left < 0) problems.push(`column ${nth + 1} of the board is not wholly in the window: ${JSON.stringify(column)}`);
-  if (!column.plus || column.plus.left < column.left || column.plus.right > column.right) problems.push(`the + of column ${nth + 1} is not inside it: ${JSON.stringify(column)}`);
+  if (!column.count || column.count.left < column.left || column.count.right > column.right) problems.push(`the count of column ${nth + 1} is not inside it: ${JSON.stringify(column)}`);
+  if (column.plus) problems.push(`column ${nth + 1} of the board still has a + of its own`);
 }
+const addCardAt = await addCard.boundingBox();
+if (!addCardAt || addCardAt.x < 0 || addCardAt.x + addCardAt.width > 1440) problems.push(`the board's Add card is not wholly in the window: ${JSON.stringify(addCardAt)}`);
 await shot('board');
 
 // A board is a table underneath, and other views of it are saved beside
@@ -412,17 +452,15 @@ const addView = async (name) => {
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
   await views.getByRole('tab', { name, exact: true, selected: true }).waitFor();
 };
-const closeLayout = async () => {
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
-};
+const closeLayout = () => closeTools(page);
 await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
-const columnsAtFirst = 'Title,Priority,Status,Assignee,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Waiting';
+// A new view shows when its rows were made and last edited too, after the rest (`stamps.ts`).
+const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
-await tool(/^Layout/);
+await tool(/^Settings/);
 const lined = () => page.locator('.grid').evaluate((grid) => grid.classList.contains('lined'));
 if (!(await lined())) problems.push('a table starts without its vertical lines');
 await page.getByRole('switch', { name: 'Show vertical lines' }).click();
@@ -438,13 +476,13 @@ await columnsShown.getByRole('switch', { name: 'Taken' }).click();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 await columnsShown.getByRole('switch', { name: 'Due' }).click();
 await page.locator('.grid thead th', { hasText: 'Due' }).waitFor({ state: 'detached' });
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
 await shot('board-table-columns');
 await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Part of,Picks,Plan,Question,Seating,Taken,Waiting') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
-await tool(/^Layout/);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
+await tool(/^Settings/);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
 // to the first save is held until the second switch has been pressed.
@@ -480,7 +518,7 @@ await line.getByRole('button', { name: /^Labels of/ }).click();
 await page.getByRole('combobox', { name: 'Labels' }).fill('shop');
 await page.waitForTimeout(150);
 await page.keyboard.press('Enter');
-await gearOf(page).focus();
+await page.locator('.view-head .head-acts .head-tool').focus();
 await line.locator('.tag', { hasText: 'shop' }).waitFor();
 const now = new Date();
 const due = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`;
@@ -507,7 +545,7 @@ await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a sh
 if ((await page.locator('.cal-nowhere .cal-card', { hasText: 'Write the returns policy' }).count()) !== 1) problems.push('a card with no day is not under the calendar');
 await shot('board-as-calendar');
 // A view is called what whoever saved it likes.
-await tool(/^Layout/);
+await tool(/^Settings/);
 await page.getByLabel('What this view is called').fill('When');
 await page.keyboard.press('Enter');
 await views.getByRole('tab', { name: 'When', exact: true, selected: true }).waitFor();
@@ -521,7 +559,7 @@ await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a sh
 await addView('Gallery');
 await page.locator('.rows-card', { hasText: 'Add a shopping cart' }).locator('.tag', { hasText: 'shop' }).waitFor();
 await shot('board-as-gallery');
-await tool(/^Layout/);
+await tool(/^Settings/);
 await page.getByRole('button', { name: 'Remove this view' }).click();
 await views.getByRole('tab', { name: 'Gallery' }).waitFor({ state: 'detached' });
 // What was changed in the table is changed on the board: they are the same cards.
@@ -555,7 +593,8 @@ await page.locator('.column', { hasText: 'backlog' }).locator('.card', { hasText
   await beside.getByRole('tab', { name: /^History/ }).click();
   await beside.locator('.journey li', { hasText: 'moved it from backlog to doing' }).waitFor();
   const journey = (await beside.locator('.journey .journey-said').allInnerTexts()).map((one) => one.trim());
-  if (journey[0] !== 'Ada added it to backlog' || !journey.includes('Ada changed its labels') || !journey.includes('Ada changed its due')) problems.push(`the card's history is ${journey.join(' | ')}`);
+  // A change says what each field was and came to: a label by what came into its labels, a day as it is written.
+  if (journey[0] !== 'Ada added it to backlog' || !journey.includes('Ada added the label shop') || !journey.some((one) => one.startsWith('Ada changed its due date from nothing to 15 '))) problems.push(`the card's history is ${journey.join(' | ')}`);
   await shot('card-from-a-message');
   // From there, back to the board in the panel, where every card is pressed the same way.
   await beside.getByRole('button', { name: 'Back to the board' }).click();
@@ -731,23 +770,23 @@ await page.locator('.tile', { hasText: 'Requests' }).first().waitFor();
 }
 
 await page.keyboard.press('Control+k');
-await page.getByLabel('Search', { exact: true }).fill('fleet');
+await page.getByRole('textbox', { name: 'Search', exact: true }).fill('fleet');
 await page.locator('.hit').first().waitFor();
 // Under what was typed: how much was found, and what narrows it to one kind of thing.
 {
   const says = await page.locator('.palette-found').innerText();
   if (!/^(1 result|\d+ results|\d+ or more results)$/.test(says)) problems.push(`the search says it found "${says}"`);
-  if ((await page.getByLabel('Search', { exact: true }).evaluate((box) => getComputedStyle(box).borderBottomWidth)) !== '0px') problems.push('there is a line under what is typed in the search');
+  if ((await page.getByRole('textbox', { name: 'Search', exact: true }).evaluate((box) => getComputedStyle(box).borderBottomWidth)) !== '0px') problems.push('there is a line under what is typed in the search');
   await shot('search');
   const among = page.getByRole('group', { name: 'Look among' });
   await among.getByRole('button', { name: 'Files' }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.hit .badge')].every((kind) => kind.textContent === 'file'));
   if ((await among.getByRole('button', { name: 'Files' }).getAttribute('aria-pressed')) !== 'true') problems.push('narrowing the search to files does not show as chosen');
-  if (!(await page.getByLabel('Search', { exact: true }).evaluate((box) => document.activeElement === box))) problems.push('narrowing the search took the caret out of it');
+  if (!(await page.getByRole('textbox', { name: 'Search', exact: true }).evaluate((box) => document.activeElement === box))) problems.push('narrowing the search took the caret out of it');
 }
 await page.keyboard.press('Escape');
 
-await page.getByRole('button', { name: 'Settings' }).click();
+await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
 await page.getByRole('heading', { name: 'Plan' }).waitFor();
 await shot('settings');
 

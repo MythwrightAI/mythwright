@@ -6,9 +6,12 @@
 //! an action registered here.
 
 mod actions;
+mod alongside;
+pub use actions::declared;
 pub mod added;
 pub mod apart;
 pub mod attaching;
+mod became;
 pub mod board;
 pub mod cards;
 pub mod change;
@@ -19,8 +22,10 @@ mod commented;
 pub mod copy;
 mod counted;
 mod declared;
+pub mod defaults;
 pub mod documents;
 pub mod done;
+mod earlier;
 pub mod events;
 pub mod factory;
 mod fields;
@@ -29,6 +34,7 @@ pub mod first;
 pub mod forgotten;
 pub mod grown;
 mod held;
+mod historied;
 pub mod history;
 pub mod icons;
 mod indexed;
@@ -42,10 +48,12 @@ pub mod named;
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.
 pub use ::pages::made as pages;
+pub use commented::Talker;
 pub mod pressed;
 mod questioned;
 pub mod records;
 mod replied;
+pub use replied::PARENT;
 mod reworded;
 pub mod rows;
 pub mod said;
@@ -67,8 +75,8 @@ pub use ::workspaces;
 // What a table is, what its records are made of and the models this
 // program reads came out of this crate as plain values (`typed`), and are
 // offered under the names they had here.
-use ::typed::views;
-pub use ::typed::{models, shown};
+pub use ::typed::views;
+pub use ::typed::{models, shown, whose};
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -78,8 +86,8 @@ use journal::{Db, Journal};
 use kernel::Result;
 
 pub use attaching::Attached;
-pub use board::{Approval, Board, Changes, Doing, Item};
-pub use collections::{Collection, Collections, Record, Store, View};
+pub use board::{Approval, Board, Changes, Doing, Item, Membered};
+pub use collections::{Collection, Collections, FieldsKept, Record, Store, View};
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
 pub use models::Card;
 pub use projects::{Change, Entry, Holdings, Project, Projects};
@@ -91,15 +99,15 @@ pub use workspaces::{Belongs, Settled, Workspace, Workspaces};
 // Who is who came out of this crate (`people`), and where people and
 // agents talk (`talk`): each is still offered under the names it had here.
 pub use people::{
-    Appearance, Arranged, Clocked, Themes, appearance, arranged, clocked, enrolled, groups, handle, identity,
-    invited, themes,
+    Appearance, Arranged, Clocked, Drafted, Keymaps, Themes, appearance, arranged, clocked, drafted,
+    enrolled, groups, handle, identity, invited, keymap, themes,
 };
 pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
 };
 pub use talk::{
     Conversing, Inbox, answered, archived, attachments, channels, commanded, conversed, discussed, docs,
-    door, inbox, inboxed, managed, renamed, speaker, taken, telling,
+    door, inbox, inboxed, limited, managed, pins, renamed, speaker, taken, telling,
 };
 
 #[derive(Clone)]
@@ -107,8 +115,10 @@ pub struct Studio {
     pub identity: Identity,
     pub themes: Themes,
     pub arranged: Arranged,
+    pub drafted: Drafted,
     pub clocked: Clocked,
     pub appearance: Appearance,
+    pub keymaps: Keymaps,
     pub projects: Projects,
     pub channels: Channels,
     pub collections: Collections,
@@ -138,8 +148,10 @@ impl Studio {
         let identity = Identity::open(journal.clone()).await?;
         let themes = Themes::open(journal.clone()).await?;
         let arranged = Arranged::open(journal.clone()).await?;
+        let drafted = Drafted::open(journal.clone()).await?;
         let clocked = Clocked::open(journal.clone()).await?;
         let appearance = Appearance::open(journal.clone()).await?;
+        let keymaps = Keymaps::open(journal.clone()).await?;
         let projects = Projects::open(journal.clone(), projects_root).await?;
         // A project's tables, and what a scan last saw of its files, are
         // kept in its own journal where that keeps them, and such a
@@ -185,8 +197,10 @@ impl Studio {
             identity,
             themes,
             arranged,
+            drafted,
             clocked,
             appearance,
+            keymaps,
             projects,
             channels,
             collections,
@@ -220,6 +234,7 @@ impl Studio {
     /// Adds this crate's actions to `registry`.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        search::actions::register(registry, &self.search);
         registry.emits(events::events());
     }
 

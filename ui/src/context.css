@@ -16,6 +16,8 @@
 .context-back { font-size: calc(18px * var(--size)); line-height: 1; }
 /* Where somebody read about is: under People, with the way back to the rest. */
 .context-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: calc(12.5px * var(--size)); }
+/* It stays at the panel's top as what is under it is scrolled, on the panel's own ground so nothing shows through it. */
+.context-body .context-crumbs { position: sticky; top: calc(-12px * var(--density)); z-index: 2; margin: calc(-12px * var(--density)) -12px 0; padding: calc(12px * var(--density)) 12px calc(6px * var(--density)); background: var(--bg0); }
 .context-crumbs .link { height: auto; padding: 0; flex: none; }
 /* What a bot takes: how it is written, and under it what it does; pressed to begin writing it. */
 .context-command { display: grid; gap: 2px; justify-items: start; height: auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg1); text-align: left; white-space: normal; }
@@ -45,7 +47,59 @@ button.context-member:hover { background: var(--bg2); }
 button.context-name { height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
 button.context-name:hover { background: transparent; text-decoration: underline; }
 .context-doing { font-size: calc(12.5px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.context-doing.working { color: var(--ok); }
 /* What opens it, beside adding a member. Open, it is told from closed by
    its mark alone: the part at the right filled in, in the accent. */
 .context-fold[aria-pressed="true"] svg { color: var(--accent); }
+/* The way back to what the panel or the drawer showed before something in it was pressed (`views/backline.tsx`): a line of its own
+   under the panel's row of tabs or the drawer's head, the arrow and what it goes back to, cut short where it is narrow; the panel's
+   rows make room for it. */
+.context:has(> .tools-back) { grid-template-rows: auto auto 1fr; }
+.tools-back { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); margin: calc(6px * var(--density)) 8px 0; padding: 2px 6px; font-size: calc(12.5px * var(--size)); text-align: left; }
+.tools-back > span:first-child { flex: none; }
+/* The + at the end of the panel's tabs, always there, and what it opens (`views/toolspicker.tsx`): who a page is pinned for,
+   where the reader may pin for everybody; a box to type in; and under it what can be added, narrowed as it is typed. In the
+   theme's own colours, the one chosen lit as a list's line is. */
+.tools-add { flex: none; }
+.tools-picker {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: min(340px, calc(100vw - 24px)); max-height: min(460px, 70vh);
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px; padding: 6px;
+  background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow);
+}
+.tools-picker > :first-child:not(.tools-for) { grid-row: 2; }
+.tools-for { display: flex; gap: 2px; padding: 2px; border-radius: calc(8px * var(--round)); background: var(--bg2); border: 1px solid var(--line); }
+.tools-for button { flex: 1 1 auto; min-width: 0; padding: 0 12px; height: calc(26px * var(--tall)); border: 0; border-radius: calc(6px * var(--round)); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools-for button[aria-checked="true"] { background: var(--bg0); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+.tools-find { width: 100%; box-sizing: border-box; }
+.tools-offers { min-height: 0; overflow: auto; display: grid; align-content: start; }
+.tools-offers-head { padding: 8px 8px 3px; font-size: calc(11.5px * var(--size)); }
+.tools-offer { display: grid; grid-template-columns: calc(18px * var(--size)) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: calc(6px * var(--round)); cursor: pointer; }
+.tools-offer[aria-selected="true"] { background: var(--bg3); }
+.tools-offer-mark { display: grid; place-items: center; color: var(--faint); }
+.tools-offer-says { display: grid; min-width: 0; }
+.tools-offer-where, .tools-offer-hint { font-size: calc(11.5px * var(--size)); }
+.tools-none { margin: 6px 8px; }
+/* A tab pinned there: its page's mark before its name, and of one the channel pinned for everybody a small filled pin after it, faint. */
+.context-pinned-tab { gap: 5px; }
+.context-pinned-mark { display: inline-grid; place-items: center; }
+.context-pinned-mark svg { width: calc(12px * var(--size)); height: calc(12px * var(--size)); }
+.context-everyone { display: inline-grid; place-items: center; color: var(--faint); }
+.context-everyone svg { width: calc(11px * var(--size)); height: calc(11px * var(--size)); }
+/* What a pinned tab shows has the panel's body to itself, to its edges: a head with its name and the way to open it in a tab, then
+   the page, which scrolls within it. */
+.context-body.context-holds-pin { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.context-pinned { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.context-pinned-head { flex: none; min-width: 0; gap: 6px; padding: calc(6px * var(--density)) 8px 0 12px; }
+.context-pinned-whose { display: flex; align-items: baseline; gap: 4px 8px; min-width: 0; font-size: calc(12px * var(--size)); }
+.context-pinned-whose button.link { height: auto; padding: 0; }
+.context-pinned > p.faint { margin: 10px 12px; }
+.context-pinned-board { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 12px; }
+.context-pinned-page { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
+.context-pinned-page > * { flex: 1 1 auto; min-height: 0; }
+/* Its tabs keep the panel's ground under the pointer: the one pointed at is told by its words alone. */
+.context-tabs .view-tab:hover { background: transparent; }
+/* What an agent was asked (`views/lastasked.tsx`): where, the words that asked it, and what it is at now. */
+.context-turn .row { gap: 8px; min-width: 0; }
+.context-turn-where { font-size: calc(12.5px * var(--size)); color: var(--dim); min-width: 0; }
+.context-turn-asked { font-size: calc(13px * var(--size)); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.context-turn-now { font-size: calc(12.5px * var(--size)); color: var(--agent); overflow-wrap: anywhere; }
+.context-turns-all { justify-self: start; height: auto; padding: 0; font-size: calc(12.5px * var(--size)); }

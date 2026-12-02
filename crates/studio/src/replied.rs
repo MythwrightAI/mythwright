@@ -34,15 +34,7 @@ impl Records {
         parent: u64,
         agent: &Principal,
     ) -> Result<(Record, u64)> {
-        let saying = Saying {
-            body,
-            public: false,
-            anchor: None,
-            once: None,
-            asker: None,
-            parent: Some(parent),
-            answered: true,
-        };
+        let saying = Saying { parent: Some(parent), answered: true, ..Saying::plain(body) };
         self.say_on(id, saying, agent, None).await
     }
 
@@ -84,6 +76,19 @@ impl Records {
         }
         let chain = kernel::topics::chain(&replies, parent);
         Ok(kernel::topics::placed_under(&chain).unwrap_or(parent))
+    }
+
+    /// Whether something was said on `record` at `seq`: among the lines of
+    /// its history, or, where the keeper of histories has not yet written
+    /// that line, in the journal that keeps what is said of it. Whatever is
+    /// asked of a reply just said (a topic's answer marked at once) is
+    /// asked here, never of the history alone.
+    pub async fn said_on(&self, record: &Record, seq: u64) -> Result<bool> {
+        let lines = self.collections.history(&record.id).await?;
+        if lines.iter().any(|line| line.seq == seq && line.topic == COMMENTED) {
+            return Ok(true);
+        }
+        Ok(self.said_at(record, seq).await?.is_some())
     }
 
     /// What something said on `record` at `seq` answers, read from the

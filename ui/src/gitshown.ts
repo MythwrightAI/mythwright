@@ -6,12 +6,16 @@
 import { signal } from '@preact/signals';
 import { openTab } from './store.ts';
 
-/** The tab asked for, of which project, and which asking it was. */
-export const gitAsked = signal<{ project: string; at: string; asked: number } | null>(null);
+/** The tab asked for, of which project, the branch whose commits it is to list where one was asked for, and which asking it was. */
+export const gitAsked = signal<{ project: string; at: string; branch?: string; asked: number } | null>(null);
 
-/** Opens a project's Git page at a tab, by what the tab is known by; with none, as it stands. */
-export function showGit(project: string, at = ''): void {
-  if (at) gitAsked.value = { project, at, asked: (gitAsked.peek()?.asked ?? 0) + 1 };
+/**
+ * Opens a project's Git page at a tab, by what the tab is known by; with
+ * none, as it stands. A branch (whole, as it is listed) has the page list
+ * its commits: what pressing a branch in the side panel does.
+ */
+export function showGit(project: string, at = '', branch?: string): void {
+  if (at) gitAsked.value = { project, at, ...(branch ? { branch } : {}), asked: (gitAsked.peek()?.asked ?? 0) + 1 };
   openTab({ kind: 'git', project });
 }
 

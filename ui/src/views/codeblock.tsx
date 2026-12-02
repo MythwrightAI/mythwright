@@ -21,7 +21,10 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { copySaid, copyWord, drawerOf, partsOf, undrawnSaid } from '../codeblocks.ts';
 import type { Copied } from '../codeblocks.ts';
+import { LAYOUT_LANGUAGES } from '../layouts.ts';
+import { Prose } from '../ui.tsx';
 import { BoxBlock } from './boxes.tsx';
+import { layoutRenderer } from './layoutblocks.tsx';
 import { Diagram } from './diagram.tsx';
 import { PathsIn, useAskedPaths } from './pathlink.tsx';
 
@@ -32,7 +35,7 @@ const SAYS_FOR = 1600;
 const WIDEST = (['idle', 'copied', 'failed'] as const).map(copyWord).sort((a, b) => b.length - a.length)[0];
 
 /** Puts text on the clipboard: by the browser's own way where the page may, and by a selection copied where it may not. */
-async function onClipboard(text: string): Promise<void> {
+export async function onClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
   // A page served at a name that is not this machine's is not one the browser hands the clipboard to.
   const area = document.createElement('textarea');
@@ -62,6 +65,8 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   infobox: (text, code, record) => <BoxBlock lang="infobox" text={text} code={code} record={record} />,
   series: (text, code, record) => <BoxBlock lang="series" text={text} code={code} record={record} />,
   note: (text, code, record) => <BoxBlock lang="note" text={text} code={code} record={record} />,
+  // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).
+  ...Object.fromEntries(LAYOUT_LANGUAGES.map((lang) => [lang, layoutRenderer(lang, (text, record) => <Prose text={text} attached={record ?? undefined} />)])),
 };
 
 export function CodeBlock({ text, lang, record = null }: { text: string; lang?: string; record?: string | null }) {
@@ -78,7 +83,7 @@ export function CodeBlock({ text, lang, record = null }: { text: string; lang?: 
 }
 
 /** The block as its code, with its Copy button. */
-function CodeBox({ text }: { text: string }) {
+export function CodeBox({ text }: { text: string }) {
   const [copied, setCopied] = useState<Copied>('idle');
   const back = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(back.current), []);

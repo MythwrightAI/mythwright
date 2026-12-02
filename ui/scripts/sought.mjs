@@ -70,7 +70,7 @@ await mkdir(folders.Depot, { recursive: true });
 await writeFile(join(folders.Depot, 'notes.md'), '# Notes\n');
 await mkdir(join(folders.Bulk, 'notes'), { recursive: true });
 for (let n = 0; n < BULK; n += 1) await writeFile(join(folders.Bulk, 'notes', `item-${String(n).padStart(3, '0')}.md`), `# Item ${n}\n`);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -244,8 +244,6 @@ try {
   // Everybody here is under the Members line of the Factory, found by name with the line held open.
   await type('Resources', 'nell');
   await until(() => linesOf('Resources'), 'Factory | Members | Nell', 'a person found under the Members line of the Factory, held open though it was folded');
-  await type('Resources', 'blueprints');
-  await until(() => linesOf('Resources'), 'Projects | Shop | Blueprints', 'the line of what runs in Shop, and none of Depot, in which nothing runs');
   await type('Resources', 'depot');
   // The project says it itself, so it is shown as it was left: unfolded, with its Repo folded.
   await until(() => linesOf('Resources'), 'Recents | Depot | Projects | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');
@@ -260,8 +258,8 @@ try {
   await type('Resources', 'item');
   await until(() => items().count(), 200, 'the first two hundred files found drawn');
   const more = resources.locator('[data-project="bulk"] .nav-more');
-  expect(`the line after them to say how many more, got "${await more.innerText()}"`, (await more.innerText()).trim().endsWith(`${BULK - 200} more files found`));
-  expect('the first drawn to be the first by name, and the last the two hundredth', (await items().first().innerText()) === 'item-000.md' && (await items().last().innerText()) === 'item-199.md');
+  expect(`the line after them to say how many more, got "${await more.textContent()}"`, (await more.textContent()).trim().endsWith(`${BULK - 200} more files found`));
+  expect('the first drawn to be the first by name, and the last the two hundredth', (await items().first().textContent()) === 'item-000.md' && (await items().last().textContent()) === 'item-199.md');
   await laid('Resources', 'with two hundred files found');
   await page.screenshot({ path: `${out}/sought-2b-many.png` });
   await more.click();
@@ -287,8 +285,8 @@ try {
   const menu = page.getByRole('menu');
   await menu.getByText('Pin to the top', { exact: true }).click();
   await menu.waitFor({ state: 'detached' });
-  // Pinned and Shop are folded, as every branch of the panel starts (`folding.mjs`).
-  await page.getByRole('button', { name: 'Unfold Pinned', exact: true }).waitFor();
+  // Pinned starts unfolded, and Shop folded, as every other branch of the panel starts (`folding.mjs`).
+  await page.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Unfold Shop', exact: true }).waitFor();
   await page.mouse.move(900, 700);
   const before = await linesOf('Channels');
@@ -478,7 +476,7 @@ try {
     );
   for (const width of [390, 412]) {
     const phone = await signedIn({ width, height: 844 }, { hasTouch: true, isMobile: true });
-    await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+    await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
     await sideSettled(phone);
     await phone.locator('.sidebar').waitFor();
     for (const [name, words, wanted, before] of [

@@ -69,7 +69,7 @@ agent:
 // Passes where the file has two lines or more, saying how many it has either way.
 const COMMAND = 'n=$(wc -l < CHANGES.md); echo "CHANGES.md has $n lines"; [ "$n" -ge 2 ]';
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -111,7 +111,7 @@ try {
   };
   const resources = async (on, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(on);
     const button = on.getByRole('button', { name: 'Resources', exact: true });
     if ((await button.getAttribute('aria-pressed')) !== 'true') await press(button);

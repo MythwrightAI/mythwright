@@ -60,6 +60,48 @@ pub fn refused(name: &str) -> Option<String> {
     environments::project::secret_refused(name)
 }
 
+/// The secrets a behaviour's text names, as far as its text says: each
+/// `secret: <name>`, with a name that is a param's (`"${params.key}"`)
+/// read from what the instance was given. A name worked out any other
+/// way is not known until the step runs, and is left out. A line that is
+/// a comment names nothing.
+pub fn names_in(source: &str, params: &kernel::Fields) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for line in source.lines().filter(|line| !line.trim_start().starts_with('#')) {
+        let mut rest = line;
+        while let Some(at) = rest.find("secret:") {
+            // `secret:` as a key, and not the end of a longer word.
+            let before = rest[..at].chars().next_back();
+            rest = &rest[at + "secret:".len()..];
+            if before.is_some_and(|letter| letter.is_alphanumeric() || letter == '_' || letter == '-') {
+                continue;
+            }
+            let written = rest.trim_start().trim_start_matches(['"', '\'']);
+            let name = match written.strip_prefix("${") {
+                // A param's, and nothing more: `"${params.key}-live"` is
+                // worked out, and is not known from the text.
+                Some(inner) => {
+                    let (inner, after) = inner.split_once('}').unwrap_or_default();
+                    let whole = after.trim_start_matches(['"', '\'']).trim_start();
+                    let whole = whole.is_empty() || whole.starts_with(['}', ',', '#']);
+                    inner
+                        .trim()
+                        .strip_prefix("params.")
+                        .filter(|_| whole)
+                        .and_then(|param| params.get(param))
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or_default()
+                }
+                None => written.split(['}', ',', '#', '"', '\'']).next().unwrap_or_default().trim(),
+            };
+            if refused(name).is_none() && !names.iter().any(|known| known == name) {
+                names.push(name.to_string());
+            }
+        }
+    }
+    names
+}
+
 /// The folder a project's environments' secrets are kept in, beside the
 /// factory's own: no factory secret can be called it, so it is never
 /// listed with them.

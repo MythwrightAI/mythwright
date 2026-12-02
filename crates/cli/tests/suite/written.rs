@@ -270,89 +270,55 @@ async fn a_copy_of_the_program_compares_two_ways_of_working_cards_as_the_first_r
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_copy_of_the_program_puts_cards_in_order_as_the_first_runs_commands_are_written() {
-    let (made, app) = copied("written-ordered");
-    // Whoever plans is shown the cards a feature gathers, each beginning
-    // a line with its id, and says they are done the first two side by
-    // side and the third after both. Asked anything else, it leaves it.
-    let planner = made.0.join("planner.sh");
-    let plans = "#!/bin/sh\nasked=$(cat)\ncase \"$asked\" in\n  *'It gathers these cards'*)\n    \
-                 set -- $(printf '%s\\n' \"$asked\" | sed -n 's/^\\([a-z]*-[0-9]*\\), in [a-z]*: .*/\\1/p')\n    \
-                 printf 'The first two side by side, then the third.\\n\\n```tickets\\n'\n    \
-                 printf '[{\"card\":\"%s\"},{\"card\":\"%s\"},{\"card\":\"%s\",\"after\":[1,2]}]\\n' \"$1\" \"$2\" \"$3\"\n    \
-                 printf '```\\n'; echo 'DECISION: propose';;\n  *) echo 'There is nothing here for me.'; echo 'DECISION: leave';;\nesac\n";
-    std::fs::write(&planner, plans).unwrap();
-    std::fs::set_permissions(&planner, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let runs = format!("planner={}", planner.display());
-    let agents = ["--adapter", "planner", "--command", runs.as_str(), "--walls", "off"];
-    let copy = Started::told(&app.join(crate::places::PROGRAM), &agents).await;
+async fn a_copy_of_the_program_puts_cards_under_a_card_as_the_first_runs_commands_are_written() {
+    let (_made, app) = copied("written-parts");
+    let copy = Started::told(&app.join(crate::places::PROGRAM), &["--walls", "off"]).await;
     copy.register().await;
-    // "A project is given features where it is asked for, or afterwards, as here."
     copy.run(&["project", "create", "Shop"]).await;
 
-    let commands = commands(&text_of("docs/first-run.md"), "## 10. Cards put in order together");
-    assert_eq!(commands.len(), 8, "{commands:?}");
+    let commands = commands(&text_of("docs/first-run.md"), "## 10. Cards that are part of another");
+    assert_eq!(commands.len(), 6, "{commands:?}");
     let mut said = Vec::new();
     for command in &commands {
         let args: Vec<&str> = command.iter().map(String::as_str).collect();
-        // What is listed is asked until it says what the text says it
-        // will: the feature with a plan, and then its cards in order.
-        let until = match args[..] {
-            ["record", "list", _, "features"] => Some("status planned"),
-            ["record", "list", _, "board"] => Some("after shop-1, shop-2"),
-            _ => None,
-        };
-        let out = match until {
-            None => copy.run(&args).await,
-            Some(words) => {
-                soon("what the text says is listed to be there", async {
-                    loop {
-                        let shown = copy.run(&args).await;
-                        if shown.contains(words) {
-                            return shown;
-                        }
-                        tokio::task::yield_now().await;
-                    }
-                })
-                .await
-            }
-        };
-        said.push((args[..2].join(" "), out));
+        said.push((args[..2].join(" "), copy.run(&args).await));
     }
-    // The label gathered the three cards, and whoever plans said how.
-    let features =
-        &said.iter().find(|(name, out)| name == "record list" && out.contains("status planned")).unwrap().1;
-    assert!(features.contains("gathers shop-1, shop-2, shop-3"), "{features}");
-    // Accepted, each card says what it waits on and what it is part of.
-    let board = &said.last().unwrap().1;
-    let cards: Vec<&str> = board.lines().filter(|line| line.contains("part_of shop-features-1")).collect();
-    assert_eq!(cards.len(), 3, "{board}");
-    assert!(
-        cards.iter().any(|card| card.starts_with("shop-3") && card.contains("after shop-1, shop-2")),
-        "{board}"
-    );
-    assert!(!cards.iter().any(|card| !card.starts_with("shop-3") && card.contains("after shop-")), "{board}");
+    // The first is of kind Feature, given by the kind's name, and the
+    // three after it are its parts, none done yet, the last waiting on the
+    // other two.
+    let shown = copy.run(&["record", "show", "shop-1"]).await;
+    assert!(shown.contains("kind: shop-kinds-1"), "{shown}");
+    let parts = &said.iter().find(|(name, _)| name == "board parts").unwrap().1;
+    assert!(parts.starts_with("part of nothing\n0 of 3 done"), "{parts}");
+    for (card, title) in [("shop-2", "The till"), ("shop-3", "The shelves"), ("shop-4", "The opening day")] {
+        assert!(parts.contains(&format!("{card}  backlog  {title}")), "{parts}");
+    }
+    let last = copy.run(&["record", "show", "shop-4"]).await;
+    assert!(last.contains("after: shop-2, shop-3") && last.contains("part_of: shop-1"), "{last}");
+    let kinds = &said.iter().find(|(name, _)| name == "board kinds").unwrap().1;
+    assert!(["Feature", "Task", "Bug", "Issue"].iter().all(|kind| kinds.contains(kind)), "{kinds}");
+    // Each says what it is for, and one is added with what it is for.
+    assert!(kinds.contains("Bug  red  Something isn't working"), "{kinds}");
+    let added =
+        copy.run(&["board", "kinds", "add", "shop", "Epic", "--description", "A large body of work"]).await;
+    assert!(added.contains("Epic  A large body of work"), "{added}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_architect_asked_in_its_channel_to_put_cards_in_order_adds_a_feature_that_gathers_them_and_moves_nothing_on()
- {
-    let (made, app) = copied("written-asked");
-    // An architect that does as the fleet's row tells one to: asked in
-    // its channel to put the cards with a label in order, it adds a
-    // feature that gathers them, with the factory's own command and as
-    // itself; shown the cards a feature gathers, it plans them; and it
-    // moves nothing on.
+async fn an_agent_asked_on_a_card_to_plan_it_adds_cards_that_are_part_of_it_and_wait_on_one_another() {
+    let (made, app) = copied("written-planned");
+    // An architect that does as the words it is asked on a card in say:
+    // asked to plan the card into cards, it adds two that are part of it,
+    // the second waiting on the first, with the factory's own command and
+    // as itself.
     let architect = made.0.join("architect.sh");
     let does = format!(
-        "#!/bin/sh\nasked=$(cat)\ncase \"$asked\" in\n  *'It gathers these cards'*)\n    \
-         set -- $(printf '%s\\n' \"$asked\" | sed -n 's/^\\([a-z]*-[0-9]*\\), in [a-z]*: .*/\\1/p')\n    \
-         printf 'The first two side by side, then the third.\\n\\n```tickets\\n'\n    \
-         printf '[{{\"card\":\"%s\"}},{{\"card\":\"%s\"}},{{\"card\":\"%s\",\"after\":[1,2]}}]\\n' \"$1\" \"$2\" \"$3\"\n    \
-         printf '```\\n'; echo 'DECISION: propose';;\n  *'labelled opening in order'*)\n    \
-         \"$FACTORY_CLI\" record add \"{project}\" features 'title=Open the shop' status=backlog labelled=opening >/dev/null\n    \
-         echo 'I have added a feature that gathers them; its plan is yours to accept.';;\n  \
-         *) echo 'There is nothing here for me.'; echo 'DECISION: leave';;\nesac\n",
+        "#!/bin/sh\nasked=$(cat)\ncase \"$asked\" in\n  *'plan this into cards'*)\n    \
+         card=$(printf '%s\\n' \"$asked\" | sed -n 's/.*asked on the card \\([a-z]*-[0-9]*\\) .*/\\1/p' | head -n 1)\n    \
+         first=$(\"$FACTORY_CLI\" board add \"{project}\" 'The model' --field part_of=$card --json | sed -n 's/.*\"id\": *\"\\([^\"]*\\)\".*/\\1/p' | head -n 1)\n    \
+         \"$FACTORY_CLI\" board add \"{project}\" 'The page' --field part_of=$card --field after=$first >/dev/null\n    \
+         echo 'I have added two cards that are part of this one.';;\n  \
+         *) echo 'There is nothing here for me.';;\nesac\n",
         project = format_args!("${}", brand::env_var("PROJECT")),
     );
     std::fs::write(&architect, does).unwrap();
@@ -361,46 +327,25 @@ async fn an_architect_asked_in_its_channel_to_put_cards_in_order_adds_a_feature_
     let agents = ["--adapter", "architect", "--command", runs.as_str(), "--walls", "off"];
     let copy = Started::told(&app.join(crate::places::PROGRAM), &agents).await;
     copy.register().await;
-    // A project that is given features as it is added.
-    let created = copy.run(&["project", "create", "Shop", "--with", "features"]).await;
-    assert!(created.contains("It has features"), "{created}");
-    for title in ["The till", "The shelves", "The opening day"] {
-        copy.run(&["board", "add", "shop", title, "--label", "opening"]).await;
-    }
-    copy.run(&[
-        "post",
-        "shop",
-        "@shop-architect-1",
-        "please",
-        "put",
-        "the",
-        "cards",
-        "labelled",
-        "opening",
-        "in",
-        "order",
-    ])
-    .await;
-    // The feature is there, asked for by the architect, and planned.
-    let features = soon("the architect's feature to have its plan", async {
+    copy.run(&["project", "create", "Shop"]).await;
+    copy.run(&["board", "add", "shop", "A cart", "--field", "kind=Feature"]).await;
+    copy.run(&["record", "comment", "shop-1", "@shop-architect-1", "plan", "this", "into", "cards"]).await;
+    let parts = soon("the architect's cards to be part of the cart", async {
         loop {
-            let listed = copy.run(&["record", "list", "shop", "features"]).await;
-            if listed.contains("status planned") {
-                return listed;
+            let parts = copy.run(&["board", "parts", "shop-1"]).await;
+            if parts.contains("0 of 2 done") {
+                return parts;
             }
             tokio::task::yield_now().await;
         }
     })
     .await;
     assert!(
-        features.contains("gathers shop-1, shop-2, shop-3") && features.contains("labelled opening"),
-        "{features}"
+        parts.contains("shop-2  backlog  The model") && parts.contains("shop-3  backlog  The page"),
+        "{parts}"
     );
-    assert!(features.contains("title Open the shop"), "{features}");
-    let history = copy.run(&["board", "history", "shop-features-1"]).await;
-    assert!(history.contains("shop-architect-1 asked for it"), "{history}");
-    // Nothing was moved on, and no card says it is a piece of anything yet.
-    assert!(!history.contains("it was accepted"), "{history}");
-    let board = copy.run(&["record", "list", "shop", "board"]).await;
-    assert!(!board.contains("part_of shop-features-1"), "{board}");
+    let page = copy.run(&["record", "show", "shop-3"]).await;
+    assert!(page.contains("after: shop-2"), "{page}");
+    let history = copy.run(&["board", "history", "shop-2"]).await;
+    assert!(history.contains("shop-architect-1 added it"), "{history}");
 }

@@ -26,6 +26,8 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use conductor::environs::Environment;
+use environments::asked::{SECRETS, flags_own, handed_as, marked, may_change, missing, removing, rules_said};
+use environments::members::Looking;
 use kernel::{Error, Fields, Principal, PrincipalKind, Source};
 use serde_json::{Value, json};
 
@@ -48,30 +50,8 @@ pub fn routes() -> Router<App> {
             axum::routing::put(mark_secret),
         )
         .route("/projects/{id}/environments/{environment}/rules", axum::routing::put(say_rules))
-}
-
-/// What setting, taking away or marking an environment's secret takes.
-const SECRETS: &str = "environments:secrets";
-
-/// What changing an environment takes.
-const CHANGING: &[&str] = &["projects:write", "shell", "secrets:use"];
-
-pub(super) fn may_change(who: &Principal) -> kernel::Result<()> {
-    CHANGING.iter().try_for_each(|scope| who.require(scope))
-}
-
-/// Refuses a variable that is a feature flag's (`FLAG_<NAME>`), which is
-/// changed as a flag, where a turning on waits for whom the environment's
-/// rule names (`super::flags`), and never by itself.
-fn flags_own(var: &str) -> kernel::Result<()> {
-    match kernel::flags::is_flags(var) {
-        false => Ok(()),
-        true => Err(Error::conflict(format!(
-            "`{var}` is a feature flag's, and is changed as the flag: `{} flag set <project> <flag> <environment> \
-             <value>`, or on the project's Environments page",
-            brand::CLI
-        ))),
-    }
+        .route("/projects/{id}/environments/members", axum::routing::put(say_page))
+        .route("/projects/{id}/environments/{environment}/members", axum::routing::put(say_members))
 }
 
 /// Whether what is shown is for an agent, which sees its marked variables alone.
@@ -82,6 +62,33 @@ fn for_an_agent(who: &Principal) -> bool {
 /// The project, refused as one that is not there where it is not.
 async fn project(app: &App, id: &str) -> kernel::Result<()> {
     app.studio.projects.get(id).await.map(|_| ())
+}
+
+/// `project`'s environment `name` as `who` may see it: refused with a
+/// sentence where the project's environments are kept from them, and as
+/// one that is not there where it is (`environments::members`).
+pub(super) async fn seen(
+    app: &App,
+    who: &Principal,
+    project: &str,
+    name: &str,
+) -> kernel::Result<Environment> {
+    let page = page_seen(app, who, project).await?;
+    let environment =
+        app.engine.environment_of(project, name).await?.ok_or_else(|| missing(project, name))?;
+    match Looking::of(who).sees(&page, &environment) {
+        true => Ok(environment),
+        false => Err(missing(project, name)),
+    }
+}
+
+/// Who `project`'s environments are kept to, refused where `who` is not let in.
+pub(super) async fn page_seen(app: &App, who: &Principal, project: &str) -> kernel::Result<Vec<String>> {
+    let page = app.engine.environments_page(project).await?;
+    match Looking::of(who).sees_page(&page) {
+        true => Ok(page),
+        false => Err(environments::members::page_kept_from(project)),
+    }
 }
 
 /// An environment as `who` is shown it: each of its secrets they may see
@@ -104,14 +111,17 @@ pub(super) fn shown(app: &App, project: &str, environment: &Environment, who: &P
 async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
     project(&app, &id).await?;
+    let page = page_seen(&app, &who, &id).await?;
+    let looking = Looking::of(&who);
     let environments = app.engine.environments_of(&id).await?;
     let under = super::deploys::under(&app, &who, &id).await;
     let mut shown = Vec::new();
-    for environment in &environments {
+    for environment in environments.iter().filter(|one| looking.sees(&page, one)) {
         let one = self::shown(&app, &id, environment, &who);
         shown.push(super::deploys::with_ran(&app, &who, &id, under.as_ref(), one).await);
     }
-    Ok(Json(json!({ "project": id, "environments": shown })))
+    let manages = looking.manages;
+    Ok(Json(json!({ "project": id, "environments": shown, "members": page, "manages": manages })))
 }
 
 async fn one(
@@ -121,7 +131,7 @@ async fn one(
 ) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
     project(&app, &id).await?;
-    let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
+    let environment = seen(&app, &who, &id, &name).await?;
     let under = super::deploys::under(&app, &who, &id).await;
     let shown = shown(&app, &id, &environment, &who);
     Ok(Json(super::deploys::with_ran(&app, &who, &id, under.as_ref(), shown).await))
@@ -135,6 +145,7 @@ async fn make(
 ) -> ApiResult<Json<Value>> {
     may_change(&who)?;
     project(&app, &id).await?;
+    page_seen(&app, &who, &id).await?;
     let name = body.get("name").and_then(Value::as_str).ok_or_else(|| {
         Error::invalid("`name` is needed: what the environment is called, such as `staging`")
     })?;
@@ -153,12 +164,9 @@ async fn set(
 ) -> ApiResult<Json<Value>> {
     may_change(&who)?;
     project(&app, &id).await?;
+    seen(&app, &who, &id, &name).await?;
     flags_own(&var)?;
-    let agents = match body.get("agents") {
-        None | Some(Value::Null) => None,
-        Some(Value::Bool(agents)) => Some(*agents),
-        Some(_) => return Err(Error::invalid("`agents` is true or false").into()),
-    };
+    let agents = marked(&body)?;
     let value = body.get("value").cloned();
     let change = |environment: &mut Environment| match (value, agents) {
         (Some(value), agents) => {
@@ -181,6 +189,7 @@ async fn unset(
 ) -> ApiResult<Json<Value>> {
     may_change(&who)?;
     project(&app, &id).await?;
+    seen(&app, &who, &id, &name).await?;
     flags_own(&var)?;
     let change = |environment: &mut Environment| environment.unset(std::slice::from_ref(&var));
     let source = Source::actor(who.actor());
@@ -196,7 +205,7 @@ async fn would_remove(
 ) -> ApiResult<Json<Value>> {
     may_change(&who)?;
     project(&app, &id).await?;
-    let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
+    let environment = seen(&app, &who, &id, &name).await?;
     let vars: Vec<&String> = environment.vars.keys().collect();
     let secrets: Vec<&String> = environment.secrets.keys().collect();
     let mut running: Vec<String> =
@@ -220,7 +229,7 @@ async fn remove(
     project(&app, &id).await?;
     // Its secrets go with it, so whoever takes away one that lists any
     // holds what taking a secret away takes.
-    let listed = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
+    let listed = seen(&app, &who, &id, &name).await?;
     if !listed.secrets.is_empty() {
         who.require(SECRETS)?;
     }
@@ -246,7 +255,7 @@ async fn secrets_named(
 ) -> ApiResult<Json<Value>> {
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    let environment = app.engine.environment_of(&id, &name).await?.ok_or_else(|| missing(&id, &name))?;
+    let environment = seen(&app, &who, &id, &name).await?;
     let live = conductor::InstanceFilter {
         live_only: true,
         project: Some(id.clone()),
@@ -278,7 +287,7 @@ async fn secrets_named(
                 .iter()
                 .filter(|instance| {
                     let said = super::secrets::said_by(&app, &instance.source);
-                    super::secrets::names_in(&said, &instance.params).contains(secret)
+                    hosting::secrets::names_in(&said, &instance.params).contains(secret)
                 })
                 .map(|instance| json!({ "id": instance.id, "blueprint": instance.behaviour, "key": instance.key }))
                 .collect();
@@ -332,27 +341,6 @@ async fn alive_under(app: &App, project: &str, name: &str) -> kernel::Result<Vec
         .collect())
 }
 
-/// What taking an environment away does, in a sentence.
-fn removing(name: &str, vars: usize, secrets: usize) -> String {
-    let counted = |many: usize, one: &str, more: &str| match many {
-        0 => None,
-        1 => Some(format!("its one {one}")),
-        many => Some(format!("its {many} {more}")),
-    };
-    let values = match secrets {
-        0 => "",
-        1 => ", with its value",
-        _ => ", with their values",
-    };
-    let what = match (counted(vars, "variable", "variables"), counted(secrets, "secret", "secrets")) {
-        (None, None) => "it has no variables and no secrets".to_string(),
-        (Some(one), None) | (None, Some(one)) if vars + secrets == 1 => format!("{one} goes with it{values}"),
-        (Some(those), None) | (None, Some(those)) => format!("{those} go with it{values}"),
-        (Some(vars), Some(secrets)) => format!("{vars} and {secrets} go with it{values}"),
-    };
-    format!("The environment `{name}` is taken away for good: {what}. Nothing runs under it.")
-}
-
 /// Sets an environment's secret to `value`, in place of whatever it was,
 /// and hands it to agents as `agents` where that is said.
 async fn set_secret(
@@ -364,7 +352,7 @@ async fn set_secret(
     // Before anything is read of what was sent: who may send it.
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    app.engine.environment_of(&id, &environment).await?.ok_or_else(|| missing(&id, &environment))?;
+    seen(&app, &who, &id, &environment).await?;
     if let Some(why) = conductor::environs::secret_refused(&name) {
         return Err(Error::invalid(why).into());
     }
@@ -417,26 +405,6 @@ async fn mark_secret(
     Ok(Json(json!({ "environment": shown(&app, &id, &listed, &who), "changed": changed })))
 }
 
-/// What `agents` of a body says: not said, said as nothing (not handed),
-/// or a variable.
-fn handed_as(body: &Value) -> kernel::Result<Option<Option<String>>> {
-    match body.get("agents") {
-        None => Ok(None),
-        Some(Value::Null) => Ok(Some(None)),
-        Some(Value::String(variable)) => Ok(Some(Some(variable.clone()))),
-        Some(_) => Err(Error::invalid(
-            "`agents` is the variable an agent is handed the secret as, such as `STRIPE_KEY`, or null for none",
-        )),
-    }
-}
-
-pub(super) fn missing(project: &str, name: &str) -> Error {
-    Error::not_found(format!(
-        "`{project}` has no environment called `{name}`. `{} project environment {project}` lists those it has",
-        brand::CLI
-    ))
-}
-
 /// Says what an environment holds to (`environments::rules`): who
 /// approves what goes under it (`approve`, each a person by their id, name
 /// or email, or `user:<id>`; an empty list for nobody), and which branches
@@ -452,20 +420,7 @@ async fn say_rules(
 ) -> ApiResult<Json<Value>> {
     who.require(SECRETS)?;
     project(&app, &id).await?;
-    let listed = |key: &str| match body.get(key) {
-        None => Ok(None),
-        Some(Value::Array(said)) => Ok(Some(
-            said.iter().map(|one| one.as_str().unwrap_or_default().trim().to_string()).collect::<Vec<_>>(),
-        )),
-        Some(_) => Err(Error::invalid(format!("`{key}` is a list, empty for none"))),
-    };
-    let (said, branches) = (listed("approve")?, listed("branches")?);
-    if said.is_none() && branches.is_none() {
-        return Err(Error::invalid(
-            "say `approve` (a list of people, empty for nobody), `branches` (a list of branches, empty for any), or both",
-        )
-        .into());
-    }
+    let (said, branches) = rules_said(&body)?;
     let accounts = app.studio.identity.accounts().await?;
     let mut approve = Vec::new();
     for word in said.iter().flatten() {
@@ -501,4 +456,52 @@ async fn say_rules(
     let shown =
         super::deploys::with_ran(&app, &who, &id, under.as_ref(), shown(&app, &id, &listed, &who)).await;
     Ok(Json(json!({ "environment": shown, "changed": changed })))
+}
+
+/// The people and agents here, as a member is named among them
+/// (`environments::members::named`).
+async fn known(app: &App) -> kernel::Result<(Vec<(String, String, String)>, Vec<String>)> {
+    let accounts = app.studio.identity.accounts().await?;
+    let people = accounts.into_iter().map(|one| (one.id, one.name, one.email)).collect();
+    let agents = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
+    Ok((people, agents))
+}
+
+/// Says who the project's environments as a whole are kept to: `members`
+/// (everybody, an empty list for open to whoever may read the project), or
+/// `add` and `remove`; each a person by their name, email or id, or an
+/// agent by its name. For whoever manages them (`environments:secrets`).
+async fn say_page(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require(SECRETS)?;
+    project(&app, &id).await?;
+    let (people, agents) = known(&app).await?;
+    let named = |word: &str| environments::members::named(word, &people, &agents);
+    let change = |now: &[String]| environments::members::said(&body, now, named);
+    let members = app.engine.say_environments_page(&id, change, &who, Source::actor(who.actor())).await?;
+    Ok(Json(json!({ "project": id, "members": members })))
+}
+
+/// Says who one environment is kept to, as [`say_page`] says the page's.
+async fn say_members(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, name)): Path<(String, String)>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require(SECRETS)?;
+    project(&app, &id).await?;
+    let (people, agents) = known(&app).await?;
+    let named = |word: &str| environments::members::named(word, &people, &agents);
+    let change = |listed: &mut Environment| {
+        let now = environments::members::said(&body, &listed.members, named)?;
+        listed.say_members(&now)
+    };
+    let (listed, changed) =
+        app.engine.change_environment(&id, &name, change, &who, Source::actor(who.actor())).await?;
+    Ok(Json(json!({ "environment": shown(&app, &id, &listed, &who), "changed": changed })))
 }

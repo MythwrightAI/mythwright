@@ -26,7 +26,7 @@ use std::collections::{BTreeMap, HashMap};
 use kernel::{Error, Result};
 use serde_json::json;
 
-pub use kernel::compared::Reads;
+pub use crate::shaped::Reads;
 
 use crate::Comparisons;
 use crate::compared::Way;

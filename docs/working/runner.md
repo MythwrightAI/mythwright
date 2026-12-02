@@ -489,7 +489,10 @@ happens when the daemon stops in the middle of any of this is in
   are files of the factory's place for the project
   (`projects::own::kept_at`). The node installs where (`Engine::set_words`).
   A behaviour and its words are released together, so nothing holds an
-  instance to the words it began with.
+  instance to the words it began with. Words the daemon tells agents
+  itself (a brief, a checklist, a decision line) are found the same way
+  by `blocks::told::Prompt`, a project's own first, and filled in code;
+  `docs/working/agents.md`, *The words an agent is told are files*.
 - What moved between two definitions is said by version (`conductor::Moved`
   went with texts); how many definitions an instance has had is shown in
   the client as which time it was applied (`called` in `ui/src/versions.ts`).
@@ -505,7 +508,7 @@ happens when the daemon stops in the middle of any of this is in
   start what it stands in for: started from inside that way, the name is
   started as written and counted with the way (`within_its_way`). Something new a comparison could go by is a field of
   `Comparison`. Pure shapes and functions are in
-  `kernel::compared`.
+  `comparisons::shaped`.
 - A way names a behaviour, or a version of the one compared
   (`<behaviour>@<version>`); a way's own is held to the version found as
   the comparison began. A way that sends a text of its own is refused.
@@ -547,7 +550,7 @@ happens when the daemon stops in the middle of any of this is in
   columns by way and text, rows by kind (`came`, `chose`, `spent`,
   `accepted`, `per_accepted`, `took`). The CLI and client only render it. A
   new figure is a cell field or row kind there. Accepted is a count's word
-  (`kernel::compared::accepted`), counted once per thing. A thing another
+  (`comparisons::shaped::accepted`), counted once per thing. A thing another
   process continues with is recorded as the way's (`compare.went`). A count
   reads no board: a board's last column is read when the comparison starts
   and handed in (`last_column`). An ended comparison keeps where it ended

@@ -17,9 +17,10 @@
 //! lists (`gathered`, `tickets`), and what two sides of something kept in
 //! step come to (`sides`), which came out of the studio, whose tables
 //! they knew nothing of. Each is
-//! handed the words of a row as plain arguments and answers a word and what goes with it. And one
+//! handed the words of a row as plain arguments and answers a word and what goes with it. And two
 //! that no behaviour asks, of the
-//! same kind: what one card cost, by round (`spent`), which the daemon
+//! same kind: what one card cost, by round (`spent`), and where a card has
+//! been and is expected to go (`path`), each of which the daemon
 //! lays out for whoever reads a card.
 //!
 //! None of them uses an agent, which is why they are not in `agents`:
@@ -30,8 +31,10 @@
 //! (`Agents::register`), in the order they always were.
 
 pub mod ahead;
+pub mod asks;
 pub mod begun;
 pub mod chain;
+pub mod chosen;
 pub mod column;
 pub mod contested;
 pub mod counted;
@@ -42,17 +45,22 @@ pub mod finished;
 pub mod flagsdue;
 pub mod gathered;
 pub mod passed;
+pub mod path;
 pub mod picks;
 pub mod policy;
 pub mod present;
 pub mod pressed;
+pub mod prompts;
 pub mod reviews;
 pub mod rounds;
+pub mod rules;
 pub mod segments;
 pub mod setups;
 pub mod sides;
+pub mod signin;
 pub mod spent;
 pub mod tally;
+pub mod templated;
 pub mod tickets;
 pub mod timed;
 pub mod told;
@@ -130,6 +138,7 @@ pub fn answer(name: &str, args: &Fields) -> Option<Result<serde_json::Value, Str
         "place.tidied" => begun::tidied::tidied_said(args),
         "agent.counted" => counted::counted_said(args),
         "column.paced" => column::paced_said(args),
+        "rules.takes" => rules::takes_said(args),
         _ => return None,
     };
     Some(answered.map_err(|err| err.message))

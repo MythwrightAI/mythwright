@@ -59,6 +59,21 @@ fn a_cards_own_policy_is_taken_over_its_columns_field_by_field_and_the_rest_come
 
     // The row a stage is handed, with the card's said over it and nothing
     // the card leaves unsaid.
+    // The reviewers a card names sit first, there being as many seats at least.
+    let named =
+        map(json!({ "members": ["agent:helper role=reviewer", "agent:scout role=reviewer", "user:7"] }));
+    let cells = effective(&column, &named, 4);
+    let seats = cells.iter().find(|cell| cell.name == "seats").unwrap();
+    assert_eq!((seats.value.clone(), seats.from), (json!(2), "card"));
+    let sitting = cells.iter().find(|cell| cell.name == "reviewers").unwrap();
+    assert_eq!(sitting.value, json!(["helper", "scout"]));
+    assert!(
+        says(&cells).ends_with("who sits: helper and scout (this card's), then first"),
+        "{}",
+        says(&cells)
+    );
+    assert_eq!(deciding::policy::own(&named)["reviewers"], json!(["helper", "scout"]));
+
     let row = map(json!({ "seats": 1, "needed": 0, "role": "reviewer" }));
     let over = layered(&row, &map(json!({ "seats": 3, "needed": 0, "seating": " " })));
     assert_eq!(Value::Object(over), json!({ "seats": 3, "needed": 0, "role": "reviewer" }));
@@ -88,6 +103,13 @@ fn a_review_is_told_of_a_change_only_where_what_it_reviews_under_is_another_now(
             true,
         ),
         ("decided by all from now", "std/review/1/0", r#"std/review/1/0|{"decides":"all"}"#, false),
+        ("reviewers of its own named", "std/review/1/0", r#"std/review/1/0|{"reviewers":["helper"]}"#, false),
+        (
+            "other reviewers of its own named",
+            r#"std/review/1/0|{"reviewers":["helper"]}"#,
+            r#"std/review/1/0|{"reviewers":["scout"]}"#,
+            false,
+        ),
     ];
     for (case, mine, now, alike) in cases {
         assert_eq!(same(mine, now), alike, "{case}");

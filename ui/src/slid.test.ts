@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arrangementOf, leaves, moved } from './slid.ts';
+import { arrangementOf, goesOn, leaves, moved, slidNow } from './slid.ts';
 import type { Box } from './slid.ts';
 
 const box = (left: number, top: number, width = 200, height = 60): Box => ({ left, top, width, height });
@@ -54,4 +54,25 @@ test('a card is flown over the page where where it was is outside the list it is
   assert.equal(leaves(box(250, 300), list), false, 'within its column');
   assert.equal(leaves(box(20, 300), list), true, 'from another column');
   assert.equal(leaves(box(250, 560), list), true, 'from below what the list shows');
+});
+
+test('a card that went to another column slides however the pointer stands; one closing up in its own column under it goes at once', () => {
+  const before = boxes([['a', box(20, 100)], ['b', box(20, 170)]]);
+  const after = boxes([['a', box(240, 100)], ['b', box(20, 100)]]);
+  const resting = { x: 30, y: 110 };
+  assert.deepEqual(moved(before, after, null, resting, new Set(['a'])), [{ id: 'a', x: -220, y: 0 }], 'let go where the pointer still is, and taken on by the fleet');
+  assert.deepEqual(moved(before, after, null, { x: 250, y: 110 }, new Set(['a'])), [{ id: 'a', x: -220, y: 0 }, { id: 'b', x: 0, y: 70 }], 'coming to where the pointer rests');
+});
+
+test('a card still on its way waits to land, and every other card that moved slides now', () => {
+  const all = [{ id: 'a', x: -220, y: 0 }, { id: 'b', x: 0, y: 70 }];
+  assert.deepEqual(slidNow(all, new Set(['a'])), [{ id: 'b', x: 0, y: 70 }]);
+  assert.deepEqual(slidNow(all, new Set()), all);
+});
+
+test('a card that lands where it is no longer drawn goes on from where it landed, and one that lands where it is stays', () => {
+  const inReady = box(240, 100);
+  assert.deepEqual(goesOn('a', inReady, box(460, 100)), { id: 'a', x: -220, y: 0 }, 'taken on to Doing while it was on its way to Ready');
+  assert.equal(goesOn('a', inReady, box(240, 100.4)), null, 'there already');
+  assert.equal(goesOn('a', inReady, box(460, 2000), box(0, 0, 1000, 600)), null, 'gone on out of sight: it is there at once');
 });

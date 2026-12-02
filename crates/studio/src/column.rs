@@ -179,6 +179,35 @@ impl Collections {
         Ok(declared(collection, found))
     }
 
+    /// The records of a collection whose field `field`, which names one
+    /// record (`record`), names `id`, in the order they were made: a
+    /// card's parts. Of a table kept in the journal's database it is asked
+    /// of its rows alone, with nothing read into memory but what names it;
+    /// of one kept anywhere else the table is read as it always was.
+    pub(crate) async fn naming(&self, collection: &Collection, field: &str, id: &str) -> Result<Vec<Record>> {
+        if collection.store != Store::Local {
+            let records = self.records(collection).await?;
+            let names = |record: &Record| record.data.get(field).and_then(|said| said.as_str()) == Some(id);
+            return Ok(records.into_iter().filter(names).collect());
+        }
+        let (project, name) = (collection.project.clone(), collection.name.clone());
+        let (cell, id) = (format!("$.{field}"), id.to_string());
+        let asked = format!(
+            "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND json_extract(data, ?3) = ?4 \
+             ORDER BY number"
+        );
+        let found = self
+            .rows(&project)
+            .db()
+            .call(move |connection| {
+                let mut statement = connection.prepare(&asked)?;
+                let rows = statement.query_map(params![project, name, cell, id], read_record)?;
+                rows.collect()
+            })
+            .await?;
+        Ok(declared(collection, found))
+    }
+
     /// One record of a collection by its id, without reading the rest:
     /// none where the id is not one of the collection's, or names
     /// nothing.

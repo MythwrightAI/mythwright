@@ -11,8 +11,8 @@
 // beside the words after it. Read by somebody who may only read records:
 // the figure stands at the side of the column, the words after it beside
 // it, its caption under it, on a wide window; across the column, the
-// words under it, at a phone's width. In a reply, on Talk (the topic says
-// something, so it is an article, its replies on a tab): an SVG pasted in the
+// words under it, at a phone's width. In a reply, in its drawer's Comments (the topic says
+// something, so it is an article, its replies beside it): an SVG pasted in the
 // box is put in as a picture, posted and drawn; a page chosen with the
 // box's button is drawn in place as a channel draws a view, in its box,
 // its own words in it; a `mermaid` block is drawn as its diagram, an SVG
@@ -36,6 +36,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { litAs } from './lit.mjs';
 import { saysWhere } from './where.ts';
 
@@ -61,7 +62,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -137,8 +138,7 @@ try {
   const page = await signedIn();
   const post = page.locator('.topic-post');
   const editor = post.locator('.ProseMirror');
-  // Read until Edit is pressed.
-  await page.locator('.topic-page-head button.topic-edit').click();
+  // Written in place, from the first.
   await editor.click();
   await page.keyboard.press('Control+Home');
   await paste(page, { name: 'pasted.png', type: 'image/png', text: null });
@@ -153,14 +153,14 @@ try {
   await bar.getByRole('button', { name: 'Side', exact: true }).click();
   expect('Side pressed', (await bar.getByRole('button', { name: 'Side', exact: true }).getAttribute('aria-pressed')) === 'true');
   await page.screenshot({ path: shot('1-editing') });
-  await post.getByRole('button', { name: 'Save', exact: true }).click();
-  await post.getByText('Not saved yet').waitFor({ state: 'detached' });
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
   const shown = JSON.parse((await cli('topic', 'show', TITLE, '--json')).stdout);
   const body = shown.topic?.data?.body ?? '';
   const id = /!\[How a sale goes\]\(attachment:(ratt_\w+) "side"\)/.exec(body)?.[1];
   expect(`the post to keep the picture as text with its caption and place, got ${JSON.stringify(body)}`, !!id && body.includes(WORDS));
-  // Beside the words after it, in the editor too, opened again: Save returns it to reading.
-  await page.locator('.topic-page-head button.topic-edit').click();
+  // Beside the words after it, in the editor too, read again.
+  await page.reload();
   await inEditor.locator('img.picture-drawn').waitFor();
   const [pictureThere, column] = [await inEditor.boundingBox(), await editor.boundingBox()];
   expect(`the picture at the side of the editor's column, got ${JSON.stringify({ pictureThere, column })}`, pictureThere.x > column.x + column.width * 0.4 && pictureThere.width < column.width * 0.6);
@@ -216,9 +216,12 @@ try {
   await phone.locator('.topic-post').screenshot({ path: shot('3-phone') });
 
   // ── Replies: an SVG, a view, diagrams, somewhere else, and one that is not there ───
-  // Its post says something, so it is an article: its replies are on Talk.
-  await page.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await page.locator('.topic-page[data-shows="talk"]').waitFor();
+  // Its post says something, so it is an article: its replies are in its drawer's Comments, which is made as wide as a
+  // page's column by its edge, so that its replies are drawn as they are read on a wide window.
+  await openPane(page, 'comments');
+  await page.locator('.drawer .drawer-edge').focus();
+  for (let step = 0; step < 14; step += 1) await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => document.querySelector('.drawer').getBoundingClientRect().width >= 730);
   const replyBox = page.getByLabel('Reply to the topic', { exact: true });
   const reply = async (words, put) => {
     await replyBox.click();
@@ -296,8 +299,7 @@ try {
   await wide.locator('.diagram-box svg').waitFor();
   const spread = await drawnIn(wide);
   expect(`a wide diagram made as small as the column, got ${JSON.stringify(spread)}`, Math.abs(spread.svg.width - spread.column.width) <= 2 && !spread.scrolls && spread.natural > spread.column.width);
-  await phone.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await phone.locator('.topic-page[data-shows="talk"]').waitFor();
+  await openPane(phone, 'comments');
   const wideOnPhone = phone.locator('.topic-reply-words .diagram').nth(1);
   await wideOnPhone.locator('.diagram-box svg').waitFor();
   await wideOnPhone.scrollIntoViewIfNeeded();

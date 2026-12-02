@@ -27,15 +27,16 @@ import { fileOf } from '../library.ts';
 import { covers } from '../holds.ts';
 import { nodeFold, oneCalled, treeOf, underOf } from '../related.ts';
 import { tableCalled } from '../called.ts';
-import { Fold, NavItem } from './navtree.tsx';
+import { Line } from './navtree.tsx';
+import { MARKS, rowMark } from '../linemarks.ts';
+import type { Mark } from '../linemarks.ts';
 import type { Up } from '../related.ts';
 import { holds, ofProject } from '../panelsought.ts';
-import { active, collections, listedOf, me, openTab, tabKey, turn, turned, turnedTo } from '../store.ts';
+import { active, collections, listedOf, me, tabKey, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { RENAMING, knownBy, naming, renames, said, titled } from '../table.ts';
 import type { Row } from '../table.ts';
-import { Twist, useEvents } from '../ui.tsx';
-import { classes } from '../util.ts';
+import { useEvents } from '../ui.tsx';
 import { names } from '../inplace.ts';
 import { Sought } from './panelseek.tsx';
 import { add, open as openRecord, rowsOf } from './within.tsx';
@@ -63,28 +64,26 @@ export function RelatedTree({ project, top, label, tab, place, more }: { project
   const found = useContext(Sought);
   const fold = nodeFold(id, top.name);
   const hold = holds(found, ofProject.thing(id, place));
-  const open = hold || turned.value.has(fold);
-  const current = active.value === tabKey(tab);
   const may = mayWrite(top);
   return (
-    <div class="related-tree" data-place={place} data-related={top.name}>
-      <div class={classes('nav-row', 'inner', current && 'current')}>
-        <button class="nav-twist" aria-label={open ? `Fold ${label}` : `Unfold ${label}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(fold)}>
-          <Twist open={open} />
-        </button>
-        <button class="nav-item" aria-current={current} data-names={names(tab)} onClick={() => openTab(tab)}>
-          <span class="truncate">{label}</span>
-        </button>
-        {more}
-        {may && <Plus at={fold} table={top.name} called={label} fold={fold} />}
-      </div>
-      {open && (
-        <div class="tree">
-          <Rows project={id} table={top} up={null} id={null} at={fold} topName={top.name} />
-          <Tables project={id} top={top.name} />
-        </div>
-      )}
-    </div>
+    <Line
+      own={{ class: 'related-tree', 'data-related': top.name }}
+      place={place}
+      at={fold}
+      mark={top.store === 'documents' ? MARKS.library : MARKS.table}
+      label={label}
+      tab={tab}
+      held={hold}
+      more={
+        <>
+          {more}
+          {may && <Plus at={fold} table={top.name} called={label} fold={fold} />}
+        </>
+      }
+    >
+      <Rows project={id} table={top} up={null} id={null} at={fold} topName={top.name} />
+      <Tables project={id} top={top.name} />
+    </Line>
   );
 }
 
@@ -92,14 +91,14 @@ export function RelatedTree({ project, top, label, tab, place, more }: { project
 function Tables({ project, top }: { project: string; top: string }) {
   const listed = listedOf(project);
   return (
-    <Fold at={`${nodeFold(project, top)}::tables`} label="Its tables">
+    <Line at={`${nodeFold(project, top)}::tables`} mark={MARKS.folder} label="Its tables">
       {treeOf(top, listed).map((name) => {
         const table = listed.find((one) => one.name === name);
         if (!table) return null;
         const library = table.store === 'documents';
-        return <NavItem key={name} tab={{ kind: library ? 'library' : 'table', project, name }} glyph={library ? '❏' : '▥'} label={library ? titled(name) : tableCalled(table)} />;
+        return <Line key={name} mark={library ? MARKS.library : MARKS.table} tab={{ kind: library ? 'library' : 'table', project, name }} label={library ? titled(name) : tableCalled(table)} />;
       })}
-    </Fold>
+    </Line>
   );
 }
 
@@ -133,7 +132,7 @@ function Rows({ project, table, up, id, at, topName }: { project: string; table:
   useEvents(RENAMING, (event) => renames(event, project, [table.name]) && held.read(), [project, table.name, held]);
   const rows = held.rows.value;
   const here = writing.value?.at === at && writing.value.table === table.name;
-  if (rows === null) return <span class="nav-note">Reading {table.name}</span>;
+  if (rows === null) return <span class="nav-note inside">Reading {table.name}</span>;
   const mine = up && id ? naming(rows, up.field, id) : [...rows].sort((a, b) => a.position - b.position || a.number - b.number || a.id.localeCompare(b.id));
   return (
     <>
@@ -141,7 +140,7 @@ function Rows({ project, table, up, id, at, topName }: { project: string; table:
         <Node key={row.id} project={project} table={table} row={row} topName={topName} />
       ))}
       {here && <Writing project={project} table={table} up={up} id={id} onDone={() => held.read()} />}
-      {mine.length === 0 && !here && <span class="nav-note">No {table.name} yet</span>}
+      {mine.length === 0 && !here && <span class="nav-note inside">No {table.name} yet</span>}
     </>
   );
 }
@@ -151,46 +150,34 @@ function Node({ project, table, row, topName }: { project: string; table: Collec
   const listed = listedOf(project);
   const under = underOf(table.name, listed);
   const fold = nodeFold(project, topName, row.id);
-  const open = under.length > 0 && turned.value.has(fold);
   const called = knownBy(row, table.fields);
   const tab = tabOf(project, table, row);
-  const current = tab !== null && active.value === tabKey(tab);
   // The day it is of, where it has one, is said where it is pointed at: a line deep in the tree has room for its name and little else.
   const day = table.fields.find((each) => each.kind === 'date');
   const of = day ? said(row.data[day.name]) : '';
-  const name = (
-    <button class="nav-item" aria-current={current || undefined} data-names={tab ? names(tab) : undefined} data-row={row.id} title={of && !called.includes(of) ? `${called} · ${of}` : called} onClick={() => openRecord(project, table, row)}>
-      {under.length === 0 && <span class="glyph">·</span>}
-      <span class="truncate">{called}</span>
-    </button>
-  );
   const pluses = under
     .map((one) => ({ one, table: (collections.value[project] ?? []).find((each) => each.name === one.table) }))
     .filter((one): one is { one: (typeof under)[number]; table: Collection } => one.table !== undefined && mayWrite(one.table));
+  // A row nothing names has nothing to fold, and keeps the toggle's room; one that something names folds what does.
   return (
-    <div class="related-node" data-related-row={row.id}>
-      {under.length > 0 ? (
-        <div class={classes('nav-row', 'inner', current && 'current')}>
-          <button class="nav-twist" aria-label={open ? `Fold ${called}` : `Unfold ${called}`} aria-expanded={open} onClick={() => turn(fold)}>
-            <Twist open={open} />
-          </button>
-          {name}
-          {pluses.map(({ one }) => (
-            <Plus key={one.table} at={fold} table={one.table} called={called} fold={fold} />
-          ))}
-        </div>
-      ) : (
-        <div class="nav-line">{name}</div>
-      )}
-      {open && (
-        <div class="tree">
-          {under.map((one) => {
-            const of = (collections.value[project] ?? []).find((each) => each.name === one.table);
-            return of ? <Rows key={one.table} project={project} table={of} up={one} id={row.id} at={fold} topName={topName} /> : null;
-          })}
-        </div>
-      )}
-    </div>
+    <Line
+      own={{ class: 'related-node', 'data-related-row': row.id }}
+      at={under.length > 0 ? fold : undefined}
+      mark={rowMark(table.store)}
+      label={called}
+      title={of && !called.includes(of) ? `${called} · ${of}` : called}
+      press={() => openRecord(project, table, row)}
+      current={tab !== null && active.value === tabKey(tab)}
+      named={{ 'data-names': tab ? names(tab) : undefined, 'data-row': row.id }}
+      more={pluses.map(({ one }) => (
+        <Plus key={one.table} at={fold} table={one.table} called={called} fold={fold} />
+      ))}
+    >
+      {under.map((one) => {
+        const of = (collections.value[project] ?? []).find((each) => each.name === one.table);
+        return of ? <Rows key={one.table} project={project} table={of} up={one} id={row.id} at={fold} topName={topName} /> : null;
+      })}
+    </Line>
   );
 }
 
@@ -207,8 +194,10 @@ function Writing({ project, table, up, id, onDone }: { project: string; table: C
     if (made) onDone();
   };
   return (
-    <span class="nav-item wiki-writing">
-      <span class="glyph">·</span>
+    <div class="nav-row nav-line marked inner">
+      <span class="nav-twist" aria-hidden="true" />
+      <span class="nav-item wiki-writing">
+      <span class="glyph">{rowGlyph(table.store)}</span>
       <input
         ref={(input) => input?.focus()}
         class="wiki-title-field"
@@ -229,5 +218,12 @@ function Writing({ project, table, up, id, onDone }: { project: string; table: C
         onBlur={() => void finish(typed.trim() !== '')}
       />
     </span>
+    </div>
   );
+}
+
+/** A row's mark as the letter it is drawn with, for the field a new one is written in. */
+function rowGlyph(store: string | undefined): string {
+  const mark: Mark = rowMark(store);
+  return 'glyph' in mark ? mark.glyph : '·';
 }

@@ -10,13 +10,18 @@ use deciding::contested::described::{self, NO, YES};
 use deciding::contested::outcome::{Asked, Entry as Kept, OUTCOME_WORDS, outcome};
 use deciding::contested::pending::{Contest, PENDING_WORDS, pending};
 use deciding::contested::scores::{Reply, SCORES_WORDS, scores};
-use deciding::contested::shown::{Shown, seated, shown};
+use deciding::contested::shown::{Shown, seated};
 use deciding::contested::talked::{Said, TALKED_WORDS, heard, talked};
 use deciding::contested::tally::{Pick, TALLY_WORDS, tally};
 use deciding::contested::ways::{
     ALL_PATCH, LEAST_PATCH, MOST_PATCH, Member, Setup, WAYS_WORDS, own, owned, ways,
 };
 use deciding::contested::{Known, letter};
+
+/// What judges are shown, in the words as they ship.
+fn shown(entries: &[Shown], blind: bool) -> (String, Vec<String>) {
+    deciding::contested::shown::shown(entries, blind, &deciding::prompts::shipped)
+}
 
 fn words(of: &[&str]) -> Vec<String> {
     of.iter().map(|one| one.to_string()).collect()
@@ -659,7 +664,7 @@ fn what_a_person_asked_about_a_contest_is_told_of_each_entry_and_what_they_may_a
         asked.question,
         "Only otter's work could be kept: B is otter's work (shop-otter-1, branch lane/shop-371--b, 11 files, +634 \u{2212}26); \
          slate's was not kept (it ended with nothing kept; its agent said \u{201c}I could not finish: the tests would not run.\u{201d}). \
-         Take otter's work? Each is marked in the card's A/B testing tab. Answer yes or no."
+         Take otter's work? Each is marked in the card's Testing tab. Answer yes or no."
     );
     // A row that says little is said by what it says.
     let bare = Asked {
@@ -668,7 +673,7 @@ fn what_a_person_asked_about_a_contest_is_told_of_each_entry_and_what_they_may_a
     };
     assert_eq!(
         outcome(&bare).unwrap().question,
-        "Only otter's work could be kept: B is otter's work; slate's was not kept (it failed). Take otter's work? Each is marked in the card's A/B testing tab. Answer yes or no."
+        "Only otter's work could be kept: B is otter's work; slate's was not kept (it failed). Take otter's work? Each is marked in the card's Testing tab. Answer yes or no."
     );
 
     // Each word that says yes takes it, as its letter and its way do; each that says no leaves the card for a person.
@@ -721,7 +726,7 @@ fn what_a_person_asked_about_a_contest_is_told_of_each_entry_and_what_they_may_a
             "A is otter's work (shop-otter-1, branch lane/shop-371--a, 11 files, +634 \u{2212}26).",
             "B is slate's work (shop-slate-1, branch lane/shop-371--b, 1 file, +2 \u{2212}0).",
             "lark's was not kept (it failed; its agent said \u{201c}The build broke.\u{201d}).",
-            "Each is marked in the card's A/B testing tab.",
+            "Each is marked in the card's Testing tab.",
             "Answer with the letter of the one to take, or no to take none.",
         ]
     );

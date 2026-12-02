@@ -4,8 +4,11 @@
 //!
 //! A board is a table, `board`, declared here as a plain value word for
 //! word what the text declared, its columns the board's settings
-//! (`columns`, which the board's settings file says); and one thing that
-//! looks after all its cards (`std/cards`), started once for the board.
+//! (`columns`, which the board's settings file says); the kinds a card
+//! may be, a table that sits beside the board (`kinds`), given the kinds
+//! that ship once and the people's after that (`rows.defaults`); and one
+//! thing that looks after all its cards (`std/cards`), started once for
+//! the board.
 
 use behaviour::View;
 use serde_json::{Value, json};
@@ -13,10 +16,31 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "17";
+pub const VERSION: &str = "20";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
+
+/// The table of the kinds a card of the board may be.
+pub const KINDS: &str = "kinds";
+
+/// The colours a kind may be drawn in, by name.
+pub const COLOURS: [&str; 9] = ["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
+
+/// The kinds a board is given as it is made, each a row of its `kinds`
+/// with the word it ships as (`shipped`), which a person does not change:
+/// so that one taken away or called something else is never given again,
+/// and one a later version adds is offered to a board that was given
+/// these and not added to it (`studio::defaults`). Nothing reads what a
+/// kind is: a kind is what people make of it.
+pub fn kinds() -> Value {
+    json!([
+        { "title": "Feature", "description": "A new capability or request", "colour": "purple", "shipped": "feature" },
+        { "title": "Task", "description": "A specific piece of work", "colour": "blue", "shipped": "task" },
+        { "title": "Bug", "description": "Something isn't working", "colour": "red", "shipped": "bug" },
+        { "title": "Issue", "description": "A problem or question to look into", "colour": "amber", "shipped": "issue" },
+    ])
+}
 
 pub fn behaviour() -> Stands {
     let takes = takes(&[
@@ -28,19 +52,37 @@ pub fn behaviour() -> Stands {
             "Where the cards are kept: `local`, `files`, or `service`, a store service at `database`.",
         ),
         ("database", "text", Some(json!("")), "For `store: service`, the address of the store service."),
+        (
+            "kinds",
+            "list",
+            Some(kinds()),
+            "The kinds a card may be that a board made now is given, each a row of its `kinds`; a board that was given kinds before is given none of these, and is offered those it has not had.",
+        ),
     ]);
     let takes = one_of(takes, "store", &["local", "files", "service"]);
-    let mut meta = meta(NAME, VERSION, takes, &["collection.ensure"], &["projects", "board", "blueprints"]);
+    let mut meta = meta(
+        NAME,
+        VERSION,
+        takes,
+        &["collection.ensure", "rows.defaults"],
+        &["projects", "board", "records", "blueprints"],
+    );
     meta.keeps_nothing = false;
     Stands { meta, next }
 }
 
-/// The same under the version before it declared a card's own review
-/// policy (16): a board applied under it goes on under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "16".into();
-    was
+/// The same under the versions before it: before it declared a card's
+/// own review policy (16), before where what its worker asks goes (17),
+/// before a card had a kind and a card it is part of (18), and before a
+/// kind had a description (19). A board applied under one goes on under
+/// what it is now: what it lacks is given it as the daemon starts
+/// (`setup::kinds`, `setup::grown`).
+pub fn was() -> [Stands; 4] {
+    ["16", "17", "18", "19"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -53,8 +95,12 @@ pub fn next(view: &View) -> Value {
 }
 
 fn made(steps: &mut Steps) -> Option<Value> {
-    let board = steps.must("board", "collection.ensure", declared(steps))?;
     let project = steps.view.instance.get("project").cloned().unwrap_or(Value::Null);
+    // The kinds first: a card's kind names one of them.
+    steps.must("kinds", "collection.ensure", kinds_table())?;
+    let board = steps.must("board", "collection.ensure", declared(steps))?;
+    let given = json!({ "collection": KINDS, "rows": steps.about("kinds") });
+    steps.must("kinds_given", "rows.defaults", given)?;
     let cards = json!({ "blueprint": crate::cards::NAME, "as": "cards", "with": { "project": project } });
     steps.must("cards", "start", cards)?;
     Some(
@@ -75,6 +121,36 @@ fn declared(steps: &Steps) -> Value {
             "order": { "kind": "order", "by": "after", "done": "status", "group": "part_of" },
         },
         "history": history(),
+    })
+}
+
+/// The table of the kinds a card may be: what each is called, a line on
+/// what it is for, the colour and icon it is drawn with, and the word it shipped as, which is the
+/// factory's. It is a setting of the board, kept in the journal wherever
+/// the cards are kept, so that the board's settings file says it.
+pub fn kinds_table() -> Value {
+    json!({
+        "name": KINDS,
+        "title": "Kinds",
+        "beside": "board",
+        "fields": kind_fields(),
+        "views": { "kinds": { "kind": "table" } },
+        "history": {
+            "record.created": "{actor} added it",
+            "record.updated": "{actor} {changes}",
+            "record.removed": "{actor} took it away",
+        },
+    })
+}
+
+/// What a kind is made of.
+pub fn kind_fields() -> Value {
+    json!({
+        "title": { "type": "text", "required": true },
+        "description": { "type": "text" },
+        "colour": { "type": "choice", "of": COLOURS },
+        "icon": { "type": "text" },
+        "shipped": { "type": "text", "quiet": true, "hidden": true },
     })
 }
 
@@ -99,29 +175,50 @@ pub fn fields(columns: Value) -> Value {
         "picks": { "type": "text", "suggests": ["first", "turn", "least", "rank"] },
         "seating": { "type": "text", "suggests": ["together", "each"] },
         "decides": { "type": "text", "suggests": ["all", "enough"] },
+        // Where what its worker asks or reports for a person goes, over its
+        // column's, a field at a time (`deciding::asks`): set on a card
+        // where it is to go otherwise, and so no column of a view by default.
+        "asks_first": { "type": "text", "suggests": ["card", "channel"], "hidden": true },
+        "asks_wait": { "type": "text", "suggests": ["1h", "never"], "hidden": true },
+        "asks_then": { "type": "text", "suggests": ["channel", "nowhere"], "hidden": true },
+        "asks_lead": { "type": "text", "suggests": ["on", "off"], "hidden": true },
+        // Who is on it and what each does there, set in its Members tab
+        // alone (so no form has a place for it), and said in its history in
+        // the words of what changed.
+        "members": { "type": "list", "quiet": true, "hidden": true },
         "question": { "type": "text", "quiet": true },
         "asker": { "type": "text", "quiet": true, "hidden": true },
         "plan": { "type": "text", "quiet": true },
-        "part_of": { "type": "text", "quiet": true },
+        // What kind of card it is, of the board's own kinds; and the card
+        // it is part of, any card of the board, whose parts it is among.
+        "kind": { "type": "record", "of": KINDS },
+        "part_of": { "type": "record", "of": "board" },
         "waiting": { "type": "text", "quiet": true },
         "rung": hidden(),
         "rounds": { "type": "number", "quiet": true },
         "taken": { "type": "text", "quiet": true, "hidden": true },
         "again": hidden(),
         "at": hidden(),
-        "after": { "type": "list" },
+        // The cards it waits on, done before it is begun; and the cards it
+        // is a fix for, which a comparison counts by (`card.fixed`).
+        "after": { "type": "records", "of": "board" },
         "priority": { "type": "choice", "of": ["urgent", "high", "normal", "low"], "unsaid": "normal" },
-        "fixes": { "type": "list" },
+        "fixes": { "type": "records", "of": "board" },
     })
 }
 
 /// A card's journey across the board, each a line of its history.
-fn history() -> Value {
+pub fn history() -> Value {
     json!({
         "board.item.created": "{actor} added it to {status}",
         "board.item.created.restored": "{actor} gave it back from the Trash, to {status}",
         "board.item.moved": "{actor} moved it from {from} to {to}[, saying: {note}][, giving it more rounds: {given}]",
-        "board.item.updated": "{actor} changed its {changed}",
+        "board.item.updated": "{actor} {changes}",
+        "board.item.updated.due": "changed its due date from {was} to {now}",
+        "board.item.updated.after.added": "now waits on {added}",
+        "board.item.updated.after.taken": "no longer waits on {taken}",
+        "board.item.updated.fixes.added": "now fixes {added}",
+        "board.item.updated.fixes.taken": "no longer fixes {taken}",
         "board.item.removed": "{actor} took it away",
         "board.item.pressed": "{actor} {did}",
         "board.item.held": "it waits in {status} for {waits} to be pressed",
@@ -144,8 +241,9 @@ fn history() -> Value {
         "card.merged": "its branch {branch} was merged into the project's[ as {by} passed it]",
         "card.unmerged": "it was passed by hand, and its branch {branch} was not merged",
         "card.approved": "{by} approved it[: {words}]",
-        "card.worked": "{agent} worked on it[, and its program was refused {refused}]",
+        "card.worked": "{agent} worked on it[, and its program was refused {refused}][, started as `{permission}`][. {change}]",
         "card.went_on": "the daemon was stopped while {agent} had it, and {agent} went on with it",
+        "agent.turn.again": "{actor}'s program met {file} as it was being written, and was tried again a moment later",
         "card.pushed": "its branch {branch} was sent to {remote}",
         "card.proposed": "a pull request was opened for it: {url}",
         "card.unkept": "what was changed could not be committed: {why}",

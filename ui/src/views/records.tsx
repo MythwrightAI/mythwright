@@ -15,10 +15,14 @@
 // same rows, cells and views, with a way to a tab of its own; and one row
 // of any table is opened into its form from wherever it is named.
 
+import { StampsDetails } from './stamped.tsx';
 import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import type { Collection } from '../api.ts';
+import type { Paged } from '../drawerpage.ts';
 import { closedWhy, keptSaid, offered } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
@@ -33,6 +37,7 @@ import { RecordTabs } from './recordtabs.tsx';
 import { TagBox } from './tagbox.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
 import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
@@ -41,15 +46,20 @@ import type { Person } from './table.tsx';
 import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
-import { useSort } from './headmenu.tsx';
+import { worn } from '../clock.ts';
+import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
+import { RowsChart } from './rowschart.tsx';
+import { sayViewed } from '../analytics.ts';
+import { DESIGNS } from '../designagent.ts';
+import { DesignReview } from './designagent.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
-  drawer.value = { title: `${projectName(project)} ${name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside /> };
+  drawer.value = { title: `${projectName(project)} ${name}`, body: () => <RecordsView key={`${project}/${name}`} project={project} name={name} aside />, page: { tab: { kind: 'table', project, name } } };
 }
 
 /**
@@ -60,11 +70,19 @@ export function openAside(project: string, name: string): void {
 export function openRow(project: string, name: string, row: Row, back?: () => void, at?: number): void {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   const called = titleField(table?.fields ?? []);
+  sayViewed(project, name, row.id);
   drawer.value = {
     title: String((called && row.data[called.name]) || row.id),
     body: () => <One key={row.id} project={project} name={name} row={row} back={back} at={at} />,
     gone: goneBy(() => api.record(row.id)),
+    page: pageOfRow(project, table, row.id),
   };
+}
+
+/** The page a row is on: its form over its table, where its table is shown as rows; a document, a card or mockups have their own ways. */
+function pageOfRow(project: string, table: Collection | undefined, row: string): Paged | undefined {
+  if (!table || table.name === 'board' || table.store === 'documents' || table.store === 'mockups') return undefined;
+  return { tab: { kind: 'table', project, name: table.name }, row };
 }
 
 /**
@@ -121,7 +139,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} />
+      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined} />
     </>
   );
 }
@@ -148,7 +166,7 @@ function closeOpen(): void {
   document.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 }
 function opens(table: HTMLElement | null, event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || !table || !(table.querySelector(OPEN) || document.querySelector('.iconpick, .headmenu'))) return;
+  if (event.key !== 'Escape' || !table || !(table.querySelector(OPEN) || document.querySelector('.iconpick, .headmenu, .dropdown'))) return;
   if (table.contains(event.target as Node)) return void taken.add(event);
   event.stopPropagation();
   closeOpen();
@@ -165,16 +183,24 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // What was read is shown at once when its tab shows again, and read again behind.
   const [rows, setRows] = useKept<Row[] | null>(`rows:${project}/${name}`, null);
   const [adding, setAdding] = useState(false);
+  // Shown, it was looked at: once a half hour is all that is kept of it (`analytics.ts`).
+  useEffect(() => sayViewed(project, name), [project, name]);
   // Its own look is a table; whoever looks at it saves other views beside that.
   const views = useViews(project, table, name, 'table');
-  // Laid out as a table it is read a window at a time, sorted, held to what the view is held to and counted by the
-  // daemon (`rowsread.ts`), whatever it holds; the reader's sort is sent with each reading and kept in their browser.
-  const [sort, setSort] = useSort(views.heads.at);
-  const keptView = (table?.views ?? []).some((one) => one.name === views.view.name);
-  const says = { only: views.view.only ?? null, group: views.view.group ?? null, figures: views.view.figures ?? null };
-  // What is searched for among its rows, kept by the tab: the daemon looks for it row by row (`rowsfind.tsx`).
-  const [find, setFind] = useKept<string>('rows.find', '');
-  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, says, find }, table !== undefined);
+  // How it is laid out, filtered, sorted and charted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.
+  const tools = useTableTools(true, aside);
+  // Laid out as a table it is read a window at a time, sorted, filtered as the view is and counted by the daemon
+  // (`rowsread.ts`), whatever it holds; what the view is sorted by is sent with each reading, and the reader's zone,
+  // which a day said by a word in its filter is worked out in.
+  const sort = views.sorts;
+  const setSort = views.setSorts;
+  // A view the table keeps, or the reader's own changes to the look it is drawn with where it keeps none, read as they have it.
+  const keptView = [...(table?.views ?? []), ...(table?.drafts ?? [])].some((one) => one.name === views.view.name);
+  const says = { filter: views.filter, group: views.view.group ?? null, figures: views.view.figures ?? null };
+  // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
+  // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
+  const find = views.find;
+  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, says, find }, table !== undefined);
   const counted = reading.counted;
   // Every row is read as well only while the table is small enough (`WHOLE`), for what still goes by all of them: the
   // other layouts, what a view can be held to, a CSV written out, a row naming another of the same table. Past that
@@ -250,6 +276,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             named={named}
             what={what}
             kept={closedWhy(table)}
+            review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined}
             onDone={() => {
               drawer.value = null;
               reading.mine(row.id);
@@ -261,7 +288,28 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       gone: goneBy(() => api.record(row.id)),
     };
   };
+  // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
+  const every = counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined;
+  // What the table has of its own to be done with it, first in its Details.
+  const lead = () => {
+    const own = tableLines(project, name);
+    return own.length > 0 ? [{ heading: 'Table', lines: own }] : [];
+  };
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <ViewsTools
+          tools={tools}
+          views={views}
+          rows={rows}
+          what={what}
+          chart={() => <RowsChart views={views} rows={rows} what={what} />}
+          details={() => <TableDetails tab={{ kind: 'table', project, name }} table={table} rows={rows} what={what} every={every} lead={lead} />}
+        />
+      )}
+    >
     <div class={aside ? 'split sits-table' : 'split'} ref={shown} onKeyDown={aside ? firstHere : undefined}>
       <div class="view-head">
         <Titled>
@@ -289,15 +337,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
         </Titled>
         <span class="grow" />
         {!aside && (
-          <TableActs
-            tab={{ kind: 'table', project, name }}
-            table={table}
-            rows={rows}
-            what={what}
-            menu={() => tableLines(project, name)}
-            // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
-            every={counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined}
-          />
+          <TableActs tab={{ kind: 'table', project, name }} table={table} rows={rows} tool={tools.tool} />
         )}
         {aside && (
           <button type="button" title="This table in a tab of its own, as wide as the page" onClick={() => {
@@ -314,11 +354,21 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             Add {/^[aeiou]/.test(what) ? 'an' : 'a'} {what}
           </button>
         )}
-        {views.layout === 'table' && <RowsFind find={find} onFind={setFind} reading={reading} fields={fields} onOpen={open} />}
-        <ViewsHead views={views} rows={rows} counted={counted} what={what} aside={aside} />
+        <ViewsHead
+          views={views}
+          rows={rows}
+          counted={counted}
+          what={what}
+          aside={aside}
+          onPanel={aside ? undefined : () => tools.show('layout')}
+          // Where the page has a Tools panel its layout is the panel's Layout tab, with no button of the head for it.
+          onTool={aside ? undefined : tools.show}
+          search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
+        />
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}
       </div>
+      <div class="table-body">
       {views.layout !== 'table' && counted !== null && !whole ? (
         // Laid out another way it would read every row: past `WHOLE` it is read a window at a time, as a table alone, until the other layouts are.
         <div class="empty">
@@ -353,7 +403,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           }
         />
       )}
+      </div>
     </div>
+    </TableWith>
   );
 }
 
@@ -364,7 +416,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * table, and would follow every letter. What is shown once it is saved
  * or taken away is whoever opened it to say (`onDone`).
  */
-function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number }) {
+function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
   // here, and it is still taken away by whoever may: that is tidying, not writing.
@@ -406,7 +458,9 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
   return (
     // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
     // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
-    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} empty="Nothing has been kept of it yet.">
+    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
+      {/* A card of the project's designer is reviewed before what it keeps: its files before and after, and what is done with them. */}
+      {props.review}
       <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>
         {/* What its table says is kept on a record for whatever looks after it is nobody's to fill in. Where the
             table says its columns in groups, the form has a section under each heading, in the same order. */}
@@ -438,6 +492,7 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
             })}
           </Fragment>
         ))}
+        <StampsDetails row={row} fields={fields} people={people} />
         <p class="faint">{row.id}</p>
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
         {closed ? (

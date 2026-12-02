@@ -47,7 +47,7 @@ for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 // The daemon and each command line are given a home of their own, so that nothing here reads or writes what a
 // factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -234,7 +234,7 @@ try {
   await page.screenshot({ path: `${out}/details-4-narrow.png` });
   // At a phone's width the side panel lies over the page: put away first, so that the Tools panel is what is looked at.
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
   await page.setViewportSize({ width: 390, height: 844 });
   if ((await page.locator('.context').count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();

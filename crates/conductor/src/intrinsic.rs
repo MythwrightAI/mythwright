@@ -6,8 +6,6 @@
 //! restart and still ends when it was going to. `emit` and `stop`, done
 //! again after a restart, look first for what they did the first time.
 
-use std::time::Duration;
-
 use behaviour::RESERVED_TOPICS;
 use behaviour::is_topic;
 use journal::EventQuery;
@@ -264,12 +262,12 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             if !alive {
                 return Ok(Done::Out(json!({ "timed_out": false, "ended": came, "gave": gave })));
             }
-            let remaining =
-                deadline.map(|deadline| Duration::from_millis((deadline - clock.now_ms()).max(0) as u64));
+            // Until the time it kept, and not so long from when the clock
+            // was read: the clock may move before the sleep begins.
             let clock = clock.clone();
             let expired = async move {
-                match remaining {
-                    Some(remaining) => clock.sleep(remaining).await,
+                match deadline {
+                    Some(deadline) => clock.sleep_until(deadline).await,
                     None => std::future::pending().await,
                 }
             };
@@ -388,12 +386,12 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             // is passed over below.
             let mut follow = every.follow_every(cursor, pattern);
             loop {
-                let remaining =
-                    deadline.map(|deadline| Duration::from_millis((deadline - clock.now_ms()).max(0) as u64));
+                // Until the time it kept, and not so long from when the
+                // clock was read: the clock may move before the sleep begins.
                 let clock = clock.clone();
                 let expired = async move {
-                    match remaining {
-                        Some(remaining) => clock.sleep(remaining).await,
+                    match deadline {
+                        Some(deadline) => clock.sleep_until(deadline).await,
                         None => std::future::pending().await,
                     }
                 };

@@ -116,8 +116,15 @@ this: the word is the agent's.
 
 A package may also say how its program reports what it was refused (`refused`
 in the package's output rules). What a program was refused is said with
-the card as a line of its history (`card.worked`) and decides nothing by
-itself: the card goes on as the agent said. A stage's row that says
+the card as a line of its history (`card.worked`: each tool, with how
+often, how freely the program was started, and what in the agent's row
+would let it), and where the fleet reports, as the turn ends. It decides
+nothing by itself: the card goes on as the agent said. A refusal is the
+program's account of one thing it reached for, not of the work: an agent
+that was refused a command often does what it needed another way, and
+the card's review is what looks at the work. Counted as a failure, every
+card whose agent reached once for something it did not need would go
+back or wait for a person. A stage's row that says
 `refused_means: blocked` has such a card left for a person, as one whose
 worker ended `blocked`:
 

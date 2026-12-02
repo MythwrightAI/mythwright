@@ -3,8 +3,8 @@
 //   DAEMON=../target/debug/factory node scripts/panes.mjs [out-dir]
 //
 // A tab is dragged to the edge of a group to split it, a divider is dragged
-// to share the space differently, and what was typed in a document has to
-// survive all of it. The environment variables are those of walkthrough.mjs.
+// to share the space differently, and what was typed in a document (saved
+// by itself as it is written) has to survive all of it. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -17,7 +17,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -34,7 +35,7 @@ const shop = join(out, 'panes-shop');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -132,8 +133,9 @@ try {
   await page.keyboard.press('End');
   await page.waitForTimeout(150);
   await page.keyboard.type(' the shop');
-  await view('about.md').getByText('unsaved').waitFor();
-  expect('the tab to say it is not saved', (await tab('about.md').getByLabel('not saved').count()) === 1);
+  // A document saves itself a second after typing stops (`views/docpage.tsx`): its tab is never marked not saved.
+  await view('about.md').locator('.topic-saved[data-said="Saved"]').waitFor();
+  expect('the tab not to say it is not saved', (await tab('about.md').getByLabel('not saved').count()) === 0);
   await carry('about.md', point(await view('notes.md').boundingBox(), 0.5, 0.95));
   await said('a third group, under the second', 'Start* | notes.md* | about.md*');
   await page.locator('.view .writer h1', { hasText: 'About the shop' }).waitFor();
@@ -147,17 +149,11 @@ try {
   expect('the document to be off the page', (await page.locator('.writer h1', { hasText: 'About' }).count()) === 0);
   await tab('about.md').click();
   await page.locator('.view .writer h1', { hasText: 'About the shop' }).waitFor();
-  await view('about.md').getByText('unsaved').waitFor();
+  await page.screenshot({ path: `${out}/panes-4-kept.png` });
 
-  // Closing it asks first. Saved from there, the file has what was typed.
+  // Closing it asks nothing: it saved itself, and the file has what was typed.
   await tab('about.md').getByLabel('Close about.md').click();
-  await page.getByRole('dialog').getByText('has changes that are not saved').waitFor();
-  await page.screenshot({ path: `${out}/panes-4-asked.png` });
-  await page.getByRole('button', { name: 'Keep it open' }).click();
-  await said('nothing closed', 'Start* | notes.md* | about.md*,Activity');
-  await tab('about.md').getByLabel('Close about.md').click();
-  await page.getByRole('button', { name: 'Save and close' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  expect('nothing asked as a document that saved itself is closed', (await page.getByRole('dialog').count()) === 0);
   await said('the tab closed', 'Start* | notes.md* | Activity*');
   expect('the file to hold what was typed', (await file('about.md', null)).startsWith('# About the shop'));
 
@@ -183,8 +179,11 @@ try {
   const again = await page.locator('.view', { hasText: 'Setup Guide' }).boundingBox();
   expect('the divider where it was left', Math.abs(again.width - narrow.width) < 2);
 
-  // Without dragging: the button at the end of a group's tabs.
-  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  // Without dragging: Split, a command of its own now that the row's end holds Help and the bell, run by its keys in
+  // the group that has the keyboard (and listed in the palette). The tab showing there goes to a group on its right.
+  expect('no Split button in any row of tabs', (await page.getByRole('button', { name: 'Split', exact: true }).count()) === 0);
+  await tab('Activity').click();
+  await page.keyboard.press('Alt+Shift+S');
   await said('the showing tab split off to the right', 'Start* | notes.md* | Activity*');
   await page.screenshot({ path: `${out}/panes-6-split.png` });
   await tab('Activity').getByLabel('Close Activity').click();
@@ -225,9 +224,9 @@ try {
   }
 
   {
-    // A row with more tabs than it has room for scrolls sideways under Split, which stays whole at its end and
-    // over none of a tab's words where the row is scrolled as far as it goes; a wheel turned over it moves it;
-    // and the tab showing is brought in clear of Split.
+    // A row with more tabs than it has room for scrolls sideways under what stands at its end (Help and the bell, in
+    // the row at the top right), which stays whole there and over none of a tab's words where the row is scrolled as
+    // far as it goes; a wheel turned over it moves it; and the tab showing is brought in clear of it.
     await page.setViewportSize({ width: 820, height: 860 });
     await page.getByRole('button', { name: 'Settings' }).first().click();
     await page.locator('.tab[aria-selected="true"]', { hasText: 'Settings' }).waitFor();
@@ -243,15 +242,17 @@ try {
     // They were opened in the group last used, which is the narrower of two here.
     await tab('Shop blueprints').click();
     const strip = page.locator('.tabs', { has: tab('Shop blueprints') });
-    const split = strip.getByRole('button', { name: 'Split', exact: true });
+    const tail = strip.locator('.tabs-tail');
+    // Where the row has nothing at its end (a group that is not at the top right), it is clear of the row's own edge.
+    const endOf = async () => ((await tail.count()) > 0 ? (await tail.boundingBox()).x : (await strip.boundingBox()).x + (await strip.boundingBox()).width);
     const sizes = () => strip.evaluate((row) => ({ scroll: row.scrollLeft, wide: row.scrollWidth, room: row.clientWidth }));
     const { wide, room } = await sizes();
     expect(`the row to hold more tabs than it has room for (${wide} in ${room})`, wide > room);
     const clear = async (name) => {
-      const [box, edge] = [await tab(name).boundingBox(), await split.boundingBox()];
-      return box.x + box.width <= edge.x + 0.5 && box.x >= (await strip.boundingBox()).x - 0.5;
+      const [box, edge] = [await tab(name).boundingBox(), await endOf()];
+      return box.x + box.width <= edge + 0.5 && box.x >= (await strip.boundingBox()).x - 0.5;
     };
-    expect('the tab showing, the last opened, whole and clear of Split', await clear('Shop blueprints'));
+    expect('the tab showing, the last opened, whole and clear of what stands at the row\'s end', await clear('Shop blueprints'));
     await page.screenshot({ path: `${out}/panes-9-many-tabs.png` });
     await tab('Settings').click();
     expect('Settings, the first of them opened, chosen and brought back into view', await clear('Settings'));
@@ -262,7 +263,7 @@ try {
     await strip.evaluate((row, was) => new Promise((done) => { const look = () => (row.scrollLeft > was ? done() : requestAnimationFrame(look)); look(); }), before);
     const after = await sizes();
     expect(`a wheel to scroll the row as far as it goes (${after.scroll} of ${after.wide - after.room})`, Math.abs(after.scroll - (after.wide - after.room)) <= 1);
-    expect('the last tab clear of Split with the row scrolled to its end', await clear('Shop blueprints'));
+    expect('the last tab clear of what stands at the row\'s end with the row scrolled to its end', await clear('Shop blueprints'));
     await page.screenshot({ path: `${out}/panes-10-scrolled.png` });
     await page.setViewportSize({ width: 1280, height: 860 });
   }

@@ -1,9 +1,11 @@
 // A document, shown as blocks to write in. The editor is a separate part of
 // the client, fetched the first time a document is opened this way.
 
+import type { Offered as LayoutOffered } from '../layoutoffered.ts';
 import type { ComponentChildren } from 'preact';
+import { render } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { marginOf, roomy } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
@@ -13,9 +15,22 @@ import type { Offered, Said } from '../views/grouped.tsx';
 import type { Line } from './handled.ts';
 import type { Handing } from './handle.ts';
 import type { Linking } from './linked.ts';
+import type { WrittenIn } from '../livepage.ts';
+import { PageAmong } from '../views/livepage.tsx';
+import { RENDERERS } from '../views/codeblock.tsx';
+import { drawRun } from '../views/ranblock.tsx';
+import type { Running } from './ran.ts';
+import { drawerOf } from '../codeblocks.ts';
+import type { Drawing } from './drawn.ts';
+import { read } from '../prose.ts';
+import { boxedOf, isBoxLanguage } from '../boxes.ts';
+import { Prose } from '../ui.tsx';
+import { tableAt } from '../tables.ts';
+import type { PagesIn } from './livened.ts';
 import type { Picturing } from './pictured.ts';
 import type { Writer as Handle } from './prosemirror.ts';
 import type { Box, Commenting } from './selected.ts';
+import type { VisualMark } from './visualmarks.ts';
 
 /** Where a mark's comments open: at the height of its words in the page, and beside the text where there is room for that. */
 export interface Placed {
@@ -65,14 +80,38 @@ export function Writer(props: {
   beside?: ComponentChildren;
   /** The comments whose card is open, whose mark is drawn as the open one. */
   opened?: number[];
+  /** The visuals of passages of it, each with a play mark beside its words (`visualmarks.ts`). */
+  visuals?: VisualMark[];
   /** Told whether the page makes room to the right of its column, so that what stands over the text keeps to it. */
   onMargined?: (margined: boolean) => void;
+  /** Whether the page round it lays out its comments' cards itself (a topic's article, `topicmargin.tsx`): it then makes no room of its own. */
+  pageMargin?: boolean;
+  /** The part of the page it is, where it is not the page's text (a topic's summary): comments begun on its words say so. */
+  part?: string;
+  /** Whether the page round it draws its boxes apart (a topic's article, `BoxesApart`): there, a box is a line saying where it is drawn. */
+  boxesApart?: boolean;
+  /** Where an agent may be asked for a visual of words chosen (a topic's article): Visualise on the bar over them. */
+  onVisualise?: (anchor: Anchor, words: string) => void;
+  /** What a heading's or a diagram's menu does with visuals there (`handle.ts`). */
+  visual?: Handing['visual'];
   /** Where the document takes pictures pasted, dropped or chosen (a topic's): what they are attached to, and how. */
   picturing?: Picturing;
   /** Where the document links to other pages as `[[` is typed (a topic's): the page it is. */
   linking?: Linking;
+  /** What its `/` menu offers beside every document's blocks: its project's design library's (`layoutoffered.ts`), asked each time. */
+  offered?: () => readonly LayoutOffered[];
+  /** Where its links are written (its project, and the document it is), for a line that is nothing but a link to a page of a project to have the page run under it: `where` is what the page is kept by there. */
+  pages?: WrittenIn & { where: string };
   /** Handed the editor once it is made, a moment after it is drawn: what puts the cursor at a section, and says where it is. */
   onReady?: (editor: Handle) => void;
+  /** Written with others, at this version of the room's document (`collab.ts`). */
+  live?: number;
+  /** Where its blocks of code may be run, the page it is (`topic:<id>`, `file:<project>:<path>`): each has Run under it while running blocks is on. */
+  running?: string;
+  /** Shown and not written in (a document's room being joined: `topicdoc.tsx`). */
+  readOnly?: boolean;
+  /** Told where the cursor and the other end of the selection are as they move. */
+  onSelect?: (anchor: number, head: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
@@ -84,7 +123,7 @@ export function Writer(props: {
   // has made room it keeps it, so that a press in the text that puts a card away moves nothing under the pointer.
   const [wide, setWide] = useState(false);
   const [asked, setAsked] = useState(false);
-  const margined = wide && (asked || (props.marked?.length ?? 0) > 0);
+  const margined = !props.pageMargin && wide && (asked || (props.marked?.length ?? 0) > 0);
   const now = useRef({ wide, margined });
   now.current = { wide, margined };
   useEffect(() => {
@@ -101,10 +140,18 @@ export function Writer(props: {
   }, []);
   useEffect(() => props.onMargined?.(margined), [margined]);
 
-  useEffect(() => {
+  // Made as it is put on the page where the editor's code is here already, so that a tab shown again is drawn with
+  // its text from its first frame and is scrolled where it was before it is painted (`returned.tsx`); fetched first
+  // only the first time.
+  useLayoutEffect(() => {
     let gone = false;
     let writer: Handle | null = null;
-    void import('./prosemirror.ts').then(({ createWriter }) => {
+    // What had the keyboard as the document began to be opened: the editor, made a moment later once its code is read,
+    // takes the keyboard from it, and from nothing else. Moved elsewhere meanwhile (a line of the side panel gone to by
+    // keys), the keyboard stays where it was moved.
+    const had = document.activeElement;
+    const free = () => document.activeElement === had || document.activeElement === null || document.activeElement === document.body;
+    const made = ({ createWriter }: typeof import('./prosemirror.ts')) => {
       if (gone || !host.current) return;
       const handing: Handing = {
         menu,
@@ -115,10 +162,13 @@ export function Writer(props: {
           const commenting = latest.current.onComment;
           return commenting ? (begun: (draft: string) => string) => commenting(begun) : undefined;
         },
+        get visual() {
+          return latest.current.visual;
+        },
       };
       // Room is made first where the page has none yet, and where the words are is asked once it is laid out so.
       const placed = (at: () => Box, then: (placed: Placed) => void) => {
-        const room = now.current.wide && !now.current.margined;
+        const room = !latest.current.pageMargin && now.current.wide && !now.current.margined;
         if (room) setAsked(true);
         const place = () => host.current && then(placedIn(host.current, at()));
         if (!room) return place();
@@ -126,8 +176,11 @@ export function Writer(props: {
       };
       const commenting: Commenting = {
         takes: () => latest.current.onBegin !== undefined,
-        begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(anchor, where)),
+        // Words of a part of the page that is not its text (a topic's summary) say so.
+        begin: (anchor, at) => placed(at, (where) => latest.current.onBegin?.(latest.current.part ? { ...anchor, part: latest.current.part } : anchor, where)),
         open: (seqs, anchor, at) => placed(at, (where) => latest.current.onOpen?.(seqs, anchor, where)),
+        visualises: () => latest.current.onVisualise !== undefined,
+        visualise: (anchor, words) => latest.current.onVisualise?.(anchor, words),
       };
       writer = createWriter({
         parent: host.current,
@@ -140,17 +193,31 @@ export function Writer(props: {
         commenting,
         picturing: latest.current.picturing,
         linking: latest.current.linking,
+        offered: () => latest.current.offered?.() ?? [],
+        pages: latest.current.pages && pagesIn(latest.current.pages),
+        drawing: drawingOf(latest.current.picturing?.record ?? null, latest.current.boxesApart === true),
+        live: latest.current.live,
+        running: latest.current.running ? runningOn(latest.current.running) : undefined,
+        onSelect: (anchor, head) => latest.current.onSelect?.(anchor, head),
+        readOnly: latest.current.readOnly,
       });
       handle.current = writer;
       writer.mark(latest.current.marked ?? []);
       writer.opened(latest.current.opened ?? []);
+      writer.visuals(latest.current.visuals ?? []);
       const beside = document.createElement('div');
       beside.className = 'writer-beside';
       host.current.append(beside);
       setAside(beside);
-      if (!latest.current.elsewhere) writer.focus();
+      if (!latest.current.elsewhere && free()) writer.focus();
       latest.current.onReady?.(writer);
-    }, partMissing);
+    };
+    if (editorCode) made(editorCode);
+    else
+      void import('./prosemirror.ts').then((code) => {
+        editorCode = code;
+        made(code);
+      }, partMissing);
     return () => {
       gone = true;
       writer?.destroy();
@@ -159,10 +226,69 @@ export function Writer(props: {
   }, []);
   useEffect(() => handle.current?.mark(props.marked ?? []), [props.marked]);
   useEffect(() => handle.current?.opened(props.opened ?? []), [props.opened]);
+  useEffect(() => handle.current?.visuals(props.visuals ?? []), [props.visuals]);
 
   return (
     <div class={margined ? 'writer page margined' : 'writer page'} ref={host}>
       {aside && props.beside ? createPortal(<>{props.beside}</>, aside) : null}
     </div>
   );
+}
+
+/** The editor's code, once it was fetched: what makes every editor after the first at once. */
+let editorCode: typeof import('./prosemirror.ts') | null = null;
+
+/** Whether an editor put on the page now is made at once, its code fetched already. */
+export const editorHere = (): boolean => editorCode !== null;
+
+/** What draws each block's Run under it, of `page`. */
+function runningOn(page: string): Running {
+  return { page, draw: (host, at) => drawRun(host, { page, ...at }) };
+}
+
+/** What draws a page among a document's words, from where its links are written: the page as a topic draws it, taken away with the line. */
+function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn {
+  return {
+    ...written,
+    draw: (host, page) => {
+      render(<PageAmong project={page.project} path={page.path} height={page.height} where={where} />, host);
+      return () => render(null, host);
+    },
+  };
+}
+
+/** Where a box the page round an article draws apart is drawn, said where it is written (`boxedOf`). */
+function apartSaid(lang: string, text: string): string {
+  const boxed = boxedOf(read('```' + lang + '\n' + text + '\n```'));
+  if (boxed.head) return 'The note at the top of the page, drawn there: change it with Edit as text.';
+  if (boxed.end.length) return 'A series of pages, drawn at the end of the page: change it with Edit as text.';
+  if (boxed.side.length) return `${lang === 'infobox' ? 'An info box' : 'A series of pages'}, drawn beside the page: change it with Edit as text.`;
+  return '';
+}
+
+/**
+ * What the page read draws in place of a block's text, drawn so in the editor wherever the caret is not in it
+ * (`drawn.ts`): a table as `Prose` draws one (its cells' links and marks, full width, its Chart button and chart); a
+ * diagram as its renderer does, and under its text while it is written; a box as it is drawn where it is written, or,
+ * where the page round it draws boxes apart (a topic's article), a line saying where it is drawn.
+ */
+function drawingOf(record: string | null, apart: boolean): Drawing {
+  return {
+    kindOf: (node) => {
+      if (node.type.name === 'pipe_table') return tableAt(node.textContent.split('\n'), 0) ? 'table' : null;
+      if (node.type.name !== 'code_block') return null;
+      const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '') : '';
+      return lang && drawerOf(lang, RENDERERS) ? lang : null;
+    },
+    draw: (host, kind, text) => {
+      if (kind === 'table') render(<Prose text={text} attached={record ?? undefined} />, host);
+      else if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) render(<p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>, host);
+      else {
+        const draw = drawerOf(kind, RENDERERS);
+        if (draw) render(<>{draw(text, null, record)}</>, host);
+      }
+      return () => render(null, host);
+    },
+    under: (kind) => kind === 'mermaid',
+  };
 }

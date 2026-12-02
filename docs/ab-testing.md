@@ -8,7 +8,7 @@ usual review. The losers' work is kept as branches, or thrown away. What
 each contender spent, and what the judges said, is counted under its
 name, so the same pairing can be added up over many cards.
 
-A test is set up in the card's **A/B testing** tab, a form made from what
+A test is set up in the card's **Testing** tab, a form made from what
 the test's table declares. Everything a test does is blueprints written
 in JavaScript, which a team may copy and change; what it decides is blocks
 with tables of cases; and it counts, never scores.
@@ -40,7 +40,7 @@ that is there. Either way `std/ab` declares two tables beside the board:
 
 ### In the client
 
-Open a card. Its form has a tab **A/B testing**, which lists the card's
+Open a card. Its form has a tab **Testing**, which lists the card's
 tests, each with what it says and the attempts under it. **+ New test**
 adds a test about the card and opens it whole in the drawer. Fill in at
 least the contenders, then make the card ready as usual.
@@ -223,7 +223,7 @@ mw record add shop contests card=shop-12 contenders=slate shadow=worker
 [A real A/B run](ab-run-opus-sol.md) shows all of what follows read
 back from one factory: five cards, two models, judges' scores and costs.
 
-**On the card.** The A/B testing tab shows each test with its state and
+**On the card.** The Testing tab shows each test with its state and
 winner, and under it each attempt: its contender, agent, state, verdict,
 what the judges said, **not held apart** where it was so, and its branch,
 which opens to its last commit.
@@ -297,10 +297,11 @@ What came of a card's work after it was merged is counted under its way:
 - `card.reverted`: a later merge reverts its commit.
 - `card.changed_again`: a later merge, within `within` days (14, a param
   of `std/merge`), changes the same files.
-- `card.fixed`: a later card says it fixes it, in its `fixes` field.
+- `card.fixed`: a later card says it fixes it, in its `fixes` field
+  (Fixes, in its form), which names cards of the same board.
 
 ```
-mw record set shop-31 fixes=shop-12
+mw board set shop-31 fixes=shop-12
 ```
 
 Each is said at the later card's merge, and counted once for each card

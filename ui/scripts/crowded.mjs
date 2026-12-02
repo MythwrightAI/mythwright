@@ -46,6 +46,8 @@ export const pageCrowded = (page, within = 'body') =>
       // How far the words of `one` reach past its sides, where nothing between them and it cuts them off.
       const wordsPast = (one, box) => {
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(one.tagName)) return 0;
+        // Words being written keep the space a line wraps at (`pre-wrap`), which hangs past the line's end and is no word.
+        if (one.closest('[contenteditable="true"]')) return 0;
         const walk = document.createTreeWalker(one, NodeFilter.SHOW_TEXT);
         let most = 0;
         for (let text = walk.nextNode(); text; text = walk.nextNode()) {
@@ -91,11 +93,18 @@ export const pageCrowded = (page, within = 'body') =>
         const to = field.box.right - parseFloat(getComputedStyle(field.one).paddingRight);
         return other.box.left >= to - 0.5 && other.box.right <= field.box.right + 0.5 && other.box.top >= field.box.top - 0.5 && other.box.bottom <= field.box.bottom + 0.5;
       };
+      // A side panel row's buttons lie over the end of its own name on purpose, on a fade (`rowacts.css`, checked by
+      // `rowacts.mjs`): they are held apart from each other and from every other row, and not from their own row.
+      const overOwnRow = (button, other) => {
+        const acts = button.one.closest('.nav-acts');
+        return !!acts && acts.parentElement.contains(other.one) && !acts.contains(other.one);
+      };
       for (let at = 0; at < things.length; at += 1) {
         for (let next = at + 1; next < things.length; next += 1) {
           const [a, b] = [things[at], things[next]];
           if (a.one.contains(b.one) || b.one.contains(a.one) || layer(a.one) !== layer(b.one) || staying(a.one) !== staying(b.one)) continue;
           if (keptRoom(a, b) || keptRoom(b, a)) continue;
+          if (overOwnRow(a, b) || overOwnRow(b, a)) continue;
           const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
           const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
           if (across > 0.5 && down > 0.5) said.push(`"${name(a.one)}" lies over "${name(b.one)}"`);

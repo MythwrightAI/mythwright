@@ -430,3 +430,43 @@ async fn a_row_that_takes_the_reviews_place_has_the_card_merged_and_done_by_the_
     assert!(dir.join("CHANGES.md").exists(), "merged");
     assert!(given(&rig, "shop-reviewer-1").await.is_empty(), "nobody was asked to look");
 }
+
+#[tokio::test]
+async fn a_card_whose_command_does_not_pass_is_said_with_as_much_of_the_end_of_what_it_printed_as_its_row_says()
+ {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({})).await;
+    let mut printing = vec!["say", "BEGIN"];
+    printing.extend(std::iter::repeat_n(["say", "filler"], 10).flatten());
+    printing.extend(["say", "the end", "exit", "3"]);
+    let run = does(&printing);
+    let mut row = check("Tests", 5, &run);
+    row["with"] = json!(["fails=left"]);
+    row["tail"] = json!(20);
+    add_row(&rig, "segments", row).await;
+    // What is said of a card after the command: the end of what it printed.
+    let printed = |all: &str, id: &str| {
+        let head = format!("{id}: `{run}` did not pass, and it is left for a person: ");
+        let from = all.find(&head)? + head.len();
+        let to = from + all[from..].find("the end")? + "the end".len();
+        Some(all[from..to].to_string())
+    };
+
+    let cart = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &cart, "ready", None).await;
+    let reviewed = moved(&rig, &cart, "review", 0).await;
+    taken_up(&rig, reviewed).await;
+    let all = said(&rig).await;
+    let short = printed(&all, &cart).unwrap_or_else(|| panic!("{all}"));
+    assert!(short.ends_with("the end") && !short.contains("BEGIN") && short.len() <= 21, "{short}");
+
+    // The row changed while the daemon runs: the next card is said with all of it.
+    change(&rig, "segments", "Tests", json!({ "tail": 1200 })).await;
+    let till = add(&rig, "Add a till", &[]).await;
+    move_card(&rig, &till, "ready", None).await;
+    let reviewed = moved(&rig, &till, "review", 0).await;
+    taken_up(&rig, reviewed).await;
+    let all = said(&rig).await;
+    let whole = printed(&all, &till).unwrap_or_else(|| panic!("{all}"));
+    assert!(whole.starts_with("BEGIN") && whole.contains("the end"), "{whole}");
+}

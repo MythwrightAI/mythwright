@@ -5,8 +5,10 @@
 //!
 //! The merge is the newest on the branch's first parents that says the
 //! item ([`follows::ITEM`]). What it changed is taken back as `git revert`
-//! takes a merge back (`-m 1`, against what the branch had before it), so
-//! its message says `This reverts commit …` and what follows work up
+//! takes a merge back (`-m 1`, against what the branch had before it), and
+//! a squash's one commit as any commit; a rebase's commits together, each
+//! file they changed put back as it was before them (card 721). Either
+//! way its message says `This reverts commit …` and what follows work up
 //! (`place.follows`) reads it as it reads any revert.
 //!
 //! Something put on the branch since that changes any file the merge
@@ -21,7 +23,7 @@
 //! anything else under way in the project's folder is somebody else's,
 //! and is in the way.
 
-use conductor::ActionResult;
+use conductor::{ActionError, ActionResult};
 use kernel::Fields;
 use serde_json::json;
 
@@ -35,9 +37,10 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
         Ok(json!({ "came": how, "merge": merge, "commit": commit, "why": why, "by": by }))
     };
     let project = &it.project;
-    let Some(merge) = follows::merge_of(it).await? else {
+    let Some(merged) = follows::merge_of(it).await? else {
         return came("nothing", "", "", "", Vec::new());
     };
+    let (merge, before) = (merged.commit.clone(), merged.before());
     let _turn = it.turn().await?;
     let since = format!("{merge}..HEAD");
 
@@ -70,15 +73,19 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
             return came("stuck", &merge, "", &why, Vec::new());
         }
     }
+    // What the merge changed, and what since changes any of it.
+    let changed = it.does(project, &["diff", "--name-only", &before, &merge, "--"]).await?;
+    let changed: Vec<&str> = changed.out.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
     if it.ask(project, &["diff", "--cached", "--quiet"]).await?.is(1) {
+        // Of a rebase's, what its taking back put forward before a stop
+        // cut it off is that, and is committed.
+        if !merged.onto.is_empty() && taking_back(it, &before, &changed).await? {
+            return committed(it, &merge).await;
+        }
         let why = "changes are put forward in the project's folder and not committed (`git status` shows them): \
                    commit them, or take them back with `git restore --staged .`";
         return came("stuck", &merge, "", why, Vec::new());
     }
-
-    // What the merge changed, and what since changes any of it.
-    let changed = it.does(project, &["diff", "--name-only", &format!("{merge}^1"), &merge, "--"]).await?;
-    let changed: Vec<&str> = changed.out.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
     let format =
         format!("--format=%x01%h%x00%(trailers:key={},valueonly,separator=%x2C)%x00%s", follows::ITEM);
     let listed = ["log", "--first-parent", "-m", "--name-only", &format, "-n", LOOKED, &since, "--"];
@@ -125,7 +132,28 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
         return came("refused", &merge, "", &why, by);
     }
 
-    let reverted = it.ask(project, &["revert", "-m", "1", "--no-edit", &merge]).await?;
+    // A rebase's commits are taken back together: each file they changed
+    // as it was before them, which nothing since has changed.
+    if !merged.onto.is_empty() {
+        let mut restore = vec!["restore", "--staged", "--worktree"];
+        let source = format!("--source={before}");
+        restore.extend([source.as_str(), "--"]);
+        restore.extend(changed.iter().copied());
+        let restored = it.ask(project, &restore).await?;
+        if !restored.ok() {
+            it.ask(project, &["reset", "--quiet", "--merge", "HEAD"]).await?;
+            return came("stuck", &merge, "", &restored.words(), Vec::new());
+        }
+        return committed(it, &merge).await;
+    }
+    // A merge is taken back against what the branch had before it; a squash is one commit.
+    let parents = it.does(project, &["rev-list", "--parents", "-n", "1", &merge]).await?;
+    let mut revert = vec!["revert", "--no-edit"];
+    if parents.out.split_whitespace().count() > 2 {
+        revert.extend(["-m", "1"]);
+    }
+    revert.push(&merge);
+    let reverted = it.ask(project, &revert).await?;
     if !reverted.ok() {
         // Whatever stopped it, the project's files are put back as they were.
         if it.ask(project, &["rev-parse", "--verify", "--quiet", "REVERT_HEAD"]).await?.ok() {
@@ -138,6 +166,35 @@ pub(super) async fn revert(it: &Place, _args: &Fields) -> ActionResult {
     let commit = it.does(project, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
     it.note(&format!("the merge of {} ({}) is taken back by {commit}", it.item, short(&merge)));
     came("reverted", &merge, &commit, "", Vec::new())
+}
+
+/// Whether what is put forward in the project's folder is the taking back
+/// of a rebase's commits: those files, each as it was before them.
+async fn taking_back(it: &Place, before: &str, changed: &[&str]) -> Result<bool, ActionError> {
+    let put = it.ask(&it.project, &["diff", "--cached", "--name-only"]).await?;
+    let mut put: Vec<&str> = put.out.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    put.sort_unstable();
+    let mut wanted = changed.to_vec();
+    wanted.sort_unstable();
+    let mut asked = vec!["diff", "--cached", "--quiet", before, "--"];
+    asked.extend(changed.iter().copied());
+    Ok(put == wanted && it.ask(&it.project, &asked).await?.ok())
+}
+
+/// The taking back of a rebase's commits, put forward, made a commit that
+/// says which, as `git revert` says it.
+async fn committed(it: &Place, merge: &str) -> ActionResult {
+    let subject = it.does(&it.project, &["log", "-1", "--format=%s", merge]).await?;
+    let title = format!("Revert \"{}\"", subject.out.trim());
+    let says = format!("This reverts commit {merge}, and the commits of {} before it.", it.item);
+    let made = it.ask(&it.project, &["commit", "--quiet", "-m", &title, "-m", &says]).await?;
+    if !made.ok() {
+        it.ask(&it.project, &["reset", "--quiet", "--merge", "HEAD"]).await?;
+        return Ok(json!({ "came": "stuck", "merge": merge, "commit": "", "why": made.words(), "by": [] }));
+    }
+    let commit = it.does(&it.project, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+    it.note(&format!("the merge of {} ({}) is taken back by {commit}", it.item, short(merge)));
+    Ok(json!({ "came": "reverted", "merge": merge, "commit": commit, "why": "", "by": [] }))
 }
 
 fn short(commit: &str) -> &str {

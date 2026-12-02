@@ -5,7 +5,8 @@
 // A/B tests are such a table (`contests`, which `std/ab` declares, with
 // what each contender did as rows of `entries` naming its test), and so
 // is anything else a blueprint declares the same way: nothing here knows
-// a test. This holds nothing of the page, so that its tests can read it.
+// a test, but for what the client calls its tab (`TAB_WORDS`). This holds
+// nothing of the page, so that its tests can read it.
 
 import { sitsBeside } from './sits.ts';
 import type { Sitting } from './sits.ts';
@@ -25,16 +26,45 @@ export function aboutCards<T extends Tabbed>(board: string, all: T[]): T[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** A tab of a card: what it is known by (`key`), and what it is called on the page (`label`), which is only words. */
+export interface Tab {
+  key: string;
+  label: string;
+}
+
+/** The tab of a card's stages, which says how it is worked, as its tabs keep which shows: a word no table is called. */
+export const PROCESS_TAB = '@process';
+
 /**
- * What a table's tab is called: the name its blueprint gave its one way of
- * being laid out, where that says something its name does not (`A/B
- * testing`); else its name.
+ * What the tabs of what ships are called, by their keys: the client's own by
+ * its word, a table's by the table and the view of it it is drawn from
+ * (`tabOf`). These are the client's words and nothing else's: a blueprint's
+ * view keeps its name, which is what everything knows it by, and a tab
+ * called something else here is called so with nothing upgraded.
  */
-export function tabOf(table: Tabbed): string {
+export const TAB_WORDS: Readonly<Record<string, string>> = {
+  [PROCESS_TAB]: 'Stages',
+  'contests:A/B testing': 'Testing',
+};
+
+/** A tab of the client's own, by its key: called what the client's words say, else by its key. */
+export function ownTab(key: string): Tab {
+  return { key, label: TAB_WORDS[key] ?? key };
+}
+
+/**
+ * A table's tab: known by the table and the one way of being laid out its
+ * blueprint gave it (`contests:A/B testing`), or by the table alone where it
+ * gave none or several. Called what the client's words say for that key;
+ * else what its blueprint called that way, where that says something the
+ * table's name does not; else its name.
+ */
+export function tabOf(table: Tabbed): Tab {
   const declared = (table.views ?? []).filter((view) => !view.saved);
-  const [one] = declared;
-  if (declared.length === 1 && one && one.name !== table.name) return one.name;
-  return titled(table.name.replaceAll('_', ' '));
+  const view = declared.length === 1 ? declared[0]!.name : null;
+  const key = view === null ? table.name : `${table.name}:${view}`;
+  const own = view !== null && view !== table.name ? view : titled(table.name.replaceAll('_', ' '));
+  return { key, label: TAB_WORDS[key] ?? own };
 }
 
 /** The rows of `table` about the card `card`, in the order they were made. */

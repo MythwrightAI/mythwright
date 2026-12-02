@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isPicture, languageOfPath } from './language.ts';
+import { languageOfPath } from './language.ts';
 
 test('a file is in the language its name says', () => {
   const told = (path: string) => languageOfPath(path);
@@ -19,11 +19,4 @@ test('a file whose name says nothing is plain text', () => {
   assert.equal(languageOfPath('LICENSE'), 'text');
   assert.equal(languageOfPath('notes.unknown'), 'text');
   assert.equal(languageOfPath('.gitignore'), 'text');
-});
-
-test('pictures are known by their endings', () => {
-  assert.equal(isPicture('art/logo.PNG'), true);
-  assert.equal(isPicture('art/drawing.svg'), true);
-  assert.equal(isPicture('art/notes.md'), false);
-  assert.equal(isPicture('png'), false);
 });

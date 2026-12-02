@@ -32,11 +32,14 @@ button.topic-history-open:hover { background: var(--bg2); }
 .topic-diff-removed { background: color-mix(in srgb, var(--bad) 22%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bad) 80%, var(--text)); }
 /* Said to whoever hears the page, and not drawn: what a mark means. */
 .topic-diff-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Edit, at the head of a topic whose article is read; and a small Edit at the top of its summary's band. */
-.topic-doc-read.editable { position: relative; }
-.topic-doc-edit { float: right; height: calc(24px * var(--tall)); margin: -2px -4px 0 8px; padding: 0 8px; font-size: calc(12px * var(--size)); color: var(--dim); }
 @media (max-width: 760px) {
   .topic-history { padding: 0 12px calc(18px * var(--density)); }
-  .topic-history-back, .topic-doc-edit { min-height: calc(40px * var(--tall)); }
+  .topic-history-back { min-height: calc(40px * var(--tall)); }
   .topic-history-choose { width: 22px; height: 22px; }
 }
+/* A record's earlier text at a line of its history (`views/earlier.tsx`), drawn as a page's revisions are. */
+.earlier-field { display: grid; gap: 6px; min-width: 0; }
+.earlier-head { flex-wrap: wrap; gap: 6px; }
+.earlier-head h3 { margin: 0; font-size: calc(14px * var(--size)); }
+.earlier-whole { white-space: pre-wrap; }
+.journey-earlier { margin-left: 6px; }

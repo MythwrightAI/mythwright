@@ -136,14 +136,63 @@ export function settingsOf(one: Listed): SettingNow[] {
   });
 }
 
-/** Its settings in a line, for its row: each set one as `name: value`, and how many are left as they usually are. */
+/** How many set settings its row names before it counts the rest. */
+export const NAMED_IN_ROW = 4;
+/** How long a value is in its row before it is cut. */
+export const BRIEF_LONGEST = 40;
+
+/**
+ * A value as its row says it, short: a list by how many it holds, a record
+ * by its one field or how many it has, a text by its first line and as much
+ * of that as fits. All of it is in the drawer; the row only says what it is.
+ */
+export function brief(value: string): string {
+  const read = (() => {
+    if (!/^[[{]/.test(value.trim())) return undefined;
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      return undefined;
+    }
+  })();
+  if (Array.isArray(read)) {
+    if (read.length === 0) return 'none';
+    const rows = read.every((one) => one !== null && typeof one === 'object');
+    return `${read.length} ${rows ? (read.length === 1 ? 'row' : 'rows') : read.length === 1 ? 'value' : 'values'}`;
+  }
+  if (read !== null && typeof read === 'object') {
+    const fields = Object.entries(read as Record<string, unknown>);
+    if (fields.length === 0) return 'none';
+    if (fields.length === 1 && typeof fields[0]![1] !== 'object') return brief(`${fields[0]![0]} ${String(fields[0]![1])}`);
+    return `${fields.length} fields`;
+  }
+  const lines = value.split('\n');
+  const first = lines[0]!.trim();
+  const more = lines.length > 1 && lines.slice(1).some((line) => line.trim() !== '');
+  if (first.length <= BRIEF_LONGEST) return more ? `${first} …` : first;
+  // Cut at the last space that leaves most of it, so a word is not cut in two where it need not be.
+  const cut = first.slice(0, BRIEF_LONGEST);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > BRIEF_LONGEST / 2 ? cut.slice(0, space) : cut).trimEnd()} …`;
+}
+
+/**
+ * Its settings in a line, for its row: the first few set ones as `name:
+ * value`, each value short (`brief`), then how many more are set and how
+ * many are as usual. What each is in full is in the drawer.
+ */
 export function settingsLine(one: Listed): string {
   const all = settingsOf(one);
   if (all.length === 0) return 'None';
-  const set = all.filter((one) => !one.usual).map((one) => `${one.name}: ${one.value}`);
+  const set = all.filter((one) => !one.usual);
+  const named = set.slice(0, NAMED_IN_ROW).map((one) => `${one.name}: ${brief(one.value)}`);
+  const unnamed = set.length - named.length;
   const usual = all.length - set.length;
-  const rest = usual === 0 ? [] : [set.length === 0 ? (usual === 1 ? '1 setting, as usual' : `${usual} settings, as usual`) : `${usual} more as usual`];
-  return [...set, ...rest].join(', ');
+  const rest = [
+    ...(unnamed === 0 ? [] : [`${unnamed} more set`]),
+    ...(usual === 0 ? [] : [set.length === 0 ? (usual === 1 ? '1 setting, as usual' : `${usual} settings, as usual`) : `${usual} more as usual`]),
+  ];
+  return [...named, ...rest].join(', ');
 }
 
 /** Whether it runs now, and on how many instances. */

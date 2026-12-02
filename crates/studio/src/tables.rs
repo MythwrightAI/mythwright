@@ -221,6 +221,82 @@ pub(crate) const COLLECTIONS: &[&str] = &[
     UPDATE records SET data = json_replace(data, '$.moved[1]', 'blueprint')
     WHERE json_extract(data, '$.moved[1]') = 'behaviour';
 ",
+    "
+    -- Where a library keeps what its documents say beyond their title,
+    -- their text and where they are, where its blueprint said so
+    -- (`fields_kept`): `beside`, a row of `records` for each document
+    -- that has any, by its id; nothing, in a block of settings at the
+    -- head of each file. A column added: no row is written again.
+    ALTER TABLE collections ADD COLUMN fields_kept TEXT;
+",
+    "
+    -- When a record was last edited, and by whom as its event says it
+    -- (`edited`, `edited_by`): the last change of what it holds that is
+    -- news of it, a move, or something said on it, kept in the write of
+    -- each, so that a table read a window at a time is sorted and held
+    -- to them by an index as by any column. `updated` stays when the row
+    -- was last written, whatever was, which an ask to change it is held
+    -- to. A record from before is given the last line of its history,
+    -- read by the history's key, a record at a time; one with none, when
+    -- it was last written, and who made it where that was as it was made.
+    ALTER TABLE records ADD COLUMN edited INTEGER;
+    ALTER TABLE records ADD COLUMN edited_by TEXT;
+    UPDATE records SET
+        edited = coalesce((SELECT max(ts) FROM record_history WHERE record = records.id), updated),
+        edited_by = coalesce(
+            (SELECT actor FROM record_history WHERE record = records.id ORDER BY seq DESC LIMIT 1),
+            CASE WHEN updated = created THEN created_by END
+        );
+",
+    "
+    -- A table's lines of history, newest first, read a window at a time
+    -- (a table's Analytics, `analytics::feed`): by the table a line's
+    -- record is of, as its id says it (`shop-`, `shop-notes-`,
+    -- `shop-docs:`), then when; and the same with whom the line is
+    -- credited to between (an agent whose decision a blueprint's step
+    -- did, the factory's bot for any other step, else whoever did it).
+    -- Reads every line once.
+    CREATE INDEX record_history_kept ON record_history (
+        (CASE WHEN instr(record, ':') > 0 THEN substr(record, 1, instr(record, ':')) ELSE rtrim(record, '0123456789') END),
+        ts, seq);
+    CREATE INDEX record_history_credited ON record_history (
+        (CASE WHEN instr(record, ':') > 0 THEN substr(record, 1, instr(record, ':')) ELSE rtrim(record, '0123456789') END),
+        (CASE WHEN json_valid(data) AND coalesce(json_extract(data, '$.through'), '') <> '' THEN (CASE WHEN json_extract(data, '$.decided') GLOB 'agent:?*' THEN json_extract(data, '$.decided') ELSE 'system' END) ELSE coalesce(actor, 'system') END),
+        ts, seq);
+
+    -- Who looked at a table, or at one of its records (`record`, empty
+    -- for the table itself): a row a viewer a page a half hour (`half`,
+    -- the time over half an hour), when they first looked in it.
+    CREATE TABLE page_views (
+        project TEXT NOT NULL,
+        collection TEXT NOT NULL,
+        half INTEGER NOT NULL,
+        viewer TEXT NOT NULL,
+        record TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (project, collection, half, viewer, record)
+    ) WITHOUT ROWID;
+",
+    "
+    -- Every view kept from before a view was shared or private is shared:
+    -- everybody who read its table saw it, and still does.
+    UPDATE collections SET views = (
+        SELECT json_group_array(json_set(value, '$.visibility', 'shared')) FROM json_each(collections.views)
+    ) WHERE json_valid(views) AND json_array_length(views) > 0;
+",
+    "
+    -- What a record's field of words held before a change, kept in the
+    -- write of the change under the number of the event that said it,
+    -- which the line of its history has too (`crate::earlier`).
+    CREATE TABLE record_earlier (
+        record TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        field TEXT NOT NULL,
+        was TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (record, seq, field)
+    ) WITHOUT ROWID;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

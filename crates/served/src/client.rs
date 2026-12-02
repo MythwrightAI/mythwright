@@ -177,7 +177,7 @@ fn no_client() -> &'static str {
     }
 }
 
-fn content_type(path: &Path) -> &'static str {
+pub(crate) fn content_type(path: &Path) -> &'static str {
     match path.extension().and_then(|extension| extension.to_str()).unwrap_or_default() {
         "html" => "text/html; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
@@ -185,6 +185,11 @@ fn content_type(path: &Path) -> &'static str {
         "json" | "map" => "application/json",
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "txt" => "text/plain; charset=utf-8",
+        "xml" => "application/xml",
         "ico" => "image/x-icon",
         "woff2" => "font/woff2",
         "wasm" => "application/wasm",
@@ -230,8 +235,13 @@ fn missing_asset(root: &Path, requested: &str) -> bool {
 /// Serves a file of the client, or its entry page for any path that is not a
 /// file: the client does its own routing.
 /// What the client's own page may fetch and frame: this daemon and no other.
+/// Besides the daemon it may read only what is already in the page: a
+/// `blob:` it made and a `data:` address, which reach nothing. The model
+/// viewer reads both, a picture a binary glTF holds (handed to itself as a
+/// `blob:`) and a buffer a glTF holds in its address (`data:`); neither can
+/// carry anything off the machine.
 pub const CLIENT_POLICY: &str = "frame-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; \
-                                 connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; \
+                                 connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; \
                                  object-src 'none'; base-uri 'self'; form-action 'self'";
 
 pub async fn serve(client: &Client, uri: Uri) -> Response {

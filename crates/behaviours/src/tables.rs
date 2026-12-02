@@ -38,7 +38,8 @@ pub fn agents(project: &Value) -> Value {
             { "Who they are": ["role", "count", "rank"] },
             { "What they are told": ["prompt", "told", "listens", "plans"] },
             { "What they may ask": ["holds"] },
-            { "How their program works": ["permission", "adapter", "model", "outlives", "web"] },
+            { "How their program works": ["permission", "adapter", "model", "outlives", "web", "steps"] },
+            { "How their work waits": ["order", "on_stop"] },
             { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
         ],
         "fields": {
@@ -61,6 +62,11 @@ pub fn agents(project: &Value) -> Value {
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
+            "steps": { "type": "choice", "of": ["on", "off"] },
+            // What stopping one does to what waits for it, and the order
+            // each takes it in (`docs/working/agents.md`, *What waits for an agent*).
+            "on_stop": { "type": "choice", "of": ["fail", "keep", "hand_on"] },
+            "order": { "type": "choice", "of": ["oldest", "people_first", "cards_first"] },
             "listens": { "type": "flag" },
             "plans": { "type": "flag" },
             "told": { "type": "text" },
@@ -113,12 +119,43 @@ pub fn stages(project: &Value) -> Value {
             "gates": { "type": "text", "takes": "shell" },
             "on_fail": { "type": "choice", "of": ["back", "fix"] },
             "fixer": { "type": "text" },
+            // How many times at most, where each says nothing: a card
+            // given again for being nearly done or out of time, a card
+            // gathered onto a branch that moved, a check that never exited
+            // begun, a train gathered in one run; and how many files that
+            // conflict are named to whoever works a card
+            // (`docs/working/fleet.md`, *Limits a stage says*).
+            "again_most": { "type": "number" },
+            "regather_most": { "type": "number" },
+            "rerun_most": { "type": "number" },
+            "train_most": { "type": "number" },
+            "conflicts_named": { "type": "number" },
+            // How a card's branch goes into the project's, what the commit
+            // that puts it there says, and what the branch is called, each
+            // a template of the card's `${item}` and `${title}`
+            // (`docs/working/fleet.md`, *Limits a stage says*).
+            "merge_as": { "type": "choice", "of": ["merge", "squash", "rebase"], "takes": "projects:write" },
+            "message": { "type": "text", "suggests": ["${item}: ${title}"] },
+            "branch": { "type": "text", "suggests": ["lane/${item}"] },
             "in_flight": { "type": "choice", "of": ["finish", "restart"] },
             "reports": { "type": "choice", "of": ["trouble", "verdicts"] },
             "after_restart": { "type": "choice", "of": ["again", "leave"] },
             "restarts": { "type": "number" },
             "refused_means": { "type": "choice", "of": ["note", "blocked"] },
+            // Where what a worker asks or reports for a person goes
+            // (`deciding::asks`): a card may say each for itself.
+            "asks_first": { "type": "choice", "of": ["card", "channel"] },
+            "asks_wait": { "type": "text", "suggests": ["1h", "never"] },
+            "asks_then": { "type": "choice", "of": ["channel", "nowhere"] },
+            "asks_lead": { "type": "choice", "of": ["on", "off"] },
             "moved_away": { "type": "choice", "of": ["stop", "finish"] },
+            // The rule the row is, as people see it (`deciding::rules`):
+            // who moves its cards on, whether it is paused, and who a card
+            // it takes is given to.
+            "driven": { "type": "text", "suggests": deciding::rules::DRIVEN_WORDS },
+            "paused": { "type": "flag" },
+            "gives": { "type": "choice", "of": deciding::rules::GIVES_WORDS },
+            "gives_to": { "type": "list" },
             "finish": { "type": "list" },
             "later": { "type": "list" },
             "lasts": { "type": "text" },
@@ -154,6 +191,11 @@ pub fn segments(project: &Value) -> Value {
             "with": { "type": "list", "takes": ["shell", "secrets:use"], "stands": true },
             "record_to": { "type": "text", "takes": "shell", "stands": true, "suggests": ["test-runs"] },
             "warn_after": { "type": "text", "suggests": ["20m"] },
+            // How many characters of the end of what a failing command
+            // printed its card goes back with, and how many times at most
+            // its turn is given again for being nearly done.
+            "tail": { "type": "number" },
+            "again_most": { "type": "number" },
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },
@@ -193,7 +235,7 @@ pub fn first_agents() -> Value {
     json!([
         {
             "title": "architect", "role": "architect", "count": 1, "wall": "on", "listens": true, "plans": true,
-            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan. Asked to put cards that are on the board already in order, add a feature that gathers them and say that you have: `mw record add <project> features title=<what they come to> status=backlog gathers=<card>,<card>`, or `labelled=<label>` in place of `gathers` for every card that carries a label. It is then put to whoever plans features, and its plan is a person's to accept: do not move it on yourself.",
+            "told": "You are an architect of this project. People talk changes over with you in its channel, and you plan them; you do not make them yourself. Ask what you need to know before you plan.",
         },
         {
             "title": "worker", "role": "worker", "count": 1, "wall": "on", "permission": "edit",
@@ -217,20 +259,48 @@ pub fn first_stages() -> Value {
     ])
 }
 
+/// A table a behaviour that ships declares, as [`declared`] lists it.
+pub struct Declared {
+    /// The behaviour that declares it, by name.
+    pub behaviour: &'static str,
+    /// The table.
+    pub name: &'static str,
+    /// Its fields, as `collection.ensure` takes them.
+    pub fields: Value,
+    /// What it keeps of each row's history, and in what words.
+    pub history: Value,
+}
+
 /// Each table a behaviour that ships declares and a project keeps, by
-/// the behaviour that declares it, with the fields it declares now: what
-/// such a table made by an earlier version is given of them as the
-/// daemon starts, where it lacks them (`setup::grown`). A table is the
-/// fleet's, or the board's, where the instance that declared it runs
-/// that behaviour; one somebody else declared under the same name is
-/// not.
-pub fn declared() -> Vec<(&'static str, &'static str, Value)> {
-    let fields = |table: Value| table["fields"].clone();
+/// the behaviour that declares it, with the fields and the words of its
+/// history it declares now: what such a table made by an earlier version
+/// is given of them as the daemon starts, where it lacks them
+/// (`setup::grown`). A table is the fleet's, or the board's, where the
+/// instance that declared it runs that behaviour; one somebody else
+/// declared under the same name is not.
+pub fn declared() -> Vec<Declared> {
+    let fleet = |name: &'static str, table: Value| Declared {
+        behaviour: crate::fleet::NAME,
+        name,
+        fields: table["fields"].clone(),
+        history: table["history"].clone(),
+    };
     vec![
-        (crate::board::NAME, "board", crate::board::fields(json!(crate::board::COLUMNS))),
-        (crate::fleet::NAME, "agents", fields(agents(&Value::Null))),
-        (crate::fleet::NAME, "stages", fields(stages(&Value::Null))),
-        (crate::fleet::NAME, "segments", fields(segments(&Value::Null))),
-        (crate::fleet::NAME, "actions", fields(actions(&Value::Null))),
+        Declared {
+            behaviour: crate::board::NAME,
+            name: "board",
+            fields: crate::board::fields(json!(crate::board::COLUMNS)),
+            history: crate::board::history(),
+        },
+        Declared {
+            behaviour: crate::board::NAME,
+            name: crate::board::KINDS,
+            fields: crate::board::kind_fields(),
+            history: crate::board::kinds_table()["history"].clone(),
+        },
+        fleet("agents", agents(&Value::Null)),
+        fleet("stages", stages(&Value::Null)),
+        fleet("segments", segments(&Value::Null)),
+        fleet("actions", actions(&Value::Null)),
     ]
 }

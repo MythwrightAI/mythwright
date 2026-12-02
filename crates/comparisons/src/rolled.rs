@@ -3,7 +3,7 @@
 //!
 //! A comparison that shares its things out gives each new one the way
 //! that has had least of its share since the shares were last set
-//! (`kernel::compared::next`). A rule (`kernel::compared::rolled`) has one
+//! (`shaped::next`). A rule (`shaped::rolled`) has one
 //! way given more of them while what is counted of its things holds
 //! against another's: a new setup given a part of the work that grows
 //! while its counts hold, as a service's canary is rolled out. Whoever
@@ -19,8 +19,8 @@
 
 use std::collections::BTreeMap;
 
-use kernel::compared::rolled::{self, Rolled, Rolling, Seen};
-pub use kernel::compared::rolled::{Rule, Shared};
+use crate::shaped::rolled::{self, Rolled, Rolling, Seen};
+pub use crate::shaped::rolled::{Rule, Shared};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Value, json};
 

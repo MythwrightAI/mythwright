@@ -3,6 +3,7 @@
 //! These run the real binary, the way a person or an agent does.
 
 mod allowed;
+mod analysed;
 mod archived;
 mod asked;
 mod away;
@@ -11,6 +12,10 @@ mod behaved;
 mod beside;
 mod beyond;
 mod bot;
+mod bots;
+mod called;
+mod cardtalk;
+mod committed;
 mod compared;
 mod conversed;
 mod copies;
@@ -18,6 +23,7 @@ mod cut;
 mod daemon;
 mod documented;
 mod drained;
+mod elevated;
 mod environed;
 mod everywhere;
 mod external;
@@ -27,6 +33,7 @@ mod flagged;
 mod fleets;
 mod followed;
 mod guarded;
+mod histories;
 mod inbox;
 mod kept;
 mod kept_logs;
@@ -34,26 +41,37 @@ mod keyed;
 mod keys;
 mod kinds;
 mod library;
+mod mcp;
 mod mirrored;
 mod opened;
 mod outlined;
 mod outliving;
 mod packaged;
 mod packages;
+mod pathed;
+mod pinnedtabs;
 mod places;
 mod played;
 mod pressed;
 mod profiles;
+mod queued;
 mod records;
 mod renamed;
+mod reporting;
 mod researched;
 mod restarted;
+mod ruled;
 mod session_kept;
 mod shifted;
 mod signins;
+mod sited;
+mod sought;
 mod spaces;
 mod standin;
+mod startedover;
 mod stores;
+mod studied;
+mod styled;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
@@ -258,8 +276,11 @@ impl Ran {
     }
 }
 
+/// How long anything is waited for before the test gives up on it.
+pub const SOON: Duration = Duration::from_secs(40);
+
 pub async fn soon<T>(what: &str, work: impl Future<Output = T>) -> T {
-    match tokio::time::timeout(Duration::from_secs(40), work).await {
+    match tokio::time::timeout(SOON, work).await {
         Ok(value) => value,
         Err(_) => panic!("timed out waiting for: {what}"),
     }
@@ -298,6 +319,9 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
         .env("XDG_CONFIG_HOME", dir.join("config"))
         .env("XDG_DATA_HOME", dir.join("share"))
         .env(brand::env_var("URL"), url)
+        // A factory a command starts here is the test's: given no workspace
+        // of its parts, which `parted.rs` plays, and offered none.
+        .env(brand::env_var("WORKSPACE"), "off")
         .stdin(Stdio::null());
     // How the journal gathers work is said to a suite by one word
     // (`journal::gather`), and the journal here is the daemon's: the word

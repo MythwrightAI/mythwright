@@ -21,6 +21,54 @@ import type { Handed, TopicLine } from './topicpage.ts';
 
 const at = (id: string) => encodeURIComponent(id);
 
+/** What a topic's page sends as it saves itself; `live`, the room of the document written with others it saves from, and its version there. */
+export interface Saving {
+  fields: Record<string, string>;
+  base: Record<string, string>;
+  sitting: string;
+  live?: Version;
+}
+
+/** A version of a document written with others: the room's, and how far it came. */
+export interface Version {
+  room: string;
+  version: number;
+}
+
+/** A document of a topic written by several at once, as the daemon holds it: the text its steps go from (at version `based`), the steps since, and the version they come to. */
+export interface Joined {
+  /** The room's name: a page with another's versions (the daemon was started again since) joins afresh. */
+  room: string;
+  base: string;
+  based: number;
+  version: number;
+  steps: { version: number; step: unknown; client: string }[];
+}
+
+/** What steps sent came to: taken, at the version they come to; or the steps the page has not seen; or that it is to join afresh, or save first. */
+export interface Sent {
+  taken: boolean;
+  version?: number;
+  steps?: Joined['steps'];
+  rejoin?: boolean;
+  save?: boolean;
+}
+
+/** A place of a document saved while it was changed elsewhere: what both agree it says, or, where both changed it differently, each side and what it said before. */
+export type Place = { agreed: string } | { mine: string; was: string; theirs: string };
+
+/** A document both a save and somebody else changed in the same lines differently: what it says now, and its places, to choose between. */
+export interface Choosing {
+  there: string;
+  places: Place[];
+}
+
+/** What a save came to: the topic as it is now, and each document both it and somebody else changed in the same lines differently, which is not written. */
+export interface Saved {
+  topic: Handed;
+  conflicts?: Record<string, Choosing>;
+}
+
 /** What the daemon does with topics, as whoever is signed in (`/api/topics`). */
 export const topicsApi = {
   list: () => call<{ topics: Handed[] }>('GET', '/topics').then((read) => read.topics),
@@ -38,8 +86,32 @@ export const topicsApi = {
   place: (wiki: string, workspace: string) => call<Handed>('POST', `/topics/${at(wiki)}/place`, { workspace }),
   /** Says something in it, under the reply it answers (`parent`, the number that one was said at) or the topic itself. */
   reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/topics/${at(topic)}/replies`, { body, parent }),
+  /**
+   * Saves what its page says as the page saves itself while it is written: `fields` (its body, summary, title), `base`
+   * what the page began from of each document it saves, and the page's `sitting` (`topicsaving.ts`). Where a document
+   * was changed elsewhere meanwhile, what it was put together as is the topic handed back; where both changed the same
+   * lines differently nothing is written, and `conflicts` hands back each such document to choose between.
+   */
+  save: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body),
+  /** The same as the page goes (the window closed, the tab hidden): sent so that it is not dropped with the page. */
+  saveLeaving: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body, { keepalive: true }),
+  /** Joins a document of it written by several at once, as the page `client`: the room's text, version and steps since, and who is here (`topiclive.tsx`). */
+  join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/topics/${at(topic)}/live`, { field, client }),
+  /** Steps of a document of it, at the version the page has. */
+  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/topics/${at(topic)}/live/steps`, body),
+  /** Where the page is in it, or that it went (`keepalive`, as it goes): who is here. */
+  here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/topics/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */
   answer: (topic: string, reply: number | null) => call<Handed>('POST', `/topics/${at(topic)}/answer`, { reply }),
+  /** Asks one of the page's project's agents for a visual of it, or for one of its visuals again (`again`, with the changes `asked`): the visual, being made. */
+  visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/topics/${at(topic)}/visuals`, body),
+  /** Takes one of a page's visuals away, its file into the Trash. */
+  /** Visuals picked as a page of a project is written: whether, and how many at most a page (the row of its `page-visuals`); and that set. */
+  written: (project: string) => call<{ on: boolean; most: number }>('GET', `/projects/${encodeURIComponent(project)}/visuals`),
+  setWritten: (project: string, body: { on?: boolean; most?: number }) => call<{ on: boolean; most: number }>('PUT', `/projects/${encodeURIComponent(project)}/visuals`, body),
+  /** Stops a visual being made, and its agent's turn with it. */
+  stopVisual: (topic: string, visual: string) => call<Handed>('POST', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}/stop`, {}),
+  unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
   /** Whoever asks follows it, or follows it no longer. */
   follow: (topic: string, follows: boolean) => call<Handed>('POST', `/topics/${at(topic)}/follow`, { follows }),
 };

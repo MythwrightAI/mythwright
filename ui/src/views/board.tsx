@@ -9,10 +9,11 @@
 // the standard fleet has a card worked when it reaches `ready` and its
 // turn has come.
 
+import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../api.ts';
-import type { Board, Collection, Item } from '../api.ts';
+import { api, ApiError } from '../api.ts';
+import type { Board, Collection, Firsts, Item } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { listed, steps } from '../columns.ts';
 import { boardLines } from '../gear.ts';
@@ -21,41 +22,87 @@ import { banded as bandedBy } from '../groups.ts';
 import { InTurn } from '../inturn.ts';
 import type { Item as Option } from '../pills.ts';
 import { Select } from '../select.tsx';
-import { agents, attempt, drawer, hints, openTab, projectName, takeHint } from '../store.ts';
+import { agents, attempt, drawer, hints, me, openTab, projectName, takeHint } from '../store.ts';
+import { covers } from '../holds.ts';
 import { GiveBoard } from './giveboard.tsx';
-import { groupable, holdable, shown } from '../ordered.ts';
-import { changed, columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor } from '../table.ts';
+import { groupable, holds } from '../ordered.ts';
+import { columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, sorted } from '../table.ts';
 import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
-import { classes } from '../util.ts';
-import { CardMarks, hasMarks } from './cardmarks.tsx';
-import { Held } from './held.tsx';
+import { CardMarks } from './cardmarks.tsx';
+import { CardKind } from './cardkind.tsx';
+import { CardTypes, useKinds } from './cardtypes.tsx';
+import { useHolding } from './holding.tsx';
+import { useTalked } from './present.tsx';
+import { holdsOf } from '../holding.ts';
 import { Bands, OrderLayout } from './ordered.tsx';
 import { useStages } from './sendback.tsx';
 import { among } from '../cardactions.ts';
-import { PRESSES, Waiting, taken } from './cardactions.tsx';
-import { startLines } from './starts.tsx';
+import { PRESSES, taken } from './cardactions.tsx';
+import { startDetails } from './starts.tsx';
 import { TableActs } from './tablehead.tsx';
 import { useBeside } from './sits.tsx';
-import { ColumnSetUp } from './columnset.tsx';
-import { HungLayout, LayoutMark, ViewTabs } from './layouts.tsx';
-import { note, pressOutside, Titled } from './pagehead.tsx';
-import type { Lines as MenuLines } from './pagehead.tsx';
+import { ColumnCount, ColumnMenu, useRules } from './columnmenu.tsx';
+import { cleared, filtering, laneCards, laneOf, sortedBy, withLane } from '../lanes.ts';
+import { wordsOf } from '../matching.ts';
+import { soughtIn } from '../viewfind.ts';
+import { FindBox, thingCalled, useViewsKept } from './viewfind.tsx';
+import { filtered, filterOf, readerNow } from '../filtering.ts';
+import { orderOf, sortsOf } from '../viewfilter.ts';
+import { TuneRow } from './viewtune.tsx';
+import type { Lane } from '../table.ts';
+import { saidOf } from '../rules.ts';
+import { ViewTabs } from './layouts.tsx';
+import { asDrafted, draftOf } from '../drafts.ts';
+import { drafted, shareView } from '../draftsapi.ts';
+import { DraftBar, sendChange } from './drafted.tsx';
+import { tabMenu, useRenaming } from './tabmenu.tsx';
+import { copyName } from '../viewmenu.ts';
+import type { LayoutMenuProps } from './layouts.tsx';
+import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
+import { note, Titled } from './pagehead.tsx';
+import { TableDetails } from './tabledetails.tsx';
+import type { Detail } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
+import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
+import { isStamped } from './stamped.tsx';
 import { useKept } from './returned.tsx';
 import { aboutOf, CardForm, rowOf, useOthers } from './cardform.tsx';
 import type { About } from './cardform.tsx';
 import { goneBy } from '../drawerkept.ts';
+import { openNewCard } from './newcard.tsx';
 import { showView, viewShown } from '../viewshown.ts';
 import { arrangementOf } from '../slid.ts';
+import { Moves, movedTo } from '../cardsmoved.ts';
 import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { BoardColumn } from './boardcolumn.tsx';
+import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
+import type { Faces } from './boardcolumn.tsx';
+import { arrived, counting, dropBefore, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
+import { parentOf } from '../kinds.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 /** How a board is looked at where nothing was saved of it: as a board, by where its cards are. */
 const FIRST: View = { name: 'board', kind: 'board', by: 'status' };
+/** How a board is read until its view is known: laid out in columns as placed, each column's first window (`longcolumns.ts`). */
+const FIRSTS: Firsts = { first: LONG, sort: 'placed', lanes: {} };
+/** The words of one card, which have that card read again in place of the board. */
+const CARD_WORDS = ['board.item.created', 'board.item.updated', 'board.item.moved', 'board.item.removed'];
+
+/** What `make` comes to, worked out again only where one of `deps` is not what it was: a drawing that changed none of them works out nothing. */
+function workedOut<T>(kept: { current: { deps: unknown[]; value: T } | null }, deps: unknown[], make: () => T): T {
+  if (!kept.current || kept.current.deps.length !== deps.length || kept.current.deps.some((one, at) => one !== deps[at])) kept.current = { deps, value: make() };
+  return kept.current.value;
+}
+
+/** `next`, or what `kept` held where it is the same by `key`: so that a card drawn from it is not drawn again for a copy. */
+function steady<T>(kept: { current: { key: string; value: T } | null }, next: T, key: string): T {
+  if (kept.current?.key !== key) kept.current = { key, value: next };
+  return kept.current.value;
+}
 
 function kept(key: string): string | null {
   try {
@@ -80,14 +127,17 @@ export function BoardView({ project }: { project: string }) {
   const [none, setNone] = useState(false);
   // Where its cards are kept, which the blueprint that made it chose.
   const [store, setStore] = useKept<string>('board.store', '');
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [over, setOver] = useState<{ column: string; before: string | null } | null>(null);
-  const [adding, setAdding] = useState<string | null>(null);
+  // The card being carried: what the columns draw by, and nothing else, so that taking one up and letting it go draws
+  // the columns again and not the page.
+  const carrying = useMemo(() => signal<string | null>(null), [project]);
+  // A card's title being written in place, where the view is laid out as a table, a list, a gallery or an order.
+  // A card is otherwise added in the drawer (`newcard.tsx`), from the board's Add card or, laid out as a board, the gear.
+  const [adding, setAdding] = useState(false);
   // Changing the columns: they are the blueprint's, so it is applied again.
   // `add` is for one more of them; `arrange` for the ones there are.
   const [shaping, setShaping] = useState<'add' | 'arrange' | null>(null);
-  // How the view is laid out, hung under the gear while its line of the gear's menu has opened it.
-  const [laying, setLaying] = useState(false);
+  // How the view is laid out, filtered and sorted, in a panel beside the board that its tab keeps (`tabletools.tsx`).
+  const tools = useTableTools();
   // The table the board is, as its blueprint declared it.
   const [table, setTable] = useKept<Collection | null>('board.table', null);
   // The same, as it was last read or a change to its views last left it,
@@ -104,18 +154,34 @@ export function BoardView({ project }: { project: string }) {
   if (seen.current !== viewing) looking.current = seen.current = viewing;
   const [lines, setLines] = useState(() => kept('client.table.lines') !== 'no');
   const [wrap, setWrap] = useState(() => kept('client.table.wrap') === 'yes');
+  // What the reader typed in each view's search and chose of its filter and order (`viewtools.ts`).
+  const viewsKept = useViewsKept();
+  const renamed = useRenaming();
 
+  // The words that cards moved, each drawn as it comes, which a reading asked before one of them does not undo (`cardsmoved.ts`).
+  const moves = useMemo(() => new Moves(), [project]);
+  // How the board is wanted read: whole, or laid out in columns with nothing searched or held to, each column's first
+  // window in its order (`longcolumns.ts`); and how it was last asked to be, which is asked again where they differ.
+  const wanted = useRef<Firsts | null>(FIRSTS);
+  const readAs = useRef<string | undefined>(undefined);
+  const asking = useRef(0);
   const reload: () => void = useMemo(
     () =>
       coalesce(() => {
         const asked = views.asked();
+        const at = moves.asked();
+        const firsts = wanted.current;
+        readAs.current = JSON.stringify(firsts);
+        const mine = ++asking.current;
         void api
-          .boardIfAny(project)
+          .boardIfAny(project, firsts ?? undefined)
           .then((found) => {
+            // A reading asked before another is not kept: the later is what is wanted.
+            if (mine !== asking.current) return;
             setNone(found === null);
             setMissing('');
             if (found) {
-              setBoard(found.board);
+              setBoard({ ...found.board, items: moves.over(found.board.items, at) });
               setStore(found.store);
               // A reading that a change to the views overtook says how
               // they were before it: it is not kept, and is taken again.
@@ -128,17 +194,88 @@ export function BoardView({ project }: { project: string }) {
     [project],
   );
   useEffect(reload, [reload]);
-  // A card changed, or the board itself was made or changed by a blueprint.
-  useEvents(['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields'], (event) => event.data?.project === project && !PRESSES.includes(event.topic) && reload(), [project]);
+  // The board read again where it is wanted read another way than it was: searched, held to some, laid out otherwise.
+  useEffect(() => {
+    if (readAs.current !== undefined && JSON.stringify(wanted.current) !== readAs.current) reload();
+  });
+  // The cards heard of since they were read, each read again by itself in a moment and put where it is in hand: one
+  // that was added or moved is put in where its column was not read whole (`came`), one changed there is not.
+  const owed = useMemo(() => new Map<string, boolean>(), [project]);
+  // The last reading asked of each card, or the word that it was taken away: an answer to an earlier reading is not
+  // kept, so a card taken away while it was being read is not put back.
+  const lastOf = useMemo(() => ({ count: 0, of: new Map<string, number>() }), [project]);
+  const readCards: () => void = useMemo(
+    () =>
+      coalesce(() => {
+        const asked = [...owed];
+        owed.clear();
+        for (const [id, came] of asked) {
+          const at = moves.asked();
+          const mine = ++lastOf.count;
+          lastOf.of.set(id, mine);
+          void api.boardItem(id).then(
+            (card) => lastOf.of.get(id) === mine && setBoard((was) => was && read(was, id, moves.one(card, at, was.items), came)),
+            (err) => lastOf.of.get(id) === mine && err instanceof ApiError && err.status === 404 && setBoard((was) => was && read(was, id, null, false)),
+          );
+        }
+      }, 30),
+    [project],
+  );
+  const heard = (id: string, came = false) => {
+    owed.set(id, came || (owed.get(id) ?? false));
+    readCards();
+  };
+  // A card changed: that card is counted where it went and read again by itself. The board itself made or changed by
+  // a blueprint, or what the stream may have missed, has it read again whole.
+  useEvents(
+    ['board.**', 'collection.ensured', 'collection.views', 'collection.icon', 'collection.fields', 'drafted.kept'],
+    (event) => {
+      if (event.data?.project !== project || PRESSES.includes(event.topic)) return;
+      const { id, from, to, status } = event.data ?? {};
+      if (!CARD_WORDS.includes(event.topic) || typeof id !== 'string') return reload();
+      setBoard((was) => was && counting(was, id, { topic: event.topic, from, to, status }));
+      if (event.topic === 'board.item.removed') lastOf.of.set(id, ++lastOf.count);
+      else heard(id, event.topic !== 'board.item.updated');
+    },
+    [project],
+    reload,
+  );
+  // A card that went to another column is drawn there as the word comes, at its foot, before the board is read again:
+  // a card the fleet takes on from Ready a moment after it came there is seen in Ready first.
+  useEvents(
+    ['board.item.moved'],
+    (event) => {
+      const { project: of, id, to } = event.data ?? {};
+      if (of !== project || typeof id !== 'string' || typeof to !== 'string') return;
+      moves.took(id, to);
+      setBoard((was) => {
+        if (!was) return was;
+        const items = movedTo(was.items, id, to);
+        return items === was.items ? was : { ...was, items };
+      });
+    },
+    [project],
+  );
   // What is pressed on a card is taken in from what is said of it, with nothing read again.
   useEvents(PRESSES, (event) => event.data?.project === project && setBoard((was) => was && { ...was, items: was.items.map((item) => (item.id === event.data.id ? taken(item, event.topic, event.data, event.ts) : item)) }), [project]);
 
+  // Who has each card just now, as the fleet's agents work them (`holding.ts`), and who said something on each card,
+  // whose faces it shows (`present.ts`): asked once the board is read, never of a project that has none.
+  const boarded = board !== null && !none;
+  const holding = useHolding(project, boarded);
+  const talked = useTalked(project, boarded);
   // What the cards name, where the board's blueprint gave them a field that names a record of another collection (`cardform.tsx`).
   const others = useOthers(project, table?.fields ?? [], 'board.others');
+  // The kinds its cards may be (card types, as its Settings says), where it keeps them, and what of those that ship it is offered.
+  const keepsKinds = table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false;
+  const [kinded, tookKinds] = useKinds(project, keepsKinds);
+  const kindRows = others.kinds?.rows ?? [];
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
   // What sits beside the board: a column's head says the rows that are about the column.
   const sat = useBeside(project, 'board');
+  // What the factory's bot does with the cards of each column, as the daemon says it (`rules.ts`).
+  const rules = useRules(project, boarded);
 
   // Arriving from search, or from a line of the inbox: open the card that was named, on a board that is showing already too.
   // A line of somebody's inbox opens it at the comment that named them (`at`, its place in the card's history).
@@ -146,16 +283,31 @@ export function BoardView({ project }: { project: string }) {
   useEffect(() => {
     const hint = board && stages !== undefined ? takeHint(`board:${project}`) : undefined;
     const item = hint?.item && board?.items.find((entry) => entry.id === hint.item);
-    if (item && board) openCard(item, aboutOf(board, table?.fields ?? [], others, stages ?? null, among(sat)), reload, hint?.at);
+    const about = () => aboutOf(board!, table?.fields ?? [], others, stages ?? null, among(sat));
+    if (item && board) openCard(item, about(), () => heard(item.id), hint?.at);
+    // A card of a long column that was not read is read to be opened.
+    else if (hint?.item && board) void api.boardItem(hint.item).then((card) => openCard(card, about(), () => heard(card.id), hint.at), () => undefined);
     // Asked at a column (the Tools panel's list said how many more it has): that column in view.
     if (hint?.column) document.querySelector(`.board > .column[data-column="${CSS.escape(hint.column)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' });
   }, [board === null || stages === undefined, named]);
 
-  // A card moved to another column, by whoever moved it, slides there (`cardslide.ts`); not while one is carried, nor the one let go by hand.
+  // A card moved to another column, by whoever moved it, slides there (`cardslide.ts`); not while one is carried, nor the one let go by hand,
+  // which is where it was let go: a move of it after that, by anyone, slides.
   const slid = useRef<HTMLDivElement>(null);
   const byHand = useRef<string | null>(null);
+  // What its keys move and give (`boardkeys.tsx`), from what it shows once it is read.
+  const keysNow = useBoardKeys(project);
+  // What every card is drawn with, kept the same from one drawing to the next where it is the same (`steady`).
+  const keptWords = useRef<{ key: string; value: string[] } | null>(null);
+  const keptPeople = useRef<{ key: string; value: { value: string; name: string }[] } | null>(null);
+  const keptActions = useRef<{ key: string; value: ReturnType<typeof among> } | null>(null);
+  const opening = useRef<(item: Item) => void>(() => undefined);
+  const keptRows = useRef<{ deps: unknown[]; value: Row[] } | null>(null);
+  const keptAbout = useRef<{ deps: unknown[]; value: About } | null>(null);
+  const keptLaid = useRef<{ deps: unknown[]; value: NonNullable<LayoutMenuProps['groups']> } | null>(null);
+  const stable = useMemo(() => ({ open: (item: Item) => opening.current(item), carry: (id: string | null) => (carrying.value = id) }), []);
   const arrangement = board ? arrangementOf(board.columns.map((column) => [column, board.items.filter((item) => item.status === column).sort((a, b) => a.position - b.position).map((item) => item.id)])) : '';
-  useCardSlide(slid, arrangement, dragging !== null, byHand);
+  useCardSlide(slid, arrangement, carrying.peek() !== null, byHand);
 
   if (none) {
     return (
@@ -168,13 +320,17 @@ export function BoardView({ project }: { project: string }) {
   if (missing) return <Empty title="This board cannot be shown">{missing}</Empty>;
   if (!board || !table || stages === undefined) return <div class="empty">Reading the board</div>;
 
-  // The views that are offered: an order is not, for now (`offered`).
-  const tabbed = offered(table.views);
-  const ways = layoutsOf(table.fields, table.views);
+  // The views that are offered, each as the reader changed it where they did: an order is not, for now (`offered`).
+  const tabbed = offered(asDrafted(table.views, table.drafts));
+  // A board's cards are worked, not studied.
+  const ways = layoutsOf(table.fields, table.views).filter((way) => way.kind !== 'study');
   const view = tabbed.find((one) => one.name === viewing) ?? tabbed[0] ?? FIRST;
   // What the view being looked at leaves out is not a column of it; a card is still opened to the whole of it.
   const hides = leftOut(view, table.fields);
   const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name));
+  // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
+  const stamped = [...columnsOf(table.fields), ...stampsOf(table.fields)];
+  const stamps = stampsShown(view, table.fields);
   // A list and a gallery say a card's fields side by side in the order the view's columns stand in; a table works its own out.
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
   const layout: Layout['kind'] = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
@@ -182,7 +338,7 @@ export function BoardView({ project }: { project: string }) {
   const day = goesBy('calendar', table.fields, view.by) ?? 'created';
   const look = (name: string) => {
     looking.current = seen.current = name;
-    setAdding(null);
+    setAdding(false);
     showView(project, 'board', name);
   };
   // A view is saved with the table: a new one, or the one being looked at, laid out or called something else.
@@ -190,11 +346,11 @@ export function BoardView({ project }: { project: string }) {
   // is made in its turn, from the views as the change before it left them and not as they are drawn here:
   // two columns switched in the time one save takes were each sent without the other.
   const viewsOf = (now: Collection): View[] => (now.views.length > 0 ? now.views : [FIRST]);
-  const save = (change: Change) =>
+  // A change to a view everybody sees is the reader's own until saved for everybody (`drafted.tsx`).
+  const save = (change: Change, asSeen = false) =>
     views.change(async (now) => {
       if (!now) return null;
-      const next = changed(now.fields, viewsOf(now), looking.current, change);
-      const saved = await attempt(() => api.saveView(project, 'board', next));
+      const { next, done: saved } = await sendChange(project, now, viewsOf(now), looking.current, change, asSeen);
       if (saved) {
         setTable(saved);
         look(next.name);
@@ -213,54 +369,213 @@ export function BoardView({ project }: { project: string }) {
       return left;
     });
   const where = keptIn({ ...table, store }, 'card');
-  // Every card, and those this view shows: all of them, unless it is held to some.
-  const every = board.items.map(rowOf);
-  const rows = shown(every, view.only, table.fields);
-  const items = rows.length === every.length ? board.items : board.items.filter((item) => rows.some((row) => row.id === item.id));
-  const people = agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name }));
-  const about = aboutOf(board, table.fields, others, stages, among(sat));
+  // Every card, and those this view shows: all of them, unless it is held to some, as it is saved or as the reader chose
+  // for now; of those, the ones that have the words typed in its search; in the order it is shown in (`viewfind.ts`).
+  const every = workedOut(keptRows, [board.items], () => board.items.map(rowOf));
+  const at = `${project}.board.${view.name}`;
+  // The words typed in the view's search: the reader's and the view's alone, kept by the tab in this browser
+  // (`viewtools.ts`). What they choose of its filter and order is a change to the view, theirs until saved for
+  // everybody where everybody sees it (`drafts.ts`), and it is shown as they have it.
+  const [mine, keepMine] = viewsKept(at);
+  const typed = mine.find ?? '';
+  const setTyped = (find: string) => keepMine((was) => ({ ...was, find }));
+  // What the view is filtered and sorted by (`filtering.ts`, `viewfilter.ts`); the order of a board from before, where
+  // its sorts come to one, is what a column read a window at a time is read in.
+  const filter = filterOf(view, table.fields);
+  const sorts = sortsOf(view).filter((one) => stamped.some((field) => field.name === one.field));
+  const whole = orderOf(sorts);
+  const people = steady(keptPeople, agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name })), agents.value.map((slot) => slot.name).join('\n'));
+  const heldIds = new Set(filtered(every, filter, table.fields, readerNow()).map((row) => row.id));
+  const inView = heldIds.size === every.length ? board.items : board.items.filter((item) => heldIds.has(item.id));
+  const words = steady(keptWords, wordsOf(typed), typed);
+  const priorities = table.fields.find((field) => field.name === 'priority')?.of ?? [];
+  const found = soughtIn(inView, typed, (actor) => people.find((one) => one.value === actor)?.name ?? actor);
+  const ranks = new Map(sorted(every, stamped, sorts).map((row, nth) => [row.id, nth]));
+  const items = sorts.length === 0 ? sortedBy(found, 'placed', priorities) : [...found].sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+  const byId = new Map(every.map((row) => [row.id, row]));
+  const rows = items.map((item) => byId.get(item.id)!);
+  const say = thingCalled(stamped, { ...others, board: { fields: table.fields, rows: every } }, people);
+  const about = workedOut(keptAbout, [board.items, board.columns, table.fields, others, stages, sat, agents.value], () => aboutOf(board, table.fields, others, stages, among(sat)));
   const open = (row: Row) => {
     const item = board.items.find((one) => one.id === row.id);
-    if (item) openCard(item, about, reload);
+    if (item) openCard(item, about, () => heard(item.id));
   };
+  opening.current = (item) => openCard(item, about, () => heard(item.id));
   const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open };
   // Where a board or an order gathers its cards in bands: by which field, and where what is folded is kept.
   const banded = layout === 'board' || layout === 'order' ? table.fields.find((field) => field.name === view.group) : undefined;
-  const at = `${project}.board.${view.name}`;
+  // Laid out in columns with nothing searched or held to, the board is read a column's window at a time; anything else
+  // needs every card, and has it read whole. What is in hand says which it is now (`windows`).
+  const held = filter.length > 0 || board.columns.some((column) => filtering(laneOf(view, column)));
+  const lanes = Object.fromEntries(board.columns.flatMap((column) => (laneOf(view, column).sort ? [[column, laneOf(view, column).sort!]] : [])));
+  // Sorted by columns that come to no order of before, the board is read whole and sorted here.
+  const narrowed = words.length > 0 || held || banded !== undefined || whole === null;
+  wanted.current = layout !== 'board' || narrowed ? null : { first: LONG, sort: whole ?? 'placed', lanes };
+  // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
+  const windowed = board.windows !== undefined && !narrowed;
+  const partial = layout === 'order' && board.windows !== undefined;
+  const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
+  // What the layout's menu offers to gather and hold the cards by, worked out of every card.
+  const groupsOf = workedOut(keptLaid, [every, table.fields, banded?.name, layout], () => groupable(table.fields, 'board', 'status', banded?.name, every));
+  // What a column shows of its cards is kept with the view (`lanes.ts`): saved as any change to it is.
+  const laneSaved = (column: string) => (lane: Lane) => save((view) => ({ name: view.name, kind: view.kind, lanes: withLane(view, column, lane, whole ?? 'placed') }));
+  // What the reader changed of the view and keeps to themselves: saved for everybody, or back to how it is saved.
+  const unsaved = draftOf(table.drafts, view.name) !== undefined;
+  const settle = (act: (name: string) => Promise<Collection>) =>
+    void views.change(async (now) => {
+      const done = now && (await attempt(() => act(view.name)));
+      if (done) setTable(done);
+      return done;
+    });
+  const forget = () => settle((name) => drafted(project, 'board', name, null));
+  const keepChosen = () => settle((name) => drafted(project, 'board', name, 'save'));
+  const tune = {
+    at,
+    fields: stamped,
+    rows: every,
+    filter,
+    sorts,
+    onFilter: (next: typeof filter) => void save((view) => ({ name: view.name, kind: view.kind, only: null, filter: next.length > 0 ? next : null })),
+    onSorts: (next: typeof sorts) => void save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: next.length > 0 ? next : null })),
+    say: (field: string, thing: string) => (thing === 'me' ? 'Me' : say(field, thing)),
+    what: 'card',
+  };
 
+  // The board's Settings: the Settings tab of the Tools panel beside the board. Its card types, where it keeps them,
+  // over how the view is laid out.
+  const layoutOf: LayoutMenuProps = {
+    settings: keepsKinds ? <CardTypes project={project} read={kinded} took={tookKinds} /> : undefined,
+    layouts: ways,
+    layout,
+    name: view.name,
+    onLayout: (kind) => save((view) => ({ name: view.name, kind })),
+    onRename: (name) => save((view) => ({ name, kind: view.kind, was: view.name })),
+    onRemove: tabbed.length > 1 ? remove : undefined,
+    options: [
+      ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
+      ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
+    ],
+    columns: listed({ fields: stamped, groups: table.groups, order: view.columns }, leftOut(view, stamped)),
+    onMove: (name, by) => save(steps(table.groups, name, by, true)),
+    onColumn: (name, shown) => save((view, fields) => (isStamped(name, fields) ? { name: view.name, kind: view.kind, stamps: turned(view, name, shown) } : { name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) })),
+    properties: stampsOf(table.fields).map((field) => ({ field, shown: stamps.includes(field) })),
+    onProperty: (name, shown) => save((view) => ({ name: view.name, kind: view.kind, stamps: turned(view, name, shown) })),
+    groups: groupsOf,
+    named: laid.named,
+    group: banded?.name ?? null,
+    onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+  };
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
-    setAdding(null);
+    setAdding(false);
     if (title) await attempt(() => api.addItem(project, { title, status: board.columns[0] }));
   };
-  const drop = async (column: string, before: string | null) => {
-    const id = dragging;
-    setDragging(null);
-    setOver(null);
-    if (!id || before === id) return;
+  // A card let go in a column goes before the card it was let go above, as the column shows them (`dropBefore`).
+  const drop = async (column: string, over: string | null, shown: Item[], fromFoot: boolean) => {
+    const id = carrying.peek();
+    carrying.value = null;
+    if (!id || over === id) return;
+    const before = dropBefore(shown.filter((card) => card.id !== id), over, fromFoot);
     byHand.current = id;
-    // Show the move at once; the event that follows confirms it.
-    setBoard({ ...board, items: moved(board.items, id, column, before) });
-    await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
-    reload();
+    // Show the move at once; what the change answers, and the word that follows, confirm it.
+    setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
+    const card = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
+    if (card) setBoard((was) => was && read(was, id, card, true));
+  };
+  // Cards moved by keys (`m`, then a column's letter), each to the foot of the column, as one dropped there.
+  const moveTo = async (ids: string[], column: string) => {
+    for (const id of ids) {
+      byHand.current = id;
+      setBoard((was) => was && { ...was, items: moved(was.items, id, column, null) });
+      const card = await attempt(() => api.changeItem(id, { status: column }));
+      if (card) setBoard((was) => was && read(was, id, card, true));
+    }
+  };
+  const giveTo = async (ids: string[], to: string | null) => {
+    for (const id of ids) {
+      const card = await attempt(() => api.changeItem(id, { assignee: to }));
+      if (card) setBoard((was) => was && read(was, id, card, true));
+    }
+  };
+  keysNow.current = { columns: board.columns, items: board.items, move: (ids, column) => void moveTo(ids, column), give: (ids, to) => void giveTo(ids, to) };
+  // The next window of a long column, from where the last left off.
+  const showMore = async (column: string) => {
+    const window = board.windows?.[column];
+    if (!window) return;
+    const got = await attempt(() => api.columnCards(project, column, window.sort, window.after));
+    if (got) setBoard((was) => was && more(was, column, got.cards, got.after, got.total, got.sort));
+  };
+  // What every card's face is drawn with (`boardcolumn.tsx`).
+  const byIdNow = new Map(board.items.map((item) => [item.id, item]));
+  const faces: Faces = {
+    words,
+    kinds: kindRows,
+    finished: board.columns.at(-1),
+    parts: partsIndex(board.items, board.rest, board.columns.at(-1)),
+    parentOf: (card) => {
+      const parent = parentOf(card.more);
+      const one = parent ? (byIdNow.get(parent)?.title ?? board.called?.[parent]) : undefined;
+      return parent && one !== undefined ? { id: parent, title: one } : null;
+    },
+    actions: steady(keptActions, about.actions, JSON.stringify(about.actions)),
+    stamps,
+    people,
+    holds: (card) => holdsOf(holding, card),
+    said: (card) => talked[card],
+    onOpen: stable.open,
+    onCarry: stable.carry,
   };
 
-  // What can be done to a board is lines of its gear (`gear.ts`), each with a drawing of what it does. How the view is laid
-  // out is one of them: it puts away whatever else is open over the page, and hangs where the menu was.
+  // A card is added in the drawer, in a form that stands in the board's first column, which is the one shown first, until
+  // another is chosen there (`newcard.tsx`). It is the board's own action, offered at the right of the row its views
+  // are on, to whoever may change a card; no column has a `+` of its own. Once added it is drawn at once from what adding
+  // answered, at the foot of the column it was added to, before the board is read again. Where a word that it moved
+  // came before that answer (a fleet takes a card on from Ready within a few milliseconds), it is put where the word
+  // says once it has been seen where it was added, so that it slides on from there as any card moved does
+  // (`cardsmoved.ts`), and is never seen to appear where it was taken.
+  const writes = covers(me.value?.principal.scopes ?? [], 'board:write');
+  // The whole view's filter and order, in the panel as in the row of views: the reader's until saved.
+  const added = (card: Item) => {
+    setBoard((was) => (was && !was.items.some((one) => one.id === card.id) ? { ...was, items: [...was.items, card] } : was));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        setBoard((was) => {
+          if (!was) return was;
+          const items = moves.placed(was.items);
+          return items === was.items ? was : { ...was, items };
+        }),
+      ),
+    );
+  };
+  const addCard = () => openNewCard(project, board.columns[0] ?? '', about, added);
+  // What can be done to a board is lines of its Details (`gear.ts`), each with a drawing of what it does.
   const does: Record<Tool, () => void> = {
-    card: () => setAdding(board.columns[0] ?? null),
+    // The same drawer where the view is laid out as a board; laid out another way, a card's title is written in place.
+    card: () => (layout === 'board' ? addCard() : setAdding(true)),
     column: () => setShaping('add'),
     arrange: () => setShaping('arrange'),
-    layout: () => {
-      pressOutside();
-      setLaying(true);
-    },
   };
-  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil, layout: () => <LayoutMark kind={layout} /> };
-  const tools = (): MenuLines =>
-    boardLines(board.columns, ways.find((way) => way.kind === layout)?.name).flatMap((line, at) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), apart: at === 0, act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]);
+  const drawn: Record<Tool, () => ComponentChildren> = { card: signs.plus, column: signs.plus, arrange: signs.pencil };
+  const toolDetails = (): Detail[] => [
+    { heading: 'Board', lines: boardLines(board.columns).flatMap((line) => [{ label: line.label, hint: line.hint, mark: drawn[line.does](), act: does[line.does] }, ...(line.note ? [note(line.note)] : [])]) },
+  ];
+  // Every card as it is now where the board was read a window at a time, to be written out or read a file against.
+  const everyCard = board.windows ? { read: () => api.board(project).then((whole) => whole.items.map(rowOf)), count: cardsAll } : undefined;
 
+  // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
+    <>
+    <TableWith
+      tools={tools}
+      panel={() => (
+        <TableTools
+          tools={tools}
+          what="card"
+          layout={layoutOf}
+          details={() => <TableDetails tab={{ kind: 'board', project }} table={table} rows={every} what="card" every={everyCard} lead={() => startDetails(project, 'board')} doings={toolDetails} />}
+        />
+      )}
+    >
     <div class="split" ref={slid}>
       <div class="view-head">
         <Titled>
@@ -268,7 +583,7 @@ export function BoardView({ project }: { project: string }) {
             {projectName(project)} {headWord(project, 'board', 'board')}
           </h1>
           <ThingWas project={project} thing="board" />
-          <span class="muted">{items.length < board.items.length ? `${items.length} of ` : ''}{board.items.length === 1 ? '1 card' : `${board.items.length} cards`}</span>
+          <span class="muted">{items.length < board.items.length ? `${items.length} of ` : ''}{cardsAll === 1 ? '1 card' : `${cardsAll} cards`}</span>
           {where && (
             <span class="faint" title={where.more}>
               {where.words}
@@ -276,52 +591,55 @@ export function BoardView({ project }: { project: string }) {
           )}
         </Titled>
         <span class="grow" />
-        <TableActs
-          tab={{ kind: 'board', project }}
-          table={table}
-          rows={every}
-          what="card"
-          menu={() => startLines(project, 'board')}
-          tools={tools}
-          last
-          hung={(gear) =>
-            laying && (
-              <HungLayout
-                from={gear}
-                onClose={() => setLaying(false)}
-                layouts={ways}
-                layout={layout}
-                name={view.name}
-                onLayout={(kind) => save((view) => ({ name: view.name, kind }))}
-                onRename={(name) => save((view) => ({ name, kind: view.kind, was: view.name }))}
-                onRemove={tabbed.length > 1 ? remove : undefined}
-                options={[
-                  ['Show vertical lines', lines, (on) => (setLines(on), keep('client.table.lines', on ? 'yes' : 'no'))],
-                  ['Wrap all content', wrap, (on) => (setWrap(on), keep('client.table.wrap', on ? 'yes' : 'no'))],
-                ]}
-                columns={listed({ fields: columnsOf(table.fields), groups: table.groups, order: view.columns }, hides)}
-                onMove={(name, by) => save(steps(table.groups, name, by, true))}
-                onColumn={(name, shown) => save((view, fields) => ({ name: view.name, kind: view.kind, hides: leavingOut(view, fields, name, shown) }))}
-                groups={groupable(table.fields, 'board', 'status', banded?.name, every)}
-                holdings={holdable(table.fields, layout === 'board' ? 'status' : null, every, view.only)}
-                only={view.only}
-                onOnly={(only) => save((view) => ({ name: view.name, kind: view.kind, only }))}
-                group={banded?.name ?? null}
-                onGroup={(name) => save((view) => ({ name: view.name, kind: view.kind, group: name }))}
-              />
-            )
-          }
-        />
-        {/* A new view leaves out what the board says is left out to begin with, whatever the one being looked at shows. */}
-        <ViewTabs
-          views={tabbed}
-          current={view.name}
-          ways={ways}
-          onSelect={look}
-          onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields) }))}
-        />
-        <Held only={view.only} fields={table.fields} what="card" shown={items.length} of={board.items.length} onClear={() => save((view) => ({ name: view.name, kind: view.kind, only: null }))} />
+        <TableActs tab={{ kind: 'board', project }} table={table} rows={every} tool={tools.tool} last />
+        {/* One row for the board's views, on its left, and what can be done to the board, on its right. With more views
+            than fit beside the actions the views take a row of their own under them, where they scroll sideways, and the
+            actions stay where they were (`.view-bar` in `table.css`). */}
+        <div class="view-bar">
+          {/* A new view leaves out what the board says is left out to begin with, whatever the one being looked at shows. */}
+          <ViewTabs
+            views={tabbed}
+            current={view.name}
+            ways={ways}
+            {...tabMenu(
+              {
+                all: tabbed,
+                of: { project, name: 'board' },
+                current: view.name,
+                look,
+                rename: layoutOf.onRename,
+                duplicate: () => void save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }), true),
+                // A view of the reader's own is shared by whoever may change a card.
+                share: writes ? () => settle((name) => shareView(project, 'board', name)) : undefined,
+                settings: () => tools.show('layout'),
+                remove: layoutOf.onRemove,
+              },
+              renamed,
+            )}
+            onSelect={look}
+            onAdd={(kind) => save((_, fields, all) => ({ name: nameFor(kind, all.map((one) => one.name)), kind, hides: leftOutAtFirst(fields), stamps: AT_FIRST }))}
+          />
+          {/* The board's own action, adding a card, for whoever may. */}
+          {writes && (
+            <div class="board-acts" role="group" aria-label="Board actions">
+              <button type="button" class="board-act" onClick={addCard}>
+                <span aria-hidden="true">+</span>
+                Add card
+              </button>
+            </div>
+          )}
+        </div>
+        {/* The view's own search, filter and order, under its tabs on the left; each view has its own. */}
+        <TuneRow {...tune} end={unsaved && <DraftBar onSave={writes ? keepChosen : undefined} onReset={forget} />}>
+          <FindBox key={view.name} typed={typed} onTyped={setTyped} />
+        </TuneRow>
       </div>
+      <MovingSaid project={project} />
+      <div class="table-body">
+      {/* Laid out by what comes first, what each card waits on is worked out of every card: what was read a window at
+          a time is not shown, for the moment until the board has been read whole. A table, a list, a gallery and a
+          calendar draw what is in hand meanwhile, and the rest as it comes. */}
+      {partial && <div class="empty">Reading the board</div>}
       {layout === 'calendar' && (
         <CalendarLayout
           {...laid}
@@ -330,7 +648,7 @@ export function BoardView({ project }: { project: string }) {
             day === 'due'
               ? async (row, to) => {
                   await attempt(() => api.changeItem(row.id, { due: to }));
-                  reload();
+                  heard(row.id);
                 }
               : undefined
           }
@@ -340,105 +658,84 @@ export function BoardView({ project }: { project: string }) {
         <TableLayout
           {...laid}
           of={{ project, name: 'board', then: reload }}
-          heads={{ view, fields: columnsOf(table.fields), groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
+          fields={[...laid.fields, ...stamps]}
+          heads={{ view, fields: stamped, groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
           lines={lines}
           wrap={wrap}
-          adding={adding !== null}
+          ordered={sorts.length > 0}
+          adding={adding}
           onChange={async (row, field, value) => {
             await attempt(() => api.changeItem(row.id, { [field.name]: value }));
-            reload();
+            heard(row.id);
           }}
           onAdd={addFirst}
         />
       )}
       {(layout === 'list' || layout === 'gallery') && (
         <div class="rows-page">
-          {adding !== null && <NewCard onDone={addFirst} />}
-          {layout === 'list' ? <ListLayout {...laid} fields={inOrder} /> : <GalleryLayout {...laid} fields={inOrder} />}
+          {adding && <NewCard onDone={addFirst} />}
+          {/* Sorted for the whole view, a list and a gallery are in its order; as placed, by number as they always were. */}
+          {layout === 'list' ? <ListLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} /> : <GalleryLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} />}
         </div>
       )}
-      {layout === 'order' && (
-        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} above={adding !== null && <NewCard onDone={addFirst} />} marks={(row) => <CardMarks item={board.items.find((item) => item.id === row.id)!} />} />
+      {layout === 'order' && !partial && (
+        <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} opened={words.length > 0} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (
+            <>
+              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
+              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />
+            </>
+          )} />
       )}
-      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} each={(only, first) => <div class="board">
-        {board.columns.map((column) => {
-          const cards = items.filter((item) => item.status === column && (!only || only.some((row) => row.id === item.id))).sort((a, b) => a.position - b.position);
+      {layout === 'board' && <Bands rows={rows} by={banded} named={laid.named} at={at} opened={words.length > 0} each={(only, _, key) => <div class="board" data-board={project}>
+        {board.columns.map((column, nth) => {
+          // Of the cards the view holds in the column (and the band), those with the words typed, as its lane shows them.
+          const inBand = (item: Item) => !banded || key === undefined || (key === '' ? holds(byId.get(item.id)!, banded).length === 0 : holds(byId.get(item.id)!, banded).includes(key));
+          const here = only && new Set(only.map((row) => row.id));
+          const all = inView.filter((item) => item.status === column && inBand(item));
+          const shownHere = items.filter((item) => item.status === column && (!here || here.has(item.id)));
+          const lane = laneOf(view, column);
+          // Read a window at a time, a column counts every card it has, and is shown in the order it was read in.
+          const total = windowed ? totalOf(board, column) : all.length;
+          const word = lane.sort ?? whole;
+          const order = board.windows?.[column]?.sort ?? (word ? shownAs(word, total) : 'sorted');
+          const laned = laneCards(shownHere, shownHere.map(rowOf), lane, table.fields, priorities, whole);
+          const cards = order === 'arrived' ? arrived(laned) : laned;
+          const said = saidOf(rules, column);
           return (
-            <section
+            <BoardColumn
               key={column}
-              data-column={column}
-              class={classes('column', over?.column === column && 'over')}
-              onDragOver={(event) => {
-                if (!dragging) return;
-                event.preventDefault();
-                const before = cardBelow(event);
-                if (over?.column !== column || over.before !== before) setOver({ column, before });
-              }}
-              onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                void drop(column, cardBelow(event));
-              }}
-            >
-              <div class="column-head">
-                <span class="grow column-name">
-                  <span>{column}</span>
-                  <ColumnSetUp project={project} sat={sat} column={column} columns={board.columns} />
-                </span>
-                <span class="faint">{cards.length}</span>
-                <button class="ghost icon" aria-label={`Add a card to ${column}`} onClick={() => setAdding(column)}>
-                  +
-                </button>
-              </div>
-              <div class="cards">
-                {adding === column && first && (
-                  <NewCard
-                    onDone={async (title) => {
-                      setAdding(null);
-                      if (title) await attempt(() => api.addItem(project, { title, status: column }));
-                    }}
-                  />
-                )}
-                {cards.map((item) => (
-                  <article
-                    key={item.id}
-                    class={classes('card', dragging === item.id && 'dragging')}
-                    data-card={item.id}
-                    data-slides={item.id}
-                    draggable
-                    tabIndex={0}
-                    style={over?.column === column && over.before === item.id ? 'box-shadow:0 -2px 0 var(--accent)' : ''}
-                    onDragStart={(event) => {
-                      event.dataTransfer?.setData('text/plain', item.id);
-                      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-                      setDragging(item.id);
-                    }}
-                    onDragEnd={() => {
-                      setDragging(null);
-                      setOver(null);
-                    }}
-                    onClick={() => openCard(item, about, reload)}
-                    onKeyDown={(event) => event.key === 'Enter' && openCard(item, about, reload)}
-                  >
-                    <span class="id">{item.id}</span>
-                    <span class="card-name">{item.title}</span>
-                    <Waiting item={item} actions={about.actions} />
-                    {hasMarks(item) && (
-                      <span class="row">
-                        <CardMarks item={item} />
-                      </span>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </section>
+              column={column}
+              keyed={{ project, nth, count: board.columns.length }}
+              cards={cards}
+              left={leftOf(board, column)}
+              onMore={() => showMore(column)}
+              carrying={carrying}
+              onDrop={(before) => void drop(column, before, cards, order === 'arrived')}
+              faces={faces}
+              head={
+                <div class="column-head">
+                  <span class="grow column-name">
+                    <span>{column}</span>
+                    <ColumnMenu project={project} column={column} sat={sat} said={said} bot={rules.bot} lane={lane} sort={whole ?? undefined} shown={cards.length} total={total} fields={table.fields} rows={all.map(rowOf)} named={laid.named} onLane={laneSaved(column)} />
+                  </span>
+                  {/* What the bot's rules say of the column, one plain sentence under its name, only where it tells something. */}
+                  {said?.head && (
+                    <span class="faint column-rule" title={said.head}>
+                      {said.head}
+                    </span>
+                  )}
+                  <ColumnCount lane={lane} sought={words.length > 0} shown={cards.length} total={total} onClear={filtering(lane) ? () => laneSaved(column)(cleared(lane)) : undefined} />
+                </div>
+              }
+            />
           );
         })}
       </div>} />}
-      {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+      </div>
     </div>
+    </TableWith>
+    {shaping && <Columns project={project} board={board} adding={shaping === 'add'} onClose={() => setShaping(null)} />}
+    </>
   );
 }
 
@@ -512,16 +809,6 @@ function Columns({ project, board, adding, onClose }: { project: string; board: 
   );
 }
 
-/** The card the pointer is above, so a dropped card lands before it. */
-function cardBelow(event: DragEvent): string | null {
-  const column = event.currentTarget as HTMLElement;
-  for (const card of column.querySelectorAll<HTMLElement>('[data-card]')) {
-    const box = card.getBoundingClientRect();
-    if (event.clientY < box.top + box.height / 2) return card.dataset.card ?? null;
-  }
-  return null;
-}
-
 /** The items as they will be once `id` is in `column`, before `before`. */
 export function moved(items: Item[], id: string, column: string, before: string | null): Item[] {
   const others = items.filter((item) => item.status === column && item.id !== id).sort((a, b) => a.position - b.position);
@@ -533,6 +820,11 @@ export function moved(items: Item[], id: string, column: string, before: string 
   return items.map((item) => (item.id === id ? { ...item, status: column, position } : item));
 }
 
+/**
+ * A card's title written in place, over a list, a gallery or an order of the cards: added to the board's
+ * first column on Enter or as the field is left. A board's columns have none, and no `+` either: a card is
+ * added in the drawer (`newcard.tsx`).
+ */
 function NewCard({ onDone }: { onDone: (title: string) => void }) {
   const [title, setTitle] = useState('');
   const input = useFocus<HTMLInputElement>();
@@ -565,5 +857,10 @@ function NewCard({ onDone }: { onDone: (title: string) => void }) {
 
 function openCard(item: Item, about: About, changed: () => void, at?: number): void {
   // Each card's form is its own: one opened while another is showing does not take over what was typed for that one.
-  drawer.value = { title: item.id, body: () => <CardForm key={item.id} item={item} about={about} at={at} onChanged={changed} onDone={() => (drawer.value = null)} />, gone: goneBy(() => api.record(item.id)) };
+  drawer.value = {
+    title: item.id,
+    body: () => <CardForm key={item.id} item={item} about={about} at={at} onChanged={changed} onDone={() => (drawer.value = null)} />,
+    gone: goneBy(() => api.record(item.id)),
+    page: { tab: { kind: 'board', project: item.project }, card: item.id },
+  };
 }

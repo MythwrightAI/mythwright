@@ -56,16 +56,24 @@ pub const TABLES: &[(&str, Told)] = &[
     ("sessions", Told::Factory),
     ("credentials", Told::Factory),
     ("invites", Told::Factory),
+    // The record of elevated access, and what was done in each: the
+    // factory's, and it goes into a copy whole, as its history does.
+    ("elevations", Told::Factory),
+    ("elevated_did", Told::Factory),
     // The themes somebody made, and the one they chose: kept with their
     // account, and nobody's project's.
     ("themes", Told::Factory),
     ("themes_chosen", Told::Factory),
     // How somebody arranged the side panel: kept with their account.
     ("arranged", Told::Factory),
+    // What somebody changed of a view and keeps to themselves: with their account.
+    ("drafted", Told::Factory),
     // How a time is written for somebody: kept with their account.
     ("clocked", Told::Factory),
     // How what somebody reads looks for them: kept with their account.
     ("appearance", Told::Factory),
+    // The keys somebody bound to the client's commands: kept with their account.
+    ("keymaps", Told::Factory),
     // Groups of people and agents, and who is in each: the factory's.
     ("groups", Told::Factory),
     ("group_members", Told::Factory),
@@ -80,6 +88,7 @@ pub const TABLES: &[(&str, Told)] = &[
     ("channel_members", Told::Factory),
     // What a channel keeps to hand: the channel's, whatever project it names.
     ("channel_docs", Told::Factory),
+    ("channel_pins", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.
     ("discussing", Told::Factory),
     ("discussions", Told::Factory),
@@ -95,6 +104,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("records", Told::Says("project")),
     // A line of history is its record's.
     ("record_history", Told::Reads(OF_ITS_RECORD)),
+    // What a record's words were before a change is its record's, as its line is.
+    ("record_earlier", Told::Reads(OF_ITS_RECORD)),
     // Cards from before a board was a table: read once, never written.
     ("board_items", Told::Says("project")),
     // What groups projects and channels: the factory's own, whatever
@@ -109,6 +120,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("asked", Told::Says("project")),
     // What is attached to a record: its record's project's.
     ("record_attachments", Told::Says("project")),
+    // Who looked at a table or its records: the table's project's.
+    ("page_views", Told::Says("project")),
 ];
 
 /// The tables of [`TABLES`] whose rows a project's own journal keeps,
@@ -123,12 +136,14 @@ pub const TABLES: &[(&str, Told)] = &[
 /// it goes before either.
 pub const KEPT_APART: &[(&str, i64)] = &[
     ("record_history", journal::keeps::RECORDS),
+    ("record_earlier", journal::keeps::RECORDS),
     ("records", journal::keeps::RECORDS),
     ("collections", journal::keeps::RECORDS),
     ("project_files", journal::keeps::RECORDS),
     ("trash", journal::keeps::RECORDS),
     ("asked", journal::keeps::RECORDS),
     ("record_attachments", journal::keeps::RECORDS),
+    ("page_views", journal::keeps::RECORDS),
 ];
 
 /// Says to the factory's own journal what a project's journal that keeps

@@ -1,6 +1,8 @@
 // The tabs of a card's form, one row of them: Details, the card itself (its form, what a card that was left
-// says, what it cost); Comments, what was said on it, with the box
-// something is said in; History, what happened to it; and then a tab for
+// says); Stages, how it is worked (its path, its review policy and asks, what it cost: `cardprocess.tsx`), which
+// its form hands in; Comments, what was said on it, with the box
+// something is said in; Members, everyone on it and what each does there
+// (`cardmembers.tsx`); History, what happened to it; and then a tab for
 // each table that sits beside the card's board and whose rows are each
 // about a card (`cardtabs.ts`). A tab of rows lists the rows about this
 // card, each with what it says, a way to open it whole, and under it the
@@ -27,10 +29,16 @@ import { RENAMING, knownBy, naming, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
+import { MembersPanel, useMembersCount } from './cardmembers.tsx';
+import { CommitLink } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { RecordTabs } from './recordtabs.tsx';
 import type { MoreTab } from './recordtabs.tsx';
+import type { Replying } from './replybox.tsx';
 import { rowsOf } from './within.tsx';
+
+/** What is kept of a card's form showing its Members: a word no table is called, as no name of one begins with `@`. */
+export const MEMBERS_TAB = '@members';
 
 /**
  * A card's form (`children`) under the one row of its tabs: the tabs every
@@ -39,11 +47,14 @@ import { rowsOf } from './within.tsx';
  * asker's row is marked in its table's tab. Which tab shows is kept by the
  * tab the drawer is beside, as what is typed in the form is.
  */
-export function CardTabs({ project, card, lines, box, at, asking = null, may = false, children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; children: ComponentChildren }) {
+export function CardTabs({ project, card, lines, box, head, at, asking = null, may = false, reply = null, next = [], children }: { project: string; card: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; asking?: Question | null; may?: boolean; reply?: Replying | null; next?: MoreTab[]; children: ComponentChildren }) {
   const tables = aboutCards('board', collections.value[project] ?? []);
-  const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table), table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
+  // Which shows is kept by the table's name, as Comments asks for it (`cardasked.ts`); it is called as its key says (`tabOf`).
+  const more: MoreTab[] = tables.map((table) => ({ which: table.name, label: tabOf(table).label, table: table.name, panel: () => <AboutCard project={project} table={table} card={card} asking={asking} /> }));
+  const members = useMembersCount(card);
+  const beside: MoreTab[] = [{ which: MEMBERS_TAB, label: 'Members', count: members, panel: () => <MembersPanel card={card} /> }];
   return (
-    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} at={at} may={may} project={project} more={more} class="card-tabs">
+    <RecordTabs record={card} kept={`card-tab:${card}`} of="What is kept of this card" lines={lines} box={box} head={head} at={at} may={may} reply={reply} project={project} next={next} beside={beside} more={more} counted class="card-tabs">
       {children}
     </RecordTabs>
   );
@@ -77,7 +88,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
     openRow(project, name, row, was ? () => (drawer.value = was) : undefined);
   };
   return (
-    <div class="about-card" aria-label={tabOf(table)}>
+    <div class="about-card" aria-label={tabOf(table).label}>
       {mine.length === 0 && <p class="faint">No {one} of this card yet.</p>}
       {mine.map((row) => (
         <section key={row.id} class={classes('about-card-row', asking?.asker === row.id && 'about-card-asks')} data-row={row.id}>
@@ -90,7 +101,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
               Open
             </button>
           </div>
-          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} />
+          <Cells cells={cellsOf(row, table.fields, table.about ? [table.about] : [])} branches={branches} project={project} />
           {under.map(({ table: other, field }, index) => {
             const named = naming(heldUnder[index]!.rows.value ?? [], field, row.id);
             if (named.length === 0) return null;
@@ -106,7 +117,7 @@ function AboutCard({ project, table, card, asking }: { project: string; table: C
                       {knownBy(each, other.fields)}
                     </button>
                     {asked && <span class="about-card-asking">named in what is asked</span>}
-                    <Cells cells={cellsOf(each, other.fields, [field])} branches={branches} />
+                    <Cells cells={cellsOf(each, other.fields, [field])} branches={branches} project={project} />
                   </div>
                   );
                 })}
@@ -147,7 +158,7 @@ export function useBranches(project: string): Branch[] {
 }
 
 /** What a row says, a line a thing: a flag by its name, a list a line each, long words folded, a branch as itself, an address a link. */
-export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }) {
+export function Cells({ cells, branches, project }: { cells: Cell[]; branches: Branch[]; project: string }) {
   if (cells.length === 0) return null;
   return (
     <dl class="about-card-cells">
@@ -159,7 +170,7 @@ export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }
             <>
               <dt class="faint">{cell.name}</dt>
               <dd>
-                <Said cell={cell} branch={branches.find((branch) => branch.name === cell.says)} />
+                <Said cell={cell} branch={branches.find((branch) => branch.name === cell.says)} project={project} />
               </dd>
             </>
           )}
@@ -169,7 +180,7 @@ export function Cells({ cells, branches }: { cells: Cell[]; branches: Branch[] }
   );
 }
 
-function Said({ cell, branch }: { cell: Cell; branch: Branch | undefined }) {
+function Said({ cell, branch, project }: { cell: Cell; branch: Branch | undefined; project: string }) {
   const [open, setOpen] = useState(false);
   if (branch) {
     return (
@@ -179,7 +190,11 @@ function Said({ cell, branch }: { cell: Cell; branch: Branch | undefined }) {
         </button>
         {open && (
           <span class="faint about-card-commit">
-            at <code>{branch.commit.slice(0, 10)}</code> {ago(branch.at)}: {branch.subject}
+            at{' '}
+            <CommitLink project={project} commit={branch.commit}>
+              <code>{branch.commit.slice(0, 10)}</code>
+            </CommitLink>{' '}
+            {ago(branch.at)}: {branch.subject}
           </span>
         )}
       </span>

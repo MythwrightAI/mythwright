@@ -67,6 +67,8 @@ pub const FORKED: &str = "forked";
 /// A project's environments, each with its variables, by the project
 /// and the environment's name.
 pub const PROJECT_ENVIRONMENTS: &str = "project.environments";
+/// Who a project's environments as a whole are kept to, by the project.
+pub const PROJECT_ENVIRONMENTS_MEMBERS: &str = "project.environments.members";
 /// How a running tree comes by new texts.
 pub const TAKING: &str = "taking";
 /// The variables of the profile, the copy of the factory: kept under the
@@ -110,6 +112,11 @@ pub const KEPT: &[(&str, Whose, &str)] = &[
         PROJECT_ENVIRONMENTS,
         Whose::Project,
         "what a project's environments say is read by every instance of the project, and goes where the project goes",
+    ),
+    (
+        PROJECT_ENVIRONMENTS_MEMBERS,
+        Whose::Project,
+        "who a project's environments are kept to is said of them, and goes where the project goes",
     ),
     (OWED.0, Whose::Conductor, "a note of the journal's own, of what it may still have in another"),
     (

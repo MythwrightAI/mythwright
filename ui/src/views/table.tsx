@@ -15,12 +15,26 @@ import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
 import { choosable, dayOf, dayString, heading, idsOf, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
-import { classes } from '../util.ts';
+import { actorKind, classes, initials } from '../util.ts';
 import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
-import { RelationLinks, RelationPick } from './relation.tsx';
+import { RelationPick } from './relation.tsx';
+import { attachingOf } from './picturein.tsx';
+import { WriteBox } from './writebox.tsx';
+import { exactly, since } from '../stamps.ts';
+import { namer } from './stamped.tsx';
+import { Twist } from '../ui.tsx';
+
+/** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
+export function When({ at }: { at: number }) {
+  return (
+    <time class="cell-when" dateTime={new Date(at).toISOString()} title={exactly(at)}>
+      {since(at)}
+    </time>
+  );
+}
 
 /** Someone an `actor` field can hold: what is kept, and what they are called. */
 export interface Person {
@@ -42,11 +56,15 @@ export interface Rows {
   within?: (row: Row) => ComponentChildren;
   /** The table's columns in groups, where it says any: a table is drawn with their headings over its heads (`groups.ts`). */
   groups?: Group[] | null;
+  /** The rows are in the order they are to be drawn in, as the reader sorted them: a list or a gallery orders them no other way. */
+  inOrder?: boolean;
 }
 
 /** What is in a cell, as it is read. */
 export function Shown({ field, value, people, others }: { field: Field; value: unknown; people: Person[]; others?: Named }) {
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  // A moment every row has: how long ago, in the reader's words, and exactly when on pointing at it, in their zone.
+  if (field.kind === 'time') return <When at={Number(value)} />;
   if (field.kind === 'record') {
     const one = named(field, value, others ?? {});
     if (!one) return null;
@@ -91,7 +109,14 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
   if (field.kind === 'actor') {
     const words = String(value);
     const known = people.find((person) => person.value === words);
-    return <span class={classes('cell-who', words.startsWith('agent:') && 'agent')}>{known?.name ?? words.slice(words.indexOf(':') + 1)}</span>;
+    const name = known?.name ?? namer(people)(words);
+    // Their face first, as on a card's face: the same somebody looks the same in every view of the board.
+    return (
+      <span class={classes('cell-who', words.startsWith('agent:') && 'agent')}>
+        <span class={classes('avatar', 'face', actorKind(words))} data-letters={initials(name)} aria-hidden="true" />
+        {name}
+      </span>
+    );
   }
   if (field.kind === 'date') return <>{dayWritten(String(value))}</>;
   return <>{said(value)}</>;
@@ -280,8 +305,10 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
  * is pressed and then left, this stays open among the others until the
  * form is saved, and says each change as it is made.
  */
-export function FieldInput({ project, field, value, people, others, self, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onChange: (next: unknown) => void }) {
+export function FieldInput({ project, field, value, people, others, self, placeholder, says, onChange }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; placeholder?: string; says?: string; onChange: (next: unknown) => void }) {
   const name = heading(field);
+  // A line under it saying what it does, where whoever draws it says one.
+  const note = says ? <span class="field-says faint">{says}</span> : null;
   if (isScopes(field)) {
     // A list of scopes is read and filled by area, as it is in a table's cell.
     return (
@@ -302,12 +329,13 @@ export function FieldInput({ project, field, value, people, others, self, onChan
     );
   }
   if (field.kind === 'record' || field.kind === 'records') {
-    // What it names, each opening what it names, and chosen from that table by typing (`relation.tsx`).
+    // What it names, shown once as the picker's tags, each pressed for a menu that goes to it, and chosen from that
+    // table by typing (`relation.tsx`).
     return (
       <div class="field-many field-relation">
         <span>{name}</span>
-        {project && <RelationLinks project={project} field={field} value={value} others={others ?? {}} there />}
-        <RelationPick field={field} value={value} others={others ?? {}} self={self} label={name} onChange={onChange} />
+        <RelationPick project={project} field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
+        {note}
       </div>
     );
   }
@@ -334,7 +362,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
     return (
       <div class="field-many">
         <span>{name}</span>
-        <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
+        <Select label={name} chosen={now ? [now] : []} options={offeredBy(field)} makes clears placeholder={placeholder} onChange={(next) => onChange(next[0] === undefined ? '' : String(next[0]))} />
+        {note}
       </div>
     );
   }
@@ -352,7 +381,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
     return (
       <div class="field-many">
         <span>{name}</span>
-        <Select label={name} chosen={items} options={field.of} many makes onChange={(next) => onChange(next.map(String))} />
+        <Select label={name} chosen={items} options={field.of} many makes placeholder={placeholder} onChange={(next) => onChange(next.map(String))} />
+        {note}
       </div>
     );
   }
@@ -360,12 +390,8 @@ export function FieldInput({ project, field, value, people, others, self, onChan
   // Words that run over a line, or to several, are read and written as such.
   const words = said(value);
   if (!number && (words.includes('\n') || words.length > 80)) {
-    return (
-      <label>
-        {name}
-        <textarea rows={Math.min(14, Math.max(3, words.split('\n').length + Math.floor(words.length / 90)))} value={words} onInput={(event) => onChange(event.currentTarget.value)} />
-      </label>
-    );
+    // Written in as a document is, as a card's details are, and kept as the Markdown it was (`writebox.tsx`).
+    return <WriteBox label={name} lines={Math.min(14, Math.max(3, words.split('\n').length + Math.floor(words.length / 90)))} value={words} picturing={self ? attachingOf(self) : undefined} onChange={onChange} />;
   }
   return (
     <label>
@@ -373,6 +399,7 @@ export function FieldInput({ project, field, value, people, others, self, onChan
       <input
         type="text"
         inputMode={number ? 'decimal' : undefined}
+        placeholder={placeholder}
         value={said(value)}
         onBlur={(event) => field.zoned && onChange(ownZone(field, event.currentTarget.value))}
         onInput={(event) => {
@@ -389,7 +416,7 @@ export function FieldInput({ project, field, value, people, others, self, onChan
 export function Turn({ open, called, onTurn }: { open: boolean; called: string; onTurn: () => void }) {
   return (
     <button class="within-turn" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} what is in ${called}`} title="What names this, in the other tables" onClick={onTurn}>
-      {open ? '▾' : '▸'}
+      <Twist open={open} />
     </button>
   );
 }
@@ -408,12 +435,12 @@ function Aside({ fields, row, people, others }: { fields: Field[]; row: Row; peo
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
   return (
     <div class="rows-list">
-      {sorted(rows, fields, null).map((row) => {
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
         const called = said(title && row.data[title.name]) || row.id;
         const line = (
           <button key={row.id} class="rows-line" onClick={() => onOpen(row)}>
@@ -441,13 +468,13 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
 }
 
 /** A card a record. */
-export function GalleryLayout({ fields, rows, people, named: others, onOpen }: Rows) {
+export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder }: Rows) {
   const title = titleField(fields);
   // What a record says at length, if it says anything: its other text.
   const words = fields.find((field) => field.kind === 'text' && field !== title);
   return (
     <div class="rows-gallery">
-      {sorted(rows, fields, null).map((row) => (
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => (
         <button key={row.id} class="rows-card" onClick={() => onOpen(row)}>
           <strong>{said(title && row.data[title.name]) || row.id}</strong>
           {words && said(row.data[words.name]) && <span class="rows-card-words">{said(row.data[words.name])}</span>}

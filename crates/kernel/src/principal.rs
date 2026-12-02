@@ -29,6 +29,12 @@ pub struct Principal {
     /// with is kept as its principal, and so says which key applied it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// What this person holds only while elevated ([`ELEVATED`]) and is
+    /// not elevated for now: so that what is refused for want of it says
+    /// to confirm who they are, and not that they do not hold it. Nothing
+    /// for a program, which never holds it at all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub held_back: Vec<String>,
 }
 
 /// Every scope the system checks, with what it allows.
@@ -97,6 +103,12 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     ("shell", "run commands on a device"),
     (
+        "http:send",
+        "send a request to an address outside the factory, from the daemon: a saved request, or a blueprint's \
+         `http.request`; nothing leaves the machine but by somebody holding this. The factory's owner holds it \
+         without being given it; nobody else does until given it",
+    ),
+    (
         "emit",
         "say an event of a blueprint's own topics from outside; `emit:<topic>` is one topic's, which is all a key \
          written into an address may hold",
@@ -106,7 +118,49 @@ pub const SCOPES: &[(&str, &str)] = &[
         "run the programs of installed packages, as each package says they are run; \
          `extensions:<package>` is one package's",
     ),
+    (
+        "elevated:read",
+        "read what is kept from one: a kept channel one is not in. Held only while elevated, by a person",
+    ),
+    (
+        "elevated:grant",
+        "hand power on: give and take scopes, change groups and who is in them, trust a project's own files to \
+         stand in for the blueprints that ship, let an agent's program past its wall, and say how long elevation \
+         lasts. Held only while elevated, by a person",
+    ),
+    (
+        "elevated:erase",
+        "do what cannot be put back: delete from the Trash for good, have it keep things for fewer days, remove \
+         a channel for good, start a profile over. Held only while elevated, by a person",
+    ),
 ];
+
+/// The area of what is held only while elevated: by a person who proved
+/// again who they are a few minutes ago (`people::elevated`), and never by
+/// a program, a key, an agent or what a blueprint runs with
+/// ([`Principal::at_rest`], [`refuse_kept`]).
+pub const ELEVATED: &str = "elevated";
+
+/// Whether `scope` is held only while elevated: of the [`ELEVATED`] area.
+pub fn elevated(scope: &str) -> bool {
+    scope.split(':').next() == Some(ELEVATED)
+}
+
+/// Refuses a list of scopes that something will keep and act with later,
+/// or that a program is given: a key, an agent, a group with an agent in
+/// it, the bot's ceiling, a list a table gives to agents. Nothing kept for
+/// later holds what is held only while elevated; `what` says what it is,
+/// as a sentence's subject ("a key").
+pub fn refuse_kept(scopes: &[String], what: &str) -> crate::Result<()> {
+    match scopes.iter().find(|scope| elevated(scope)) {
+        Some(scope) => Err(crate::Error::invalid(format!(
+            "{what} never holds `{scope}`: it is held only by a person, for a few minutes after they confirm it \
+             is them, and what it allows is done by them directly, in the client or from a terminal on this \
+             machine (the command line's `elevate`)"
+        ))),
+        None => Ok(()),
+    }
+}
 
 /// One area of what can be held, as it is shown to somebody: the area,
 /// and either what may be done in it, each with what that allows, or,
@@ -278,7 +332,34 @@ impl Principal {
             name: "system".into(),
             scopes: vec!["*".into()],
             key: None,
+            held_back: Vec::new(),
         }
+    }
+
+    /// This principal with nothing held only while elevated: what a
+    /// session holds until it is elevated, and all a key, an agent, an
+    /// event's actor looked up again and an instance ever hold. A person's
+    /// session keeps what it holds back in [`Principal::held_back`]; a
+    /// program is told nothing of it. The factory itself (`*`) is left as
+    /// it is.
+    pub fn at_rest(&self) -> Principal {
+        let (back, scopes): (Vec<String>, Vec<String>) =
+            self.scopes.iter().cloned().partition(|scope| elevated(scope));
+        let person = self.kind == PrincipalKind::User && self.key.is_none();
+        let held_back = if person { back } else { Vec::new() };
+        Principal { scopes, held_back, ..self.clone() }
+    }
+
+    /// What is kept of this principal to act with later, by itself: at
+    /// rest, and with nothing held back, since nobody is there to confirm
+    /// who they are (an instance, an actor looked up again).
+    pub fn for_later(&self) -> Principal {
+        Principal { held_back: Vec::new(), ..self.at_rest() }
+    }
+
+    /// Whether this principal holds `scope` once elevated, and does not now.
+    pub fn holds_back(&self, scope: &str) -> bool {
+        !self.can(scope) && covers(&self.held_back, scope)
     }
 
     /// How this principal appears as an event's actor.
@@ -315,10 +396,25 @@ impl Principal {
         Principal { scopes, ..self.clone() }
     }
 
-    /// Errors unless the principal holds `scope`.
+    /// Errors unless the principal holds `scope`. Where it is held only
+    /// while elevated and this person is not elevated now, the refusal is
+    /// of its own kind ([`crate::ErrorKind::Elevate`]) and says how to be.
     pub fn require(&self, scope: &str) -> crate::Result<()> {
         if self.can(scope) {
             Ok(())
+        } else if self.holds_back(scope) {
+            Err(crate::Error::elevate(format!(
+                "this takes elevated access (`{scope}`), which you hold but have not confirmed in the last few \
+                 minutes. Confirm it's you (your password in the client, or the command line's `elevate` in a \
+                 terminal on this machine) and ask again"
+            )))
+        } else if elevated(scope) && (self.kind != PrincipalKind::User || self.key.is_some()) {
+            Err(crate::Error::denied(format!(
+                "{} is not allowed to do this (needs `{scope}`): a key or an agent never holds it, since it is \
+                 held only by a person for a few minutes after they confirm it is them. Do it signed in, in the \
+                 client, or from a terminal on this machine",
+                self.name
+            )))
         } else {
             Err(crate::Error::denied(format!("{} is not allowed to do this (needs `{scope}`)", self.name)))
         }

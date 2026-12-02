@@ -20,11 +20,15 @@
 //! handed one the factory holds, for the length of that turn ([`signins`]).
 
 mod actions;
+mod again;
 pub mod allowed;
 pub mod apart;
 mod asked;
+mod assign;
 pub mod assigned;
+mod athand;
 mod builtin;
+pub mod carded;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -34,6 +38,7 @@ mod credential;
 mod discussing;
 pub mod dispatch;
 pub mod docs;
+pub mod doing;
 mod door;
 pub mod drained;
 mod ensured;
@@ -42,24 +47,34 @@ pub mod external;
 mod filed;
 pub mod forgotten;
 mod heard;
+pub mod holding;
 mod installed;
+pub use installed::Over;
 mod kept;
 pub mod keys;
+pub mod lead;
 mod letgo;
 pub mod moved;
 mod moving;
+mod oncard;
 mod own;
+mod path;
 pub mod performed;
 mod picking;
+pub mod pins;
+mod plans;
 pub mod present;
+pub mod prompts;
 pub mod real;
-mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;
+mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
+pub mod stopping;
+pub mod timeline;
 mod together;
 mod told;
 mod topical;
@@ -89,6 +104,7 @@ pub use deciding::{
     begun, column, counted, decided, reviews, rounds, segments, spent, tally, turn, unkept, work,
 };
 
+pub use athand::{Hand, Held};
 pub use builtin::FleetUp;
 pub use deciding::picks::Order;
 pub use external::{Invitation, Invite, Joined, Standing};
@@ -106,7 +122,7 @@ pub use turns::{TurnInfo, TurnRequest};
 // beside what it offers.
 pub use extensions::{
     Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
-    declared, extension, handed, program, running,
+    declared, extension, handed, planned, program, running,
 };
 
 /// Where the daemon keeps what each package's program said it offers.
@@ -218,6 +234,16 @@ pub struct Slot {
     /// fetch pages with what it has of its own for that. What that is in
     /// a particular program is its package's to say (`turn.web`).
     pub web: bool,
+    /// Whether it is asked to list its steps before it starts, and keep
+    /// the list as it goes (one sentence more in what it is told): off unless somebody says so,
+    /// since it changes what the agent is told.
+    pub steps: bool,
+    /// What stopping it does to what waits for it (`fail`, `keep`,
+    /// `hand_on`; [`kernel::queues::OnStop`]), and the order it takes
+    /// what waits in (`oldest`, `people_first`, `cards_first`;
+    /// [`kernel::queues::Order`]): as ever, unless somebody says otherwise.
+    pub on_stop: String,
+    pub order: String,
     pub active: bool,
     /// It is given no more work, and is stopped when what it has in hand
     /// is finished.
@@ -245,6 +271,7 @@ impl Slot {
             name: self.name.clone(),
             scopes: self.scopes.clone(),
             key: None,
+            held_back: Vec::new(),
         }
     }
 }
@@ -286,6 +313,13 @@ pub struct SlotSpec {
     /// Whether its program may use the web unasked; unsaid, it is as it
     /// was, and a new one's may not.
     pub web: Option<bool>,
+    /// Whether it is asked to list its steps; unsaid, it is as it was, and
+    /// a new one is not.
+    pub steps: Option<bool>,
+    /// What stopping it does to what waits for it, and the order it takes
+    /// that in, each a word; unsaid, as it was, and a new one's as ever.
+    pub on_stop: Option<String>,
+    pub order: Option<String>,
     /// The environment of its project's it works under; unsaid, it is as
     /// it was, and a new one works under none. The empty text is none.
     pub environment: Option<String>,
@@ -311,6 +345,9 @@ struct Inner {
     /// daemon has handed it in.
     fleet_up: Arc<OnceLock<builtin::FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
+    /// What the factory keeps of its own of the manifests of the packages
+    /// that came with it, by their folders, once handed in ([`Agents::came_with`]).
+    came_over: OnceLock<installed::Over>,
     /// The names the application's own actions are under (`board` for
     /// `board.add`), once the conductor that has them is known. A package
     /// that brings actions cannot be called one of them.
@@ -340,6 +377,8 @@ struct Inner {
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
+    /// Each agent's queue as its slot says: its order, and whether it is stopped.
+    queues: kernel::queues::Held,
     /// The turns in hand whose programs are on pipes (`crate::running`),
     /// which end with the daemon whatever their slots say.
     piped: Mutex<std::collections::HashSet<String>>,
@@ -350,6 +389,9 @@ struct Inner {
     /// Held from choosing who work goes to until it is in their queue, so
     /// that two choices made together do not both find the same agent free.
     choosing: tokio::sync::Mutex<()>,
+    /// Cards a board's rule gave an agent that has no turn on them yet,
+    /// each with whom and when (`assign`).
+    promised: Mutex<HashMap<String, (String, i64)>>,
     /// What is being asked of git for places, and whether more may be:
     /// the actions of `places`, which are added with these.
     places: places::Places,
@@ -384,11 +426,14 @@ fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         web: row.get::<_, i64>(20)? != 0,
         since: row.get(21)?,
         environment: row.get(22)?,
+        steps: row.get::<_, i64>(23)? != 0,
+        on_stop: row.get(24)?,
+        order: row.get(25)?,
     })
 }
 
 const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order";
 
 impl Agents {
     pub async fn open(
@@ -440,6 +485,18 @@ impl Agents {
         for name in outlive.await? {
             outliving.is(&name, true);
         }
+        let queues = kernel::queues::Held::default();
+        let said = journal.db().call(|connection| {
+            let mut statement = connection.prepare(
+                "SELECT name, queue_order, active FROM slots WHERE queue_order != 'oldest' OR NOT active",
+            )?;
+            let rows = statement
+                .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get(2)?)));
+            rows?.collect::<rusqlite::Result<Vec<(String, String, bool)>>>()
+        });
+        for (name, order, active) in said.await? {
+            queues.is(&name, kernel::queues::Order::kept(&order), active);
+        }
         let in_hand = left.into_iter().map(|(turn, ..)| (turn, asked::Left::Open));
         let left_in_hand =
             in_hand.chain(waiting.into_iter().map(|turn| (turn, asked::Left::Waiting))).collect();
@@ -460,6 +517,7 @@ impl Agents {
                 adapters: Mutex::default(),
                 fleet_up: Arc::default(),
                 extensions: Mutex::new(extensions.clone()),
+                came_over: OnceLock::new(),
                 taken: OnceLock::new(),
                 models: Mutex::default(),
                 reported: Mutex::default(),
@@ -470,10 +528,12 @@ impl Agents {
                 draining: Default::default(),
                 hand,
                 outliving,
+                queues,
                 piped: Mutex::default(),
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
             }),
@@ -756,7 +816,9 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        assign::register(registry, self);
         letgo::register(registry, self);
+        lead::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

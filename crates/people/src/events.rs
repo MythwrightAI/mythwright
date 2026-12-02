@@ -65,6 +65,41 @@ pub fn events() -> Vec<EventSpec> {
         .field("scope", String, "what was taken away")
         .field("given", List, "everything they are given now")
         .field("keys", Int, "how many of their keys held it, and hold it no longer"),
+        EventSpec::new(
+            "identity.elevation.began",
+            "Somebody confirmed again who they are, and holds what is held only while elevated until it ends: \
+             heard by them alone. Kept in the record of elevated access too.",
+        )
+        .field("elevation", String, "the elevation's id, which what was done in it is written down under")
+        .field("account", String, "whose account")
+        .field("proved", String, "how: `password`, `data folder`, or `data folder, for a page`")
+        .field("until", Int, "when it ends by itself, in milliseconds since the epoch")
+        .maybe("once", Bool, "it was for one request alone, from a terminal on this machine"),
+        EventSpec::new(
+            "identity.elevation.ended",
+            "Somebody's elevated access ended, and their session holds what it holds at rest again: heard by them \
+             alone.",
+        )
+        .field("elevation", String, "the elevation's id")
+        .field("account", String, "whose account")
+        .field(
+            "how",
+            String,
+            "`expired`, `ended` (by them), `signed out`, `elevated again`, or `stopped` (the daemon stopped while it \
+             lasted)",
+        ),
+        EventSpec::new(
+            "identity.elevation.did",
+            "Somebody elevated changed something: every change made with elevated access, the dangerous acts \
+             among them, is said and kept in the record. Heard by whoever manages the factory.",
+        )
+        .field("elevation", String, "the elevation it was made under")
+        .field("account", String, "whose account")
+        .field("method", String, "how it was asked: `POST`, `PUT`, `PATCH` or `DELETE`")
+        .field("route", String, "the route it was asked at, as it is written (`/api/groups/{group}`): the address is kept in the record, read by the route")
+        .field("status", Int, "how the daemon answered"),
+        EventSpec::new("identity.elevation.minutes", "How many minutes elevated access lasts was said.")
+            .field("minutes", Int, "how many, from the next elevation on"),
         EventSpec::new("identity.group.made", "A group of people and agents was made, by whoever manages the factory.")
             .field("group", String, "the group's id")
             .field("name", String, "what it is called"),
@@ -132,16 +167,27 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "arranged.kept",
             "Somebody changed how they arranged the side panel (their groups of channels, the channels pinned to \
-             the top, what is pinned in Resources): heard by them alone.",
+             the top, what is pinned in Resources) or a channel's Tools panel (its own tabs they keep, the tabs \
+             they pinned there, a channel's they hid): heard by them alone.",
         )
         .field("owner", String, "whose arrangement it is, as an actor")
         .field(
             "arrangement",
             Object,
             "the arrangement as it now is: its groups, each an id, a name and its channels; the channels pinned; \
-             and the addresses of the things pinned",
+             the addresses of the things pinned; and, where said, the Tools panel's tabs kept, pinned and hidden",
         )
         .field("nth", Int, "how many times it has been written, which grows with each write"),
+        EventSpec::new(
+            "drafted.kept",
+            "Somebody changed a view of a table everybody sees and kept the change to themselves until it is saved, \
+             or it was saved, reset, or its view renamed or taken away: heard by them alone.",
+        )
+        .field("owner", String, "whose draft it is, as an actor")
+        .field("project", String, "the project of the table")
+        .field("name", String, "the table")
+        .field("view", String, "the view it is a draft of, by its name")
+        .field("kept", Bool, "a draft is kept of it now; false where none is"),
         EventSpec::new(
             "clock.kept",
             "Somebody changed how a time is written for them (the zone and whether on a clock of twelve hours or \
@@ -156,7 +202,16 @@ pub fn events() -> Vec<EventSpec> {
              dark): heard by them alone.",
         )
         .field("owner", String, "whose setting it is, as an actor")
-        .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents` and `typeface`, each a word")
+        .field("appearance", Object, "the setting as it now is: `text`, `width`, `colour`, `contents`, `typeface`, `folds` and `page`, each a word")
+        .field("nth", Int, "how many times it has been written, which grows with each write"),
+        EventSpec::new(
+            "keymap.kept",
+            "Somebody changed the keys they bound to the client's commands themselves, or turned Vim mode on or \
+             off: heard by them alone.",
+        )
+        .field("owner", String, "whose keymap it is, as an actor")
+        .field("keymap", List, "the keymap as it now is: sections, each a `context` and its `bindings` of keys to a command, or to null")
+        .field("vim", Bool, "whether Vim mode is on")
         .field("nth", Int, "how many times it has been written, which grows with each write"),
     ];
     // What is said of an account is the owner's to hear; what is said of
@@ -171,10 +226,19 @@ pub fn events() -> Vec<EventSpec> {
             // (`/people`); what a group holds is the factory's manager's.
             ("identity.group", "channels:read"),
             ("identity.group.held", "admin"),
+            // One's own elevation is heard by oneself alone, by what each
+            // event takes (`member:own:<actor>`), as anybody signed in;
+            // the record of everybody's is read by `admin`.
+            ("identity.elevation", "inbox:read"),
+            ("identity.elevation.minutes", "admin"),
+            ("identity.elevation.did", "admin"),
             ("theme", crate::themes::READ),
             ("arranged", crate::arranged::READ),
+            // One's own draft of a view is heard as the tables it is of are listed.
+            ("drafted", "projects:read"),
             ("clock", crate::clocked::READ),
             ("appearance", crate::appearance::READ),
+            ("keymap", crate::keymap::READ),
         ],
     )
 }

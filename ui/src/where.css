@@ -30,3 +30,7 @@ a.where-place:focus-visible { border-color: var(--dim); background: var(--bg2); 
 .where-place.here { border-color: var(--line-strong); }
 .where-says { min-width: 0; overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
 .where-go { color: var(--accent); font-size: calc(12.5px * var(--size)); white-space: nowrap; }
+/* A line with Start over beside it (`views/profilereset.tsx`): the place takes what is left of the line. */
+.where-line { display: flex; align-items: center; gap: 6px; }
+.where-line > .where-place { flex: 1; min-width: 0; }
+.where-reset { flex: none; white-space: nowrap; }

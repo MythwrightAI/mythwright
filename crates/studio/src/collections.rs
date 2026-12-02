@@ -28,7 +28,7 @@ pub use crate::whole::Say;
 // What a collection is, and what its records are made of, came out of
 // this crate as plain values (`typed`), and is offered under the names
 // it had here.
-pub use ::typed::{Collection, LAYOUTS, STAMPS, Store};
+pub use ::typed::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 
 // A record as it is read from its row came out of this crate with a
 // table read a window at a time (`windowed`), and is offered under the
@@ -108,10 +108,11 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         reads: row.get(12)?,
         steers: row.get(13)?,
         shown: crate::shown::Shown::read(row.get(14)?),
+        fields_kept: ::typed::FieldsKept::read(row.get(15)?),
     })
 }
 
-pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside";
+pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept";
 /// What is said of a collection a project has not got.
 pub(crate) fn missing(project: &str, name: &str) -> Error {
     Error::not_found(format!("the project `{project}` has no collection called `{name}`"))
@@ -313,26 +314,17 @@ impl Collections {
         }
         let through = spec.through.clone();
         let now = self.factory.now_ms();
-        // The views people saved are theirs, and are kept: one of the same
-        // name as the behaviour's stands in its place, the rest come after.
-        // One that the fields no longer allow (a board by a choice that is
-        // gone) goes with what it was of.
+        // The views people saved are theirs, and are kept: a shared one of
+        // the same name as the behaviour's stands in its place, the rest
+        // come after (`whose::kept_over`). One that the fields no longer
+        // allow (a board by a choice that is gone) goes with what it was of.
         let saved: Vec<View> = existing
             .iter()
             .flat_map(|existing| existing.views.iter().filter(|view| view.saved))
             .filter(|view| view.check(&spec.fields).is_ok())
             .cloned()
             .collect();
-        let mut views: Vec<View> = spec
-            .views
-            .into_iter()
-            .map(|declared| saved.iter().find(|view| view.name == declared.name).cloned().unwrap_or(declared))
-            .collect();
-        for view in saved {
-            if !views.iter().any(|kept| kept.name == view.name) {
-                views.push(view);
-            }
-        }
+        let views = typed::whose::kept_over(spec.views, saved);
         let mut collection = Collection {
             project: project.to_string(),
             name: name.clone(),
@@ -346,6 +338,7 @@ impl Collections {
             takes: spec.takes,
             reads: spec.reads,
             steers: spec.steers,
+            fields_kept: spec.fields_kept,
             shown: spec.shown,
             created: existing.as_ref().map_or(now, |c| c.created),
             updated: now,
@@ -375,7 +368,7 @@ impl Collections {
             .call(move |connection| {
                 crate::added::carry(connection, &mut row)?;
                 connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"),
+                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"),
                     params![
                         row.project,
                         row.name,
@@ -391,7 +384,8 @@ impl Collections {
                         row.takes,
                         row.reads,
                         row.steers,
-                        row.shown.kept()
+                        row.shown.kept(),
+                        row.fields_kept.kept()
                     ],
                 )?;
                 Ok((row.fields, row.shown))
@@ -400,34 +394,29 @@ impl Collections {
         Ok(())
     }
 
-    /// Saves a view of a collection for whoever looks at it next: a new
-    /// one, or the one of that name as it now is. It is kept when the
-    /// behaviour that declared the collection is applied again.
+    /// Saves a view of a collection: a new one, which is its maker's
+    /// alone, or the one of that name (of the name it had, `saving.was`)
+    /// as it now is, shared where `saving.share` says (`typed::whose`).
+    /// It is kept when the behaviour that declared the collection is
+    /// applied again.
     pub async fn save_view(
         &self,
         project: &str,
         name: &str,
         view: View,
+        saving: &typed::whose::Saving,
         by: &Principal,
     ) -> Result<Collection> {
-        // A way of looking at a table is the table's: saved by whoever
-        // may change its records, a board's by whoever may change cards.
-        if !by.can("board:write") {
-            by.require("records:write")?;
-        }
         let mut collection = self.get(project, name).await?;
-        collection.may_change(by)?;
+        may_save(&collection, by)?;
         let view = view.into_saved();
         if view.name.is_empty() {
             return Err(Error::invalid("a view needs a name"));
         }
         view.check(&collection.fields)?;
         view.shows(&collection.fields)?;
-        match collection.views.iter_mut().find(|kept| kept.name == view.name) {
-            Some(kept) => *kept = view.clone(),
-            None => collection.views.push(view.clone()),
-        }
-        self.viewed(collection, &view.name, by).await
+        let kept = typed::whose::put(name, &mut collection.views, view, saving, &by.actor(), || Ok(()))?;
+        self.viewed(collection, &kept, by).await
     }
 
     /// Takes a view of a collection away. Its records are not touched: a
@@ -439,24 +428,13 @@ impl Collections {
         view: &str,
         by: &Principal,
     ) -> Result<Collection> {
-        if !by.can("board:write") {
-            by.require("records:write")?;
-        }
         let mut collection = self.get(project, name).await?;
-        collection.may_change(by)?;
-        if !collection.views.iter().any(|kept| kept.name == view) {
-            return Err(Error::not_found(format!("`{name}` has no view called `{view}`")));
-        }
-        if collection.views.len() == 1 {
-            return Err(Error::conflict(format!(
-                "`{view}` is the only view of `{name}`; save another before taking it away"
-            )));
-        }
-        collection.views.retain(|kept| kept.name != view);
-        self.viewed(collection, view, by).await
+        may_save(&collection, by)?;
+        let gone = typed::whose::take(name, &mut collection.views, view, &by.actor(), || Ok(()))?;
+        self.viewed(collection, &gone, by).await
     }
 
-    async fn viewed(&self, collection: Collection, view: &str, by: &Principal) -> Result<Collection> {
+    async fn viewed(&self, collection: Collection, view: &View, by: &Principal) -> Result<Collection> {
         // Only the views are written, and the row is handed back as it
         // then is: the rest of it is as whoever wrote it last left it (an
         // icon chosen for a field), whatever was read here a moment ago.
@@ -477,8 +455,11 @@ impl Collections {
                 )
             })
             .await?;
-        let data = json!({ "project": collection.project, "name": collection.name, "view": view });
-        let _ = self.factory.emit("collection.views", Source::actor(by.actor()), data).await;
+        // Of one somebody keeps to themselves, nobody else hears even its name.
+        let data = json!({ "project": collection.project, "name": collection.name, "view": view.name });
+        let source =
+            Source::actor(by.actor()).taking(view.private_to().map(kernel::principal::own).as_deref());
+        let _ = self.factory.emit("collection.views", source, data).await;
         Ok(collection)
     }
 
@@ -755,11 +736,11 @@ impl Collections {
         self.steered(collection, by).await?;
         self.may_name(collection, &data, None, by).await?;
         self.pointed(collection, &data, None).await?;
-        if matches!(collection.store, Store::Documents | Store::Mockups) {
-            let record = match collection.store {
-                Store::Documents => self.add_document(collection, data, by).await?,
-                _ => self.add_mockup(collection, data, by).await?,
-            };
+        if collection.store == Store::Documents {
+            return self.add_document(collection, data, by, say).await;
+        }
+        if collection.store == Store::Mockups {
+            let record = self.add_mockup(collection, data, by).await?;
             self.say_after(say(&record)).await;
             return Ok(record);
         }
@@ -795,6 +776,8 @@ impl Collections {
             created_by: by.actor(),
             created: now,
             updated: now,
+            edited: now,
+            edited_by: Some(by.actor()),
         };
         self.save(collection, &record, say(&record)).await?;
         Ok(record)
@@ -867,4 +850,14 @@ pub(crate) mod files {
     pub fn read(collection: &Collection, number: i64, text: &str) -> Record {
         ::windowed::files::read(&collection.project, &collection.name, &named(collection), number, text)
     }
+}
+
+/// What saving, sharing or taking away a view of `table` takes, asked before
+/// anything else: a way of looking at a table is the table's, saved by
+/// whoever may change its records, a board's by whoever may change cards.
+fn may_save(table: &Collection, by: &Principal) -> Result<()> {
+    if !by.can("board:write") {
+        by.require("records:write")?;
+    }
+    table.may_change(by)
 }

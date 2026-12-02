@@ -1,0 +1,52 @@
+{
+  "blocks": [
+    {
+      "title": "Two columns",
+      "says": "Blocks side by side",
+      "also": "columns side layout split",
+      "text": "```columns\n## The first\nWhat it says.\n---\n## The second\nWhat it says.\n```"
+    },
+    {
+      "title": "Three columns",
+      "says": "Three blocks side by side",
+      "also": "columns layout split",
+      "text": "```columns\n### One\nWhat it says.\n---\n### Two\nWhat it says.\n---\n### Three\nWhat it says.\n```"
+    },
+    {
+      "title": "Section",
+      "says": "A band across the page, on a colour of the design",
+      "also": "band full width background hero",
+      "text": "```section\nbackground: color.surface-raised\n## A section\nWhat it says.\n```"
+    },
+    {
+      "title": "Cards",
+      "says": "A grid of cards",
+      "also": "grid tiles features",
+      "text": "```cards\n### First\nWhat it says.\n---\n### Second\nWhat it says.\n---\n### Third\nWhat it says.\n```"
+    },
+    {
+      "title": "Button",
+      "says": "A link to a page of the site, or elsewhere",
+      "also": "link call action cta",
+      "text": "```button\ntext: Read more\nto: /\n```"
+    },
+    {
+      "title": "Gallery",
+      "says": "Pictures in a grid",
+      "also": "pictures images photos grid",
+      "text": "```gallery\n![What it shows](attachment:ratt_picture)\n```"
+    },
+    {
+      "title": "Component",
+      "says": "A component of the design library",
+      "also": "design library embed instance",
+      "text": "```component\nname: card\n```"
+    },
+    {
+      "title": "Form",
+      "says": "A form people fill in and send",
+      "also": "contact sign up input fields",
+      "text": "```form\nname: contact\ntable: messages\nsent: Thank you: we will write back.\nfield: Name | text | required\nfield: Email | email | required\nfield: Message | textarea\nsubmit: Send\n```"
+    }
+  ]
+}

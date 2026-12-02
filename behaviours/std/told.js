@@ -26,7 +26,7 @@
 
 var meta = {
   name: "std/told",
-  version: 6,
+  version: 8,
   takes: [
     { name: "project", kind: "text", sentence: "The project whose fleet this is attached to." },
     { name: "channel", kind: "text", default: "", sentence: "Where the fleet reports; the project's own name, if empty." },
@@ -211,10 +211,12 @@ function told(s, view, about, heard) {
   var whom = s.need("whom", "tells.whom", asked);
   if (view.by === "asked") {
     // The question is said on the card by whoever asked it, naming whom it
-    // is put to; asked of nobody, it says so, and where the fleet reports.
+    // is put to, and first the card's lead where its stage names one
+    // (`naming`), which asks it there; asked of nobody, it says so, and
+    // where the fleet reports.
     var put = s.need("put", "record.ask", {
       id: or(whom.about, null), says: or(whom.asks, null), to: or(whom.to, null), asker: or(data.asker, ""),
-      otherwise: or(whom.unasked, null), once: "asked " + heard.seq,
+      otherwise: or(whom.unasked, null), once: "asked " + heard.seq, naming: or(data.naming, []),
     });
     if (truthy(put.nobody)) {
       var reports = s.need("reports", "channel.ensure", { name: about.channel, otherwise: about.project, project: about.project });
@@ -225,6 +227,9 @@ function told(s, view, about, heard) {
   if (!truthy(whom.tells)) return;
   var tell = { to: or(whom.to, null), says: or(whom.says, null), why: or(whom.why, null), about: or(whom.about, null) };
   if (view.by === "slow") tell.once = or(whom.once, null);
+  // Whose words it hands on, kept with the line whoever has the card since; a run begun before it was said
+  // tells as it did.
+  if (truthy(whom.agent)) tell.agent = whom.agent;
   // What failed is told and let be: the fleet has said it already.
   if (OF[view.by] === "failed") s.may("tell", "inbox.tell", tell);
   else s.need("tell", "inbox.tell", tell);

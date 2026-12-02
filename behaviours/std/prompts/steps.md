@@ -1,0 +1,1 @@
+Before you start on what you are asked, write the steps you will take as a to-do list with your tool for one (a task list or a plan), and keep it current as you go, marking each step as you begin it and as you finish it.

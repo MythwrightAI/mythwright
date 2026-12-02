@@ -43,12 +43,26 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("in_hand", Int, "how many turns it has yet to finish")
         .maybe("project", String, "the project its agent is in, where it is in one"),
-        turn("agent.turn.queued", "A turn was put in an agent's queue.").maybe("project", String, "the project its agent is in, where it is in one"),
+        turn("agent.turn.queued", "A turn was put in an agent's queue.")
+            .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .maybe("channel", String, "the channel it answers in")
+            .maybe("reply_to", String, "the message it answers, where a message asked for it"),
+        turn(
+            "agent.turn.handed",
+            "A turn waiting for an agent that was stopped was given to another of its role, as stopping it said \
+             (`hand_on`): it is now in that agent's queue.",
+        )
+        .field("from", String, "the agent that was stopped, whose turn it was")
+        .field("kind", String, "what kind of turn it is")
+        .maybe("project", String, "the project its agents are in, where they are in one"),
         turn("agent.turn.started", "An agent began a turn.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("channel", String, "the channel it answers in")
+            .maybe("reply_to", String, "the message it answers, where a message asked for it")
             .maybe("thread", String, "the conversation it is part of: for a card, `lane:<card>`, `plan:<card>` or `review:<card>:<seat>`")
+            .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
             .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),
@@ -65,10 +79,31 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("output_tokens", Int, "what it wrote")
             .maybe("decision", String, "what it chose, where it was given a choice")
             .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells"),
+        turn(
+            "agent.turn.again",
+            "An agent's program ended at once having met a file of its own as something else wrote it, as its \
+             package says such a failure reads (`agent.retry`): the turn is tried once more after a moment.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+        .maybe("card", String, "the card the conversation is about, where it is one of a card's")
+        .field("file", String, "the file it met being written, as its package names it")
+        .field("after_ms", Int, "how long it waits before it is tried again")
+        .field("error", String, "what the try that failed said"),
         turn("agent.output", "Something an agent's program printed as it worked.")
             .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .field("text", String, "what it printed")
             .passing(),
+        turn(
+            "agent.planned",
+            "An agent's program said its list of tasks for the turn, or changed it: the whole list as it now \
+             stands, where its package says how its program tells it. Said as it comes and kept nowhere.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+        .field("tasks", List, "each task in order: its `words`, and its `state`, `pending`, `doing` or `done`")
+        .passing(),
         signin("agent.signin.added", "A sign-in was given to the factory to hold.")
             .field("kind", String, "`subscription` or `key`")
             .field("for", String, "the package whose program signs in with it")

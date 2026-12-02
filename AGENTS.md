@@ -122,9 +122,12 @@ mw package add claude
 mw agent list
 ```
 
-`claude`, `codex` and `kimi` come with the program. Install the package
-before the first project is made: a new project's agents run on the first
-package installed whose program is on the machine. A program that has no
+`claude`, `codex`, `kimi`, `cursor-agent` (Cursor's command line) and
+`grok` (xAI's Grok Build) come with the program; the last two are written
+from their documentation and have not yet been run against their
+programs. Install the package before the first project is made: a new
+project's agents run on the first package installed whose program is on
+the machine. A program that has no
 package here is brought in as [docs/own-agent.md](docs/own-agent.md) says.
 
 An agent's program is started behind a wall, which on Linux is held by
@@ -235,11 +238,11 @@ list, never those after it (the `layers` gate):
 
 `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `conductor`, `projects` →
-`blocks`, `talk`, `pages` → `workspaces`, `search`, `typed` →
+`blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions`, `settings` → `agents`,
-`behaviours` → `gateway` → `folders` → `setup`, `served`, `modules` →
-`api` → `cli`.
+`told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+`agents`, `behaviours`, `ran` → `gateway` → `folders` → `setup`, `served`,
+`modules`, `requests` → `shaped` → `api` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
@@ -258,6 +261,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `blocks`: built-in actions (`pool.turn`, `text.put`, `profile.set`, `environment.ensure`, `flag.set`) and what parts put together come to.
 - `talk`: channels, members, messages, attachments, the factory's bot, the inbox.
 - `pages`: a document or library made into pages; documents and mockups as files.
+- `design`: a project's design library as files: tokens and components, checked; the library that ships and `design.init`.
 - `workspaces`: what groups projects and channels.
 - `search`: the search index, in its own database.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
@@ -269,16 +273,20 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `places`: a piece of work's git worktree and branch; a repository as the Git page reads it.
 - `told`: what a told inbox line shows and does; approvals.
 - `outline`: how a project's things are arranged in the side panel.
-- `topics`: the forum's topics.
+- `topics`: the forum's topics, and a workspace's graph of its pages, documents, cards and records.
+- `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.
+- `ran`: a page's blocks of code run behind the wall with no network, held to limits; the last run of each kept with its page.
 - `behaviours`: the behaviours that ship: in Rust (`std/review`, the card's round, the stages), and the texts of those written as JavaScript (`behaviours/std/`, run by `modules`).
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, hosting, pipelines and bots as rows and TOML files.
 - `served`: what the daemon serves beside the API, and what every request is checked against first.
+- `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
+- `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
 - `api`: the HTTP routes and the node.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.
 
@@ -448,3 +456,5 @@ Read the one for the area you change.
 - [client-panels.md](docs/working/client-panels.md): the side panel and page heads.
 - [client-tables.md](docs/working/client-tables.md): tables, views, columns and comments in the client.
 - [client-checks.md](docs/working/client-checks.md): every headless-browser check, one line each.
+- [visuals.md](docs/working/visuals.md): how a page's visuals and simulations are played by keys, and the protocol a page in a frame follows for it.
+- [design.md](docs/working/design.md): a project's design library: tokens, components, the tree of nodes, the renderer, the Design page.

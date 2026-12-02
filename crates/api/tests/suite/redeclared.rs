@@ -197,7 +197,7 @@ steps:
     assert_eq!(
         view("order"),
         Some(
-            json!({ "name": "order", "kind": "order", "by": "after", "saved": false, "group": "part_of", "done": "status" })
+            json!({ "name": "order", "kind": "order", "by": "after", "saved": false, "group": "part_of", "done": "status", "visibility": "shared" })
         ),
         "the order by what comes first is there, as what ships says it"
     );

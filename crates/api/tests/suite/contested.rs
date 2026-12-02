@@ -590,8 +590,7 @@ async fn a_test_that_kept_one_entry_asks_a_person_saying_what_it_is_and_takes_it
         "{question}"
     );
     assert!(
-        question
-            .ends_with("Take otter's work? Each is marked in the card's A/B testing tab. Answer yes or no."),
+        question.ends_with("Take otter's work? Each is marked in the card's Testing tab. Answer yes or no."),
         "{question}"
     );
 

@@ -1,9 +1,10 @@
-// The Tools panel beside a channel, and who can be asked there: what is
-// said of each under its name, whole; the card over a long name with how
+// The Tools panel beside a channel, and who can be asked there (behind
+// an @ typed in the box: what is said of each under its name, whole; the
+// pill of the agents, with the fleet idle, saying none is at work); the card over a long name with how
 // the agent stands beside what it is; what a member may ask of the
 // factory, by area, changed for an agent of a fleet's row where its row
 // is changed; the panel's edge dragged, with what the drag costs
-// counted; everybody of the channel a card in the Channel tab, with their
+// counted, and dragged in a browser slowed eight times, followed by the panel frame by frame; everybody of the channel a card in the Channel tab, with their
 // picture and what they are, by the boxes at three widths, and the bot's
 // pressed where it is read about; and the Board tab with two workspaces, offering the boards of
 // the one the side panel is of, beginning on the channel's own; and the
@@ -29,7 +30,8 @@ import { toolsCard } from './toolscard.mjs';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Channels with every branch unfolded, as each starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Channels') await unfoldChannels(page);
 }
@@ -60,7 +62,7 @@ await mkdir(home, { recursive: true });
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
 // `UI=<folder>` has the daemon serve another build of the client: the one from before a change, to measure against.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', ...(process.env.UI ? ['--ui', resolve(process.env.UI)] : [])], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', ...(process.env.UI ? ['--ui', resolve(process.env.UI)] : [])], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -232,20 +234,23 @@ try {
       });
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
-  const asking = page.locator('.channel > .split .asking-button');
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  // The pill of the channel's agents lists those at work: with the fleet idle it says none is, the way to everybody in
+  // the channel given the keyboard, and has no line for an idle agent nor for the factory's bot.
+  const asking = page.locator('.channel > .split .agents-pill');
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await asking.click();
-  await askable.waitFor();
-  const asked = await whole(askable);
-  expect(`each who can be asked to have what is said of it under its name, none of it cut off, got ${JSON.stringify(asked)}`, good(asked) && asked.length === 3);
-  // Each agent of the fleet is in the channel it reports in, and so can be asked there.
-  expect(`each agent to be said to be idle and the factory's bot to take commands, got ${asked.map((one) => one.says).join(' | ')}`, asked[0].says.startsWith(`${ARCHITECT} / idle`) && asked[1].says.startsWith(`${WORKER} / idle`) && asked[2].says === 'conductor / bot · takes commands');
-  expect('the list to open over the button, moving nothing', (await askable.boundingBox()).y + (await askable.boundingBox()).height <= (await asking.boundingBox()).y);
+  await atWork.waitFor();
+  expect(`no line for an idle agent nor a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  expect(`it to say none of them is at work, got "${await atWork.innerText()}"`, (await atWork.locator('.agents-none').innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
+  expect('the keyboard on Everyone in the channel', await atWork.getByRole('button', { name: 'Everyone in the channel' }).evaluate((one) => document.activeElement === one));
+  expect('the list to open over the button, moving nothing', (await atWork.boundingBox()).y + (await atWork.boundingBox()).height <= (await asking.boundingBox()).y);
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
   await asking.click();
-  await askable.waitFor({ state: 'detached' });
+  await atWork.waitFor({ state: 'detached' });
 
-  // The same where an @ is typed: the keys still move through it by member, and Tab puts the marked one in.
+  // Who can be asked is offered where an @ is typed: what is said of each is under its name and whole, the keys still
+  // move through it by member, and Tab puts the marked one in.
   const box = page.getByLabel('Message');
   await box.click();
   await page.keyboard.type('@');
@@ -253,6 +258,8 @@ try {
   await offered.waitFor();
   const typed = await whole(offered);
   expect(`each offered to have what is said of it under its name, none of it cut off, got ${JSON.stringify(typed)}`, good(typed) && typed.length === 3);
+  // Each agent of the fleet is in the channel it reports in, and so can be asked there.
+  expect(`each agent to be said to be idle and the factory's bot to take commands, got ${typed.map((one) => one.says).join(' | ')}`, typed[0].says.startsWith(`@${ARCHITECT} / idle`) && typed[1].says.startsWith(`@${WORKER} / idle`) && typed[2].says === '@conductor / bot · takes commands');
   const reach = await offered.boundingBox();
   expect('the list to be no taller than the room over the box', reach.y >= 0 && reach.y + reach.height <= (await page.locator('.channel > .split .composer-box').boundingBox()).y + 1);
   await page.screenshot({ path: `${out}/tools-2-mention.png` });
@@ -344,7 +351,8 @@ try {
     return (slot.includes('board:read') && !slot.includes('board')) || slot;
   });
   await until('the page to say what its row says', async () => (await lines()).board === 'read' || (await lines()).board);
-  expect(`it to say that its row says so, got "${await panel.locator('.holds-where').innerText()}"`, /As its row in the fleet's agents says/.test(await panel.locator('.holds-where').innerText()));
+  // The agent can be seen to follow its row before the row is read again: what the page says of where that comes from is waited for.
+  await until('it to say that its row says so', async () => /As its row in the fleet's agents says/.test(await panel.locator('.holds-where').innerText()) || (await panel.locator('.holds-where').innerText()));
   const made = JSON.parse((await cli('board', 'add', PROJECT, 'A shelf to put up', '--json')).stdout);
   const item = made.id ?? made.item?.id;
   const token = (await readFile(await found(data, ARCHITECT, 'token'), 'utf8')).trim();
@@ -513,6 +521,55 @@ try {
   expect(`an arrow to move the edge a step, got ${await across()}`, (await across()) === left - 24);
   await panel.getByRole('separator').dblclick();
   expect(`pressing the edge twice to put the panel as it started, got ${await across()}`, (await across()) === 388);
+  // Where the browser is slowed (`SLOWED=<n>`, eight times), the panel itself still follows the pointer: at every frame its edge is
+  // where the pointer was as the frame began, the channel beside laid out at each width as it goes (it lays out only what is in sight).
+  {
+    const cdp = await page.context().newCDPSession(page);
+    const slowed = Number(process.env.SLOWED ?? 8);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowed });
+    const grip = await panel.getByRole('separator').boundingBox();
+    const [x, y] = [grip.x + grip.width / 2, grip.y + 300];
+    await page.mouse.move(x, y);
+    await page.evaluate(() => {
+      const seen = { rows: [], going: true, x: null, last: performance.now() };
+      window.__slowed = seen;
+      seen.pointed = (event) => (seen.x = event.clientX);
+      window.addEventListener('pointermove', seen.pointed, true);
+      const [aside, line] = [document.querySelector('.context'), document.querySelector('.context .panel-edge')];
+      const tick = (now) => {
+        const box = line.getBoundingClientRect();
+        seen.rows.push({ took: now - seen.last, x: seen.x, left: aside.getBoundingClientRect().left, line: box.left + box.width / 2 });
+        seen.last = now;
+        if (seen.going) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.mouse.down();
+    await page.mouse.move(x - 200, y, { steps: 40 });
+    const followed = await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const seen = window.__slowed;
+              seen.going = false;
+              window.removeEventListener('pointermove', seen.pointed, true);
+              // What frame n drew is read as frame n + 1 begins; the pointer, as frame n began; frames before it moved left out.
+              const frames = seen.rows.slice(1).map((row, nth) => ({ took: row.took, x: seen.rows[nth].x, left: row.left, line: row.line })).filter((one) => one.x !== null);
+              const took = frames.slice(1).map((one) => one.took).sort((a, b) => a - b);
+              done({ away: frames.slice(1).map((one) => Math.round(Math.abs(one.left - one.x))), loose: Math.round(Math.max(0, ...frames.map((one) => Math.abs(one.line - one.left)))), middle: Math.round(took[Math.floor(took.length / 2)] ?? 0), slowest: Math.round(took.at(-1) ?? 0) });
+            }),
+          ),
+        ),
+    );
+    console.log(`the edge dragged slowed ${slowed} times, 200 across in 40 steps: ${followed.away.length} frames, the middle one ${followed.middle} ms, the slowest ${followed.slowest} ms; the panel's edge from the pointer at each: ${followed.away.join(' ')}`);
+    expect(`the panel's edge within 3 px of where the pointer was at every frame slowed, got ${followed.away.join(' ')}`, followed.away.length > 5 && Math.max(...followed.away) <= 3);
+    expect(`the edge's line where the panel begins at every frame slowed, ${followed.loose} px from it at the most`, followed.loose <= 2);
+    await page.mouse.up();
+    expect(`the panel laid out at the width it was let go at, 588, got ${await across()}`, Math.abs((await across()) - 588) <= 2);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await panel.getByRole('separator').dblclick();
+  }
 
   // The Board tab lists as many of a column's cards as the panel holds, says how many more, and that opens the board at the column.
   if ((await panel.getByRole('tab', { name: 'Board', selected: true }).count()) === 0) await panel.getByRole('tab', { name: 'Board' }).click();
@@ -578,20 +635,23 @@ try {
   expect(`a channel of no project to begin on the first, got ${await whose.inputValue()}`, (await whose.inputValue()) === 'harbour-notes');
   await page.screenshot({ path: `${out}/tools-9-boards-other.png` });
 
-  // At a phone's width the list of who can be asked is still whole.
+  // At a phone's width the list of who can be asked, behind an @, is still whole.
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await panel.waitFor({ state: 'detached' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  const narrow = page.locator('.asking-button').last();
+  const narrow = page.locator('.channel > .split').getByLabel('Message');
   await narrow.waitFor();
   await narrow.click();
-  await askable.waitFor();
-  const small = await whole(askable);
+  await page.keyboard.type('@');
+  await offered.waitFor();
+  const small = await whole(offered);
   expect(`each who can be asked to be whole at a phone's width, got ${JSON.stringify(small)}`, good(small));
-  const rim = await askable.boundingBox();
+  const rim = await offered.boundingBox();
   expect('the list to be inside the phone\'s screen', rim.x >= 0 && rim.x + rim.width <= 390);
   await page.screenshot({ path: `${out}/tools-7-phone-asking.png` });
+  await page.keyboard.press('Escape');
+  await offered.waitFor({ state: 'detached' });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

@@ -8,7 +8,7 @@ beside the board), `std/arrangement`, the three kinds of stage
 councils, segments, the blocks a stage calls to decide, and what happens
 when the daemon stops in the middle. Read it before changing anything
 under `blueprints/std/` that a fleet uses, or a block in `deciding`. What a
-card is, buttons, sending back, cost, pools and features are in
+card is, buttons, sending back, cost, pools, kinds and parts are in
 `board.md`. A *play* below is a scripted run in the conductor's suite or
 the simulation, stopped at each point and restarted.
 
@@ -72,6 +72,73 @@ the simulation, stopped at each point and restarted.
   (`key`, `push`, `remote`) or a segment param (`command`) reaches
   nothing: it is for people to read. A blueprint that is to read a column
   declares it (`crates/api/tests/suite/steering.rs`).
+
+## Where a fleet reports, and fleets that share a channel
+
+- **Where a fleet reports is its own setting, its instance's `channel`**,
+  as its other settings are (`behaviours.md`, *As built: the board, the
+  fleet and a project's setting up*): the project's own where it says
+  nothing or the project's name, which is what setting a project up tells
+  it; another channel by that channel's id, so that a rename does not
+  lose it. Nothing is kept beside it: the fleet, what it attaches
+  (`std/told`, `${params.channel}`) and what it starts are handed it as
+  they always were, and a fleet from before reports where it did
+  (`upgraded.rs`, `a_fleet_the_program_from_before_left_…`).
+- **The team's file says it and changes it** (`settings::reports`):
+  `channel = "<name>"` in `teams/<project>.toml` where it is not the
+  project's own (`file::Kind.channel`, `Rows.channel`, read from the live
+  `std/fleet` instance's param). Applied with another, it is checked
+  before any row is written (`may_move`: a fleet, `blueprints:run`, and
+  `channel_for`: the channel is there and read by whoever applies, open,
+  not archived), and the fleet applied again with it after the rows, as
+  the board's columns are, as whoever applied the file, and waited for.
+  `PUT /api/projects/{id}/fleet/channel` (`mw fleet channel`) does the
+  same alone. The file follows a change made any other way by
+  `fleet.arranged`, which the settings follower hears. The apply is a write
+  of its own after the rows, as the columns' is: a daemon stopped between
+  the two comes back with the rows applied and the fleet where it was,
+  and the file is written from what is so (the channel left out), to be
+  applied again. A daemon stopped during the fleet's run takes the run up
+  as any apply's, and says the move once.
+- **The fleet moves by being applied again.** Its `up` runs again: it
+  makes sure of the new channel, hands it to `std/arrangement` (roles and
+  so agents, which `agent.ensure` brings into it as members and to report
+  there; stages, which are started again with it), keeps it, and, where
+  the channel it kept is another (`moved`, by id or by the name a version
+  before kept), says so in the new channel (`moved`, `there_now`) and in
+  the old (`moved_from`, a step that may fail: the old one may be
+  archived). `posts_in` then finds nothing of the fleet in the old
+  channel but what is still under way there (a round, a review), so it
+  can be archived or removed once that is done. Agents stay members of
+  the old channel until it goes.
+- **A project made to report in a channel there is** (`channel` of
+  `POST /api/projects`, `project create --channel`) has its fleet row
+  handed the channel's id and told no channel of the project's
+  (`api::routes::work::reporting_in`; `given::fleet` tells the row only
+  what its `with` does not say), so no channel of its own is made. It is
+  refused, with nothing made, where no fleet is asked for.
+- **Several fleets in one channel.** Every message a step of a project's
+  instance or an agent of a project says carries the project
+  (`messages.about`, `channels.md`), so each line says whose it is; the
+  client shows it beside who said it where the channel is not that
+  project's, and an agent asked there is shown it in each line of the
+  channel it is given. An agent asked in a channel that is not its
+  project's own is told first that it answers there for its project alone
+  (`whose` in `agents::heard`).
+- **Who answers what names nobody, where several listen** (each fleet's
+  architects listen where it reports): the one listening agent, as
+  always; of several, the one whose project the message names, by the
+  project's id as a word or by what it is called, and nobody where it
+  names none, two, or a project two of them are of (`kernel::shared`,
+  with cases; `agents::heard`). The factory does not choose whose
+  question an unnamed message is: answered by every architect, one
+  question in a channel of seven would be seven turns and seven answers
+  that each know only their own project. A thread goes on with the agent
+  already talking in it, and `@name` asks that one, as anywhere. The
+  fleet says how where it reports: its greeting and its moved line say
+  to begin with `@` and the name, or to name the project, where others
+  listen (`agent.present`'s `alone` is false where agents of another
+  project listen).
 
 ## Filling the tables
 
@@ -147,6 +214,37 @@ the simulation, stopped at each point and restarted.
 - Choosing and queueing are one thing under `Agents::choosing`. Anything
   new that gives work to whichever agent is free holds it from choosing to
   `enqueue_chosen`; `enqueue` takes it itself.
+- **A card a rule takes is given to its agent before its round asks
+  anybody** (`agent.assign`, `crates/agents/src/assign.rs`, called by `go`
+  of `std/working` 20 for every round it begins): who is a block,
+  `deciding::rules::chosen` (the card's agent, else the agent its
+  conversation was held with, else as the row's `gives` says, with cases),
+  and the card's assignee is written as the step's, worded
+  `assigned it to <agent> · by the rule for <Column>` (`worded.assignee`),
+  so its history says it as the bot's. The round is then asked of that
+  agent by name (`agent` of the round) where the rule could give it to it
+  (`meant`: of the role, or named by a line of `gives_to`); otherwise the
+  turn goes as before. Who is chosen is chosen under `Agents::choosing`, and
+  a card given counts as in its agent's hand until that agent is given a
+  turn on it (`promised`, cleared in `enqueue_chosen`, or after two
+  minutes), so two cards taken at once go to two free agents. Something
+  new that gives a card to an agent for a rule calls the same action.
+- **Whether a rule takes a card now** is `deciding::rules::takes`
+  (`rules.takes`): not while it is `paused`, not where its cards are moved
+  on by hand (`driven`), not one given to a person, not one given to
+  nobody where `gives: person`. Asked in `begun` before the card asks for a
+  place and again in `go` as the place is given (the rule may have been
+  paused meanwhile); a card not taken gives its place back and says why
+  (`pool.waiting`). What lets it go is looked for: a row whose `paused`,
+  `driven` or `gives` changed has the stage look at its column again, and a
+  person's change of a card's assignee in the column has it due again
+  (`assigned`). Where `driven` is not the bot, a card a person moves from the
+  column into `doing` is the stage's (`by_hand` in `back`: `taken`, and
+  `again: [hand, <note>]`, which `work.turn` takes as a new round). A
+  person's change of the assignee of a card in hand (`regiven`) stops its
+  round as `away` does (`again: [given, …]`, or `[left, …]` for a person),
+  and `work.ended` answers `given` for that round, so `go` gives its place
+  back and asks its turn again, for the new agent.
 - What comes of work is counted, never scored: a turn's measurement says
   what the agent chose (`decision`), a stage what it came to
   (`review.verdict`).
@@ -272,6 +370,52 @@ the simulation, stopped at each point and restarted.
   the round is stopped and the round fails (said in the README). A play of
   something stopped under work in hand is made in both orders (`later` of
   `held`).
+
+### Limits a stage says
+
+How often something is tried again, and how much an agent is shown, are
+cells of the rows, each with what ships as its default where it says
+nothing (card 720). A person changes one while the daemon runs (`mw record
+set`, the board's settings file, the client's table); each is read where
+it is used, so the change holds from then on as the cell says below.
+
+| Cell | Table | Default | What it says | Taken up |
+|---|---|---|---|---|
+| `again_most` | `stages`, `segments` | 1 | How often a card whose agent said it was nearly done, or whose time ran out, is given again before it is left for a person (`deciding::finished`); 0 never | From the next round of a card: the stage hands it to `std/lane-round`, which hands it to `std/work` and `std/turn` as what the stage says of itself (`own`); a row of `segments` naming `std/turn` says it in its own cell |
+| `regather_most` | `stages` | 3 | How often a card is gathered onto `into` where that branch moved meanwhile (`merging::into_branch`) | From the next merge: the merge reads the row as it begins |
+| `rerun_most` | `stages` | 3 | How often a check that never exited is begun again: the row's `after`, and a train's `gates` (`std/merge-train-gates` takes it as `runs`) | From the next merge, or the next train |
+| `train_most` | `stages` | 12 | How often a train is gathered in one run, before what is left in it is left for a person | From the next train |
+| `conflicts_named` | `stages` | 20 | How many files that conflict are named to whoever works a card whose branch no longer merges, git naming the rest (`review.verdict`'s `named`) | From the next merge |
+| `merge_as` | `stages` | `merge` | How a card's branch goes into the project's (card 721): `merge`, a merge commit (`--no-ff`); `squash`, one commit saying `message`; `rebase`, its commits replayed onto the project's branch in the card's place and the branch moved on to them (`places::styled`). A conflict either way is called off and put to the worker as a merge's is (`merge/*.md`). Takes `projects:write` | From the next merge |
+| `message` | `stages` | `${item}: ${title}` | What the commit that puts a card in says, filled as a prompt is (`deciding::templated`); one that names another blank, or does not read, is the default | From the next merge |
+| `branch` | `stages` | `lane/${item}` | What a card's branch is called, said by the stage that works it as its place is first made (`std/work`'s `branch`, `place.make`); `${title}` is made fit for a branch's name. The name is written in the repository's own settings (`lane.<item>.branch`, `places::branched`), so everything asked of the card afterwards finds it, and a card begun keeps the branch it has | From the next card whose place is made |
+| `tail` | `segments` | 1200 | How many characters of the end of what a failing command printed its card goes back with (`std/run`'s `tail`, `segments.ran`) | From the next time the row's command runs |
+
+What a behaviour that ships in Rust takes has its factory-wide default in
+the application project's `settings/std/<name>.toml` (`std/run`'s `tail`,
+`std/cards`' `history` and `comments`, `std/turn`'s `again_most`), applied
+to what is begun after it changes (`mw help part`).
+
+What follows a card's work up after it is in (`place.follows`,
+`place.revert`, `place.clear`) finds it by the lines its last commit ends
+in, whichever way it went in: `Item: <card>`, with `Squashed: <the branch>`
+of a squash (what lets its branch be tidied away though it is no
+ancestor) and `Onto: <commit>` of a rebase (where its commits begin; a
+rebase's commits are taken back together, each file as it was before
+them). `into` and a train gather cards with merges whatever `merge_as`
+says.
+
+A behaviour's earlier versions run this code, and an instance begun before
+a cell was there is handed nothing of it and does what ships. None of them
+changed a version: where a row says nothing, every decision is what it was.
+
+Beside the rows, what an agent asked on a card is shown is the board's
+`std/cards` (`history`, 30 lines of what happened to it; `comments`, 40 of
+what was said on it, the newest), read as each comment is heard, so
+applying that instance again with them changed (`mw apply --instance <id>
+--param comments=80`) holds from the next comment; and a
+channel says what its agents are held to (`docs/working/channels.md`,
+*Limits a channel says*).
 
 ## Rounds
 
@@ -420,7 +564,12 @@ the simulation, stopped at each point and restarted.
   `std/working`, which no card turn holds up. What a move means is a block
   (`work.away`, `deciding::work::away`, with cases): only a person's move
   of a card the stage took that a round has (`again: [heard, n]`); a
-  blueprint's move is a round handing on. The card keeps
+  blueprint's move is a round handing on. A move says which of the card's
+  moves it is (`moves` of `board.item.moved`), and a round told of that
+  move or a later one (`n` not less than it) began after it and is left:
+  a card moved back to `ready` may be taken by a new round before `away`
+  is asked, and the round it would stop by its key is then that new one
+  (card 690). The card keeps
   `again: [away, <column>]`, written before the stop, and `work.turn`
   takes it up where it was left (`resumed`), or as sent back where a stage
   put it back in hand.
@@ -443,6 +592,34 @@ the simulation, stopped at each point and restarted.
   (`work.ended` gives `asks`, `asker`, `question`). What a round still
   emits itself (`card.worked`, `card.pushed`, `card.unkept`, posts) may be
   repeated after a restart, and nothing acts on it.
+- **What a worker has for a person is said where its row and card say**
+  (`docs/fleet.md`, *Where a worker's questions and reports go*). Which
+  of `asks_first`, `asks_wait`, `asks_then`, `asks_lead` applies is pure:
+  `deciding::asks` (the card's own over the row's, a field at a time, as
+  `deciding::policy` is), worked out in `go` of `std/working` (19, 18
+  kept) from the row and the card as the round is begun, and handed to
+  the round as `posts` (`card` or `channel`). `std/lane-round` (17, 16
+  kept) then posts nothing of a card left for a person, and hands `posts`
+  to `std/work` (13, 12 kept), whose turn then posts its agent's answer
+  nowhere (its prompt says where it goes, `lane-round/on-card.md`); the
+  round gives out `posts`, `by`, `reply` and `says`. `go`, which is kept,
+  asks who leads the card (`record.lead`, `agents::lead`: the agent that
+  follows its comments, else an agent it is given to, never the worker),
+  names it in `card.asked` (`naming`, which `std/told` 7 hands to
+  `record.ask`), and starts `std/asks` (`asks-<card>-<seq>`), which keeps
+  what it does: it says it on the card as the worker's (`record.ask` with
+  `asker` and `naming`; a question is said there by `std/told` already,
+  `posted`), waits for anybody but the worker to say something there
+  (`wait` on `record.commented` and `board.item.moved`, `after` the
+  saying, `timeout` the wait; a card moved on before the wait listens is
+  found so by a look at its `moved` first), and where nobody did and the
+  card did not move on, posts where the fleet reports. Another agent's
+  turn a `segments` row lays in the round (`std/turn` 10, 9 kept) is
+  handed `posts` too, posts nothing and gives out `reported` (by whom,
+  what), which `segments.next` gathers over the round
+  (`deciding::segments::REPORTED`) and `go` says one `std/asks` each. A round
+  from before (`posts` unsaid) said it as before, and nothing is started.
+  Held by the API suite's `leads.rs`, and across stops by `asksplayed.rs`.
 - **Work that could not be committed does not go on to review**
   (`std/keep`, which calls `place.keep` to answer rather than fail,
   `unkept_ok`, and ends in `back` or `left`). Where the agent can fix it,

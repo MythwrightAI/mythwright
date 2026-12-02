@@ -1,0 +1,59 @@
+/* A page's visuals in its drawer's Visual (views/topicvisual.tsx): the visual playing in a frame of its own, the
+   drawer's play, pause and scrub bar under it, a strip of what it is of, who made it, when and what it cost, and what
+   may be done with it. Colours are the theme's, in light and dark; the visual draws its own inside its frame. */
+.visual-pane { display: grid; gap: calc(10px * var(--density)); min-width: 0; padding: calc(8px * var(--density)) 0; }
+.visual-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.visual-pick { height: calc(26px * var(--tall)); padding: 0 8px; border: 1px solid var(--line); border-radius: calc(13px * var(--round)); color: var(--dim); font-size: calc(12px * var(--size)); }
+.visual-pick[aria-current='true'] { border-color: var(--accent); color: var(--text); }
+.visual-standing { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); }
+.visual-standing.failed { border-style: solid; color: var(--text); }
+.visual-stage { display: grid; gap: 6px; min-width: 0; background: var(--bg0); }
+/* The stage is played by keys where it has the keyboard (`simcommands.ts`), wearing the one ring. */
+.visual-stage:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.visual-controls .sim-said { flex: 0 1 auto; max-width: 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); }
+.visual-stage:fullscreen { grid-template-rows: 1fr auto; padding: 12px; }
+.visual-frame { display: flex; width: 100%; aspect-ratio: 4 / 3; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.visual-frame > .live-frame, .visual-frame > .live-missing { flex: 1; height: auto; background: var(--bg1); }
+.visual-stage:fullscreen .visual-frame { aspect-ratio: auto; height: 100%; }
+.visual-controls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.visual-play { flex: none; width: calc(32px * var(--tall)); height: calc(32px * var(--tall)); justify-content: center; padding: 0; }
+.visual-scrub { flex: 1; min-width: 80px; accent-color: var(--accent); }
+.visual-full { flex: none; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); }
+.visual-strip { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: calc(12.5px * var(--size)); }
+.visual-strip dt { color: var(--faint); }
+.visual-strip dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--dim); }
+.visual-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.visual-acts button { height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(12.5px * var(--size)); }
+.visual-ask { display: grid; gap: 6px; }
+.visual-ask textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.visual-ask button { justify-self: end; }
+.visual-maker { display: flex; align-items: center; gap: 8px; font-size: calc(12.5px * var(--size)); }
+.visual-maker select { min-width: 0; }
+/* A visual being made, to be watched (views/visualmaking.tsx): the stages, the plan, a sketch of it as it is written,
+   the time and cost, and Stop. The sketch is drawn with no script, on the ground a visual starts from. */
+.visual-making { display: grid; gap: 8px; min-width: 0; }
+.making-stages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: calc(12.5px * var(--size)); color: var(--faint); }
+.making-stages li::before { content: '○ '; }
+.making-stages li.done { color: var(--dim); }
+.making-stages li.done::before { content: '✓ '; }
+.making-stages li.now { color: var(--text); font-weight: 600; }
+.making-stages li.now::before { content: '● '; }
+.making-plan { margin: 0; color: var(--text); font-size: calc(13px * var(--size)); line-height: 1.45; overflow-wrap: anywhere; }
+.making-sketch { display: flex; width: 100%; aspect-ratio: 4 / 3; min-height: 160px; overflow: hidden; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.making-frame { flex: 1; border: 0; background: var(--bg1); opacity: 0.85; }
+.making-skeleton { display: grid; align-content: start; gap: 10px; flex: 1; margin: 0; padding: 14px; list-style: none; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+.making-skeleton li { min-height: 28px; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--bg2, var(--bg0)); overflow-wrap: anywhere; }
+.making-skeleton li:empty { width: 70%; }
+.making-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-size: calc(12.5px * var(--size)); }
+.making-foot > .faint { min-width: 0; overflow-wrap: anywhere; }
+.visual-making > * { min-width: 0; }
+.making-foot button { height: calc(28px * var(--tall)); padding: 0 10px; }
+/* A play mark beside a passage that has a visual (write/visualmarks.ts): small, after the words, the one ring by keys. */
+.visual-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; margin: 0 0 0 0.3em; padding: 0; vertical-align: 0.05em; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg1); color: var(--dim); font-size: 0.7em; line-height: 1; cursor: pointer; user-select: none; }
+.visual-mark:hover { color: var(--text); border-color: var(--dim); }
+.visual-mark:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.visual-written { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--size)); }
+.visual-written label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.visual-written input[type='number'] { width: 4.5em; }
+/* Beneath it, a line of its own: asking for a visual at will is never limited by it. */
+.visual-written .visual-never { flex-basis: 100%; margin: 0; }

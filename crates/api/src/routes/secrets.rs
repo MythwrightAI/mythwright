@@ -106,7 +106,7 @@ async fn named(app: &App) -> kernel::Result<BTreeMap<String, Places>> {
             (Some(project), under) if !under.is_empty() => app.engine.environment_of(project, under).await?,
             _ => None,
         };
-        let names = names_in(&said_by(app, &instance.source), &instance.params).into_iter();
+        let names = hosting::secrets::names_in(&said_by(app, &instance.source), &instance.params).into_iter();
         for name in
             names.filter(|name| theirs.as_ref().is_none_or(|theirs| !theirs.secrets.contains_key(name)))
         {
@@ -139,48 +139,6 @@ pub(crate) fn said_by(app: &App, source: &str) -> String {
         .source(name, Some(version))
         .map(|script| script.replace("\"secret\":", "secret: "))
         .unwrap_or_default()
-}
-
-/// The secrets a behaviour's text names, as far as its text says: each
-/// `secret: <name>`, with a name that is a param's (`"${params.key}"`)
-/// read from what the instance was given. A name worked out any other
-/// way is not known until the step runs, and is left out. A line that is
-/// a comment names nothing.
-pub(crate) fn names_in(source: &str, params: &kernel::Fields) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for line in source.lines().filter(|line| !line.trim_start().starts_with('#')) {
-        let mut rest = line;
-        while let Some(at) = rest.find("secret:") {
-            // `secret:` as a key, and not the end of a longer word.
-            let before = rest[..at].chars().next_back();
-            rest = &rest[at + "secret:".len()..];
-            if before.is_some_and(|letter| letter.is_alphanumeric() || letter == '_' || letter == '-') {
-                continue;
-            }
-            let written = rest.trim_start().trim_start_matches(['"', '\'']);
-            let name = match written.strip_prefix("${") {
-                // A param's, and nothing more: `"${params.key}-live"` is
-                // worked out, and is not known from the text.
-                Some(inner) => {
-                    let (inner, after) = inner.split_once('}').unwrap_or_default();
-                    let whole = after.trim_start_matches(['"', '\'']).trim_start();
-                    let whole = whole.is_empty() || whole.starts_with(['}', ',', '#']);
-                    inner
-                        .trim()
-                        .strip_prefix("params.")
-                        .filter(|_| whole)
-                        .and_then(|param| params.get(param))
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                }
-                None => written.split(['}', ',', '#', '"', '\'']).next().unwrap_or_default().trim(),
-            };
-            if hosting::secrets::refused(name).is_none() && !names.iter().any(|known| known == name) {
-                names.push(name.to_string());
-            }
-        }
-    }
-    names
 }
 
 /// Who last set each secret, as far as the journal still says.

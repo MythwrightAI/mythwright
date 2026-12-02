@@ -47,7 +47,7 @@ impl Which {
     fn next(self) -> String {
         match self {
             Which::Round => ROUND.into(),
-            Which::Work => doing_as_it_ships("std/work@12"),
+            Which::Work => doing_as_it_ships("std/work@13"),
             Which::Review => REVIEW.into(),
             Which::Stage => STAGE.into(),
         }
@@ -56,8 +56,8 @@ impl Which {
     /// What is under way for the first card when the own is loaded.
     fn in_hand(self) -> &'static str {
         match self {
-            Which::Round => "std/lane-round@16",
-            Which::Work => "std/work@12",
+            Which::Round => "std/lane-round@17",
+            Which::Work => "std/work@13",
             Which::Review | Which::Stage => "std/review@13",
         }
     }

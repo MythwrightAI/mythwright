@@ -5,20 +5,21 @@
 //
 // A project with a board and its fleet. The fleet's tables say they sit
 // beside the board, so none is a line of its own under the project: the
-// gear of the board's head lists them under Its tables with how many rows
-// each has, lines that lie over nothing and move nothing, and the head
-// has no button for them; each is opened in the drawer as the table it is (a cell changed
+// board's Details, in the Tools panel beside it, list them under Its tables
+// with how many rows each has, lines that lie over nothing, and the head
+// has no gear and no button for them; each is opened in the drawer as the table it is (a cell changed
 // there, and the fleet following; a row opened and the way back; a tab of
-// its own from there), and each column's head says the rows that are
-// about it, pressed to open that row's form. A row about a column is
+// its own from there), and each column's one button opens a menu that
+// says the rows that are about it (a stage as the bot's rule, the rest
+// under their tables' headings), each opening that row's form. A row about a column is
 // added from a terminal and the head says it with the page not read
 // again; a table of the project's own that says the same is said beside
-// the fleet's, and is a line of the board's gear with them. A table of
-// the project's own with one beside it says so in its gear the same way,
+// the fleet's, and is a line of the board's Details with them. A table of
+// the project's own with one beside it says so in its Details the same way,
 // with no button in its head; opened in the drawer, where there is no
-// gear, it has the button it always had. A board with no fleet, and tables
+// panel, it has the button it always had. A board with no fleet, and tables
 // declared as a program from before declared them, are as they always
-// were: no heading in the gear and no line. Nothing lies over
+// were: no table in the Details but the board's kinds. Nothing lies over
 // anything else and nothing scrolls sideways, with the drawer open and at
 // a phone's width, where the drawer has the screen. The environment
 // variables are those of walkthrough.mjs.
@@ -33,12 +34,13 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { unfoldAll, unfoldChannels } from './folded.mjs';
-import { gearLine, gearOf, headButtons, linesOf as gearLines, menuOf, openGear, tablesOf, tablesRead } from './gear.mjs';
+import { closeTools, detailGroups, detailLine, detailLines, detailsPart, detailTables, headButtons, openDetails, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // On the rail: the Factory's parts in Resources have a line called Channels too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
   if (name === 'Channels') await unfoldChannels(page);
@@ -86,7 +88,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -145,7 +147,7 @@ try {
   await nav.getByText('Shop', { exact: true }).waitFor();
   // What is listed under a project, by what each line says.
   const lines = async (project) => (await under(project).locator('.tree > .nav-item, .tree > .nav-line > .nav-item, .tree > div > .nav-row .nav-item').allInnerTexts()).map((one) => one.trim().replace(/^\S\s+/, ''));
-  const line = (project, name) => under(project).getByRole('button', { name: new RegExp(`${name}$`) }).first();
+  const line = (project, name) => under(project).getByRole('button', { name, exact: true }).first();
 
   // The fleet's three tables are no lines of their own under the project.
   for (const project of ['Shop', 'Plain', 'Old']) {
@@ -163,36 +165,28 @@ try {
   expect(`a project with a board and no fleet to list its board, got ${plain.join(', ')}`, plain.includes('Board') && !plain.includes('Agents'));
   await page.screenshot({ path: `${out}/beside-0-side.png` });
 
-  // The board's head has no button for them: its gear lists each under a heading, by what it is called and how many
-  // rows it has, and nothing of the page moves as the menu opens.
+  // The board's head has no gear and no button for them: its Details list each under a heading, by what it is called
+  // and how many rows it has.
   await line('shop', 'Board').click();
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
-  await gearOf(page).waitFor();
-  expect(`the board's head to have no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|Tools)/.test(one)));
-  const menu = menuOf(page);
-  const standing = () => page.locator('.split').first().evaluate((split) => [...split.querySelectorAll('.view-head *, .column')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
-  const stoodBefore = await standing();
-  const offered = await tablesRead(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
-  expect('nothing of the board or its head to move as its gear opens', (await standing()) === stoodBefore);
-  // The heading is said and not pressed, the tables are under it and over what can be done to the board, and each
-  // line is inside the menu, in the window, and under the one before it.
-  const all = await gearLines(page);
-  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.slice(all.indexOf('Its tables'), all.indexOf('Its tables') + 8).join(' | ') === 'Its tables | Actions no actions yet | Agents 3 agents | Chain no rows yet | Segments no segments yet | Stages 2 stages | Tells 1 tell | Add a card to backlog');
-  expect('the heading to be nothing to press', (await menu.getByRole('menuitem', { name: /^Its tables/ }).count()) === 0);
-  const listedAt = await menu.evaluate((box) => {
+  expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|More for this page)/.test(one)));
+  const offered = await detailTables(page);
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
+  // in the window, and under the one before it.
+  const all = (await detailGroups(page)).map((group) => group.heading);
+  expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.indexOf('Its tables') >= 0 && all.indexOf('Its tables') + 1 === all.indexOf('Board'));
+  const listedAt = await detailsPart(page).evaluate((box) => {
     const edge = box.getBoundingClientRect();
-    // Taller than the room under its gear, it scrolls in itself: a line is inside what it scrolls through.
-    const scrolls = ['auto', 'scroll'].includes(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 0.5;
-    const inside = { left: edge.left, right: edge.right, top: edge.top, bottom: scrolls ? edge.top + box.scrollHeight : edge.bottom };
-    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, inside, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('button, .menu-said')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
+    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('dd[data-heading="Its tables"] > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
   });
-  expect(`the gear's menu to be in the window: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width && listedAt.edge.bottom <= listedAt.room.height);
+  expect(`the Details to be in the window: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width && listedAt.edge.bottom <= listedAt.room.height);
   for (const [nth, one] of listedAt.lines.entries()) {
-    expect(`line ${nth} of the gear's menu to be inside it: ${JSON.stringify(one)}`, one.left >= listedAt.inside.left - 0.5 && one.right <= listedAt.inside.right + 0.5 && one.top >= listedAt.inside.top - 0.5 && one.bottom <= listedAt.inside.bottom + 0.5);
-    if (nth > 0) expect(`line ${nth} of the gear's menu not to lie over the one before it`, one.top >= listedAt.lines[nth - 1].bottom - 0.5);
+    expect(`table ${nth} of the Details to be inside them: ${JSON.stringify(one)}`, one.left >= listedAt.edge.left - 0.5 && one.right <= listedAt.edge.right + 0.5 && one.top >= listedAt.edge.top - 0.5 && one.bottom <= listedAt.edge.bottom + 0.5);
+    if (nth > 0) expect(`table ${nth} of the Details not to lie over the one before it`, one.top >= listedAt.lines[nth - 1].bottom - 0.5);
   }
   await page.screenshot({ path: `${out}/beside-1-listed.png` });
+  await closeTools(page);
 
   // What is laid out in something, by the boxes: which of its things lie
   // over each other, which reach outside it, and how far it and the page
@@ -226,10 +220,10 @@ try {
     expect(`everything to be inside ${how}, got ${found.outside.join('; ')}`, found.outside.length === 0);
     expect(`nothing to scroll sideways ${how}, by ${found.sideways} and the page by ${found.page}`, found.sideways <= 0 && found.page <= 0);
   };
-  // What a column's head is made of: its name, the mark for what is set up for it, how many cards, and what adds one.
-  const HEAD = '.column-name > span:first-child, .column-set, .column-head > .faint, .column-head > button';
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  // What a column's head is made of: its name, the mark for what is set up for it and how many cards. Nothing there adds one.
+  const HEAD = '.column-name > span:first-child, .column-menu, .column-head > .faint';
+  // The one menu of the page, which a column's button opens.
+  const menu = page.locator('.row-menu');
   await laid('in the board\'s head', '.view-head', 'h1, button, .muted');
   for (const column of await page.locator('.board .column').all()) {
     await column.evaluate((el) => el.setAttribute('data-checked', 'yes'));
@@ -237,17 +231,17 @@ try {
     await column.evaluate((el) => el.removeAttribute('data-checked'));
   }
 
-  // Each column's head says only its name and its count, with one mark beside the name where anything is about the
-  // column, which opens a menu under it: a heading for each table, and each row about the column by what it
-  // is called with a few faint words on what it is. Nothing where no row is about one.
+  // Each column's head says only its name and its count, with one button beside the name, always there, which opens a
+  // menu under it (`views/columnmenu.tsx`): the column's rules first, each the bot's sentence with a line that opens
+  // its row by what it is called; then a heading for each other table with a row about the column, each row by what it
+  // is called with a few faint words on what it is, and a line to add one; then the column's filter and sort.
   const columnOf = (on, column) => on.locator('.board .column', { has: on.locator('.column-name > span:first-child', { hasText: new RegExp(`^${column}$`, 'i') }) });
   const setMenu = (on) => on.locator('.row-menu:not(.row-beside)');
-  // The menu a column's mark opens, a line a thing: a heading in square brackets, a row by what it is called with its
-  // few words after `—`, and a line that adds one after `+`; by its boxes, under its mark, in the window, with nothing
-  // of the board moved.
+  // The menu a column's button opens, a line a thing: a heading in square brackets, a rule of the bot's in quotes, a
+  // line to press by its words with its few faint words after `—`; by its boxes, under its button, in the window, with
+  // nothing of the board moved.
   const setOf = async (on, column, press = 'click') => {
-    const mark = columnOf(on, column).locator('.column-set');
-    if ((await mark.count()) === 0) return null;
+    const mark = columnOf(on, column).locator('.column-menu');
     const cards = () => on.locator('.board .column .cards').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)).join());
     const before = await cards();
     await mark[press]();
@@ -257,8 +251,10 @@ try {
       return {
         lines: [...menu.children].map((one) =>
           one.matches('button')
-            ? (one.querySelector('.menu-sign svg') ? '+' : '') + one.querySelector('.truncate').textContent.trim() + (one.querySelector('.menu-under') ? ' — ' + one.querySelector('.menu-under').textContent.trim() : '')
-            : '[' + one.textContent.trim() + ']',
+            ? one.querySelector('.truncate').textContent.trim() + (one.querySelector('.menu-under') ? ' — ' + one.querySelector('.menu-under').textContent.trim() : '')
+            : one.querySelector('.rule-said')
+              ? '"' + one.querySelector('.rule-words > span').textContent.trim() + '"'
+              : '[' + one.textContent.trim() + ']',
         ),
         box: menu.getBoundingClientRect().toJSON(),
         width: window.innerWidth,
@@ -276,18 +272,42 @@ try {
     await on.keyboard.press('Escape');
     await setMenu(on).waitFor({ state: 'detached' });
   };
+  // The rows about a column, in the menu's order: each rule by the row its change line names, then each row of another
+  // table under its heading, up to the column's own filter.
+  const rowsIn = (lines) => {
+    const rows = [];
+    let under = '';
+    for (const one of lines) {
+      if (one === '[Filter]') break;
+      if (one.startsWith('[')) under = one;
+      else if (one.startsWith('Change this rule (')) rows.push(one.slice('Change this rule ('.length, -')…'.length));
+      else if (under !== '[Rules]' && !one.startsWith('"') && !one.startsWith('Add ')) rows.push(one.split(' — ')[0]);
+    }
+    return rows;
+  };
   const said = async (column) => {
     const lines = await setOf(page, column);
-    if (lines === null) return [];
     await shut(page);
-    return lines.filter((one) => !one.startsWith('[') && !one.startsWith('+')).map((one) => one.split(' — ')[0]);
+    return rowsIn(lines);
   };
+  /** Waits until what a column's menu says of the rows about it comes to `rows`, as it is read again once a change is heard of. */
+  const comesTo = async (column, rows) => {
+    let now = [];
+    for (let tries = 0; tries < 100; tries += 1) {
+      now = await said(column);
+      if (now.join('+') === rows) return;
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`expected ${column}'s menu to come to ${rows}, got ${now.join('+')}`);
+  };
+  /** The lines of the column's rules and what sits beside it, up to its filter. */
+  const upToFilter = (lines) => lines.slice(0, lines.indexOf('[Filter]'));
   const heads = async () => {
     const all = {};
     for (const column of ['backlog', 'ready', 'doing', 'review', 'done']) all[column] = (await said(column)).join('+');
     return all;
   };
-  expect('a column\'s head to say nothing but its name and count beside its mark', (await page.locator('.board .column-head .sits-row, .board .column-head .sits-about').count()) === 0);
+  expect('a column\'s head to say nothing but its name and count beside its button', (await page.locator('.board .column-head .sits-row, .board .column-head .sits-about').count()) === 0);
   const first = await heads();
   expect(`ready to say the stage that works and review the one that reviews, and the rest nothing, got ${JSON.stringify(first)}`, JSON.stringify(first) === JSON.stringify({ backlog: '', ready: 'work', doing: '', review: 'review', done: '' }));
   // Where every head is, before anything more is said in one: nothing moves when a row comes to be about a column.
@@ -296,13 +316,14 @@ try {
   expect(`the cards of every column to begin at one height, got ${stood.join(', ')}`, new Set(stood).size === 1);
   // What ready's mark opens, whole: the stage under its table's heading, with what the factory's bot does there in a
   // sentence, and a line to add one for ready.
-  const readySet = await setOf(page, 'ready');
-  expect(`ready's menu to say its stage's rule under its heading and offer to add one, got ${JSON.stringify(readySet)}`, JSON.stringify(readySet) === JSON.stringify(['[Stages]', 'work — Worked by the worker role, as many at a time as its agents can take → review on pass', '+Add a stage for ready…']));
+  const RULE = 'When a worker is free, conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
+  const readySet = upToFilter(await setOf(page, 'ready'));
+  expect(`ready's menu to say its stage as the bot's rule and offer to add one, got ${JSON.stringify(readySet)}`, JSON.stringify(readySet) === JSON.stringify(['[Rules]', `"${RULE}"`, 'Pause the rule for Ready (work)', 'Change this rule (work)…', 'Add a rule for Ready…']));
   // And review's, where cards are reviewed: where a card goes on to, and where one sent back goes.
-  const reviewSet = await setOf(page, 'review');
-  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, JSON.stringify(reviewSet) === JSON.stringify(['[Stages]', 'review — Reviewed by the reviewer role, as many at a time as its agents can take → done on pass · back to doing on fail', '+Add a stage for review…']));
+  const reviewSet = upToFilter(await setOf(page, 'review'));
+  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, reviewSet[0] === '[Rules]' && reviewSet[1].startsWith('"When a card comes to Review, conductor asks') && reviewSet[1].includes('back to Doing') && reviewSet.includes('Change this rule (review)…'));
   await shut(page);
-  expect('a mark with nothing holding the column\'s cards to have no dot', (await columnOf(page, 'ready').locator('.column-set-dot').count()) === 0);
+  expect('a button with nothing holding the column\'s cards to have no dot', (await columnOf(page, 'ready').locator('.column-set-dot').count()) === 0);
   for (const width of [1280, 1000, 820]) {
     await page.setViewportSize({ width, height: 860 });
     await shut(page);
@@ -310,20 +331,20 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.screenshot({ path: `${out}/beside-1b-column-set.png` });
-  // By the keyboard: Enter on the mark, the menu with the keyboard in it, and Escape giving it back to the mark.
+  // By the keyboard: Enter on the button, the menu with the keyboard in it, and Escape giving it back to the button.
   await shut(page);
-  await columnOf(page, 'ready').locator('.column-set').focus();
+  await columnOf(page, 'ready').locator('.column-menu').focus();
   await page.keyboard.press('Enter');
   await setMenu(page).waitFor();
   await page.waitForFunction(() => !!document.activeElement?.closest('.row-menu'));
   await shut(page);
-  expect('the keyboard given back to the mark', await columnOf(page, 'ready').locator('.column-set').evaluate((one) => document.activeElement === one));
+  expect('the keyboard given back to the button', await columnOf(page, 'ready').locator('.column-menu').evaluate((one) => document.activeElement === one));
 
   // One is opened in the drawer, as the table it is, beside the board.
   const drawer = drawerAtRest(page);
   const aside = drawer.locator('.sits-table');
   const open = async (name) => {
-    await gearLine(page, new RegExp(`^${name}`));
+    await detailLine(page, new RegExp(`^${name}`));
     await aside.waitFor();
     await drawer.getByRole('heading', { name: `Shop ${name.toLowerCase()}`, exact: true }).waitFor();
   };
@@ -418,7 +439,7 @@ try {
 
   // A stage is opened from the head of its column into the form its row has anywhere.
   await setOf(page, 'ready');
-  await setMenu(page).locator(':scope > button', { hasText: /^work/ }).click();
+  await setMenu(page).locator(':scope > button', { hasText: 'Change this rule (work)…' }).click();
   await drawer.getByRole('heading', { name: 'work', exact: true }).waitFor();
   expect(`the form to be the row's, saying its column, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
   expect('a form opened from a column to have no table to go back to', (await drawer.getByRole('button', { name: /^‹ All/ }).count()) === 0);
@@ -427,12 +448,13 @@ try {
   await drawer.getByLabel('Column', { exact: true }).fill('doing');
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
-  await page.waitForFunction(() => [...document.querySelectorAll('.board .column')].some((column) => /^doing$/i.test(column.querySelector('.column-name > span')?.textContent ?? '') && column.querySelector('.column-set')));
+  await comesTo('doing', 'work');
   expect(`ready to say nothing once its stage is about doing, got ${JSON.stringify(await heads())}`, (await said('ready')).length === 0);
   await cli('record', 'set', 'shop-stages-1', 'column=ready');
-  await page.waitForFunction(() => [...document.querySelectorAll('.board .column')].some((column) => /^ready$/i.test(column.querySelector('.column-name > span')?.textContent ?? '') && column.querySelector('.column-set')));
-  expect(`ready to say its stage again, got ${JSON.stringify(await heads())}`, (await said('ready')).join('+') === 'work');
+  await comesTo('ready', 'work');
 
+  // The Tools panel its Details were opened in is put away: the columns stand again where they stood before it.
+  await closeTools(page);
   // A table of the project's own says the same, and is listed and said with the fleet's from the moment it is
   // declared: a row about a column is added from a terminal and the head says it, two rows of two tables in one.
   await loaded(cli, home, LIMITS);
@@ -441,24 +463,25 @@ try {
   await cli('record', 'add', 'shop', 'limits', 'title=two in hand', 'column=doing', 'most=2');
   // A row that says no column is about the one it is called after.
   await cli('record', 'add', 'shop', 'limits', 'title=done');
-  await page.waitForFunction(() => document.querySelectorAll('.board .column-set').length === 4);
+  await comesTo('done', 'done');
   const second = await heads();
-  expect(`each head to say the rows about it, a table at a time, got ${JSON.stringify(second)}`, JSON.stringify(second) === JSON.stringify({ backlog: '', ready: 'three waiting+work', doing: 'two in hand', review: 'review', done: 'done' }));
+  expect(`each column's menu to say the rows about it, its rules first and then a table at a time, got ${JSON.stringify(second)}`, JSON.stringify(second) === JSON.stringify({ backlog: '', ready: 'work+three waiting', doing: 'two in hand', review: 'review', done: 'done' }));
   expect(`nothing to have moved for what the heads came to say, got ${(await tops()).join(', ')}`, (await tops()).join() === stood.join());
   for (const column of await page.locator('.board .column').all()) {
     await column.evaluate((el) => el.setAttribute('data-checked', 'yes'));
     await laid('in a column\'s head that says two rows', '.column[data-checked="yes"] .column-head', HEAD);
     await column.evaluate((el) => el.removeAttribute('data-checked'));
   }
-  const withLimits = await tablesRead(page);
-  expect(`the table of the project's own to be a line of the board's gear with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  const withLimits = await detailTables(page);
+  await closeTools(page);
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
-  // Something that holds ready's cards until it is pressed is a dot on its mark, and its row is under its table's heading
-  // in the menu, before what else is about ready, saying that it holds them.
+  // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
+  // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
   await cli('record', 'add', 'shop', 'actions', 'title=Signed', 'column=ready', 'holds=true', 'who=person');
-  await columnOf(page, 'ready').locator('.column-set .column-set-dot').waitFor();
-  const held = await setOf(page, 'ready');
-  expect(`ready's menu to say what holds its cards first, under its heading, got ${JSON.stringify(held)}`, JSON.stringify(held) === JSON.stringify(['[Actions]', 'Signed — Holds each card here until Signed is pressed · once for good', '[Limits]', 'three waiting — a limit · most 3', '[Stages]', 'work — Worked by the worker role, as many at a time as its agents can take → review on pass', '+Add an action for ready…', '+Add a limit for ready…', '+Add a stage for ready…']));
+  await columnOf(page, 'ready').locator('.column-menu .column-set-dot').waitFor();
+  const held = upToFilter(await setOf(page, 'ready'));
+  expect(`ready's menu to say what holds its cards after its rules, under its heading, got ${JSON.stringify(held)}`, JSON.stringify(held) === JSON.stringify(['[Rules]', `"${RULE}"`, 'Pause the rule for Ready (work)', 'Change this rule (work)…', 'Add a rule for Ready…', '[Actions]', 'Signed — Holds each card here until Signed is pressed · once for good', 'Add an action for ready…', '[Limits]', 'three waiting — a limit · most 3', 'Add a limit for ready…']));
   await page.screenshot({ path: `${out}/beside-5b-held.png` });
   // Opened, its form is in one row of tabs at its top, as a card's is: Details first, with its fields and
   // what removes it, then Comments, History and Attachments; and its flags each a switch, Holds on and Again off.
@@ -501,7 +524,7 @@ try {
   // At a phone's width the side panel was put away; it is brought back for what follows.
   await sideSettled(page);
   if ((await page.locator('.shell > .sidebar').count()) === 0) {
-    await page.getByRole('button', { name: 'Expand the side panel' }).click();
+    await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
     await sideSettled(page);
   }
   await page.screenshot({ path: `${out}/beside-5d-flags.png` });
@@ -524,13 +547,14 @@ try {
   const again = JSON.parse((await cli('record', 'list', 'shop', 'actions', '--json')).stdout).records.find((row) => row.data.title === 'Signed');
   expect(`Again saved as on, got ${JSON.stringify(again?.data)}`, again?.data.again === true);
   // The rows beside the board are read again once the change is heard of: the menu says what there was as it opened.
+  const signed = (lines) => lines.find((one) => one.startsWith('Signed — ')) ?? '';
   let heldAgain = await setOf(page, 'ready');
-  for (let tries = 0; tries < 50 && !heldAgain[1].endsWith('each time it comes'); tries += 1) {
+  for (let tries = 0; tries < 50 && !signed(heldAgain).endsWith('each time it comes'); tries += 1) {
     await shut(page);
     await page.waitForTimeout(100);
     heldAgain = await setOf(page, 'ready');
   }
-  expect(`ready's menu to say Signed holds each time a card comes, got ${JSON.stringify(heldAgain)}`, heldAgain[1] === 'Signed — Holds each card here until Signed is pressed · each time it comes');
+  expect(`ready's menu to say Signed holds each time a card comes, got ${JSON.stringify(heldAgain)}`, signed(heldAgain) === 'Signed — Holds each card here until Signed is pressed · each time it comes');
   // A line that adds one asks what it is called, adds it about ready, and opens it to be filled in.
   await setMenu(page).locator(':scope > button', { hasText: 'Add a limit for ready…' }).click();
   const asked = page.getByRole('dialog');
@@ -541,14 +565,13 @@ try {
   expect(`the row added to be about ready, got ${await drawer.getByLabel('Column', { exact: true }).inputValue()}`, (await drawer.getByLabel('Column', { exact: true }).inputValue()) === 'ready');
   await drawer.getByRole('button', { name: 'Remove this limit', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
-  await page.waitForFunction(() => document.querySelectorAll('.board .column-set').length === 4);
-  expect(`ready to say its rows once the one added is taken away, got ${JSON.stringify(await heads())}`, (await said('ready')).join('+') === 'Signed+three waiting+work');
+  await comesTo('ready', 'work+Signed+three waiting');
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   // A row taken away is no longer said.
   const gone = JSON.parse((await cli('record', 'list', 'shop', 'limits', '--json')).stdout).records.find((row) => row.data.title === 'done').id;
   await cli('record', 'remove', gone);
-  await columnOf(page, 'done').locator('.column-set').waitFor({ state: 'detached' });
+  await comesTo('done', '');
 
   // From the drawer a table is opened as a tab of its own, for the whole width; and from there what sits beside
   // that table, where anything does, is reached the same way.
@@ -566,39 +589,30 @@ try {
   expect(`the tables beside the board still not to be listed under the project, got ${(await lines('shop')).join(', ')}`, !(await lines('shop')).some((one) => ['Agents', 'Stages', 'Segments', 'Limits', 'Tells'].includes(one)));
   await page.screenshot({ path: `${out}/beside-6-tab.png` });
 
-  // A table's own page says what sits beside it the same way: nothing in its gear while nothing does, and once a
+  // A table's own page says what sits beside it the same way: nothing in its Details while nothing does, and once a
   // table says it sits beside this one, a heading and a line with how many rows it has, which opens it in the
   // drawer. Its head has no button for it, and keeps the one that lays its view out.
-  await openGear(page);
-  expect(`the gear of a table with nothing beside it to say nothing of tables, got ${(await gearLines(page)).join(' | ')}`, !(await gearLines(page)).includes('Its tables') && (await tablesOf(page)).length === 0);
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  const tablesNow = async () => (await detailGroups(page)).find((group) => group.heading === 'Its tables')?.lines ?? [];
+  await openDetails(page);
+  expect(`the Details of a table with nothing beside it to say nothing of tables, got ${(await detailLines(page)).join(' | ')}`, (await tablesNow()).length === 0);
   await loaded(cli, home, STEPS);
   await cli('apply', 'steps', '--project', 'shop');
   await cli('record', 'add', 'shop', 'steps', 'title=Lint');
-  const theirSteps = async () => {
-    // The table is heard of and its row read a moment after it is declared: the gear is asked until it says so.
-    for (let tries = 0; tries < 300; tries += 1) {
-      const under = await tablesRead(page);
-      if (under.join(' | ') === 'Steps 1 step') return under;
-      await page.keyboard.press('Escape');
-      await menu.waitFor({ state: 'detached' });
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    }
-    return tablesOf(page);
-  };
-  expect(`the gear of a table to list the table beside it with its rows, got ${(await theirSteps()).join(' | ')}`, (await tablesOf(page)).join(' | ') === 'Steps 1 step');
-  const ofStages = await gearLines(page);
-  expect(`a table's gear to say its tables under what it had and over when it was changed, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Measurements of Shop') + 1 && ofStages.indexOf('Steps 1 step') === ofStages.length - 2 && /^Last edited/.test(ofStages.at(-1)) && !ofStages.some((one) => /^(Add a card|Layout)/.test(one)));
+  // The table is heard of and its row read a moment after it is declared: the Details say so once it is, opened once.
+  for (let tries = 0; tries < 300 && (await tablesNow()).join(' | ') !== 'Steps 1 step'; tries += 1) await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
+  expect(`the Details of a table to list the table beside it with its rows, got ${(await tablesNow()).join(' | ')}`, (await tablesNow()).join(' | ') === 'Steps 1 step');
+  const ofStages = (await detailGroups(page)).map((group) => group.heading);
+  expect(`a table's Details to say its tables after its blueprint and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Blueprint') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
-  expect(`a table's head to have no button for its tables and still the one that lays its view out, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^Its tables/.test(one)) && stagesHead.some((one) => /^Layout/.test(one)));
+  // Its layout is the Tools panel's, opened from its head, as its tables are: the head has no Layout button of its own.
+  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Tools'));
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
-  await menu.getByRole('menuitem', { name: /^Steps/ }).click();
+  await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();
   await drawer.getByRole('heading', { name: 'Shop steps', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
-  // In the drawer there is no gear: a table shown there has the button it always had for what sits beside it.
+  // In the drawer there is no panel: a table shown there has the button it always had for what sits beside it.
   await line('shop', 'Board').click();
   await open('Stages');
   await aside.locator('tr[data-row="shop-stages-2"]').waitFor();
@@ -642,10 +656,11 @@ try {
     ['Who they are', 'Role Count Rank'],
     ['What they are told', 'Prompt Told Listens Plans'],
     ['What they may ask', 'Holds'],
-    ['How their program works', 'Permission Adapter Model Outlives Web'],
+    ['How their program works', 'Permission Adapter Model Outlives Web Steps'],
+    ['How their work waits', 'Order On stop'],
     ['What their program can reach', 'Wall Reads Changes Git Secrets'],
   ];
-  expect(`the agents' columns to be under their five headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
+  expect(`the agents' columns to be under their six headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));
   expect(`each heading to be over its own columns, as wide as they are, and read whole, got ${JSON.stringify(bands)}`, bands.every((one) => one.fits && one.whole));
   // What is still going out is nothing to find: the copy's table is the page's no more than it is pressed. Then it goes.
   await grid.locator('tr[data-row="shop-agents-2"]').hover();
@@ -662,6 +677,8 @@ try {
     for (const one of form.children) {
       if (one.matches('h3.form-band')) said.push([one.textContent.trim()]);
       else if (one.matches('label, .field-many')) said.at(-1).push((one.getAttribute('aria-label') ?? one.firstChild.textContent).trim().replace(/, separated by commas$/, ''));
+      // Words that run over a line (what a role is told) are written in a box of their own, as a card's details are.
+      else if (one.matches('.write-field')) said.at(-1).push(one.querySelector('.write-field-name').textContent.trim());
     }
     return said.map(([name, ...fields]) => [name, fields.join(' ')]);
   });
@@ -792,8 +809,8 @@ try {
   const unfolds = other.locator('.nav').getByRole('button', { name: 'Unfold Shop', exact: true });
   await other.locator('.nav').getByText('Shop', { exact: true }).waitFor();
   if (await unfolds.count()) await unfolds.click();
-  await other.locator('.nav [data-project="shop"]').getByRole('button', { name: /Board$/ }).first().click();
-  await gearLine(other, /^Agents/);
+  await other.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().click();
+  await detailLine(other, /^Agents/);
   const beside = drawerAtRest(other).locator('.sits-table');
   await beside.locator('tr[data-row="shop-agents-2"]').waitFor();
   await beside.getByRole('button', { name: 'Holds of worker', exact: true }).click();
@@ -823,19 +840,21 @@ try {
   }, 'shop-agents-2');
   await comes('the cell to say the usual once the row says nothing', async () => (await cellSays('worker')) === 'the usual' || (await cellSays('worker')));
 
-  // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no
-  // heading in the board's gear and no line under one, and nothing in any column's head.
+  // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no table in
+  // the board's Details but its kinds, and nothing in any column's head.
   for (const project of ['plain', 'old']) {
     await line(project, 'Board').click();
     await page.locator('.view-head h1', { hasText: new RegExp(`^${project} board$`, 'i') }).waitFor();
     await page.locator('.board .column', { hasText: 'backlog' }).first().waitFor();
-    await openGear(page);
-    const theirs = await gearLines(page);
-    expect(`the gear of the board of ${project} to say nothing of tables beside it and still what can be done to a board, got ${theirs.join(' | ')}`, !theirs.includes('Its tables') && (await tablesOf(page)).length === 0 && theirs.includes('Add a card to backlog') && theirs.includes('Layout Board'));
-    await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'detached' });
+    // Every board keeps the kinds of its cards beside it, so that is the one table its Details name.
+    const besideIt = (await detailTables(page)).map((one) => one.split(' ')[0]);
+    const theirs = await detailLines(page);
+    expect(`the Details of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog'));
+    await closeTools(page);
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
-    expect(`no head of the board of ${project} to have a mark`, (await page.locator('.column-set').count()) === 0);
+    // Each column has its one button all the same, and its menu says no rule: the bot does nothing there by itself.
+    expect(`every head of the board of ${project} to have its one button`, (await page.locator('.board .column-menu').count()) === (await page.locator('.board .column').count()));
+    expect(`no head of the board of ${project} to have the mark of a table beside it`, (await page.locator('.board .column-set').count()) === 0);
   }
   // And a card of such a board is still sent back where the row of the table called `stages` says, as it was.
   await page.locator('.board .card', { hasText: 'A card' }).click();
@@ -855,7 +874,7 @@ try {
   await small.getByLabel('Password').fill('correct horse');
   await small.getByRole('button', { name: 'Sign in', exact: true }).last().tap();
   await small.locator('.panes').waitFor();
-  await small.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await small.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(small);
   const rail = small.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.tap();
@@ -864,9 +883,9 @@ try {
   await listing.getByText('Shop', { exact: true }).waitFor();
   const unfold = listing.getByRole('button', { name: 'Unfold Shop', exact: true });
   if (await unfold.count()) await unfold.tap();
-  await listing.locator('[data-project="shop"]').getByRole('button', { name: /Board$/ }).first().tap();
+  await listing.locator('[data-project="shop"]').getByRole('button', { name: 'Board', exact: true }).first().tap();
   await small.locator('.sidebar').waitFor({ state: 'detached' });
-  await small.locator('.board .column-set').first().waitFor();
+  await small.locator('.board .column-menu').first().waitFor();
   // The same question of a phone's page: what lies over what, and what scrolls sideways.
   const narrow = async (how, within, things) => {
     const found = await small.evaluate(
@@ -891,13 +910,14 @@ try {
   await narrow('in the board\'s head on a phone', '.view-head', 'h1, button, .muted');
   await narrow('in a column\'s head on a phone', '.board .column:nth-child(2) .column-head', HEAD);
   await small.screenshot({ path: `${out}/beside-8-phone.png` });
-  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^(Its tables|Tools)/.test(one)));
-  const listedSmall = await openGear(small, 'tap');
-  await listedSmall.getByRole('menuitem', { name: /^Agents/ }).waitFor();
-  const reach = await listedSmall.boundingBox();
-  expect(`the gear's menu, with the board's tables in it, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
+  expect(`a phone's head to have no button for the board's tables, got ${(await headButtons(small)).join(' | ')}`, !(await headButtons(small)).some((one) => /^Its tables/.test(one)));
+  const listedSmall = await openDetails(small, 'tap');
+  await listedSmall.getByRole('button', { name: /^Agents/ }).waitFor();
+  // The panel has the screen, and the Details scroll in it where they are taller than it.
+  const reach = await toolsOf(small).boundingBox();
+  expect(`the panel, with the board's tables in its Details, to be on a phone's screen, at ${JSON.stringify(reach)}`, reach && reach.x >= -0.5 && reach.x + reach.width <= 390.5 && reach.y >= -0.5 && reach.y + reach.height <= 844.5);
   await small.screenshot({ path: `${out}/beside-9-phone-listed.png` });
-  await listedSmall.getByRole('menuitem', { name: /^Agents/ }).tap();
+  await listedSmall.getByRole('button', { name: /^Agents/ }).tap();
   const whole = drawerAtRest(small);
   await whole.locator('.sits-table table.grid tr[data-row="shop-agents-3"]').waitFor();
   const screen = await whole.boundingBox();
@@ -906,7 +926,7 @@ try {
   await narrow('in the drawer on a phone', '.drawer-body', '.view-head, .grid-scroll');
   await small.screenshot({ path: `${out}/beside-10-phone-table.png` });
   // Its columns are under their headings there too, and what a row may ask is opened by area over its cell.
-  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === '|Who they are|What they are told|What they may ask|How their program works|What their program can reach');
+  expect(`the headings to be over the columns on a phone, got ${(await whole.locator('tr.grid-bands th').allInnerTexts()).join(' | ')}`, (await whole.locator('tr.grid-bands th').allInnerTexts()).map((one) => one.trim()).join('|') === '|Who they are|What they are told|What they may ask|How their program works|How their work waits|What their program can reach');
   await whole.getByRole('button', { name: 'Holds of worker', exact: true }).tap();
   const touched = small.getByRole('dialog', { name: 'Holds of worker' });
   await touched.getByLabel('What it may do with board').waitFor();
@@ -916,9 +936,11 @@ try {
   await touched.waitFor({ state: 'detached' });
   await whole.getByRole('button', { name: 'Close', exact: true }).tap();
   await whole.waitFor({ state: 'detached' });
+  // Back at the Tools panel it was opened from, which has the screen: its way back is to the board.
+  await closeTools(small, 'tap');
   // And a stage from the head of its column, the same.
   expect(`ready's menu on a phone to be what it is at a desk, got ${JSON.stringify(await setOf(small, 'ready', 'tap'))}`, (await small.evaluate(() => document.querySelector('.row-menu').textContent)).includes('work'));
-  await setMenu(small).locator(':scope > button', { hasText: /^work/ }).tap();
+  await setMenu(small).locator(':scope > button', { hasText: 'Change this rule (work)…' }).tap();
   await whole.getByRole('heading', { name: 'work', exact: true }).waitFor();
   await small.screenshot({ path: `${out}/beside-11-phone-stage.png` });
   await phone.close();

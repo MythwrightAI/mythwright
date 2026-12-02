@@ -2,7 +2,7 @@
 //! who is let in from outside. What is said of its data folder (a copy,
 //! an arrival, a move, a repack), and that a step asked for it to be
 //! started again, is `folders`'; that the client it serves was replaced,
-//! and the names it answers to, `served`'s.
+//! the names it answers to, and that it drains, `served`'s.
 
 use behaviour::events::ANYONE;
 use behaviour::{EventSpec, ValueType::*};
@@ -59,15 +59,6 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("drained", Bool, "where it drained first: whether everything in hand had ended")
             .maybe("cut", List, "where it drained first: what was still in hand at the bound, with what becomes of each"),
         EventSpec::new(
-            "system.draining",
-            "The daemon was asked to stop once what is in hand is done: it begins nothing new from now, and stops \
-             when the turns in hand and the runs under way have ended, or at the bound.",
-        )
-        .field("since", Int, "when it began draining, in milliseconds")
-        .field("until", Int, "the latest it stops, in milliseconds")
-        .field("turns", Int, "how many turns of agents were in hand as this was said")
-        .field("runs", Int, "how many runs were under way as this was said"),
-        EventSpec::new(
             "system.across",
             "What every page says across its top changed: whoever manages the factory said it may stop, or what it is to say.",
         )
@@ -111,19 +102,6 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("project", String, "the project")
         .passing(),
-        EventSpec::new("device.sample", "How loaded this device is.")
-            .field("host", String, "its name")
-            .field("os", String, "its system")
-            .field("arch", String, "its processor")
-            .field("cpus", Int, "how many processors")
-            .field("total_mem_mb", Int, "its memory")
-            .field("free_mem_mb", Int, "how much of that is free")
-            // Not every system can say either: one that keeps no load
-            // average says none (Windows), and a folder on no volume the
-            // system lists has no room to say.
-            .maybe("free_disk_mb", Int, "how much room is left on disk, where that could be determined")
-            .maybe("load1", Number, "its load over the last minute, where the system keeps one")
-            .passing(),
     ];
     // Who may be told of each. That the daemon started or stopped is for
     // anyone who is signed in: every page goes by it.
@@ -132,11 +110,9 @@ pub fn events() -> Vec<EventSpec> {
         &[
             ("system.started", ANYONE),
             ("system.stopping", ANYONE),
-            ("system.draining", ANYONE),
             ("system.across", ANYONE),
             ("system.stopped", ANYONE),
             ("system.experiment", ANYONE),
-            ("device.sample", "fleet:read"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             ("project.git", "projects:read"),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutCards, calledOf, cellsOf, linkOf, LONG, namedIn, namingFields, rowsAbout, tabOf } from './cardtabs.ts';
+import { aboutCards, calledOf, cellsOf, linkOf, LONG, namedIn, namingFields, ownTab, PROCESS_TAB, rowsAbout, TAB_WORDS, tabOf } from './cardtabs.ts';
 import type { Tabbed } from './cardtabs.ts';
 import type { Field, Row } from './table.ts';
 
@@ -23,13 +23,30 @@ test('a table has a tab in a card where it sits beside the board and each of its
   assert.deepEqual(aboutCards('features', [board, contests, stages]), []);
 });
 
-test('a tab is called what its blueprint called its one way of being laid out, and else by its name', () => {
-  assert.equal(tabOf(contests), 'A/B testing');
-  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }] })), 'Contests');
-  assert.equal(tabOf(table('ab_tests')), 'Ab tests');
-  // A way somebody saved is not what the blueprint called it, and two say no one thing.
-  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }, { name: 'mine', saved: true }] })), 'Contests');
-  assert.equal(tabOf(table('contests', { views: [{ name: 'one' }, { name: 'two' }] })), 'Contests');
+test('a tab is known by its table and the one view its blueprint gave it, and else by its table', () => {
+  assert.equal(tabOf(contests).key, 'contests:A/B testing');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }] })).key, 'contests:contests');
+  assert.equal(tabOf(table('ab_tests')).key, 'ab_tests');
+  // A way somebody saved is no part of what it is known by, and two declared say no one view.
+  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }, { name: 'mine', saved: true }] })).key, 'contests:contests');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'one' }, { name: 'two' }] })).key, 'contests');
+});
+
+test('a tab of what ships is called what the client says, and any other what its blueprint called its view, else by its name', () => {
+  // The A/B tests' view keeps its name; only the tab's words are the client's.
+  assert.equal(tabOf(contests).label, 'Testing');
+  assert.equal(TAB_WORDS[tabOf(contests).key], 'Testing');
+  assert.equal(tabOf(table('trials', { views: [{ name: 'A/B testing' }] })).label, 'A/B testing');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'Bake-offs' }] })).label, 'Bake-offs');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }] })).label, 'Contests');
+  assert.equal(tabOf(table('ab_tests')).label, 'Ab tests');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'contests' }, { name: 'mine', saved: true }] })).label, 'Contests');
+  assert.equal(tabOf(table('contests', { views: [{ name: 'one' }, { name: 'two' }] })).label, 'Contests');
+});
+
+test("a tab of the client's own is called what its words say, and else by its key", () => {
+  assert.deepEqual(ownTab(PROCESS_TAB), { key: '@process', label: 'Stages' });
+  assert.deepEqual(ownTab('@else'), { key: '@else', label: '@else' });
 });
 
 test('the rows about a card are those whose field names it, in the order they were made', () => {

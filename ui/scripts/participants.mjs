@@ -103,13 +103,16 @@ export async function participants({ page, out, expect, cli, who }) {
   }
   await page.setViewportSize(usual);
 
-  // ---- behind the @ ---------------------------------------------------------------------------
-  // Those who can be asked, the long name among them: the list is as wide as its widest line up to
-  // as wide as it may be, so that a name wraps only where the list is that wide.
-  const asking = page.locator('.channel > .split .asking-button');
-  await asking.click();
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
-  await askable.getByRole('menuitem', { name: new RegExp(LONG) }).waitFor();
+  // ---- behind the @ of the composer -----------------------------------------------------------
+  // Those who can be asked, the long name among them, offered as an @ is typed: the list is as wide as its widest
+  // line up to as wide as it may be, so that a name wraps only where the list is that wide. (The pill of the agents
+  // over the box lists only those at work, and this one, from outside, never is.)
+  const message = page.locator('.channel > .split').getByLabel('Message');
+  await message.click();
+  await message.fill('');
+  await page.keyboard.type('@');
+  const askable = page.locator('.mentions.offered[aria-label="Mention"]');
+  await askable.getByRole('option', { name: new RegExp(LONG) }).waitFor();
   const asked = await askable.evaluate((menu) => {
     const most = parseFloat(getComputedStyle(menu).maxWidth);
     // How many lines its words take: a line a row of the boxes the text is laid out in.
@@ -127,8 +130,9 @@ export async function participants({ page, out, expect, cli, who }) {
   expect(`behind the @, a line to wrap only where the list is as wide as it may be (${asked.most}px), got ${Math.round(asked.width)}px with ${JSON.stringify(wrapped)}`, atMost || wrapped.length === 0);
   expect(`behind the @, the list to be no wider than it may be, got ${asked.width} for ${asked.most}`, asked.width <= asked.most + 0.5);
   await page.screenshot({ path: `${out}/channel-20-asking-long.png` });
-  await asking.click();
+  await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
+  await message.fill('');
 
   // ---- by the keyboard------------------------------------------------------------------------
   const line = addLine(page);

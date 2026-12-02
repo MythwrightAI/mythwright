@@ -11,8 +11,9 @@
 // arrow folding it and its name opening the Members page: unfolded, it lists every person with an account here, Ada first saying
 // that she is you, then the agents of the workspace (its projects' and the
 // factory's own, and none of another workspace's project), each saying in
-// faint words what it is (agent, agent (external), stopped), and never a
-// bot; and the Channels panel has no Members any more. A member pressed
+// faint words what it is (agent, agent (external), stopped), and last the
+// factory's own bot (`bots.mjs` has the rest of the bots); and the
+// Channels panel has no Members any more. A member pressed
 // opens a menu under its line, as a row's menu is (`RowMenu`), with the
 // keyboard in it and Escape giving it back: Details, who they are, read
 // about in the drawer (a person with the channels the reader shares with
@@ -70,7 +71,7 @@ for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: tr
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 // Walls are held: an agent the factory starts is then in a conversation where it is behind one. The agents run
 // on the assistant that is built in, which is no program, so nothing is started behind them.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -241,7 +242,7 @@ try {
     // On a phone the panel is put away as the page opens, and is let go once it has gone: what it was left as is read where it is still drawn.
     await sideSettled(on);
     if (await membersLine(on).isVisible()) expect('pressing the name to neither fold nor unfold the line', (await membersLine(on).getAttribute('aria-expanded')) === folded);
-    expect(`People and then Agents, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents');
+    expect(`People, Agents and Bots, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents Bots');
     await addressIs(on, '/#/members', 'at People');
     await on.waitForFunction(`${PEOPLE} === ${JSON.stringify(who.people)}`, null, { timeout: 8000 }).catch(async () => {
       throw new Error(`expected People to list "${who.people}", got "${await on.evaluate(PEOPLE)}"`);
@@ -279,7 +280,7 @@ try {
     await membersTab(on, 'Agents')[press]();
     // The workspace's agents, as the choice starts: shop-worker, of its project, and none of the factory's own.
     await on.locator('.agents-listed .agent-line[data-agent="shop-worker"]').waitFor();
-    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents');
+    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents Bots');
     await addressIs(on, '/agents', 'at Agents');
     expect('the choice of whose agents in the head while Agents shows', (await on.locator('.members-page > .view-head').getByLabel(/^What is shown of /).count()) === 1);
     const agents = await pageCrowded(on, '.members-page');
@@ -298,17 +299,17 @@ try {
   await lists(page, '+Members', 'folded as it starts');
   const factory = await panel.locator('.nav').evaluate((nav) => {
     const heading = [...nav.querySelectorAll('h3.nav-section')].find((one) => one.textContent.trim() === 'Factory');
-    return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
+    return [...heading.nextElementSibling.querySelectorAll(':scope > .nav-item .truncate, :scope > div > .nav-row > .nav-item .truncate, :scope > .members-part > div > .nav-row > .nav-item .truncate')].map((one) => one.textContent.trim()).join(' ');
   });
-  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements Members Trash');
+  expect(`the Members line among the Factory's lines, and no Agents line, got "${factory}"`, factory === 'Activity Measurements API Members Trash');
   await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await page.getByRole('navigation', { name: 'Channels' }).waitFor();
   expect('no Members in the Channels panel', (await page.getByRole('navigation', { name: 'Channels' }).locator('.members-part, .member-line').count()) === 0);
   await toResources(page);
   await membersLine(page).click();
-  const everybody = '−Members | Ada (you) | Nell | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped)';
+  const everybody = "−Members | Ada (you) | Nell | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped) | conductor (the factory's bot)";
   await lists(page, everybody, "with every person, Ada's own line first, and the agents of her workspace and the factory's own");
-  expect('no bot to be listed', !!bot && (await line(page, bot).count()) === 0);
+  expect('the factory’s bot to be listed once', !!bot && (await line(page, bot).count()) === 1);
   expect("no agent of another workspace's project to be listed", (await line(page, 'depot-worker').count()) === 0);
   // Whoever it is, a name is drawn in the panel's ordinary colour for a name, in the dark and the light: what each is,
   // is said by the mark before it and the faint words after it.
@@ -329,7 +330,7 @@ try {
     });
     ordinaries.push(colours.ordinary);
     const other = colours.names.filter((one) => !one.endsWith(`=${colours.ordinary}`));
-    expect(`every name under Members in the panel's ordinary colour (${colours.ordinary}) in the ${light ? 'light' : 'dark'}, and these are not: ${other.join(', ')}`, colours.names.length === 7 && other.length === 0);
+    expect(`every name under Members in the panel's ordinary colour (${colours.ordinary}) in the ${light ? 'light' : 'dark'}, and these are not: ${other.join(', ')}`, colours.names.length === 8 && other.length === 0);
     expect(`what is said beside a name to stay faint in the ${light ? 'light' : 'dark'}`, colours.faint.length > 0 && colours.faint.every((one) => one !== colours.ordinary));
     await page.mouse.move(900, 600);
     await page.screenshot({ path: `${out}/members-0-names-${light ? 'light' : 'dark'}.png` });
@@ -500,7 +501,7 @@ try {
   await before.goto(`${url}/agents`);
   await before.getByRole('heading', { name: 'Members', level: 1 }).waitFor();
   await before.locator('.agents-listed').waitFor();
-  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents');
+  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents Bots');
   await addressIs(before, '/agents', 'kept as it was asked');
   await before.context().close();
 
@@ -555,7 +556,7 @@ try {
   await desk.locator('.rail').waitFor();
   await toResources(desk);
   await membersLine(desk).click();
-  await lists(desk, '−Members | Nell (you) | Ada [1] | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped)', "on Nell's page");
+  await lists(desk, "−Members | Nell (you) | Ada [1] | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped) | conductor (the factory's bot)", "on Nell's page");
   const nellsAda = (await opened(desk, 'Ada')).join(' ');
   await desk.keyboard.press('Escape');
   expect(`no Permissions… on Nell's menus, got "${nellsAda}"`, nellsAda === 'Details Message');
@@ -574,11 +575,11 @@ try {
 
   // ── A phone's width, by touch ───────────────────────────────────────────
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toResources(phone, 'tap');
   if ((await membersLine(phone).getAttribute('aria-expanded')) !== 'true') await membersLine(phone).tap();
-  await lists(phone, '−Members | Nell (you) | Ada [1] | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped)', "on Nell's phone");
+  await lists(phone, "−Members | Nell (you) | Ada [1] | helper (agent) | loose (agent) | scout (agent (external)) | shop-worker (agent) | idle (stopped) | conductor (the factory's bot)", "on Nell's phone");
   await crowded(phone, "at a phone's width");
   await opened(phone, 'Ada', 'tap');
   await phone.screenshot({ path: `${out}/members-11-phone.png` });
@@ -587,7 +588,7 @@ try {
   await phone.locator('.channel .view-head').getByRole('img', { name: 'Conversation' }).waitFor();
   await phone.screenshot({ path: `${out}/members-12-phone-open.png` });
   // The Members page on her phone, by touch: People and Agents, nothing over anything else and nothing sideways.
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toResources(phone, 'tap');
   await pageOfMembers(phone, { people: 'Nell (you) | Ada', invites: false, shots: 'members-16-phone' }, 'tap');

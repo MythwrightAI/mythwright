@@ -82,7 +82,7 @@ async fn each_part_of_what_a_comment_is_about_is_checked_where_it_is_written_and
     let cases = [
         (json!("the second step"), "says which words"),
         (json!({ "quote": "" }), "is something"),
-        (json!({ "quote": "one\ntwo" }), "on one line"),
+        (json!({ "quote": "one\n\nthree" }), "none of them is nothing"),
         (json!({ "quote": long }), "400 characters at most"),
         (json!({ "quote": "x", "before": "y".repeat(41) }), "`anchor.before` is 40 characters"),
         (json!({ "quote": "x", "under": ["a", "b", "c", "d", "e", "f", "g"] }), "6 headings at most"),

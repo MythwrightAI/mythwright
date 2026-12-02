@@ -71,23 +71,63 @@ export interface Shelf {
   /** The folder within the library, with `/` between its parts; nothing for the library's own. */
   folder: string;
   rows: Row[];
+  /** The files in it that are not documents (pictures, anything brought in), by name; none where nothing said what files there are. */
+  files: Listed[];
 }
 
+/** A file of a project as its tree lists it. */
+export interface Listed {
+  path: string;
+  dir: boolean;
+  size: number;
+}
+
+/** Names in the order a person reads them: `2` before `10`, small and large letters alike. */
+const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
 /**
- * The documents by the folder each is in: the library's own first, then
- * each folder under it by name, and within a folder by what they are
- * called.
+ * The documents by the folder each is in, with the other files of each
+ * folder beside them where the project's files are given (`entries`, from
+ * the top of the project): the library's own first, then each folder
+ * under it by name, and within a folder by what they are called. A folder
+ * that holds files and no document (what was brought into a document,
+ * beside it) is a shelf of its own.
  */
-export function shelves(rows: Row[]): Shelf[] {
-  const by = new Map<string, Row[]>();
+export function shelves(rows: Row[], entries: Listed[] = [], library?: Kept): Shelf[] {
+  const by = new Map<string, { rows: Row[]; files: Listed[] }>();
+  const at = (folder: string) => by.get(folder) ?? by.set(folder, { rows: [], files: [] }).get(folder)!;
   for (const row of rows) {
     const path = pathOf(row);
-    const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-    by.set(folder, [...(by.get(folder) ?? []), row]);
+    at(path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '').rows.push(row);
+  }
+  const top = library ? folderOf(library) : null;
+  // A library that is the whole project lists only the files that are with its documents: in a folder that holds
+  // one, or in the folder beside one and under it. Any other library's folder is its own, and all of it is listed.
+  const documents = [...by.keys()];
+  const beside = rows.map((row) => pathOf(row).replace(/\.(md|markdown)$/i, ''));
+  const withDocuments = (folder: string) => documents.includes(folder) || beside.some((one) => folder === one || folder.startsWith(`${one}/`));
+  if (top !== null) {
+    for (const entry of entries) {
+      if (entry.dir || /\.(md|markdown)$/i.test(entry.path)) continue;
+      if (top && !entry.path.startsWith(`${top}/`)) continue;
+      const inside = top ? entry.path.slice(top.length + 1) : entry.path;
+      const folder = inside.includes('/') ? inside.slice(0, inside.lastIndexOf('/')) : '';
+      if (top === '' && !withDocuments(folder)) continue;
+      at(folder).files.push(entry);
+    }
   }
   return [...by.entries()]
     .sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
-    .map(([folder, found]) => ({ folder, rows: [...found].sort((a, b) => titleOf(a).localeCompare(titleOf(b))) }));
+    .map(([folder, found]) => ({
+      folder,
+      rows: [...found.rows].sort((a, b) => titleOf(a).localeCompare(titleOf(b))),
+      files: [...found.files].sort((a, b) => byName(a.path, b.path)),
+    }));
+}
+
+/** A folder within a library, from the top of the project: where what is dropped on it goes. */
+export function placeOf(library: Kept, folder: string): string {
+  return [folderOf(library), folder].filter(Boolean).join('/');
 }
 
 /** Where a library is read as pages. */

@@ -76,7 +76,7 @@ impl Answer {
 /// one that is nobody's, or whose row is gone. `kept` is the channel
 /// kept to its members that the turn is of, where it is of one: what is
 /// said of it is then said to that channel's members (`crate::kept`).
-fn say(
+pub(crate) fn say(
     writing: &mut Writing<'_>,
     (id, slot, kept): (&str, &str, Option<&str>),
     topic: &str,
@@ -151,7 +151,19 @@ impl Agents {
                         .then(|| serde_json::to_string(&request.hidden).unwrap_or_default()),
                 ],
             )?;
-            let data = json!({ "slot": request.slot, "turn": id });
+            // The conversation it is part of, as its beginning says it: what
+            // waits for an agent on a card is known as it is queued.
+            let mut data = json!({ "slot": request.slot, "turn": id });
+            if !request.thread.is_empty() {
+                data["thread"] = json!(request.thread);
+            }
+            // Where it was asked and what it answers, so that the message waits seen to.
+            if let Some(channel) = &request.channel {
+                data["channel"] = json!(channel);
+            }
+            if let Some(message) = &request.reply_to {
+                data["reply_to"] = json!(message);
+            }
             say(writing, (&id, &request.slot, kept.as_deref()), "agent.turn.queued", data)?;
             Ok(nth)
         });
@@ -189,6 +201,15 @@ impl Agents {
         if wrote.await.is_ok_and(|(begun, _)| begun) {
             taking.begun();
         }
+    }
+
+    /// Says `topic` of a turn in hand, with `data`, in the journal that
+    /// keeps it, as what is said of it as it begins is (`crate::again`).
+    pub(crate) async fn said_of(&self, turn: &TurnInfo, topic: &'static str, data: Value) {
+        let (id, slot, kept) = (turn.id.clone(), turn.slot.clone(), turn.kept.clone());
+        let wrote =
+            self.keeps(turn).write(move |writing| say(writing, (&id, &slot, kept.as_deref()), topic, data));
+        let _ = wrote.await;
     }
 
     /// Keeps a turn's answer while it is still in hand, saying nothing:
@@ -279,6 +300,10 @@ impl Agents {
         if crate::topical::topic_of(turn).is_some() {
             return self.say_in_topic(turn, answer, unless_said).await;
         }
+        // Asked on a card: said there, as a comment under the one that asked it.
+        if crate::carded::card_of(turn).is_some() {
+            return self.say_on_card(turn, answer, unless_said).await;
+        }
         let Some(channel) = &turn.channel else { return };
         let channels = &self.inner.studio.channels;
         // The daemon's own: where a turn was asked is read to say its
@@ -327,6 +352,9 @@ impl Agents {
                     model,
                     mark,
                     answers: true,
+                    // Its project's: in a channel several projects' fleets
+                    // share, what says which project the answer is of.
+                    about: slot.project.as_deref(),
                     ..studio::Place::default()
                 };
                 // Said by the factory for it, on the leave of whoever asked
@@ -390,10 +418,10 @@ impl Agents {
 
     /// Whether a turn that came out as `answer` has something to say in
     /// a channel before it is said to have ended.
-    /// In a topic that is always so: one that gave no answer is said there
-    /// by the factory to have given none.
+    /// In a topic and on a card that is always so: one that gave no answer
+    /// is said there by the factory to have given none.
     pub(crate) fn says_in_a_channel(turn: &TurnInfo, answer: &Answer) -> bool {
-        let topic = crate::topical::topic_of(turn).is_some();
+        let topic = crate::topical::topic_of(turn).is_some() || crate::carded::card_of(turn).is_some();
         (turn.channel.is_some() || topic)
             && match &answer.error {
                 None => topic || !answer.reply.text.trim().is_empty(),

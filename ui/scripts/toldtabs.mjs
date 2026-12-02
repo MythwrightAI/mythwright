@@ -48,7 +48,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -161,7 +161,7 @@ try {
   // The page of a line, opened from the box by what it says.
   const opened = async (page, says, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
       await page.locator('.rail .rail-inbox').first().tap();
     } else await page.locator('.rail .rail-inbox').first().click();
@@ -189,11 +189,12 @@ try {
   const named = (await tabs(shown).allInnerTexts()).map((one) => one.trim());
   expect(`the tabs in the order they were said, got ${named.join(', ')}`, named.join('|') === 'To test|Deployment|Insights|Links');
   expect('the first tab showing', (await tabs(shown).first().getAttribute('aria-selected')) === 'true');
-  // What it is about, under its words and over the tabs.
-  const about = await shown.locator('.inbox-page-about').boundingBox();
+  // The card it is about heads the page; what can be done to it is under its words and over the tabs.
+  await shown.locator('.view-head .inbox-card-title', { hasText: 'Fix the cart' }).waitFor();
+  const about = await shown.locator('.inbox-card-acts').boundingBox();
   const row = await shown.locator('.told-tabs').boundingBox();
   const words = await shown.locator('.inbox-page-words').boundingBox();
-  expect(`what it is about under its words and over the tabs (${JSON.stringify({ words, about, row })})`, about && row && words && words.y + words.height <= about.y + 0.5 && about.y + about.height <= row.y + 0.5);
+  expect(`the card's acts under its words and over the tabs (${JSON.stringify({ words, about, row })})`, about && row && words && words.y + words.height <= about.y + 0.5 && about.y + about.height <= row.y + 0.5);
   await shown.locator('.told-cards .told-card[data-card="shop-1"]').waitFor();
   expect('only the tab showing drawn', (await shown.locator('.told-runs, .told-rows, .told-links, .told-measures').count()) === 0);
   await page.screenshot({ path: `${out}/toldtabs-1-to-test.png` });

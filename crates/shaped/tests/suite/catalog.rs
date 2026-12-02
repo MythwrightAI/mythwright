@@ -1,0 +1,112 @@
+use shaped::catalog::{self, Kind};
+
+#[test]
+fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
+    let cases = [
+        ("blueprints/std/told.js", Some(Kind::Blueprint)),
+        ("prompts/lane-round/new.md", Some(Kind::Prompt)),
+        ("packages/one/extension.yaml", Some(Kind::Package)),
+        ("packages/one/two/extension.yaml", None),
+        ("themes/grid-iron.json", Some(Kind::Theme)),
+        ("themes/some/grid-iron.json", None),
+        ("settings/std/board.toml", Some(Kind::Setting)),
+        ("README.md", None),
+        ("prompts/../x.md", None),
+        ("blueprints/", None),
+    ];
+    for (path, kind) in cases {
+        assert_eq!(catalog::kind_of(path), kind, "{path}");
+    }
+}
+
+#[test]
+fn every_blueprint_word_and_theme_that_ships_is_a_part_and_a_blueprint_says_no_version() {
+    let all = catalog::shipped(None);
+    for (name, _) in behaviours::SCRIPTS {
+        let path = format!("blueprints/{name}.js");
+        let part = all.iter().find(|part| part.path == path).unwrap_or_else(|| panic!("{path}"));
+        assert!(!part.text.lines().any(|line| line.starts_with("  version:")), "{path}");
+        assert!(part.text.contains(&format!("name: \"{name}\"")), "{path}");
+    }
+    for (name, _) in behaviours::words::WORDS {
+        let path = catalog::of_words(name).unwrap();
+        assert!(all.iter().any(|part| part.path == path && part.kind == Kind::Prompt), "{path}");
+    }
+    assert_eq!(all.iter().filter(|part| part.kind == Kind::Theme).count(), shaped::themes::SHIPPED.len());
+    let board = all.iter().find(|part| part.path == "settings/std/board.toml").expect("the board's settings");
+    assert!(
+        board.text.contains("columns = [\"backlog\", \"ready\", \"doing\", \"review\", \"done\"]"),
+        "{}",
+        board.text
+    );
+    let mut paths: Vec<&str> = all.iter().map(|part| part.path.as_str()).collect();
+    paths.dedup();
+    assert_eq!(paths.len(), all.len(), "each part once");
+}
+
+#[test]
+fn what_a_settings_part_says_as_it_ships_reads_back_as_the_behaviours_own_defaults() {
+    for (name, text) in catalog::settings() {
+        let said = shaped::words::fitted(&name, &text).unwrap_or_else(|why| panic!("{name}: {why}\n{text}"));
+        let shipped = behaviours::shipped();
+        let found = behaviour::Behaviours::find(&shipped, &name, None).unwrap();
+        for setting in &found.meta().takes {
+            if let Some(default) = setting.default.as_ref().filter(|value| !value.is_null()) {
+                assert_eq!(said.get(&setting.name), Some(default), "{name} {}", setting.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_setting_the_behaviour_does_not_take_or_of_another_kind_is_said() {
+    let wrong = shaped::words::fitted("std/board", "colums = [\"a\"]\n").unwrap_err();
+    assert!(wrong.contains("`std/board` takes no setting `colums`"), "{wrong}");
+    let wrong = shaped::words::fitted("std/board", "columns = 3\n").unwrap_err();
+    assert!(wrong.contains("`columns` is to be"), "{wrong}");
+    assert!(shaped::words::fitted("std/board", "columns = [\"todo\", \"done\"]\n").is_ok());
+}
+
+#[test]
+fn the_themes_that_ship_are_said_as_the_client_says_them() {
+    let client =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/themes.ts")).unwrap();
+    for theme in shaped::themes::SHIPPED {
+        assert!(
+            client.contains(&format!(
+                "{{ id: '{}', name: '{}', says: '{}' }}",
+                theme.id, theme.name, theme.says
+            )),
+            "{}",
+            theme.id
+        );
+        for (at, list) in [("STARTS", theme.colours), ("LIGHTS", theme.light)] {
+            let colours: Vec<String> = shaped::themes::COLOURS
+                .iter()
+                .zip(list)
+                .map(|(name, colour)| format!("{name}: '{colour}'"))
+                .collect();
+            let said = format!("'{}': {{ {} }}", theme.id, colours.join(", "));
+            assert!(client.contains(&said), "{at} {said}");
+        }
+        let read = shaped::themes::read(theme.id, &theme.text()).unwrap();
+        assert_eq!(read["colours"], theme.colours(), "{}", theme.id);
+        assert_eq!(read["stands_for"], theme.id);
+    }
+}
+
+#[test]
+fn every_word_the_daemon_tells_agents_itself_is_a_part_that_ships_as_it_is_built_in_and_will_do() {
+    let told = agents::prompts::PROMPTS.iter().chain(deciding::prompts::PROMPTS);
+    let parts = shaped::catalog::shipped(None);
+    for prompt in told {
+        let path =
+            shaped::catalog::of_words(prompt.name).unwrap_or_else(|| panic!("{} is no words", prompt.name));
+        let part = parts.iter().find(|part| part.path == path);
+        let part = part.unwrap_or_else(|| {
+            panic!("{} is not among the parts: list it in `behaviours::WORDS`", prompt.name)
+        });
+        assert_eq!(part.text, prompt.ships, "{} ships as it is built in", prompt.name);
+        assert_eq!(prompt.unfit(prompt.ships), None, "{} as it ships", prompt.name);
+    }
+}

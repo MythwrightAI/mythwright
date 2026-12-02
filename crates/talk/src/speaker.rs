@@ -84,7 +84,18 @@ pub struct Speaker {
     name: Arc<Mutex<String>>,
     /// What it may ask, at most; nothing for the usual.
     holds: Arc<Mutex<Option<Vec<String>>>>,
+    /// What it was called before, each until when, the earliest first.
+    was: Arc<Mutex<Vec<Was>>>,
     hearing: Arc<OnceLock<Hearing>>,
+}
+
+/// A name the factory's bot had, and until when: what it said under it
+/// then is its own, whatever it is called now, and what a bot of the
+/// same name said after is not.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Was {
+    pub name: String,
+    pub until: i64,
 }
 
 impl Speaker {
@@ -93,8 +104,14 @@ impl Speaker {
         let name = kept.as_ref().and_then(|name| name.as_str()).unwrap_or(DEFAULT).to_string();
         let holds =
             journal.kv_get(NAMESPACE, "holds").await?.and_then(|kept| serde_json::from_value(kept).ok());
-        let (name, holds) = (Arc::new(Mutex::new(name)), Arc::new(Mutex::new(holds)));
-        Ok(Speaker { journal, name, holds, hearing: Arc::default() })
+        let was: Vec<Was> = journal
+            .kv_get(NAMESPACE, "was")
+            .await?
+            .and_then(|kept| serde_json::from_value(kept).ok())
+            .unwrap_or_default();
+        let (name, holds, was) =
+            (Arc::new(Mutex::new(name)), Arc::new(Mutex::new(holds)), Arc::new(Mutex::new(was)));
+        Ok(Speaker { journal, name, holds, was, hearing: Arc::default() })
     }
 
     /// What it may ask at most, as scopes; nothing where nobody narrowed
@@ -120,6 +137,7 @@ impl Speaker {
             if let Some(scope) = scopes.iter().find(|scope| !kernel::principal::named(scope)) {
                 return Err(Error::invalid(format!("`{scope}` is no scope the factory checks")));
             }
+            kernel::principal::refuse_kept(scopes, "the bot")?;
             if let Some(scope) = scopes.iter().find(|scope| !by.can(scope)) {
                 return Err(Error::denied(format!(
                     "{} does not hold `{scope}`, so it is not theirs to let the bot ask",
@@ -170,9 +188,41 @@ impl Speaker {
                 "what the factory speaks as needs a name with at least one letter or digit",
             ));
         }
+        let now = self.name();
+        if now != name {
+            // Kept before the name: stopped between the two, what it said is
+            // still read as its own (`said_as`).
+            let mut was = self.was.lock().expect("speaker lock").clone();
+            was.push(Was { name: now, until: self.journal.now_ms() });
+            self.journal.kv_set(NAMESPACE, "was", &json!(was)).await?;
+            *self.was.lock().expect("speaker lock") = was;
+        }
         self.journal.kv_set(NAMESPACE, "name", &json!(name)).await?;
         let was = std::mem::replace(&mut *self.name.lock().expect("speaker lock"), name.clone());
         Ok((was, name))
+    }
+
+    /// Every actor it has taken part as, now and before.
+    pub fn actors(&self) -> Vec<String> {
+        let mut all: Vec<String> = self
+            .was
+            .lock()
+            .expect("speaker lock")
+            .iter()
+            .map(|one| crate::channels::bot_actor(&one.name))
+            .collect();
+        all.push(crate::channels::bot_actor(&self.name()));
+        all.sort();
+        all.dedup();
+        all
+    }
+
+    /// Whether what `author` said at `at` was said by it: under the name
+    /// it had then, by the names it had until each was changed.
+    pub fn said_as(&self, author: &str, at: i64) -> bool {
+        let was = self.was.lock().expect("speaker lock");
+        let then = was.iter().find(|one| at <= one.until).map_or_else(|| self.name(), |one| one.name.clone());
+        crate::channels::bot_actor(&then) == author
     }
 
     /// Says what is done with a message that names the bot. Said once, by

@@ -78,10 +78,10 @@ itself, what its newest run decided, and its runs, each of which opens
 with all its steps.
 
 Under each project in which something runs, **Blueprints** lists what
-runs there: a row a blueprint, with its version, what it is written in
-(Rust, JavaScript) and where it is from (the program, a package, the
-factory's own), its settings as the project has them and its latest
-runs. Pressing a name opens it at the side, with what it says of itself,
+runs there: a row a blueprint, with its version, its settings as the
+project has them and its latest runs. Pressing a name opens it at the
+side, with what it is written in (Rust, JavaScript) and where it is from
+(the program, a package, the factory's own), what it says of itself,
 its instances and its runs, each opening its own page. There:
 
 - **Settings…** on an instance shows what it was started with, as a form
@@ -370,7 +370,7 @@ through).
 ## The settings files
 
 ```sh
-mw settings export shop                # the project's team, board, pipelines and hosting written as TOML files
+mw settings export shop                # the project's team, board, pipelines, pages and hosting written as TOML files
 mw settings show shop board            # one, as the rows say it now
 mw settings apply shop board           # the file applied to the rows, as one write, or nothing with why
 mw settings versions shop board        # what changed at each version, and who changed it
@@ -511,17 +511,21 @@ How to read the table:
 | `collection.ensure` | `views.*.kind.board` | word | a column for each thing the choice `by` names can be |
 | `collection.ensure` | `views.*.kind.list` | word | a line for each record |
 | `collection.ensure` | `views.*.kind.gallery` | word | a tile for each record |
+| `collection.ensure` | `views.*.kind.study` | word | a record at a time, asked by its title, answered by the text `by` names |
 | `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
 | `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
-| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it |
+| `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it, for a study the text that answers |
 | `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
 | `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
 | `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
+| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]` |
+| `collection.ensure` | `views.*.sorts` | list | what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true` |
 | `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
 | `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
+| `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
 | `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
 | `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
@@ -571,7 +575,8 @@ How to read the table:
 | `compare.start` | `counts.thing` | string | the field of the event that says which thing it is about; a dotted path reads within it |
 | `compare.start` | `counts.by` | list | the fields whose values say what it came to, each read as `thing` is; the last word of the topic where none |
 | `compare.start` | `counts.accepts` | list | what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once |
-| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document, on one line |
+| `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
 | `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
-| `record.comment` | `anchor.after` | string | a few words just after them in the same block |
+| `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
+| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
