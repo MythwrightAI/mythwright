@@ -21,6 +21,7 @@
 //! here is the asking: what a behaviour hands, what it is handed back,
 //! and the little each needs of the engine to answer.
 
+pub mod council;
 pub mod days;
 pub mod environed;
 pub mod flagged;

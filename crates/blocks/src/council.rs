@@ -1,0 +1,176 @@
+//! What a council's seats come to, once each has answered or could not:
+//! counted by what the council is for (`outcome`). A verdict is how many
+//! chose the word for it and how many the word against, every seat
+//! having said; a score is how many scored and the lowest, highest,
+//! middle and mean of what they gave; a summary is how many answered.
+//! Counted and never ranked: no seat is above another, and nothing here
+//! says who said best. A function of plain values, below `deciding`,
+//! which offers it as the block `council.tally` with its cases.
+
+use serde_json::{Value, json};
+
+/// Every outcome a council may be for.
+pub const OUTCOMES: &[&str] = &["verdict", "score", "summary"];
+
+/// What one seat said: who, the word or number it ended with (nothing
+/// where it chose none, or could not answer), and its words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seat {
+    pub by: String,
+    pub decision: String,
+    pub words: String,
+}
+
+/// What the seats came to: a word, a sentence that says it, and the figures.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Came {
+    /// `passed`, `failed` or `undecided`; `scored` or `unscored`; `answered` or `unanswered`.
+    pub came: &'static str,
+    pub says: String,
+    pub figures: Value,
+}
+
+/// What `seats` come to for `outcome`: of a verdict, `needed` to approve
+/// (more than half where 0) of the words `yes` and `no`; of a score, each
+/// a number from 0 to `scale`, anything else none.
+pub fn counted(
+    outcome: &str,
+    seats: &[Seat],
+    needed: i64,
+    (yes, no): (&str, &str),
+    scale: i64,
+) -> Result<Came, String> {
+    let all = seats.len() as i64;
+    if all == 0 {
+        return Err("a council is counted once it has a seat at least".into());
+    }
+    let of = |some: i64| format!("{some} of {all}");
+    match outcome {
+        "verdict" => {
+            if yes.is_empty() || no.is_empty() || yes == no {
+                return Err(format!(
+                    "a verdict is counted by two words, one for it and one against; they are `{yes}` and `{no}`"
+                ));
+            }
+            let needed = if needed > 0 { needed } else { all / 2 + 1 };
+            if needed > all {
+                return Err(format!("{needed} cannot approve of {all} seats"));
+            }
+            let chose = |word: &str| seats.iter().filter(|seat| seat.decision == word).count() as i64;
+            let (approved, against) = (chose(yes), chose(no));
+            let (came, says) = if approved >= needed {
+                ("passed", format!("Approved: {} chose `{yes}` ({needed} needed).", of(approved)))
+            } else if against > 0 {
+                let says = format!(
+                    "Not approved: {} chose `{yes}`, {against} `{no}` ({needed} needed).",
+                    of(approved)
+                );
+                ("failed", says)
+            } else {
+                (
+                    "undecided",
+                    format!("Undecided: {} chose `{yes}`, none `{no}` ({needed} needed).", of(approved)),
+                )
+            };
+            let figures = json!({ "seats": all, "needed": needed, "approved": approved, "against": against,
+                "neither": all - approved - against });
+            Ok(Came { came, says, figures })
+        }
+        "score" => {
+            if scale < 1 {
+                return Err(format!("a score is from 0 to a number of 1 or more; it is {scale}"));
+            }
+            let mut given: Vec<f64> = seats
+                .iter()
+                .filter_map(|seat| seat.decision.trim().parse::<f64>().ok())
+                .filter(|score| (0.0..=scale as f64).contains(score))
+                .collect();
+            given.sort_by(f64::total_cmp);
+            let Some((lowest, highest)) = given.first().zip(given.last()) else {
+                let says = format!("No score: none of the {all} seats gave one.");
+                return Ok(Came {
+                    came: "unscored",
+                    says,
+                    figures: json!({ "seats": all, "scored": 0, "scale": scale }),
+                });
+            };
+            let tenth = |n: f64| (n * 10.0).round() / 10.0;
+            let mean = tenth(given.iter().sum::<f64>() / given.len() as f64);
+            let middle = given.len() / 2;
+            let median = if given.len() % 2 == 1 {
+                given[middle]
+            } else {
+                tenth((given[middle - 1] + given[middle]) / 2.0)
+            };
+            let says = format!(
+                "Scored {mean} of {scale} on average by {} (from {lowest} to {highest}).",
+                of(given.len() as i64)
+            );
+            let figures = json!({ "seats": all, "scored": given.len(), "scale": scale, "mean": mean,
+                "median": median, "lowest": lowest, "highest": highest });
+            Ok(Came { came: "scored", says, figures })
+        }
+        "summary" => {
+            let answered =
+                seats.iter().filter(|seat| !seat.by.is_empty() && !seat.words.trim().is_empty()).count();
+            let came = if answered > 0 { "answered" } else { "unanswered" };
+            let says = format!("{} answered.", of(answered as i64));
+            Ok(Came { came, says, figures: json!({ "seats": all, "answered": answered }) })
+        }
+        _ => Err(format!(
+            "a council is for a `verdict`, a `score` or a `summary`; `{outcome}` is none of them"
+        )),
+    }
+}
+
+/// The ways a council's seats are asked: each for itself, or after they
+/// have talked it over in the thread.
+pub const MODES: &[&str] = &["independent", "discuss"];
+
+/// The kinds a seat may be of: an agent's turn, a person asked in their
+/// inbox, or a bot's command and what it prints.
+pub const SEAT_KINDS: &[&str] = &["agent", "person", "bot"];
+
+/// A council's seats as they are said (`agent:<name>`, `person:<handle>`,
+/// `bot:<command>`), each as its kind and who or what it is; refused, in
+/// a sentence, where one is none of them or the rest of what the council
+/// is set to makes no sense of them.
+pub fn seated(
+    seats: &[String],
+    (mode, outcome): (&str, &str),
+    needed: i64,
+) -> Result<Vec<(String, String)>, String> {
+    if !MODES.contains(&mode) {
+        return Err(format!(
+            "a council's seats answer `independent`ly or `discuss` it first; `{mode}` is neither"
+        ));
+    }
+    if !OUTCOMES.contains(&outcome) {
+        return Err(format!(
+            "a council is for a `verdict`, a `score` or a `summary`; `{outcome}` is none of them"
+        ));
+    }
+    let mut read = Vec::new();
+    for seat in seats {
+        let (kind, who) = seat.split_once(':').map_or(("", ""), |(kind, who)| (kind.trim(), who.trim()));
+        if !SEAT_KINDS.contains(&kind) || who.is_empty() {
+            return Err(format!(
+                "a seat is `agent:<name>`, `person:<handle>` or `bot:<command>`; `{seat}` is none of them"
+            ));
+        }
+        read.push((kind.to_string(), who.trim_start_matches('@').to_string()));
+    }
+    let all = read.len() as i64;
+    if all == 0 {
+        return Err(
+            "a council has a seat at least: `agent:<name>`, `person:<handle>` or `bot:<command>`".into()
+        );
+    }
+    if needed > all {
+        return Err(format!("{needed} cannot approve of {all} seats"));
+    }
+    if mode == "discuss" && read.iter().filter(|(kind, _)| kind == "agent").count() < 2 {
+        return Err("a council discusses where two of its seats at least are agents".into());
+    }
+    Ok(read)
+}

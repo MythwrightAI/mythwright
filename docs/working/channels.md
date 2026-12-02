@@ -505,6 +505,40 @@ value said as `null` (`usual`) is said no more.
   Checked by `bots.rs` (API and command line suites) and
   `ui/scripts/bots.mjs`.
 
+### Councils
+
+- A council is a member of a channel of its own kind (`council:<name>`,
+  `talk::channels::taking_part`), beside people, agents and bots: several
+  seats asked one thing, what they said counted (`docs/councils.md`, card
+  300). It is `std/council` applied to the channel, its params its
+  settings (seats, mode, outcome, needed, words, scale, turns, within,
+  waits), read and checked as it is applied (`council.seated`, in
+  `deciding::council` over `blocks::council`); nothing else is stored for
+  it. It joins with `channel.join` `kind: council` and leaves as it stops.
+- It is listed with the bots (`talk::bots`, `GET /api/bots`, `mw bots`,
+  the Members page's Bots), with `kind: council` and, for whoever reads
+  what is applied, its `settings`. A message naming it and no agent is no
+  agent's (`to_a_bot` in `Agents::dispatch` takes bots and councils).
+- Named by a person (only: what its seats say never asks it), it starts
+  `std/council-session` keyed `council-<name>-<message>`, held in the
+  thread of that message (of the thread, where the message was in one):
+  it says who is asked (`channel.post` `as` the council, `kind:
+  council`); in `discuss`, the agents take turns in the thread
+  (`discussion.next`, words `council/discuss.md`) until all agree or the
+  turns run out; then every seat is asked at once, an `agent.task` in the
+  thread (`thread:<root>`, `channel`) asked by the word
+  `<root>:seat-<n>`, which answers there as the agent and works in its
+  project's folder; what they said is counted (`council.tally`), said by
+  the council in the thread, and told to whoever asked (`inbox.tell`,
+  why `council`, a `message` part). The words seats are asked in are
+  `behaviours/std/prompts/council.md` and `council/*.md`.
+- A seat that failed, was not there or ran out of time said nothing, in
+  the words of why. Each seat's word, words, cost and time are the
+  session's `said` (`seats`), kept with its steps; a stop mid-session
+  takes it up as any instance's steps (a seat's turn found again by its
+  word). Checked by the API suite's `sat.rs` and `shippedjs.rs`, the
+  deciding suite's `council.rs`.
+
 ### What the bot did lately
 
 - Its page under the Tools panel's members (`views/botdone.tsx` over
