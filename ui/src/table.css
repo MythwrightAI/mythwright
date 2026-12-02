@@ -244,7 +244,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    field and the next, as a card's form has between its own (`.stack`), by
    the density as the rest of a form's room is, so that a label is not read
    as said of the box over it. */
-.form > :is(label, .field-many, .field-closed) + :is(label, .field-many, .field-closed) { margin-top: calc(12px * var(--density)); }
+.form > :is(label, .field-many, .field-closed) + :is(label, .field-many, .field-closed) { margin-top: calc(20px * var(--density)); }
 
 /* What a table read a window at a time is searched by and gone about by (`views/rowsfind.tsx`), in its head. */
 .rows-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
