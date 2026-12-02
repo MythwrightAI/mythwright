@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { heldIn } from '../heldin.ts';
 import { type Mentionable, under } from '../mentions.ts';
 import { agents, projects, showCard, showMember, speaker, working } from '../store.ts';
+import { waiting } from '../athand.ts';
 import { projectOfCard, writesThere } from '../typing.ts';
 import { agentState, classes } from '../util.ts';
 import { Floating } from './offered.tsx';
@@ -110,7 +111,7 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   useEffect(() => {
     if (!open) return;
     // Opened, the keyboard is at its first line.
-    list.current?.querySelector<HTMLElement>('.agents-ask')?.focus();
+    list.current?.querySelector<HTMLElement>('.agents-ask, .agents-everyone')?.focus();
     const away = (event: Event) => {
       const inside = pill.current?.contains(event.target as Node) || list.current?.contains(event.target as Node);
       if (!inside) setOpen(false);
@@ -121,6 +122,9 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   if (those.length === 0) return null;
   const busy = those.filter((one) => one.kind === 'agent' && one.handle in working.value).length;
   const says = pillSaid(those, busy);
+  // The list is of those doing something: at work, or with something waiting for them (`athand.ts`). The rest are
+  // the channel's members, read about where its members are.
+  const doing = those.filter((one) => one.kind === 'agent' && (one.handle in working.value || (waiting.value[one.handle]?.length ?? 0) > 0));
   // The arrows go from line to line, each at the same place in it; Escape closes, back on the pill.
   const keys = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -159,10 +163,18 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
           own={list}
           class="agents-list"
           role="dialog"
-          label="Agents and bots in this channel"
+          label="Agents of this channel at work"
         >
           <div onKeyDown={keys}>
-            {those.map((one) => (
+            {doing.length === 0 && (
+              <p class="agents-none faint">
+                None of them is at work.{' '}
+                <button type="button" class="ghost link agents-everyone" onClick={() => (close(false), showMember(`${those[0]!.kind}:${those[0]!.handle}`))}>
+                  Everyone in the channel
+                </button>
+              </p>
+            )}
+            {doing.map((one) => (
               <Line
                 key={one.handle}
                 one={one}
