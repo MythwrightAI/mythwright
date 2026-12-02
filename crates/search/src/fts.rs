@@ -225,9 +225,9 @@ fn filtered(filters: &Filters, clauses: &mut Vec<String>, values: &mut Vec<Sql>)
     }
 }
 
-/// The columns every finding reads, after the passage and the score.
-const READ: &str =
-    "e.ref, e.kind, e.project, e.title, e.link, e.updated, CASE WHEN e.kind = 'document' THEN e.body END";
+/// The columns every finding reads, after the passage and the score: of a document and of a page of a wiki, what it
+/// says, to say which heading what matched is under (a page's is read as a document's is, card 735).
+const READ: &str = "e.ref, e.kind, e.project, e.title, e.link, e.updated, CASE WHEN e.kind IN ('document', 'topic') THEN e.body END";
 
 fn found_of(row: &rusqlite::Row<'_>, snippet: String, score: f64) -> rusqlite::Result<Found> {
     let link: Value = serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or(Value::Null);
