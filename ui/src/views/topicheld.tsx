@@ -30,6 +30,7 @@ import type { Choosing, Version } from '../topicsread.ts';
 import { Formatting } from './formatting.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
+import { HELD_HEAD } from '../write/placed.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
@@ -146,7 +147,12 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
     const at = head.current;
     const page = at?.closest<HTMLElement>('.topic-page');
     if (!at || !page || !writing) return;
-    const said = () => page.style.setProperty('--held-head', `${at.offsetHeight}px`);
+    // Said as an event too: an editor given the keyboard a moment before put its caret where the page was in sight,
+    // and puts it again below the head now held over it (`write/placed.ts`).
+    const said = () => {
+      page.style.setProperty('--held-head', `${at.offsetHeight}px`);
+      page.dispatchEvent(new CustomEvent(HELD_HEAD, { bubbles: true }));
+    };
     const watching = new ResizeObserver(said);
     watching.observe(at);
     said();

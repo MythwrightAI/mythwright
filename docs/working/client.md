@@ -257,6 +257,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
+- **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
+  given the keyboard by anything but a press inside it (Tab, F6 back to the page, `focus()`), the
+  page does not move, and a caret out of sight that was not put anywhere meanwhile goes to the first
+  block that begins in sight; below a topic's head, which is held over the page only once a document
+  has the keyboard and says so as it is (`HELD_HEAD`). What gives an editor the keyboard and means it
+  to be somewhere puts the caret there first and scrolls itself (`toSection`). Checked by
+  `focusplace.mjs`.
 - **Vim mode** keeps the same words: its `vim` context is the page's (j and k move it), and a tree, a board and a table,
   narrower, answer j, k, h, l, `g g` and G as theirs. With it off the letters are bound only where nothing is typed.
 - **Visuals and simulations** (`simframes.ts`, `simcommands.ts`, the `visual` context): `] v` and `[ v` go between a

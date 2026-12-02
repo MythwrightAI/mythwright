@@ -37,6 +37,7 @@ import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
 import { blockHandle } from './handle.ts';
+import { keptPlace } from './placed.ts';
 import type { Handing } from './handle.ts';
 import { choosePicture, pictureView, picturesTaken } from './pictured.ts';
 import type { Picturing } from './pictured.ts';
@@ -331,6 +332,8 @@ export function createWriter(options: {
       plugins: [
         // First, so that Ctrl and / is its own and anything typed puts the handle away.
         blockHandle(options.parent, options.handing),
+        // Given the keyboard, the reader's place on a long page is kept (`placed.ts`).
+        keptPlace(),
         blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
