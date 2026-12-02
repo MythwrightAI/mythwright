@@ -65,7 +65,7 @@ const printed = async (page, n, words) => {
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', 'Runs', '--body', BODY);
+  await cli('page', 'make', '--discussion', 'Runs', '--body', BODY);
   const said = await cli('code').then(
     () => '',
     (err) => String(err.stderr),
@@ -93,10 +93,10 @@ try {
   const openTopic = async (page, phone = false) => {
     if (phone) await page.keyboard.press('Alt+2');
     else {
-      const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+      const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
       if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
     }
-    await page.getByRole('navigation', { name: 'Topics', exact: true }).getByText('Runs', { exact: true }).click();
+    await page.getByRole('navigation', { name: 'Pages', exact: true }).getByText('Runs', { exact: true }).click();
     if (phone) {
       // The side panel, which lies over the page at a phone's width, put away to read it.
       if ((await page.locator('.sidebar').count()) > 0) await page.keyboard.press('Control+\\');

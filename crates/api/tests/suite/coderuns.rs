@@ -70,7 +70,7 @@ async fn ready(languages: &[&str]) -> Option<Rig> {
 
 /// A topic whose article is `body`: its page.
 async fn page(rig: &Rig, title: &str, body: &str) -> String {
-    let made = rig.send("/api/topics", json!({ "title": title, "body": body })).await;
+    let made = rig.send("/api/pages", json!({ "title": title, "body": body })).await;
     format!("topic:{}", made["id"].as_str().unwrap())
 }
 
@@ -171,7 +171,7 @@ async fn a_block_of_a_page_somebody_else_wrote_is_asked_of_once_before_it_runs()
     assert_eq!(status, StatusCode::OK, "{grace}");
     let token = grace["token"].as_str().unwrap();
     let body = json!({ "title": "Grace's", "body": "```python\nprint('from grace')\n```\n" });
-    let (status, made) = rig.call(Method::POST, "/api/topics", Some(token), Some(body)).await;
+    let (status, made) = rig.call(Method::POST, "/api/pages", Some(token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{made}");
     let page = format!("topic:{}", made["id"].as_str().unwrap());
 

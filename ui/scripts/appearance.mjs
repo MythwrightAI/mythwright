@@ -68,7 +68,7 @@ try {
   await mkdir(docs, { recursive: true });
   await writeFile(join(docs, 'welcome.md'), `# Welcome\n\n${PARAGRAPH}\n\n${PARAGRAPH}\n`);
   await cli('apply', 'std/docs', '--project', 'shop');
-  await cli('topic', 'make', 'The quince ledger', '--body', BODY);
+  await cli('page', 'make', '--discussion', 'The quince ledger', '--body', BODY);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -100,8 +100,8 @@ try {
     await on.getByRole('navigation', { name, exact: true }).waitFor();
   };
   const openTopic = async (on, tap = false) => {
-    await toPanel(on, 'Topics', tap);
-    const item = on.getByRole('navigation', { name: 'Topics', exact: true }).locator('.topic-line .nav-item', { hasText: 'The quince ledger' });
+    await toPanel(on, 'Pages', tap);
+    const item = on.getByRole('navigation', { name: 'Pages', exact: true }).locator('.topic-line .nav-item', { hasText: 'The quince ledger' });
     await (tap ? item.tap() : item.click());
     await on.locator('.topic-page.reading-column .topic-post').waitFor();
   };

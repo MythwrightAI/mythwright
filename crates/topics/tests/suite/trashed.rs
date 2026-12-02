@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::{Rig, ada};
 
 async fn make(rig: &Rig, title: &str, under: &str) -> String {
-    let made = rig.topics.make_under(title, "", under, None, &ada()).await.unwrap();
+    let made = rig.topics.make_under(title, "", under, (None, false), &ada()).await.unwrap();
     made["id"].as_str().unwrap().to_string()
 }
 
@@ -66,7 +66,7 @@ async fn revisions(rig: &Rig, id: &str) -> i64 {
 
 /// A wiki with a page under it holding two pages, and another page beside it.
 async fn handbook(rig: &Rig) -> (String, String, String, String) {
-    rig.topics.make("Handbook", "", (None, None), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, None), (None, false), &ada()).await.unwrap();
     let started = make(rig, "Getting started", "Handbook").await;
     let deploying = make(rig, "Deploying", "Handbook").await;
     let staging = make(rig, "To staging", &deploying).await;
@@ -171,8 +171,8 @@ async fn a_page_given_back_whose_page_is_gone_or_in_another_workspace_is_a_wiki_
         "what went with it came back under it"
     );
     let read = rig.topics.read("Deploying", &ada()).await.unwrap();
-    assert_eq!(read["topic"]["data"]["parent"], Value::Null);
-    assert_eq!(read["topic"]["data"]["workspace"], json!("ada-s-workspace"), "where it was");
+    assert_eq!(read["page"]["data"]["parent"], Value::Null);
+    assert_eq!(read["page"]["data"]["workspace"], json!("ada-s-workspace"), "where it was");
 
     // A page whose wiki went to another workspace meanwhile.
     let rig = Rig::new().await;
@@ -198,8 +198,8 @@ async fn a_page_given_back_whose_page_is_gone_or_in_another_workspace_is_a_wiki_
     assert_eq!(under(&rig, Some("Handbook")).await, ["Getting started", "Deploying"]);
     for page in [deploying, staging] {
         let read = rig.topics.read(&page, &ada()).await.unwrap();
-        assert_eq!(read["topic"]["data"]["project"], json!("shop"), "{page} is where its wiki is");
-        assert_eq!(read["topic"]["data"]["workspace"], Value::Null);
+        assert_eq!(read["page"]["data"]["project"], json!("shop"), "{page} is where its wiki is");
+        assert_eq!(read["page"]["data"]["workspace"], Value::Null);
     }
 }
 

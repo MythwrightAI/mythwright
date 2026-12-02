@@ -117,6 +117,18 @@ export function chainTo(replies: readonly Reply[], seq: number): number[] {
   return chain;
 }
 
+/**
+ * The replies of a page whose discussion is off that are still its own: each in a chain that began on a few of its
+ * words (a comment on them, and what answered it), as the daemon still takes them (`Records::on_words`).
+ */
+export function onWordsOnly(replies: readonly Reply[]): Reply[] {
+  const by = new Map(replies.map((reply) => [reply.seq, reply]));
+  return replies.filter((reply) => {
+    const top = chainTo(replies, reply.seq)[0];
+    return top !== undefined && by.get(top)?.on !== undefined;
+  });
+}
+
 /** How many replies the longest chain under a node holds, the node among them. */
 function longest(node: Node): number {
   return 1 + Math.max(0, ...node.under.map(longest));

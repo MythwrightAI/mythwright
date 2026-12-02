@@ -84,6 +84,12 @@ pub trait Written: Send + Sync {
     fn forgotten(&self, _writing: &mut Writing<'_>, _ids: &[String]) -> rusqlite::Result<()> {
         Ok(())
     }
+
+    /// Why nothing is said on `record` as a whole (not on its words, nor in
+    /// answer to what was): none for most; a page with its discussion off.
+    fn quiet(&self, _record: &Record) -> Option<String> {
+        None
+    }
 }
 
 /// The place a table is declared at, held to what it is: a project that

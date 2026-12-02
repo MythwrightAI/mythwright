@@ -242,6 +242,7 @@ page commands/metrics.md
 page commands/names.md
 page commands/open.md
 page commands/package.md
+page commands/page.md
 page commands/part.md
 page commands/post.md
 page commands/profile.md
@@ -266,7 +267,6 @@ page commands/store.md
 page commands/study.md
 page commands/tier.md
 page commands/to.md
-page commands/topic.md
 page commands/trash.md
 page commands/unfollow.md
 page commands/up.md
@@ -537,6 +537,8 @@ page events/theme.offered.md
 page events/theme.withdrawn.md
 page events/topic.answered.md
 page events/topic.closed.md
+page events/topic.discussion.off.md
+page events/topic.discussion.on.md
 page events/topic.followed.md
 page events/topic.live.here.md
 page events/topic.live.steps.md
@@ -570,11 +572,11 @@ page guides/following.md
 page guides/library.md
 page guides/mockups.md
 page guides/own-agent.md
+page guides/pages.md
 page guides/profiles.md
 page guides/projects.md
 page guides/settings.md
 page guides/stores.md
-page guides/topics.md
 page guides/views.md
 page help/actions.md
 page help/agent.md
@@ -619,6 +621,7 @@ page help/names.md
 page help/open.md
 page help/outlives.md
 page help/packages.md
+page help/page.md
 page help/part.md
 page help/path.md
 page help/pins.md
@@ -638,7 +641,6 @@ page help/site.md
 page help/status.md
 page help/steps.md
 page help/stores.md
-page help/topic.md
 page help/trash.md
 page help/up.md
 page help/views.md

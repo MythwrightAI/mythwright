@@ -64,7 +64,7 @@ try {
   await mkdir(docs, { recursive: true });
   await writeFile(join(docs, 'welcome.md'), `# Welcome\n\n${PARAGRAPH}\n\n${PARAGRAPH}\n`);
   await cli('apply', 'std/docs', '--project', 'shop');
-  const topic = JSON.parse((await cli('topic', 'make', 'The quince ledger', '--body', BODY, '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'The quince ledger', '--body', BODY, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

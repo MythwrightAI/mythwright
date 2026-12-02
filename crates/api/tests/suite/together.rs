@@ -1,4 +1,4 @@
-//! A topic's page written by several at once (`/api/topics/{id}/live`): the
+//! A topic's page written by several at once (`/api/pages/{id}/live`): the
 //! daemon the one authority over each document open, in memory alone. Steps
 //! sent at the version the room has are taken and passed on; a page behind
 //! is handed what it has not seen; a page at a version the room never made
@@ -28,8 +28,8 @@ fn step(text: &str, at: u64) -> Value {
 async fn steps_at_the_rooms_version_are_taken_and_passed_on_and_a_page_behind_is_handed_what_it_has_not_seen()
 {
     let rig = Rig::new().await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Together", "body": "Begun." })).await);
-    let live = format!("/api/topics/{page}/live");
+    let page = id(&rig.send("/api/pages", json!({ "title": "Together", "body": "Begun." })).await);
+    let live = format!("/api/pages/{page}/live");
     let joined = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await;
     assert_eq!(
         (joined["base"].as_str(), joined["based"].as_u64(), joined["version"].as_u64()),
@@ -99,8 +99,8 @@ async fn steps_at_the_rooms_version_are_taken_and_passed_on_and_a_page_behind_is
 #[tokio::test]
 async fn a_save_at_a_version_is_the_rooms_text_from_there_and_a_daemon_started_again_has_no_rooms() {
     let mut rig = Rig::new().await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Saved together", "body": "One." })).await);
-    let live = format!("/api/topics/{page}/live");
+    let page = id(&rig.send("/api/pages", json!({ "title": "Saved together", "body": "One." })).await);
+    let live = format!("/api/pages/{page}/live");
     let room = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await["room"]
         .as_str()
         .unwrap()
@@ -114,7 +114,7 @@ async fn a_save_at_a_version_is_the_rooms_text_from_there_and_a_daemon_started_a
     let (status, saved) = rig
         .call(
             Method::PATCH,
-            &format!("/api/topics/{page}"),
+            &format!("/api/pages/{page}"),
             Some(&rig.token),
             Some(json!({ "fields": { "body": "xOne." }, "base": { "body": "One." }, "sitting": "s-1", "live": { "room": room, "version": 1 } })),
         )
@@ -159,8 +159,8 @@ async fn a_save_at_a_version_is_the_rooms_text_from_there_and_a_daemon_started_a
 #[tokio::test]
 async fn who_is_here_is_said_to_readers_and_gone_and_a_reader_sends_no_steps() {
     let rig = Rig::new().await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Here", "body": "Hi." })).await);
-    let live = format!("/api/topics/{page}/live");
+    let page = id(&rig.send("/api/pages", json!({ "title": "Here", "body": "Hi." })).await);
+    let live = format!("/api/pages/{page}/live");
     let here = posted(
         &rig,
         &format!("{live}/here"),

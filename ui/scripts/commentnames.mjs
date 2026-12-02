@@ -54,8 +54,8 @@ try {
   if (!invitation) throw new Error(`expected an invitation, got ${invited}`);
   await cli('agent', 'join', invitation);
   const inboxOfScout = async () => (await cli('--as', 'scout', 'inbox', '--json')).stdout;
-  const storage = JSON.parse((await cli('topic', 'make', 'Storage', '--body', 'Pages are written to disk.', '--project', 'learn', '--json')).stdout).id;
-  await cli('topic', 'make', 'Indexes', '--body', 'A B-tree keeps its keys in order.', '--project', 'learn');
+  const storage = JSON.parse((await cli('page', 'make', '--discussion', 'Storage', '--body', 'Pages are written to disk.', '--project', 'learn', '--json')).stdout).id;
+  await cli('page', 'make', '--discussion', 'Indexes', '--body', 'A B-tree keeps its keys in order.', '--project', 'learn');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -178,7 +178,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.topic-top').getByRole('button', { name: 'Details, comments and history' }).click();
   await page.getByRole('tab', { name: /Comments/ }).click();
-  await offersScout(page, page.getByRole('textbox', { name: 'Reply to the topic' }), "the drawer's Comments");
+  await offersScout(page, page.getByRole('textbox', { name: 'Reply to the page' }), "the drawer's Comments");
   await page.evaluate(() => (location.hash = '#/board/learn'));
   await page.locator('.board .card', { hasText: 'Write the index' }).click();
   const drawer = drawerAtRest(page);

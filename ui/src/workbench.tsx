@@ -709,7 +709,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '≡', title: fileName(tab.path) };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
-      return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };
+      return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Page' };
     default:
       return { glyph: '⌂', title: 'Start' };
   }

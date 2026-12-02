@@ -26,11 +26,10 @@ async fn patched(rig: &Rig, id: &str, fields: Value) -> Value {
 /// The cover of the topic `id` and where its band stands, as each door that reads it hands them: whole, and in the
 /// list of every topic.
 async fn cover_of(rig: &Rig, id: &str) -> (Value, Value) {
-    let whole = rig.read(&format!("/api/topics/{id}")).await;
-    let listed = rig.read("/api/topics").await;
-    let line =
-        listed["topics"].as_array().unwrap().iter().find(|one| one["id"] == json!(id)).unwrap().clone();
-    let data = &whole["topic"]["data"];
+    let whole = rig.read(&format!("/api/pages/{id}")).await;
+    let listed = rig.read("/api/pages").await;
+    let line = listed["pages"].as_array().unwrap().iter().find(|one| one["id"] == json!(id)).unwrap().clone();
+    let data = &whole["page"]["data"];
     assert_eq!(data["cover"], line["data"]["cover"], "{whole} {line}");
     let cover = if data["cover"].as_str().unwrap_or_default().is_empty() {
         Value::Null
@@ -80,7 +79,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 /// A page of the project `shop`, which has a library to take a cover from.
 async fn shop_page(rig: &Rig, title: &str) -> String {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    let made = rig.send("/api/topics", json!({ "title": title, "project": "shop" })).await;
+    let made = rig.send("/api/pages", json!({ "title": title, "project": "shop" })).await;
     made["id"].as_str().unwrap().to_string()
 }
 
@@ -119,7 +118,7 @@ async fn a_topics_cover_of_each_kind_is_given_changed_and_taken_away_each_with_i
     said_of(&rig, &id, "changed its cover from library:docs/pictures/harbour.jpg to nothing").await;
 
     // What the page says is as it was: its cover is no revision of it.
-    let revisions = rig.read(&format!("/api/topics/{id}/revisions")).await;
+    let revisions = rig.read(&format!("/api/pages/{id}/revisions")).await;
     assert_eq!(revisions["revisions"].as_array().unwrap().len(), 1, "{revisions}");
 
     // Set aside, neither field is a column of the table's views to begin with.
@@ -138,7 +137,7 @@ async fn a_cover_that_is_none_of_its_kinds_is_refused_and_the_page_keeps_the_one
     let rig = Rig::new().await;
     let id = shop_page(&rig, "Handbook").await;
     patched(&rig, &id, json!({ "cover": "gradient:sea" })).await;
-    let other = rig.send("/api/topics", json!({ "title": "Another page", "project": "shop" })).await;
+    let other = rig.send("/api/pages", json!({ "title": "Another page", "project": "shop" })).await;
     let elsewhere = attached(&rig, other["id"].as_str().unwrap(), "elsewhere.png").await;
 
     for wrong in [
@@ -177,7 +176,7 @@ async fn a_cover_that_is_none_of_its_kinds_is_refused_and_the_page_keeps_the_one
     }
 
     // A workspace's page has no library to take one from.
-    let loose = rig.send("/api/topics", json!({ "title": "Loose page" })).await;
+    let loose = rig.send("/api/pages", json!({ "title": "Loose page" })).await;
     let loose = loose["id"].as_str().unwrap().to_string();
     let (status, refused) = change(&rig, &loose, json!({ "cover": "library:docs/harbour.png" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
@@ -202,13 +201,13 @@ async fn a_picture_cover_is_read_by_whoever_may_read_the_topic_and_by_nobody_els
         }
     };
     let reader = key(&rig, &["records:read"]).await;
-    let whole = fetched(reader.clone(), format!("/api/topics/{id}")).await;
+    let whole = fetched(reader.clone(), format!("/api/pages/{id}")).await;
     assert_eq!(whole.0, StatusCode::OK);
     let (status, bytes) = fetched(reader, format!("/api/attachments/{picture}")).await;
     assert_eq!((status, bytes.as_slice()), (StatusCode::OK, b"\x89PNG a wide picture".as_slice()));
 
     let outside = key(&rig, &["channels:read"]).await;
-    for door in [format!("/api/topics/{id}"), format!("/api/attachments/{picture}")] {
+    for door in [format!("/api/pages/{id}"), format!("/api/attachments/{picture}")] {
         let (status, _) = fetched(outside.clone(), door.clone()).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{door}");
     }

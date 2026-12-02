@@ -1,5 +1,5 @@
 // std/visualise: one of a project's agents makes a visual of a page, as
-// its page asked (`POST /api/topics/<id>/visuals`, `kernel::topics::visual`):
+// its page asked (`POST /api/pages/<id>/visuals`, `kernel::topics::visual`):
 // a short moving picture of a passage that plays like an explainer, or a
 // simulation of a real-world scenario that puts a section's ideas to work.
 //

@@ -63,7 +63,7 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const topic = JSON.parse((await cli('topic', 'make', 'Latency', '--body', ARTICLE, '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Latency', '--body', ARTICLE, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

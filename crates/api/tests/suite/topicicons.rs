@@ -24,12 +24,11 @@ async fn patched(rig: &Rig, id: &str, fields: Value) -> Value {
 
 /// The icon of the topic `id` as each door that reads it hands it: whole, and in the list of every topic.
 async fn icon_of(rig: &Rig, id: &str) -> Value {
-    let whole = rig.read(&format!("/api/topics/{id}")).await;
-    let listed = rig.read("/api/topics").await;
-    let line =
-        listed["topics"].as_array().unwrap().iter().find(|one| one["id"] == json!(id)).unwrap().clone();
-    assert_eq!(whole["topic"]["data"]["icon"], line["data"]["icon"], "{whole} {line}");
-    whole["topic"]["data"]["icon"].clone()
+    let whole = rig.read(&format!("/api/pages/{id}")).await;
+    let listed = rig.read("/api/pages").await;
+    let line = listed["pages"].as_array().unwrap().iter().find(|one| one["id"] == json!(id)).unwrap().clone();
+    assert_eq!(whole["page"]["data"]["icon"], line["data"]["icon"], "{whole} {line}");
+    whole["page"]["data"]["icon"].clone()
 }
 
 /// Waits for the line of `id`'s history that ends with `said`, and gives it whole.
@@ -46,7 +45,7 @@ async fn said_of(rig: &Rig, id: &str, said: &str) -> String {
 #[tokio::test]
 async fn a_topics_icon_is_given_changed_and_taken_away_as_any_field_is_each_with_its_line_of_history() {
     let rig = Rig::new().await;
-    let made = rig.send("/api/topics", json!({ "title": "Handbook" })).await;
+    let made = rig.send("/api/pages", json!({ "title": "Handbook" })).await;
     let id = made["id"].as_str().unwrap().to_string();
     assert!(made["data"]["icon"].as_str().unwrap_or_default().is_empty(), "made with none: {made}");
     assert!(icon_of(&rig, &id).await.as_str().unwrap_or_default().is_empty());
@@ -67,16 +66,16 @@ async fn a_topics_icon_is_given_changed_and_taken_away_as_any_field_is_each_with
     said_of(&rig, &id, "changed its icon from book-open to nothing").await;
 
     // What the page says is as it was: its icon is no revision of it.
-    let revisions = rig.read(&format!("/api/topics/{id}/revisions")).await;
+    let revisions = rig.read(&format!("/api/pages/{id}/revisions")).await;
     assert_eq!(revisions["revisions"].as_array().unwrap().len(), 1, "{revisions}");
 }
 
 #[tokio::test]
 async fn a_page_under_another_has_an_icon_of_its_own_and_the_table_shows_it_in_no_view_to_begin_with() {
     let rig = Rig::new().await;
-    let wiki = rig.send("/api/topics", json!({ "title": "Handbook" })).await;
+    let wiki = rig.send("/api/pages", json!({ "title": "Handbook" })).await;
     let wiki = wiki["id"].as_str().unwrap().to_string();
-    let page = rig.send("/api/topics", json!({ "title": "Deploying", "under": wiki })).await;
+    let page = rig.send("/api/pages", json!({ "title": "Deploying", "under": wiki })).await;
     let page = page["id"].as_str().unwrap().to_string();
     patched(&rig, &page, json!({ "icon": "rocket" })).await;
     assert_eq!(icon_of(&rig, &page).await, json!("rocket"));

@@ -30,9 +30,11 @@
 pub mod context;
 pub mod designs;
 pub mod events;
+mod followed;
 mod graph;
 mod linked;
 pub mod live;
+mod narrowed;
 mod picked;
 mod revised;
 mod tree;
@@ -50,6 +52,8 @@ use studio::models::Topic;
 use studio::records::Checking;
 use studio::{Collection, Record, Studio};
 
+pub use narrowed::Narrowed;
+
 /// The behaviour that declares the topics' tables.
 pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
@@ -66,6 +70,7 @@ pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &
 pub fn shown(record: &Record) -> Value {
     let mut data = Value::Object(record.data.clone());
     data["status"] = json!(kernel::topics::status_of(&record.data));
+    data[kernel::topics::DISCUSSION] = json!(kernel::topics::discussion_of(&record.data));
     // Its visuals as they are, each kept as JSON as a record keeps a list's items.
     if let Some(held) = record.data.get(kernel::topics::visual::VISUALS) {
         data[kernel::topics::visual::VISUALS] = json!(kernel::topics::visual::visuals_of(Some(held)));
@@ -81,7 +86,7 @@ pub fn shown(record: &Record) -> Value {
     })
 }
 
-/// A reply, as the topic's page and `topic show` read it: on a few words of the
+/// A reply, as the topic's page and `page show` read it: on a few words of the
 /// topic where `on` says which, marking what was said on them resolved or
 /// open again where `resolved` says so.
 fn reply_of(line: &studio::history::Line) -> Value {
@@ -128,11 +133,11 @@ impl Topics {
             return Ok(table);
         }
         let Some(engine) = &self.engine else {
-            return Err(Error::not_found("this factory has no topics"));
+            return Err(Error::not_found("this factory has no pages"));
         };
         if !by.can("admin") {
             return Err(Error::denied(
-                "this factory has no topics yet: whoever manages it makes the first one, which sets them up",
+                "this factory has no pages yet: whoever manages it makes the first one, which sets them up",
             ));
         }
         let mut asked = Apply::new(BEHAVIOUR, by.clone());
@@ -154,37 +159,38 @@ impl Topics {
     async fn place_said(&self, workspace: Option<&str>, project: Option<&str>) -> Result<Place> {
         match (workspace.filter(|said| !said.is_empty()), project.filter(|said| !said.is_empty())) {
             (Some(_), Some(_)) => Err(Error::invalid(
-                "a topic is a workspace's or a project's, and not both: say `workspace` or `project`",
+                "a page is a workspace's or a project's, and not both: say `workspace` or `project`",
             )),
             (Some(workspace), None) => Ok(Place::Workspace(self.studio.workspaces.get(workspace).await?.id)),
             (None, Some(project)) => Ok(Place::Project(self.studio.projects.get(project).await?.id)),
             (None, None) => match self.studio.workspaces.usual().await? {
                 Some(usual) => Ok(Place::Workspace(usual)),
                 None => Err(Error::invalid(
-                    "this factory has no workspace for a topic to be in yet: its owner registers first",
+                    "this factory has no workspace for a page to be in yet: its owner registers first",
                 )),
             },
         }
     }
 
-    /// Makes a topic, called `title`, with `body`, where it is said to be:
-    /// a wiki of its own, after every page there is. It has the `status`
-    /// said (`open` or `standing`), and none where none is.
+    /// Makes a page, called `title`, with `body`, where it is said to be:
+    /// a wiki of its own, after every page there is. It has a discussion
+    /// where `discussion` says so or a `status` is said (`open` or
+    /// `standing`: a question is a discussion), and none otherwise.
     pub async fn make(
         &self,
         title: &str,
         body: &str,
         (workspace, project): (Option<&str>, Option<&str>),
-        status: Option<&str>,
+        made: (Option<&str>, bool),
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
-        let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
+        let status = kernel::topics::made_status(made.0).map_err(Error::invalid)?;
         let place = self.place_said(workspace, project).await?;
         let table = self.table(by).await?;
         table.may_change(by)?;
-        make_in(self, &table, (title, body, status), place, None, by).await
+        make_in(self, &table, (title, body, status, made.1), place, None, by).await
     }
 
     /// The topic `named` names: its id, or its title whatever its capitals.
@@ -208,7 +214,7 @@ impl Topics {
             [one] => Ok(one.clone()),
             [] => Err(none(named)),
             several => Err(Error::conflict(format!(
-                "{} topics are called `{named}`: say which by its id ({})",
+                "{} pages are called `{named}`: say which by its id ({})",
                 several.len(),
                 several.iter().map(|record| record.id.as_str()).collect::<Vec<_>>().join(", ")
             ))),
@@ -265,7 +271,7 @@ impl Topics {
                 }));
             }
         }
-        Ok(json!({ "topic": shown(&record), "replies": replies, "path": path, "pages": under }))
+        Ok(json!({ "page": shown(&record), "replies": replies, "path": path, "pages": under }))
     }
 
     /// The pages above `id` from its wiki down, and those directly under it,
@@ -289,8 +295,9 @@ impl Topics {
         Ok((above, under))
     }
 
-    /// Says something in a topic, under the reply it answers or the topic
-    /// itself: the number it was said at.
+    /// Says something in a page's discussion, under the reply it answers or
+    /// the page itself: the number it was said at. A page whose discussion is
+    /// off refuses it (`Revised::quiet`, asked of every door).
     pub async fn reply(&self, named: &str, body: &str, parent: Option<u64>, by: &Principal) -> Result<u64> {
         let record = self.find(named, by).await?;
         Ok(self.studio.records.reply(&record.id, body, parent, by, None).await?.1)
@@ -325,11 +332,26 @@ impl Topics {
         Ok(shown(&record))
     }
 
-    /// Whoever asks follows a topic, or follows it no longer.
+    /// Whether `by` may follow the page `id` (`follows`), or follow it no
+    /// longer: asked before anything of a follow is written, so that what is
+    /// refused leaves nothing half done.
+    pub async fn may_follow(&self, id: &str, follows: bool, by: &Principal) -> Result<()> {
+        by.require("records:write")?;
+        let (table, page) = self.studio.collections.record(id).await?;
+        table.may_change(by)?;
+        if follows && !kernel::topics::discussion_of(&page.data) {
+            let title = Topic::read(&page.data).title;
+            return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, id)));
+        }
+        Ok(())
+    }
+
+    /// Whoever asks follows a page's discussion, or follows it no longer:
+    /// only a page that has one is begun to be followed.
     pub async fn follow(&self, named: &str, follows: bool, by: &Principal) -> Result<Value> {
         if by.kind == PrincipalKind::Agent {
             return Err(Error::invalid(
-                "an agent follows no topic: it is asked in one by being named in a reply",
+                "an agent follows no page: it is asked in one by being named in a reply",
             ));
         }
         let actor = by.actor();
@@ -337,6 +359,10 @@ impl Topics {
             let mut followers = Topic::read(data).followers;
             if followers.contains(&actor) == follows {
                 return Ok(None);
+            }
+            if follows && !kernel::topics::discussion_of(data) {
+                let title = Topic::read(data).title;
+                return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, named)));
             }
             followers.retain(|one| *one != actor);
             if follows {
@@ -360,6 +386,9 @@ impl Topics {
         let _turn = self.studio.collections.changing(&found.id).await;
         let (_, now) = self.studio.collections.record(&found.id).await?;
         let title = Topic::read(&now.data).title;
+        if !kernel::topics::discussion_of(&now.data) {
+            return Err(Error::invalid(kernel::topics::no_discussion(brand::CLI, &title, &now.id)));
+        }
         if kernel::topics::status_of(&now.data).is_none() {
             return Err(Error::invalid(kernel::topics::not_a_question(brand::CLI, &title, &now.id)));
         }
@@ -369,7 +398,7 @@ impl Topics {
                 // A reply said a moment ago may not be a line of the history yet (`Records::said_on`).
                 if !self.studio.records.said_on(&now, reply).await? {
                     return Err(Error::not_found(format!(
-                        "nothing was said in `{title}` at {reply}: what answered a topic is one of its replies"
+                        "nothing was said in `{title}` at {reply}: what answered a page is one of its replies"
                     )));
                 }
                 fields.insert("status".into(), json!("answered"));
@@ -455,7 +484,7 @@ impl Topics {
         let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
         let joined = rooms.join(&record.id, field, saved);
         Ok(json!({
-            "topic": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
+            "page": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
             "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
             "here": rooms.present(&record.id, self.journal.now_ms()),
         }))
@@ -591,7 +620,7 @@ fn live_field(field: &str) -> Result<&'static str> {
         "body" => Ok("body"),
         "summary" => Ok("summary"),
         other => Err(Error::invalid(format!(
-            "a topic's page is written together as its `body` or its `summary`, not `{other}`"
+            "a page is written together as its `body` or its `summary`, not `{other}`"
         ))),
     }
 }
@@ -606,7 +635,7 @@ fn stepped(one: &live::Stepped) -> Value {
 async fn make_in(
     topics: &Topics,
     table: &Collection,
-    (title, body, status): (String, &str, Option<&str>),
+    (title, body, status, discussion): (String, &str, Option<&str>, bool),
     place: Place,
     under: Option<&str>,
     by: &Principal,
@@ -616,6 +645,7 @@ async fn make_in(
     data.insert("title".into(), json!(title));
     data.insert("body".into(), json!(body));
     data.insert("status".into(), json!(status));
+    data.insert(kernel::topics::DISCUSSION.into(), json!(discussion || status.is_some()));
     data.insert("workspace".into(), workspace);
     data.insert("project".into(), project);
     data.insert(PARENT.into(), json!(under));
@@ -639,7 +669,7 @@ fn said_place(place: &Place) -> String {
 
 /// What is said of a topic that is not there.
 fn none(named: &str) -> Error {
-    Error::not_found(format!("there is no topic `{named}`: `{} topic list` says which there are", brand::CLI))
+    Error::not_found(format!("there is no page `{named}`: `{} page list` says which there are", brand::CLI))
 }
 
 /// The keeper's own tables, by the name they are migrated under, with

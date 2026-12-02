@@ -1,9 +1,9 @@
 //! A project's site (`design/site.json`): its pages, each a route (`/`,
 //! `/pricing`, `/blog/:slug`) and the screen it draws, with its title,
 //! description and social picture, and what it draws of a table
-//! ([`crate::bound`]); or a page that draws a topic of the factory's, or a
-//! wiki (a page and every page under it, each at its own address under
-//! the route), in a template ([`crate::topical`]); the site's navigation,
+//! ([`crate::bound`]); or a page that draws a page of the factory's
+//! (`page`), or a wiki (a page and every page under it, each at its own
+//! address under the route), in a template ([`crate::topical`]); the site's navigation,
 //! and the screen drawn where no page is. [`checked`] refuses one in a
 //! sentence, and [`matched`] finds the page an address is, both as the
 //! client does (`ui/src/designsite.ts`), case for case
@@ -14,7 +14,7 @@
 //!   "pages": [{ "route": "/", "screen": "home", "title": "Shop" },
 //!             { "route": "/blog/:slug", "screen": "post", "title": "{{title}}",
 //!               "data": { "table": "posts", "by": "slug" } },
-//!             { "route": "/about", "topic": "@-topics-82", "template": "article-page" },
+//!             { "route": "/about", "page": "@-topics-82", "template": "article-page" },
 //!             { "route": "/docs", "wiki": "@-topics-80", "template": "article-page" }],
 //!   "nav": [{ "label": "Home", "to": "/" }],
 //!   "notFound": "missing" }
@@ -32,7 +32,10 @@ pub const FILE: &str = "design/site.json";
 /// What a site's file says, and each page.
 pub const SAID: &[&str] = &["title", "lang", "url", "pages", "nav", "notFound"];
 pub const PAGE_SAID: &[&str] =
-    &["route", "screen", "topic", "wiki", "template", "title", "description", "image", "data"];
+    &["route", "screen", "page", "wiki", "template", "title", "description", "image", "data"];
+/// What a page of a site said for the page of the factory it draws before topics were called pages: read as `page`,
+/// and the file written with `page` once it is read so ([`renamed`]).
+pub const WAS_PAGE: &str = "topic";
 /// The most pages a site has, and links its navigation.
 pub const MOST_PAGES: usize = 500;
 pub const MOST_LINKS: usize = 50;
@@ -43,13 +46,13 @@ pub const LONGEST_ROUTE: usize = 200;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Page {
     pub route: String,
-    /// The screen it draws: none (empty) where it draws a topic or a wiki.
+    /// The screen it draws: none (empty) where it draws a page or a wiki.
     pub screen: String,
-    /// The topic it draws, by its id.
+    /// The page of the factory it draws, by its id.
     pub topic: Option<String>,
     /// The wiki it draws: the page at the route, and every page under it at its own address below.
     pub wiki: Option<String>,
-    /// The component a topic or a wiki is drawn in, its words in the component's slot.
+    /// The component a page or a wiki is drawn in, its words in the component's slot.
     pub template: Option<String>,
     pub title: Option<String>,
     pub description: Option<String>,
@@ -63,17 +66,17 @@ impl Page {
         self.route.split('/').find_map(|part| part.strip_prefix(':'))
     }
 
-    /// What of the topics it draws: `topic` or `wiki`, and its id.
+    /// What of the factory's pages it draws: `page` or `wiki`, and its id.
     pub fn words(&self) -> Option<(&'static str, &str)> {
         match (&self.topic, &self.wiki) {
-            (Some(topic), _) => Some(("topic", topic)),
+            (Some(topic), _) => Some(("page", topic)),
             (None, Some(wiki)) => Some(("wiki", wiki)),
             (None, None) => None,
         }
     }
 }
 
-/// Whether `id` is a topic's: `@-topics-` and its number.
+/// Whether `id` is a page of the factory's: `@-topics-` and its number.
 pub fn is_topic(id: &str) -> bool {
     let start = format!("{}-{}-", kernel::place::FACTORY, kernel::topics::TOPICS);
     id.strip_prefix(&start)
@@ -119,6 +122,40 @@ pub fn slotted(components: &[(String, String)]) -> Vec<(String, bool)> {
             (name.clone(), !slots.is_empty())
         })
         .collect()
+}
+
+/// `text` with each of its pages that says the page of the factory it draws as it was said before topics were called
+/// pages (`"topic":`) saying it as `"page":`, everything else as it was written; nothing where none says so, or where
+/// it is no site that reads.
+pub fn renamed(text: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let pages = value.get("pages")?.as_array()?;
+    let was = |page: &Value| page.get(WAS_PAGE).is_some() && page.get("page").is_none();
+    if !pages.iter().any(was) {
+        return None;
+    }
+    let mut wanted = value.clone();
+    for page in wanted["pages"].as_array_mut()?.iter_mut().filter(|page| was(page)) {
+        let page = page.as_object_mut()?;
+        let said = page.remove(WAS_PAGE)?;
+        page.insert("page".into(), said);
+    }
+    // Each `"topic":` that is a key put as `"page":` where it is, which keeps the file as it was written; and the
+    // whole written afresh where that comes to anything else.
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("\"topic\"") {
+        let after = rest[at + 7..].trim_start();
+        let key = after.starts_with(':') && !rest[..at].ends_with('\\');
+        out.push_str(&rest[..at]);
+        out.push_str(if key { "\"page\"" } else { "\"topic\"" });
+        rest = &rest[at + 7..];
+    }
+    out.push_str(rest);
+    match serde_json::from_str::<Value>(&out) {
+        Ok(read) if read == wanted => Some(out),
+        _ => serde_json::to_string_pretty(&wanted).ok().map(|text| text + "\n"),
+    }
 }
 
 /// The site `text` holds, checked against what is known, or why it cannot be read.
@@ -259,6 +296,13 @@ pub fn checked(value: &Value, against: Against) -> Result<Site, String> {
         if let Some(why) = route_wrong(&route) {
             return Err(why);
         }
+        let renamed = (!page.contains_key("page")).then(|| page.get(WAS_PAGE).cloned()).flatten();
+        let mut page = page.clone();
+        if let Some(said) = renamed {
+            page.remove(WAS_PAGE);
+            page.insert("page".into(), said);
+        }
+        let page = &page;
         let mut keys: Vec<&String> = page.keys().collect();
         keys.sort();
         if let Some(other) = keys.iter().find(|key| !PAGE_SAID.contains(&key.as_str())) {
@@ -274,14 +318,14 @@ pub fn checked(value: &Value, against: Against) -> Result<Site, String> {
             });
         }
         let said: Vec<&str> =
-            ["screen", "topic", "wiki"].into_iter().filter(|key| page.contains_key(*key)).collect();
+            ["screen", "page", "wiki"].into_iter().filter(|key| page.contains_key(*key)).collect();
         if let [one, other, ..] = said.as_slice() {
             return Err(format!(
-                "{who} says `{one}` and `{other}`: a page draws one screen, one topic or one wiki."
+                "{who} says `{one}` and `{other}`: a page draws one screen, one page of the factory or one wiki."
             ));
         }
-        let (topic, wiki) = (topic_of(&who, page, "topic")?, topic_of(&who, page, "wiki")?);
-        let words = if topic.is_some() { Some("topic") } else { wiki.as_ref().map(|_| "wiki") };
+        let (topic, wiki) = (topic_of(&who, page, "page")?, topic_of(&who, page, "wiki")?);
+        let words = if topic.is_some() { Some("page") } else { wiki.as_ref().map(|_| "wiki") };
         let drawn = match words {
             Some(_) => String::new(),
             None => screen(&who, page.get("screen").unwrap_or(&Value::Null))?,
@@ -290,7 +334,7 @@ pub fn checked(value: &Value, against: Against) -> Result<Site, String> {
             (None, _) => None,
             (Some(_), None) => {
                 return Err(format!(
-                    "{who} draws the screen `{drawn}`, which is drawn as it is: a `template` is for a page that draws a topic or a wiki."
+                    "{who} draws the screen `{drawn}`, which is drawn as it is: a `template` is for a page that draws a page of the factory or a wiki."
                 ));
             }
             (Some(said), Some(_)) => Some(template_of(&who, said, against.components)?),
@@ -374,13 +418,13 @@ pub fn checked(value: &Value, against: Against) -> Result<Site, String> {
     Ok(site)
 }
 
-/// The topic or wiki a page says, where it says one: its id, checked.
+/// The page or wiki a page says, where it says one: its id, checked.
 fn topic_of(who: &str, page: &Map<String, Value>, key: &str) -> Result<Option<String>, String> {
     let Some(said) = page.get(key) else { return Ok(None) };
     match said.as_str().filter(|id| is_topic(id)) {
         Some(id) => Ok(Some(id.to_string())),
-        None if key == "topic" => Err(format!(
-            "{who} draws the topic `{}`, which is no topic's id: a topic is named by its id, like `@-topics-12`.",
+        None if key == "page" => Err(format!(
+            "{who} draws the page `{}`, which is no page's id: a page of the factory is named by its id, like `@-topics-12`.",
             values::shown(said)
         )),
         None => Err(format!(

@@ -149,7 +149,7 @@ checks in `client-checks.md`.
 - **The carry belongs to a tree, not to the outline** (`views/treedrag.tsx`, `useTreeCarry`, over
   `ui/src/treedrag.ts` with cases: `landing`, `stepped`, `steppedRows`). It reads lines from the
   page (`data-place` on a line's own row, `data-outline` on a line that holds lines) and is handed
-  what a landing does (`land`), and optionally `step` and `allows`. The Topics panel uses it for a
+  what a landing does (`land`), and optionally `step` and `allows`. The Pages panel uses it for a
   wiki's pages (`views/wikitree.tsx`). Something else drawn as a tree whose lines are carried uses
   it the same way. `outlinedrag.mjs` checks it.
 - **A table is made from the side panel** with New… then Table… on a project or folder line

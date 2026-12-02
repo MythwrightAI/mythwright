@@ -154,6 +154,7 @@ mod journals;
 mod kept;
 mod kept_agents;
 mod kept_door;
+mod kept_ways;
 mod keptby;
 mod keyed;
 mod keymap;
@@ -194,6 +195,7 @@ mod ownscript;
 mod ownstyle;
 mod ownviews;
 mod paged;
+mod pagediscussions;
 mod passed;
 mod passedwhole;
 mod pathed;
@@ -930,43 +932,12 @@ impl Rig {
     }
 }
 
+pub use kept_ways::{one_journal, one_write};
+
 /// Leave to read and write any channel, for what a test here does to
 /// the channels its own rig holds.
 pub fn own() -> studio::Reader {
     studio::Channels::daemon("a test reads and writes what its own rig holds")
-}
-
-/// Whether the suite is played with every project kept in the factory's
-/// own journal (`PROJECT_JOURNALS=one`, `journal::apart`), as a factory
-/// from before keeps them. A test of a project's own journal holds
-/// nothing then, and is not played: it asks first, and says so.
-pub fn one_journal() -> bool {
-    let one = journal::apart() == Some(false);
-    if one {
-        println!("not played: it is of a project's own journal, and the suite is played with one journal");
-    }
-    one
-}
-
-/// Whether a card of `project`, and what is said of it, are kept by one
-/// journal, and so are one write: so of what is kept in the factory's
-/// own, and of a project whose own journal keeps its records. A project
-/// whose journal keeps what is run for it and not its records has the
-/// row in one file and what is said of it in another: the row is
-/// written and then said. A test of the one write asks first, and says
-/// so where it holds nothing.
-pub fn one_write(rig: &Rig, project: &str) -> bool {
-    let journal = &rig.node().app.journal;
-    let (row, said) =
-        (journal.records_of(Some(project)), journal.kept_at(Some(project), journal::keeps::RUNS));
-    let one = row.db().is(said.db());
-    if !one {
-        println!(
-            "not played: a card of `{project}` is kept in one journal and what is said of it in another, \
-             so the two are not one write"
-        );
-    }
-    one
 }
 
 /// An event as the rig hands it over: with where it came among

@@ -204,51 +204,64 @@ away leaves every group it was in."
 }
 
 /// `help topic`: a forum's topics beside the channels.
-pub fn topics() -> String {
+pub fn pages() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} topic list
-{cli} topic make <title...> [--body TEXT] [--status open|standing] [--workspace W | --project P | --under <page>]
-{cli} topic show <topic>
-{cli} topic reply <topic> <words...> [--to <reply>]
-{cli} topic answer <topic> <reply> | --none
-{cli} topic move <topic> --under <page> | --top [--before <page>]
-{cli} topic move <wiki> --workspace W | --project P
-{cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
-{cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
-{cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]
-{cli} topic visualise <topic> --again <visual> [--changes W]
-{cli} topic visualise <topic> --stop <visual>
-{cli} topic visualise <topic> --pick [--agent A]
-{cli} topic visuals <project> [on|off] [--most N]
-{cli} topic unvisualise <topic> <visual>
+        "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
+{cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
+{cli} page show <page>
+{cli} page discussion <page> on | off
+{cli} page reply <page> <words...> [--to <reply>]
+{cli} page answer <page> <reply> | --none
+{cli} page move <page> --under <page> | --top [--before <page>]
+{cli} page move <wiki> --workspace W | --project P
+{cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
+{cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
+{cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
+{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--agent A]
+{cli} page visualise <page> --again <visual> [--changes W]
+{cli} page visualise <page> --stop <visual>
+{cli} page visualise <page> --pick [--agent A]
+{cli} page visuals <project> [on|off] [--most N]
+{cli} page unvisualise <page> <visual>
 
-A topic is made for one purpose and carries what makes it useful: a title,
-a body written as a document, a summary of what is known now, and, where
-it is a question, where it stands (open, answered, closed or standing). It
-is a workspace's or a project's, as a channel is, and is named by its
-title, whatever its capitals, or by its id (`@-topics-3`).
+A page is made for one purpose and carries what makes it useful: a title,
+a body written as a document and a summary of what is known now. It is a
+workspace's or a project's, as a channel is, and is named by its title,
+whatever its capitals, or by its id (`@-topics-3`).
 
-A topic has no status unless one is said: a wiki's page or a thread that
-gathers what is known needs none. `make --status open` makes a question,
-`--status standing` one that is kept up to date and never answered;
-`{cli} record set <topic> status=open` gives one later, and `status=` with
-nothing takes it away. `show` and `list` leave its column blank.
+A page may have a discussion: replies, each under the page or under the
+reply it answers, an answer, where it stands (open, answered, closed or
+standing) and who follows it. A page is made without one, and `make
+--discussion` makes one with it (New discussion in the client, beside New
+page); `discussion <page> on` or `off` switches it later, as its Details
+do, and `{cli} record set <page> discussion=false` would. Switched off,
+what was said is kept and comes back as it was switched on again, and
+nothing more is said, answered or followed there until then; comments on
+a few of its words are the page's own, and taken either way. `list
+--discussions` lists the pages with a discussion, `--status open` what is
+asked, `--status answered` what was answered and `--followed` what you
+follow.
 
-A topic may hold topics under it, to any depth: each is a page of a wiki,
-which is a page with nothing above it. `make --under` makes one under a
-page; `move --under` moves one there and `--top` makes it a wiki of its
-own, before the page `--before` names or at the end, with every page
-under it. A page is where its wiki is: a wiki is put in a workspace or a
-project with every page under it, and moves only within its workspace
-otherwise. `show` says where a page is and the pages under it.
+A discussion has no status unless one is said: a thread that gathers what
+is known needs none. `make --status open` makes a question,
+`--status standing` one that is kept up to date and never answered, each
+with its discussion on; `{cli} record set <page> status=open` gives one
+later, and `status=` with nothing takes it away. `show` and `list` leave
+its column blank.
 
-What is said in it is its replies, each under the topic or under the reply
-it answers (`--to`, the number `show` prints before it), nested eight deep;
-a reply to one at the eighth stands beside it. `answer` marks the reply
-that answered the topic, which is then answered; `--none` opens it again.
-A topic with no status is answered by nothing until it is given one.
+A page may hold pages under it, to any depth: a page with nothing above
+it is a wiki. `make --under` makes one under a page; `move --under` moves
+one there and `--top` makes it a wiki of its own, before the page
+`--before` names or at the end, with every page under it. A page is where
+its wiki is: a wiki is put in a workspace or a project with every page
+under it, and moves only within its workspace otherwise. `show` says where
+a page is and the pages under it.
+
+Its replies are nested eight deep (`--to`, the number `show` prints before
+one); a reply to one at the eighth stands beside it. `answer` marks the
+reply that answered the page, which is then answered; `--none` opens it
+again. A page with no status is answered by nothing until it is given one.
 
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
@@ -257,16 +270,16 @@ footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
 A page's icon stands before its title wherever it is named: an emoji
-(`topic icon Handbook 📘`), or the name of an icon of the client's set in
-small letters and dashes (`topic icon Handbook book-open`, as the client's
+(`page icon Handbook 📘`), or the name of an icon of the client's set in
+small letters and dashes (`page icon Handbook book-open`, as the client's
 picker names them), or `none` for the plain page's. An icon of the set is
 drawn in the colour of the text, or in one of the theme's said after a
 colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
-blue, red, purple, rose or olive. It is the topic's `icon` field, which
-`icon` sets as `record set <topic> icon=📘` would.
+blue, red, purple, rose or olive. It is the page's `icon` field, which
+`icon` sets as `record set <page> icon=📘` would.
 
 A page's cover is a wide picture across the top of its page, above its
-icon and title: a picture from a file (`topic cover Handbook --file
+icon and title: a picture from a file (`page cover Handbook --file
 map.png`), attached to the page and so read by whoever may read it; a
 picture of its project's library, by its path from the top of the project
 (`--library guides/map.png`), read by whoever may read the library; or one
@@ -274,8 +287,8 @@ of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
 forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
 colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
 how far down a picture the band shows, from 0 at its top to 100 at its
-foot, the middle where nothing is said. They are the topic's `cover` and
-`cover_position` fields (`record set <topic> cover=gradient:dusk`);
+foot, the middle where nothing is said. They are the page's `cover` and
+`cover_position` fields (`record set <page> cover=gradient:dusk`);
 nothing written there is ever fetched from anywhere.
 
 A page of a project may have visuals: short moving pictures one of the
@@ -299,15 +312,16 @@ each stands (making, made or failed, and why). `unvisualise` takes one
 away, its file into the Trash. In the client they are Visualise on the bar
 over words chosen, and the drawer's Visual.
 
-Its title, body, summary and status are changed as any record's are:
-`{cli} record set <topic> body=...`, from any door alike. Each change of
+Its title, body, summary, status and discussion are changed as any
+record's are: `{cli} record set <page> body=...`, from any door alike. Each change of
 what it says is a revision of it, kept whole. Where it is and the page it
 is under (`move`, `make --under`), and who follows it (`follow`), are
 written by these commands and by nothing else.
 
 Whoever follows a page has one line of it in their inbox, raised by each
 change somebody else makes: a reply, a new title, body or summary, its
-being answered, closed, opened again or marked standing, and its being
+being answered, closed, opened again or marked standing, its discussion
+switched on or off, and its being
 moved under another page, to the top or (a wiki) elsewhere. It says who
 changed it last and what that did, and opens the page at the reply where
 that was a reply. Following a page follows no page under it, unless it is
@@ -316,8 +330,8 @@ made under it later, raises the same line, opening the page that changed.
 A follower named in a reply is told by that line alone. How often you are
 told, and everything else that can be followed, is `{cli} help follow`.
 
-The first topic is made by whoever manages the factory: it sets the
-topics up, applying `std/topics`, which takes `admin`."
+The first page is made by whoever manages the factory: it sets the
+pages up, applying `std/topics`, which takes `admin`."
     )
 }
 
@@ -374,7 +388,7 @@ How often is yours to say, for each thing:
 Following what you follow already changes how, and keeps what is not said.
 `{cli} following` lists everything you follow, each with how often;
 `{cli} inbox` shows what each told, and a line of something followed lists
-the changes it told of in the client. `{cli} topic follow` follows a page
+the changes it told of in the client. `{cli} page follow` follows a page
 the same way."
     )
 }

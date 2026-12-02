@@ -71,7 +71,7 @@ let failed = null;
 let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', TITLE, '--body', BODY);
+  await cli('page', 'make', '--discussion', TITLE, '--body', BODY);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -155,8 +155,8 @@ try {
   await page.screenshot({ path: shot('1-editing') });
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
-  const shown = JSON.parse((await cli('topic', 'show', TITLE, '--json')).stdout);
-  const body = shown.topic?.data?.body ?? '';
+  const shown = JSON.parse((await cli('page', 'show', TITLE, '--json')).stdout);
+  const body = shown.page?.data?.body ?? '';
   const id = /!\[How a sale goes\]\(attachment:(ratt_\w+) "side"\)/.exec(body)?.[1];
   expect(`the post to keep the picture as text with its caption and place, got ${JSON.stringify(body)}`, !!id && body.includes(WORDS));
   // Beside the words after it, in the editor too, read again.
@@ -222,7 +222,7 @@ try {
   await page.locator('.drawer .drawer-edge').focus();
   for (let step = 0; step < 14; step += 1) await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(() => document.querySelector('.drawer').getBoundingClientRect().width >= 730);
-  const replyBox = page.getByLabel('Reply to the topic', { exact: true });
+  const replyBox = page.getByLabel('Reply to the page', { exact: true });
   const reply = async (words, put) => {
     await replyBox.click();
     if (put) await put();

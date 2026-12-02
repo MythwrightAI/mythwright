@@ -1,90 +1,115 @@
 <!-- public -->
 
-# Topics
+# Pages
 
 A channel is a conversation: what was said an hour ago scrolls away under
-what is said now. A **topic** is the other kind of talk, a forum's: one
-question or one piece of knowledge, made once, with a title, a post that
-says what it is about, a summary of what is known now kept at its top,
-and replies under it, each under what it answers. It can be found again
-by its title, and where it is a question, it stands open until it is
-answered or closed.
+what is said now. A **page** is what is kept: one piece of knowledge, made
+once, with a title, a body that says what it is about and a summary of what
+is known now kept at its top. Pages stand under pages, to any depth, as a
+wiki's do. It can be found again by its title.
 
-Use a channel to work something out together as it happens. Use a topic
-for what somebody will look for later: *Which database for the shop*,
-*Why the build is slow*, *How we name branches*.
+A page may also have a **discussion**, a forum's kind of talk: replies under
+it, each under what it answers, an answer marked among them, where it stands
+(open until it is answered or closed) and who follows it. A page with its
+discussion on is what this factory called a topic before: *Which database for
+the shop*, *Why the build is slow*. A page made for what somebody will look
+for later and nobody needs to discuss (*How we name branches*) has none.
+
+Use a channel to work something out together as it happens. Use a page for
+what somebody will look for later, and switch its discussion on where it is a
+question or a thread that gathers what is known.
 
 ## Where they are
 
-**Topics** has a place of its own on the rail at the left, just after the
-channels (Alt and 2 shows it). Its panel lists the topics of the
-workspace the side panel is of, the latest written first, each with how
-it stands where it is answered, closed or standing; pointed at, a line
-says the project a wiki is of. Those that are closed are folded under **Closed**, which says
-how many there are. The box at the panel's head finds a topic by its
-title, by the first line of its summary, by how it stands and by its
-project.
+**Pages** has a place of its own on the rail at the left, just after the
+channels (Alt and 2 shows it). Its panel lists the pages of the workspace the
+side panel is of, each with how it stands where its discussion is answered,
+closed or standing; pointed at, a line says the project a wiki is of. Those
+that are closed are folded under **Closed**, which says how many there are.
+The box at the panel's head finds a page by its title, by the first line of
+its summary, by how it stands and by its project.
 
-A topic is a workspace's or a project's, as a channel is: it is listed
-with the workspace's things, or under its project. That is where it is
-listed and nothing more (the next part says who may read it).
+A page is a workspace's or a project's, as a channel is: it is listed with
+the workspace's things, or under its project. That is where it is listed and
+nothing more (the next part says who may read it).
 
 ## Starting one
 
-In the client, **New topic** at the head of the Topics panel asks for a
-title, and where it is to be: the workspace the panel is of, or one of
-that workspace's projects. **Make it** opens it, and the rest is written
-on its page.
+In the client, **+** at the head of the Pages panel offers **New page** and
+**New discussion**: each makes an Untitled page in the workspace the panel
+is of, its title written in its line, the first without a discussion and the
+second with one. A page's menu in the panel offers the same under it.
 
 From a terminal:
 
 ```sh
-mw topic make "Why the build is slow" --body "It takes minutes on every change." --status open
-mw topic make "Which database for the shop" --project shop
-mw topic list
+mw page make "How we name branches" --body "Short, and after the card."
+mw page make "Why the build is slow" --body "It takes minutes on every change." --status open
+mw page make "Which database for the shop" --project shop --discussion
+mw page list
 ```
 
-A topic made with nowhere said is the usual workspace's own;
-`--workspace <id>` names another, and `--project <name>` puts it in a
-project. A topic is named afterwards by its title, whatever its capitals,
-or by its id (`@-topics-3`, which `mw topic list` prints). A topic has no
-status unless one is said: *Status*, below, says when to give one.
+A page made with nowhere said is the usual workspace's own; `--workspace
+<id>` names another, and `--project <name>` puts it in a project. A page is
+named afterwards by its title, whatever its capitals, or by its id
+(`@-topics-3`, which `mw page list` prints: the code still calls pages
+topics). A page is made without a discussion unless `--discussion` or a
+status says so (a question is a discussion): *Status*, below, says when to
+give one.
 
-The first topic of a factory is made by whoever manages it: making it sets
-the topics up, by applying `std/topics`, which takes `admin`. After that
-anybody who may write records makes them. Somebody else who tries first
-is told who can.
+The first page of a factory is made by whoever manages it: making it sets
+the pages up, by applying `std/topics`, which takes `admin`. After that
+anybody who may write records makes them. Somebody else who tries first is
+told who can.
+
+## Its discussion
+
+A page's discussion is switched on or off in its **Details** (the gear at
+the end of its top row, or `mw page discussion <page> on|off`, or
+`record set <page> discussion=false`). Switched off, nothing is said,
+answered or followed there: replies to the page as a whole, an answer and
+following it are refused, each in a sentence that says how to switch it on;
+what was said is kept, and comes back as it was once it is switched on
+again. Comments on a few of a page's words (*Comments on chosen words*) are
+the page's own, as a document's are, and are taken whether its discussion is
+on or not. Every topic a factory had before pages could be without one
+came through with its discussion on.
+
+The forum's views are of the pages whose discussion is on: `mw page list
+--discussions` lists them, `--status open` what is asked, `--status
+answered` what was answered, and `--followed` what you follow
+(`GET /api/pages?discussion=on&status=open&followed=true`). What you follow,
+in the inbox's Following, is the pages whose discussion is on.
 
 ## Wikis: pages under a page
 
-A topic may hold topics under it, to any depth: each is a **page**, and a
-page with no page above it is a **wiki**. Every topic a factory had before
-is a wiki of its own, with nothing under it. A page keeps everything a
-topic has (its post, summary, replies, answer and revisions), and is
-where its wiki is: a page under a project's wiki is the project's.
+A page may hold pages under it, to any depth, and a page with no page above
+it is a **wiki**. A topic a factory had before wikis is a wiki of its own,
+with nothing under it. A page under another keeps everything a page has (its
+post, summary, discussion and revisions), and is where its wiki is: a page under a project's wiki is the project's.
 
 ```sh
-mw topic make "Handbook"
-mw topic make "Deploying" --under "Handbook"
-mw topic make "Rolling back" --under "Deploying"
-mw topic move "Rolling back" --under "Handbook" --before "Deploying"
-mw topic move "Rolling back" --top
-mw topic show "Deploying"
+mw page make "Handbook"
+mw page make "Deploying" --under "Handbook"
+mw page make "Rolling back" --under "Deploying"
+mw page move "Rolling back" --under "Handbook" --before "Deploying"
+mw page move "Rolling back" --top
+mw page show "Deploying"
 ```
 
 `--under` names the page it goes under and `--top` makes it a wiki of its
 own; `--before` names a page beside it that it goes before, and without
 it it goes at the end. Every page under it goes with it. A page cannot go
 under itself or a page under it, and a page moves among the wikis of its
-own workspace: a whole wiki is put in another with `mw topic move <wiki>
---workspace W`. `mw topic show` says where a page is and the pages under
-it. In this version the Topics panel still lists every page flat.
+own workspace: a whole wiki is put in another with `mw page move <wiki>
+--workspace W`. `mw page show` says where a page is and the pages under
+it. In this version the Pages panel still lists every page flat.
 
 ## A page's icon
 
 A page may have an icon of its own: an emoji, or one of the client's own
 drawings. It stands before the page's title wherever the page is named
-(the Topics panel, its tab, a link to it, a search's results and the
+(the Pages panel, its tab, a link to it, a search's results and the
 inbox) and large above its title on its page. A page with none shows a
 plain page.
 
@@ -94,20 +119,20 @@ tab of its own, with a box to find one by name and **Remove**, which
 brings back the plain page. From a terminal:
 
 ```sh
-mw topic icon "Handbook" 📘
-mw topic icon "Deploying" rocket
-mw topic icon "Deploying" none
+mw page icon "Handbook" 📘
+mw page icon "Deploying" rocket
+mw page icon "Deploying" none
 ```
 
 A drawing is named as the picker names it, in small letters and dashes
 (`book-open`), and is drawn in the colour of the text, as the plain page
 is. On the picker's **Icons** tab it may be given one of the theme's
-colours instead, which is written after a colon (`mw topic icon Handbook
+colours instead, which is written after a colon (`mw page icon Handbook
 book-open:blue`, or `--colour blue`): grey, accent, amber, green, blue,
-red, purple, rose or olive. An emoji keeps its own colours. The icon is the topic's `icon` field, so `mw record set
-<topic> icon=📘` does the same, and each change is a line of its history.
+red, purple, rose or olive. An emoji keeps its own colours. The icon is the page's `icon` field, so `mw record set
+<page> icon=📘` does the same, and each change is a line of its history.
 
-In the Topics panel, a page that holds pages shows its icon, which turns
+In the Pages panel, a page that holds pages shows its icon, which turns
 into the arrow that folds it while the line is pointed at; on a phone the
 arrow is always there.
 
@@ -115,7 +140,7 @@ arrow is always there.
 
 A page may have a cover: a wide picture across the top of its page, above
 its icon and title, which the icon overlaps. It is on the page only, never
-in the Topics panel. Point at the page's head and press **Add cover**
+in the Pages panel. Point at the page's head and press **Add cover**
 beside Add icon: the picker has three tabs.
 
 - **Gallery**: gradients and plain colours made of the theme's own, so
@@ -132,17 +157,17 @@ Point at the cover for **Change cover**, **Remove** and, on a picture,
 a terminal:
 
 ```sh
-mw topic cover "Handbook" dusk
-mw topic cover "Handbook" colour:blue
-mw topic cover "Handbook" --file harbour.png --position 30
-mw topic cover "Handbook" --library docs/pictures/harbour.png
-mw topic cover "Handbook" --position 70
-mw topic cover "Handbook" none
+mw page cover "Handbook" dusk
+mw page cover "Handbook" colour:blue
+mw page cover "Handbook" --file harbour.png --position 30
+mw page cover "Handbook" --library docs/pictures/harbour.png
+mw page cover "Handbook" --position 70
+mw page cover "Handbook" none
 ```
 
 The gradients are dusk, dawn, sea, forest, ember, orchid, slate and
 meadow; the colours are those an icon may be drawn in. The cover is the
-topic's `cover` field (`attachment:<id>`, `library:<path>`,
+page's `cover` field (`attachment:<id>`, `library:<path>`,
 `gradient:<name>` or `colour:<name>`) and the position its `cover_position`
 field, from 0 (the picture's top) to 100 (its foot), the middle where it
 says nothing. Anything else written there is refused, and nothing in it is
@@ -150,7 +175,7 @@ ever fetched from anywhere. Each change is a line of the page's history.
 
 ## Its page
 
-A topic opens as a page of its own, and its address is its title
+A page opens as a page of its own, and its address is its title
 (`/topic/Why the build is slow`, as the address bar says it). At its head
 are its title and, where it has a status, how it stands (open, answered,
 closed or standing). At the right of its head, after Follow and the
@@ -160,7 +185,7 @@ each:
 - **Details**: its status, which whoever may change it chooses there, or
   **Not tracked** for none (**Add status** where it has none); where it is
   (its project, or its workspace); the page it is under in its wiki, and
-  **Move to…**, which moves it as the Topics panel does; who made it and
+  **Move to…**, which moves it as the Pages panel does; who made it and
   when; who follows it.
 - **Comments**, with how many replies it has (`Comments (3)`): the reply
   that answered it first while it stands answered, then a box that begins
@@ -175,14 +200,15 @@ opens again at the tab it was last open at.
 The page itself is one of two things, by how it stands and what it
 holds:
 
-- An **article**: a topic that is no tracked question (it is standing, or
+- An **article**: a page that is no tracked question (it is standing, or
   has no status) whose post says something, and every such page of a wiki
   under another page, written or not. The page is the article alone: its
   summary, its post (the article), and the pages under it, listed at its
   end.
 - A **thread**: a question tracked as open, answered or closed, whatever
-  its post says, since a question is talked out; and any other topic with
-  no post. Under its head are its summary, the reply that answered it, a
+  its post says, since a question is talked out; and any other page with
+  its discussion on and no post. A page whose discussion is off is always
+  an article. Under its head are its summary, the reply that answered it, a
   question's post, the pages under it and its replies.
 
 Every part is there only where it says something. The **summary**, what
@@ -193,15 +219,15 @@ thread that is no tracked question, makes it an article to write in; an article 
 thread again. A question with no post offers **Add post** instead, which
 writes it in the thread; a question taken off tracking (**Not tracked**,
 or Standing) whose post says something is an article. Nothing else is
-kept to say which a topic is.
+kept to say which a page is.
 
 A page made under a page (**+ New page**, or the `+` of its line in the
-Topics panel) opens as its article, its title chosen to be written and its
+Pages panel) opens as its article, its title chosen to be written and its
 post under it. A wiki made from the panel's head is a thread until
 something is written in it: its first reply is its first post, and Write
 an article makes it an article.
 
-An address of a topic opens its page, with no drawer; one that ends in
+An address of a page opens its page, with no drawer; one that ends in
 `#comments` opens its drawer at Comments, and `#comments/r-42` at the
 reply said at 42, marked and brought into view (`#talk` and
 `#talk/r-42`, as they were written before, open the same); `#history`
@@ -228,11 +254,11 @@ place shows them again, and so does Contents under Aa. An article with
 fewer headings looks as it did, and so does a question's post on its
 thread, whatever headings it has.
 
-Every heading of an article has an address: the topic's, then `#s/` and
+Every heading of an article has an address: the page's, then `#s/` and
 the heading's words in small letters with hyphens between
 (`#s/rolling-back`; a second heading called the same is `-2`, and words
 in any script stay as they are). Pointed at, a heading shows a link mark
-that copies its address. To whoever may change the topic it also shows
+that copies its address. To whoever may change the page it also shows
 **Edit**, which opens the article to be written with the cursor at the
 start of that section: the whole article is still the editor, so a
 change that runs over into the next section is one change. **Save**, or
@@ -264,17 +290,17 @@ library's documents; Settings has them under Appearance.
 ## History
 
 Each change of the title, the post or the summary is kept as a revision of
-the topic, whole, by whatever door it came through: the page, a table's
+the page, whole, by whatever door it came through: the page, a table's
 row, `mw record set`, a blueprint, an agent (`GET
-/api/topics/<topic>/revisions`, oldest first, each saying who made it by
+/api/pages/<page>/revisions`, oldest first, each saying who made it by
 name and the blueprint it came through, where one made it). **History**
 lists them newest first: who made each, when (how long ago, and the moment
 whole on hover), what it changed (title, summary, article; on a thread,
 whose post is no article, title, summary, post), and that a blueprint made
-it where one did. Whoever may read the topic may read its
+it where one did. Whoever may read the page may read its
 history.
 
-A revision chosen shows the topic as it read then. Two chosen by their
+A revision chosen shows the page as it read then. Two chosen by their
 boxes and **Compare**, or **Compare with the one before** on a revision,
 show what changed between them, part by part: the words added marked in
 one colour and those removed in another, struck through, each said as
@@ -282,7 +308,7 @@ added or removed to whoever hears the page. Lines are matched first, and
 the words of each run of lines that changed after.
 
 **Restore this version**, on any revision but the latest, to whoever may
-change the topic, asks once more and sets the title, the post and the
+change the page, asks once more and sets the title, the post and the
 summary back to what that revision said, through the same door any change
 goes through: so the restore is a revision of its own, which History says
 restored the earlier one, and nothing is lost by it.
@@ -322,9 +348,9 @@ An editor of tables by their cells is not in this version.
 
 ## Pictures and diagrams
 
-A picture goes in a topic's post or a reply by pasting it, dropping it
+A picture goes in a page's post or a reply by pasting it, dropping it
 on the text, or choosing it: with **Picture or page** in the post's `/`
-menu, or the paperclip under a reply's box. It is attached to the topic
+menu, or the paperclip under a reply's box. It is attached to the page
 and written into the text on a line of its own:
 
 ```
@@ -365,7 +391,7 @@ across.
   Under it, beside its caption, **Open larger** shows it in a dialog over
   the page and **Full screen** gives it the whole screen; it goes on as it
   was in each, and back in the text, since it is never loaded again.
-- A picture is the topic's, so whoever may read the topic may see it and
+- A picture is the page's, so whoever may read the page may see it and
   nobody else. Its address is the attachment's id, which no revision and
   no new title changes. One that was removed, or that is not the reader's
   to see, is drawn as a line saying so.
@@ -393,7 +419,7 @@ Many frogs died of [Chytrid fungus](topic:@-topics-49).
 See [what Ada said](topic:@-topics-49#817039).
 ```
 
-The second leads to one of its replies, by the number `mw topic show`
+The second leads to one of its replies, by the number `mw page show`
 prints. The words are the writer's, as any link's are; where the link
 leads is the page's id, so a new title or a move to another wiki changes
 nothing of where it leads (pointed at, a link says the page's title as it
@@ -442,9 +468,9 @@ never fetched. In a reply, its sources are listed under it.
 adds to the post where a page needs them, as an encyclopedia's are: a
 heading and a list under it. Nothing draws them by itself.
 
-An agent asked in a topic is always asked to do the same: to give its
+An agent asked on a page is always asked to do the same: to give its
 sources for what it states as a fact as footnotes in this form, and to
-link the pages it names. No topic turns that off, since that would need a
+link the pages it names. No page turns that off, since that would need a
 setting kept for it.
 
 ## Boxes and notes
@@ -560,7 +586,7 @@ slot), how wide its words are (a width of the library, or the whole
 width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
 A route of the site that names a template of its own is drawn in that
-one. They are the topic's fields `page_template`, `page_width`,
+one. They are the page's fields `page_template`, `page_width`,
 `page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`):
 
 ```
@@ -576,12 +602,12 @@ eighth level stands beside it. A chain longer than five starts folded
 after its third reply, and says how many are under the fold.
 
 ```sh
-mw topic reply "Why the build is slow" "Linking is most of it."
-mw topic show "Why the build is slow"
-mw topic reply "Why the build is slow" "Which linker?" --to 42
+mw page reply "Why the build is slow" "Linking is most of it."
+mw page show "Why the build is slow"
+mw page reply "Why the build is slow" "Which linker?" --to 42
 ```
 
-`mw topic show` prints the topic and each reply with the number it was
+`mw page show` prints the topic and each reply with the number it was
 said at, further in for each level; `--to` takes that number.
 
 ## Status: answered, closed, opened again
@@ -594,7 +620,7 @@ is said. Give it one where it is a question to be answered (`open`), or
 something never answered and kept up to date (`standing`):
 
 ```sh
-mw topic make "Which linker" --status open
+mw page make "Which linker" --status open
 mw record set @-topics-1 status=open
 mw record set @-topics-1 status=
 ```
@@ -608,8 +634,8 @@ back and opens it again. **Close**, at the head of its page, closes it,
 and it is listed under Closed; **Open again** brings it back.
 
 ```sh
-mw topic answer "Why the build is slow" 42
-mw topic answer "Why the build is slow" --none
+mw page answer "Why the build is slow" 42
+mw page answer "Why the build is slow" --none
 mw record set @-topics-1 status=closed
 mw record set @-topics-1 status=open
 ```
@@ -623,10 +649,10 @@ any door alike.
 ## Moving and following
 
 ```sh
-mw topic move "Why the build is slow" --project shop
-mw topic follow "Why the build is slow"
-mw topic follow "Handbook" --with-pages --often daily
-mw topic follow "Why the build is slow" --not
+mw page move "Why the build is slow" --project shop
+mw page follow "Why the build is slow"
+mw page follow "Handbook" --with-pages --often daily
+mw page follow "Why the build is slow" --not
 ```
 
 Where a wiki is (`--workspace` or `--project`, which takes every page
@@ -753,17 +779,17 @@ as:
 
 | | |
 |---|---|
-| `GET /api/topics` | Every topic, with how many replies each has. |
-| `POST /api/topics` | Make one: `title`, and `body`, `status` (`open` or `standing`; none where not said), `workspace` or `project`. |
-| `GET /api/topics/<topic>` | One whole, by its id or its title, with its replies. |
-| `POST /api/topics/<topic>/replies` | Reply: `body`, and `parent`, the number of the reply it answers. |
-| `POST /api/topics/<topic>/answer` | `reply`, the number of the reply that answered it, or `null` to open it again; refused where it has no status. |
-| `POST /api/topics/<topic>/place` | Move it: `workspace` or `project`. |
-| `POST /api/topics/<topic>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
+| `GET /api/pages` | Every topic, with how many replies each has. |
+| `POST /api/pages` | Make one: `title`, and `body`, `status` (`open` or `standing`; none where not said), `workspace` or `project`. |
+| `GET /api/pages/<topic>` | One whole, by its id or its title, with its replies. |
+| `POST /api/pages/<topic>/replies` | Reply: `body`, and `parent`, the number of the reply it answers. |
+| `POST /api/pages/<topic>/answer` | `reply`, the number of the reply that answered it, or `null` to open it again; refused where it has no status. |
+| `POST /api/pages/<topic>/place` | Move it: `workspace` or `project`. |
+| `POST /api/pages/<topic>/follow` | `follows`: `true` or `false`; `pages`, `often`, `at` as `POST /api/following` takes them. |
 | `GET /api/following`, `POST /api/following` | Everything you follow; follow one thing (`kind`, `thing`, `follows`, `pages`, `often`, `at`). |
 | `GET /api/inbox/<line>/changes` | The changes a line of something followed told of. |
-| `GET /api/topics/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
-| `GET /api/topics/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
+| `GET /api/pages/<topic>/revisions` | Each revision of what it says, oldest first, with who made it (`by`, and `who` by name) and the blueprint it came through (`through`). |
+| `GET /api/pages/<topic>/linked` | The pages that link to it: each its `id`, `title`, `wiki` (its `id` and `title`, or null for a wiki) and `series`: the title of the series box through which alone it links, or null where it links from anywhere else. |
 | `GET /api/workspaces/<workspace>/graph` | The workspace's graph: `nodes` (each its `id`, `kind`: `topic`, `document`, `card` or `record`, `title`, `project`, `table`, a document's `path`, `links_in`, `links_out`) and `edges` (`from`, `to`, `via`: `link`, or the field that names it), as whoever asks may read them; `project` and `kind` narrow it, each said again or with commas between. |
 | `PATCH /api/records/<id>` | Its title, body, summary or status, under `fields`, as any record's. |
 

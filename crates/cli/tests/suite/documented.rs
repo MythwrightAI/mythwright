@@ -393,6 +393,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "history"),
     ("channel", "docs"),
     ("channel", "open"),
+    // A page's blocks of code run (`code page`), older than `page` the command.
+    ("code", "page"),
     ("design", "ask"),
     ("design", "history"),
     ("device", "invite"),
@@ -406,7 +408,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("site", "serve"),
     ("store", "serve"),
     ("texts", "follow"),
-    ("topic", "follow"),
+    ("page", "follow"),
 ];
 
 #[tokio::test]

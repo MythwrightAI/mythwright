@@ -59,9 +59,9 @@ async fn ponds(template: Option<&str>) -> (Rig, String) {
     let made = rig.send("/api/apply", json!({ "source": TABLES, "project": "ponds", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     let about =
-        rig.send("/api/topics", json!({ "title": "About ponds", "body": BLOCKS, "project": "ponds" })).await;
+        rig.send("/api/pages", json!({ "title": "About ponds", "body": BLOCKS, "project": "ponds" })).await;
     let about = about["id"].as_str().unwrap().to_string();
-    let mut page = json!({ "route": "/about", "topic": about });
+    let mut page = json!({ "route": "/about", "page": about });
     if let Some(template) = template {
         page["template"] = json!(template);
     }
@@ -78,9 +78,9 @@ async fn a_topics_page_settings_are_kept_with_it_and_refused_where_they_say_what
     });
     let (status, said) = set(&rig, &about, fields.clone()).await;
     assert_eq!(status, StatusCode::OK, "{said}");
-    let read = rig.read(&format!("/api/topics/{about}")).await;
+    let read = rig.read(&format!("/api/pages/{about}")).await;
     for (field, value) in fields.as_object().unwrap() {
-        assert_eq!(&read["topic"]["data"][field], value, "{field}: {read}");
+        assert_eq!(&read["page"]["data"][field], value, "{field}: {read}");
     }
     let (status, said) = set(&rig, &about, json!({ "page_hero": "banner" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
@@ -91,8 +91,8 @@ async fn a_topics_page_settings_are_kept_with_it_and_refused_where_they_say_what
     let (status, said) = set(&rig, &about, json!({ "page_backgrounds": "header" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
     assert!(said["error"]["message"].as_str().unwrap().starts_with("`header` is no part's colour"), "{said}");
-    let read = rig.read(&format!("/api/topics/{about}")).await;
-    assert_eq!(read["topic"]["data"]["page_hero"], "title", "what was refused changed nothing: {read}");
+    let read = rig.read(&format!("/api/pages/{about}")).await;
+    assert_eq!(read["page"]["data"]["page_hero"], "title", "what was refused changed nothing: {read}");
 }
 
 #[tokio::test]
@@ -128,14 +128,14 @@ async fn the_site_draws_a_topic_in_the_template_its_settings_choose_coloured_and
     assert!(notes.contains(&"The page `/about` colours `nowhere`, which is no part of `article-page`: it is drawn as `article-page` has it."), "{notes:?}");
 
     // A route's own template wins over the topic's, and one that is no template is said and drawn with none.
-    let site = json!({ "pages": [{ "route": "/about", "topic": about, "template": "article-page" }] });
+    let site = json!({ "pages": [{ "route": "/about", "page": about, "template": "article-page" }] });
     put(&rig, "design/site.json", &site.to_string()).await;
     set(&rig, &about, json!({ "page_template": "button" })).await;
     let published = rig.send("/api/projects/ponds/design/publish", json!({})).await;
     assert!(read(&rig, "site/about/index.html").await.contains("data-component=\"article-page\""));
     let notes: Vec<&str> = published["notes"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(!notes.iter().any(|note| note.contains("button")), "{notes:?}");
-    put(&rig, "design/site.json", &json!({ "pages": [{ "route": "/about", "topic": about }] }).to_string())
+    put(&rig, "design/site.json", &json!({ "pages": [{ "route": "/about", "page": about }] }).to_string())
         .await;
     let published = rig.send("/api/projects/ponds/design/publish", json!({})).await;
     let notes: Vec<&str> = published["notes"].as_array().unwrap().iter().filter_map(Value::as_str).collect();

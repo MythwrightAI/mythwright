@@ -93,12 +93,12 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Ponds');
   await cli('design', 'init', 'ponds');
-  const topic = JSON.parse((await cli('topic', 'make', 'About ponds', '--body', 'Ponds hold still water.', '--project', 'ponds', '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'About ponds', '--body', 'Ponds hold still water.', '--project', 'ponds', '--json')).stdout).id;
   const pictureFile = join(out, 'pagelayout-pond.svg');
   await writeFile(pictureFile, POND);
   const picture = /ratt_\w+/.exec((await cli('record', 'attach', topic, pictureFile)).stdout)?.[0];
   if (!picture) throw new Error('expected the picture attached, with its id said');
-  await cli('topic', 'cover', topic, 'sea');
+  await cli('page', 'cover', topic, 'sea');
   await write('design/site.json', `${JSON.stringify({ title: 'Ponds', lang: 'en', pages: [{ route: '/about', topic }], nav: [{ label: 'About', to: '/about' }] }, null, 2)}\n`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -126,7 +126,7 @@ try {
     return page;
   }
   /** The topic as the daemon keeps it now, read as the page reads it. */
-  const kept = (page) => page.evaluate(async (id) => (await (await fetch(`/api/topics/${id}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).topic.data, topic);
+  const kept = (page) => page.evaluate(async (id) => (await (await fetch(`/api/pages/${id}`, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json()).page.data, topic);
 
   // ---- Each layout block put in by `/`, and drawn in the editor as the page reads it.
   const page = await signedIn(`/topic/${encodeURIComponent('About ponds')}`);

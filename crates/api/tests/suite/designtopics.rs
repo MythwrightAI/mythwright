@@ -51,15 +51,15 @@ async fn ponds() -> Ponds {
     assert_eq!(init["finished"]["status"], "ok", "{init}");
     put(&rig, "sims/flow.html", SIM).await;
     put(&rig, "sims/flow.js", "document.getElementById('pond').dataset.flowing = 'yes';\n").await;
-    let guide = id(&rig.send("/api/topics", json!({ "title": "Pond guide", "body": "Start here." })).await);
+    let guide = id(&rig.send("/api/pages", json!({ "title": "Pond guide", "body": "Start here." })).await);
     let setup = id(&rig
-        .send("/api/topics", json!({ "title": "Setting up", "body": "Dig, then fill.", "under": guide }))
+        .send("/api/pages", json!({ "title": "Setting up", "body": "Dig, then fill.", "under": guide }))
         .await);
     let body = format!(
         "# How water moves\n\nIt flows from [the guide](topic:{guide}) downhill.[^1]\n\n![A pond](attachment:PICTURE)\n\n[Simulation: flow](/ponds/repo/sims/flow.html?h=420)\n\n- a list\n- of two\n\n[^1]: Seen at the pond."
     );
     let about = id(&rig
-        .send("/api/topics", json!({ "title": "About ponds", "body": body, "project": "ponds" }))
+        .send("/api/pages", json!({ "title": "About ponds", "body": body, "project": "ponds" }))
         .await);
     let attached = rig
         .client
@@ -89,7 +89,7 @@ async fn ponds() -> Ponds {
         "title": "Ponds", "url": "https://ponds.example",
         "pages": [
             { "route": "/", "screen": "home" },
-            { "route": "/about", "topic": about, "template": "article-page", "description": "How a pond's water moves." },
+            { "route": "/about", "page": about, "template": "article-page", "description": "How a pond's water moves." },
             { "route": "/guide", "wiki": guide, "template": "article-page" }
         ],
         "nav": [{ "label": "Home", "to": "/" }, { "label": "About", "to": "/about" }, { "label": "Guide", "to": "/guide" }]
@@ -101,7 +101,7 @@ async fn ponds() -> Ponds {
 #[tokio::test]
 async fn a_route_that_names_a_topic_or_a_wiki_is_refused_where_it_names_no_template_with_a_slot() {
     let Ponds { rig, about, .. } = ponds().await;
-    let site = json!({ "pages": [{ "route": "/about", "topic": about, "template": "button" }] });
+    let site = json!({ "pages": [{ "route": "/about", "page": about, "template": "button" }] });
     let body = json!({ "path": "design/site.json", "content": site.to_string() });
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/ponds/file", Some(&rig.token), Some(body)).await;
@@ -111,12 +111,39 @@ async fn a_route_that_names_a_topic_or_a_wiki_is_refused_where_it_names_no_templ
         "The page `/about` is drawn in `button`, which has no slot for the page's words: give the component a slot, or choose another.",
         "{said}"
     );
-    let site = json!({ "pages": [{ "route": "/about", "topic": "about-ponds" }] });
+    let site = json!({ "pages": [{ "route": "/about", "page": "about-ponds" }] });
     let body = json!({ "path": "design/site.json", "content": site.to_string() });
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/ponds/file", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
-    assert!(said["error"]["message"].as_str().unwrap().contains("which is no topic's id"), "{said}");
+    assert!(said["error"]["message"].as_str().unwrap().contains("which is no page's id"), "{said}");
+}
+
+#[tokio::test]
+async fn a_route_written_before_pages_says_topic_is_read_as_a_page_once_and_its_file_says_page_from_then_on()
+{
+    let Ponds { rig, about, .. } = ponds().await;
+    // As a site was written while pages were called topics, a key spaced and the page's other words as they were.
+    let before = format!(
+        "{{\n  \"title\": \"Ponds\",\n  \"pages\": [\n    {{ \"route\": \"/\", \"screen\": \"home\" }},\n    {{ \"route\": \"/about\", \"topic\" : \"{about}\", \"template\": \"article-page\", \"title\": \"The \\\"topic\\\": ponds\" }}\n  ]\n}}\n"
+    );
+    put(&rig, "design/site.json", &before).await;
+    let published = rig.send("/api/projects/ponds/design/publish", json!({})).await;
+    let files: Vec<&str> = published["files"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(files.contains(&"site/about/index.html"), "the page is drawn as it was: {files:?}");
+    let now = read(&rig, "design/site.json").await;
+    let expected = before.replace("\"topic\" :", "\"page\" :");
+    assert_eq!(now, expected, "the key alone is renamed, the rest written as it was");
+    let site: Value = serde_json::from_str(&now).unwrap();
+    assert_eq!(site["pages"][1]["page"], json!(about), "{now}");
+    assert_eq!(
+        site["pages"][1]["title"],
+        json!("The \"topic\": ponds"),
+        "words that say it are words: {now}"
+    );
+    // Read so once, it is read as it is from then on.
+    rig.send("/api/projects/ponds/design/publish", json!({})).await;
+    assert_eq!(read(&rig, "design/site.json").await, expected);
 }
 
 #[tokio::test]

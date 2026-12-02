@@ -38,7 +38,7 @@
 // Contents at its left, and each heading read a link to it (`#s/<slug>`:
 // `topiccontents.tsx`); a question's post has neither.
 //
-// It reads the topic whole by its id or its title (`GET /api/topics/<it>`),
+// It reads the topic whole by its id or its title (`GET /api/pages/<it>`),
 // which hands where it is (`path`) and the pages under it (`pages`) beside
 // it, and reads it again whenever the daemon says something of it, of a
 // page above it or under it, or of a page moved to it or away (`record.*`,
@@ -309,7 +309,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       const whole = await topicsApi.read(it);
       if (mine !== asked.current) return;
       const pages = (whole.pages ?? []).map((page) => ({ ...namedOf(page), status: statusOf((page as Record<string, unknown>).status) }));
-      setRead({ topic: wholeOf(whole.topic), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
+      setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
     } catch (error) {
       if (mine !== asked.current) return;
       if (error instanceof ApiError && error.status === 404) setRead({ ...NOTHING, gone: error.message });
@@ -375,7 +375,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       const saved = await (leaving ? topicsApi.saveLeaving(id, asked) : topicsApi.save(id, asked));
       void readTopics();
       void readIt();
-      const now = wholeOf(saved.topic);
+      const now = wholeOf(saved.page);
       return { text: name === 'body' ? now.body : now.summaryWhole, choose: saved.conflicts?.[name] ?? null };
     } catch {
       return null;
@@ -435,7 +435,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     return (
       <div class="topic-page">
         <div class="view-head">
-          <h1>Topic</h1>
+          <h1>Page</h1>
         </div>
         <p class="topic-page-none" role="status">
           {read.gone}
@@ -443,10 +443,10 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
       </div>
     );
   }
-  if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the topic'}</div>;
+  if (!topic || !parts) return <div class="empty">{read.failed ? `It could not be read: ${read.failed}` : 'Reading the page'}</div>;
   // A page made under it at once, called so until its title is written: opened with its title chosen in its field.
   const newPage = async () => {
-    const made = await attempt(() => call<Handed>('POST', '/topics', { title: 'Untitled', under: topic.id }));
+    const made = await attempt(() => call<Handed>('POST', '/pages', { title: 'Untitled', under: topic.id }));
     if (made === undefined) return;
     freshPages.add(made.id);
     changed();
@@ -488,7 +488,7 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
         <PageTop where={<Path path={read.path} />}>
-          <FollowButton thing={{ kind: 'page', thing: topic.id }} />
+          {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
           {parts.writeArticle && (
             <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
               Write an article
