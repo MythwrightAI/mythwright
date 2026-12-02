@@ -92,6 +92,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   place in the project. Among those beside one another they stand by name;
   the libraries stand after every wiki of pages (`LAST`). A private library,
   and a document in a folder kept from the reader, is no page of theirs.
+- A library of a project in the Trash is no wiki while it is there: its table is kept and its folder
+  cannot be read, so `Topics::libraries` passes it over, and it is as it was once the project is given
+  back (one removed project had the whole list of pages fail until 2026-12-02).
 - `Topics::list` lists them after the topics, with no document's words;
   `read`, `save`, `reply`, `revisions` (its file's git history since card
   735), `linked` and `make_under` ask `Topics::shelved` first, by id;

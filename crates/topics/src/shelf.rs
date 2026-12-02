@@ -143,13 +143,18 @@ impl Topics {
         }
     }
 
-    /// The libraries `by` may read, of every project: none where they may read no records.
+    /// The libraries `by` may read, of every project there is: none where they may read no records, and none of a
+    /// project in the Trash, whose tables are kept while its folder, and so its documents, cannot be read.
     pub(crate) async fn libraries(&self, by: &Principal) -> Result<Vec<Collection>> {
         if !by.can("records:read") {
             return Ok(Vec::new());
         }
         let all = self.studio.collections.list(None).await?;
-        Ok(all.into_iter().filter(|one| one.store == Store::Documents && one.may_read(by).is_ok()).collect())
+        let there = |one: &Collection| self.studio.projects.dir_of(&one.project).is_some();
+        Ok(all
+            .into_iter()
+            .filter(|one| one.store == Store::Documents && there(one) && one.may_read(by).is_ok())
+            .collect())
     }
 
     /// The page of a library `named` names, by its id, where it names one `by` may read: nothing where it names
