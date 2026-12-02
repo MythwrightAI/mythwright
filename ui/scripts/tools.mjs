@@ -1,5 +1,6 @@
-// The Tools panel beside a channel, and who can be asked there: what is
-// said of each under its name, whole; the card over a long name with how
+// The Tools panel beside a channel, and who can be asked there (behind
+// an @ typed in the box: what is said of each under its name, whole; the
+// pill of the agents, with the fleet idle, saying none is at work); the card over a long name with how
 // the agent stands beside what it is; what a member may ask of the
 // factory, by area, changed for an agent of a fleet's row where its row
 // is changed; the panel's edge dragged, with what the drag costs
@@ -233,20 +234,23 @@ try {
       });
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
+  // The pill of the channel's agents lists those at work: with the fleet idle it says none is, the way to everybody in
+  // the channel given the keyboard, and has no line for an idle agent nor for the factory's bot.
   const asking = page.locator('.channel > .split .agents-pill');
-  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await asking.click();
-  await askable.waitFor();
-  const asked = await whole(askable);
-  expect(`each who can be asked to have what is said of it under its name, none of it cut off, got ${JSON.stringify(asked)}`, good(asked) && asked.length === 3);
-  // Each agent of the fleet is in the channel it reports in, and so can be asked there.
-  expect(`each agent to be said to be idle and the factory's bot to take commands, got ${asked.map((one) => one.says).join(' | ')}`, asked[0].says.startsWith(`${ARCHITECT} / idle`) && asked[1].says.startsWith(`${WORKER} / idle`) && asked[2].says === 'conductor / bot · takes commands');
-  expect('the list to open over the button, moving nothing', (await askable.boundingBox()).y + (await askable.boundingBox()).height <= (await asking.boundingBox()).y);
+  await atWork.waitFor();
+  expect(`no line for an idle agent nor a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  expect(`it to say none of them is at work, got "${await atWork.innerText()}"`, (await atWork.locator('.agents-none').innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
+  expect('the keyboard on Everyone in the channel', await atWork.getByRole('button', { name: 'Everyone in the channel' }).evaluate((one) => document.activeElement === one));
+  expect('the list to open over the button, moving nothing', (await atWork.boundingBox()).y + (await atWork.boundingBox()).height <= (await asking.boundingBox()).y);
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
   await asking.click();
-  await askable.waitFor({ state: 'detached' });
+  await atWork.waitFor({ state: 'detached' });
 
-  // The same where an @ is typed: the keys still move through it by member, and Tab puts the marked one in.
+  // Who can be asked is offered where an @ is typed: what is said of each is under its name and whole, the keys still
+  // move through it by member, and Tab puts the marked one in.
   const box = page.getByLabel('Message');
   await box.click();
   await page.keyboard.type('@');
@@ -254,6 +258,8 @@ try {
   await offered.waitFor();
   const typed = await whole(offered);
   expect(`each offered to have what is said of it under its name, none of it cut off, got ${JSON.stringify(typed)}`, good(typed) && typed.length === 3);
+  // Each agent of the fleet is in the channel it reports in, and so can be asked there.
+  expect(`each agent to be said to be idle and the factory's bot to take commands, got ${typed.map((one) => one.says).join(' | ')}`, typed[0].says.startsWith(`@${ARCHITECT} / idle`) && typed[1].says.startsWith(`@${WORKER} / idle`) && typed[2].says === '@conductor / bot · takes commands');
   const reach = await offered.boundingBox();
   expect('the list to be no taller than the room over the box', reach.y >= 0 && reach.y + reach.height <= (await page.locator('.channel > .split .composer-box').boundingBox()).y + 1);
   await page.screenshot({ path: `${out}/tools-2-mention.png` });
@@ -629,20 +635,23 @@ try {
   expect(`a channel of no project to begin on the first, got ${await whose.inputValue()}`, (await whose.inputValue()) === 'harbour-notes');
   await page.screenshot({ path: `${out}/tools-9-boards-other.png` });
 
-  // At a phone's width the list of who can be asked is still whole.
+  // At a phone's width the list of who can be asked, behind an @, is still whole.
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await panel.waitFor({ state: 'detached' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  const narrow = page.locator('.agents-pill').last();
+  const narrow = page.locator('.channel > .split').getByLabel('Message');
   await narrow.waitFor();
   await narrow.click();
-  await askable.waitFor();
-  const small = await whole(askable);
+  await page.keyboard.type('@');
+  await offered.waitFor();
+  const small = await whole(offered);
   expect(`each who can be asked to be whole at a phone's width, got ${JSON.stringify(small)}`, good(small));
-  const rim = await askable.boundingBox();
+  const rim = await offered.boundingBox();
   expect('the list to be inside the phone\'s screen', rim.x >= 0 && rim.x + rim.width <= 390);
   await page.screenshot({ path: `${out}/tools-7-phone-asking.png` });
+  await page.keyboard.press('Escape');
+  await offered.waitFor({ state: 'detached' });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

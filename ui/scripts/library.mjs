@@ -25,6 +25,7 @@ import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { closeTools, openLayout } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -435,10 +436,12 @@ try {
   expect(`a library to start as its list, got ${await tabs()}`, (await tabs()).join() === 'Library');
   // The ways it can be laid out are offered in one order, whichever it is
   // laid out as: the one chosen used to come to the front, from under the pointer.
-  await page.getByRole('button', { name: /^Layout/ }).click();
-  const ways = page.getByRole('dialog', { name: 'Layout' }).getByRole('radio');
+  // They are chosen in the Layout tab of its Tools panel: the head has no button for it.
+  expect('no Layout button in the head of a library', (await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).count()) === 0);
+  const laying = await openLayout(page);
+  const ways = laying.getByRole('radio');
   const offered = async () => (await ways.allInnerTexts()).map((one) => one.trim()).join();
-  const chosen = async () => (await page.getByRole('dialog', { name: 'Layout' }).getByRole('radio', { checked: true }).innerText()).trim();
+  const chosen = async () => (await laying.getByRole('radio', { checked: true }).innerText()).trim();
   const asList = await offered();
   expect(`a library's own look to be its list, got ${await chosen()} of ${asList}`, (await chosen()) === 'List' && asList === 'Table,List,Gallery,Calendar,Study');
   await ways.filter({ hasText: 'Table' }).click();
@@ -448,8 +451,7 @@ try {
   await ways.filter({ hasText: 'List' }).click();
   await page.locator('.library-line', { hasText: 'Installing it' }).waitFor();
   expect(`and again laid out as it was, got ${await offered()}`, (await offered()) === asList && (await chosen()) === 'List');
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
+  await closeTools(page);
   const addView = async (name) => {
     await page.getByRole('button', { name: 'Add a view' }).click();
     await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();

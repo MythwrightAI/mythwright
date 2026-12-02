@@ -604,7 +604,8 @@ try {
   const ofStages = (await detailGroups(page)).map((group) => group.heading);
   expect(`a table's Details to say its tables after its blueprint and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Blueprint') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
-  expect(`a table's head to have no button for its tables and still the one that lays its view out, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page)/.test(one)) && stagesHead.some((one) => /^Layout/.test(one)));
+  // Its layout is the Tools panel's, opened from its head, as its tables are: the head has no Layout button of its own.
+  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Tools'));
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
   await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();

@@ -152,6 +152,10 @@ try {
   }
   await pill.click();
   const agentsListed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await agentsListed.getByRole('group', { name: 'shop-worker-1' }).waitFor();
+  // Only the one at work is listed: not the architect, idle, nor the factory's bot.
+  const listedNow = await agentsListed.locator('.agents-line .asked-name').allTextContents();
+  expect(`only the worker at work to be listed, got ${listedNow.join()}`, listedNow.join() === 'shop-worker-1' && (await agentsListed.locator('.agents-none').count()) === 0);
   await agentsListed.getByRole('group', { name: 'shop-worker-1' }).getByRole('button', { name: 'working on shop-2' }).click();
   const tools = page.getByRole('complementary', { name: 'Tools' });
   await toolsAtRest(page).waitFor();
