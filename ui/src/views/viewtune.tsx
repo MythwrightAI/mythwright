@@ -48,6 +48,12 @@ export interface TuneProps {
   single?: string;
 }
 
+/** What a view is sorted by, as its chip says it: one column and its way (`Points ↓`), or how many (`2 sorts`). */
+export function sortsSaid(fields: Field[], sorts: Sort[]): string {
+  const named = (name: string) => heading(fields.find((field) => field.name === name) ?? { name });
+  return sorts.length === 1 ? `${named(sorts[0]!.field)} ${sorts[0]!.down ? '↓' : '↑'}` : `${sorts.length} sorts`;
+}
+
 /** A filter of a column asked for from outside the row of tools: its column's menu. */
 const asked = signal<{ at: string; field: string } | null>(null);
 
@@ -58,39 +64,65 @@ export function askFilter(at: string, field: string): void {
 
 type Open = { what: 'pick'; opener: HTMLElement } | { what: 'edit'; at: number; opener: HTMLElement } | { what: 'sortpick'; opener: HTMLElement } | { what: 'sort'; opener: HTMLElement };
 
-/** The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as one. */
-function useTune(given: TuneProps): { buttons: ComponentChildren; chips: ComponentChildren } {
-  // What was chosen here stands until the view comes back saying it: a change is saved a moment after it is made, and
-  // a second made meanwhile is made on the first, not on the view as it was before either.
-  // Of the view it was chosen on alone: another view looked at has its own.
-  const [kept, setOwn] = useState<{ at: string; filter?: Condition[]; sorts?: Sort[] }>({ at: given.at });
-  const own = kept.at === given.at ? kept : { at: given.at };
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * What was chosen of each view's filter and sort and is not yet said back by the view, by where the view is kept
+ * (`at`): one for every place that draws the view's Filter and Sort (the dropdowns under its tabs, the lines of its
+ * Tools panel), so that they are one state and never two copies.
+ */
+const chosen = signal<Record<string, { filter?: Condition[]; sorts?: Sort[] }>>({});
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Keeps what was chosen of the view at `at`, or lets it go where nothing is. */
+function choose(at: string, now: { filter?: Condition[]; sorts?: Sort[] }): void {
+  const { [at]: _, ...rest } = chosen.peek();
+  chosen.value = now.filter || now.sorts ? { ...rest, [at]: now } : rest;
+}
+
+/** A view's filter and sort as they are drawn, with the latest of them for a change made before the page is drawn again. */
+export type Tuned = TuneProps & { now: () => { filter: Condition[]; sorts: Sort[] } };
+
+/**
+ * A view's filter and sort as whatever draws them has them: what was chosen stands until the view comes back saying it
+ * (a change is saved a moment after it is made, and a second made meanwhile is made on the first, not on the view as it
+ * was before either), of the view it was chosen on alone. `now` is the latest of it, for a change made before the page
+ * is drawn again. Every place that draws a view's Filter or Sort holds it through this.
+ */
+export function useTuned(given: TuneProps): Tuned {
+  const own = chosen.value[given.at] ?? {};
   const caughtUp = `${given.at}${JSON.stringify(given.filter)}${JSON.stringify(given.sorts)}`;
-  useEffect(
-    () =>
-      setOwn((was) =>
-        was.at !== given.at
-          ? { at: given.at }
-          : { at: was.at, filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined, sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined },
-      ),
-    [caughtUp],
-  );
-  const props: TuneProps = {
+  useEffect(() => {
+    const was = chosen.peek()[given.at];
+    if (!was) return;
+    const next = { filter: was.filter && !same(was.filter, given.filter) ? was.filter : undefined, sorts: was.sorts && !same(was.sorts, given.sorts) ? was.sorts : undefined };
+    if (!same(next, was)) choose(given.at, next);
+  }, [caughtUp]);
+  const latest = useRef(given);
+  latest.current = given;
+  const now = () => {
+    const was = chosen.peek()[latest.current.at] ?? {};
+    return { filter: was.filter ?? latest.current.filter, sorts: was.sorts ?? latest.current.sorts };
+  };
+  return {
     ...given,
     filter: own.filter ?? given.filter,
     sorts: own.sorts ?? given.sorts,
+    now,
+    // What comes to the view as it is said now is nothing chosen: nothing would say it back.
     onFilter: (filter) => {
-      latest.current = { ...latest.current, filter };
-      setOwn((was) => ({ ...(was.at === given.at ? was : {}), at: given.at, filter }));
-      given.onFilter(filter);
+      choose(latest.current.at, { ...chosen.peek()[latest.current.at], filter: same(filter, latest.current.filter) ? undefined : filter });
+      latest.current.onFilter(filter);
     },
     onSorts: (sorts) => {
-      latest.current = { ...latest.current, sorts };
-      setOwn((was) => ({ ...(was.at === given.at ? was : {}), at: given.at, sorts }));
-      given.onSorts(sorts);
+      choose(latest.current.at, { ...chosen.peek()[latest.current.at], sorts: same(sorts, latest.current.sorts) ? undefined : sorts });
+      latest.current.onSorts(sorts);
     },
   };
+}
+
+/** The Filter and Sort buttons, the chips of what is in force, and the panel one of them opened: drawn apart, opened as one. */
+function useTune(given: TuneProps): { buttons: ComponentChildren; chips: ComponentChildren } {
+  const props = useTuned(given);
   const [open, setOpen] = useState<Open | null>(null);
   // Another view looked at puts away what was open on the one before.
   useEffect(() => setOpen(null), [given.at]);
@@ -98,8 +130,11 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
   const sortButton = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(null);
   // The latest of what is chosen, for a change made before the page is drawn again.
-  const latest = useRef(props);
-  latest.current = { ...props, onFilter: props.onFilter, onSorts: props.onSorts };
+  const latest = {
+    get current() {
+      return { ...props.now(), onFilter: props.onFilter, onSorts: props.onSorts };
+    },
+  };
   const added = (field: Field, opener: HTMLElement) => {
     const now = latest.current.filter;
     const there = now.findIndex((one) => one.field === field.name);
@@ -193,7 +228,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
     </>
   );
 
-  const sortSaid = props.sorts.length === 1 ? `${named(props.sorts[0]!.field)} ${props.sorts[0]!.down ? '↓' : '↑'}` : `${props.sorts.length} sorts`;
+  const sortSaid = sortsSaid(props.fields, props.sorts);
   const chips =
     filtered || sorted ? (
       <div class="view-chips" role="group" aria-label="How this view is filtered and sorted">

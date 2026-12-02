@@ -1,4 +1,5 @@
-// The Tools panel beside a table: its Layout, Chart and Details, from the top of the page.
+// The Tools panel beside a table: its one list, Details, and the parts its lines open (Layout, Property visibility,
+// Chart), from the top of the page.
 //
 //   DAEMON=../target/debug/factory node scripts/tabletools.mjs [out-dir]
 //
@@ -11,24 +12,29 @@
 //     page's head narrows beside it, ending before it, whatever is laid out
 //     and on a board and a library alike; the row of tabs over the page is
 //     as it was;
-//   - its Layout tab is the layout popover's panel: a column left out there
-//     is gone from the table beside it at once, the view laid out as a list
-//     is a list beside it, and laid out as a table again a table;
+//   - it opens at its list, Details, the view's settings first: Layout,
+//     Property visibility, Filter, Sort, Load limit, Chart and a link to the view; a
+//     column left out under Property visibility is gone from the table
+//     beside it at once, the view laid out as a list under Layout is a list
+//     beside it, and laid out as a table again a table;
 //   - the view filtered and sorted from the dropdowns under its tabs
 //     (`viewtune.tsx`) while the panel is open beside it, in the table and in
 //     the list alike;
-//   - read again, the page has the panel open on the tab it was left on,
+//   - read again, the page has the panel open on the part it was left on,
 //     there at once, and the table filtered and sorted as it was;
 //   - its close button puts it away, giving the room back; the head has no
 //     Layout button of its own, and the layout is chosen by opening the
-//     panel again from Tools, on its Layout tab;
-//   - its Details tab holds what the head's gear held, which is gone: a
-//     heading at the left of each group and its lines beside it, ending in
-//     when it was last edited; a line does what it says; and the command
-//     Details of this page opens the panel at Details, from the palette;
+//     panel again from Tools, at its Layout line;
+//   - its list holds what the head's gear held, which is gone, after the
+//     view's settings and the table's: a heading over each group's lines,
+//     ending in when it was last edited; a line does what it says; and the
+//     command Details of this page opens the panel at its list, from the
+//     palette;
 //   - a board's panel stands beside it, the board sorted from its Sort, whose
 //     order stands as a chip under its views, and its Details its A/B testing,
 //     its tables and what is done to it; a library's has its layout;
+//     (the list walked by keys and by pointer, its parts and a draft made
+//     from them, are `toolslist.mjs`'s);
 //   - and at a phone's width the panel lies over the page as the drawer
 //     does, with the way back at its head, which puts it away.
 //
@@ -43,7 +49,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { openLayout } from './gear.mjs';
+import { openDetails, openLayout, openPart, openProperties } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -137,12 +143,12 @@ try {
   const panel = (page) => page.locator('.table-with > .table-tools');
   const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
   const toolsButton = (page) => page.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true });
-  /** The Details tab's groups, each by its heading and what its lines say. */
+  /** The list's groups, each by its heading and what its lines say. */
   const groups = (page) =>
     panel(page)
       .locator('.table-details')
-      .evaluate((part) => [...part.querySelectorAll('dd')].map((dd) => `${dd.dataset.heading}: ${[...dd.children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()).join(' | ')}`));
-  /** The Details tab's groups once `ok` holds of them, as what is read for them comes; what they were, where it never does. */
+      .evaluate((part) => [...part.querySelectorAll('.tools-group')].map((group) => `${group.dataset.heading}: ${[...group.querySelector('.table-details-lines').children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()).join(' | ')}`));
+  /** The list's groups once `ok` holds of them, as what is read for them comes; what they were, where it never does. */
   const groupsWhen = async (page, ok) => {
     for (let tries = 0; ; tries += 1) {
       const now = await groups(page);
@@ -172,8 +178,8 @@ try {
     expect(`${where}: the head's row to end before the panel, got ${told}`, at.head.right <= at.panel.left + 0.5);
     expect(`${where}: the row of tabs to be over the page and the panel, got ${told}`, !at.tabs || at.tabs.bottom <= at.panel.top + 0.5);
   };
-  const tab = (page, name) => panel(page).getByRole('tab', { name, exact: true });
-  const shownTab = (page, name) => page.waitForFunction((name) => document.querySelector('.table-tools [role="tab"][aria-selected="true"]')?.textContent === name, name);
+  /** Waits for the panel's head to say what shows: Details at its list, else the part's name. */
+  const shownTab = (page, name) => page.waitForFunction((name) => document.querySelector('.table-tools .tools-title')?.textContent === name, name);
   const heads = (page) => page.locator('.table-main table.grid thead th[data-column] .grid-head .truncate').allInnerTexts();
   /** The rows of the table beside the panel, by their numbers, once they are as wanted. */
   const rowsAre = (page, wanted, what) =>
@@ -211,20 +217,24 @@ try {
   await rowsAre(page, ['1', '2', '3', '4', '5'], 'the stock as it was added');
   expect('no panel before it is asked for', (await panel(page).count()) === 0);
 
-  // Opened from the head, it slides in beside the table and is at rest there, on Layout.
+  // Opened from the head, it slides in beside the table and is at rest there, at its list.
   await toolsButton(page).click();
   await panel(page).waitFor();
   expect('the panel to slide in as it is opened', (await page.locator('.table-tools.table-tools-coming').count()) === 1);
   await atRest(page).waitFor();
   expect('the head button to say the panel is open', (await toolsButton(page).getAttribute('aria-pressed')) === 'true');
-  await shownTab(page, 'Layout');
-  expect('the tabs Layout, Chart and Details, in that order: a filter and a sort drop down under their buttons', (await panel(page).getByRole('tab').allInnerTexts()).join(' ') === 'Layout Chart Details');
+  await shownTab(page, 'Details');
+  expect('no tabs in the panel: it is one list', (await panel(page).getByRole('tab').count()) === 0);
+  const viewLines = await groupsWhen(page, (now) => now.length > 0);
+  expect(`the view's settings first, in Notion's order, got ${viewLines[0]}`, /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Load limit None \| Chart \| Copy link to view$/.test(viewLines[0]));
   expect('no gear in the head of a page with a Tools panel', (await page.locator('.view .view-head').getByRole('button', { name: 'More for this page', exact: true }).count()) === 0);
   await besideIt(page, 'opened');
   await page.screenshot({ path: `${out}/tabletools-1-opened.png` });
 
-  // A column left out in the panel is gone from the table beside it, the panel still open.
+  // A column left out in the panel, under Property visibility, is gone from the table beside it, the panel still open.
   expect('the column Aisle in the table to begin with', (await heads(page)).includes('Aisle'));
+  await openProperties(page);
+  await shownTab(page, 'Property visibility');
   await panel(page).getByRole('switch', { name: 'Aisle', exact: true }).click();
   await page.waitForFunction(() => ![...document.querySelectorAll('.table-main table.grid thead .grid-head .truncate')].some((one) => one.textContent === 'Aisle'));
   expect('the switch for Aisle to be off', !(await panel(page).getByRole('switch', { name: 'Aisle', exact: true }).isChecked()));
@@ -256,7 +266,7 @@ try {
   await page.screenshot({ path: `${out}/tabletools-4-sorted.png` });
 
   // The layout as a list beside the panel, filtered and sorted the same; then a table again.
-  await tab(page, 'Layout').click();
+  await openLayout(page);
   await panel(page).getByRole('radio', { name: 'List', exact: true }).click();
   await page.locator('.table-main .rows-list').waitFor();
   expect('no table drawn once the view is a list', (await page.locator('.table-main table.grid').count()) === 0);
@@ -270,7 +280,7 @@ try {
   expect('Aisle still left out', !(await heads(page)).includes('Aisle'));
 
   // Read again on Chart: the panel is open there at once, the table as it was left.
-  await tab(page, 'Chart').click();
+  await openPart(page, /^Chart$/);
   await shownTab(page, 'Chart');
   await page.reload();
   await page.locator('.panes').waitFor();
@@ -281,8 +291,8 @@ try {
   await besideIt(page, 'read again');
   await page.screenshot({ path: `${out}/tabletools-6-reloaded.png` });
 
-  // Put away by its close button, the room given back; opened again from Tools, on Layout, which is where the layout is
-  // chosen: the head has no Layout button of its own.
+  // Put away by its close button, the room given back; opened again from Tools, at its Layout line, which is where the
+  // layout is chosen: the head has no Layout button of its own.
   const wideBefore = await page.locator('.table-with > .table-main').evaluate((one) => one.getBoundingClientRect().width);
   await panel(page).getByRole('button', { name: 'Close the tools panel' }).click();
   await panel(page).waitFor({ state: 'detached' });
@@ -298,18 +308,19 @@ try {
   expect('no layout popover anywhere', (await page.getByRole('dialog', { name: 'Layout' }).count()) === 0);
   await besideIt(page, 'opened again on Layout');
 
-  // Details: what the gear held, in groups, ending in when it was last edited; a line does what it says.
-  await tab(page, 'Details').click();
+  // Details: the view's settings, the table's, and what the gear held, in groups, ending in when it was last edited; a
+  // line does what it says.
+  await openDetails(page);
   await shownTab(page, 'Details');
-  // What declared it and who edited it last are read as the tab is drawn, and said once they are.
-  const stock = await groupsWhen(page, (now) => now.includes('Blueprint: Its blueprint stock'));
+  // What declared it and who edited it last are read as the list is drawn, and said once they are.
+  const stock = await groupsWhen(page, (now) => now.some((one) => one.includes('Source stock')));
   expect(
-    `the table's Details in their order, with no Copy link and no Settings, got ${stock.join(' || ')}`,
-    stock[0] === 'Table: Rename…' && stock[1] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && stock[2] === 'Blueprint: Its blueprint stock' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link|Settings/.test(one)),
+    `the table's Details in their order, with no Copy link but the view's, got ${stock.join(' || ')}`,
+    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Source stock | Edit properties 5 properties | Automations | View archived rows' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
   );
   await besideIt(page, 'on Details');
   await page.screenshot({ path: `${out}/tabletools-6b-details.png` });
-  await panel(page).getByRole('button', { name: /^Its blueprint/ }).click();
+  await panel(page).getByRole('button', { name: /^Source/ }).click();
   await page.locator('.tab', { hasText: 'stock' }).first().waitFor();
   await page.locator('.tab', { hasText: 'Shop stock' }).click();
   await atRest(page).waitFor();
@@ -346,8 +357,8 @@ try {
   expect(`the board's panel beside it, got ${JSON.stringify(board)}`, board.tools >= board.main - 0.5);
   await fromTop(page, 'beside a board');
   await page.screenshot({ path: `${out}/tabletools-7-board.png` });
-  await tab(page, 'Details').click();
-  await panel(page).locator('.table-details dd[data-heading="Last edited"]').waitFor();
+  await openDetails(page);
+  await panel(page).locator('.table-details .tools-group[data-heading="Last edited"]').waitFor();
   const boardSays = await groups(page);
   const SAYS = "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.";
   expect(
@@ -355,7 +366,8 @@ try {
     boardSays.some((one) => one === 'Data: Export as CSV 2 cards | Import or merge a CSV…') &&
       boardSays.some((one) => /^Its tables: /.test(one)) &&
       boardSays.some((one) => one === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.') &&
-      !boardSays.some((one) => /Settings|Copy link/.test(one)),
+      boardSays.some((one) => /^Board settings: (Card types \| )?Source /.test(one)) &&
+      !boardSays.some((one) => /Copy link(?! to view)/.test(one)),
   );
   expect('the board\'s A/B testing said to need a fleet, or not offered', !boardSays.some((one) => one.startsWith('A/B testing:')) || boardSays.some((one) => one.startsWith('A/B testing:') && !one.includes(SAYS)));
   await fromTop(page, 'beside a board, on Details');
@@ -375,16 +387,17 @@ try {
   await page.getByRole('heading', { name: /^Shop docs/i, level: 1 }).waitFor();
   await toolsButton(page).click();
   await atRest(page).waitFor();
-  await shownTab(page, 'Layout');
+  await shownTab(page, 'Details');
+  await openLayout(page);
   expect('the library to be laid out as a list in its panel', (await panel(page).getByRole('radio', { name: 'List', exact: true }).getAttribute('aria-checked')) === 'true');
   await fromTop(page, 'beside a library');
   await page.screenshot({ path: `${out}/tabletools-8-library.png` });
-  await tab(page, 'Details').click();
-  await panel(page).locator('.table-details dd[data-heading="Activity"]').waitFor();
+  await openDetails(page);
+  await panel(page).locator('.table-details .tools-group[data-heading="Activity"]').waitFor();
   const docSays = await groups(page);
-  expect(`the library's Details: its blueprint and what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Blueprint: Its blueprint/.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
+  expect(`the library's Details: its source and what is known of it, with no data to write out, got ${docSays.join(' || ')}`, !docSays.some((one) => one.startsWith('Data:')) && docSays.some((one) => /^Library settings: Source /.test(one)) && docSays.some((one) => /^Activity: Analytics/.test(one)));
   await page.screenshot({ path: `${out}/tabletools-8b-library-details.png` });
-  await tab(page, 'Layout').click();
+  await openLayout(page);
 
   // A phone: the stock shown last, and so first on the phone, with its panel open as it was left; there it lies over the
   // page as the drawer does, the way back at its head, and the head's button brings it back.
@@ -409,12 +422,12 @@ try {
   await small.screenshot({ path: `${out}/tabletools-10-phone-back.png` });
   await toolsButton(small).tap();
   await atRest(small).waitFor();
-  await tab(small, 'Chart').tap();
+  await openPart(small, /^Chart$/, 'tap');
   await shownTab(small, 'Chart');
   await small.screenshot({ path: `${out}/tabletools-11-phone-chart.png` });
   // Its Details on a phone, over the page: when it was edited, which the head does not say there, is among them.
-  await tab(small, 'Details').tap();
-  await panel(small).locator('.table-details dd[data-heading="Last edited"]').waitFor();
+  await openDetails(small, 'tap');
+  await panel(small).locator('.table-details .tools-group[data-heading="Last edited"]').waitFor();
   const phoneDetails = await small.evaluate(() => {
     const part = document.querySelector('.table-details').getBoundingClientRect();
     return { left: part.left, right: part.right, width: window.innerWidth, wide: document.documentElement.scrollWidth };

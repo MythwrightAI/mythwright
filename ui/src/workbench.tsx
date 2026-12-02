@@ -95,6 +95,8 @@ import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
 import { GraphView } from './views/graph.tsx';
+import { MachineFile } from './views/machinefile.tsx';
+import { fileName } from './machinefile.ts';
 import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
 import { TrashView } from './views/trash.tsx';
@@ -617,6 +619,8 @@ function View({ tab }: { tab: Tab }) {
       return <TopicPage id={tab.id} wiki={tab.wiki} />;
     case 'graph':
       return <GraphView />;
+    case 'machine':
+      return <MachineFile path={tab.path} />;
     default:
       return <Home />;
   }
@@ -700,6 +704,9 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
     case 'graph':
       return { glyph: signs.graph(12), title: 'Graph' };
+    case 'machine':
+      // By its file's name, as a project's file is: where it is whole is under the tab's head.
+      return { glyph: '≡', title: fileName(tab.path) };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
       return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };

@@ -101,7 +101,7 @@ try {
     const line = part.getByRole('switch', { name: 'A/B testing', exact: true });
     // Each group as a line of words: its heading, and what its lines say.
     const lines = () =>
-      part.evaluate((box) => [...box.querySelectorAll('dd')].map((dd) => `${dd.dataset.heading}: ${[...dd.children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()).join(' | ')}`));
+      part.evaluate((box) => [...box.querySelectorAll('.tools-group')].map((group) => `${group.dataset.heading}: ${[...group.querySelector('.table-details-lines').children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()).join(' | ')}`));
     return { part, line, lines, open: () => openDetails(on) };
   };
   const board = async (id, called, on = page) => {
@@ -120,14 +120,15 @@ try {
         const at = one.getBoundingClientRect();
         return { left: at.left, right: at.right, top: at.top, bottom: at.bottom };
       };
-      const lines = [...panel.querySelectorAll('.table-details dt, .table-details dd > *')].map(of);
-      return { panel: of(panel), view: of(panel.closest('.view')), lines, first: panel.querySelector('.table-details dt')?.textContent, wide: window.innerWidth, tall: window.innerHeight, sideways: document.documentElement.scrollWidth - window.innerWidth };
+      const lines = [...panel.querySelectorAll('.table-details .tools-name, .table-details .tools-heading, .table-details .table-details-lines > *')].map(of);
+      // The view's settings stand first, and then the board's own.
+      return { panel: of(panel), view: of(panel.closest('.view')), lines, first: panel.querySelectorAll('.table-details .tools-heading')[1]?.textContent, wide: window.innerWidth, tall: window.innerHeight, sideways: document.documentElement.scrollWidth - window.innerWidth };
     });
     const told = JSON.stringify({ panel: got.panel, view: got.view });
     expect(`the panel to be on the screen ${where}: ${told}`, got.panel.left >= -0.5 && got.panel.right <= got.wide + 0.5 && got.panel.bottom <= got.tall + 0.5);
     const over = got.panel.left <= 0.5 && got.panel.right >= got.wide - 0.5;
     expect(`the panel to stand from the top of the page's area, or to have the screen ${where}: ${told}`, over || Math.abs(got.panel.top - got.view.top) <= 0.5);
-    expect(`A/B testing to be the first of the Details ${where}, got ${got.first}`, got.first === 'A/B testing');
+    expect(`A/B testing to be the first of the Details after the view's settings ${where}, got ${got.first}`, got.first === 'A/B testing');
     for (const [at, one] of got.lines.entries()) {
       expect(`every line of the Details to be inside the panel ${where}: ${JSON.stringify(one)} in ${told}`, one.left >= got.panel.left - 0.5 && one.right <= got.panel.right + 0.5);
       for (const other of got.lines.slice(at + 1)) {
@@ -159,7 +160,7 @@ try {
   const theirUses = await uses('works', lesser);
   const theirs = head(lesser);
   await theirs.open();
-  await theirs.part.locator('dd[data-heading="Activity"]').waitFor();
+  await theirs.part.locator('.tools-group[data-heading="Activity"]').waitFor();
   expect(`somebody who may not apply to be offered no switch for what the project has not got; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && !(await theirs.lines()).some((one) => /A\/B testing|Features/.test(one)));
 
   // Works has a board and a fleet and no A/B testing: the switch is there, off, first, and says what it is.
@@ -172,8 +173,8 @@ try {
   expect('the line to be a switch that is off and can be pressed', !(await line.isChecked()) && !(await line.isDisabled()));
   const offered = await lines();
   expect(
-    `the Details to offer A/B testing first, saying what it is, before what every table has, and no switch for card times or features; got ${offered.join(' | ')}`,
-    offered[0] === `A/B testing: Off | ${SAYS}` && /^Data: Export as CSV/.test(offered[1]) && !offered.some((one) => /Features|Card times/.test(one)),
+    `the Details to offer A/B testing first after the view's settings, saying what it is, before what every table has, and no switch for card times or features; got ${offered.join(' | ')}`,
+    /^View settings: /.test(offered[0]) && offered[1] === `A/B testing: Off | ${SAYS}` && /^Board settings: /.test(offered[2]) && !offered.some((one) => /Features|Card times/.test(one)),
   );
   await framed('with the switch off');
   await page.screenshot({ path: `${out}/detailswitch-4-off.png` });
@@ -195,7 +196,7 @@ try {
   // On, it is drawn as on and is not turned off there: it says where that is done.
   expect('the switch of a project that has A/B testing to be on and closed', (await line.isChecked()) && (await line.isDisabled()));
   expect(`the closed switch to say where it is turned off, got ${await line.getAttribute('title')}`, /stopped under Activity/.test((await line.getAttribute('title')) ?? ''));
-  expect(`the Details to say that it is on and what stopping it comes to; got ${(await lines()).join(' | ')}`, (await lines())[0] === `A/B testing: On | ${ON}`);
+  expect(`the Details to say that it is on and what stopping it comes to; got ${(await lines()).join(' | ')}`, (await lines())[1] === `A/B testing: On | ${ON}`);
   await line.click({ force: true });
   expect('a press on it to change nothing', await line.isChecked());
   await framed('with the switch on');
@@ -205,8 +206,8 @@ try {
   // Somebody who may not apply is told that it is on, on a page that followed it, and has nothing to press.
   await testsThere('works');
   await stateOf(theirUses, 'std/ab').filter({ hasText: /^Running/ }).waitFor();
-  await lesser.waitForFunction(() => [...document.querySelectorAll('.table-details dt')].some((one) => one.textContent === 'A/B testing'));
-  expect(`somebody who may not apply to be told the project has A/B testing and offered no switch; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && (await theirs.lines())[0] === 'A/B testing: On for this project.');
+  await lesser.waitForFunction(() => [...document.querySelectorAll('.table-details .tools-heading')].some((one) => one.textContent === 'A/B testing'));
+  expect(`somebody who may not apply to be told the project has A/B testing and offered no switch; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && (await theirs.lines())[1] === 'A/B testing: On for this project.');
   await framed('for somebody who may not apply', lesser);
   await lesser.screenshot({ path: `${out}/detailswitch-7-told.png` });
   await reader.close();
@@ -261,7 +262,7 @@ try {
   await line.waitFor();
   const why = "A test's contenders are the fleet's agents, and what it comes to goes on to the board's review: a fleet is not running for this project.";
   expect('the switch of a project with no fleet to be off and closed', !(await line.isChecked()) && (await line.isDisabled()));
-  expect(`it to say why, to whoever points at it and in the Details; got ${await line.getAttribute('title')} and ${(await lines()).join(' | ')}`, (await line.getAttribute('title')) === why && (await lines())[0] === `A/B testing: Off | ${why}`);
+  expect(`it to say why, to whoever points at it and in the Details; got ${await line.getAttribute('title')} and ${(await lines()).join(' | ')}`, (await line.getAttribute('title')) === why && (await lines())[1] === `A/B testing: Off | ${why}`);
   await line.click({ force: true });
   expect('a press on it to give the project nothing', !(await line.isChecked()) && !(await hasTests('ledger')));
   await framed('with the switch closed');

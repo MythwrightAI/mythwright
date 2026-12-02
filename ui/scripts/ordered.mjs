@@ -32,7 +32,7 @@ import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { litAs } from './lit.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, detailLine, openSettings, toolsOf } from './gear.mjs';
+import { closeTools, detailLine, openDetails, openGroup, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
@@ -155,9 +155,8 @@ try {
   const lane = (within, name) => within.locator('.ordered-lane').filter({ has: page.locator('.column-head', { hasText: name }) });
   const inLane = async (within, name) => (await lane(within, name).locator('.card > .card-name').allInnerTexts()).map((one) => one.trim());
   const band = (name) => page.getByRole('region', { name, exact: true });
-  // How the board's view is laid out is in its Settings, the first tab of the Tools panel beside it, and what it is
-  // held to in the dropdown under its Filter (`viewtune.tsx`), on a filter of its labels.
-  const layoutPanel = () => openSettings(page);
+  // How the board's view is laid out and gathered are lines of the Tools panel beside it, and what it is held to in the
+  // dropdown under its Filter (`viewtune.tsx`), on a filter of its labels.
   const dropdown = page.locator('.dropdown[role="dialog"]');
   const filterPanel = async () => {
     const chip = page.locator('.view-chip[data-chip="labels"] .view-chip-said');
@@ -175,8 +174,8 @@ try {
     await dropdown.waitFor({ state: 'detached' });
   };
   const groupBy = async (label) => {
-    const panel = await layoutPanel();
-    await panel.getByRole('combobox', { name: 'Group by' }).selectOption({ label });
+    const panel = await openGroup(page);
+    await panel.getByRole('radio', { name: label === 'nothing' ? 'None' : label, exact: true }).click();
     await closeTools(page);
   };
 
@@ -381,7 +380,7 @@ try {
   await views.getByRole('tab', { name: 'Board 2', exact: true, selected: true }).waitFor();
   await only('before-preview', true);
   await held.waitFor();
-  const renaming = await layoutPanel();
+  const renaming = await openDetails(page);
   await renaming.getByLabel('What this view is called').fill('Before preview');
   await page.keyboard.press('Enter');
   await views.getByRole('tab', { name: 'Before preview', exact: true, selected: true }).waitFor();
@@ -447,8 +446,8 @@ try {
   await same('.bands-head', inOrder);
   expect('a band of cards that hold no label to be headed in plain words', (await band('Ungrouped').locator('.bands-head .tag').count()) === 0);
   await page.screenshot({ path: `${out}/ordered-17-labels-in-colour-by-label.png` });
-  const laidOut = await layoutPanel();
-  expect('the name beside what records are gathered by to have its room', await laidOut.locator('.layout-option', { hasText: 'Group by' }).locator('span').first().evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
+  const laidOut = await openGroup(page);
+  expect('the name of what records are gathered by to have its room', await laidOut.getByRole('radio', { name: 'Labels', exact: true }).locator('.truncate').evaluate((name) => name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height < 24));
   await closeTools(page);
   const offered = await filterPanel();
   const urgent = offered.locator('.tune-thing', { has: page.locator('.tag', { hasText: /^urgent$/ }) }).locator('input');

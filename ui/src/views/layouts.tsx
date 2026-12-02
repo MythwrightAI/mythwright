@@ -260,6 +260,9 @@ export interface LayoutMenuProps {
   groups?: Field[];
   group?: string | null;
   onGroup?: (name: string | null) => void;
+  /** How many rows a page of it shows, where it is read a page at a time (`paging.ts`), and what changes it: a table's and a board's. */
+  pages?: number | null;
+  onPages?: (size: number | null) => void;
   /** The records the fields name, each called what it is known by where it is held to one (a card's kind, its parent). */
   named?: Named;
   /** What the view being laid out is called, and what calls it something else. */
@@ -283,17 +286,31 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
   return named && (field.kind === 'record' || field.kind === 'records') ? bandCalled(thing, field, named).name : thing;
 }
 
+/** What a view laid out so can gather its records by a field that names something: a board, an order, a table and a list. */
+export const GROUPED = ['board', 'order', 'table', 'list'];
+
+/** Which columns a view laid out as `kind` shows and leaves out by a switch: a table's, a list's lines and a gallery's cards. */
+export const COLUMNED = ['table', 'list', 'gallery'];
+
 /**
  * How a view is laid out: the ways there are, and what can be said about
- * the one in use. Drawn in the menu of whatever opens it.
+ * the one in use. Drawn in the menu of whatever opens it. A part of the
+ * Tools panel's list (`part`) draws only what its line is about: Layout
+ * the ways and that way's options, Property visibility the switches of
+ * what is shown.
  */
-export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean }) {
+export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel, part }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean; part?: 'layout' | 'properties' }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
+  const whole = part === undefined;
+  const ways = whole || part === 'layout';
+  const shown = whole || part === 'properties';
+  // Its switches are a table's in the popover; as a line of the panel, of whatever shows some of the columns.
+  const columned = whole ? now.kind === 'table' : COLUMNED.includes(now.kind);
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
-    <div class={`${inPanel ? 'layout-panel' : 'layout-menu'}${settings ? ' settings-panel' : ''}`} role={inPanel ? 'group' : 'dialog'} aria-label={settings ? 'Settings' : 'Layout'} ref={box}>
+    <div class={`${inPanel || !whole ? 'layout-panel' : 'layout-menu'}${settings && whole ? ' settings-panel' : ''}`} role={inPanel || !whole ? 'group' : 'dialog'} aria-label={part === 'properties' ? 'Property visibility' : settings && whole ? 'Settings' : 'Layout'} ref={box}>
       {/* The popover is for a quick change; the panel keeps it in sight beside the table while more is changed, as a long message is written beside a channel. */}
-      {!inPanel && onPanel && (
+      {whole && !inPanel && onPanel && (
         <button
           type="button"
           class="ghost layout-to-panel"
@@ -307,12 +324,13 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           Open in the panel
         </button>
       )}
-      {settings}
-      {settings && (
+      {whole && settings}
+      {whole && settings && (
         <div class="layout-heading settings-layout" role="heading" aria-level={3}>
           Layout <span class="faint">of this view</span>
         </div>
       )}
+      {whole && (
       <input
         class="layout-name"
         aria-label="What this view is called"
@@ -324,6 +342,8 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         }}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
       />
+      )}
+      {ways && (
       <div class="layout-tiles" role="radiogroup" aria-label="Laid out as">
         {layouts.map((one) => (
           <button key={one.kind} class="layout-tile" role="radio" aria-checked={one.kind === now.kind} title={one.says} onClick={() => onLayout(one.kind)}>
@@ -332,7 +352,8 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           </button>
         ))}
       </div>
-      {now.kind === 'table' &&
+      )}
+      {ways && now.kind === 'table' &&
         options.map(([name, on, turn]) => (
           <label key={name} class="layout-option">
             <span class="grow">{name}</span>
@@ -340,7 +361,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           </label>
         ))}
       {/* A board, an order, a table and a list can gather their records, by a field that names something. */}
-      {(now.kind === 'board' || now.kind === 'order' || now.kind === 'table' || now.kind === 'list') && groups && groups.length > 0 && onGroup && (
+      {whole && groups && groups.length > 0 && onGroup && GROUPED.includes(now.kind) && (
         <label class="layout-option">
           <span class="grow">Group by</span>
           <select aria-label="Group by" value={group ?? ''} onChange={(event) => onGroup(event.currentTarget.value || null)}>
@@ -354,7 +375,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         </label>
       )}
       {/* What answers what a study asks: a text of its rows, its answer or its body where none is chosen. */}
-      {now.kind === 'study' && answers && onAnswer && (
+      {ways && now.kind === 'study' && answers && onAnswer && (
         <label class="layout-option">
           <span class="grow">Answer</span>
           <select aria-label="Answer" value={answer ?? ''} onChange={(event) => onAnswer(event.currentTarget.value)}>
@@ -368,7 +389,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         </label>
       )}
       {/* Which columns this view shows. One left out is a switch away, and is no more private for being left out. */}
-      {now.kind === 'table' && columns && columns.length > 0 && onColumn && (
+      {shown && columned && columns && columns.length > 0 && onColumn && (
         <div class="layout-columns" role="group" aria-label="Columns shown">
           <div class="layout-heading">
             Columns <span class="faint">{columns.filter((one) => one.shown).length} of {columns.length} shown</span>
@@ -396,7 +417,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         </div>
       )}
       {/* What a board's cards say beside what is always on them: as a table's columns are turned on and off. */}
-      {now.kind === 'board' && properties && properties.length > 0 && onProperty && (
+      {shown && now.kind === 'board' && properties && properties.length > 0 && onProperty && (
         <div class="layout-columns" role="group" aria-label="Properties shown">
           <div class="layout-heading">
             Properties <span class="faint">on each card: {properties.filter((one) => one.shown).length} of {properties.length} shown</span>
@@ -411,7 +432,7 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           </div>
         </div>
       )}
-      {onRemove && (
+      {whole && onRemove && (
         <button
           class="ghost layout-remove"
           onClick={() => {

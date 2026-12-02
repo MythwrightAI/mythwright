@@ -26,7 +26,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { closeTools, openSettings } from './gear.mjs';
+import { closeTools, openGroup } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -202,8 +202,7 @@ try {
   await chips.getByRole('button', { name: 'Remove the filter Labels: ui', exact: true }).click();
   await drafted.getByRole('button', { name: 'Save for everyone', exact: true }).click();
   await chips.waitFor({ state: 'detached' });
-  const layout = await openSettings(page);
-  await layout.getByLabel('Group by').selectOption('labels');
+  await (await openGroup(page)).getByRole('radio', { name: 'Labels' }).click();
   await closeTools(page);
   const band = (name) => page.locator('.bands-band', { has: page.locator('.bands-head', { hasText: name }) });
   await band('ops').locator('.bands-head').click();

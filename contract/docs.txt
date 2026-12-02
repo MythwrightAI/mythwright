@@ -219,6 +219,7 @@ page commands/example.md
 page commands/file.md
 page commands/flag.md
 page commands/fleet.md
+page commands/folders.md
 page commands/follow.md
 page commands/following.md
 page commands/git.md
@@ -343,6 +344,7 @@ page events/clock.kept.md
 page events/code.allowed.md
 page events/code.ran.md
 page events/code.shown.md
+page events/collection.by_hand.md
 page events/collection.ensured.md
 page events/collection.exported.md
 page events/collection.fields.md
@@ -511,6 +513,7 @@ page events/system.copied.md
 page events/system.degraded.md
 page events/system.draining.md
 page events/system.experiment.md
+page events/system.folders.md
 page events/system.logs.let_go.md
 page events/system.logs.md
 page events/system.move_cleared.md
@@ -598,6 +601,7 @@ page help/events.md
 page help/example.md
 page help/file.md
 page help/flag.md
+page help/folders.md
 page help/follow.md
 page help/git.md
 page help/group.md

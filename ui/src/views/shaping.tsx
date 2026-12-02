@@ -10,7 +10,9 @@
 // is added to, called something else, put in order and taken away in a
 // list of the kind a cell's choice is made from, with no frame of its
 // own. A declared column offers its label, its icon and the order of
-// what it offers, and says whose it is.
+// what it offers, and says whose it is. The same parts are drawn by Edit
+// properties in a table's Tools panel (`tableparts.tsx`), `bare`: the
+// panel's head is their way back.
 //
 // Everything here asks the daemon and draws nothing of its own accord:
 // the table comes back as it then is, and every page that shows it
@@ -24,7 +26,8 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { addColumn, callColumn, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { opensFile } from '../machinefile.ts';
 import { attempt, collections, me, refreshCollections, tablesChangedHere } from '../store.ts';
 import { heading } from '../table.ts';
 import type { Field, Group, Row } from '../table.ts';
@@ -70,6 +73,7 @@ const MARKS: Record<string, string> = {
   on: 'm3.5 8.5 3 3 6-7',
   off: 'M4 4l8 8M12 4l-8 8',
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
+  file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
 };
 export const ShapeMark = ({ of }: { of: string }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -136,6 +140,30 @@ export function NameBox({ of, field, fields, onDone }: { of: Choosing; field: Fi
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Whether a column's words say where a file is, for everybody: a switch
+ * of the column's menu, for whoever may save a view, of any text column but what a record is known by (its name),
+ * a declared one too (its declaration's `file`, stood over). Each of its
+ * cells then has Open beside its words (`machinefile.ts`).
+ */
+export function FileLine({ of, field }: { of: Choosing; field: Field }) {
+  const on = opensFile(field);
+  return (
+    <button
+      type="button"
+      class="headmenu-line"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      title={on ? 'Its words say where a file is, opened beside them in a tab of its own; pressed, they are words again' : 'Its words say where a file is: each cell has Open beside it, which opens the file in a tab of its own'}
+      onClick={() => void asked(of, () => markFile(of.project, of.name, field.name, !on))}
+    >
+      <ShapeMark of="file" />
+      <span class="grow">Opens a file</span>
+      {on && <ShapeMark of="on" />}
+    </button>
   );
 }
 
@@ -280,13 +308,13 @@ export function OptionsList({ label, options, edits, onOffer, onRename }: { labe
 }
 
 /** What a choice there is offers, opened in its column's menu: each change asks the daemon, and the list is drawn from what the table then says. */
-export function Options({ of, field, shapes, onBack }: { of: Choosing; field: Field; shapes: boolean; onBack: () => void }) {
+export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; field: Field; shapes: boolean; onBack: () => void; bare?: boolean }) {
   // The table as it is now, which is a moment ahead of the menu's own once something was asked.
   const now = tableOf(of)?.fields.find((one) => one.name === field.name) ?? field;
   const edits = shapes && now.added === true;
   return (
     <>
-      <Back words={`What ${heading(field)} offers`} onBack={onBack} />
+      {!bare && <Back words={`What ${heading(field)} offers`} onBack={onBack} />}
       <OptionsList
         label={heading(field)}
         options={now.of}
@@ -350,7 +378,7 @@ const tablesOf = (of: Choosing) => (collections.value[of.project] ?? []).map((on
  * that is said first. The daemon refuses a kind some row does not fit,
  * in a sentence that says how many.
  */
-export function Kinds({ of, field, onBack, onDone }: { of: Choosing; field: Field; onBack: () => void; onDone: () => void }) {
+export function Kinds({ of, field, onBack, onDone, bare }: { of: Choosing; field: Field; onBack: () => void; onDone: () => void; bare?: boolean }) {
   const [kind, setKind] = useState<string | null>(null);
   const [said, setSaid] = useState<string[]>([]);
   const ask = async (to: string, with_: string[]) => {
@@ -377,7 +405,7 @@ export function Kinds({ of, field, onBack, onDone }: { of: Choosing; field: Fiel
   }
   return (
     <>
-      <Back words={`${heading(field)} holds`} onBack={onBack} />
+      {!bare && <Back words={`${heading(field)} holds`} onBack={onBack} />}
       <KindLines chosen={field.kind} onChoose={choose} />
       <div class="headmenu-whose faint">A kind is taken where every row fits it; what does not fit is said, and nothing is changed.</div>
     </>
@@ -385,12 +413,12 @@ export function Kinds({ of, field, onBack, onDone }: { of: Choosing; field: Fiel
 }
 
 /** What filling a column takes, and whether whoever looks may: read from what the table and the field say, and nothing to press. */
-export function Takes({ of, field, onBack }: { of: Choosing; field: Field; onBack: () => void }) {
+export function Takes({ of, field, onBack, bare }: { of: Choosing; field: Field; onBack: () => void; bare?: boolean }) {
   const table = tableOf(of) ?? { name: of.name };
   const { needs, may, notes } = filling(field, table, me.value?.principal.scopes ?? []);
   return (
     <>
-      <Back words={`Filling ${heading(field)} takes`} onBack={onBack} />
+      {!bare && <Back words={`Filling ${heading(field)} takes`} onBack={onBack} />}
       <div class="takes" role="list" aria-label={`What filling ${heading(field)} takes`}>
         {needs.map((one) => (
           <div key={one.words} role="listitem" class={classes('takes-line', one.held ? 'takes-held' : 'takes-lacking')}>
@@ -414,10 +442,10 @@ export function Takes({ of, field, onBack }: { of: Choosing; field: Field; onBac
 }
 
 /** The question a column is taken away behind: what goes with it, said before anything is asked of the daemon. */
-export function Gone({ of, field, rows, onBack, onDone }: { of: Choosing; field: Field; rows: Row[]; onBack: () => void; onDone: () => void }) {
+export function Gone({ of, field, rows, onBack, onDone, bare }: { of: Choosing; field: Field; rows: Row[]; onBack: () => void; onDone: () => void; bare?: boolean }) {
   return (
     <>
-      <Back words={`Delete ${heading(field)}?`} onBack={onBack} />
+      {!bare && <Back words={`Delete ${heading(field)}?`} onBack={onBack} />}
       <div class="headmenu-ask" role="alert">
         {goes(field, rows)}
       </div>

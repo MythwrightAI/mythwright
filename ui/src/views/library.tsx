@@ -33,7 +33,6 @@ import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Bands } from './ordered.tsx';
 import { libraryShare } from './shared.tsx';
 import { TableActs } from './tablehead.tsx';
-import { TableDetails } from './tabledetails.tsx';
 import { Titled } from './pagehead.tsx';
 import { Turn } from './table.tsx';
 import { opensInto, Within } from './within.tsx';
@@ -211,7 +210,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
           views={views}
           rows={rows}
           what="document"
-          details={() => <TableDetails tab={{ kind: 'library', project, name }} table={library} rows={rows} what="document" />}
+          details={{ tab: { kind: 'library', project, name }, table: library, rows, what: 'document' }}
         />
       )}
     >
@@ -237,7 +236,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} onTool={tools.show} />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout', true)} onTool={(at) => tools.show(at, true)} />
       </div>
       <div class="table-body">
       {rows === null ? (

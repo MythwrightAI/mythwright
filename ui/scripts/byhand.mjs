@@ -20,7 +20,12 @@
 //     somebody looks at it: sorting, filtering, gathering, a figure,
 //     freezing, hiding, moving; gathering by a column there does what it
 //     says, and the edge that makes a column wider is there;
-//   - its Details write it out as a CSV file and read none in;
+//   - its Details write it out as a CSV file and read none in, and say its
+//     rows are written by what keeps it, People closed and saying why;
+//   - the notes, said from their Details to be written by what keeps
+//     them, are at once as the runs are (the words at the head, no new
+//     row, no cell to press, no CSV read in), and said back, are offered
+//     all of it again;
 //   - a row opened is read in the drawer, every field closed and saying
 //     why, with no Save, and taken away to the Trash by its Remove;
 //   - a row added from a terminal while the page is open is shown;
@@ -92,6 +97,22 @@ const TABLES = blueprint({
     { key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, status: { type: 'choice', of: ['todo', 'done'] } } } },
   ],
 });
+
+/** Opens the menu of the Details line that says who writes a table's rows, and hands it back. */
+async function choices(page) {
+  const list = await openDetails(page);
+  await list.locator('.table-detail', { has: page.locator('.truncate', { hasText: /^Rows written by$/ }) }).click();
+  const chooser = page.getByRole('menu', { name: 'Rows written by' });
+  await chooser.waitFor();
+  return chooser;
+}
+
+/** Says from the table's Details who writes its rows: `People` or `What keeps it`. */
+async function writtenBy(page, choice) {
+  const chooser = await choices(page);
+  await chooser.getByRole('menuitemradio', { name: choice, exact: true }).click();
+  await chooser.waitFor({ state: 'detached' });
+}
 
 /** What the runs' head says, and what it says where it is pointed at. */
 const WORDS = 'written by what keeps it';
@@ -214,6 +235,25 @@ try {
   await shut(page);
   await openDetails(page);
   expect('the notes read in from a CSV file', (await detailLines(page)).some((line) => line.startsWith('Import or merge a CSV')));
+  expect('the notes written by people, as their Details say', (await detailLines(page)).includes('Rows written by People'));
+
+  // Said from their Details to be written by what keeps them, the notes are read and written by nobody here at once,
+  // and said back, they are offered everything again.
+  await writtenBy(page, 'What keeps it');
+  await kept(page).waitFor();
+  expect(`the notes' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
+  expect('no button that adds a note once they are kept', (await page.locator('.view-head').getByRole('button', { name: 'Add a note', exact: true }).count()) === 0);
+  expect('no + New once they are kept', (await page.locator('.grid-new').count()) === 0);
+  expect('no cell to press once they are kept', (await grid(page).locator('tbody button.cell').count()) === 0 && (await grid(page).locator('tbody .cell.read').count()) > 0);
+  expect('their Details saying so', (await detailLines(page)).includes('Rows written by What keeps it'));
+  expect('no CSV read in once they are kept', !(await detailLines(page)).some((line) => line.startsWith('Import or merge a CSV')));
+  await page.screenshot({ path: `${out}/byhand-0-notes-kept${looked}.png` });
+  await writtenBy(page, 'People');
+  await kept(page).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: '+ New note' }).waitFor();
+  expect('a new note offered again at the head', (await page.locator('.view-head').getByRole('button', { name: 'Add a note', exact: true }).count()) === 1);
+  expect('the notes\' cells pressed to be changed again', (await grid(page).locator('tbody button.cell').count()) > 0 && (await grid(page).locator('tbody .cell.read').count()) === 0);
+  expect('their Details saying people write them again', (await detailLines(page)).includes('Rows written by People'));
   await closeTools(page);
 
   // The runs: said at the head, and nothing that writes.
@@ -258,6 +298,15 @@ try {
   const offered = await detailLines(page);
   expect(`the runs written out as a CSV file: ${offered.join(' | ')}`, offered.some((line) => line.startsWith('Export as CSV')));
   expect(`no CSV read in: ${offered.join(' | ')}`, !offered.some((line) => line.startsWith('Import or merge a CSV')));
+  // Declared so by its blueprint, it cannot be said to be written by people here, and says why.
+  expect(`the runs written by what keeps them: ${offered.join(' | ')}`, offered.includes('Rows written by What keeps it'));
+  const chooser = await choices(page);
+  const people = chooser.getByRole('menuitemradio', { name: 'People', exact: true });
+  expect('People closed for a table its blueprint declares kept', (await people.getAttribute('aria-disabled')) === 'true' && /blueprint declares/.test((await people.getAttribute('title')) ?? ''));
+  expect('What keeps it chosen', (await chooser.getByRole('menuitemradio', { name: 'What keeps it', exact: true }).getAttribute('aria-checked')) === 'true');
+  await crowdedAt(page, 'of the menu of who writes the rows', '.row-menu');
+  await page.keyboard.press('Escape');
+  await chooser.waitFor({ state: 'detached' });
   await closeTools(page);
 
   // A row added from a terminal is shown, with the page not read again.

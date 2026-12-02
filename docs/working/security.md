@@ -795,6 +795,45 @@ said here.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
+## Files of this machine outside every project
+
+- A text column may say its words name a file (`file` of its declaration,
+  `file_chosen` of whoever may save a view: `typed::Field::opens_file`),
+  and its cells then open the file in a tab. A file of a project's folder
+  is the project's, read as any of its files is. Anything else is read by
+  `hosting::machine` alone, and only from a folder the factory was told of
+  (`machine`/`folders` in the factory journal's `kv`), never from a path
+  the request names by itself: the daemon reads whatever its user can.
+- Each folder says who reads its files: a scope, or `group:<id>` for a
+  group's members (found by `Groups::of` as the request is answered, so a
+  member taken out reads no more at once); whoever holds `admin` reads
+  every one. Saying a folder or its reader takes `admin` and
+  `elevated:grant`, since it shows a place of the machine to people who
+  did not see it; taking one off takes `admin` alone. Each change is one
+  write emitting `system.folders`, heard by `admin`. A folder that holds,
+  or is inside, the data folder or the command line's settings home is
+  refused, as a project there is (`kept_apart`), and so is a file found
+  there.
+- A path is refused before the disk is asked anything where it is not
+  whole, goes up by `..`, is in no folder of the list, or in none its
+  reader reads, with the same sentence whether or not anything is there
+  (`machine::found`). Then every link on the way is followed
+  (`kernel::whole`) and where it leads must still be in a folder its
+  reader reads: a link in a log's folder is no way out of it. Only a
+  regular file is opened (never a pipe or a device, which would wait).
+- What is sent is a window: the last 64 KB, beginning with a whole line,
+  or a range, a megabyte at most, as words (`kernel::text::whole_part`
+  cuts it where a letter ends); one with a nought in it is said to be no
+  text and none of it is sent. Read off the async runtime.
+- What follows a file (`GET /api/machine/follow`, a stream the browser
+  opens by itself and so an address made with `shown`) says only its size,
+  asked of `hosting::Watch` (`machine::Followed`, no timer where the system
+  says). It asks `found` again at each change and as anything that let
+  somebody in is withdrawn (`Identity::withdrawn`), and ends where the
+  file is no longer read by whoever follows or is gone. The words are read
+  by the window route, asked as any read is.
+- API suite `logfiles.rs`; CLI suite `folders.rs`.
+
 ## Devices and links
 
 - A device has no credential but the key it proves. Its link is a Noise

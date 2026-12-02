@@ -436,7 +436,7 @@ try {
   expect(`a library to start as its list, got ${await tabs()}`, (await tabs()).join() === 'Library');
   // The ways it can be laid out are offered in one order, whichever it is
   // laid out as: the one chosen used to come to the front, from under the pointer.
-  // They are chosen in the Layout tab of its Tools panel: the head has no button for it.
+  // They are chosen under the Layout line of its Tools panel: the head has no button for it.
   expect('no Layout button in the head of a library', (await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).count()) === 0);
   const laying = await openLayout(page);
   const ways = laying.getByRole('radio');

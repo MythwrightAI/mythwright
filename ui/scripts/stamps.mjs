@@ -29,7 +29,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, openLayout } from './gear.mjs';
+import { closeTools, openProperties } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -130,9 +130,9 @@ try {
   await page.getByRole('heading', { name: 'Shop notes', level: 1 }).waitFor();
   await page.locator('tr[data-row="shop-notes-3"]').waitFor();
   expect(`no column of the four before the view says so, got ${(await heads()).join(' ')}`, !(await heads()).some((one) => /Created|Last edited/.test(one)));
-  // How the view is laid out is the Layout tab of its Tools panel: the head has no button for it.
+  // Which columns the view shows is Property visibility in its Tools panel: the head has no button for its layout.
   expect('no Layout button in the head of a page with a Tools panel', (await page.locator('.view-head').getByRole('button', { name: /^Layout/ }).count()) === 0);
-  const shown = (await openLayout(page)).getByRole('group', { name: 'Columns shown' });
+  const shown = (await openProperties(page)).getByRole('group', { name: 'Columns shown' });
   await shown.waitFor();
   expect('nothing offering them in the layout panel', (await page.getByText('Show when rows were made and last edited?').count()) === 0);
   await page.screenshot({ path: `${out}/stamps-01-layout.png` });
@@ -199,7 +199,7 @@ try {
   const card = page.locator('.card', { hasText: 'Basket' });
   await card.waitFor();
   expect('no quiet line on a card before its view says so', (await card.locator('.card-stamps').count()) === 0);
-  const panel = await openLayout(page);
+  const panel = await openProperties(page);
   await panel.getByRole('group', { name: 'Properties shown' }).waitFor();
   expect('nothing offering them in the board\'s layout panel', (await panel.getByText('Show when cards were made and last edited?').count()) === 0);
   await page.screenshot({ path: `${out}/stamps-05-board-layout.png` });

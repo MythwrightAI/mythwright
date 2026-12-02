@@ -20,7 +20,7 @@ running it
   down [--drain [--within T]]        stop the daemon, at once or once what is in hand is done (help down)
   repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own (help repack, help apart)
   status | names [add|remove <name>]  what is running here | the names this daemon answers to besides its address
-  profiles                            the factories here that have a profile, as prod and dev1 (help profile)
+  profiles | folders [add <folder> [--reader R] | remove <folder>]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders)
 
 signing in
   register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register | the keys you bound to the client's commands yourself (help keymap)
@@ -207,6 +207,7 @@ described in docs/extensions.md."
 {cli} record remove <record>
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
+{cli} record kept <project> <collection> by-hand|kept
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
@@ -277,6 +278,16 @@ until somebody calls it something else, and `--usual` goes back to that,
 or to its name. Its name is what blueprints, scripts and its address
 know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
+
+`kept` says a table's rows are written only by the commands and
+blueprints that keep it (a row for each run of a script, say): the
+client then offers no new row, no cell to change and no column to add,
+and says so at its head; `{cli} record add` and a blueprint write its
+rows as before. `by-hand` has people write them again. It takes
+changing the table's columns. A table its blueprint declares
+`by_hand: false` stays kept for as long as it is declared so, and is
+refused `by-hand` in a sentence naming that blueprint. A board, a
+library and mockups have pages of their own and are neither.
 
 `views` lists the ways of looking at a table that you see, each shared or
 private, and whether you changed it and kept that to yourself. A view you
@@ -826,6 +837,7 @@ stays in doing, and the channel says that no agent is available."
             return crate::help_copies::topic(name)
                 .or_else(|| crate::help_who::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
+                .or_else(|| crate::help_folders::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
                 .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))

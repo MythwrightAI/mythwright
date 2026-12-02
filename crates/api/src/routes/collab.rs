@@ -401,7 +401,8 @@ async fn column_add(
 /// Changes a column, saying one thing of it: what it is called (`label`,
 /// or `null` for its name again), what kind of thing it holds (`kind`,
 /// with `of`), what a choice offers and in what order (`of` alone), or
-/// one thing it offers called something else (`rename`: `from`, `to`).
+/// one thing it offers called something else (`rename`: `from`, `to`),
+/// or whether its words name a file (`file`, or `null` for as declared).
 async fn column_change(
     State(app): State<App>,
     Auth(who): Auth,
@@ -411,6 +412,7 @@ async fn column_change(
     use studio::added::Change;
     let of = || strings(&body, "of").unwrap_or_default();
     let change = match (body.get("label"), text(&body, "kind"), body.get("rename")) {
+        _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         (Some(Value::Null), None, None) => Change::Label(None),
         (Some(Value::String(label)), None, None) => Change::Label(Some(label.clone())),
         (None, Some(kind), None) => Change::Kind { kind: kind.to_string(), of: of() },
@@ -423,7 +425,7 @@ async fn column_change(
             return Err(Error::invalid(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
-                 thing it offers called something else: `from` and `to`)",
+                 thing it offers called something else: `from` and `to`) or `file` (whether its words name a file)",
             )
             .into());
         }

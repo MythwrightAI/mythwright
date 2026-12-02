@@ -28,7 +28,13 @@
 //! taking a row away. The daemon refuses nothing for it: every door that
 //! writes a record is as it was, since a command and a behaviour are what
 //! fill such a table. Only a table of plain records says it: a board, a
-//! library and mockups each have a page of their own kind.
+//! library and mockups each have a page of their own kind. Whoever may
+//! change the table's columns may say so of it too (`by_hand_chosen`,
+//! `studio::Collections::written_by`), as of a table made from the side
+//! panel, and say it back again; it is kept when the table is declared
+//! again (`studio::added::carry`). What a behaviour declares stands over
+//! it: a table declared `by_hand: false` is not written by hand for as
+//! long as it is declared so, whatever anybody chose.
 //!
 //! And it may say what it is called for people (`title`), beside its name,
 //! which is what everything else knows it by (`rows.read`, its address,
@@ -71,6 +77,12 @@ pub struct Shown {
     /// too, since that is what saying nothing means.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by_hand: Option<bool>,
+    /// `Some(false)` where somebody said its rows are written by what
+    /// keeps it, which a declaration saying nothing keeps; nothing
+    /// otherwise. Never `Some(true)`: saying it back is taking the
+    /// choice away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_hand_chosen: Option<bool>,
     /// What it is called for people, as it is declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -106,6 +118,12 @@ pub fn titled(written: &str) -> Result<Option<String>> {
 }
 
 impl Shown {
+    /// Whether people write its rows: unless it is declared, or somebody
+    /// chose, that they do not.
+    pub fn written_by_hand(&self) -> bool {
+        self.by_hand != Some(false) && self.by_hand_chosen != Some(false)
+    }
+
     /// As it is kept in its table's row; nothing, where it says nothing.
     pub fn kept(&self) -> Option<String> {
         (*self != Shown::default()).then(|| serde_json::to_string(self).unwrap_or_default())

@@ -13,6 +13,7 @@ pub mod apart;
 pub mod attaching;
 mod became;
 pub mod board;
+mod byhand;
 pub mod cards;
 pub mod change;
 mod closed;

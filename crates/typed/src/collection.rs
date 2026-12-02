@@ -159,6 +159,27 @@ impl Collection {
     pub fn field(&self, name: &str) -> Option<&Field> {
         self.fields.iter().find(|field| field.name == name)
     }
+
+    /// Takes away the views its fields no longer allow (a board by a
+    /// choice that is one no longer), as a declaration does, after `field`
+    /// changed or went; refused where that would leave it none. Whether
+    /// any went.
+    pub fn tidy(&mut self, field: &str) -> kernel::Result<bool> {
+        let fields = self.fields.clone();
+        let before = self.views.len();
+        let stands: Vec<View> =
+            self.views.iter().filter(|view| view.check(&fields).is_ok()).cloned().collect();
+        if stands.is_empty() && before > 0 {
+            let view = self.views.first().map(|view| view.name.clone()).unwrap_or_default();
+            return Err(kernel::Error::conflict(format!(
+                "the view `{view}` of `{}` is laid out by `{field}` and is the only view the table has; save another \
+                 view before changing or taking away the column it goes by",
+                self.name
+            )));
+        }
+        self.views = stands;
+        Ok(self.views.len() != before)
+    }
 }
 
 impl Collection {

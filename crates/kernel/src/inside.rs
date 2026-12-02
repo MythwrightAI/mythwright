@@ -73,6 +73,12 @@ pub const FIELDS: &[Row] = &[
          with no zone is given their own",
     ),
     (
+        "*.file",
+        "bool",
+        "for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, \
+         until somebody who looks at the table says otherwise",
+    ),
+    (
         "*.calls",
         "number",
         "where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called \
@@ -175,6 +181,11 @@ pub const VIEWS: &[Row] = &[
         "*.stamps",
         "list",
         "which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was",
+    ),
+    (
+        "*.pages",
+        "number",
+        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
     ),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),

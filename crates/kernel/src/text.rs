@@ -60,3 +60,40 @@ pub fn revision(source: &str) -> String {
 pub fn unversioned(name: &str) -> &str {
     name.split_once('@').map_or(name, |(name, _)| name)
 }
+
+/// Of bytes read out of a longer text, the part `(from, upto)` that is
+/// whole: it ends where a letter of UTF-8 ends, so that what is read on
+/// from there begins with a whole one; and, where the bytes begin with
+/// one read from before the part (`before`), it begins after the first
+/// line's end among them, a line whole where one begins in it, else after
+/// that byte. It never begins inside a letter.
+pub fn whole_part(bytes: &[u8], before: bool) -> (usize, usize) {
+    let follows = |byte: u8| (0x80..0xC0).contains(&byte);
+    let mut from = match (before, bytes.iter().position(|byte| *byte == b'\n')) {
+        (false, _) => 0,
+        (true, Some(end)) => end + 1,
+        (true, None) => 1.min(bytes.len()),
+    };
+    let begun = from;
+    while from < bytes.len() && from - begun < 3 && follows(bytes[from]) {
+        from += 1;
+    }
+    let mut upto = bytes.len();
+    // The last letter's first byte, at most three bytes back, and how many it says it is.
+    let mut at = bytes.len();
+    while at > from && bytes.len() - at < 3 && follows(bytes[at - 1]) {
+        at -= 1;
+    }
+    if at > from {
+        let width = match bytes[at - 1] {
+            lead if lead >= 0xF0 => 4,
+            lead if lead >= 0xE0 => 3,
+            lead if lead >= 0xC0 => 2,
+            _ => 1,
+        };
+        if bytes.len() - (at - 1) < width {
+            upto = at - 1;
+        }
+    }
+    (from, upto.max(from))
+}

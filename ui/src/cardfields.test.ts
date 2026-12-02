@@ -46,8 +46,8 @@ test('an empty review field says what applies instead and where that comes from'
   assert.equal(placeholderOf(field('seats', { kind: 'number', of: [] }), null), undefined);
 });
 
-test('a field that names cards says how one is found, and any other field says nothing', () => {
-  assert.equal(placeholderOf(field('after'), review), "Type part of a card's title");
+test('a field that names records leaves what it says to its picker, and any other field says nothing', () => {
+  assert.equal(placeholderOf(field('after'), review), undefined);
   assert.equal(placeholderOf(field('sprint', { kind: 'record', of: ['sprints'] }), review), undefined);
   assert.equal(placeholderOf(field('due', { kind: 'date', of: [] }), review), undefined);
 });
@@ -58,8 +58,8 @@ test("a card's form heads its kind and what it is part of as people call them, a
   assert.equal(heading(asShown(kind)), 'Kind');
   assert.equal(heading(asShown(parent)), 'Part of');
   assert.equal(saysOf(parent), 'This card is one of the parts of that one.');
-  assert.equal(placeholderOf(parent, null), "Type part of a card's title");
-  assert.equal(placeholderOf(kind, null), 'None');
+  assert.equal(placeholderOf(parent, null), undefined);
+  assert.equal(placeholderOf(kind, null), undefined);
   const order = inFormOrder([field('after'), field('seats', { kind: 'number', of: [] }), parent, kind]).map((one) => one.name);
   assert.deepEqual(order, ['kind', 'part_of', 'after', 'seats']);
   // A column somebody added under the name is theirs, and held where it stands.

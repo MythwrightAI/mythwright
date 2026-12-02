@@ -19,7 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { detailLines, openDetails, openSettings, toolsOf } from './gear.mjs';
+import { detailLines, openDetails, openGroup, openTypes, toolsOf } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -98,10 +98,10 @@ try {
   const options = kindField.getByRole('listbox').getByRole('option');
   await options.first().waitFor({ timeout: 10_000 });
   await page.unroute('**/api/collections/shop/kinds/records**');
-  const offered = (await options.allInnerTexts()).map((one) => one.replace('✓', '').trim());
-  expect(`the board's four kinds to be offered by name, got ${offered.join()}`, offered.join() === 'Feature,Task,Bug,Issue');
+  const offered = (await options.locator('.truncate').allInnerTexts()).map((one) => one.trim()).sort();
+  expect(`the board's four kinds to be offered by name, got ${offered.join()}`, offered.join() === 'Bug,Feature,Issue,Task');
   await options.filter({ hasText: 'Bug' }).first().click();
-  await kindField.locator('.select-field .tag', { hasText: 'Bug' }).waitFor();
+  await kindField.locator('.link-pick-one', { hasText: 'Bug' }).waitFor();
   await page.screenshot({ path: `${out}/kinds-0-chosen.png`, animations: 'disabled' });
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
@@ -128,7 +128,7 @@ try {
   drawer = drawerAtRest(page);
   await drawer.getByText('shop-3', { exact: true }).waitFor();
   const partOf = drawer.locator('.field-relation', { has: page.getByRole('combobox', { name: 'Part of', exact: true }) });
-  await partOf.locator('.select-field .tag').getByRole('button', { name: 'A cart', exact: true }).waitFor();
+  await partOf.locator('.link-pick-linked').getByRole('button', { name: 'A cart', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/kinds-3-part-of.png`, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
@@ -154,20 +154,19 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 4);
 
-  // Gathered by what cards are part of, from the board's Settings: a band for the cart, with its two parts, and one for the rest.
-  const layout = await openSettings(page);
-  await layout.getByLabel('Group by').selectOption('part_of');
+  // Gathered by what cards are part of, from the Group of the board's Tools panel: a band for the cart, with its two parts, and one for the rest.
+  await (await openGroup(page)).getByRole('radio', { name: 'Part of', exact: true }).click();
   const bands = page.locator('.bands-head');
   await bands.first().waitFor();
   const heads = await bands.allInnerTexts();
   expect(`a band for the cart and one for what is part of nothing, got ${JSON.stringify(heads)}`, heads.length === 2 && /A cart/.test(heads[0]) && /Ungrouped|nothing/i.test(heads[1]));
   await page.screenshot({ path: `${out}/kinds-6-lanes.png`, animations: 'disabled' });
 
-  // The card types, in the board's Settings: Bug taken away is offered back, and restored with one press.
+  // The card types, a line of the board's Tools panel: Bug taken away is offered back, and restored with one press.
   const { stdout: kinds } = await cli('board', 'kinds', 'shop', '--json');
   const bug = JSON.parse(kinds).kinds.find((one) => one.data.title === 'Bug').id;
   await cli('record', 'remove', bug);
-  const dialog = (await openSettings(page)).getByRole('region', { name: 'Card types', exact: true });
+  const dialog = (await openTypes(page)).getByRole('region', { name: 'Card types', exact: true });
   const offer = dialog.locator('.type-offer', { hasText: 'Bug was a default and you removed it. Restore?' });
   await offer.waitFor();
   expect('three types to be listed', (await dialog.locator('.type-list li[data-type]').count()) === 3);

@@ -6,7 +6,8 @@
 //! (`earlier`), what a behaviour says a collection is and
 //! what reading or changing one takes (`declared`), its views (`views`)
 //! and whose each is (`whose`),
-//! how it is shown (`shown`), the icon a field declares (`icons`), how a
+//! how it is shown (`shown`), what somebody chose of its columns
+//! (`chosen`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`).
 //!
@@ -15,6 +16,7 @@
 //! it under the names it had there (`studio::collections`,
 //! `studio::models`, `studio::shown`).
 
+pub mod chosen;
 mod collection;
 pub mod declared;
 pub mod documents;

@@ -124,6 +124,22 @@ with the kind `elevate`.
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
 | `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes. |
 
+### Files of this machine outside every project
+
+A file a table's column names (a run's log) is read only from a folder the
+factory was told of, by whoever that folder's reader takes: a scope, or
+`group:<id>` for a group's members; whoever manages the factory reads
+every one. A path outside them, one that goes up by `..` and one through a
+link that leads out of its folder are refused, saying why.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/machine/folders` | `admin` | The folders whose files are read, each with its `reader`. |
+| `PUT /api/machine/folders` | `admin` and `elevated:grant` | Adds a folder, or gives one another reader: `folder` (whole), `reader` (a scope or `group:<id>`; `admin` when left out). Never one that holds the factory's data or the command line's sessions, or is inside either. Says `system.folders`. |
+| `DELETE /api/machine/folders` | `admin` | Takes `folder` off the list; its files are read no more. Says `system.folders`. |
+| `GET /api/machine/file` | the folder's reader | A part of the file at `path`: its last `tail` bytes (64 KB unless said, beginning with a whole line), before `upto` where it is said; or from `from` to `upto`. A megabyte at most: `size`, `from`, `upto`, `text`, and `binary` for a file that is no text, with no `text`. |
+| `GET /api/machine/follow` | the folder's reader | Server-sent events: the file's `size` at once, then each time it changes, told by the system; ends where the file goes or is read no more by whoever follows. |
+
 ## The board
 
 | Route | Scope | What it does |
@@ -171,12 +187,13 @@ routes.
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
 | `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
 | `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`. |
-| `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`. |
+| `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`, or `file` (whether a text column's words say where a file is; `null` for as declared). |
 | `DELETE /api/collections/{project}/{name}/fields/{field}` | as adding one | Takes away a column somebody added, and what rows held in it. |
 | `PUT /api/collections/{project}/{name}/fields/{field}/icon` | `records:write` (`board:write` for the board), the table's own | Chooses a column's `icon`. |
 | `DELETE /api/collections/{project}/{name}/fields/{field}/icon` | as choosing one | The column is drawn with the icon declared again. |
 | `PUT /api/collections/{project}/{name}/title` | `projects:write`, `records:write`, the table's own | Gives a table a `title` to be shown by. |
 | `DELETE /api/collections/{project}/{name}/title` | as giving one | The table is shown by its name again. |
+| `PUT /api/collections/{project}/{name}/by-hand` | `columns`, `records:write`, the table's own | Says whether people write the table's rows (`by_hand`): `false`, and the client offers nothing that writes one while every door that writes a record is as it was; `true` again, refused for a table its blueprint declares `by_hand: false`. Not of a board, a library or mockups. |
 | `GET /api/collections/{project}/{name}/views` | as reading its records | The views the asker sees, each with its `visibility` (`shared`, or `private`: its `owner`'s alone), and what the asker changed of each and keeps to themselves (`drafts`, each as the view would be). Nobody is handed another's private view, nor its name, by any route; an agent never sees one. |
 | `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`; for a board, what each column shows of its cards (`lanes`: a map from a column to its `only`, its `text` and its `sort`, `placed`, `newest`, `priority` or `due`). A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
 | `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view the asker sees, never the last one everybody sees. |

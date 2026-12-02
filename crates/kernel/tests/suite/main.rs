@@ -10,6 +10,7 @@ mod branches;
 mod brought;
 mod columns;
 mod contents;
+mod cookie;
 mod discussed;
 mod experiments;
 mod flags;
