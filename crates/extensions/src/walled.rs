@@ -211,11 +211,42 @@ pub fn said(wall: Option<&Value>) -> Result<Option<bool>> {
     }
 }
 
+/// Words a program's failure says that tell why it failed, which no wall
+/// is: what its account may spend or ask for is used up, or it is not
+/// signed in. Lower case, looked for in what it said lower cased.
+const NOT_THE_WALLS: &[&str] = &[
+    "limit",
+    "quota",
+    "credit",
+    "billing",
+    "spend",
+    "sign in",
+    "sign-in",
+    "signed in",
+    "signed out",
+    "log in",
+    "logged in",
+    "logged out",
+    "login",
+    "authenticat",
+    "unauthori",
+    "api key",
+    "subscription",
+];
+
+/// Whether a wall may be why a program failed, by what it said: not where
+/// it said a reason a wall cannot be, which is then said alone.
+pub fn may_be_the_walls(message: &str) -> bool {
+    let said = message.to_lowercase();
+    !NOT_THE_WALLS.iter().any(|words| said.contains(words))
+}
+
 /// What is added to a failed turn's sentence when its program ran behind
-/// a wall and ended by itself: the wall may be why, and whoever reads the
-/// failure cannot see that from what the program said.
+/// a wall and ended by itself, and said nothing that a wall cannot be: the
+/// wall may be why, and whoever reads the failure cannot see that from
+/// what the program said.
 pub fn hint(message: String, walled: bool, code: Option<i32>) -> String {
-    if !walled || code.is_none() {
+    if !walled || code.is_none() || !may_be_the_walls(&message) {
         return message;
     }
     format!(

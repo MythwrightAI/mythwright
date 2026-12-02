@@ -244,7 +244,14 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
         <Making topic={topic.id} visual={visual} mayStop={of.mayChange} />
       ) : (
         <p class="visual-standing failed" role="status">
-          {standing(visual)}
+          {/* Said as not made first: the why after it is the agent's own words, which may not say so. */}
+          {visual.why ? (
+            <>
+              <strong class="visual-not-made">Not made:</strong> {visual.why}
+            </>
+          ) : (
+            standing(visual)
+          )}
         </p>
       )}
       <dl class="visual-strip">

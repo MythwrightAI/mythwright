@@ -50,7 +50,7 @@ use hosting::{Shown, Walls};
 use kernel::{Error, Principal, Result};
 
 pub use extensions::walled::{Behind, Needs, said};
-pub(crate) use extensions::walled::{folders, hint, place};
+pub(crate) use extensions::walled::{folders, hint, may_be_the_walls, place};
 
 use crate::repository::Git;
 use crate::signins::Handed;
@@ -74,7 +74,8 @@ impl Agents {
 
     /// A failed turn's sentence, with what [`hint`] and [`Self::package_note`] add.
     pub(crate) fn hinted(&self, adapter: &str, message: String, walled: bool, code: Option<i32>) -> String {
-        let note = self.package_note(adapter).filter(|_| walled && code.is_some());
+        let note =
+            self.package_note(adapter).filter(|_| walled && code.is_some() && may_be_the_walls(&message));
         let message = hint(message, walled, code);
         match note {
             Some(note) => format!("{message} {note}"),

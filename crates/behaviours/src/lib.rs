@@ -130,6 +130,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/docs", "2"),
     ("std/proposal", "6"),
     ("std/requests", "1"),
+    ("std/visualise", "4"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.

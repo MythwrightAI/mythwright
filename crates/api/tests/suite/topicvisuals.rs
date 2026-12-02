@@ -477,3 +477,125 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
     let read = rig.read(&format!("/api/pages/{none}")).await;
     assert_eq!(read["page"]["data"]["visuals"].as_array().map(Vec::len), Some(1), "only the one asked for");
 }
+
+/// A package whose program is the stand-in, which reads what it is asked and then says it cannot, in two lines, as
+/// an agent's program out of what its account may spend says so.
+fn spent() -> String {
+    let said = json!({ "error": "You have hit your spend limit.\nIt resets at 5pm." }).to_string();
+    let args: Vec<String> =
+        ["swallow", "say", said.as_str(), "exit", "1"].iter().map(|word| json!(word).to_string()).collect();
+    format!(
+        "extension: spent\ntitle: spent\ndescription: Not a real agent.\nagent:\n  program: {program}\n  args:\n    \
+         - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: \
+         ${{ event.text }}\n    - when: ${{ event.error != null }}\n      failed: true\n      error: ${{ event.error }}\n",
+        program = json!(crate::STANDIN),
+        args = args.join(", "),
+    )
+}
+
+/// A page of the project Learn, whose tutor's program says it has hit its spend limit.
+async fn spent_tutor(rig: &Rig) -> String {
+    rig.send("/api/packages", json!({ "source": spent() })).await;
+    let topic = page(rig).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "spent", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    topic
+}
+
+/// What the stand-in's first line comes to as why a visual was not made.
+const SPENT: &str = " could not do it: You have hit your spend limit.";
+
+#[tokio::test]
+async fn a_visual_whose_tutor_fails_its_turn_is_not_made_and_why_is_the_first_line_of_what_its_program_said()
+{
+    let rig = Rig::new().await;
+    let topic = spent_tutor(&rig).await;
+    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    let failed = standing(&rig, &topic, "v1", "failed").await;
+    let why = failed["why"].as_str().unwrap_or_default();
+    assert!(why.ends_with(SPENT) && !why.contains("resets") && !why.contains("step `"), "{failed}");
+    // Asked for again, it is made again, and fails again the same way.
+    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "again": "v1" })).await;
+    let again = standing(&rig, &topic, "v1", "failed").await;
+    assert!(again["at"].as_i64() > failed["at"].as_i64(), "{again}");
+}
+
+#[tokio::test]
+async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stopped() {
+    let rig = Rig::with("api-visual-stopped", |config, dir| {
+        let at = dir.join("hold").display().to_string();
+        let said = ["swallow", "say", "Plan: a grid turns.", "held", &at, "tutor", "say", "<p>late</p>"];
+        config.adapters.push(("visualiser".into(), crate::standin::argv(&said)));
+    })
+    .await;
+    crate::hold(&rig.dir.join("hold"));
+    let rig = Rig::owned(rig).await;
+    let topic = page(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor" }),
+    )
+    .await;
+    let asked = rig
+        .send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    let thread = format!("visual:{topic}:v1:{}", asked["visual"]["at"]);
+    rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
+    let instances = rig.read("/api/instances?blueprint=std/visualise").await;
+    let running = instances["instances"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| ["starting", "active"].contains(&one["status"].as_str().unwrap_or_default()))
+        .unwrap_or_else(|| panic!("the visual's blueprint, running: {instances}"));
+    assert_eq!(running["blueprint"], "std/visualise@5", "{running}");
+    let id = running["id"].as_str().unwrap();
+    rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+    let stopped = standing(&rig, &topic, "v1", "failed").await;
+    assert_eq!(stopped["why"], "Stopped.", "{stopped}");
+}
+
+/// Takes the page's visual `id` back to being made, in the database of a daemon that is away: as a blueprint from
+/// before its failure was said (`std/visualise` 4) left it.
+fn said_making(file: &std::path::Path, topic: &str, id: &str) {
+    let db = rusqlite::Connection::open(file).unwrap();
+    let data: String =
+        db.query_row("SELECT data FROM records WHERE id = ?1", [topic], |row| row.get(0)).unwrap();
+    let mut data: Value = serde_json::from_str(&data).unwrap();
+    for held in data["visuals"].as_array_mut().unwrap() {
+        let mut one: Value = serde_json::from_str(held.as_str().unwrap()).unwrap();
+        if one["id"] == id {
+            one["status"] = json!("making");
+            one["why"] = json!("");
+            *held = json!(one.to_string());
+        }
+    }
+    db.execute("UPDATE records SET data = ?1 WHERE id = ?2", [data.to_string(), topic.to_string()]).unwrap();
+}
+
+#[tokio::test]
+async fn a_daemon_started_with_a_visual_being_made_whose_blueprint_failed_says_it_not_made_once_with_why() {
+    let mut rig = Rig::new().await;
+    let topic = spent_tutor(&rig).await;
+    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .await;
+    standing(&rig, &topic, "v1", "failed").await;
+    let file = rig.kept_in(kernel::place::FACTORY);
+    rig.stop().await;
+    said_making(&file, &topic, "v1");
+    rig.start().await;
+    let read = rig.read(&format!("/api/topics/{topic}")).await;
+    let one = visual_of(&read["topic"], "v1");
+    assert_eq!(one["status"], "failed", "said so as the daemon started: {read}");
+    assert!(one["why"].as_str().unwrap_or_default().ends_with(SPENT), "{one}");
+    // Started again, there is nothing left to say: the page is not written again.
+    let updated = read["topic"]["updated"].clone();
+    rig.restart().await;
+    let again = rig.read(&format!("/api/topics/{topic}")).await;
+    assert_eq!(again["topic"]["updated"], updated, "written once: {again}");
+    assert_eq!(visual_of(&again["topic"], "v1")["status"], "failed");
+}
