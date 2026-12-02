@@ -290,6 +290,12 @@ fn tabs_of(list: Option<&Value>, of: &str) -> std::result::Result<Vec<Tab>, Stri
             channel: channel.as_str().unwrap_or_default().to_string(),
             tab: tab_checked(one.get("tab").unwrap_or(&Value::Null))?,
         };
+        // A message is pinned for everybody in its channel, by its managers (`talk::pins`); one's own is saved.
+        if tab.tab.kind == "message" {
+            return Err(format!(
+                "A message is pinned for everybody in its channel, and is no tab of `{of}`: save it to come back to it."
+            ));
+        }
         if kept.iter().any(|was| was.channel == tab.channel && was.tab.key() == tab.tab.key()) {
             return Err(format!(
                 "`{}` is said twice in `{of}` of one channel: each is there once.",

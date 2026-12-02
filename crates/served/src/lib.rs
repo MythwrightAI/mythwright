@@ -17,8 +17,10 @@
 //! up what it was doing ([`resuming`]), and a daemon asked to stop once
 //! what it has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
-//! and is run as a program of its own ([`store`]); and what telling
-//! followers and each person's bell asks of the node ([`told`]).
+//! and is run as a program of its own ([`store`]); what telling
+//! followers and each person's bell asks of the node ([`told`]); and
+//! messages somebody saved, or a channel pins, as they are handed out
+//! ([`marked`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! none of it asked anything of the routes, and what it needs of the node
@@ -38,6 +40,7 @@ pub mod guard;
 pub mod indexed;
 pub mod library;
 pub mod listening;
+pub mod marked;
 pub mod mockups;
 pub mod named;
 pub mod pages;

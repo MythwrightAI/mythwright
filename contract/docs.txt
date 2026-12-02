@@ -256,6 +256,8 @@ page commands/register.md
 page commands/repack.md
 page commands/run.md
 page commands/runs.md
+page commands/save.md
+page commands/saved.md
 page commands/search.md
 page commands/secret.md
 page commands/serve.md
@@ -271,6 +273,7 @@ page commands/tier.md
 page commands/to.md
 page commands/trash.md
 page commands/unfollow.md
+page commands/unsave.md
 page commands/up.md
 page commands/version.md
 page commands/whoami.md
@@ -406,6 +409,7 @@ page events/inbox.chosen.md
 page events/inbox.follows.md
 page events/inbox.kind.md
 page events/inbox.read.md
+page events/inbox.saved.md
 page events/inbox.told.md
 page events/inbox.unread.md
 page events/instance.active.md
@@ -642,6 +646,7 @@ page help/record.md
 page help/register.md
 page help/repack.md
 page help/rules.md
+page help/saved.md
 page help/search.md
 page help/secret.md
 page help/settings.md

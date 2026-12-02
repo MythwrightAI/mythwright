@@ -261,7 +261,8 @@ the bot, or the client's channel views. How agents behave in channels is in
   channel and what it shows; `unseen`, the channel's pins they hid; `tools`, the panel's own tabs they
   keep, which a browser that kept them before hands over once). Nothing in the daemon reads them.
 - **The channel's** are rows of `channel_pins` (`talk::pins`, a table step at the end of the channels'
-  list), kept, trashed, copied and removed with the channel. Pinned and unpinned by its managers
+  list), kept, trashed, copied and removed with the channel. A message pinned there is one of them (*Messages
+  pinned to a channel*, below). Pinned and unpinned by its managers
   (`managed::may_manage`, the details' rule), refused while archived, at most `MOST`, and only what the
   manager may read (`agents::pins`, `Agents::may_open`: Activity with `blueprints:read`, Measurements
   with `fleet:read`, a project's thing where its project is there and readable, a table by
@@ -279,6 +280,36 @@ the bot, or the client's channel views. How agents behave in channels is in
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
   table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
   `pinnedtabs.rs`.
+
+## Messages pinned to a channel (card 707)
+
+- A message is pinned for everybody in its channel by card 705's pins, not by a second system: a row of
+  `channel_pins` whose tab is of the kind `message` (`kernel::pinned::KINDS`, `{"kind": "message", "id":
+  "msg_…"}`, key `message:<id>`, case for case with `ui/src/pinnedcases.json`). So it is pinned and unpinned by
+  the channel's managers (`managed::may_manage`), refused while archived, kept, trashed, copied and removed with the
+  channel, and said by `channel.pins` (which then names the `message`, since whoever hears it reads the channel)
+  exactly as a pinned tab is. What differs: it is counted apart (`talk::pins::MOST_MESSAGES`, 100, beside the tabs'
+  `MOST`); it is read as its channel is (`Agents::may_open`: `may_read_message`) and pinned only in the channel it
+  was said in (`pin_for_everyone`); it is nobody's own tab (`people::arranged` refuses one in `tabs` or `unseen`);
+  and `GET /api/channels/{id}/pins` hands each with the `message` as it reads now (`served::marked::pins`, with
+  `seen_all`). `mw channel pin <channel> message:<id>` pins one for everybody with or without `--everyone`.
+- Client: the pins of the kind are no tabs (`isMessagePin`, `pinnable`); the Tools panel gathers them into one tab,
+  **Pinned**, first of the channel's, while it pins any, hidden by nobody (`panelTabs`, `PINNED_MESSAGES`), and the
+  channel's head has a Pinned button with their count that drops the same list down as the bell's log
+  (`PinnedHead`, `PinnedList` in `views/marked.tsx`); each line opens the message where it was said, in its
+  thread where it was said in one (`openMessage`), and a manager unpins it there. A pinned message says Pinned by
+  Ada over its words (`PinnedMark`). Checked by `ui/scripts/savedpinned.mjs` and the API suite's `savedpinned.rs`.
+
+## A message's actions, and the keys of messages
+
+- What can be done with a message is one component (`MessageActs` in `views/marked.tsx`): Reply in thread (where
+  nothing is said under it yet), Save (a bookmark, filled while saved; `inbox.md`, *Saved messages*) and, for
+  whoever manages the channel, Pin to the channel (filled while pinned). Shown while the message is pointed at or
+  has the keyboard; on a phone once it is touched (`picked`), a finger's size. In a thread they are there too.
+- A channel's and a thread's messages are worked by keys (`ui/src/messagekeys.ts`, the `message` context, kept by
+  the daemon in `people::keymap::CONTEXTS`): Tab comes to the newest message (the one row with `tabIndex` 0), j, k
+  and the arrows go between them, Home and End (g g, G) to either end, r replies in its thread, s saves, p pins,
+  each a command of the registry (`message.*`), rebound in Settings › Keys.
 
 ## The Channel tab of the Tools panel
 

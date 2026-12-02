@@ -2,7 +2,7 @@
 //! members or opened again, archived or given back, called something
 //! else, what it says it is for and who manages it, what documents it keeps to hand, something attached there made a
 //! file of a project, who joined and left, and what was said; and of somebody's inbox:
-//! a line told, read and put away, and what somebody follows.
+//! a line told, read and put away, what somebody follows, and a message they saved.
 //!
 //! That a channel was said to belong to something else (`channel.placed`)
 //! is not here: whatever groups channels says it (`studio::workspaces`),
@@ -126,12 +126,14 @@ pub fn events() -> Vec<EventSpec> {
         .field("by_name", String, "who changed it, by name"),
         EventSpec::new(
             "channel.pins",
-            "A tab was pinned to a channel's Tools panel for everybody in it, or unpinned, by one of its managers. \
-             What it shows is not said: whoever reads the channel reads its pins again, each as they may read it.",
+            "A tab or a message was pinned to a channel's Tools panel for everybody in it, or unpinned, by one of \
+             its managers. What a tab shows is not said: whoever reads the channel reads its pins again, each as \
+             they may read it.",
         )
         .field("channel", String, "the channel's id")
         .field("name", String, "its name: for one kept to its members, its own id")
         .field("did", String, "`pinned` or `unpinned`")
+        .maybe("message", String, "the message pinned or unpinned, where it is one: what it says is not said")
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
         .maybe("title", String, "what the channel is called, where it is kept to its members")
@@ -300,6 +302,14 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("owner", String, "whose choice, as an actor; nothing for a project's")
         .field("project", String, "the project it is of; nothing for everywhere")
         .maybe("told", Bool, "whether they are told; nothing where the choice was taken back"),
+        EventSpec::new(
+            "inbox.saved",
+            "Somebody saved a message to come back to, or took it off what they saved: heard by them alone.",
+        )
+        .field("owner", String, "whose list it is, as an actor")
+        .field("message", String, "the message's id")
+        .field("channel", String, "the id of the channel it was said in")
+        .field("saved", Bool, "whether it is saved now"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")

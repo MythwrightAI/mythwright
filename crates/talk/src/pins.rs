@@ -1,6 +1,9 @@
 //! The tabs a channel pins to its Tools panel for everybody in it: a page
 //! of the factory or a thing of a project or of the forum that whoever
-//! manages the channel wants everybody there to have to hand.
+//! manages the channel wants everybody there to have to hand; and the
+//! messages said there that it pins (card 707), which are pins of the same
+//! list, of the kind `message` (`kernel::pinned`), that the client gathers
+//! as its Pinned at the channel's head and in one tab of the panel.
 //!
 //! **What a pin is.** What it shows (`kernel::pinned`: its kind and the
 //! words that name it), known by its key, once in a channel; who pinned
@@ -38,6 +41,11 @@ use crate::managed::may_manage;
 
 /// The most tabs a channel pins.
 pub const MOST: usize = 50;
+/// The most messages a channel pins, apart from its tabs.
+pub const MOST_MESSAGES: usize = 100;
+
+/// Of the pins a key begins, the messages': what is counted apart from the tabs.
+const OF_A_MESSAGE: &str = "message:";
 
 /// A tab a channel pinned, as it is kept.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -53,8 +61,12 @@ pub struct Pin {
 }
 
 /// What is said of a change to a channel's pins.
-fn said_of(channel: &Channel, did: &str, by: &Principal) -> serde_json::Value {
+fn said_of(channel: &Channel, did: &str, key: &str, by: &Principal) -> serde_json::Value {
     let mut data = json!({ "channel": channel.id, "name": channel.name, "did": did, "by": by.actor(), "by_name": by.name });
+    // A message of the channel is read by whoever is told this; a tab may show what they may not read, and is not said.
+    if let Some(message) = key.strip_prefix(OF_A_MESSAGE) {
+        data["message"] = json!(message);
+    }
     for (key, said) in [("title", channel.title.as_deref()), ("project", channel.project.as_deref())] {
         if let Some(said) = said {
             data[key] = json!(said);
@@ -123,14 +135,17 @@ impl Channels {
                 found.name
             )));
         }
+        let key_of_a_message = key.starts_with(OF_A_MESSAGE);
         let (row, by_now, now) = (found, by.clone(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let changed = match &tab {
                 Some(tab) => {
+                    // Messages and tabs are counted apart, each against its own most.
+                    let of_a_message = key.starts_with(OF_A_MESSAGE);
                     let held: i64 = transaction.query_row(
-                        "SELECT COUNT(*) FROM channel_pins WHERE channel = ?1",
-                        [&row.id],
+                        "SELECT COUNT(*) FROM channel_pins WHERE channel = ?1 AND (substr(key, 1, 8) = ?2) = ?3",
+                        rusqlite::params![row.id, OF_A_MESSAGE, of_a_message],
                         |one| one.get(0),
                     )?;
                     let there: i64 = transaction.query_row(
@@ -138,7 +153,7 @@ impl Channels {
                         rusqlite::params![row.id, key],
                         |one| one.get(0),
                     )?;
-                    if there == 0 && held as usize >= MOST {
+                    if there == 0 && held as usize >= if of_a_message { MOST_MESSAGES } else { MOST } {
                         return Ok(None);
                     }
                     transaction.execute(
@@ -162,14 +177,18 @@ impl Channels {
             if changed == 1 {
                 let source = Source::actor(by_now.actor()).taking(row.takes(&[]).as_deref());
                 let did = if tab.is_some() { "pinned" } else { "unpinned" };
-                writing.say_here("channel.pins", source, said_of(&row, did, &by_now))?;
+                writing.say_here("channel.pins", source, said_of(&row, did, &key, &by_now))?;
             }
             Ok(Some(changed == 1))
         });
+        let what = match key_of_a_message {
+            true => format!("{MOST_MESSAGES} messages"),
+            false => format!("{MOST} tabs"),
+        };
         match wrote.await?.0 {
             Some(changed) => Ok(changed),
             None => Err(Error::conflict(format!(
-                "a channel pins {MOST} tabs at most for everybody in it: unpin one before another is pinned"
+                "a channel pins {what} at most for everybody in it: unpin one before another is pinned"
             ))),
         }
     }

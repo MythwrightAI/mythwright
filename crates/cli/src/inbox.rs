@@ -1,67 +1,13 @@
 //! Commands about one's own inbox: what was addressed to whoever asks
 //! (a person, or with `--as` an agent), saying a line was read or is to
-//! wait unread again, and putting one away; and writing a conversation
-//! to somebody.
+//! wait unread again, and putting one away; writing a conversation
+//! to somebody; and the messages one saved to come back to.
 
 use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::work::{list, show, text};
-
-/// One line as it is printed: its id, whether it waits, where it is of
-/// and what it says, as far as whoever asks may read that now.
-pub(crate) fn printed(line: &Value) -> String {
-    let waits = match (line["away"].is_null(), line["read"].is_null()) {
-        (false, _) => "away  ",
-        (true, true) => "unread",
-        (true, false) => "read  ",
-    };
-    let times = match line["count"].as_u64().unwrap_or(1) {
-        0 | 1 => String::new(),
-        times => format!(" ({times} times)"),
-    };
-    let said = &line["said"];
-    let says = if said.is_object() {
-        let within = match said["channel_title"].as_str() {
-            // A conversation by what it is about, who is in it, and the
-            // id it is read and answered by.
-            Some(subject) if said["conversation"] == true => {
-                let with: Vec<&str> = list(&said["members"]).iter().map(|one| text(one, "name")).collect();
-                format!("conversation `{subject}` ({}; with {})", text(line, "place"), with.join(", "))
-            }
-            Some(title) => format!("`{title}`"),
-            None => format!("#{}", text(said, "channel_name")),
-        };
-        let under = if said["thread"].is_null() { "" } else { ", in a thread" };
-        format!("{within}{under}  [{}] {}", text(said, "author_name"), text(said, "body"))
-    } else if line["on_record"].is_object() {
-        // Something said on a record that named them: the record, who said it and the words; of a
-        // page they follow, the change that raised it last, its words or what it did.
-        let on = &line["on_record"];
-        // A page of a wiki is said by where it is now, too.
-        let path: Vec<&str> =
-            list(&on["path"]).iter().filter_map(Value::as_str).chain([text(on, "title")]).collect();
-        let at = if path.len() > 1 { format!(" ({})", path.join(" › ")) } else { String::new() };
-        let words = on["did"].as_str().unwrap_or_else(|| text(on, "body"));
-        format!("on {}{at}  [{}] {words}", text(on, "record"), text(on, "who"))
-    } else if line["kind"] == "following" {
-        // Something followed that changed, at once or as a digest: its own words say what and how much.
-        let digest = if line["why"] == "digest" { "digest: " } else { "" };
-        format!("{digest}{}", text(line, "says"))
-    } else {
-        // What a behaviour told: from the factory's bot, by its name, in
-        // the behaviour's own words, with what it is about where the
-        // words do not say.
-        let (from, says, about) = (text(line, "from"), text(line, "says"), text(line, "about"));
-        let by = from.split_once(':').map_or(from, |(_, name)| name);
-        match about.is_empty() || says.contains(about) {
-            true => format!("[{by}] {says}"),
-            false => format!("[{by}] {says}  (about {about})"),
-        }
-    };
-    format!("{}  {waits}  {says}{times}", text(line, "id"))
-}
 
 /// How many lines wait unread where the line changed is (in the inbox, or
 /// on the bell), as a change to a box was answered with it: nothing where
@@ -78,7 +24,7 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             let all = if args.has("all") { "?all=true" } else { "" };
             let found = client.get(&format!("/api/inbox{all}")).await?;
             show(client, &found, || {
-                let lines: Vec<String> = list(&found["lines"]).iter().map(printed).collect();
+                let lines: Vec<String> = list(&found["lines"]).iter().map(told::printed::line).collect();
                 match (lines.is_empty(), args.has("all")) {
                     (true, true) => "nothing was ever addressed to you here".to_string(),
                     (true, false) => {
@@ -166,6 +112,36 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             ));
         }
     }
+    Ok(())
+}
+
+/// What whoever asks saved of what was said (`saved`, a window at a time),
+/// and a message saved or taken off it (`save <message>`, `unsave <message>`).
+pub async fn saved(client: &Client, args: &Args) -> Result<(), String> {
+    let (after, limit, cli) = (args.value("after"), args.value("limit").unwrap_or("40"), brand::CLI);
+    if let Some(doing @ ("save" | "unsave")) = args.word(0) {
+        let id = args.need(1, "the message, by its id as `read` lists it")?;
+        let how = if doing == "save" { reqwest::Method::PUT } else { reqwest::Method::DELETE };
+        let done = client.call(how, &format!("/api/saved/{}", encode(id)), None).await?;
+        show(client, &done, || match (doing, done["changed"] == true) {
+            ("save", true) => format!("saved {id}; `{cli} saved` lists what you saved"),
+            ("save", false) => format!("{id} was saved already"),
+            (_, true) => format!("{id} is saved no longer"),
+            _ => format!("{id} was not saved"),
+        });
+        return Ok(());
+    }
+    let before = after.map(|after| format!("&before={}", encode(after))).unwrap_or_default();
+    let found = client.get(&format!("/api/saved?limit={limit}{before}")).await?;
+    show(client, &found, || {
+        let lines: Vec<String> = list(&found["saved"]).iter().map(told::printed::saved).collect();
+        let last = list(&found["saved"]).last().filter(|_| found["more"] == true);
+        let more = last.map(|last| format!("\nmore: {cli} saved --after {}", text(&last["message"], "id")));
+        match lines.is_empty() {
+            true => format!("nothing is saved; `{cli} save <message>` saves one to come back to"),
+            false => format!("{}{}", lines.join("\n"), more.unwrap_or_default()),
+        }
+    });
     Ok(())
 }
 

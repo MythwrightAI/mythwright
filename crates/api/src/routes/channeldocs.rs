@@ -3,8 +3,10 @@
 //! added to and taken from by whoever may write in it. And the tabs it
 //! pins to its Tools panel for everybody in it (`talk::pins`), each
 //! listed to whoever reads it and may read what it shows, pinned and
-//! unpinned by its managers (`agents::pins`). And that somebody is
-//! writing there just now (`talk::typing`), said by whoever may write in it.
+//! unpinned by its managers (`agents::pins`), a pinned message handed with
+//! what it says (`served::marked`). And that somebody is writing there just
+//! now (`talk::typing`), said by whoever may write in it. And what somebody
+//! saved of what was said, their own (`talk::saved`).
 //!
 //! Each asks the channel first, as every route of a channel does: one
 //! kept from whoever asks answers as a channel that is not there. An
@@ -27,6 +29,8 @@ pub(super) fn routes() -> Router<App> {
         .route("/channels/{id}/docs", get(listed).post(add).delete(remove))
         .route("/channels/{id}/pins", get(pins).post(pin).delete(unpin))
         .route("/channels/{id}/typing", post(typing))
+        .route("/saved", get(saved))
+        .route("/saved/{message}", axum::routing::put(save).delete(unsave))
 }
 
 /// The channel's documents as `who` may see them.
@@ -82,9 +86,30 @@ async fn remove(
     seen(&app, &id, &who).await
 }
 
-/// The tabs a channel pins for everybody in it, those `who` may read.
+/// The tabs and messages a channel pins for everybody in it, those `who` may read, each message with what it says.
 async fn pins(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!({ "pins": app.agents.pins_seen(&id, &who).await? })))
+    Ok(Json(served::marked::pins(&app.agents, &app.studio, &id, &who).await?))
+}
+
+#[derive(Deserialize)]
+struct Window {
+    before: Option<String>,
+    limit: Option<usize>,
+}
+
+/// What `who` saved of what was said, as they may read it now, a window at a time.
+async fn saved(State(app): State<App>, Auth(who): Auth, Query(at): Query<Window>) -> ApiResult<Json<Value>> {
+    Ok(Json(served::marked::saved(&app.studio, &who, at.before.as_deref(), at.limit).await?))
+}
+
+/// Saves a message `who` may read to their own list.
+async fn save(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    Ok(Json(served::marked::save(&app.studio, &who, &id, true).await?))
+}
+
+/// Takes a message off `who`'s own list.
+async fn unsave(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    Ok(Json(served::marked::save(&app.studio, &who, &id, false).await?))
 }
 
 /// Pins `tab` for everybody in the channel, by one of its managers who may read what it shows.
