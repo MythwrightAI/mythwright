@@ -39,6 +39,13 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
     let project = Some(text("project"))
         .filter(|project| !project.is_empty())
         .or_else(|| (record.project != FACTORY).then(|| record.project.clone()));
+    // Where its file is, where it is a library's document: what its pictures are written from.
+    let document = match studio.collections.record(id).await {
+        Ok((library, _)) if library.store == studio::Store::Documents => {
+            studio::documents::path_of(&library, id).map(|path| studio::documents::file_of(&library, &path))
+        }
+        _ => None,
+    };
     Some(Topic {
         id: id.to_string(),
         title: text("title"),
@@ -46,6 +53,7 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         summary: text("summary"),
         project,
         pictures,
+        document,
         cover: text(kernel::topics::COVER),
         cover_position: record.data.get(kernel::topics::COVER_POSITION).and_then(Value::as_f64),
         settings: kernel::topics::page::Settings::read(&record.data),

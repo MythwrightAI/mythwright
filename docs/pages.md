@@ -176,7 +176,8 @@ it. Links are where they are written: a document linking to a page
 (`guides/install.md`) is among what links to it, and nothing is rewritten.
 A project's site names a document in a route as it names any page
 (`"page": "shop-docs:guides:install"`), and the library as a wiki (`"wiki":
-"shop-docs"`), its folders and documents the pages under it. The library's own page (its list of documents, its views) and the pages
+"shop-docs"`), its folders and documents the pages under it; the pictures
+kept beside a document's file are put out with it. The library's own page (its list of documents, its views) and the pages
 `std/site` writes it out as read the same documents: the list draws a
 document's icon before its title, and the pages written out are as they were.
 

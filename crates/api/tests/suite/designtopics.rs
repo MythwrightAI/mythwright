@@ -297,12 +297,19 @@ async fn whoever_may_not_read_the_topics_is_drawn_none_of_them_and_publishing_sa
 }
 
 #[tokio::test]
-async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_are_published_as_any_pages_are() {
+async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_and_pictures_are_published_as_any_pages_are()
+ {
     let Ponds { rig, .. } = ponds().await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/docs", "project": "ponds", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    put(&rig, "docs/liners.md", "# Liners\n\nA liner keeps the water in.\n").await;
+    put(
+        &rig,
+        "docs/liners.md",
+        "# Liners\n\nA liner keeps the water in.\n\n![A blue liner](liners/blue.png)\n",
+    )
+    .await;
+    put(&rig, "docs/liners/blue.png", "not really a picture").await;
     put(&rig, "docs/guides/digging.md", "# Digging\n\nDig deeper at the middle.\n").await;
     // A document is a page (card 735): a route names it by its id, and a library as the wiki it is.
     let site = json!({
@@ -320,12 +327,18 @@ async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_are_publ
         "site/docs/index.html",
         "site/docs/guides/index.html",
         "site/docs/guides/digging/index.html",
+        // The picture kept beside the document's file, put out with it.
+        "site/_frames/ponds/docs/liners/blue.png",
     ] {
         assert!(files.contains(&file), "{file} in {files:?}");
     }
     let page = read(&rig, "site/liners/index.html").await;
     assert!(page.contains("<h1 class=\"topic-title\">Liners</h1>"), "{page}");
     assert!(page.contains("A liner keeps the water in."), "{page}");
+    assert!(
+        page.contains("src=\"../_frames/ponds/docs/liners/blue.png\" alt=\"A blue liner\""),
+        "its picture: {page}"
+    );
     let digging = read(&rig, "site/docs/guides/digging/index.html").await;
     assert!(digging.contains("Dig deeper at the middle."), "{digging}");
 }
