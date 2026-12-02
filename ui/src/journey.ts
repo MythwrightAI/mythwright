@@ -104,8 +104,8 @@ export function drawn(lines: HistoryLine[]): Drawn[] {
     if (again.has(line.seq)) continue;
     if (line.topic === ANSWERED) {
       const body = text(line.data?.body);
-      const answer = [...read].reverse().find((one) => one.said && !one.said.asks && !one.said.answers && one.said.words === body);
-      if (answer?.said) {
+      const answer = body !== '' && [...read].reverse().find((one) => one.said && !one.said.asks && !one.said.answers && one.said.words === body);
+      if (answer && answer.said) {
         answer.said = { ...answer.said, answers: true };
         continue;
       }

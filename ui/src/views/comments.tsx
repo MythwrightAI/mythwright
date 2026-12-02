@@ -26,6 +26,7 @@ import { attempt, draftOf, keepDraft } from '../store.ts';
 import { OfRecord } from './pathlink.tsx';
 import { Prose, useEvents } from '../ui.tsx';
 import { isTopicId } from '../topicpage.ts';
+import { ChangedMark, changedOf, ChangedWords, ChangeMenu } from './changing.tsx';
 import { TagBox } from './tagbox.tsx';
 import { classes, when } from '../util.ts';
 import { Lines, useJourney } from './journey.tsx';
@@ -61,7 +62,7 @@ export function useCommented(project: string, name: string): Record<string, numb
     was.current = `${project}/${name}`;
     reload();
   }, [reload]);
-  useEvents([WRITTEN], (event) => commentedOn(event, project, name) && reload(), [project, name]);
+  useEvents([WRITTEN, 'comment.deleted'], (event) => commentedOn(event, project, name) && reload(), [project, name]);
   return counts;
 }
 
@@ -174,7 +175,9 @@ export function CommentList({ list, onWords, record }: { list: Comment[]; onWord
 }
 
 /** One comment of a list: what it is on, who said it and when, and its words, which `words` may draw otherwise (folded). */
-export function CommentLine({ comment: { line, said }, onWords, record, words }: { comment: Comment; onWords?: (anchor: Anchor) => boolean; record?: string; words?: (drawn: ComponentChildren) => ComponentChildren }) {
+export function CommentLine({ comment, onWords, record, words }: { comment: Comment; onWords?: (anchor: Anchor) => boolean; record?: string; words?: (drawn: ComponentChildren) => ComponentChildren }) {
+  const { line, said } = comment;
+  const of = changedOf(comment);
   // Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions.
   const drawn = <Prose text={said.words} {...(record ? { attached: record } : {})} />;
   return (
@@ -188,8 +191,12 @@ export function CommentLine({ comment: { line, said }, onWords, record, words }:
             public
           </span>
         )}
+        <ChangedMark of={of} />
+        {record && <ChangeMenu record={record} of={of} who={said.who} />}
       </span>
-      {words ? words(drawn) : <div class="comment-words">{drawn}</div>}
+      <ChangedWords record={record} of={of}>
+        {words ? words(drawn) : <div class="comment-words">{drawn}</div>}
+      </ChangedWords>
     </li>
   );
 }

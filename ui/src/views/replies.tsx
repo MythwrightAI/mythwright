@@ -25,6 +25,7 @@ import { Prose } from '../ui.tsx';
 import { classes, when } from '../util.ts';
 import { usePicturesIn } from './picturein.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
+import { ChangedMark, ChangedWords, ChangeMenu } from './changing.tsx';
 import { TagBox } from './tagbox.tsx';
 import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '../threadfold.ts';
 import { isFolded, turnFold } from '../threadfoldkept.ts';
@@ -136,6 +137,7 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
   const isAnswer = props.answer === reply.seq;
   const folded = props.folded.has(reply.seq);
   const asked = props.asked === reply.seq;
+  const of = { seq: reply.seq, actor: reply.by, words: reply.body, through: false, changes: reply.changes ?? [], deleted: reply.deleted === true };
   const drawn = useRef<HTMLLIElement>(null);
   // Brought into view once, as it is first drawn: a tab shown again is scrolled where it was left.
   const broughtTo = useKeptRef<number | null>('replies:brought', null);
@@ -201,6 +203,8 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
           </time>
           {isAnswer && <span class="topic-answered-mark">answered it</span>}
           {resolved && <span class="topic-resolved-mark">resolved</span>}
+          <ChangedMark of={of} />
+          <ChangeMenu record={props.topic} of={of} who={reply.who || 'somebody'} />
         </header>
         {on !== null &&
           (props.words!.found(on) ? (
@@ -212,16 +216,18 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
               <q>{props.words!.about(on)}</q> <span class="faint">about words no longer there</span>
             </p>
           ))}
-        <Clamped class="topic-reply-words" fold={longWords}>
-          <Prose text={reply.body} attached={props.topic} />
-        </Clamped>
+        <ChangedWords record={props.topic} of={of}>
+          <Clamped class="topic-reply-words" fold={longWords}>
+            <Prose text={reply.body} attached={props.topic} />
+          </Clamped>
+        </ChangedWords>
         <footer class="topic-reply-acts">
           {props.mayReply && (
             <button type="button" class="ghost" aria-expanded={props.open === reply.seq} onClick={() => props.setOpen(props.open === reply.seq ? null : reply.seq)}>
               Reply
             </button>
           )}
-          {props.mayMark && (
+          {props.mayMark && !of.deleted && (
             <button type="button" class="ghost" onClick={() => void mark()}>
               {isAnswer ? 'Not the answer' : 'Mark as the answer'}
             </button>

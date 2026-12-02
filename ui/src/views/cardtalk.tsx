@@ -30,7 +30,7 @@ export function useTalking(id: string): Talking | null {
     return { now, soon: coalesce(now, 200) };
   }, [id]);
   useEffect(() => read.now(), [read]);
-  useEvents(['collection.history', 'board.item.moved'], (event) => (event.data?.record === id || event.data?.id === id) && read.soon(), [id, read], read.soon);
+  useEvents(['collection.history', 'comment.*', 'board.item.moved'], (event) => (event.data?.record === id || event.data?.id === id) && read.soon(), [id, read], read.soon);
   return talking;
 }
 

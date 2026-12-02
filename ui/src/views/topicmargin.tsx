@@ -158,12 +158,12 @@ export function TopicMargin({ of, covered }: { of: MarginOf; covered: boolean })
     if (!writing) return;
     const away = (event: Event) => {
       const on = event.target as Element | null;
-      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .format-menu, [data-part]')) return;
+      if (on?.closest?.('.topic-margin-card, .commented, .select-bar, .row-menu, .format-menu, [data-part]')) return;
       latest.current.setActive(null);
     };
     const escape = (event: KeyboardEvent) => {
       // A list of names offered in its box is put away first, by the box (`TagBox`).
-      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered, .comment-changing, .row-menu')) return;
       event.stopPropagation();
       latest.current.setActive(null);
     };
