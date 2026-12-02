@@ -49,17 +49,21 @@ export function inRow(tab: Box, row: RowBox): Box {
   };
 }
 
-/** Rounded to a hundredth of a pixel, so that the same place is written the same way and is seen as no move. */
-const near = (value: number): number => Math.round(value * 100) / 100;
-
 /**
  * How the mark is drawn for a tab at `at` in its row. Across, it lies along the tab's foot as wide as the tab (it is
  * drawn upward from its top by its own height, `slidemark.css`); down, beside the place, as tall as the style sheet
- * makes it.
+ * makes it. `grain` is how many of the screen's own pixels a CSS pixel is (`devicePixelRatio`, where it is drawn): its
+ * place and its ends are held to whole pixels of the screen, so that it is drawn sharp, and the same at the same place
+ * however often it is measured again (a mark at a part of a pixel was painted a shade apart from one relayout to the
+ * next: the appearance check's picture of a page). Measured anywhere else, to a hundredth.
  */
-export function markAt(axis: Axis, at: Box): string {
+export function markAt(axis: Axis, at: Box, grain = 100): string {
+  const near = (value: number): number => Math.round(value * grain) / grain;
   if (axis === 'y') return `translate(${near(at.left)}px, ${near(at.top)}px)`;
-  return `translate(${near(at.left)}px, ${near(at.top + at.height)}px) scaleX(${near((at.width / BASE) * 100) / 100})`;
+  const left = near(at.left);
+  // Its width the distance between its ends held to the screen's pixels, so that its right end is on one too.
+  const width = near(at.left + at.width) - left;
+  return `translate(${left}px, ${near(at.top + at.height)}px) scaleX(${Math.round((width / BASE) * 10000) / 10000})`;
 }
 
 /** What is known as the mark is placed again. */
