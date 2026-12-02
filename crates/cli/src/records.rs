@@ -336,6 +336,28 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 format!("`{collection}` of `{project}` is called {called} now; its name is as it was")
             });
         }
+        Some("kept") => {
+            // Whether people write a table's rows, or only the commands and blueprints that keep it do.
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let by_hand = match args.need(4, "`by-hand` or `kept`")? {
+                "by-hand" => true,
+                "kept" => false,
+                other => {
+                    return Err(format!(
+                        "`{other}` is neither: `record kept {project} {collection} kept` has its rows written only by \
+                         what keeps it, and `by-hand` has people write them too"
+                    ));
+                }
+            };
+            let path = format!("/api/collections/{}/{}/by-hand", encode(project), encode(collection));
+            let table = client.call(Method::PUT, &path, Some(json!({ "by_hand": by_hand }))).await?;
+            show(client, &table, || match by_hand {
+                true => format!("the rows of `{collection}` of `{project}` are written by hand"),
+                false => format!(
+                    "the rows of `{collection}` of `{project}` are written by what keeps it: the client offers nothing that writes one"
+                ),
+            });
+        }
         Some("views") => {
             // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
@@ -359,11 +381,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, views, share or remove"
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record views <project> <collection>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())

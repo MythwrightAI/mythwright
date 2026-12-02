@@ -52,6 +52,13 @@ impl SaidBy {
             return None;
         }
         let instance = event.source.instance.as_deref().filter(|instance| !instance.is_empty())?;
+        self.behaviour(instance, journals).await
+    }
+
+    /// The behaviour the instance `instance` runs, by its name without its
+    /// version: nothing where it is found neither in hand nor by its row
+    /// in `journals`.
+    pub(crate) async fn behaviour(&self, instance: &str, journals: &[Journal]) -> Option<String> {
         if let Some(known) = self.known.lock().expect("said by lock").get(instance) {
             return Some(known.clone());
         }

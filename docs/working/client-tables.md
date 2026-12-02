@@ -219,6 +219,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   rename, no Change type, Options, Insert, Duplicate or Delete); no CSV import. Everything about
   how somebody looks at it stays, and a row can be opened and moved to the Trash. Its head says
   so (`keptSaid`).
+- Whoever may change a table's columns (`columns` beside writing records, the check of adding a
+  column: `looked_at` and `shapes` in `studio::added`) may say the same of a table of plain records
+  that is not declared so, such as one made from the side panel: Details, *Rows written by*
+  People | What keeps it (`writtenLine` in `views/tabledetails.tsx`), `mw record kept <project>
+  <table> by-hand|kept`, `PUT /api/collections/{project}/{name}/by-hand`. It is kept as
+  `by_hand_chosen: false` beside `by_hand` (`Shown::written_by_hand` is either), said by
+  `collection.by_hand` in the same write (`studio::byhand`), and carried across declarations
+  (`added::carry`). The client draws the table at once and follows the event elsewhere (`switched`).
+- A table its blueprint declares `by_hand: false` is refused being said written by hand (409, in a
+  sentence naming the blueprint, found by the declaring instance), and People is closed in the
+  menu, rather than taken and set back at the next declaration: a switch that holds until the
+  blueprint next declares would look like it worked and then quietly not. The blueprint's own
+  declaration is what changes it.
 - Something new the client offers that writes a row or the table's shape asks `offered`.
   `byhand.mjs` checks it.
 
