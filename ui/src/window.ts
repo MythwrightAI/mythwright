@@ -24,6 +24,7 @@
 
 import type { Answer, Counted, From } from './rowsapi.ts';
 import type { Row, Sort } from './table.ts';
+import { sortList } from './viewfilter.ts';
 
 /** Past this many rows a view's bands start folded, and each is read as it is opened: the daemon's `SMALL`. */
 export const SMALL = 10_000;
@@ -313,8 +314,11 @@ export const keyOf = (band: string | null): string => (band === null ? ALL : `=$
 /** What a view asks of the daemon, which reading anew when it changes: the view's name where the table keeps it, the reader's sort, and what the view says that changes which rows it shows and how they are counted. */
 export interface Asking {
   view: string | null;
-  sort: Sort | null;
-  /** What the view says that changes what it shows: what it is held to, gathered by, and its figures. */
+  /** What it is sorted by: a column, or several one after another. */
+  sort: Sort | Sort[] | null;
+  /** The reader's time zone, where a filter's day said by a word is worked out. */
+  zone?: string | null;
+  /** What the view says that changes what it shows: what it is filtered to, gathered by, and its figures. */
   says: unknown;
   /** Words searched for among its rows, where any are. */
   find?: string | null;
@@ -323,7 +327,9 @@ export interface Asking {
 /** What tells one asking from another, so that what was read for one is never drawn for the next. */
 export function markOf(asking: Asking): string {
   const find = asking.find?.trim() || null;
-  return JSON.stringify([asking.view, asking.sort?.field ?? null, asking.sort?.down ?? false, asking.says ?? null, ...(find ? [find] : [])]);
+  const sorts = sortList(asking.sort);
+  const sort = sorts.length > 1 ? sorts.map((one) => [one.field, one.down]) : [sorts[0]?.field ?? null, sorts[0]?.down ?? false];
+  return JSON.stringify([asking.view, ...(Array.isArray(sort[0]) ? [sort] : sort), asking.says ?? null, ...(find ? [find] : []), ...(asking.zone ? [asking.zone] : [])]);
 }
 
 /** How many rows a band has, where that was counted: of the view gathered by no column, every row it shows. */

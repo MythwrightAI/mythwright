@@ -1,30 +1,11 @@
-// What the row of a board's views finds and holds its cards to, for the
-// whole view at once, in every way it is laid out: the words typed in its
-// search, which are the reader's and kept with nothing, and the filter and
-// order chosen from its Filter and Sort, which are the reader's too until
-// they are saved with the view for everybody (its `only` and `sort`, as any
-// change to a view is: `drafts.ts`), as Notion's view bar has them. What one column says of its own cards (`lanes.ts`) is
-// applied on top. Nothing here holds the page, so that its tests can read it.
+// What the row of a board's views finds its cards by, for the whole view at
+// once, in every way it is laid out: the words typed in its search, which are
+// the reader's and kept with nothing, and how they are marked on a card's
+// face. Its Filter and Sort are `viewtune.tsx`'s. Nothing here holds the page,
+// so that its tests can read it.
 
 import type { Item } from './api.ts';
-import { SORTS } from './lanes.ts';
-import type { Sort } from './lanes.ts';
 import { wordsOf, says } from './matching.ts';
-import { holds } from './ordered.ts';
-import type { Only } from './ordered.ts';
-import { holding as stampHolding } from './stamps.ts';
-import type { Field, Row, View } from './table.ts';
-
-/** The fields of a board the whole view's Filter offers, in its order, each as its menu says it. */
-export const WHOLE: { field: string; label: string }[] = [
-  { field: 'labels', label: 'Label' },
-  { field: 'kind', label: 'Kind' },
-  { field: 'assignee', label: 'Assigned to' },
-  { field: 'part_of', label: 'Part of' },
-  { field: 'status', label: 'Column' },
-  { field: 'due', label: 'Due' },
-  { field: 'priority', label: 'Priority' },
-];
 
 /** What somebody is called where a card is given to them: `agent:ada` is ada, where nothing better is known. */
 const bare = (actor: string) => actor.replace(/^[a-z]+:/, '');
@@ -77,96 +58,4 @@ export function marks(text: string, words: string[]): Piece[] {
   }
   if (from < text.length) out.push({ text: text.slice(from), marked: false });
   return out;
-}
-
-/** What the reader has chosen of the whole view: what it is held to and the order it is shown in. */
-export interface Chosen {
-  only: Only | null;
-  sort: Sort;
-}
-
-/** What is held to nothing in a field is not held to there; nothing at all, where nothing is left. */
-export function tidied(only: Only | null | undefined): Only | null {
-  const kept = Object.entries(only ?? {}).filter(([, any]) => any.length > 0);
-  return kept.length > 0 ? Object.fromEntries(kept) : null;
-}
-
-/** What the view, as it is saved, is held to and ordered by. */
-export function savedOf(view: Pick<View, 'only' | 'sort'>): Chosen {
-  return { only: tidied(view.only), sort: (view.sort as Sort | null | undefined) ?? 'placed' };
-}
-
-/** A field the whole view's Filter offers, what it is called there, and the things there are to hold the view to in it. */
-export interface Filtering {
-  field: Field;
-  label: string;
-  things: string[];
-}
-
-/**
- * What the whole view's Filter offers, in its order: each field of
- * `WHOLE` the board keeps, then what every row has that the view shows
- * (`stamps`, when cards were made and last edited and by whom). A choice
- * offers what can be chosen, its columns the board's `columns`, a day the
- * days the cards are wanted by, soonest first, and anything else what any
- * card holds there; each with whatever the view is held to there now. A
- * field with nothing to offer is not offered.
- */
-export function filters(fields: Field[], rows: Row[], columns: string[], only: Only | null | undefined, stamps: Field[] = []): Filtering[] {
-  const own = WHOLE.flatMap(({ field: name, label }): Filtering[] => {
-    const field = fields.find((one) => one.name === name);
-    if (!field) return [];
-    const now = only?.[name] ?? [];
-    const there =
-      name === 'status' ? [...columns, ...now.filter((one) => !columns.includes(one))] : field.kind === 'choice' ? [...field.of, ...now.filter((one) => !field.of.includes(one))] : [...new Set([...rows.flatMap((row) => holds(row, field)), ...now])].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-    return there.length > 0 ? [{ field, label, things: there }] : [];
-  });
-  const stamped = stamps.map((stamp): Filtering => ({ ...stampHolding(stamp, rows, only), label: stamp.label_chosen ?? stamp.name }));
-  return [...own, ...stamped.filter((one) => one.things.length > 0)];
-}
-
-/** What a field is called among the whole view's filters: as its Filter says it, or as its column is headed. */
-export function filterCalled(name: string, fields: Field[]): string {
-  return WHOLE.find((one) => one.field === name)?.label ?? fields.find((field) => field.name === name)?.label_chosen ?? name.replace(/[-_]/g, ' ');
-}
-
-/** One of what the whole view is held to, or the order it is in, said in a chip under the row of views and taken away by its ×. */
-export interface Chip {
-  /** The field it holds the view by; `sort` for the order. */
-  key: string;
-  /** What it is called: `Label`, `Sort`. */
-  label: string;
-  /** What it is held to there, each as it is and as it is said; for the order, the order. */
-  things: { thing: string; said: string }[];
-  /** The whole of it in words: `Label: ui or ops`, `Sort: Newest first`. */
-  said: string;
-}
-
-/** The chips of how the view is shown now: a field at a time in the order the Filter offers them, then the order where it is not as placed. */
-export function chipsOf(chosen: Chosen, fields: Field[], thing: (field: string, thing: string) => string = (_, one) => one): Chip[] {
-  const at = (name: string) => {
-    const nth = WHOLE.findIndex((one) => one.field === name);
-    return nth < 0 ? WHOLE.length : nth;
-  };
-  const chip = (key: string, label: string, things: { thing: string; said: string }[]): Chip => ({ key, label, things, said: `${label}: ${things.map((one) => one.said).join(' or ')}` });
-  const held = Object.entries(tidied(chosen.only) ?? {})
-    .sort(([a], [b]) => at(a) - at(b) || a.localeCompare(b))
-    .map(([name, any]) => chip(name, filterCalled(name, fields), any.map((one) => ({ thing: one, said: thing(name, one) }))));
-  const order = SORTS.find((one) => one.sort === chosen.sort)?.label ?? chosen.sort;
-  return [...held, ...(chosen.sort !== 'placed' ? [chip('sort', 'Sort', [{ thing: chosen.sort, said: order }])] : [])];
-}
-
-/** The same choice with the chip `key` taken away: that field held to nothing, or the order as placed. */
-export function withoutChip(chosen: Chosen, key: string): Chosen {
-  if (key === 'sort') return { ...chosen, sort: 'placed' };
-  const only = { ...(chosen.only ?? {}) };
-  delete only[key];
-  return { ...chosen, only: tidied(only) };
-}
-
-/** A day as it is read where a view is held to it: `1 Dec 2026`; anything not a day as it is. */
-export function daySaid(day: string): string {
-  const [year, month, date] = day.split('-').map(Number);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !year || !month || !date) return day;
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }

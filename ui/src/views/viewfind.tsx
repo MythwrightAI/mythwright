@@ -1,34 +1,22 @@
 // What a view has in the row under its tabs, on the left, as Notion has it
 // under a view: a magnifier that opens a box whose words narrow the view's
 // cards or rows in every way it is laid out (Ctrl+F on the page goes to it;
-// Escape clears it), and Filter and Sort for the whole view. On a board
-// their choices stand as chips under the row, a change to the view that is
-// the reader's alone until saved for everybody, as any change to a view
-// everybody sees is (`drafts.ts`; `viewfind.ts` decides; this draws); on any
-// other table they open the Tools panel beside it on its Filter or Sort.
-// Each view keeps its own search (`viewtools.ts`): what is typed on one is
-// not another's.
+// Escape clears it), and after it Filter and Sort (`viewtune.tsx`). Each view
+// keeps its own search (`viewtools.ts`): what is typed on one is not
+// another's.
 
-import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { keepView, viewsKept } from '../viewtools.ts';
 import type { ViewKept } from '../viewtools.ts';
-import { SORTS } from '../lanes.ts';
-import type { Sort } from '../lanes.ts';
-import { holding as toggled } from '../ordered.ts';
+import { daySaid } from '../filtering.ts';
 import { thingSaid } from '../stamps.ts';
 import type { Field, Named } from '../table.ts';
-import { chipsOf, daySaid, filterCalled, filters, marks, withoutChip } from '../viewfind.ts';
-import type { Chip, Chosen, Filtering } from '../viewfind.ts';
-import type { Row } from '../table.ts';
+import { marks } from '../viewfind.ts';
 import { classes } from '../util.ts';
 import { calledIn } from './layouts.tsx';
 import { useScope } from './returned.tsx';
-import { offer, offeredBy, putAway } from './rowmenu.tsx';
-import type { Offered, Said } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
-import { Tag, worded } from './tag.tsx';
 
 /** Whether a key pressed there is being typed into something. */
 function typingIn(target: EventTarget | null): boolean {
@@ -149,143 +137,4 @@ export function thingCalled(fields: Field[], named: Named | undefined, people: {
     if (field.kind === 'date') return daySaid(thing);
     return calledIn(thing, field, named);
   };
-}
-
-/** What Filter and Sort are opened with: the view as it is shown now, what there is to hold it to, and what changes it. */
-export interface WholeProps {
-  chosen: Chosen;
-  fields: Field[];
-  /** Every card, as rows of the board, and the board's columns. */
-  rows: Row[];
-  columns: string[];
-  /** What every row has that the view shows. */
-  stamps: Field[];
-  say: (field: string, thing: string) => string;
-  onChosen: (next: Chosen) => void;
-}
-
-/** How the view is shown at the moment a switch of an open menu is pressed again: what it reads, since the menu was drawn before. */
-const latest: { chosen: Chosen | null } = { chosen: null };
-
-/** The switches of one field the view can be held by. */
-function switches(one: Filtering, props: WholeProps): Offered[] {
-  const now = () => latest.chosen ?? props.chosen;
-  const has = (thing: string) => (now().only?.[one.field.name] ?? []).includes(thing);
-  return one.things.map(
-    (thing): Offered => ({
-      label: props.say(one.field.name, thing),
-      on: () => has(thing),
-      act: () => {
-        const next = { ...now(), only: toggled(now().only, one.field.name, thing, !has(thing)) };
-        latest.chosen = next;
-        props.onChosen(next);
-      },
-    }),
-  );
-}
-
-/** The Filter's lines: a field at a time, each opening its switches beside it. */
-function filterLines(props: WholeProps): (Offered | Said)[] {
-  const found = filters(props.fields, props.rows, props.columns, props.chosen.only, props.stamps);
-  if (found.length === 0) return [{ said: <span class="faint">Nothing the cards hold is there to filter them by yet.</span> }];
-  const lines: (Offered | Said)[] = found.map((one): Offered => {
-    const on = props.chosen.only?.[one.field.name]?.length ?? 0;
-    return { label: one.label, hint: on > 0 ? `${on} on` : undefined, sub: switches(one, props), act: () => undefined };
-  });
-  if (props.chosen.only) lines.push({ label: 'Clear the filter', mark: signs.cross(), apart: true, act: () => props.onChosen({ ...props.chosen, only: null }) });
-  return lines;
-}
-
-/** The two buttons beside the search: what holds the whole view to some cards, and the order every column shows them in. */
-export function WholeButtons(props: WholeProps) {
-  latest.chosen = props.chosen;
-  const open = (from: HTMLElement, lines: (Offered | Said)[], label: string) => {
-    if (offeredBy(from)) return putAway();
-    const box = from.getBoundingClientRect();
-    offer({ x: box.left, y: box.bottom + 2 }, lines, { from, label, wide: 240, fit: true });
-  };
-  const held = Object.keys(props.chosen.only ?? {}).length;
-  const sorted = props.chosen.sort !== 'placed';
-  return (
-    <>
-      <button type="button" class={classes('ghost board-act view-whole', held > 0 && 'on')} aria-haspopup="menu" title="Show only some of the cards, in every column" onClick={(event) => open(event.currentTarget, filterLines(props), 'Filter this view')}>
-        {signs.filter()}
-        Filter
-      </button>
-      <button
-        type="button"
-        class={classes('ghost board-act view-whole', sorted && 'on')}
-        aria-haspopup="menu"
-        title="The order every column shows its cards in, where it says none of its own"
-        onClick={(event) =>
-          open(
-            event.currentTarget,
-            SORTS.map(({ sort, label }): Offered => ({ label, chosen: props.chosen.sort === sort, act: () => props.onChosen({ ...props.chosen, sort }) })),
-            'Sort this view',
-          )
-        }
-      >
-        {signs.sort()}
-        Sort
-      </button>
-    </>
-  );
-}
-
-/**
- * How the whole view is held and ordered, a chip at a time, each taken away by its ×. While that is the reader's alone,
- * the bar under it says so, with Reset and Save for everyone (`drafted.tsx`).
- */
-export function ViewChips(props: WholeProps) {
-  const chips = chipsOf(props.chosen, props.fields, props.say);
-  if (chips.length === 0) return null;
-  const reopen = (chip: Chip, from: HTMLElement) => {
-    if (offeredBy(from)) return putAway();
-    const box = from.getBoundingClientRect();
-    const one = filters(props.fields, props.rows, props.columns, props.chosen.only, props.stamps).find((each) => each.field.name === chip.key);
-    const lines = one
-      ? switches(one, props)
-      : SORTS.map(({ sort, label }): Offered => ({ label, chosen: props.chosen.sort === (sort as Sort), act: () => props.onChosen({ ...props.chosen, sort }) }));
-    offer({ x: box.left, y: box.bottom + 2 }, lines, { from, label: chip.key === 'sort' ? 'Sort this view' : `Filter by ${filterCalled(chip.key, props.fields)}`, wide: 200, fit: true });
-  };
-  return (
-    <div class="view-chips" role="group" aria-label="How this view is filtered and sorted">
-      {chips.map((chip) => (
-        <span key={chip.key} class="view-chip" data-chip={chip.key}>
-          <button type="button" class="ghost view-chip-said" aria-haspopup="menu" aria-label={chip.said} title={chip.said} onClick={(event) => reopen(chip, event.currentTarget)}>
-            {chip.key === 'sort' ? signs.sort() : signs.filter()}
-            <span class="view-chip-label">{chip.label}:</span>
-            {chip.things.map((one, nth) => (
-              <Fragment key={one.thing}>
-                {nth > 0 && <span class="faint"> or </span>}
-                {worded(props.fields.find((field) => field.name === chip.key)) ? <Tag of={one.said} small /> : <span>{one.said}</span>}
-              </Fragment>
-            ))}
-          </button>
-          <button type="button" class="ghost icon view-chip-out" aria-label={`Remove ${chip.said}`} title="Remove" onClick={() => props.onChosen(withoutChip(props.chosen, chip.key))}>
-            {signs.cross()}
-          </button>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Filter and Sort of a table that is not a board: each opens the Tools panel beside it on that tab, where the view's
- * filter (saved with it) and the reader's own sort of it are, and is marked while the view is held or sorted.
- */
-export function PanelButtons({ held, sorted, what, onShow }: { held: boolean; sorted: boolean; what: string; onShow: (tab: 'filter' | 'sort') => void }) {
-  return (
-    <>
-      <button type="button" class={classes('ghost board-act view-whole', held && 'on')} title={`Show only some of the ${what}s of this view`} onClick={() => onShow('filter')}>
-        {signs.filter()}
-        Filter
-      </button>
-      <button type="button" class={classes('ghost board-act view-whole', sorted && 'on')} title={`The order this view shows its ${what}s in`} onClick={() => onShow('sort')}>
-        {signs.sort()}
-        Sort
-      </button>
-    </>
-  );
 }

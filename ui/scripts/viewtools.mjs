@@ -17,7 +17,7 @@
 //     switching views and after the page is read again; Board's filter is
 //     the reader's own change to a view everybody sees, said so by its bar;
 //   - a project's table has the same row under its tabs, its search there,
-//     and its Filter opens the Tools panel beside it on Filter;
+//     and its Filter drops its panel down under it (`viewtune.tsx`);
 //   - Doing's head says nothing while nothing is at work or waiting, then
 //     a few words on a line of its own: "Paused",
 //     and "The worker is busy" once the bot gave one;
@@ -163,7 +163,6 @@ try {
   const tabOf = (name) => tabs.getByRole('tab', { name, exact: true });
   const column = (name) => page.locator(`.board .column[data-column="${name}"]`);
   const menu = page.locator('.row-menu').first();
-  const beside = page.locator('.row-beside');
   const chips = page.getByRole('group', { name: 'How this view is filtered and sorted' });
   const chipsSaid = async () => ((await chips.count()) === 0 ? '' : (await chips.locator('.view-chip-said').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).join(' | '));
   const findBox = page.getByRole('searchbox', { name: 'Search the cards of this view' });
@@ -177,13 +176,14 @@ try {
     await page.waitForFunction((count) => document.querySelectorAll('table.grid tbody tr[data-row]').length === count, want, { timeout: 10_000 }).catch(() => undefined);
     expect(`${what}: ${want} rows, got ${await rows()}`, (await rows()) === want);
   };
+  const dropdown = page.locator('.dropdown[role="dialog"]');
   const filterBy = async (field, thing) => {
     await tools.getByRole('button', { name: 'Filter', exact: true }).click();
-    await menu.waitFor();
-    await menu.getByRole('menuitem', { name: new RegExp(`^${field}`) }).click();
-    await beside.getByRole('menuitemcheckbox', { name: thing, exact: true }).click();
+    await dropdown.locator('.tune-pick-box').fill(field);
+    await page.keyboard.press('Enter');
+    await dropdown.locator('.tune-thing', { hasText: new RegExp(`^${thing}$`) }).locator('input').check();
     await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'detached' });
+    await dropdown.waitFor({ state: 'detached' });
   };
   const doingSays = () => column('doing').locator('.column-head > .column-rule');
   await column('draft').locator('.card[data-card="shop-3"]').waitFor();
@@ -205,7 +205,7 @@ try {
   expect(`the page's own buttons above the tools: ${said(acts)}`, bottom(acts) <= toolsAt.y);
 
   // ── Board's filter and search are Board's ──
-  await filterBy('Label', 'ui');
+  await filterBy('Labels', 'ui');
   await shown('shop-1 shop-3', 'Board held to the label ui');
   // The magnifier opens the box, pressed again puts it away, and again opens it.
   const magnifier = tools.getByRole('button', { name: 'Search cards', exact: true });
@@ -216,7 +216,7 @@ try {
   await magnifier.click();
   await findBox.fill('cart');
   await shown('shop-1', 'Board searched for "cart"');
-  expect(`Board's chip, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui');
+  expect(`Board's chip, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ui');
   // Board is everybody's view: the filter is the reader's own change to it, said so, until saved for everybody.
   await page.locator('.view-drafted').getByText('Only you see these changes').waitFor();
   await shoot(page, 'board');
@@ -229,7 +229,7 @@ try {
   expect(`no chip on Table, got ${await chipsSaid()}`, (await chipsSaid()) === '');
   expect('Table’s search closed and empty', (await findBox.count()) === 0);
   expect('Table’s Filter not marked', !(await tools.getByRole('button', { name: 'Filter', exact: true }).evaluate((one) => one.classList.contains('on'))));
-  await filterBy('Label', 'ops');
+  await filterBy('Labels', 'ops');
   await rowsAre(1, 'Table held to the label ops');
   await shoot(page, 'table', 'dark');
 
@@ -237,11 +237,11 @@ try {
   const each = async (when) => {
     await tabOf('Board').click();
     await shown('shop-1', `Board ${when}`);
-    expect(`Board's chip ${when}, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ui');
+    expect(`Board's chip ${when}, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ui');
     expect(`Board's search ${when}`, (await findBox.inputValue()) === 'cart');
     await tabOf('Table').click();
     await rowsAre(1, `Table ${when}`);
-    expect(`Table's chip ${when}, got ${await chipsSaid()}`, (await chipsSaid()) === 'Label: ops');
+    expect(`Table's chip ${when}, got ${await chipsSaid()}`, (await chipsSaid()) === 'Labels: ops');
     expect(`Table's search empty ${when}`, (await findBox.count()) === 0);
   };
   await each('after switching views');
@@ -282,10 +282,10 @@ try {
   expect(`the table's tools directly under its tabs: ${said(tTabs)}, ${said(tTools)}`, tTools.y >= bottom(tTabs) - 1 && tTools.y - bottom(tTabs) <= 12);
   expect(`the table's tools on the left: ${said(tFirstTab)}, ${said(tFirstTool)}`, Math.abs(tFirstTool.x - tFirstTab.x) <= 2);
   await table.locator('.view-tools').getByRole('button', { name: 'Filter', exact: true }).click();
-  await page.waitForFunction(() => document.querySelector('.table-tools [role="tab"][aria-selected="true"]')?.textContent === 'Filter');
+  await dropdown.locator('.tune-pick-box').waitFor();
   await shoot(page, 'records', 'dark');
-  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
-  await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
+  await dropdown.waitFor({ state: 'detached' });
   // Laid out as a list in a view of its own, the rows in hand are searched there, and the table's view is not.
   await table.getByRole('button', { name: 'Add a view' }).click();
   await page.getByRole('menuitem', { name: /^List/ }).click();

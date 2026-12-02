@@ -266,6 +266,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'table.open': { run: (on) => gridOpen(on.el) },
   'tools.back': { run: (on) => pressIn(on, '.tools-back') },
   'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
+  'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
+  'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
   'settings.open': { run: () => (openTab({ kind: 'settings' }), true) },
   'settings.keys': {
     run: () => {

@@ -319,14 +319,15 @@ try {
   // ---- held to the failed runs
   await openMenu(page, 'Result');
   await line(page, /^Filter/).click();
-  await line(page, 'Only Result failed').click();
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await dropdown.locator('.tune-thing', { hasText: /^failed$/ }).locator('input').check();
   await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await dropdown.waitFor({ state: 'detached' });
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
   await page.waitForFunction((want) => (document.querySelector('.split tr.grid-figures td[data-figure="seconds"]')?.textContent ?? '').includes(want), String(sum(failed)));
   screen = await onScreen(page);
   expect('only failed runs drawn', screen.every((one) => one.cells.includes('failed')));
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-chip[data-chip="result"]').waitFor();
   await page.screenshot({ path: `${out}/bigtable-3-held${looked}.png` });
 
   // ---- searched for the middle of a commit, among the failed runs: what the daemon found, counted
@@ -355,10 +356,8 @@ try {
   await page.locator('.drawer').getByText('shop-runs-1', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  await openMenu(page, 'Result');
-  await line(page, /^Filter/).click();
-  await line(page, 'Show all').click();
-  await page.keyboard.press('Escape');
+  // The filter taken away by its chip's ×: every row again.
+  await page.locator('.view-chip[data-chip="result"] .view-chip-out').click();
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(ROWS));
 
   // ---- a row gone to by its number: read about it, brought into view and marked

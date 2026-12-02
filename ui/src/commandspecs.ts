@@ -47,6 +47,9 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
   // A table's, a library's or a board's Details, which its head's gear held (`views/tabledetails.tsx`).
   { id: 'tools.details', name: 'Details of this page, in its Tools panel', context: 'anywhere' },
+  // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
+  { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
+  { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
   { id: 'settings.open', name: 'Open Settings', context: 'anywhere' },
   { id: 'settings.keys', name: 'Open Settings at Keys', context: 'anywhere' },
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },

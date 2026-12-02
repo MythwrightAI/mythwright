@@ -101,7 +101,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
   // Gathered by a field (tags), each thing it names is a band of the documents that name it, by folder within it;
   // held to some, only the documents that hold one are listed, and none of the other files.
   const gathered = library.fields.find((field) => field.name === views.group);
-  const held = views.only !== null;
+  const held = views.filter.length > 0;
   const look = (folder: string, how: Look) => {
     setAt(folder);
     setLook(how);
@@ -210,7 +210,6 @@ export function LibraryView({ project, name }: { project: string; name: string }
           tools={tools}
           views={views}
           rows={rows}
-          named={{ ...others, [name]: { fields: library.fields, rows: rows ?? [] } }}
           what="document"
           details={() => <TableDetails tab={{ kind: 'library', project, name }} table={library} rows={rows} what="document" />}
         />
@@ -238,7 +237,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <button class="primary" onClick={() => setAdding(true)}>
           New document
         </button>
-        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} onTool={tools.show} />
+        <ViewsHead views={views} rows={rows} what="document" onPanel={() => tools.show('layout')} />
       </div>
       <div class="table-body">
       {rows === null ? (

@@ -156,8 +156,11 @@ try {
   await page.screenshot({ path: `${out}/docprops-3-grouped.png` });
 
   // Held to one tag, only what has it is listed.
-  await page.getByRole('button', { name: /^Layout/ }).click();
-  await page.getByRole('switch', { name: 'Only Tags visiting' }).click();
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await page.locator('.view .view-filter-open').first().click();
+  await dropdown.locator('.tune-pick-box').fill('Tags');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-thing', { hasText: /^visiting$/ }).locator('input').check();
   await page.keyboard.press('Escape');
   await line('Returns').waitFor({ state: 'detached' });
   const shown = (await page.locator('.library-line .rows-line > .truncate:first-child').allInnerTexts()).sort();

@@ -17,7 +17,9 @@
 //     is seen on a second open page that is not read again: the view held
 //     to things of the column, its rows gathered by it, a figure at its
 //     foot, the view frozen up to it, the column left out, moved a place;
-//     and sorting, which is the reader's own and no other page's;
+//     its Filter, which opens the view's Filter on a condition of it
+//     (`viewtune.tsx`); and sorting, the reader's own change of the view
+//     until saved for everybody, on each page they have open;
 //   - a column carried by its head stands where it was let go: the drop is
 //     marked by a line and nothing moves before it, a press that never moved
 //     is the menu, one that came back changes nothing, Escape puts it back,
@@ -325,8 +327,8 @@ try {
     return { border: drawn.borderTopWidth, radius: parseFloat(drawn.borderTopLeftRadius), shadow: drawn.boxShadow };
   });
   expect(`the menu to be one panel with no frame, rounded and with a shadow, got ${JSON.stringify(style)}`, style.border === '0px' && style.radius >= 8 && style.shadow !== 'none');
-  // What is true of a number today: a view is not held to one, and its rows are not gathered by one.
-  expect(`the lines of a number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
+  // What is true of a number today: a view is filtered by one, and its rows are not gathered by one.
+  expect(`the lines of a number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
   // A column its table's blueprint declares is not retyped or taken away here, and there is no line for what is not built, greyed or not (`columned.mjs` holds what changes a table's columns).
   const all = (await menu(page).innerText()).toLowerCase();
   for (const never of ['change type', 'delete', 'property', 'autofill', 'access']) expect(`the menu to say nothing of "${never}"`, !all.includes(never));
@@ -335,9 +337,9 @@ try {
 
   // The arrows move among its lines, End and Home go to the ends, and Escape puts it away with the caret back on the head.
   const at = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
-  expect(`the caret to be on the first line that does something, got ${await at()}`, (await at()) === 'Sort ascending');
+  expect(`the caret to be on the first line that does something, got ${await at()}`, (await at()) === 'Filter');
   await page.keyboard.press('ArrowDown');
-  expect(`the arrow down to go to the next line, got ${await at()}`, (await at()) === 'Sort descending');
+  expect(`the arrow down to go to the next line, got ${await at()}`, (await at()) === 'Sort ascending');
   await page.keyboard.press('End');
   expect(`End to go to the last line, got ${await at()}`, (await at()).startsWith('This column is read by stock'));
   await page.keyboard.press('ArrowDown');
@@ -357,7 +359,8 @@ try {
   await menu(page).waitFor({ state: 'detached' });
   await page.keyboard.press('Space');
   await menu(page).waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Sort ascending');
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Filter');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await menu(page).waitFor({ state: 'detached' });
@@ -375,13 +378,13 @@ try {
   await open(page, 'Points');
   await pressed(page, 'Points').click();
   await menu(page).waitFor({ state: 'detached' });
-  expect('none of that to have saved a view: sorting is the reader\'s own', counted.saves === 0);
-
-  // Sorting is kept in the reader's browser for the view, and is no other page's.
+  // Sorting is a change of the view, the reader's own until saved for everybody, kept with their account: there when
+  // the page is read again, and on the other page they have open.
+  expect('the sort to be kept as the reader\'s own change of the view', counted.saves >= 1 && (await page.locator('.view-drafted').count()) === 1);
   await page.reload();
   await page.locator('tr[data-row="shop-stock-30"]').waitFor();
   expect('the sort to be there when the page is read again', (await head(page, 'Points').getAttribute('aria-sort')) === 'descending' && (await rows(page))[0] === '30');
-  expect('the other page to be sorted by nothing', (await head(beside.page, 'Points').getAttribute('aria-sort')) === 'none' && (await rows(beside.page))[0] === '1');
+  await sortedAs(beside.page, 'the other page sorted the same', 'Points', 'descending', ['30']);
   // The line in force pressed again leaves the rows as they were added.
   await open(page, 'Points');
   await choose(page, 'Sort descending');
@@ -391,6 +394,7 @@ try {
   await sortedAs(page, 'a text to sort too', 'Title', 'descending', ['30']);
   await open(page, 'Title');
   await choose(page, 'Sort descending');
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
 
   // At the table's right edge the menu is moved to stay in the window.
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = box.scrollWidth));
@@ -415,8 +419,8 @@ try {
   // What a record is known by is never left out.
   await open(page, 'Title');
   expect(`the menu of what a record is known by to offer no hiding and no moving, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
-  // Every row is called something of its own: the line says a view is not held to that, and is nothing to press.
-  expect('the line that says a column is not filtered by to be nothing to press', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 0 && (await menu(page).locator('.headmenu-said').innerText()).includes('no two rows share a thing here'));
+  // Every row is called something of its own, and words are filtered by what they contain all the same.
+  expect('the Filter line to be there to press for words', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 1);
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
   // Layout shows it again.
@@ -431,45 +435,49 @@ try {
   // ---- filter: the view held to things of this column
   await open(page, 'Status');
   expect(`the lines of a choice's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Options | Filter | Sort ascending | Sort descending | Group | Calculate | Freeze up to here | Hide | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
-  await choose(page, /^Filter/, { stays: true });
-  await line(page, 'Only Status doing').waitFor();
-  await laidOut(page, 'what the view is held to');
-  expect('the things there are to hold it to, in the order they can be chosen', (await menu(page).getByRole('menuitemcheckbox').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join(' | '))) === 'Only Status todo | Only Status doing | Only Status done');
+  // Filter puts the menu away and opens the view's Filter on a condition of the column (`viewtune.tsx`).
+  const dropdown = (page) => page.locator('.dropdown[role="dialog"]');
+  const thing = (page, name) => dropdown(page).locator('.tune-thing', { hasText: new RegExp(`^${name}$`) }).locator('input');
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="status"]').waitFor();
+  expect('the editor to have the keyboard', await page.evaluate(() => Boolean(document.activeElement?.closest('.dropdown'))));
+  expect('the things there are to hold it to, in the order they can be chosen', (await dropdown(page).locator('.tune-thing').allInnerTexts()).map((one) => one.trim()).join(' | ') === 'todo | doing | done');
   await page.screenshot({ path: `${out}/headed-03-filter.png` });
-  await choose(page, 'Only Status doing', { stays: true });
+  await thing(page, 'doing').check();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 10);
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-counted').getByText('10 of 30').waitFor();
   await beside.page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 10);
   await notReadAgain('for a view held to something');
-  expect('the thing it is held to to be ticked, the menu staying for another', (await line(page, 'Only Status doing').getAttribute('aria-checked')) === 'true' && (await menu(page).count()) === 1);
-  await choose(page, 'Only Status done', { stays: true });
+  await thing(page, 'done').check();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 20);
-  // The way back is the list's first line, and the arrow to the left.
-  await page.keyboard.press('ArrowLeft');
-  await line(page, 'Sort ascending').waitFor();
-  expect('the line to say how many things the view is held to here', (await line(page, /^Filter/).innerText()).includes('2 on'));
+  await page.keyboard.press('Escape');
+  await dropdown(page).waitFor({ state: 'detached' });
+  expect('the chip to say what the view is held to', (await page.locator('.view-chip[data-chip="status"] .view-chip-said').getAttribute('aria-label')) === 'Status: doing, done');
+  await open(page, 'Status');
+  expect('the line to say how many filters of the column there are', (await line(page, /^Filter/).innerText()).includes('1 on'));
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 20);
+  // The column's Filter again opens the one there is.
   await open(page, 'Status');
-  await choose(page, /^Filter/, { stays: true });
-  await choose(page, 'Show all', { stays: true });
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="status"]').waitFor();
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Status' }).click();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
   await beside.page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
-  // A text two rows share a word of is held to as well: its words in the order of words and numbers.
+  await dropdown(page).waitFor({ state: 'detached' });
+  // A text is filtered by what its words contain.
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = box.scrollWidth));
   await open(page, 'Shelf');
-  await choose(page, /^Filter/, { stays: true });
-  expect('a text\'s shared words to be what a view is held to by it', (await menu(page).getByRole('menuitemcheckbox').evaluateAll((every) => every.map((one) => one.textContent.trim()).join(' '))) === 'S0 S1 S2 S3 S4');
-  await choose(page, 'Only Shelf S3', { stays: true });
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="shelf"]').waitFor();
+  expect('a text to begin at "contains"', (await dropdown(page).locator('.tune-is').inputValue()) === 'contains');
+  await dropdown(page).locator('input.tune-value').fill('s3');
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 6);
-  await choose(page, 'Show all', { stays: true });
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Shelf' }).click();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = 0));
 
   // ---- calculate: a figure at the foot of a column, of the rows the view shows
@@ -513,12 +521,12 @@ try {
   await foot(page, 'points').getByText('15.5').waitFor();
   expect('the figures to be there when the page is read again', (await page.locator('tr.grid-figures td[data-figure]').count()) === 4);
   await open(page, 'Status');
-  await choose(page, /^Filter/, { stays: true });
-  await choose(page, 'Only Status doing', { stays: true });
+  await choose(page, /^Filter/);
+  await thing(page, 'doing').check();
   await foot(page, 'points').getByText('14.5').waitFor();
-  await choose(page, 'Show all', { stays: true });
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Status' }).click();
+  await dropdown(page).waitFor({ state: 'detached' });
+  await foot(page, 'points').getByText('15.5').waitFor();
   // Told nothing, a column says none; with none said anywhere there is no foot.
   for (const column of ['Packed', 'Status', 'Title']) {
     await open(page, column);
@@ -806,7 +814,8 @@ try {
   await carry(other, 'Sum', (await boxOf(pressed(other, 'Title'))).x + 30);
   expect('a head not to be carried by somebody who may not save a view', (await other.locator('.grid-drop').count()) === 0);
   await other.mouse.up();
-  expect('nothing of theirs to have saved a view', reader.counted.saves === 0);
+  // Their sort is their own change of the view, kept with them (a draft); nothing of theirs is saved with the view.
+  expect('nothing of theirs to have saved a view for everybody', reader.counted.asked.filter((one) => /^POST .*\/views$/.test(one.what)).length === 0 && reader.counted.saves >= 1);
   // A table they may change offers them the rest.
   await show(other, 'stock');
   await other.locator('tr[data-row="shop-stock-30"]').waitFor();
@@ -844,8 +853,10 @@ try {
   await menu(held).waitFor({ state: 'detached' });
   await standsAs(page, byTouch);
   await open(held, 'Status', { touch: true });
-  await choose(held, /^Filter/, { touch: true, stays: true });
-  await laidOut(held, 'on a phone, what the view is held to');
+  await choose(held, /^Filter/, { touch: true });
+  await dropdown(held).locator('.tune-editor[data-filter="status"]').waitFor();
+  const phoneFilter = await boxOf(dropdown(held));
+  expect(`the Filter inside a phone's screen, got ${JSON.stringify(phoneFilter)}`, phoneFilter.x >= 0 && phoneFilter.x + phoneFilter.width <= 390.5);
   await held.screenshot({ path: `${out}/headed-16-phone-filter.png` });
   await phone.close();
 
