@@ -1,4 +1,5 @@
-//! What a piece of work changed on its own branch (`lane/<item>`), for
+//! What a piece of work changed on its own branch (`lane/<item>`, or as
+//! its place was made, `crate::branched`), for
 //! whoever is shown the item: the commits it has that the folder's branch
 //! has not, git's summary of what they change, and, asked for, the change
 //! itself. It only reads, and takes no turn, as the Git page does
@@ -34,7 +35,13 @@ pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked
     if !seen::is_repository(dir) || item.is_empty() || item.starts_with('-') {
         return Ok(None);
     }
-    let branch = format!("{BRANCHES}/{item}");
+    // Called as its place was made where that was not as always (`branched`).
+    let kept = [format!("{BRANCHES}.{item}.branch")];
+    let (named, kept, _) = seen::asked(dir, &["config", "--local", "--get"], &[&kept[0]]).await?;
+    let branch = match kept.trim() {
+        name if named && !name.is_empty() => name.to_string(),
+        _ => format!("{BRANCHES}/{item}"),
+    };
     let head = format!("refs/heads/{branch}");
     let (there, _, _) = seen::asked(dir, &["rev-parse", "--verify", "--quiet", &head], &[]).await?;
     if !there {

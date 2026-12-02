@@ -738,6 +738,7 @@ part of itself; that one is not run alone.
 - `providers.mjs`: choosing what an agent runs on, and its model.
 - `agents.mjs`: the Members page's Agents tab: bands, permissions, history in the drawer, removal; runs
   `agentmenu.mjs`.
+- `stopqueue.mjs`: Stop on an agent's line asks what becomes of what waits for it (fail, keep, hand on), its slot's way first; one nothing waits for stops at once; kept, it is taken when the agent is back; its setup's two settings, What waits for it (card 721). Uses `agentmenu.mjs`.
 - `agentedit.mjs`: an agent's whole setup from Edit… in the drawer; uses `agentmenu.mjs`.
 - `external.mjs`: an agent the factory does not start: invited, joined, given cards; runs
   `addmember.mjs`.

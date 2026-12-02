@@ -224,6 +224,9 @@ pub struct Verdict {
     /// What putting it with the rest came to, once that was asked:
     /// `merged`, `nothing`, `conflict`, `stuck`; empty before it is.
     pub merged: String,
+    /// The item's branch, as what was asked said it: `lane/<item>` where
+    /// nothing said otherwise.
+    pub branch: String,
     /// Asking that failed outright, and why, or why it is stuck.
     pub failed: bool,
     pub why: String,
@@ -330,7 +333,7 @@ pub fn verdict(asked: &Verdict, tell: Teller<'_>) -> Result<(VerdictCame, String
             };
             let of = if several { format!(", {} of {}", asked.approved, asked.seats) } else { String::new() };
             let on = |merged: bool| {
-                let was = if merged { format!("; lane/{item} was merged") } else { String::new() };
+                let was = if merged { format!("; {} was merged", branch_of(asked)) } else { String::new() };
                 VerdictCame::On(format!("{did} by {}{of}{was}", asked.by))
             };
             let came = if asked.pass.is_empty() || !there {
@@ -417,16 +420,27 @@ fn stuck(asked: &Verdict, otherwise: &str) -> VerdictCame {
     // A person's pass has moved it on already, unmerged.
     if asked.person {
         return VerdictCame::Stuck(format!(
-            "{} was passed by {}, and its branch lane/{} could not be merged into the project's: {why}. It is in \
+            "{} was passed by {}, and its branch {} could not be merged into the project's: {why}. It is in \
              {}, and is not merged; when what is in the way is put right, merge it.",
-            asked.item, asked.by, asked.item, asked.pass
+            asked.item,
+            asked.by,
+            branch_of(asked),
+            asked.pass
         ));
     }
     VerdictCame::Stuck(format!(
-        "{} was approved by {}, and its branch lane/{} could not be merged into the project's: {why}. It stays in \
+        "{} was approved by {}, and its branch {} could not be merged into the project's: {why}. It stays in \
          {}; when what is in the way is put right, merge it and move it on.",
-        asked.item, asked.by, asked.item, asked.here
+        asked.item,
+        asked.by,
+        branch_of(asked),
+        asked.here
     ))
+}
+
+/// The item's branch, as what was asked said it, or as it always was called.
+fn branch_of(asked: &Verdict) -> String {
+    if asked.branch.is_empty() { format!("lane/{}", asked.item) } else { asked.branch.clone() }
 }
 
 /// A review that is over having said nothing of how it came out (it was
@@ -601,6 +615,7 @@ pub fn register(registry: &mut Registry) {
         .arg("fail", T::String, "where an item is sent back to")
         .arg("merge", T::Bool, "what was done is put with the rest before the item goes on")
         .arg("merged", T::String, "what putting it with the rest came to, once asked; empty before")
+        .arg("branch", T::String, "the item's branch, as what merged it said; `lane/<item>`, if not said")
         .arg("failed", T::Bool, "asking that failed outright")
         .arg("why", T::String, "why it failed, or why it is stuck")
         .arg("conflict", T::String, "what was said of a conflict")
@@ -633,6 +648,7 @@ pub fn register(registry: &mut Registry) {
                 fail: text("fail"),
                 merge: flag("merge"),
                 merged: text("merged"),
+                branch: text("branch"),
                 failed: flag("failed"),
                 why: text("why"),
                 conflict: text("conflict"),

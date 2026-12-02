@@ -76,7 +76,7 @@ impl Answer {
 /// one that is nobody's, or whose row is gone. `kept` is the channel
 /// kept to its members that the turn is of, where it is of one: what is
 /// said of it is then said to that channel's members (`crate::kept`).
-fn say(
+pub(crate) fn say(
     writing: &mut Writing<'_>,
     (id, slot, kept): (&str, &str, Option<&str>),
     topic: &str,

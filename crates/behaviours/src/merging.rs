@@ -74,6 +74,11 @@ pub(crate) struct Merging {
     pub rerun_most: usize,
     pub train_most: usize,
     pub conflicts_named: i64,
+    /// How a card's branch goes into the project's (`merge_as`: `merge`,
+    /// `squash` or `rebase`), and what the commit that puts it there says,
+    /// a template filled with the card's `item` and `title` (`message`).
+    pub merge_as: String,
+    pub message: String,
 }
 
 /// A cell that says how many, where it says one more than nothing.
@@ -123,6 +128,8 @@ pub(crate) fn of_rows(rows: &[Value], here: &str) -> Merging {
         rerun_most: most(&row, "rerun_most", RAN),
         train_most: most(&row, "train_most", ATTEMPTS),
         conflicts_named: most(&row, "conflicts_named", 0) as i64,
+        merge_as: or("merge_as", "merge"),
+        message: or("message", deciding::templated::MESSAGE),
         rows,
         row,
     }

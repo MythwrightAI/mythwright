@@ -127,7 +127,8 @@ fn agents_asked(steps: &Steps) -> Value {
         "adding": "count",
         "fill": {
             "role": { "slug_of": "title" }, "count": 1, "rank": 0, "permission": "edit", "wall": "on",
-            "git": "read", "outlives": "off", "web": "off", "steps": "off", "prompt": "",
+            "git": "read", "outlives": "off", "web": "off", "steps": "off", "on_stop": "fail",
+            "order": "oldest", "prompt": "",
         },
         "giving": {
             "known": { "by": "again", "true": { "like": "id" }, "otherwise": { "like": "title" } },
@@ -234,7 +235,7 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "permission": item["permission"], "holds": item["holds"], "wall": item["wall"],
             "reads": item["reads"], "changes": item["changes"], "git": item["git"],
             "secrets": item["secrets"], "outlives": item["outlives"], "web": item["web"],
-            "steps": item["steps"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
+            "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });

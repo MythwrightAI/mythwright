@@ -336,7 +336,8 @@ impl Agents {
         Ok(Some(format!(
             "`{name}` has {in_hand} piece{s} of work in hand, and taking an agent away is not a way of calling \
              work off. Stop it first, which ends what it is doing and calls off what waits behind that \
-             (`{cli} agent stop {name}`), or let it finish what it has (`{cli} agent stop {name} --idle`); \
+             (`{cli} agent stop {name} --queue fail`, said again of one stopped that kept it), or let it finish \
+             what it has (`{cli} agent stop {name} --idle`); \
              then take it away",
             name = slot.name,
             s = if in_hand == 1 { "" } else { "s" },

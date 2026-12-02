@@ -20,11 +20,11 @@ use serde_json::{Value, json};
 /// The home a conversation was held in, as what its program remembered of
 /// it says: one of the agent's own, or the one that is shown it from the
 /// home of whoever runs the daemon.
-pub(crate) const OWN: &str = "own";
-pub(crate) const THEIRS: &str = "theirs";
+pub const OWN: &str = "own";
+pub const THEIRS: &str = "theirs";
 
 /// What is kept of a conversation a program remembered, held in `at`.
-pub(crate) fn keeping(session: &str, signin: Option<&str>, own_home: bool, at: &Path) -> Value {
+pub fn keeping(session: &str, signin: Option<&str>, own_home: bool, at: &Path) -> Value {
     let home = if own_home { OWN } else { THEIRS };
     let mut kept = json!({ "session": session, "home": home, "at": at.to_string_lossy() });
     if let Some(signin) = signin {
@@ -43,7 +43,7 @@ pub(crate) fn keeping(session: &str, signin: Option<&str>, own_home: bool, at: &
 /// conversation is begun again there once, and is the same done twice:
 /// nothing is forgotten until a new one is kept in its place. One held in
 /// another folder than `at`, where the turn is taken now, has no handle.
-pub(crate) fn remembered(
+pub fn remembered(
     kept: Option<&Value>,
     of_kept: bool,
     at: &Path,

@@ -172,6 +172,23 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         closed={all}
         onChange={(steps) => write({ ...form, steps })}
       />
+      <h3>What waits for it</h3>
+      <label>
+        The order it takes what waits
+        <select value={form.order} disabled={!!all} title={all ?? undefined} onChange={(event) => write({ ...form, order: event.currentTarget.value })}>
+          <option value="oldest">The oldest first</option>
+          <option value="people_first">People's messages first, then card work</option>
+          <option value="cards_first">Card work first, then people's messages</option>
+        </select>
+      </label>
+      <label>
+        When it is stopped
+        <select value={form.onStop} disabled={!!all} title={all ?? undefined} onChange={(event) => write({ ...form, onStop: event.currentTarget.value })}>
+          <option value="fail">Fail what waits</option>
+          <option value="keep">Keep what waits until it is back</option>
+          <option value="hand_on">Hand what waits to another agent of its role</option>
+        </select>
+      </label>
       <h3>Where it works</h3>
       <WhereFields
         project={form.project}

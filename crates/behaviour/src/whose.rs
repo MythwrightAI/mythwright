@@ -34,6 +34,7 @@ pub struct Whose {
 /// The agents' events that are said of a slot.
 const OF_A_SLOT: &[&str] = &[
     "agent.turn.queued",
+    "agent.turn.handed",
     "agent.turn.started",
     "agent.turn.finished",
     "agent.output",

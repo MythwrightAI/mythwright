@@ -4,19 +4,22 @@
 // so that the two never part. Each line is there only for whoever the
 // daemon would let do it, its setup and its history for whoever reads.
 //
-// What two of its lines ask before anything is done (moving it to another
-// project, removing it for good) is drawn once in the frame (`AgentAsked`),
-// whichever menu it was asked from.
+// What three of its lines ask before anything is done (moving it to another
+// project, removing it for good, stopping one something waits for) is
+// drawn once in the frame (`AgentAsked`), whichever menu it was asked from.
 
 import { signal } from '@preact/signals';
 import { api } from '../api.ts';
 import type { Slot } from '../api.ts';
 import { mayMove } from '../agentmoved.ts';
+import { asksFirst } from '../agentstop.ts';
+import { waiting } from '../athand.ts';
 import { attempt, me, refreshAgents } from '../store.ts';
 import { mayTakeAway } from '../takenaway.ts';
 import { showSetup } from './agentedit.tsx';
 import { showHistory } from './agenthistory.tsx';
 import { MoveAgent } from './agentmoved.tsx';
+import { StopAgent } from './agentstop.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { signs } from './signs.tsx';
 import { TakeAway } from './takenaway.tsx';
@@ -25,6 +28,8 @@ import { TakeAway } from './takenaway.tsx';
 const taking = signal<string | null>(null);
 /** The agent somebody is moving to another project, until they say where or leave it. */
 const moving = signal<Slot | null>(null);
+/** The agent somebody is stopping with something waiting for it, until they say what becomes of that. */
+const stopping = signal<{ slot: Slot; waits: number } | null>(null);
 
 /** What can be done with `slot` by whoever reads this, in the order its menu offers it. */
 export function agentActs(slot: Slot): Offered[] {
@@ -38,7 +43,15 @@ export function agentActs(slot: Slot): Offered[] {
     { label: 'Edit…', mark: signs.pencil(), act: () => showSetup(slot.name) },
     { label: 'History', mark: signs.clock(), act: () => showHistory(slot.name) },
   ];
-  if (slot.active && admin) items.push({ label: 'Stop', mark: signs.stop(), act: () => void attempt(() => api.stopAgent(slot.name)).then(() => refreshAgents()) });
+  // Where something waits for it, what becomes of that is asked first: what waits is asked of the daemon as Stop is pressed,
+  // since a page may not have heard the latest of it yet.
+  const stop = async () => {
+    const turns = await api.turns(slot.name).catch(() => []);
+    const waits = Math.max(turns.filter((turn) => turn.status === 'queued').length, (waiting.value[slot.name] ?? []).length);
+    if (asksFirst(waits)) stopping.value = { slot, waits };
+    else void attempt(() => api.stopAgent(slot.name)).then(() => refreshAgents());
+  };
+  if (slot.active && admin) items.push({ label: 'Stop', mark: signs.stop(), act: () => void stop() });
   // One a fleet counts has its fleet's project, and is moved in its row.
   if (mayMove(slot, scopes)) items.push({ label: 'Move to project…', mark: signs.move(), act: () => (moving.value = slot) });
   // Removing one is for good, and is asked about first: set apart from what is done every day.
@@ -52,6 +65,7 @@ export function AgentAsked() {
     <>
       {taking.value && <TakeAway name={taking.value} onClose={() => (taking.value = null)} />}
       {moving.value && <MoveAgent slot={moving.value} onClose={() => (moving.value = null)} />}
+      {stopping.value && <StopAgent slot={stopping.value.slot} waits={stopping.value.waits} onClose={() => (stopping.value = null)} />}
     </>
   );
 }

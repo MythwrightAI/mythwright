@@ -16,6 +16,7 @@ mod help_first;
 mod help_limits;
 mod help_more;
 mod help_pins;
+mod help_queue;
 mod help_steps;
 mod help_who;
 

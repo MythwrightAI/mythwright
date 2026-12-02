@@ -61,6 +61,8 @@ test('the form begins as the slot stands, and says everything again under the te
       web: 'off',
       outlives: 'off',
       steps: 'off',
+      on_stop: 'fail',
+      order: 'oldest',
       signins: ['key'],
       secrets: ['REMOTE_TOKEN=remote-bot'],
     },
@@ -70,6 +72,10 @@ test('the form begins as the slot stands, and says everything again under the te
   assert.deepEqual([before.wall, before.git, before.web, before.steps, before.secrets], [true, 'read', false, false, '']);
   // Asked to list its steps, it is said so, as `on`.
   assert.equal(bodyOf('helper', writtenOf({ ...helper, steps: true })).params.steps, 'on');
+  // What waits for it: as its slot says, and as ever where a daemon from before says nothing.
+  const waits = bodyOf('helper', writtenOf({ ...helper, on_stop: 'hand_on', order: 'people_first' })).params;
+  assert.deepEqual([waits.on_stop, waits.order], ['hand_on', 'people_first']);
+  assert.deepEqual([before.onStop, before.order], ['fail', 'oldest']);
 });
 
 test('a form said the same, laid out otherwise in its boxes of lines or its scopes in another order, is no change', () => {
