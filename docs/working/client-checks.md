@@ -714,26 +714,27 @@ part of itself; that one is not run alone.
 
 ### Channels, inbox and topics
 
-- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, no chip
-  of agents at work while none is, everybody in the channel in the Tools panel's Channel tab; messages, threads, pastes; runs `sidefolds.mjs` (the side
+- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, the chip
+  of the agents, "0 agents", saying none is at work with the keyboard on its Everyone in the channel,
+  which opens everybody in the Tools panel; messages, threads, pastes; runs `sidefolds.mjs` (the side
   panel folded by its button and by Ctrl and backslash, and the keys listed),
   `attaching.mjs`, `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing (a second person, never an agent) and the chip of the agents at work,
-  none while none is, `1 at work` while a card is worked or an agent answers, its list then only the one at work, at the top
+- `carried.mjs`: who is writing (a second person, never an agent) and the chip of the agents,
+  "0 agents" while none is at work, "1 agent" while a card is worked or an agent answers, its list then only the one at work, at the top
   of the box (over the box in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `planbar.mjs`: what an agent at work is doing, as a bar, from a stand-in under a package of the
   check's own whose program says a plan of four tasks and advances it, held between: on its line
   among the channel's members four segments, lit, done and waiting as it goes, said as "1 of 4
   done: …", each pointed at showing its task, the same in its About reached segment by segment
   by the keyboard; idle, no bar; with no plan a thin bar said as running Bash; over the box
-  nobody typing, no chip until the turn begins, then "1 at work" opened with its line, by the
-  keyboard with the bar on its line, Escape, Ask putting its name in the box, no @ among the tools;
-  as the turn ends with the list open, its line going and the list and chip staying, "None at
-  work", until put away, when the chip goes and the keyboard is in the box; three at work, "3 at
-  work", listed with no bot, the arrows between their lines, the chip gone once they answered; the setting Ask
+  nobody typing, the chip "0 agents" with a neutral dot, its list open as the turn begins taking
+  its line, and as it ends letting it go and saying none is at work, the chip "1 agent" (read out
+  "1 agent at work") opened by the keyboard with the bar on its line, Escape, Ask putting its name
+  in the box, no @ among the tools; three at work, "3 agents", listed with no bot, the arrows
+  between their lines; one stopped with something waiting listed under none being at work; the setting Ask
   it to list its steps before it starts, off, said, turned on and kept, and its next turn's
   program started as its package says; dark at 1440 and light at a phone's width.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed eight

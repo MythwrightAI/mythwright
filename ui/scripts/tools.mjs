@@ -234,11 +234,20 @@ try {
       });
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
-  // The chip of the channel's agents counts those at work (card 770): with the fleet idle there is none, and nothing
-  // stands in its place.
+  // The pill of the channel's agents lists those at work: with the fleet idle it says none is, the way to everybody in
+  // the channel given the keyboard, and has no line for an idle agent nor for the factory's bot.
   const asking = page.locator('.channel > .split .agents-pill');
-  await asking.waitFor({ state: 'detached', timeout: 30000 });
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await asking.click();
+  await atWork.waitFor();
+  expect(`no line for an idle agent nor a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  expect(`it to say none of them is at work, got "${await atWork.innerText()}"`, (await atWork.locator('.agents-none').innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
+  expect('the keyboard on Everyone in the channel', await atWork.getByRole('button', { name: 'Everyone in the channel' }).evaluate((one) => document.activeElement === one));
+  expect('the list to open over the button, moving nothing', (await atWork.boundingBox()).y + (await atWork.boundingBox()).height <= (await asking.boundingBox()).y);
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
+  await asking.click();
+  await atWork.waitFor({ state: 'detached' });
 
   // Who can be asked is offered where an @ is typed: what is said of each is under its name and whole, the keys still
   // move through it by member, and Tab puts the marked one in.
