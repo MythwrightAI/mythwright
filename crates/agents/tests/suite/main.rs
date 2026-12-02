@@ -26,6 +26,7 @@ mod outlives;
 pub mod plan;
 mod present;
 mod real;
+mod reinstalled;
 mod removed;
 mod repositories;
 mod seen;
@@ -349,6 +350,10 @@ async fn build(
         api_url: "http://127.0.0.1:7700".into(),
         home: dir.join("slots"),
         bin: dir.join("bin"),
+        // Where an install in the home of whoever runs the daemon puts the
+        // program it was started from: nothing is there until a test puts
+        // one there (`reinstalled.rs`).
+        program: Some(dir.join("home/.local/lib/installed/factory")),
         default_adapter: Some("fake".into()),
         extensions: dir.join("extensions"),
         // Where a test puts a package that came with the product.
