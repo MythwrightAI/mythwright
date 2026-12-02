@@ -29,9 +29,9 @@ use crate::collections::{Collection, Collections, Record, Store};
 use crate::projects::resolve;
 
 pub use ::pages::document::{ENDING, folders, head, setting};
-pub(crate) use ::pages::document::{is_document, line_of, named, nothing, path_for, stamps, texts};
+pub(crate) use ::pages::document::{is_document, path_for, stamps, texts};
 // How a document is known, where its file is and what its record is as its file says it are plain values (`typed`).
-pub(crate) use ::typed::documents::{beside_of, changed, held, read, read_with, rewritten, text_of};
+pub(crate) use ::typed::documents::{beside_of, changed, read, read_with, rewritten, text_of};
 pub use ::typed::documents::{folder, id_of, path_of};
 
 /// The folder a library called `name` is to be the documents of: the one
