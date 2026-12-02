@@ -153,8 +153,8 @@ part of itself; that one is not run alone.
 - `keptbytes.mjs`: a page open in the editor, nothing typed, changed from a terminal: the change comes in,
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
-- `toolsline.mjs`: the tools under a topic's title over its reading column, by their boxes (its edges
-  and middle the column text's), at the left, centred, full width and with nothing chosen, its Contents
+- `toolsline.mjs`: the tools on a topic's title line, after the title and ending where its reading
+  column's text ends, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
 - `passagecomment.mjs`: three paragraphs and a list chosen: Comment on the bar and no Ask; the tutor
