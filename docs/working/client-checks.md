@@ -235,7 +235,8 @@ part of itself; that one is not run alone.
 - `followed.mjs`: the side panel arrangement kept with the account, seen from another browser.
 - `following.mjs`: following a wiki with its pages from its head (This page, This page and the pages under it), a page under it changed as one line of the follower's inbox, a board followed from its head, Settings → Following set to Daily and Unfollow, at a phone's width.
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
-  restored.
+  restored; four changes asked with each save's answer held back, every one still drawn as the
+  answers come in one at a time.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
 - `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when

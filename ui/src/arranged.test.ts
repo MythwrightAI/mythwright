@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { arrangementOf, copyOf, copyRead, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withGrouping, withHidden, withThings } from './arranged.ts';
-import type { Arrangement } from './arranged.ts';
+import { arrangementOf, copyOf, copyRead, drawnOver, groupingFrom, hiddenOf, isEmpty, isLater, NOTHING_ARRANGED, shownAgain, takenUp, thingsFrom, withGrouping, withHidden, withThings } from './arranged.ts';
+import type { Arrangement, ArrangementChange } from './arranged.ts';
 import { LONGEST, NO_GROUPS, pinned, placed, withGroup } from './channelgroups.ts';
 import type { Tab } from './tab.ts';
 
@@ -69,6 +69,26 @@ test('of two things heard, the later is the one written later', () => {
   assert.equal(isLater(2, 3), true);
   assert.equal(isLater(3, 3), false);
   assert.equal(isLater(3, 2), false);
+});
+
+test('an answer, or what another page says, coming in while later changes are on their way is drawn with them', () => {
+  // c1 and c2 in Work; each carried out of it, the second before the first is answered.
+  const { arrangement } = mine();
+  const out =
+    (channel: string): ArrangementChange =>
+    (now) =>
+      withGrouping(now, placed(groupingFrom(now), channel, null));
+  const both = out('c2')(out('c1')(arrangement));
+  const firstAnswered = out('c1')(arrangement);
+  // Drawn as it came, the answer to the first put the second back in its group until it was answered too.
+  assert.deepEqual(groupingFrom(firstAnswered).of, { c2: groupingFrom(arrangement).of.c2 });
+  assert.deepEqual(drawnOver(firstAnswered, [out('c2')]), both);
+  // What was kept before either (another page said it, or the account was read), with both still on their way.
+  assert.deepEqual(drawnOver(arrangement, [out('c1'), out('c2')]), both);
+  // Said of the account after the first was kept and before its answer came: the first made again changes nothing.
+  assert.deepEqual(drawnOver(firstAnswered, [out('c1'), out('c2')]), both);
+  // Nothing on its way: what the account keeps, as it is.
+  assert.equal(drawnOver(arrangement, []), arrangement);
 });
 
 test('the browser copies nothing of a channel it does not list or a thing it knows to be gone, and all while nothing was read', () => {

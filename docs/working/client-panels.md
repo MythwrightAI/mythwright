@@ -31,7 +31,10 @@ checks in `client-checks.md`.
   come back from the Trash); the client skips it.
 - Client: `ui/src/arrangedkept.ts` reads and follows, over plain functions in `ui/src/arranged.ts`;
   changes go one at a time from the account's current arrangement (`arrange`, over `InTurn`); of two
-  events, the later `nth` wins. The browser keeps a copy only to draw before reading, leaving out
+  events, the later `nth` wins. A change is drawn at once, and what is said of the account while
+  changes are on their way (an answer, a reading, another page's event) is drawn with each of them
+  made over it (`drawnOver`): drawn as it came, the answer to one took off the page every change
+  asked after it until those were answered. `groups.mjs` holds the answers back to play it. The browser keeps a copy only to draw before reading, leaving out
   unlisted and gone channels (`copyOf`).
 - What an older client kept in the browser (`client.channel.groups`, `client.side.lately` pins) is
   uploaded once, the first time the account's arrangement is read and only where the account has
