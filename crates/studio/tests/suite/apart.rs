@@ -55,6 +55,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "trash" => "kept.thing",
         // Who looked at what, by the table looked at.
         "page_views" => "kept.collection",
+        // What an automation did, by which acting.
+        "automation_acts" => "kept.act",
         _ => "kept.id",
     };
     let mut found = Vec::new();
