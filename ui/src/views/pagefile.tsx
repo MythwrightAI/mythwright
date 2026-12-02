@@ -229,21 +229,14 @@ export function DocumentSource({ file, doc, line, marked, onMark }: { file: File
   );
 }
 
-/** What a document's drawer says of its file in Details, as a document's page said it: the page's `DocLive`, with no comments of its own. */
+/** What a document's drawer says of its file in Details, after its page's own. */
 export function documentLive(file: FileOf, of: { library: Collection; record: string } | null, doc: DocumentFile, onShow: (shown: Shown) => void, onHistory: () => void): DocLive {
   return {
     project: file.project,
     path: file.path,
     of,
-    lines: null,
     textLines: doc.lines,
-    pane: 'details',
-    choose: (pane) => pane === 'history' && onHistory(),
-    asked: 0,
-    thread: null,
-    threadAsked: 0,
-    onCloseThread: () => {},
-    isFound: () => true,
+    onHistory,
     previewing: doc.shown === 'page',
     onPreview: () => onShow(doc.shown === 'page' ? 'write' : 'page'),
     duplicate: doc.doings.may ? () => void doc.doings.duplicate() : undefined,
