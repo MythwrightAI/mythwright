@@ -162,6 +162,14 @@ try {
   expect(`the same pages as the Pages panel draws, got ${listed.join(', ')}`, listed.join() === 'shop-docs:guides,shop-docs:howto,shop-docs:overview');
   await page.screenshot({ path: `${out}/librarypages-03-project${looked}.png` });
 
+  // ── The library's own page reads the same pages: an icon given one is there too ──
+  await cli('page', 'icon', 'shop-docs:overview', '📘');
+  await shown(line('shop-docs:overview', pages).locator('[data-page-icon], .page-icon, .glyph').first(), "the overview's icon in its line");
+  await project.getByRole('button', { name: 'Docs', exact: true }).click();
+  const listedLine = page.locator('.library-line', { hasText: 'The overview' });
+  await shown(listedLine.locator('.library-icon'), "the overview's icon in the library's own list");
+  expect('its icon kept beside its file, not in it', (await kept('overview.md')) === '# The overview\n\nRead [installing it](guides/install.md).\n');
+
   // ── A document's discussion is off until it is switched on ──────────────
   await named('shop-docs:howto', pages).click();
   await shown(page.locator('.doc-page .doc-body', { hasText: 'The ways.' }), 'the how-to opened as its file');

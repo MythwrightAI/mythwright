@@ -27,6 +27,7 @@ import { Empty, Field, Modal, Pills, useEvents, useFocus } from '../ui.tsx';
 import { ago, classes, fileSize } from '../util.ts';
 import { dropped, useDropping } from './bringing.tsx';
 import { Gallery } from './gallery.tsx';
+import { FieldIcon } from './pageicon.tsx';
 import { CommentMark, useCommented } from './comments.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
@@ -128,6 +129,12 @@ export function LibraryView({ project, name }: { project: string; name: string }
                   />
                 )}
                 <button class="rows-line" title={`Open ${fileOf(library, row)}`} onClick={() => open(row)}>
+                  {/* A document is a page (card 734): its icon, where it was given one, stands before its title here too. */}
+                  {typeof row.data.icon === 'string' && row.data.icon !== '' && (
+                    <span class="glyph library-icon">
+                      <FieldIcon said={row.data.icon} size={14} />
+                    </span>
+                  )}
                   <span class="truncate">{titleOf(row)}</span>
                   <span class="id faint truncate">{pathOf(row).split('/').pop()}</span>
                   <span class="grow" />

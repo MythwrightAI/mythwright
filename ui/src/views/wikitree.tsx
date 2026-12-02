@@ -260,7 +260,7 @@ function TitleField({ line }: { line: TopicLine }) {
  * pages folds them by its arrow, and is held open while something under it
  * is found by the panel's box.
  */
-function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean }) {
+function PageLine({ page, found, may, apart, inProject }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean; inProject?: boolean }) {
   const { line } = page;
   if (!shows(found, ofTopics.topic(line.id))) return null;
   const fold = TOPICS.page(line.id);
@@ -285,7 +285,8 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
   const chevrons = appearance.value.folds === 'chevrons';
   const iconInFold = chevrons && any;
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
-  const ownIcon = may && !iconInFold && line.kind !== 'library' && line.kind !== 'folder';
+  // Under a project in Resources its icon is its mark, as every line of a project's tree has one (`linemarks.ts`).
+  const ownIcon = may && !iconInFold && !inProject && line.kind !== 'library' && line.kind !== 'folder';
   const named =
     writing.value === line.id ? (
       <TitleField line={line} />
@@ -344,7 +345,7 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
       {open && (
         <div class="tree">
           {page.pages.map((one) => (
-            <PageLine key={one.line.id} page={one} found={found} may={may} />
+            <PageLine key={one.line.id} page={one} found={found} may={may} inProject={inProject} />
           ))}
         </div>
       )}
@@ -419,7 +420,7 @@ export function LibraryPages({ project, library }: { project: string; library: s
   return (
     <div class="wikis library-pages" data-library={id}>
       {(listed[0]?.pages ?? []).map((one) => (
-        <PageLine key={one.line.id} page={one} found={null} may={may} />
+        <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
       ))}
     </div>
   );

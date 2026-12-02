@@ -58,13 +58,15 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // A document of a library, so that it takes comments.
+  // A document of a library, so that it takes comments, with its discussion on: a document is a page, whose
+  // discussion is off until it is switched on (card 734), and a block's Comment is said on it as a whole.
   const docs = join(data, 'projects', 'shop', 'docs');
   await rm(docs, { recursive: true, force: true });
   await mkdir(docs, { recursive: true });
   const file = join(docs, 'about.md');
   await writeFile(file, BEFORE);
   await cli('apply', 'std/docs', '--project', 'shop');
+  await cli('page', 'discussion', 'shop-docs:about', 'on');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
