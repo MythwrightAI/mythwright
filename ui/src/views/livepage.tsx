@@ -139,7 +139,7 @@ export function PageView({ project, path }: { project: string; path: string }) {
   };
   // What it has said to its drawer, as it is drawn.
   useEffect(() => sayLivePage(of, { project, path, pane, choose: setPane, width, onWidth: setWidth }));
-  const tab = { kind: 'page', project, path } as const;
+  const tab = { kind: 'livepage', project, path } as const;
   return (
     <div class="split live-page">
       <PageTop
@@ -235,7 +235,7 @@ export function PageAmong({ project, path, height, where }: { project: string; p
         <button type="button" class="ghost" title="Run it again from the start, as its files are now" onClick={again}>
           Reload
         </button>
-        <button type="button" class="ghost" title="Open it in a tab of its own, with its widths and its source" onClick={() => openTab({ kind: 'page', project, path })}>
+        <button type="button" class="ghost" title="Open it in a tab of its own, with its widths and its source" onClick={() => openTab({ kind: 'livepage', project, path })}>
           Open in a tab
         </button>
       </div>

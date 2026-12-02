@@ -341,18 +341,18 @@ test("a topic's address names a heading of its article after `#s/`, by its slug,
 });
 
 test('a page of a project is a tab of its own, run, at `/<project>/run/<path>`, and its file is the file of the same path', () => {
-  const page: Tab = { kind: 'page', project: 'shop', path: 'web/index.html' };
-  assert.equal(tabKey(page), 'page:shop:web/index.html');
+  const page: Tab = { kind: 'livepage', project: 'shop', path: 'web/index.html' };
+  assert.equal(tabKey(page), 'livepage:shop:web/index.html');
   assert.equal(addressOf(page), '/shop/run/web/index.html');
   assert.deepEqual(tabAt('/shop/run/web/index.html'), { tab: page, shown: {} });
   assert.equal(tabAt('/shop/run'), null, 'a page is a file of the project');
-  assert.equal(keptAs(page), '/page/shop/web/index.html');
-  assert.deepEqual(fromKept('#/page/shop/web/index.html'), page);
+  assert.equal(keptAs(page), '/livepage/shop/web/index.html');
+  assert.deepEqual(fromKept('#/livepage/shop/web/index.html'), page);
   // A table called as the word is said under `tables/`.
   assert.equal(addressOf({ kind: 'table', project: 'shop', name: 'run' }), '/shop/tables/run');
   // Pressed, a file that is a page opens as the page; anything else as what it is.
   assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/index.html' }), page);
-  assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/Old.HTM' }), { kind: 'page', project: 'shop', path: 'web/Old.HTM' });
+  assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/Old.HTM' }), { kind: 'livepage', project: 'shop', path: 'web/Old.HTM' });
   assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/main.js' }), { kind: 'file', project: 'shop', path: 'web/main.js' });
   assert.equal(isPage('a/b.html'), true);
   assert.equal(isPage('a/b.html.md'), false);
@@ -360,7 +360,7 @@ test('a page of a project is a tab of its own, run, at `/<project>/run/<path>`, 
 
 test('a link to a project’s page, as its file, as the page run or as its served address, opens the page run', () => {
   const here = { origin: 'http://127.0.0.1:7700' };
-  const page = { tab: { kind: 'page', project: 'shop', path: 'web/index.html' }, shown: {} };
+  const page = { tab: { kind: 'livepage', project: 'shop', path: 'web/index.html' }, shown: {} };
   assert.deepEqual(thingOfLink('http://127.0.0.1:7700/shop/repo/web/index.html', here), page);
   assert.deepEqual(thingOfLink('http://127.0.0.1:7700/shop/run/web/index.html', here), page);
   assert.deepEqual(thingOfLink('http://127.0.0.1:7700/pages/shop/web/index.html', here), page);

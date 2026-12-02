@@ -132,7 +132,7 @@ export function useVisuals(topic: TopicWhole | null, mayChange: boolean, openVis
         const made = ofSection(all, part.heading);
         if (made) return show(made.id);
         const page = linked(part.heading)[0];
-        if (page) openTab({ kind: 'page', project: page.project, path: page.path });
+        if (page) openTab({ kind: 'livepage', project: page.project, path: page.path });
       },
       simulate: (part) => void ask({ kind: 'simulation', heading: part.heading, passage: part.passage }),
     },
