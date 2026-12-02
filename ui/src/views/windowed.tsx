@@ -238,7 +238,7 @@ export function TableLayout(props: TableProps) {
                   // A list of scopes is filled a line at a time, each written as it is changed, in a panel that stays.
                   <ScopesEdit field={field} value={value} called={called} onChange={(next) => props.onChange(row, field, next)} onClose={() => setEditing(null)} />
                 ) : here ? (
-                  <Editing field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
+                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
                   <button
                     class="cell"

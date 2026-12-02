@@ -342,7 +342,7 @@ export function said(value: unknown): string {
  * that collection's fields, and the records it has. One that has not been
  * read yet is not here.
  */
-export type Named = Record<string, { fields: Field[]; rows: Row[] }>;
+export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string> }>;
 
 /**
  * What a record is known by where it is named: what the fields its table
@@ -362,7 +362,10 @@ export function knownBy(row: Row, fields: Field[]): string {
  * What a `record` field holds, as it is read: what the record it names is
  * known by, or its id and that it is `gone` when there is no such record
  * any more. `null` when it names nothing. Until what it can name has been
- * read, it is its id and nothing is said to be gone.
+ * read, it is its id and nothing is said to be gone. Where the rows of
+ * what it names are read only as they are named (`want`, `views/others.ts`),
+ * one not read yet is asked for and is its id meanwhile, and gone once the
+ * daemon says there is no such row (`gone`).
  */
 export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean } | null {
   const id = said(value);
@@ -370,7 +373,10 @@ export function named(field: Field, value: unknown, others: Named): { id: string
   const of = others[field.of[0] ?? ''];
   if (!of) return { id, words: id, gone: false };
   const row = of.rows.find((one) => one.id === id);
-  return row ? { id, words: knownBy(row, of.fields), gone: false } : { id, words: id, gone: true };
+  if (row) return { id, words: knownBy(row, of.fields), gone: false };
+  if (!of.want || of.gone?.has(id)) return { id, words: id, gone: true };
+  of.want(id);
+  return { id, words: id, gone: false };
 }
 
 /** Whether a field names records of another table: one (`record`) or several (`records`). */
@@ -388,32 +394,6 @@ export function idsOf(value: unknown): string[] {
 /** What a field that names several records holds, each as [`named`] says one. */
 export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean }[] {
   return idsOf(value).flatMap((id) => named(field, id, others) ?? []);
-}
-
-/**
- * What can be chosen for a field that names several, each under words no
- * other is under: two records called the same are told apart by their ids.
- */
-export function choosable(field: Field, value: unknown, others: Named, self?: string): { id: string; name: string }[] {
-  const now = namedAll(field, value, others).filter((one) => one.gone);
-  const all = [...now.map((one) => ({ value: one.id, name: `${one.id}, which is no longer there` })), ...nameable(field, null, others, self)];
-  const times = new Map<string, number>();
-  for (const one of all) times.set(one.name, (times.get(one.name) ?? 0) + 1);
-  return all.map((one) => ({ id: one.value, name: (times.get(one.name) ?? 0) > 1 ? `${one.name} (${one.value})` : one.name }));
-}
-
-/**
- * What a `record` field of the record `self` can be changed to: every
- * other record of the collection it names, in the order they were made;
- * and before them the one it names now, when that one is gone, so that
- * leaving the choice as it is does not change it.
- */
-export function nameable(field: Field, value: unknown, others: Named, self?: string): { value: string; name: string }[] {
-  const of = others[field.of[0] ?? ''];
-  const rows = [...(of?.rows ?? [])].sort((a, b) => a.number - b.number).filter((row) => row.id !== self);
-  const now = named(field, value, others);
-  const kept = now && !rows.some((row) => row.id === now.id) ? [{ value: now.id, name: of ? `${now.id}, which is no longer there` : now.id }] : [];
-  return [...kept, ...rows.map((row) => ({ value: row.id, name: knownBy(row, of!.fields) }))];
 }
 
 /** A table whose records name records of another: which, and by which of its fields. */

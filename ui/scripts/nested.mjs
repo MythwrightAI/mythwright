@@ -163,7 +163,7 @@ try {
   expect(`what names the year to be said a table at a time, got ${await within.locator('.within-head').allInnerTexts()}`, (await within.locator('.within-head').allInnerTexts()).map((one) => one.trim().toLowerCase()).join() === 'goals,quarters');
   await page.screenshot({ path: `${out}/nested-3-several.png` });
 
-  // In its own table it says each it names, by what that is called, and is changed by choosing among them.
+  // In its own table it says each it names, by what that is called, and one is removed in its picker.
   // A goal names the years, so its table is of their tree.
   await table('Goals');
   await page.getByRole('heading', { name: 'Life goals', level: 1 }).waitFor();
@@ -173,9 +173,8 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('tr[data-row="life-goals-1"] td:nth-child(2) .cell-names')].map((one) => one.textContent).join() === '2025,2026', null, { timeout: 10000 }).catch(() => undefined);
   expect(`the goal to say both years, got ${await spans.locator('.cell-names').allInnerTexts()}`, (await spans.locator('.cell-names').allInnerTexts()).join() === '2025,2026');
   await page.getByRole('button', { name: 'Spans of Learn to sail' }).click();
-  await page.getByRole('option', { name: '2025' }).waitFor();
-  await page.waitForTimeout(150);
-  await page.getByRole('option', { name: '2025' }).click();
+  await page.locator('.link-pick').getByRole('button', { name: 'Remove 2025', exact: true }).click();
+  await page.locator('.link-pick-one', { hasText: '2025' }).waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'Life goals', level: 1 }).click();
   await page.waitForFunction(() => document.querySelectorAll('tr[data-row="life-goals-1"] .cell-names').length === 1);
   const now = JSON.parse((await cli('record', 'show', 'life-goals-1', '--json')).stdout).data.spans;
