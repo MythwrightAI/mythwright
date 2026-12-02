@@ -651,9 +651,15 @@ function newTabSaid(): string {
   return keys ? `New tab (${keysSaid(keys)})` : 'New tab';
 }
 
-/** What a tab says where it is pointed at, where that is more than what it is called: a told line's first sentence whole. */
-function tabTip(tab: Tab): string | undefined {
-  return tab.kind === 'inbox' ? lineSentence(tab.id) : undefined;
+/**
+ * What a tab says where it is pointed at: what it is called whole, since a
+ * tab is cut to its room and a narrow one shows a few letters; a file's
+ * folder with it, for two files of one name; a told line's first sentence.
+ */
+function tabTip(tab: Tab): string {
+  if (tab.kind === 'inbox') return lineSentence(tab.id);
+  if (tab.kind === 'file' || tab.kind === 'livepage') return tab.path;
+  return tabTitle(tab).title;
 }
 
 /** What a tab says: a project's thing that somebody named something else in the side panel says that name (`headWord`). */
