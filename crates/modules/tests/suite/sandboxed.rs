@@ -27,7 +27,7 @@ fn failed(behaviour: &dyn Behaviour) -> String {
 
 #[test]
 fn the_engine_asks_the_system_only_what_is_answered_with_nothing_of_the_machines() {
-    let engine = modules::compiled(modules::script::ENGINE).unwrap();
+    let engine = modules::ahead::module().unwrap();
     let asked: Vec<String> =
         engine.imports().map(|import| format!("{}.{}", import.module(), import.name())).collect();
     // None of them opens a file, a socket or a process, reads the
@@ -52,6 +52,16 @@ fn the_engine_asks_the_system_only_what_is_answered_with_nothing_of_the_machines
         assert!(answered.contains(&name), "the engine asks for {one}, which is not answered here");
     }
     assert!(!asked.is_empty());
+}
+
+/// The engine is had as the build compiled it for this system, and is not
+/// compiled in the program: compiling it was nearly two seconds of every
+/// program that runs a blueprint.
+#[test]
+fn the_engine_is_had_as_the_build_compiled_it_and_is_never_compiled_in_the_program() {
+    modules::ahead::module().unwrap();
+    let came = modules::ahead::came();
+    assert!(came.built, "the engine was compiled in the program: {:?}", came.why);
 }
 
 #[test]

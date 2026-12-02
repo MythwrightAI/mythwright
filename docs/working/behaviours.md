@@ -533,12 +533,21 @@ The layers, with them (the new crates in bold):
   current for what begins after. Refused, it says why in a sentence and
   nothing changes. Measured (*What it costs*): loading one takes a few
   milliseconds once the engine is compiled.
-- **The engine is compiled once a program** (a second or two at the first
-  script loaded, measured below). It is compiled when the daemon starts
-  only if the factory keeps a script any instance runs; otherwise the
-  first load pays it. Whether to keep the compiled engine in the data
-  folder between starts (`Module::serialize`, a few milliseconds to read
-  back) is measured below and left until a start time asks for it.
+- **The engine is compiled as the program is built** (`modules/build.rs`,
+  `modules::ahead`): `Engine::precompile_module` for the system cargo
+  builds for, with no feature of the building machine's processor
+  assumed, put in the program's own file with `include_bytes!` and loaded
+  with `Module::deserialize` in about 3 ms. Compiled as a program started
+  (from 2026-12-01 every daemon did, for what draws a site's topics),
+  it was 1.7 to 1.8 s of the 1.9 s a daemon took to be ready. Where the
+  build could not compile it (a target of another kind of processor than
+  the building machine's) or wasmtime refuses what it compiled, the
+  program compiles it as it first needs it, as before. A node measures
+  which it was as it starts (`blueprint.engine`, labelled `kind`: `built`
+  or `compiled`), and the command line's suite holds a daemon to
+  `built`. Nothing is kept in the data folder: what is loaded is part of
+  the program, so no file anyone could replace is ever run as machine
+  code.
 - `mw blueprint list | show <name> | versions <name> | current <name>
   <version> | cases <name>`, and `mw blueprint try <name> --view <file>`
   (one asking, nothing done), each a route under `/api/blueprints`.

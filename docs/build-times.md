@@ -615,12 +615,64 @@ already being built.
 
 ### Build scripts watch only what exists, and never the clock
 
-One build script exists (`brand`), and it watches `brand.toml`.
+Two build scripts exist. `brand` watches `brand.toml`; `modules` watches
+the JavaScript engine's file and the engine's settings
+(`src/configured.rs`), and reads nothing of the environment but what
+cargo sets for it (`TARGET`, `OUT_DIR`).
 
 *Old:* a build script that watched `.git/HEAD` was permanently out of date
 in a git worktree, where `.git` is a file and that path does not exist. A
 build with nothing to do took about 54 s and re-ran the compiler. (The fix
 was not verified there; the rule is the cheap way never to find out.)
+
+### The JavaScript engine is compiled as the program is built
+
+`crates/modules/build.rs` compiles the engine blueprints written as
+JavaScript run on (1.3 MB of WebAssembly) to machine code for the system
+cargo builds for, and the program loads it from its own file
+(`modules::ahead`, `Module::deserialize`, about 3 ms). Nothing is kept on
+disk beside the program, so no file anyone could replace is run as
+machine code. The program is 5.0 MB larger for it (5.3 MB built for
+Windows): the machine code, kept beside the WebAssembly it was made
+from, which the program still holds for a build that could not make
+it. A node measures which engine it had as it starts (`mw metrics
+blueprint.engine --by kind`: `built`, or `compiled` where the build could
+not make it), and the command line's suite holds a daemon to `built`.
+
+*Here, 2026-12-02:* from 2026-12-01 every node compiled it as it started
+(what draws a site's topics, `modules::drawn`, built its engine as the
+node registered it), 1.7 to 1.8 s of every start. Measured on scratch
+data, `serve`, five starts each with the work slice unthrottled:
+
+| | Before | After |
+|---|---|---|
+| A daemon ready, fresh data | 1.85 to 1.91 s | 0.10 to 0.11 s |
+| A daemon ready again on its data | 1.80 to 1.85 s | 0.043 to 0.044 s |
+| The command line's suite, one process, 8 tests at a time on 8 processors | 79.6 s, 581 s of processor (load 11 to 24) | 28.9 s and 38.6 s, 177 s and 201 s of processor (load 8 to 14, 13 to 22) |
+| The same built for Windows and run there (WSL beside it), ready again | not measured | 0.29 s, the engine loaded in 4 ms |
+
+What it costs the build. The build script needs wasmtime with Cranelift
+for the machine that builds, and that copy is not the program's: the
+features of `serde`, `hashbrown` and `typenum` that the rest of the
+workspace turns on differ, so wasmtime and Cranelift are compiled a
+second time in a build from nothing (about 170 s of processor in the dev
+profile, measured with `--timings`; about 80 s in `fast`, where build
+dependencies are not optimised). A build after a change to any crate of
+ours does not run the script again (a change to `kernel` rebuilt
+everything above it in 10.8 s, the script not run). The script itself
+takes 1.9 s in the dev profile, where Cranelift is optimised, and 17.8 s
+in `fast` (as in `release`, which it inherits), where build dependencies
+are not. In a build of
+`-p modules` from nothing on eight processors that put `modules` some
+seconds later in the dev profile (one copy of Cranelift was done at 80 s
+and the other at 85 s; the script ran from 86 s to 88 s), and nothing later
+in `fast` (the script ran from 74 s to 92 s, while the program's own
+Cranelift was still being compiled, and `modules` began at 92 s).
+
+For a target whose processor the building machine's Cranelift has no code
+for (`aarch64-apple-darwin` from here), the script says so in a warning
+and writes nothing, and that program compiles the engine as it first
+needs it, as before.
 
 ### An optimised profile for machines that rebuild all day
 

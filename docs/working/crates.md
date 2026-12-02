@@ -403,7 +403,9 @@ ceilings, one test binary per crate) are at the end.
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.
 - **`modules`**: the WebAssembly host (`wasmtime`, with the prebuilt
-  JavaScript engine in `engine/`): a script (`script`) or a module of its
+  JavaScript engine in `engine/`, compiled as the program is built by
+  `build.rs` and loaded ready by `ahead`, with the settings both share in
+  `configured`): a script (`script`) or a module of its
   own (`module`, `abi`) loaded as a `behaviour::Behaviour`, each asking a
   fresh instance held to its fuel, its memory (`MEMORY`) and its time
   (`held`, with the one thread that moves the epoch while a call is in
