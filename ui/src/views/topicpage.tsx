@@ -445,6 +445,8 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   // Comment on the page's tools with no words chosen: on the page as a whole, in its drawer's Comments, its box given the keyboard.
   const [boxAsked, setBoxAsked] = useState(0);
   const commentOnPage = () => {
+    // On the page as a whole: what was said on words, opened there before, is put away, so the keyboard goes to the box.
+    onWords.aside?.close();
     openAt('comments');
     setBoxAsked((was) => was + 1);
   };
