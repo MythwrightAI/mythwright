@@ -17,7 +17,8 @@
 // History is its file's: what it says now, not committed yet. Its Details
 // say its discussion and its file. Its Source marks the words a comment is
 // on, a mark pressed opening it in the drawer; and a block's Comment begins
-// a reply to the page naming the block. At a phone's width the path of
+// a reply to the page naming the block. Opened and left, for another tab or
+// another address, before its file was read, its file is written nothing. At a phone's width the path of
 // each stands whole, its buttons under it where they leave it no room. The environment variables are those of
 // walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
@@ -245,9 +246,30 @@ try {
   await shown(drawer.locator('.doc-detail', { hasText: 'docs/guides/install.md' }), 'its file in its Details');
   await page.screenshot({ path: `${out}/onepage-03-details${looked}.png` });
 
-  // ── At a phone's width, the path of each stands whole beside or over its buttons ──
+  // ── Left before its file was read, its file is as it was ───────────────
   await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
+  const before = await kept();
+  const wrote = [];
+  const heard = (request) => request.method() === 'PUT' && request.url().includes('/projects/shop/file') && wrote.push(request.postData());
+  page.on('request', heard);
+  let asked = 0;
+  await page.route(/\/api\/projects\/shop\/file\?/, () => void (asked += 1));
+  await page.goto(`${url}/shop/docs/guides/install.md`);
+  await shown(guide, 'the guide, its file not read yet');
+  await page.waitForFunction(() => document.querySelector('.topic-page[data-file] .ProseMirror'));
+  expect('its file asked for and not answered', asked > 0);
+  await page.locator('.tab', { hasText: 'The quince ledger' }).click();
+  await shown(page.locator('.topic-page:not([data-file]) .topic-post .ProseMirror'), 'the page of a wiki in its place');
+  await page.locator('.tab', { hasText: 'install.md' }).click();
+  await shown(guide, 'the guide again');
+  await page.goto(`${url}/page/The%20quince%20ledger`);
+  await shown(page.locator('.topic-page:not([data-file]) .topic-post .ProseMirror'), 'the page of a wiki');
+  await page.unroute(/\/api\/projects\/shop\/file\?/);
+  page.off('request', heard);
+  expect(`nothing written to a file that was never read, got ${JSON.stringify(wrote)}`, wrote.length === 0 && (await kept()) === before);
+
+  // ── At a phone's width, the path of each stands whole beside or over its buttons ──
   await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [address, what] of [[`${url}/shop/docs/guides/install.md`, 'the guide'], [`${url}/page/The%20quince%20ledger`, 'the page of a wiki']]) {

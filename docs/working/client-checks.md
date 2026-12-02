@@ -548,7 +548,8 @@ part of itself; that one is not run alone.
   the same Contents of their three sections and a comment on words chosen in a card in the margin
   at the text's right; the document with its Source, its library and folder over its title;
   written in, saving itself into its file with nothing else of it changed, its title written as
-  its heading; its History its file's (not committed yet) and its Details its discussion and file.
+  its heading; its History its file's (not committed yet) and its Details its discussion and file;
+  left before its file was read, nothing written to it.
 - `selected.mjs`: comments on selected words of a library's document, a page (Comment on the bar over them), marks,
   the page's margin cards, its Source marking the same words and opening them in the drawer, words rewritten said no
   longer there, none drawn as published, the drawer in a narrow window and on a phone.
