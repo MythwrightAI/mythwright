@@ -237,6 +237,12 @@ part of itself; that one is not run alone.
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
   restored; four changes asked with each save's answer held back, every one still drawn as the
   answers come in one at a time.
+- `samename.mjs`: no two headings of the Channels panel the same: a group refused a project's name in
+  its dialog, the sentence inside it; a project's next channel, made from the command line, in the
+  group its others are in, on the page already open; taken out, under its project again; a project
+  named as a group listed in it under one heading; and from both sides of a private channel, its
+  name refused to who is in it, and for who is not the panel the same to the letter, its search
+  finding nothing and the name free; let in, both headings, the private one locked; left, as before.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
 - `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when

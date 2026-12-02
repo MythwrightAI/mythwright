@@ -26,7 +26,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { RowActs } from './rowacts.tsx';
 import { api, ApiError } from '../api.ts';
 import type { Channel } from '../api.ts';
-import { arrangedOf, LONGEST, madeSaid, pinned, placed, renamed, withGroup, withoutGroup } from '../channelgroups.ts';
+import { arrangedOf, headed, LONGEST, madeSaid, misnamed, pinned, placed, renamed, withGroup, withoutGroup } from '../channelgroups.ts';
 import { groupingFrom, withGrouping } from '../arranged.ts';
 import { arrange, arrangedRead, arrangement } from '../arrangedkept.ts';
 import { CHANNELS, groupFoldsGone, startsUnfolded } from '../folds.ts';
@@ -47,7 +47,7 @@ import { withNewTab } from './newtab.tsx';
 import { doorItems } from './keptdoor.tsx';
 import { archiveItems, ArchivedPart, AskArchive } from './archivedpart.tsx';
 import { AskRename, renameItems } from './renaming.tsx';
-import { belongsItem, GatheredChannels } from './spaces.tsx';
+import { belongsItem, GatheredChannels, HeadLock } from './spaces.tsx';
 import { channelItems, holds, ofChannels, shows } from '../panelsought.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { amongChannels } from '../conversed.ts';
@@ -200,13 +200,23 @@ function RemoveChannel({ channel }: { channel: Channel }) {
   );
 }
 
+/** The projects with a channel listed for whoever this is, by name: what is kept from them heads nothing here, and refuses nothing. */
+function headingProjects(): string[] {
+  const listed = new Set(channels.peek().filter((one) => !one.archived && !one.conversation).map((one) => one.project));
+  return projects.peek().filter((project) => listed.has(project.id)).map((project) => project.name);
+}
+
 function GroupName({ asked }: { asked: { channel?: string; rename?: string } }) {
   const was = grouping.value.groups.find((group) => group.id === asked.rename)?.name ?? '';
   const [name, setName] = useState(was);
+  // Why the name may not be the group's, said under it until it is changed: the daemon refuses it the same way.
+  const [wrong, setWrong] = useState<string | null>(null);
   const input = useFocus<HTMLInputElement>();
   const close = () => (askingGroup.value = null);
   const submit = (event: Event) => {
     event.preventDefault();
+    const refused = misnamed(grouping.peek(), name, headingProjects(), asked.rename);
+    if (refused) return setWrong(refused);
     const rename = asked.rename;
     if (rename) {
       keep((now) => renamed(now, rename, name));
@@ -229,8 +239,24 @@ function GroupName({ asked }: { asked: { channel?: string; rename?: string } }) 
       <form class="stack" onSubmit={submit}>
         <label>
           Name
-          <input ref={input} required maxLength={LONGEST} value={name} placeholder="Work" onInput={(event) => setName(event.currentTarget.value)} />
+          <input
+            ref={input}
+            required
+            maxLength={LONGEST}
+            value={name}
+            placeholder="Work"
+            aria-invalid={wrong ? true : undefined}
+            onInput={(event) => {
+              setName(event.currentTarget.value);
+              setWrong(null);
+            }}
+          />
         </label>
+        {wrong && (
+          <p role="alert" class="group-misnamed" style="margin:0">
+            {wrong}
+          </p>
+        )}
         <p class="faint" style="margin:0;font-size:calc(12px * var(--size))">A group is your own way of listing the channels. It is kept with your account, in every browser you sign in to, and nobody else sees it.</p>
         <div class="row" style="justify-content:flex-end">
           <button type="button" onClick={close}>
@@ -264,25 +290,15 @@ const PINNED = 'pinned';
 // What the panel's head is called among them: let go there, a channel is in no group.
 const HEAD = 'head';
 
-/** The channels in no group as the panel gathers them, for what the box finds among them. */
-function gatheredOf(loose: Channel[]) {
-  const found = gathered(loose, workspaces.value, projects.value, held.value);
-  return { loose: found.loose, projects: found.projects };
-}
-
 /** The branches the panel draws, for Expand all (`folding.tsx`): what is pinned, the groups, each project's channels and what is archived, and every channel it lists under them. */
 export function channelsDrawn(): Drawn {
-  const now = held.value;
-  const listedHere = (channel: Channel) => !channel.archived && holdsChannel(now, channel, workspaces.value, projects.value);
-  const { pinned: top, loose, groups } = arrangedOf(channels.value, grouping.value, listedHere);
-  const gatheredHere = gatheredOf(loose);
-  const archived = archivedOf();
+  const { top, loose, projects: branches, groups, archived } = channelsListed();
   return {
     pinned: top.length > 0,
     groups: groups.map(({ group }) => group.id),
-    projects: gatheredHere.projects.map(({ project }) => project.id),
+    projects: branches.map(({ project }) => project.id),
     archived: archived.length > 0,
-    channels: [...top, ...gatheredHere.loose, ...gatheredHere.projects.flatMap((one) => one.channels), ...groups.flatMap((one) => one.channels), ...archived].map((channel) => channel.id),
+    channels: [...top, ...loose, ...branches.flatMap((one) => one.channels), ...groups.flatMap((one) => one.channels), ...archived].map((channel) => channel.id),
   };
 }
 
@@ -413,14 +429,18 @@ function forGroup(group: Group): Offered[] {
 function channelsListed() {
   const now = held.value;
   const listedHere = (channel: Channel) => !channel.archived && holdsChannel(now, channel, workspaces.value, projects.value);
-  const { pinned: top, loose, groups } = arrangedOf(channels.value, grouping.value, listedHere);
-  return { top, loose, groups, archived: archivedOf() };
+  const { pinned: top, loose, groups: grouped } = arrangedOf(channels.value, grouping.value, listedHere);
+  // Those in no group by what they belong to: the workspace's own, then each project's; and no two headings that read
+  // the same, a project's branch named as a group being that group (`headed`).
+  const gatheredHere = gathered(loose, workspaces.value, projects.value, now);
+  const { groups, projects: branches } = headed(grouped, gatheredHere.projects);
+  return { top, loose: gatheredHere.loose, projects: branches, groups, archived: archivedOf() };
 }
 
 /** The channels as the Channels panel's box looks through them (`panelsought.ts`). */
 export function channelItemsNow(): Item[] {
-  const { top, loose, groups, archived } = channelsListed();
-  return channelItems({ pinned: top, groups, ...gatheredOf(loose), archived });
+  const { top, loose, projects: branches, groups, archived } = channelsListed();
+  return channelItems({ pinned: top, loose, projects: branches, groups, archived });
 }
 
 /**
@@ -430,7 +450,7 @@ export function channelItemsNow(): Item[] {
  * under (`panelseek.tsx`); nothing more is read for it.
  */
 export function GroupedChannels(props: { row: (channel: Channel, more: ComponentChildren) => ComponentChildren; found: Found | null }) {
-  const { top, loose, groups, archived } = channelsListed();
+  const { top, loose, projects: branches, groups, archived } = channelsListed();
   const found = props.found;
   const one = (channel: Channel, under: string) => {
     if (!shows(found, ofChannels.channel(under, channel.id))) return null;
@@ -454,7 +474,7 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
     );
   };
   // A branch of the list: its name, which folds it, and what is under it.
-  const branch = (at: string, name: string, inside: Channel[], more: ComponentChildren, said: string) => {
+  const branch = (at: string, name: string, inside: Channel[], more: ComponentChildren, said: string, locked = false) => {
     // It starts folded, as everything of the panel does: what is kept is that it was unfolded.
     const key = at === PINNED ? CHANNELS.pinned : CHANNELS.group(at);
     const id = at === PINNED ? ofChannels.pinned : ofChannels.group(at);
@@ -466,10 +486,11 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
     return (
       <div key={at} class={classes('grouped', at === PINNED && 'pinned', over.value === at && 'drop')} {...takes(at)}>
         <div class="nav-row group-row">
-          <button class="nav-twist" aria-label={open ? `Fold ${name}` : `Unfold ${name}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(key)}>
+          <button class="nav-twist" aria-label={`${open ? 'Fold' : 'Unfold'} ${name}${locked ? ', private' : ''}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(key)}>
             <Twist open={open} />
           </button>
           <button class="nav-item group-name" title={said} aria-disabled={hold || undefined} onClick={() => !hold && turn(key)}>
+            {locked && <HeadLock />}
             <span class="truncate">{name}</span>
             {!open && waiting ? <span class="count">{waiting}</span> : null}
           </button>
@@ -489,10 +510,17 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
       {top.length > 0 && branch(PINNED, 'Pinned', top, null, 'Pinned: the channels you keep at the top')}
       {/* Where a channel is let go to be in no group: among those that are in none, where there are any, and the panel's head always (`outOfGroup`). Nothing stands in their place where every channel is in a group. */}
       <div class={classes('grouped-loose', over.value === '' && 'drop')} {...takes(null)}>
-        <GatheredChannels channels={loose} one={one} found={found} />
+        <GatheredChannels found={{ loose, projects: branches }} one={one} sought={found} />
       </div>
-      {groups.map(({ group, channels: inside }) =>
-        branch(group.id, group.name, inside, <More label={`More for ${group.name}`} items={() => forGroup(group)} />, `${group.name}: a group of your own`),
+      {groups.map(({ group, channels: inside, with: theirs, locked }) =>
+        branch(
+          group.id,
+          group.name,
+          inside,
+          <More label={`More for ${group.name}`} items={() => forGroup(group)} />,
+          `${group.name}: a group of your own${theirs.length > 0 ? `, with the channels of the project ${theirs.join(' and ')}` : ''}`,
+          locked,
+        ),
       )}
       <ArchivedPart channels={archived} one={one} found={found} />
       {amongChannels(channels.value).length === 0 && !found && (

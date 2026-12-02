@@ -28,7 +28,7 @@ import { pinning } from '../latelykept.ts';
 import { me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { forgetWorkspaces, readWorkspaces, spaces, workspaces } from '../spaces.ts';
-import { gathered, listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
+import { listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
 import type { Workspace } from '../workspaces.ts';
 import { channelPlaces, channelQuestion, projectPlaces, projectQuestion } from '../moveto.ts';
 import type { Place, Question } from '../moveto.ts';
@@ -166,8 +166,17 @@ export function belongsItem(channel: Channel): Offered | null {
   return { label: 'Move to…', sub, act: () => {} };
 }
 
+/** The lock on a heading that lists nothing but private channels, where another reads the same and is not (`headed`): read out as Private, as on a private channel's row. */
+export function HeadLock() {
+  return (
+    <span class="glyph kept-lock" role="img" aria-label="Private" title="Private: every channel here is read by whoever is in it and nobody else">
+      {signs.lock(12)}
+    </span>
+  );
+}
+
 /** A branch of the channels: a project's name, which folds it, how many wait unread under it while it is folded, and its channels. */
-function Branch(props: { at: string; name: string; said: string; waiting: number; held?: boolean; children: ComponentChildren }) {
+function Branch(props: { at: string; name: string; locked?: boolean; said: string; waiting: number; held?: boolean; children: ComponentChildren }) {
   // Held open by what was typed in the panel's box where something under it was found, whatever its fold was left as.
   const hold = !!props.held;
   // It starts folded, as everything of the panel does: what is kept is that it was unfolded.
@@ -175,10 +184,11 @@ function Branch(props: { at: string; name: string; said: string; waiting: number
   return (
     <div class="spaced">
       <div class="nav-row space-row">
-        <button class="nav-twist" aria-label={open ? `Fold ${props.name}` : `Unfold ${props.name}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(props.at)}>
+        <button class="nav-twist" aria-label={`${open ? 'Fold' : 'Unfold'} ${props.name}${props.locked ? ', private' : ''}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(props.at)}>
           <Twist open={open} />
         </button>
         <button class="nav-item space-name" title={props.said} aria-disabled={hold || undefined} onClick={() => !hold && turn(props.at)}>
+          {props.locked && <HeadLock />}
           <span class="truncate">{props.name}</span>
           {!open && props.waiting ? <span class="count">{props.waiting}</span> : null}
         </button>
@@ -218,26 +228,32 @@ export function ProjectsListed(props: { tree: (project: Project, more: Component
 
 /**
  * The channels a person put in no group of their own, gathered by what
- * they belong to: the own channels of the workspace the panel is of
- * first, under no heading, then under each of its projects that has any.
+ * they belong to (`gathered`): the own channels of the workspace the panel
+ * is of first, under no heading, then under each of its projects that has
+ * any and is no group's, as each is headed (`headed` in `channelgroups.ts`).
  * `one` draws a channel's row.
  */
-export function GatheredChannels(props: { channels: Channel[]; one: (channel: Channel, under: string) => ComponentChildren; found: Found | null }) {
-  const found = gathered(props.channels, workspaces.value, projects.value, held.value);
+export function GatheredChannels(props: {
+  found: { loose: Channel[]; projects: { project: Project; channels: Channel[]; locked: boolean }[] };
+  one: (channel: Channel, under: string) => ComponentChildren;
+  sought: Found | null;
+}) {
+  const { found } = props;
   const waiting = (inside: Channel[]) => inside.reduce((sum, channel) => sum + (unread.value[channel.id] ?? 0), 0);
   return (
     <>
       {found.loose.map((channel) => props.one(channel, ofChannels.loose))}
       {found.projects
-        .filter(({ project }) => shows(props.found, ofChannels.project(project.id)))
-        .map(({ project, channels: inside }) => (
+        .filter(({ project }) => shows(props.sought, ofChannels.project(project.id)))
+        .map(({ project, channels: inside, locked }) => (
           <Branch
             key={project.id}
             at={CHANNELS.project(project.id)}
             name={project.name}
-            said={`${project.name}: the channels of this project`}
+            locked={locked}
+            said={`${project.name}: the ${locked ? 'private ' : ''}channels of this project`}
             waiting={waiting(inside)}
-            held={heldBy(props.found, ofChannels.project(project.id))}
+            held={heldBy(props.sought, ofChannels.project(project.id))}
           >
             {inside.map((channel) => props.one(channel, ofChannels.project(project.id)))}
           </Branch>

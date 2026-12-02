@@ -162,3 +162,110 @@ export function arrangedOf<T extends { id: string }>(channels: T[], grouping: Gr
   const shown = arranged(channels.filter(listed), grouping);
   return { ...shown, groups: shown.groups.filter((one, at) => one.channels.length > 0 || every.groups[at]!.channels.length === 0) };
 }
+
+/** The headings the Channels panel draws of its own, which no group or project is shown as. */
+export const OWN_HEADINGS: readonly string[] = ['Pinned', 'Archived'];
+
+export interface Headed<C, P> {
+  /** Each group, as it is to be headed, with its channels and those of each project named as it is (`with`, by name), after its own. */
+  groups: { group: Group; channels: C[]; with: string[]; locked: boolean }[];
+  /** Each project's branch that is not a group's, as it is to be headed. `locked`: said to be private, beside one that reads the same and is not. */
+  projects: { project: P; channels: C[]; locked: boolean }[];
+}
+
+/**
+ * The groups and the projects' branches of the Channels panel, headed so
+ * that no two headings are the same, whatever their capitals (the owner,
+ * card 769: a group of theirs and a project's branch both read Orchard).
+ * Worked out from what this viewer is listed and nothing else, so what is
+ * kept from somebody makes, names or marks nothing in their panel.
+ *
+ * A project whose name is a group's is that group: its channels are listed
+ * in the group, after the group's own. A name is one place in the panel, as
+ * a section of Slack's sidebar is. But what is private is not put in with
+ * what is open: where one of the two lists nothing but private channels and
+ * the other does not, they stay two, and the private one is `locked` (drawn
+ * with the lock and read out as private, as a private channel is). Nothing
+ * is called anything else for it. What else would read as another heading
+ * is told apart by what it is: a group or project named as one of the
+ * panel's own headings (`own`) by `(group)` or the project's id, and a
+ * project named as another of its kind by its id. Two groups of one name,
+ * which the daemon refuses and only a copy from before could hold, are one.
+ */
+export function headed<C extends { id: string; kept?: boolean }, P extends { id: string; name: string }>(
+  groups: { group: Group; channels: C[] }[],
+  projects: { project: P; channels: C[] }[],
+  own: readonly string[] = OWN_HEADINGS,
+): Headed<C, P> {
+  const key = (name: string) => name.trim().toLowerCase();
+  const closed = (channels: C[]) => channels.length > 0 && channels.every((one) => one.kept);
+  // What is taken, each with whether it is private: the panel's own headings are taken both ways.
+  const taken = new Set(own.flatMap((name) => [`${key(name)}|true`, `${key(name)}|false`]));
+  const free = (name: string, mark: string, shut: boolean) => {
+    let said = name;
+    while (taken.has(`${key(said)}|${shut}`)) said = `${said} (${mark})`;
+    taken.add(`${key(said)}|${shut}`);
+    return said;
+  };
+  const named = new Map<string, { one: Headed<C, P>['groups'][number]; shut: boolean | null }>();
+  const headedGroups: { one: Headed<C, P>['groups'][number]; shut: boolean }[] = [];
+  for (const { group, channels } of groups) {
+    const same = named.get(key(group.name));
+    if (same) {
+      same.one.channels.push(...channels);
+      continue;
+    }
+    const shut = closed(channels);
+    const name = free(group.name, 'group', shut);
+    const one = { group: name === group.name ? group : { ...group, name }, channels: [...channels], with: [] as string[], locked: false };
+    // One with nothing in it yet is neither private nor open, and takes either.
+    named.set(key(group.name), { one, shut: channels.length > 0 ? shut : null });
+    headedGroups.push({ one, shut });
+  }
+  const headedProjects: { one: Headed<C, P>['projects'][number]; shut: boolean }[] = [];
+  for (const { project, channels } of projects) {
+    const shut = closed(channels);
+    const into = named.get(key(project.name));
+    if (into && (into.shut === null || into.shut === shut)) {
+      into.one.channels.push(...channels);
+      into.one.with.push(project.name);
+      into.shut = shut;
+      continue;
+    }
+    const name = free(project.name, project.id, shut);
+    headedProjects.push({ one: { project: name === project.name ? project : { ...project, name }, channels, locked: false }, shut });
+  }
+  // A private heading beside one that reads the same says that it is.
+  const open = new Set([
+    ...headedGroups.filter((each) => !each.shut).map((each) => key(each.one.group.name)),
+    ...headedProjects.filter((each) => !each.shut).map((each) => key(each.one.project.name)),
+  ]);
+  for (const each of headedGroups) each.one.locked = each.shut && open.has(key(each.one.group.name));
+  for (const each of headedProjects) each.one.locked = each.shut && open.has(key(each.one.project.name));
+  return { groups: headedGroups.map((each) => each.one), projects: headedProjects.map((each) => each.one) };
+}
+
+/**
+ * Why a group may not be called `name`, or nothing where it may: as the
+ * daemon refuses it (`people::arranged::misnamed`), a group made or called
+ * something else is never named as one of the panel's own headings or as a
+ * project with a channel listed for this viewer (`projects`, by name), whatever the capitals and spaces, so that
+ * no two headings read the same (card 769); and is not called as another
+ * group of `grouping` is, where it is being renamed (`renaming`, its id).
+ * Its own name again is its own.
+ */
+export function misnamed(grouping: Grouping, name: string, projects: readonly string[], renaming?: string): string | null {
+  const key = (one: string) => one.trim().toLowerCase();
+  const called = name.trim();
+  const was = renaming ? grouping.groups.find((group) => group.id === renaming) : undefined;
+  if (!called || (was && key(was.name) === key(called))) return null;
+  if (key(called) === 'pinned') return `A group cannot be called ${called}: the side panel lists the channels pinned to the top under that name already. Call it something else.`;
+  if (key(called) === 'archived') return `A group cannot be called ${called}: the side panel lists the channels archived under that name already. Call it something else.`;
+  const project = projects.find((one) => key(one) === key(called));
+  if (project !== undefined) {
+    return `A group cannot be called ${called}: the channels of the project ${project} are listed under that name already. Call the group something else.`;
+  }
+  const other = renaming ? grouping.groups.find((group) => group.id !== renaming && key(group.name) === key(called)) : undefined;
+  if (other) return `There is already a group called ${other.name}: call this one something else.`;
+  return null;
+}

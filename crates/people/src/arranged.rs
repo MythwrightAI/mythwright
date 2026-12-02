@@ -28,6 +28,9 @@
 //! An id is text: one that names a channel or a thing that is gone, or
 //! that its owner may not read, is not refused, since a channel may come
 //! back from the Trash; the client passes it over where it is shown.
+//! The one thing it does of one by itself is add to it: a project's new
+//! channel is put where its owner keeps that project's other channels,
+//! in the write that makes it ([`followed`]).
 //!
 //! **Checked where it is written** ([`checked`], with its table of cases
 //! beside the client's): every id text of one line and not long, every
@@ -361,6 +364,22 @@ impl Arranged {
     /// comes to what is kept is as it was, and nothing is said. Either way
     /// the answer is what is kept from then.
     pub async fn keep(&self, by: &Principal, said: &Value, first: bool) -> Result<Kept> {
+        self.keep_beside(by, said, first, Vec::new()).await
+    }
+
+    /// The same, where the side panel also heads channels with `headings`
+    /// (the projects' names whoever asks may read): a group made or
+    /// called something else is refused a name one of those has, or one
+    /// of the panel's own ([`OWN_HEADINGS`]), so that no two headings of
+    /// the panel read the same ([`misnamed`]). A group kept as it was is
+    /// not, so that one named before is never what refuses a change.
+    pub async fn keep_beside(
+        &self,
+        by: &Principal,
+        said: &Value,
+        first: bool,
+        headings: Vec<String>,
+    ) -> Result<Kept> {
         by.require(WRITE)?;
         let account = account_of(by)?;
         let arrangement = checked(said).map_err(Error::invalid)?;
@@ -369,7 +388,10 @@ impl Arranged {
             let transaction = writing.transaction();
             let was = kept_of(transaction, &account)?;
             if (first && was.arrangement.is_some()) || was.arrangement.as_ref() == Some(&arrangement) {
-                return Ok(was);
+                return Ok(Ok(was));
+            }
+            if let Some(refused) = misnamed(was.arrangement.as_ref(), &arrangement, &headings) {
+                return Ok(Err(refused));
             }
             let written = serde_json::to_string(&arrangement).unwrap_or_default();
             transaction.execute(
@@ -383,8 +405,117 @@ impl Arranged {
             let source = Source::actor(by.actor()).taking(Some(&own(&owner)));
             let data = json!({ "owner": owner, "arrangement": kept.arrangement, "nth": kept.nth });
             writing.say_here("arranged.kept", source, data)?;
-            Ok(kept)
+            Ok(Ok(kept))
         });
-        Ok(wrote.await?.0)
+        wrote.await?.0.map_err(Error::conflict)
     }
+}
+
+/// What the side panel heads of its own, which no group is called.
+pub const OWN_HEADINGS: &[&str] = &["Pinned", "Archived"];
+
+/// Why `now` names a group as another heading of the side panel reads
+/// (`headings`, the projects' names, or one of [`OWN_HEADINGS`]), whatever
+/// its capitals and spaces, where that group is new or called something
+/// else than it was in `was`: nothing where it does not.
+pub fn misnamed(was: Option<&Arrangement>, now: &Arrangement, headings: &[String]) -> Option<String> {
+    let key = |name: &str| name.trim().to_lowercase();
+    let kept = |group: &Group| {
+        was.is_some_and(|was| {
+            was.groups.iter().any(|one| one.id == group.id && key(&one.name) == key(&group.name))
+        })
+    };
+    now.groups.iter().filter(|group| !kept(group)).find_map(|group| {
+        if let Some(own) = OWN_HEADINGS.iter().find(|own| key(own) == key(&group.name)) {
+            return Some(format!(
+                "A group cannot be called {}: the side panel lists the channels {} under that name already. Call \
+                 it something else.",
+                group.name,
+                if *own == "Pinned" { "pinned to the top" } else { "archived" }
+            ));
+        }
+        headings.iter().find(|heading| key(heading) == key(&group.name)).map(|project| {
+            format!(
+                "A group cannot be called {}: the channels of the project {project} are listed under that name \
+                 already. Call the group something else.",
+                group.name
+            )
+        })
+    })
+}
+
+/// A channel, and who may read it: nobody named where it is open to
+/// everybody, else its members, each as an actor (`user:ada`).
+pub type Readable = (String, Option<Vec<String>>);
+
+/// `arrangement` with the new channel `channel` put where it keeps the
+/// channels of the same project (`siblings`, those its owner may read):
+/// at the end of the one group every one of them is in. Nothing where
+/// there are none, where they are not all in one group, where the new
+/// one is placed already, or where the groups hold all they may.
+pub fn follows(arrangement: &Arrangement, channel: &str, siblings: &[&str]) -> Option<Arrangement> {
+    let first = siblings.first()?;
+    let placed =
+        |id: &str| arrangement.groups.iter().position(|group| group.channels.iter().any(|one| one == id));
+    if placed(channel).is_some() || arrangement.pinned.iter().any(|one| one == channel) {
+        return None;
+    }
+    let at = placed(first)?;
+    if !siblings.iter().all(|one| arrangement.groups[at].channels.iter().any(|there| there == one)) {
+        return None;
+    }
+    if arrangement.groups.iter().map(|group| group.channels.len()).sum::<usize>() >= GROUPED {
+        return None;
+    }
+    let mut next = arrangement.clone();
+    next.groups[at].channels.push(channel.to_string());
+    Some(next)
+}
+
+/// In the write that makes a project's channel `made`, puts it in every
+/// arrangement that keeps the project's other channels (`siblings`)
+/// together in one group, at that group's end ([`follows`]): so that
+/// somebody who moved a project's channels into a group of their own
+/// finds the next one there too, however it was made (the client, the
+/// command line, a blueprint), and whether or not they were there to see
+/// it. Only for whoever may read it, and judged by the siblings each may
+/// read. Each arrangement changed is written and said as [`Arranged::keep`]
+/// says it, as `by`, who made the channel, and heard by its owner alone.
+/// This is the one thing the daemon does of an arrangement by itself, and
+/// it only ever adds a channel to a group: nothing it does reads one to
+/// decide who may read or is told anything.
+pub fn followed(
+    writing: &mut journal::Writing<'_>,
+    made: &Readable,
+    siblings: &[Readable],
+    by: &str,
+) -> rusqlite::Result<()> {
+    if siblings.is_empty() {
+        return Ok(());
+    }
+    let rows: Vec<(String, String)> = {
+        let mut statement = writing.transaction().prepare("SELECT account, arrangement FROM arranged")?;
+        statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?
+    };
+    let now = writing.ts();
+    for (account, written) in rows {
+        let owner = format!("user:{account}");
+        let may =
+            |readers: &Option<Vec<String>>| readers.as_ref().is_none_or(|within| within.contains(&owner));
+        if !may(&made.1) {
+            continue;
+        }
+        let seen: Vec<&str> = siblings.iter().filter(|one| may(&one.1)).map(|one| one.0.as_str()).collect();
+        let Ok(was) = serde_json::from_str::<Arrangement>(&written) else { continue };
+        let Some(next) = follows(&was, &made.0, &seen) else { continue };
+        writing.transaction().execute(
+            "UPDATE arranged SET arrangement = ?2, nth = nth + 1, changed = ?3 WHERE account = ?1",
+            params![account, serde_json::to_string(&next).unwrap_or_default(), now],
+        )?;
+        let kept = kept_of(writing.transaction(), &account)?;
+        let source = Source::actor(by).taking(Some(&own(&owner)));
+        let data = json!({ "owner": owner, "arrangement": kept.arrangement, "nth": kept.nth });
+        writing.say_here("arranged.kept", source, data)?;
+    }
+    Ok(())
 }
