@@ -85,3 +85,13 @@ export function cellStart(text: string, line: number, column: number): number {
   while (said[at] === ' ') at += 1;
   return before + Math.min(at, said.length);
 }
+
+/**
+ * A table's text, written again from its words: its headings, a line of dashes, a line for each row, a cell's own
+ * pipe written `\|`. What a table read shows in its place where it could not be drawn (`views/heldapart.tsx`), the
+ * text it was read from being no longer at hand there; a cell's marks are its words.
+ */
+export function tableWritten(head: readonly string[], rows: readonly (readonly string[])[]): string {
+  const line = (cells: readonly string[]) => `| ${cells.map((cell) => cell.replace(/\|/g, '\\|')).join(' | ')} |`;
+  return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
+}

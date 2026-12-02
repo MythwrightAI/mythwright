@@ -46,6 +46,9 @@
    drawing where it was, its text shown only by Edit as text (or Enter on it chosen, or the command), with Done over it.
    A diagram is drawn under its text too while it is written. A box the article draws apart is a faint line saying where. */
 .ProseMirror .writer-drawn-away { display: none; }
+/* A block's text shown in place of its drawing, where it cannot be drawn (`views/heldapart.tsx`): a code box as everywhere
+   else, not the editor's own blocks of code (`.page pre` in `page.css`). */
+.page .writer-drawn .code-block-text { margin: 0; padding: 8px calc(var(--copy-w) + 8px) 8px 10px; border-radius: 0; background: none; font-family: var(--mono); font-size: calc(12px * var(--size)); }
 .ProseMirror .writer-drawn { position: relative; margin: 0; cursor: default; white-space: normal; border-radius: calc(4px * var(--round)); }
 /* Chosen whole (pressed, or arrived at by the arrows): the one ring, a neutral, never the accent, while the editor has the
    keyboard. The editor's own selection of it is hidden, as ProseMirror's style sheet would (it reaches into the drawing
