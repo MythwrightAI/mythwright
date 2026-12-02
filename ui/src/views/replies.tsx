@@ -13,7 +13,7 @@
 
 import type { Ref } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
 import type { Node, Reply } from '../replies.ts';
@@ -27,7 +27,7 @@ import { usePicturesIn } from './picturein.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { TagBox } from './tagbox.tsx';
 import { folds, shownOf, startsFolded as threadStartsFolded, threadKey } from '../threadfold.ts';
-import { isFolded, turnFold } from '../threadfoldkept.ts';
+import { isFolded, sawOpen, turnFold } from '../threadfoldkept.ts';
 import { ChainFold, Clamped, myHandle, wordsFold } from './threadfolded.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
 
@@ -176,6 +176,9 @@ function One(props: Props & { node: Node; folded: Set<number>; turn: (seq: numbe
   const chainUsual = chain !== null && threadStartsFolded(chain) && !held;
   const chainFolds = chain !== null && folds(chain, handle);
   const chainFolded = chainFolds && isFolded(chainKey, chainUsual);
+  useLayoutEffect(() => {
+    if (chain !== null && !chainFolded) sawOpen(chainKey);
+  }, [chainKey, chain !== null, chainFolded]);
   const longWords = wordsFold(props.topic, reply.seq, reply.body, handle);
   const stand = async () => {
     if (on === null) return;
