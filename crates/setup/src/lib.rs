@@ -21,6 +21,7 @@ pub mod followed;
 pub mod given;
 pub mod grown;
 pub mod kinds;
+pub mod released;
 pub mod retired;
 pub mod setups;
 pub mod usual;

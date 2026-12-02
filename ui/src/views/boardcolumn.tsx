@@ -49,6 +49,8 @@ const GUESS = 90;
 export interface Faces {
   words: string[];
   kinds: Row[];
+  /** The board's releases, which a card's face names the one it goes out in of (`releasing.ts`). */
+  releases: Row[];
   finished: string | undefined;
   parts: Map<string, { parts: string[]; done: number }>;
   /** What a card is part of, where it is a card of the board: its title. */
@@ -276,6 +278,7 @@ function same(one: CardProps, two: CardProps): boolean {
     JSON.stringify(one.blockers) === JSON.stringify(two.blockers) &&
     a.words.join('\n') === b.words.join('\n') &&
     a.kinds === b.kinds &&
+    a.releases === b.releases &&
     a.finished === b.finished &&
     a.actions === b.actions &&
     a.people === b.people &&
@@ -312,7 +315,7 @@ const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, s
       <span class="card-name">
         <Marked text={item.title} words={faces.words} />
       </span>
-      <CardKind card={item} kinds={faces.kinds} finished={faces.finished} parts={parts} parent={parent} />
+      <CardKind card={item} kinds={faces.kinds} releases={faces.releases} finished={faces.finished} parts={parts} parent={parent} />
       <Waiting item={item} actions={faces.actions} />
       {faces.stamps.length > 0 && <CardStamps row={rowOf(item)} shown={faces.stamps} people={faces.people} />}
       {hasMarks(item, holds, said, blockers) && (

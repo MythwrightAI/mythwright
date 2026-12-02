@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { assignedTo } from '../assigned.ts';
 import { asShown, inFormOrder, placeholderOf, saysOf } from '../cardfields.ts';
 import type { CardReview } from '../cardreview.ts';
+import { releaseUnmade } from '../releasing.ts';
 import { back } from '../drawerkept.ts';
 import { givable } from '../givable.ts';
 import { covers } from '../holds.ts';
@@ -137,15 +138,18 @@ export function CardInputs({
 export function ExtraInputs({ project, about, changes, filled, onFill, kept, self, review, fields }: { project: string; about: About; changes: boolean; filled: Filled; onFill: (change: Partial<Filled>) => void; kept?: (name: string) => unknown; self?: string; review?: Parameters<typeof placeholderOf>[1]; fields: Field[] }) {
   const held = me.value?.principal.scopes ?? [];
   const mayGive = (field: Field) => changes && [field.takes ?? []].flat().every((scope) => covers(held, scope));
+  const valueOf = (field: Field) => (field.name in filled.more ? filled.more[field.name] : kept?.(field.name));
+  // A board's Release is left out until somebody makes a release (`releasing.ts`).
+  const shown = inFormOrder(fields).filter((field) => !releaseUnmade(field, about.others[field.of[0] ?? '']?.rows, valueOf(field)));
   return (
     <>
-      {inFormOrder(fields).map((field) => (
+      {shown.map((field) => (
         <fieldset key={field.name} class="card-fields" disabled={!mayGive(field)}>
           <FieldInput
             key={field.name}
             project={project}
             field={asShown(field)}
-            value={field.name in filled.more ? filled.more[field.name] : kept?.(field.name)}
+            value={valueOf(field)}
             people={about.people}
             others={about.others}
             self={self}

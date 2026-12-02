@@ -349,3 +349,36 @@ async fn an_agent_asked_on_a_card_to_plan_it_adds_cards_that_are_part_of_it_and_
     let history = copy.run(&["board", "history", "shop-2"]).await;
     assert!(history.contains("shop-architect-1 added it"), "{history}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copy_of_the_program_puts_cards_in_a_release_as_the_first_runs_commands_are_written() {
+    let (_made, app) = copied("written-releases");
+    let copy = Started::told(&app.join(crate::places::PROGRAM), &["--walls", "off"]).await;
+    copy.register().await;
+    copy.run(&["project", "create", "Shop"]).await;
+    // The cards of the step before it, which go out in the release.
+    for title in ["Open the shop", "The till", "The shelves"] {
+        copy.run(&["board", "add", "shop", title]).await;
+    }
+    // A board starts with no release.
+    assert!(!copy.run(&["record", "list", "shop", "releases"]).await.contains("0.3.0"));
+
+    let commands = commands(&text_of("docs/first-run.md"), "## 11. Releases");
+    assert_eq!(commands.len(), 6, "{commands:?}");
+    let mut said = Vec::new();
+    for command in &commands {
+        let args: Vec<&str> = command.iter().map(String::as_str).collect();
+        said.push((args[..2].join(" "), copy.run(&args).await));
+    }
+    let listed = &said.iter().find(|(name, _)| name == "record list").unwrap().1;
+    assert!(listed.contains("0.3.0"), "{listed}");
+    // Each card goes out in the release, given by its name; the release went out on its day, as its tag.
+    for card in ["shop-2", "shop-3"] {
+        let shown = copy.run(&["record", "show", card]).await;
+        assert!(shown.contains("release: shop-releases-1"), "{shown}");
+    }
+    let release = copy.run(&["record", "show", "shop-releases-1"]).await;
+    for line in ["state: released", "released: 2026-12-19", "tag: v0.3.0", "target: 2026-12-20"] {
+        assert!(release.contains(line), "{release}");
+    }
+}

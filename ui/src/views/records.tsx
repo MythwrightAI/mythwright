@@ -55,6 +55,8 @@ import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
 import { DESIGNS } from '../designagent.ts';
 import { DesignReview } from './designagent.tsx';
+import { releasesOf } from '../releasing.ts';
+import { ReleaseCards } from './releasecards.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -121,6 +123,8 @@ function RowLink({ project, name, id }: { project: string; name: string; id: str
  */
 export function One({ project, name, row, back, closed, closedFor, at }: { project: string; name: string; row: Row; back?: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; at?: number }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
+  // A row of the table the board keeps its releases in is a release, whose page lists its cards (`releasecards.tsx`).
+  const releasing = releasesOf((collections.value[project] ?? []).find((each) => each.name === 'board')?.fields ?? []);
   const others = useNamed(project, table?.fields ?? [], name);
   // A field that names a record of this table is chosen from its own rows, as they were last read.
   const rows = rowsOf(project, name).rows.value;
@@ -138,7 +142,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : undefined} />
+      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }

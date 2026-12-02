@@ -90,7 +90,7 @@ export async function boardDetails({ page, out, expect }) {
   await page.locator('.column').first().waitFor();
   // The table beside the board has been read by the time its line says how many rows it has.
   const tables = await detailTables(page);
-  expect(`the board's tables in its Details, each with how many rows it has, got ${tables.join(' | ')}`, tables.join(' | ') === 'Extras 1 extra | Kinds 4 kinds');
+  expect(`the board's tables in its Details, each with how many rows it has, got ${tables.join(' | ')}`, tables.join(' | ') === 'Extras 1 extra | Kinds 4 kinds | Releases no releases yet');
   await page.locator('.table-details .tools-group[data-heading="Last edited"]').waitFor();
   const groups = await said(page);
   const at = (heading) => groups.findIndex((one) => one.startsWith(`${heading}:`));

@@ -167,7 +167,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A card's form calls the board's own relations to its cards what people call them, unless
   somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
   with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
-  **Kind** and `part_of` **Part of**, held first among what the board keeps (`inFormOrder`); and
+  **Kind**, `part_of` **Part of** and `release` **Release**, held first among what the board keeps
+  (`inFormOrder`), Release left out while the board has no release and the card names none
+  (`releaseUnmade` in `ui/src/releasing.ts`; the form reads the releases itself while the board it
+  was opened from had none, `useFilled`, so one made since is offered); and
   the picker says a card is found by typing part of its title. `blocking` is **Blocking**, the
   reverse of Waits on, which the daemon keeps in step (`board.md`).
 - **A blocked card** (`ui/src/blocked.ts`, with cases): what it waits on that is not in the board's
@@ -340,11 +343,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   and any table (`laid.tsx`); neither knows a card.
 - A record is done at the last option of its choice and begun anywhere past the first. The head
   of "can be begun" counts those at the first option and says where the rest are.
-- A card's `part_of` names another card of its board (a `record` of `board`), and its `kind` a row of
-  the board's `kinds`. A band is named by what the record of that id is called (`bandCalled`, the
+- A card's `part_of` names another card of its board (a `record` of `board`), its `kind` a row of
+  the board's `kinds`, and its `release` a row of the board's `releases`. A band is named by what the record of that id is called (`bandCalled`, the
   board's own rows in `named`); a view is offered to be gathered by a relation to its own table
   where two records share a value of it (`groupable`), and held to any relation a record fills
   (a filter), each said by what it names (`calledIn` in `views/layouts.tsx`).
+- **A board's releases** (`board.md`, *Releases*): a card's face says the release it goes out in
+  beside its kind (`.card-release`, `views/cardkind.tsx`), nothing where it names none; the board
+  is held to one by its Filter and gathered by Release as by any relation, as by Kind. Laid out as a
+  table, the board has no Release column until a release exists (`releaseUnmade` over its columns
+  in `views/board.tsx`). A row of the table the
+  board's `release` names (`releasesOf`) is a release, whose form has its own page over it
+  (`views/releasecards.tsx`, the `review` slot of `One` in `records.tsx`, as a design's review has):
+  where it stands, its cards counted by column and listed under each, read from the board once and
+  again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
+  tag, written as one change). The row is followed on `record.updated`, since the form is of the
+  row as it was opened. `cardreleases.mjs` checks it.
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across
