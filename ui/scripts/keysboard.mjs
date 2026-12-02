@@ -148,6 +148,8 @@ try {
       await page.keyboard.press('/');
       const box = await where(page);
       expect(`the board's search to have the keyboard, got ${box.what}`, box.what.startsWith('input.view-find-box'));
+      const look = await page.locator('.view-find-box').evaluate((one) => { const style = getComputedStyle(one); return { outline: style.outlineStyle, border: style.borderTopColor, shadow: style.boxShadow }; });
+      expect(`the board's search with no ring and no border as it has the keyboard, got ${JSON.stringify(look)}`, look.outline === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(look.border) && look.shadow === 'none');
       await page.keyboard.type('till');
       await page.waitForFunction(() => document.querySelectorAll('.board [data-card]').length === 1);
       await page.keyboard.press('Escape');
