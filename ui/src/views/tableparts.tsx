@@ -6,8 +6,9 @@
 //   choice offers, what filling it takes, a copy beside it, and deleting
 //   it behind a question), with a line to add one. The same lines for the
 //   same people: `added.ts` says which.
-// - **Automations**: what acts on the table's rows by itself: its
-//   automations, each made and changed here (`automations.tsx`). For a
+// - **Automations**: how the table's rows get here (the blueprint that
+//   declares it, what it hears and how its last run went, or people,
+//   `rowsource.tsx`), and what acts on them by itself: its automations, each made and changed here (`automations.tsx`). For a
 //   board, after them, the rules of its columns as the daemon says them
 //   (`rules.ts`, what the factory's bot does with each column's cards) and
 //   the rows of the project's `triggers` that run a pipeline when a card
@@ -39,6 +40,7 @@ import { openRow } from './records.tsx';
 import { whatIs } from './running.tsx';
 import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
 import { AutomationEditor, AutomationsList } from './automations.tsx';
+import { RowSource } from './rowsource.tsx';
 import { signs } from './signs.tsx';
 import { useBeside } from './sits.tsx';
 import type { Tuned } from './viewtune.tsx';
@@ -147,7 +149,13 @@ export function AutomationsPart({ at, table, board, tune, what, open }: { at: st
   if (which !== undefined) return <AutomationEditor which={which} table={table} tune={tune} what={what} open={open} />;
   return (
     <div class="tools-part-lines automations-part">
-      <AutomationsList table={table} tune={tune} what={what} open={open} />
+      <RowSource table={table} what={what} />
+      <div class="tools-group" role="group" aria-label={`What acts on its ${what === 'card' ? 'cards' : 'rows'}`} data-heading="What acts on its rows">
+        <div class="tools-heading" aria-hidden="true">
+          What acts on its {what === 'card' ? 'cards' : 'rows'}
+        </div>
+        <AutomationsList table={table} tune={tune} what={what} open={open} />
+      </div>
       <RulesPart table={table} board={board} />
     </div>
   );

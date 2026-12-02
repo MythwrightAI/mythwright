@@ -167,8 +167,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     }
   };
   const groups: Detail[] = [view.group, ...(lead?.() ?? [])];
-  // The table itself: what declares it, its properties, what acts on it by itself, and its rows in the Trash.
-  const blueprint = blueprintLine(table);
+  // The table itself: its properties, how its rows get here and what acts on them by itself, and its rows in the Trash.
   const changeable = columnsOf(table.fields).length;
   groups.push({
     heading: settingsCalled(tab),
@@ -176,7 +175,6 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
       ...(settings ?? []),
       ...(own?.() ?? []),
       ...[writtenLine(tab, table)].filter((line) => line !== null),
-      blueprint ? { ...blueprint, label: 'Source' } : { said: <span class="faint">Declared by no blueprint that is running</span> },
       { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
       { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },
       { label: `View archived ${what}s`, mark: signs.archive(), opens: 'archived', act: () => open('archived') },

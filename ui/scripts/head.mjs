@@ -49,7 +49,7 @@ import { addresses } from './headaddress.mjs';
 import { whileChanging } from './opening.mjs';
 import { pageErrors } from './networked.mjs';
 import { boardDetails, boardDetailsAt, boardDetailsOnPhone } from './boarddetails.mjs';
-import { closeTools, detailGroups, detailLine, detailLines, openDetails, toolsOf } from './gear.mjs';
+import { closeTools, detailGroups, detailLine, detailLines, openDetails, openPart, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -385,10 +385,10 @@ try {
   await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details .tools-group[data-heading="Last edited"] .table-details-lines')?.textContent?.trim() ?? ''));
   const grouped = (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
   expect(
-    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and its blueprint among its own, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
+    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and what is done with it, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
     grouped.length === 5 &&
       /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Dependencies (On|Off) \| Load limit None \| Conditional colour None \| Chart \| Copy link to view$/.test(grouped[0]) &&
-      /^Table settings: Rename… \| Rows written by People \| Source tables \| Edit properties \d+ properties \| Automations \| View archived tickets$/.test(grouped[1]) &&
+      /^Table settings: Rename… \| Rows written by People \| Edit properties \d+ properties \| Automations \| View archived tickets$/.test(grouped[1]) &&
       grouped.slice(2, 4).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
       /^Last edited: Ada · /.test(grouped[4]),
   );
@@ -396,7 +396,8 @@ try {
   const [headBefore, tableBefore] = [await boxes(), await tableAt()];
   await page.screenshot({ path: `${out}/head-08-details-of-a-table.png` });
   // Its source opens what declared the table: the page of what runs the blueprint.
-  await detailLine(page, /^Source/);
+  await openPart(page, 'Automations');
+  await page.locator('[data-source]').click();
   await page.locator('.blueprint-page[data-blueprint^="tables"]').waitFor();
   // What a project runs, held to the project as its own page holds it.
   await open('/table/shop/tickets', 'Shop tickets');

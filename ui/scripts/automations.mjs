@@ -30,7 +30,6 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
@@ -44,13 +43,6 @@ const repo = resolve('..');
 const data = join(out, 'automations-data');
 const home = join(out, 'automations-home');
 
-const TABLES = blueprint({
-  name: 'insights',
-  description: 'A table of builds that a script says and this keeps.',
-  holds: ['projects'],
-  steps: [{ key: 'builds', do: 'collection.ensure', with: { name: 'builds', title: 'Build times', by_hand: false, fields: { title: { type: 'text', required: true }, seconds: { type: 'number' }, result: { type: 'choice', of: ['passed', 'failed'] } } } }],
-});
-
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
@@ -59,7 +51,9 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const build = async (title, seconds) => cli('record', 'add', 'shop', 'builds', `title=${title}`, `seconds=${seconds}`, 'result=passed');
+/** A build said by a script outside, with a key that says builds and nothing else: what keeps the table hears it and adds the row. */
+let key = '';
+const build = async (worktree, seconds) => run(binary, ['emit', 'build.ran', '--data', JSON.stringify({ kind: 'check', built: 'gate', worktree, seconds, result: 'passed', project: 'shop' }), '--token', key, '--url', url], { cwd: repo, env });
 
 let failed = null;
 /** The page a failure is looked at on. */
@@ -69,10 +63,12 @@ try {
   await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'shop', '--project', 'shop');
-  await loaded(cli, home, TABLES);
+  await cli('apply', 'std/board', '--project', 'shop');
+  await cli('blueprint', 'load', 'examples/insights/insights.js');
   await cli('apply', 'insights', '--project', 'shop');
-  await build('gate 1', 1500);
-  await build('gate 2', 600);
+  key = JSON.parse((await cli('key', 'ci', '--scope', 'emit:build.ran', '--json')).stdout).token;
+  await build('w1', 1500);
+  await build('w2', 600);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -110,8 +106,8 @@ try {
     await nav.getByText('Shop', { exact: true }).waitFor();
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
-    await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Build times', exact: true }).first().click();
-    await page.getByText('gate 2', { exact: true }).first().waitFor();
+    await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Build-times', exact: true }).first().click();
+    await page.getByText('check gate · w2', { exact: true }).first().waitFor();
   };
   const waits = async (page, unread, why) =>
     page
@@ -152,6 +148,13 @@ try {
   expect('an empty panel to say nothing happens by itself yet', (await part.innerText()).includes('Nothing happens by itself yet'));
   await page.screenshot({ path: `${out}/automations-1-empty.png` });
 
+  // ── How its rows get here ──
+  const source = part.locator('.rows-source');
+  await source.locator('[data-heard]', { hasText: /^Hears build\.ran · last .*, said by something outside the factory \(the key ci\)$/ }).waitFor();
+  await source.getByRole('button', { name: /^Last ran .*, and went well$/ }).waitFor();
+  expect(`the blueprint that keeps it, by its name, got "${await source.innerText()}"`, (await source.locator('[data-source]').innerText()).includes('insights'));
+  expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
+
   // ── Made by hand ──
   await part.getByRole('button', { name: 'New automation' }).click();
   const editor = page.locator('.automation-editor');
@@ -177,10 +180,10 @@ try {
   await editor.getByRole('button', { name: 'Try it on a row' }).click();
   const tried = editor.locator('.automation-tried');
   await tried.and(page.locator('[data-matches="false"]')).waitFor();
-  expect(`the newest not to match, got "${await tried.innerText()}"`, (await tried.innerText()).includes('gate 2') && (await tried.innerText()).includes('gate 2 took 600 seconds'));
-  await editor.getByLabel('Which row to try it on').selectOption({ label: 'gate 1' });
+  expect(`the newest not to match, got "${await tried.innerText()}"`, (await tried.innerText()).includes('check gate · w2') && (await tried.innerText()).includes('check gate · w2 took 600 seconds'));
+  await editor.getByLabel('Which row to try it on').selectOption({ label: 'check gate · w1' });
   await tried.and(page.locator('[data-matches="true"]')).waitFor();
-  expect('what would be said of the one that matches', (await tried.innerText()).includes('gate 1 took 1500 seconds'));
+  expect('what would be said of the one that matches', (await tried.innerText()).includes('check gate · w1 took 1500 seconds'));
   await page.screenshot({ path: `${out}/automations-3-tried.png` });
   await waits(page, 0, 'once it was tried');
 
@@ -194,31 +197,31 @@ try {
   await apart(page, 'the list');
 
   // ── A row over it, one under it, a second over it ──
-  await build('gate 3', 1265);
+  await build('w3', 1265);
   await waits(page, 1, 'once a build over it was recorded');
-  await one.getByRole('button', { name: /^Last acted .* on gate 3$/ }).waitFor();
-  await build('gate 4', 300);
-  await build('gate 5', 1900);
+  await one.getByRole('button', { name: /^Last acted .* on check gate · w3$/ }).waitFor();
+  await build('w4', 300);
+  await build('w5', 1900);
   await waits(page, 2, 'once a second was, and none for the one under it');
-  await one.getByRole('button', { name: /^Last acted .* on gate 5$/ }).waitFor();
+  await one.getByRole('button', { name: /^Last acted .* on check gate · w5$/ }).waitFor();
   await page.screenshot({ path: `${out}/automations-4-acted.png` });
   // What it acted on opens the row.
-  await one.getByRole('button', { name: /^Last acted .* on gate 5$/ }).click();
-  await drawerAtRest(page).getByText('gate 5', { exact: true }).first().waitFor();
+  await one.getByRole('button', { name: /^Last acted .* on check gate · w5$/ }).click();
+  await drawerAtRest(page).getByText('check gate · w5', { exact: true }).first().waitFor();
   await page.locator('.drawer').getByRole('button', { name: /^Close/ }).first().click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
   // ── The line in the inbox opens the row ──
   await page.locator('.rail .rail-inbox').first().click();
   const box = page.getByRole('navigation', { name: 'Inbox' });
-  const line = box.locator('.inbox-line', { hasText: 'gate 3 took 1265 seconds' });
+  const line = box.locator('.inbox-line', { hasText: 'check gate · w3 took 1265 seconds' });
   await line.waitFor();
   expect(`the line to be from the factory's bot, got "${await line.locator('.inbox-from').innerText()}"`, (await line.locator('.inbox-from').innerText()) === 'conductor');
   await page.screenshot({ path: `${out}/automations-5-inbox.png` });
   await line.locator('.inbox-open').click();
-  await page.locator('.told-page, .told, .view').getByText('gate 3 took 1265 seconds').first().waitFor();
+  await page.locator('.told-page, .told, .view').getByText('check gate · w3 took 1265 seconds').first().waitFor();
   await page.screenshot({ path: `${out}/automations-6-line.png` });
-  const opens = page.locator('.view').getByRole('button', { name: /gate 3/ }).or(page.locator('.view').getByRole('link', { name: /gate 3/ })).first();
+  const opens = page.locator('.view').getByRole('button', { name: /check gate · w3/ }).or(page.locator('.view').getByRole('link', { name: /check gate · w3/ })).first();
   await opens.click();
   await page.locator('.drawer, .record-page, .view').getByText('1265').first().waitFor();
 
@@ -229,9 +232,9 @@ try {
   await one.waitFor();
   await one.getByRole('switch').click();
   await one.getByText('Off', { exact: true }).waitFor();
-  await build('gate 6', 5000);
-  await page.getByText('gate 6', { exact: true }).first().waitFor();
-  await one.getByRole('button', { name: /on gate 5$/ }).waitFor();
+  await build('w6', 5000);
+  await page.getByText('check gate · w6', { exact: true }).first().waitFor();
+  await one.getByRole('button', { name: /on check gate · w5$/ }).waitFor();
 
   // ── Edit, going back and Duplicate ──
   await one.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -279,6 +282,16 @@ try {
   await editor.waitFor();
   await apart(page, 'the editor at 900px');
   await page.screenshot({ path: `${out}/automations-7-narrow.png` });
+
+  // ── The bot's page lists them, and opens the table's panel ──
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto(`${url}/#/members/bots`);
+  const own = page.locator('.bot-automations');
+  await own.locator('[data-automation]').first().waitFor();
+  expect(`the bot's page to say each, where it is and how it is, got "${await own.innerText()}"`, /Shop · .*Off/.test(await own.innerText()) && (await own.innerText()).includes('When a row comes to match Result is any of failed'));
+  await page.screenshot({ path: `${out}/automations-9-bot.png` });
+  await own.locator('[data-automation]').first().click();
+  await toolsOf(page).locator('.automation', { hasText: 'Slow builds' }).waitFor();
 
   // ── A member who may not change records reads them ──
   const nell = await signedIn('ada@example.com', { viewport: { width: 1360, height: 900 } }, async (context) =>

@@ -51,6 +51,8 @@ export interface Automation {
   wrong: string | null;
   last?: Acted;
   held?: Acted;
+  /** The table's columns it names. */
+  fields?: Field[];
   /** Of every project's, what its project is called. */
   project_called?: string;
 }

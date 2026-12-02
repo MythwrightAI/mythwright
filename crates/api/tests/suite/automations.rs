@@ -131,6 +131,14 @@ async fn a_row_that_comes_to_match_is_told_once_and_one_that_does_not_begins_no_
     assert_eq!(acted(&rig, mark, &next).await, "");
     assert_eq!(lines(&rig).await.len(), 2);
 
+    // What it did is kept where its table's line says.
+    let kept = crate::apart::rows_are_kept_where_their_lines_say(&rig).await;
+    let own = journal::apart() != Some(false);
+    assert!(
+        !own || kept.iter().any(|(of, table, rows)| of == "shop" && *table == "automation_acts" && *rows == 3),
+        "{kept:?}"
+    );
+
     // Switched off, none.
     let (status, off) = rig
         .call(

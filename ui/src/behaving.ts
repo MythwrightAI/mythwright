@@ -21,7 +21,9 @@ export interface Setting {
 
 /** Something a blueprint that stands is begun for. */
 export interface Hears {
+  name?: string;
   on?: string;
+  every?: string | null;
   at?: string | null;
   where?: Record<string, unknown>;
   scope?: string | null;
@@ -31,6 +33,8 @@ export interface Hears {
 export interface Meta {
   name: string;
   version: string;
+  /** What it is, in a sentence of its own. */
+  description?: string;
   takes?: Setting[];
   hears?: Hears[];
   does?: string[];
