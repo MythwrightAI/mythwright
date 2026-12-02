@@ -19,6 +19,13 @@
 //! document only where its file is not in a folder kept from them. An edge
 //! to anything left out is left out with it (`kernel::graph::joined`).
 //!
+//! **It says what of each table it read draws it** (`tables`): the field a
+//! thing is called by and the fields its links are read from (a page's
+//! words and where it is placed, a document's words, the fields that name),
+//! so that whoever follows what is said of a record can tell a change that
+//! moves the graph (a link, a placing: read it again) from a new title
+//! (that thing named anew) from a change that is no part of it.
+//!
 //! How long a reading took is measured (`topics.graph`). Two thousand pages
 //! of about 4 KB, each linking to two others, and a thousand cards, two in
 //! three part of another (three thousand things, 4,660 links, 554 KB as
@@ -59,8 +66,14 @@ impl Topics {
         let started = Instant::now();
         let space = self.studio.workspaces.get(named).await?;
         let mut found = Graph::default();
-        if asked.wants("topic") {
-            self.pages_of(&space, asked, by, &mut found).await?;
+        let mut drawing = Vec::new();
+        if asked.wants("topic") && self.pages_of(&space, asked, by, &mut found).await? {
+            drawing.push(drawn_by(
+                FACTORY,
+                TOPICS,
+                Some("title"),
+                PAGE.iter().copied().filter(|cell| *cell != "title"),
+            ));
         }
         for project in space.projects.iter().filter(|project| asked.holds(Some(project))) {
             let tables = self.studio.collections.list(Some(project)).await?;
@@ -73,15 +86,23 @@ impl Topics {
                 {
                     continue;
                 }
+                let naming = naming(table).into_iter().map(|field| field.name.as_str());
                 match table.store {
                     Store::Documents if asked.wants("document") => {
-                        self.documents_of(table, by, &mut found).await?
+                        self.documents_of(table, by, &mut found).await?;
+                        drawing.push(drawn_by(
+                            project,
+                            &table.name,
+                            Some("title"),
+                            ["body"].into_iter().chain(naming),
+                        ));
                     }
                     Store::Documents | Store::Mockups => {}
                     _ => {
                         let kind = if table.name == studio::board::BOARD { "card" } else { "record" };
                         if asked.wants(kind) {
                             self.records_of(table, kind, &mut found).await?;
+                            drawing.push(drawn_by(project, &table.name, title_of(table), naming));
                         }
                     }
                 }
@@ -89,20 +110,20 @@ impl Topics {
         }
         let graph = joined(found.nodes, found.edges);
         self.journal.measure("topics.graph", &[], started.elapsed().as_secs_f64() * 1000.0, true);
-        Ok(json!({ "workspace": space.id, "nodes": graph.nodes, "edges": graph.edges }))
+        Ok(json!({ "workspace": space.id, "nodes": graph.nodes, "edges": graph.edges, "tables": drawing }))
     }
 
-    /// The pages of the workspace's wikis and of its projects', each with its links.
+    /// The pages of the workspace's wikis and of its projects', each with its links: whether they were read.
     async fn pages_of(
         &self,
         space: &Workspace,
         asked: &Asked,
         by: &Principal,
         found: &mut Graph,
-    ) -> Result<()> {
-        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(()) };
+    ) -> Result<bool> {
+        let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await else { return Ok(false) };
         if table.may_read(by).is_err() {
-            return Ok(());
+            return Ok(false);
         }
         for (id, _, cells) in self.studio.collections.cells(&table, PAGE).await? {
             let project = match Place::of(&cells) {
@@ -119,7 +140,7 @@ impl Topics {
             }
             found.nodes.push(Node::new(&id, "topic", text(&cells, "title"), project.as_deref()));
         }
-        Ok(())
+        Ok(true)
     }
 
     /// The documents of a library, but those in a folder kept from `by`, each with its links and what its fields name.
@@ -162,24 +183,39 @@ impl Topics {
 
     /// The cards of a board, or the records of another table, each with what its fields name.
     async fn records_of(&self, table: &Collection, kind: &str, found: &mut Graph) -> Result<()> {
-        // What a record is known by: the field called `title`, else its first text, as the client takes it.
-        let title = table
-            .fields
-            .iter()
-            .find(|field| field.name == "title")
-            .or_else(|| table.fields.iter().find(|field| field.kind == "text"));
+        let title = title_of(table);
         let naming = naming(table);
         let mut read: Vec<&str> = naming.iter().map(|field| field.name.as_str()).collect();
-        read.extend(title.map(|field| field.name.as_str()));
+        read.extend(title);
         for (id, _, cells) in self.studio.collections.cells(table, &read).await? {
             named_by(&naming, &id, &cells, found);
-            let said = title.map(|field| text(&cells, &field.name)).unwrap_or_default();
+            let said = title.map(|field| text(&cells, field)).unwrap_or_default();
             let mut node = Node::new(&id, kind, said, Some(&table.project));
             node.table = Some(table.name.clone());
             found.nodes.push(node);
         }
         Ok(())
     }
+}
+
+/// What a record is known by: the field called `title`, else its first text, as the client takes it.
+fn title_of(table: &Collection) -> Option<&str> {
+    table
+        .fields
+        .iter()
+        .find(|field| field.name == "title")
+        .or_else(|| table.fields.iter().find(|field| field.kind == "text"))
+        .map(|field| field.name.as_str())
+}
+
+/// What of a table read draws its things: the field each is called by, and those its links are read from.
+fn drawn_by<'a>(
+    project: &str,
+    name: &str,
+    title: Option<&str>,
+    links: impl IntoIterator<Item = &'a str>,
+) -> Value {
+    json!({ "project": project, "name": name, "title": title, "links": links.into_iter().collect::<Vec<_>>() })
 }
 
 /// The fields of a table that name records of another (or of itself).

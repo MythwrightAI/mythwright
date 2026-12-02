@@ -1,7 +1,8 @@
 // A workspace's graph as the page has it: its wikis' pages, its projects'
 // documents, cards and records, and what links them, read from the daemon
-// once (`GET /api/workspaces/{id}/graph`) and again whenever something it
-// holds may have changed (`touches`), never on a timer.
+// once (`GET /api/workspaces/{id}/graph`) and again whenever what it holds
+// may have changed shape (`touched`), never on a timer; a thing given a new
+// title is named anew where it is drawn, and nothing is read for it.
 //
 // What is drawn of it (`drawnOf`), what each thing is drawn as, which is
 // beside which, which one the arrows go to (`toward`), what its drawer
@@ -47,11 +48,22 @@ export interface GraphEdge {
   via: string;
 }
 
+/** What of a table read draws its things: the field each is called by, and those its links are read from. */
+export interface TableDrawn {
+  /** Its project; `@` for the factory's own (the pages). */
+  project: string;
+  name: string;
+  title: string | null;
+  links: string[];
+}
+
 /** A workspace's graph as it was read. */
 export interface Read {
   workspace: string;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Of each table read, what draws its things; nothing from a daemon from before it said so. */
+  tables?: TableDrawn[];
 }
 
 const at = (text: string) => encodeURIComponent(text);
@@ -69,6 +81,8 @@ export interface Drawn {
   index: Map<string, number>;
   ins: number[][];
   outs: number[][];
+  /** Each edge's two ends by their places, one after the other: what an edge is drawn by, looked up once. */
+  ends: Int32Array;
 }
 
 /** Whether a thing's title holds what was sought, whatever its capitals. */
@@ -88,14 +102,17 @@ export function drawnOf(read: Read | null, kinds: readonly Kind[], sought: strin
   const edges = (read?.edges ?? []).filter((edge) => index.has(edge.from) && index.has(edge.to) && edge.from !== edge.to);
   const ins = nodes.map(() => new Set<number>());
   const outs = nodes.map(() => new Set<number>());
-  for (const edge of edges) {
+  const ends = new Int32Array(edges.length * 2);
+  edges.forEach((edge, e) => {
     const from = index.get(edge.from)!;
     const to = index.get(edge.to)!;
+    ends[e * 2] = from;
+    ends[e * 2 + 1] = to;
     outs[from]!.add(to);
     ins[to]!.add(from);
-  }
+  });
   const counted = nodes.map((node, i) => ({ ...node, links_in: ins[i]!.size, links_out: outs[i]!.size }));
-  return { nodes: counted, edges, index, ins: ins.map((one) => [...one]), outs: outs.map((one) => [...one]) };
+  return { nodes: counted, edges, index, ins: ins.map((one) => [...one]), outs: outs.map((one) => [...one]), ends };
 }
 
 /** The things beside the one at `i`: those it links to and those that link to it. */
@@ -190,24 +207,46 @@ export function viaSaid(via: string): string {
   return via === 'link' ? 'links' : via.replace(/_/g, ' ');
 }
 
+/** What something said does to a graph: moves it (a thing or a link made or taken away: read it again), names a thing anew, or nothing. */
+export type Touch = 'shape' | { titled: string; title: string } | null;
+
 /**
- * Whether something said may change the graph of a workspace whose
- * projects are `projects`: a page (whatever its place: which workspace a
- * page is of is the daemon's to say), a card or a record of one of them, a
- * document of one written, a table declared, or where a project is.
+ * What something said does to the graph of a workspace whose projects are
+ * `projects`, by what the graph said of its tables (`tables`, of the read
+ * it is drawn from). A thing made or taken away of a table drawn, a field
+ * its links are read from changed, a table declared, a page put elsewhere,
+ * a document written, or where a project is: its shape, and it is read
+ * again. A thing's title changed and nothing of its links: that thing
+ * named anew, where what was said carries the title (else read again). A
+ * change of anything else of it (its column, who it is given to, a
+ * comment), or of a table not drawn: nothing. A page is heard as a record
+ * of the factory's table of pages (`@`); what else is said of a page (it
+ * was revised, answered, followed) is heard as its record is.
  */
-export function touches(event: Pick<FleetEvent, 'topic' | 'data'>, projects: readonly string[]): boolean {
+export function touched(event: Pick<FleetEvent, 'topic' | 'data'>, projects: readonly string[], tables: readonly TableDrawn[] | undefined): Touch {
   const { topic, data } = event;
   const project = typeof data?.project === 'string' ? data.project : null;
-  if (topic.startsWith('topic.')) return true;
-  if (topic.startsWith('workspace.') || topic === 'project.placed' || topic === 'project.removed') return true;
-  // What is said of a card or a record that changes nothing of what it is called or names (a move, a comment) is not heard.
-  if (WRITTEN.test(topic) || topic.startsWith('collection.')) return project === '@' || (project !== null && projects.includes(project));
-  if (topic === 'project.file.changed') return project !== null && projects.includes(project) && typeof data?.path === 'string' && data.path.endsWith('.md');
-  return false;
+  const ours = project === '@' || (project !== null && projects.includes(project));
+  if (topic.startsWith('workspace.') || topic === 'project.placed' || topic === 'project.removed' || topic === 'topic.placed') return 'shape';
+  if (topic.startsWith('collection.')) return ours ? 'shape' : null;
+  if (topic === 'project.file.changed') return ours && typeof data?.path === 'string' && data.path.endsWith('.md') ? 'shape' : null;
+  const written = WRITTEN.exec(topic);
+  if (!written || !ours) return null;
+  const name = written[1] === 'board.item' ? 'board' : typeof data?.collection === 'string' ? data.collection : null;
+  // From a daemon that says nothing of its tables, whatever is written of one of them may change it.
+  if (!tables) return 'shape';
+  const table = tables.find((one) => one.project === project && one.name === name);
+  if (!table) return null;
+  if (written[2] !== 'updated') return 'shape';
+  const changed = Array.isArray(data?.changed) ? (data.changed as unknown[]).filter((one): one is string => typeof one === 'string') : null;
+  if (!changed || changed.some((field) => table.links.includes(field))) return 'shape';
+  if (table.title === null || !changed.includes(table.title)) return null;
+  const now = data?.now && typeof data.now === 'object' ? (data.now as Record<string, unknown>)[table.title] : undefined;
+  const title = typeof now === 'string' ? now : name === 'board' && table.title === 'title' && typeof data?.title === 'string' ? data.title : null;
+  return title !== null && typeof data?.id === 'string' ? { titled: data.id, title } : 'shape';
 }
 
 const WRITTEN = /^(record|board\.item)\.(created|updated|removed)$/;
 
-/** The events `touches` is asked of. */
-export const FOLLOWED = ['topic.*', 'record.*', 'board.item.*', 'collection.*', 'workspace.*', 'project.placed', 'project.removed', 'project.file.changed'];
+/** The events `touched` is asked of. */
+export const FOLLOWED = ['record.*', 'board.item.*', 'collection.*', 'workspace.*', 'topic.placed', 'project.placed', 'project.removed', 'project.file.changed'];

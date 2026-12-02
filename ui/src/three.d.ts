@@ -124,6 +124,7 @@ declare module 'three' {
     instanceColor: BufferAttribute | null;
     setMatrixAt(index: number, matrix: Matrix4): void;
     setColorAt(index: number, colour: Color): void;
+    computeBoundingSphere(): void;
   }
   export class LineSegments extends Object3D {
     constructor(geometry?: BufferGeometry, material?: Material);
