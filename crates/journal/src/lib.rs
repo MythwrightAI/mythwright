@@ -80,6 +80,12 @@ impl Downgraded {
     pub fn is_given_back(&self) -> bool {
         self.0.strong_count() == 0
     }
+
+    /// The journal, where something still holds it: for what the journal
+    /// itself holds, which would otherwise hold it for ever.
+    pub fn upgrade(&self) -> Option<Journal> {
+        self.0.upgrade().map(|inner| Journal { inner })
+    }
 }
 
 struct Inner {

@@ -12,6 +12,7 @@ mod managed;
 mod members;
 mod taken;
 mod telling;
+mod whole;
 
 use std::path::PathBuf;
 use std::sync::Arc;

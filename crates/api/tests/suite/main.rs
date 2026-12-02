@@ -184,6 +184,7 @@ mod models;
 mod moment;
 mod moved;
 mod noted;
+mod notices;
 mod observed;
 mod opened;
 mod ordered;

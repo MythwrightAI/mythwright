@@ -45,6 +45,9 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "elevated_did" => "kept.elevation",
         // What somebody follows, and what changed in it, by who.
         "follows" | "follow_changes" => "kept.who",
+        // Which notices somebody is told, by who; the kinds of them, by their name.
+        "notice_choices" => "kept.who",
+        "notice_kinds" => "kept.kind",
         "workspace_channels" => "kept.channel",
         // What is in the Trash by what it was: a record of the project.
         "trash" => "kept.thing",

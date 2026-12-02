@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LISTED, LOG_TALLEST, LOG_WIDTH, badgeOf, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
+import { LOG_TALLEST, LOG_WIDTH, badgeOf, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
 import type { Line } from './inbox.ts';
 
 const ME = 'user:acct_nell';
@@ -32,13 +32,10 @@ test('the bell says how many wait in no more than two digits, and nothing where 
   assert.equal(bellCalled(2, 5), 'Notifications, 2 unread, and 5 unread in channels of another workspace');
 });
 
-test('the log lists the box as it is given, leaving an archived conversation to the inbox, and no more than it holds', () => {
+test('the log lists the bell as it is given, leaving an archived conversation to the inbox', () => {
   const archived = line('z', { kind: 'message' }, { conversation: true, channel_archived: true, channel_title: 'Old' });
   const lines = [line('a'), archived, line('b', { read: 5 })];
-  assert.deepEqual(listedOf(lines), { lines: [lines[0], lines[2]], more: 0 });
-  const many = Array.from({ length: LISTED + 3 }, (_, at) => line(`n${at}`));
-  const listed = listedOf(many);
-  assert.deepEqual([listed.lines.length, listed.more, listed.lines[0]!.id], [LISTED, 3, 'n0']);
+  assert.deepEqual(listedOf(lines), [lines[0], lines[2]]);
 });
 
 test('a line says what happened in a few words after who it is from', () => {
@@ -55,6 +52,8 @@ test('a line says what happened in a few words after who it is from', () => {
   assert.equal(happened(line('f', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.commented' } })), 'commented on Plans › Roadmap');
   assert.equal(happened(line('g', { kind: 'followed', said: undefined, on_record: { ...page, topic: 'record.revised', did: 'Revised the page' } })), 'changed Plans › Roadmap');
   assert.equal(happened(line('h', { kind: 'following', why: 'digest', said: undefined })), 'what you follow changed');
+  const notice = line('n', { kind: 'notice', why: 'card.added', about: 'card:shop-4', says: 'Odo added “Till” to the Shop board', said: undefined });
+  assert.equal(happened(notice), 'Odo added “Till” to the Shop board');
 });
 
 test('a workspace where something waits is listed, the most first, and never the one showing', () => {

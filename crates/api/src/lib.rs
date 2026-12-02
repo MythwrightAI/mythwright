@@ -678,8 +678,9 @@ impl Node {
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
         tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
-        tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
+        tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
+        tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
 
         // Said once everything is taken up, and before what waited for
         // that is let through: whatever hears it hears it first.

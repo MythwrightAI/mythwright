@@ -53,6 +53,12 @@
 //! is asked where who is in a kept channel is ([`crate::kept`]'s answer
 //! for the journal), and is the owner, holding [`READ`].
 //!
+//! **The bell.** A line is in the inbox, what waits on its owner, or on
+//! their bell, news (`bell`, decided as it is told:
+//! [`crate::notices`]); listing, counting and reading all at once here
+//! are of the inbox, and of the bell in [`crate::bell`]. A line of either
+//! is read, made unread and put away by its id alike.
+//!
 //! **Archived.** A line whose place is an archived channel stays,
 //! listed and opening it, and waits unread for nobody: it is no part
 //! of how many lines wait, and nothing said of a channel raises it
@@ -121,6 +127,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     "
     ALTER TABLE inbox ADD COLUMN agent TEXT;
 ",
+    crate::notices::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -143,6 +150,9 @@ pub enum Kind {
     /// anything they follow in an hour or a day: about the thing (and the
     /// period), opening it, in words of its own (`crate::following`).
     Following,
+    /// News said from an event, on the bell (`crate::noticing`): about
+    /// what it opens (`card:<id>`), `why` its kind, in words of its own.
+    Notice,
 }
 
 impl Kind {
@@ -154,6 +164,7 @@ impl Kind {
             Kind::Commented => "commented",
             Kind::Followed => "followed",
             Kind::Following => "following",
+            Kind::Notice => "notice",
         }
     }
 
@@ -164,6 +175,7 @@ impl Kind {
             "commented" => Kind::Commented,
             "followed" => Kind::Followed,
             "following" => Kind::Following,
+            "notice" => Kind::Notice,
             _ => Kind::Named,
         }
     }
@@ -206,6 +218,12 @@ pub struct Line {
     /// before this was kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
+    /// Whether it is on the bell, as news, and not in the inbox
+    /// (`crate::notices`): a line told before there was a bell is not.
+    pub bell: bool,
+    /// The project a notice is of, where it is of one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
     /// How many times it was told.
     pub count: u32,
     /// When it was first told, and when it was last.
@@ -244,6 +262,8 @@ pub struct Tell {
     pub parts: Option<serde_json::Value>,
     /// Whose words it hands on, where they are an agent's ([`Line::agent`]).
     pub agent: Option<String>,
+    /// Of a notice: its project and what hearing its event takes.
+    pub noticed: Option<crate::noticing::Noticed>,
 }
 
 impl Tell {
@@ -261,6 +281,7 @@ impl Tell {
             said_by: None,
             parts: None,
             agent: None,
+            noticed: None,
         }
     }
 
@@ -279,13 +300,14 @@ impl Tell {
             said_by: Some(message.to_string()),
             parts: None,
             agent: None,
+            noticed: None,
         }
     }
 }
 
-const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent";
+pub(crate) const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent, bell, project";
 
-fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
+pub(crate) fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
     Ok(Line {
         id: row.get(0)?,
         owner: row.get(1)?,
@@ -303,6 +325,8 @@ fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
         away: row.get(13)?,
         parts: row.get::<_, Option<String>>(14)?.and_then(|kept| serde_json::from_str(&kept).ok()),
         agent: row.get(15)?,
+        bell: row.get(16)?,
+        project: row.get(17)?,
     })
 }
 
@@ -333,14 +357,15 @@ pub(crate) fn owns(actor: &str) -> bool {
 /// the one question every reading of it asks ([`crate::kept`]). The
 /// message of a line of somebody named is what it is about; of a line
 /// of a conversation, the one that raised it last.
-fn passed_over(
+pub(crate) fn passed_over(
     connection: &rusqlite::Connection,
     memory: &Memory,
     owner: &str,
     held: &[String],
     lines: &[String],
 ) -> rusqlite::Result<HashSet<String>> {
-    let mut over = HashSet::new();
+    // A notice of what they may no longer read, or hear of.
+    let mut over = crate::noticing::passed_over(connection, memory, owner, held, lines)?;
     // A line of something said on a record its owner may no longer read
     // as things stand, or that no table there is owns, is passed over the
     // same way, and so is one of a page they follow (a record too):
@@ -394,17 +419,19 @@ fn passed_over(
 /// holds `held`: those that would be listed, but for a line whose place
 /// is an archived channel, which is listed and opens it, and waits for
 /// nobody ([`crate::archived`]).
-fn unread_of(
+pub(crate) fn unread_of(
     connection: &rusqlite::Connection,
     memory: &Memory,
     owner: &str,
     held: &[String],
+    bell: bool,
 ) -> rusqlite::Result<Vec<String>> {
     let mut unread = connection.prepare(
-        "SELECT id FROM inbox WHERE owner = ?1 AND read IS NULL AND away IS NULL
+        "SELECT id FROM inbox WHERE owner = ?1 AND bell = ?2 AND read IS NULL AND away IS NULL
          AND place NOT IN (SELECT id FROM channels WHERE archived IS NOT NULL) ORDER BY rowid",
     )?;
-    let lines: Vec<String> = unread.query_map([owner], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+    let lines: Vec<String> =
+        unread.query_map(params![owner, bell], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
     let over = passed_over(connection, memory, owner, held, &lines)?;
     Ok(lines.into_iter().filter(|id| !over.contains(id)).collect())
 }
@@ -436,12 +463,15 @@ pub(crate) fn no_line(id: &str) -> Error {
 /// The keeper of every box.
 #[derive(Clone)]
 pub struct Inbox {
-    journal: Journal,
+    pub(crate) journal: Journal,
     /// What says what somebody holds now ([`Inbox::holds_with`]).
     holding: Arc<OnceLock<Arc<Holding>>>,
     /// Who is in each kept channel, and which agents are of one as a
     /// person is: what whether a line's channel is read is asked of.
     pub(crate) memory: Arc<Memory>,
+    /// Woken as a kind of notice changes, for whoever tells them to hear
+    /// what the kinds are said from now (`crate::noticing`).
+    pub(crate) noticed: Arc<tokio::sync::Notify>,
 }
 
 /// What says what an actor holds now (an account by what it is, an
@@ -453,7 +483,9 @@ pub type Holding = dyn Fn(&rusqlite::Connection, &str) -> rusqlite::Result<Vec<S
 impl Inbox {
     pub(crate) async fn open(journal: Journal, memory: Arc<Memory>) -> Result<Inbox> {
         journal.db().migrate("inbox", SCHEMA).await?;
-        Ok(Inbox { journal, holding: Arc::default(), memory })
+        journal.db().call(|connection| crate::notices::seed(connection)).await?;
+        let _ = memory.journal.set(journal.downgrade());
+        Ok(Inbox { journal, holding: Arc::default(), memory, noticed: Arc::default() })
     }
 
     /// What `owner` holds now, as the write under way reads it.
@@ -494,16 +526,17 @@ impl Inbox {
         self.holding.get().map(|holding| holding(connection, owner)).transpose()
     }
 
-    /// How many lines wait unread in `owner`'s box, as its owner may
-    /// read things in the write under way.
-    fn waiting(&self, connection: &rusqlite::Connection, owner: &str) -> rusqlite::Result<usize> {
+    /// How many lines wait unread in `owner`'s box, and how many on their
+    /// bell, as its owner may read things in the write under way.
+    fn waiting(&self, connection: &rusqlite::Connection, owner: &str) -> rusqlite::Result<(usize, usize)> {
         let held = self.held(connection, owner)?;
-        Ok(unread_of(connection, &self.memory, owner, &held)?.len())
+        let boxed = unread_of(connection, &self.memory, owner, &held, false)?.len();
+        Ok((boxed, unread_of(connection, &self.memory, owner, &held, true)?.len()))
     }
 
     /// Says of lines that were read or put away which they were, where
     /// they were all of one place that place, and how many now wait.
-    fn said_of(
+    pub(crate) fn said_of(
         &self,
         writing: &mut Writing<'_>,
         topic: &str,
@@ -511,8 +544,8 @@ impl Inbox {
         lines: &[String],
         place: Option<&str>,
     ) -> rusqlite::Result<()> {
-        let unread = self.waiting(writing.transaction(), owner)?;
-        let mut data = json!({ "owner": owner, "lines": lines, "unread": unread });
+        let (unread, notices) = self.waiting(writing.transaction(), owner)?;
+        let mut data = json!({ "owner": owner, "lines": lines, "unread": unread, "notices": notices });
         if let Some(place) = place {
             data["place"] = json!(place);
         }
@@ -569,6 +602,9 @@ impl Inbox {
                 found,
             ),
         })?;
+        // News goes on a person's bell, where they did not choose to be told none of it.
+        let Some(bell) = crate::notices::shelf_of(transaction, tell)? else { return Ok(None) };
+        let noticed = tell.noticed.clone().unwrap_or_default();
         let parts = tell.parts.as_ref().map(serde_json::Value::to_string);
         let id = match there {
             // This very telling, done twice: told once.
@@ -576,7 +612,8 @@ impl Inbox {
             Some((id, _)) => {
                 transaction.execute(
                     "UPDATE inbox SET place = ?2, came_from = ?3, why = ?4, says = ?5, said_by = ?6,
-                            count = count + 1, raised = ?7, read = NULL, away = NULL, parts = ?8, agent = ?9
+                            count = count + 1, raised = ?7, read = NULL, away = NULL, parts = ?8, agent = ?9,
+                            bell = ?10, project = ?11, takes = ?12, hears = ?13
                      WHERE id = ?1",
                     params![
                         id,
@@ -587,7 +624,11 @@ impl Inbox {
                         tell.said_by,
                         now,
                         parts,
-                        tell.agent
+                        tell.agent,
+                        bell,
+                        noticed.project,
+                        noticed.takes,
+                        noticed.hears
                     ],
                 )?;
                 id
@@ -596,7 +637,8 @@ impl Inbox {
                 let id = kernel::id::new("inb", now);
                 transaction.execute(
                     &format!(
-                        "INSERT INTO inbox ({LINE}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12)"
+                        "INSERT INTO inbox ({LINE}, takes, hears)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12, ?13, ?14, ?15, ?16)"
                     ),
                     params![
                         id,
@@ -610,13 +652,18 @@ impl Inbox {
                         tell.said_by,
                         now,
                         parts,
-                        tell.agent
+                        tell.agent,
+                        bell,
+                        noticed.project,
+                        noticed.takes,
+                        noticed.hears
                     ],
                 )?;
                 id
             }
         };
         let line = line_of(transaction, &tell.owner, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
+        let (unread, notices) = self.waiting(transaction, &line.owner)?;
         let data = json!({
             "owner": line.owner,
             "line": line.id,
@@ -624,7 +671,9 @@ impl Inbox {
             "place": line.place,
             "about": line.about,
             "count": line.count,
-            "unread": self.waiting(transaction, &line.owner)?,
+            "bell": line.bell,
+            "unread": unread,
+            "notices": notices,
         });
         writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
         Ok(Some(line))
@@ -632,7 +681,8 @@ impl Inbox {
 
     /// The lines of `by`'s own box as they may read things now, the
     /// latest told first, [`MOST`] at most: those not put away, or with
-    /// `all` every one. A line that is passed over is not among them.
+    /// `all` every one. A line that is passed over is not among them, nor
+    /// one on the bell (`crate::bell`).
     pub async fn list(&self, by: &Principal, all: bool) -> Result<Vec<Line>> {
         by.require(READ)?;
         let (owner, held, memory) = (by.actor(), by.scopes.clone(), self.memory.clone());
@@ -642,7 +692,7 @@ impl Inbox {
                 // Each way says what its index says, word for word.
                 let which = if all { "" } else { "AND away IS NULL" };
                 let mut statement = connection.prepare(&format!(
-                    "SELECT {LINE} FROM inbox WHERE owner = ?1 {which} ORDER BY raised DESC, rowid DESC LIMIT {MOST}"
+                    "SELECT {LINE} FROM inbox WHERE owner = ?1 AND bell = 0 {which} ORDER BY raised DESC, rowid DESC LIMIT {MOST}"
                 ))?;
                 let lines: Vec<Line> = statement.query_map([&owner], read_line)?.collect::<rusqlite::Result<_>>()?;
                 let ids: Vec<String> = lines.iter().map(|line| line.id.clone()).collect();
@@ -657,7 +707,8 @@ impl Inbox {
     pub async fn unread(&self, by: &Principal) -> Result<u64> {
         by.require(READ)?;
         let (owner, held, memory) = (by.actor(), by.scopes.clone(), self.memory.clone());
-        let waiting = self.journal.db().call(move |connection| unread_of(connection, &memory, &owner, &held));
+        let waiting =
+            self.journal.db().call(move |connection| unread_of(connection, &memory, &owner, &held, false));
         Ok(waiting.await?.len() as u64)
     }
 
@@ -741,8 +792,8 @@ impl Inbox {
     }
 
     /// Says that `by` read every line of their own box that opens
-    /// `place`, or with no place every line there is: those they are
-    /// shown. How many were unread until now; where none was, nothing
+    /// `place`, on the bell or not, or with no place every line there is
+    /// in the inbox: those they are shown. How many were unread until now; where none was, nothing
     /// is written or said.
     pub async fn read_in(&self, by: &Principal, place: Option<&str>) -> Result<usize> {
         by.require(WRITE)?;
@@ -751,7 +802,8 @@ impl Inbox {
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let mut unread = transaction.prepare(
-                "SELECT id FROM inbox WHERE owner = ?1 AND read IS NULL AND (?2 IS NULL OR place = ?2) ORDER BY rowid",
+                "SELECT id FROM inbox WHERE owner = ?1 AND read IS NULL AND (?2 IS NULL AND bell = 0 OR place = ?2)
+                 ORDER BY rowid",
             )?;
             let lines: Vec<String> =
                 unread.query_map(params![owner, place], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
@@ -848,6 +900,7 @@ impl Inbox {
     pub(crate) fn told_back(&self, writing: &mut Writing<'_>, owner: &str, id: &str) -> rusqlite::Result<()> {
         let transaction = writing.transaction();
         let Some(line) = line_of(transaction, owner, id)? else { return Ok(()) };
+        let (unread, notices) = self.waiting(transaction, &line.owner)?;
         let data = json!({
             "owner": line.owner,
             "line": line.id,
@@ -855,7 +908,9 @@ impl Inbox {
             "place": line.place,
             "about": line.about,
             "count": line.count,
-            "unread": self.waiting(transaction, &line.owner)?,
+            "bell": line.bell,
+            "unread": unread,
+            "notices": notices,
         });
         writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
         Ok(())

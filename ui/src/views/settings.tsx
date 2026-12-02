@@ -16,6 +16,7 @@ import { SpaceRemoval, SpaceSettings } from './spacesettings.tsx';
 import { ThemePanel } from './themes.tsx';
 import { ClockPanel } from './clocked.tsx';
 import { FollowingPanel } from './followingpanel.tsx';
+import { NoticesPanel } from './noticespanel.tsx';
 import { PartsPanel } from './partspanel.tsx';
 import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
@@ -101,10 +102,11 @@ export function Settings() {
   const people = useRef<HTMLDivElement>(null);
   const space = useRef<HTMLDivElement>(null);
   const keysAt = useRef<HTMLDivElement>(null);
+  const noticesAt = useRef<HTMLDivElement>(null);
   const part = settingsPart.value;
   useEffect(() => {
     if (!part) return;
-    (part === 'people' ? people : part === 'keys' ? keysAt : space).current?.scrollIntoView({ block: 'start' });
+    (part === 'people' ? people : part === 'keys' ? keysAt : part === 'notices' ? noticesAt : space).current?.scrollIntoView({ block: 'start' });
     settingsPart.value = null;
   }, [part]);
 
@@ -123,6 +125,7 @@ export function Settings() {
         <CodePanel />
         <ClockPanel />
         <FollowingPanel />
+        <NoticesPanel at={noticesAt} />
         <ViewsPanel />
 
         <div class="panel">

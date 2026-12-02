@@ -137,13 +137,20 @@ async fn an_inbox_followed_prints_each_line_as_it_is_told_once_and_nothing_of_an
     rig.run(&["post", "general", "@walls", "paint", "it"]).await.ok();
     assert_eq!(walls.next_json().await["words"], "@walls paint it");
 
-    // A person follows theirs the same way, in words.
+    // A person follows theirs the same way, in words: what waits on them, a conversation written to them;
+    // what named them is on their bell, and is not printed.
+    let written =
+        as_walls(&["to", "ada", "--subject", "Gate", "the", "gate", "is", "hung", "--json"]).await.ok();
+    let gate: serde_json::Value = serde_json::from_str(&written).unwrap();
     let mut ada = Following::start(&rig.dir, &rig.url, &["inbox", "--follow"]);
     let theirs = ada.next().await;
-    assert!(theirs.contains("unread  #general  [walls] @ada the gate is hung"), "{theirs}");
-    as_walls(&["post", "general", "@ada", "and", "painted"]).await.ok();
+    assert!(
+        theirs.contains("unread  conversation `Gate`") && theirs.contains("[walls] the gate is hung"),
+        "{theirs}"
+    );
+    as_walls(&["post", gate["channel"]["id"].as_str().unwrap(), "and", "painted"]).await.ok();
     let next = ada.next().await;
-    assert!(next.contains("#general  [walls] @ada and painted"), "{next}");
+    assert!(next.contains("conversation `Gate`") && next.contains("[walls] and painted"), "{next}");
 
     // A key that holds no box is refused in a sentence, and prints nothing.
     let key = rig.run(&["key", "ci", "--scope", "channels"]).await.ok();

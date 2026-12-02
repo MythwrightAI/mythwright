@@ -92,6 +92,8 @@ pub const TABLES: &[&str] = &[
     "inbox",
     "follows",
     "follow_changes",
+    "notice_kinds",
+    "notice_choices",
     "collections",
     "records",
     "record_history",
@@ -106,25 +108,19 @@ pub const TABLES: &[&str] = &[
     "page_views",
 ];
 
-/// The small durable state that does go into a copy, by its namespace: the
-/// columns of a board from before boards were tables, which are what the
-/// board is; and where the keeper of records' histories has read to. The
-/// second is a place in the journal, and is kept because the journal is
-/// copied with it and a line of history is written once however often its
-/// event is read: kept, the histories carry on from where they were;
-/// removed, the whole journal would be read again to no effect. And what
-/// the factory's bot is called ([`crate::speaker`]): the channels go into a
-/// copy with what was said in them, and go on under the name they had.
-/// And what each fork of a text that shipped was forked from
-/// (`conductor::forked`): a fork is a file of its project's, which the
-/// copy's project still has, and what it was made from is said of that
-/// file for as long as it is there. And a project's environments
-/// (`conductor::environs`), with their variables, which are the project's.
-/// And how long the detail of runs' steps is kept (`journal::letgo`), which is how the factory is kept;
-/// where they write is not, since two factories never write in one
-/// folder. And how long what is deleted is kept in the Trash
-/// (`crate::trash`), whose rows and files go too. And how each project's
-/// things are arranged in the side panel (`kernel::outline`).
+/// The small durable state that does go into a copy, by its namespace: the columns of a board from before
+/// boards were tables, which are what the board is; and where the keeper of records' histories has read to.
+/// The second is a place in the journal, and is kept because the journal is copied with it and a line of
+/// history is written once however often its event is read: kept, the histories carry on from where they
+/// were; removed, the whole journal would be read again to no effect. And what the factory's bot is called
+/// ([`crate::speaker`]): the channels go into a copy with what was said in them, and go on under the name
+/// they had. And what each fork of a text that shipped was forked from (`conductor::forked`): a fork is a
+/// file of its project's, which the copy's project still has, and what it was made from is said of that
+/// file for as long as it is there. And a project's environments (`conductor::environs`), with their
+/// variables, which are the project's. And how long the detail of runs' steps is kept (`journal::letgo`),
+/// which is how the factory is kept; where they write is not, since two factories never write in one
+/// folder. And how long what is deleted is kept in the Trash (`crate::trash`), whose rows and files go too.
+/// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
     "board.columns",
     "history",

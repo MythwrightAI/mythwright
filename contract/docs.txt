@@ -240,6 +240,7 @@ page commands/logs.md
 page commands/mcp.md
 page commands/metrics.md
 page commands/names.md
+page commands/notices.md
 page commands/open.md
 page commands/package.md
 page commands/page.md
@@ -397,7 +398,9 @@ page events/identity.taken.md
 page events/identity.tier.md
 page events/identity.views.md
 page events/inbox.away.md
+page events/inbox.chosen.md
 page events/inbox.follows.md
+page events/inbox.kind.md
 page events/inbox.read.md
 page events/inbox.told.md
 page events/inbox.unread.md
@@ -550,6 +553,7 @@ page events/topic.standing.md
 page events/topic.untracked.md
 page events/topic.visual.md
 page events/train.cancel.md
+page events/train.landed.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md
@@ -618,6 +622,7 @@ page help/logs.md
 page help/mcp.md
 page help/metrics.md
 page help/names.md
+page help/notices.md
 page help/open.md
 page help/outlives.md
 page help/packages.md

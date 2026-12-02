@@ -25,11 +25,16 @@ async fn follows(rig: &Rig, who: &Person, page: &str) {
     assert_eq!(status, StatusCode::OK, "{followed}");
 }
 
-/// The lines of `token`'s box, every one, of `kind`.
+/// The lines of `token`'s box, every one, of `kind`: in the inbox (what names them on a page) and on
+/// the bell (a page they follow), where each kind is.
 async fn lines(rig: &Rig, token: &str, kind: &str) -> Vec<Value> {
-    let (status, found) = rig.call(Method::GET, "/api/inbox?all=true", Some(token), None).await;
-    assert_eq!(status, StatusCode::OK, "{found}");
-    found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned().collect()
+    let mut all = Vec::new();
+    for path in ["/api/inbox?all=true", "/api/notices?all=true"] {
+        let (status, found) = rig.call(Method::GET, path, Some(token), None).await;
+        assert_eq!(status, StatusCode::OK, "{found}");
+        all.extend(found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned());
+    }
+    all
 }
 
 /// Waits until `owner`'s line of `page` is raised the `count`th time, after `mark`.
@@ -208,8 +213,8 @@ async fn a_follower_named_in_a_reply_is_told_by_one_line_and_somebody_named_who_
     let told = mira.actor.clone();
     rig.event("inbox.told", move |event| event.data["owner"] == told.as_str()).await;
     raised(&rig, &nell.actor, &page, 1).await;
-    // Nell follows the page: her line of it, saying the words that name her, and nothing more.
-    let (status, all) = rig.call(Method::GET, "/api/inbox?all=true", Some(&nell.token), None).await;
+    // Nell follows the page: her line of it on her bell, saying the words that name her, and nothing more.
+    let (status, all) = rig.call(Method::GET, "/api/notices?all=true", Some(&nell.token), None).await;
     assert_eq!(status, StatusCode::OK);
     let kinds: Vec<&Value> = all["lines"].as_array().unwrap().iter().map(|line| &line["kind"]).collect();
     assert_eq!(kinds, [&json!("followed")], "{all}");
@@ -275,9 +280,11 @@ async fn a_follower_who_may_no_longer_read_the_pages_is_told_nothing_and_their_l
     // Changed, it tells Ola, and nothing of it is Nell's: no line told, and the one she had passed over.
     reply(&rig, &rig.token, &page, "The secret tag is v9.").await;
     raised(&rig, &ola.actor, &page, 2).await;
-    let (status, all) = rig.call(Method::GET, "/api/inbox?all=true", Some(&nell.token), None).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!((all["lines"].clone(), all["unread"].clone()), (json!([]), json!(0)), "{all}");
+    for path in ["/api/inbox?all=true", "/api/notices?all=true"] {
+        let (status, all) = rig.call(Method::GET, path, Some(&nell.token), None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!((all["lines"].clone(), all["unread"].clone()), (json!([]), json!(0)), "{path}: {all}");
+    }
     let ola_line = &lines(&rig, &ola.token, "followed").await[0];
     assert_eq!(ola_line["on_record"]["body"], json!("The secret tag is v9."));
     // Told once, before; her line and Ola's are told in one write, so nothing of hers is still to come.
@@ -328,7 +335,7 @@ impl Scenario for Followed {
     async fn came_to(&self, play: &Play) -> Came {
         let page = play.note("page").to_string();
         let (_, found) =
-            play.rig.call(Method::GET, "/api/inbox?all=true", Some(play.note("nell")), None).await;
+            play.rig.call(Method::GET, "/api/notices?all=true", Some(play.note("nell")), None).await;
         let lines = found["lines"].as_array().into_iter().flatten();
         let boxed: Value = lines
             .map(|line| {
