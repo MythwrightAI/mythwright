@@ -113,6 +113,18 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what the channel is called, where it is kept to its members")
         .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
+            "channel.limits",
+            "What a channel's agents are held to was changed: how many turns their messages, and its bots', may \
+             start in an hour, and how many of its messages an agent is shown with a new one. Said of a channel \
+             by one of its managers, or of the factory's usual by whoever manages the factory.",
+        )
+        .maybe("channel", String, "the channel's id; not said where it is the factory's usual")
+        .maybe("name", String, "its name: for one kept to its members, its own id")
+        .maybe("turns_an_hour", Int, "what it says now of turns an hour; not said where it says nothing")
+        .maybe("shown", Int, "what it says now of messages shown; not said where it says nothing")
+        .field("by", String, "who changed it, as an actor")
+        .field("by_name", String, "who changed it, by name"),
+        EventSpec::new(
             "channel.pins",
             "A tab was pinned to a channel's Tools panel for everybody in it, or unpinned, by one of its managers. \
              What it shows is not said: whoever reads the channel reads its pins again, each as they may read it.",

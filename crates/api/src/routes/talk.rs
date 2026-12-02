@@ -46,6 +46,7 @@ pub fn routes() -> Router<App> {
         .route("/channels/{id}/agents", post(channel_bring_in))
         .route("/channels/{id}/members", post(channel_add_person))
         .merge(super::kept::routes())
+        .merge(super::limits::routes())
         .merge(super::archived::routes())
         .route("/people", get(people))
 }
