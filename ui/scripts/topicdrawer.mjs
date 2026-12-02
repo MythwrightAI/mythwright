@@ -1,6 +1,6 @@
 // The drawer of a topic's page, as the checks reach it: opened from the
-// gear at the right of the page's head, its tabs (Details, Comments and
-// History on an article; Details and History on a thread), and the one
+// gear at the right of the page's head, its tabs (Details, Page, Comments
+// and History on an article; Details, Page and History on a thread), and the one
 // showing, found once the drawer is at rest (`drawer.mjs`).
 
 import { DRAWER_AT_REST } from './drawer.mjs';

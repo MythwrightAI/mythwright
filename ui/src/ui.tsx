@@ -24,6 +24,7 @@ import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
 import { pageOfLink } from './livepage.ts';
+import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -277,6 +278,11 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
     among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
     notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
+    token: tokenDrawn,
+    // A route of a site leads nowhere here: the button says where it leads there.
+    route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
+    embed: (embed) => <DesignEmbed embed={embed} record={record} />,
+    undrawn: (lang, text, wrong) => <LayoutUndrawn lang={lang} text={text} wrong={wrong} />,
   };
 }
 

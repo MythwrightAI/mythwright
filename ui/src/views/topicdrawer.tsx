@@ -7,6 +7,8 @@
 //   workspace it is the own of); where it is in its wiki (the page it is
 //   under, or none), moved by Move to… as the Topics panel moves it; who
 //   made it and when; who follows it.
+// - **Page**: how its page is drawn where a site of its project shows it
+//   (`topicpagetab.tsx`): its template, width, cover and colours.
 // - **Comments**, with how many replies it has: its talk (`topictalk.tsx`),
 //   what answered it and its replies as a tree, with the box a reply is
 //   written in. Only an article's: a thread's replies are the page itself.
@@ -46,6 +48,7 @@ import type { WordsAside } from './topicwords.tsx';
 import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
 import { WikiMoved } from './wikimoved.tsx';
+import { PageTab } from './topicpagetab.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
 
@@ -136,12 +139,13 @@ function TopicDrawer({ id }: { id: string }) {
   const { topic, article } = now;
   const visual = (now.visuals?.all.length ?? 0) > 0;
   const shown = paneShown(now.pane, article, visual);
-  const counts: Record<TopicPane, number | null> = { details: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
+  const counts: Record<TopicPane, number | null> = { details: null, page: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
-      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, comments and history' : 'Details and history'} kind="topic" of={id} onChoose={now.choose} />
+      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, page, comments and history' : 'Details, page and history'} kind="topic" of={id} onChoose={now.choose} />
       {shown === 'details' && <Details now={now} />}
+      {shown === 'page' && <PageTab topic={topic} mayChange={now.mayChange} set={now.set} />}
       {shown === 'comments' && now.words && (
         <div class="topic-words-aside">
           <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />

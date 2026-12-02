@@ -95,6 +95,7 @@ fn the_library_a_project_starts_with_checks_whole() {
             "design/components/nav-bar.json",
             "design/components/article-page.json",
             "design/screens/sign-in.json",
+            "design/blocks.json",
             "design/canvas.json"
         ]
     );

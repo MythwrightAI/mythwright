@@ -535,6 +535,18 @@ part of itself; that one is not run alone.
   ran) and no script on the page; the wiki's page with its tree, the page shown marked. Published,
   the page opened from the folder: the same, the simulation running from beside it, no script
   errors, no wider than a phone. The Site tab in the other scheme, and nothing crowded at 390 wide.
+- `pagelayout.mjs`: a topic's page settings and its layout blocks (`docs/working/design.md`, *A
+  page's settings*, *Layout blocks*), by the boxes and by the files: on a page of a project with the
+  library that ships, each block its `/` menu offers (two and three columns, a section, cards, a
+  button, a gallery, a component, a form) put in by `/` and a word, drawn in the editor as the page
+  reads it (the columns side by side, the component and the form in their frames) and kept as
+  Markdown; the drawer's Page tab choosing `article-page`, the widest width the tokens offer, the
+  title over the cover and the header's colour, each kept with the topic. The site that shows the
+  page opened by the Design page's Preview, at a desktop's width and a phone's, and published and
+  opened from its folder at both: drawn in the template the page chose, the cover across it with
+  the title over it said once, every block drawn, the component by the site's renderer, the form a
+  form, the gallery's picture written beside it; on a phone the columns one over another, nothing
+  wider than the phone and nothing crowded. In the other scheme too.
 - `designtogether.mjs`: designing together (`docs/working/design.md`, *Designing together*), Ada
   in the dark and Nell in the light, each in a browser of their own: each sees the other's face at
   the canvas's head; Nell's pointer over her heading drawn over Ada's heading at Ada's zoom, and

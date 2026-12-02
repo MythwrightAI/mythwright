@@ -1,0 +1,12 @@
+[
+  { "text": "{\"blocks\": [{\"title\": \"Two columns\", \"says\": \"Side by side\", \"also\": \"split\", \"text\": \"```columns\\na\\n---\\nb\\n```\"}]}", "wrong": null },
+  { "text": "{\"blocks\": [{\"title\": \"Hero\", \"text\": \"# Big\"}]}", "wrong": null },
+  { "text": "[1, 2]", "wrong": "The blocks are a mapping with `blocks`, a list of what the `/` menu offers." },
+  { "text": "not json", "wrong": "The blocks are not JSON." },
+  { "text": "{\"blocks\": [3]}", "wrong": "Block 1 is a mapping of its title, says, also and text." },
+  { "text": "{\"blocks\": [{\"text\": \"a\"}]}", "wrong": "Block 1 needs a `title`: what the `/` menu calls it." },
+  { "text": "{\"blocks\": [{\"title\": \"Hero\", \"text\": \"  \"}]}", "wrong": "Block 1 (Hero) needs its `text`: the Markdown it puts in." },
+  { "text": "{\"blocks\": [{\"title\": \"Hero\", \"text\": \"a\", \"says\": 4}]}", "wrong": "Block 1's `says` is text." },
+  { "text": "{\"blocks\": [{\"title\": \"Hero\", \"text\": \"a\"}, {\"title\": \"Hero\", \"text\": \"b\"}]}", "wrong": "Two blocks are called Hero: a title is one block's." },
+  { "text": "{\"blocks\": [{\"title\": \"A title much longer than any menu would ever show it in one line, really\", \"text\": \"a\"}]}", "wrong": "Block 1's title is 60 letters at most." }
+]

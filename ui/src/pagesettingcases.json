@@ -1,0 +1,16 @@
+[
+  ["page_template", "article-page", null],
+  ["page_template", "", null],
+  ["page_template", "an article", "`an article` is no template: a page is drawn in a component of the design library, named by small letters, digits and `-`."],
+  ["page_width", "width.wide", null],
+  ["page_width", "full", null],
+  ["page_width", "very wide", "`very wide` is no width: say a dimension token of the design library, `width.wide`, or `full`."],
+  ["page_hero", "band", null],
+  ["page_hero", "title", null],
+  ["page_hero", "none", null],
+  ["page_hero", "banner", "`banner` is no way to show a cover: it is `band`, `title` or `none`."],
+  ["page_backgrounds", "header=color.surface-raised; footer = color.accent", null],
+  ["page_backgrounds", "header", "`header` is no part's colour: write each as <part>=<colour token>, `header=color.surface-raised`, apart by `;`."],
+  ["page_backgrounds", "header=color accent", "`header=color accent` is no part's colour: a part and a token are named by letters, digits, `.`, `-` and `_`."],
+  ["page_backgrounds", "header=color.a; header=color.b", "`header` is given two colours: a part has one."]
+]

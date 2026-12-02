@@ -24,6 +24,7 @@
 
 pub mod actions;
 pub mod asked;
+pub mod blocks;
 pub mod bound;
 pub mod breakpoints;
 pub mod canvas;
@@ -32,6 +33,7 @@ pub mod designer;
 pub mod forms;
 pub mod history;
 pub mod instance;
+pub mod laidout;
 pub mod library;
 pub mod merged;
 pub mod pinned;
@@ -68,6 +70,8 @@ pub enum File {
     Canvas,
     /// The site made of the screens (`design/site.json`).
     Site,
+    /// What the `/` menu of a page's editor offers (`design/blocks.json`).
+    Blocks,
 }
 
 /// What the file at `path` (from the top of its project) is of the design
@@ -78,6 +82,7 @@ pub fn file_of(path: &str) -> Option<File> {
         TOKENS => return Some(File::Tokens),
         CANVAS => return Some(File::Canvas),
         site::FILE => return Some(File::Site),
+        blocks::FILE => return Some(File::Blocks),
         _ => {}
     }
     let named = |folder: &str| {
@@ -154,6 +159,7 @@ pub fn checked(path: &str, text: &str, known: Known) -> Result<(), String> {
                 known.components.map(|all| all.iter().map(|(name, _)| name.clone()).collect());
             canvas::read(text, known.screens, names.as_deref()).map(|_| ())
         }
+        Some(File::Blocks) => blocks::read(text).map(|_| ()),
         Some(File::Site) => {
             let components = known.components.map(site::slotted);
             site::read(text, site::Against { screens: known.screens, components: components.as_deref() })
