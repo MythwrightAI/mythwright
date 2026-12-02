@@ -417,6 +417,9 @@ async fn each_and_train_raced_on_one_project_each_card_comes_once_under_the_way_
     eprintln!("RACE came by way: {}", json!(came));
     eprintln!("RACE comparison: {}", shown);
     assert_eq!(came.values().flat_map(|by| by.values()).sum::<u64>(), 6);
+    // Each way named with its version (`std/merge-train@1`) started that one: half went each way.
+    let given: Vec<(&str, u64)> = came.iter().map(|(way, by)| (way.as_str(), by.values().sum())).collect();
+    assert_eq!(given, [("each", 3), ("train", 3)], "{came:?}");
 }
 
 #[tokio::test]
