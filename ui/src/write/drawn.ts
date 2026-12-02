@@ -35,14 +35,15 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
+import { notDrawnSaid } from '../diagrams.ts';
 import { cellStart } from '../tables.ts';
 
 /** What draws a block of the document as the page read draws it. */
 export interface Drawing {
   /** What a block is drawn as: `table`, or the language of a block of code drawn as something else; nothing for a block that is its text. */
   kindOf(node: Doc): string | null;
-  /** Draws a block of that kind from its text into `host`; what takes it away. */
-  draw(host: HTMLElement, kind: string, text: string): () => void;
+  /** Draws a block of that kind from its text into `host`, under that text where it is being written; what takes it away. */
+  draw(host: HTMLElement, kind: string, text: string, written: boolean): () => void;
   /** Whether its drawing stays under its text while it is written (a diagram, drawn again as it is typed). */
   under(kind: string): boolean;
 }
@@ -149,6 +150,36 @@ function placeEdit(host: HTMLElement): void {
   if (at.left < own.right && own.left < at.right && at.top < own.bottom && own.top < at.bottom) edit.style.top = `${Math.round(own.bottom - host.getBoundingClientRect().top + 4)}px`;
 }
 
+/**
+ * Draws a block, or, where what draws it throws as it is drawn, its text with a line saying why it was not drawn (as
+ * `views/heldapart.tsx` does for a throw after). A throw out of a widget stops the editor drawing the whole document.
+ */
+function drawnSafely(drawing: Drawing, host: HTMLElement, kind: string, text: string, written: boolean): () => void {
+  try {
+    return drawing.draw(host, kind, text, written);
+  } catch (err) {
+    console.warn('a block could not be drawn', err);
+    const shown = document.createElement('div');
+    shown.className = 'code-undrawn';
+    shown.dataset.lang = kind;
+    if (!written) {
+      const box = document.createElement('div');
+      box.className = 'code-box code-block';
+      const pre = document.createElement('pre');
+      pre.className = 'code-block-text';
+      pre.textContent = text;
+      box.append(pre);
+      shown.append(box);
+    }
+    const said = document.createElement('p');
+    said.className = 'faint code-undrawn-said';
+    said.textContent = notDrawnSaid(err);
+    shown.append(said);
+    host.replaceChildren(shown);
+    return () => host.replaceChildren();
+  }
+}
+
 /** Text written as code: the icon of Edit as text. */
 const TEXT_ICON = 'M4.5 3.5 1.5 7l3 3.5M9.5 3.5l3 3.5-3 3.5';
 
@@ -200,7 +231,7 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
         return before ? at - before.nodeSize : undefined;
       };
       placed.set(host, blockAt);
-      drawnIn.set(host, drawing.draw(host, kind, text));
+      drawnIn.set(host, drawnSafely(drawing, host, kind, text, written));
       if (written) return host;
       host.append(buttonOf('writer-drawn-edit', 'Edit as text', `Show the ${called}'s text to change it`, TEXT_ICON, () => {
         const at = blockAt();

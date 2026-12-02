@@ -8,7 +8,7 @@ import type { Handler } from './events.ts';
 import { stream } from './events.ts';
 import { usePeople } from './peopleknown.ts';
 import { phone } from './phone.ts';
-import { cardsIn } from './prose.ts';
+import { cardsIn, saidOf } from './prose.ts';
 import { proseDrawn } from './prosedrawn.ts';
 import type { Own } from './prosedrawn.ts';
 import { MADE } from './views/prosemade.tsx';
@@ -20,6 +20,8 @@ import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
 import { PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
+import { HeldApart } from './views/heldapart.tsx';
+import { tableWritten } from './tables.ts';
 import { Pictured } from './views/pictured.tsx';
 import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
@@ -274,8 +276,17 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     ],
     cite: (note, source) => [<Cite note={note} source={source} />],
     picture: (picture, figure) => <Pictured picture={picture} record={record} figure={figure} />,
-    codeBlock: (text, lang) => <CodeBlock text={text} lang={lang} record={record} />,
-    table: (block, drawn) => <ProseTable block={block} drawn={drawn} />,
+    // Each block drawn as something other than its text is held apart: one that throws is its text and a line saying why, and the article goes on.
+    codeBlock: (text, lang) => (
+      <HeldApart text={text} lang={lang ?? ''}>
+        <CodeBlock text={text} lang={lang} record={record} />
+      </HeldApart>
+    ),
+    table: (block, drawn) => (
+      <HeldApart text={tableWritten(block.head.map(saidOf), block.rows.map((row) => row.map(saidOf)))} lang="table">
+        <ProseTable block={block} drawn={drawn} />
+      </HeldApart>
+    ),
     among: (page, nth) => <PageAmong key={nth} project={page.project} path={page.path} height={page.height} where={where} />,
     notes: (noted, drawn) => <NotesList notes={noted} drawn={drawn} />,
     token: tokenDrawn,
