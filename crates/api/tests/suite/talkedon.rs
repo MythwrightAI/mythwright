@@ -405,7 +405,8 @@ async fn an_agent_named_on_a_card_answers_once_wherever_the_daemon_is_stopped_in
 /// agent asked on a card is told of it was written in the code before it
 /// was words of `prompts/`, and as they ship they say what was kept then.
 fn as_kept(name: &str, text: &str) {
-    let at = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
+    let at =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
     if std::env::var_os("WRITE_TOLD").is_some() {
         std::fs::create_dir_all(at.parent().unwrap()).unwrap();
         std::fs::write(&at, text).unwrap();

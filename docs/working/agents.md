@@ -255,6 +255,69 @@ the stand-in program (`crates/hosting/standin`).
   saying so where unsupported). A client check whose stand-in reads or writes
   outside its project starts the daemon with `--walls off`.
 
+### The words an agent is told are files
+
+- Everything the daemon tells an agent in words of its own, and not in a
+  behaviour's (`text.put`), is a file of `behaviours/std/prompts/` with
+  blanks (`${name}`), listed in `behaviours::words` and so a part of every
+  factory (`prompts/<file>` of its application project, `shaped`). It is
+  read each time it is told (`blocks::told::Prompt::told`): a project's own
+  `prompts/<file>` among its own files first, then the factory's, else what
+  ships. A person edits one while the daemon runs and the next turn is told
+  it; nothing is built or started again. Emptied, a file tells nothing.
+- What fills a blank is a fact worked out in code (where the agent works,
+  what its wall shows it, what it holds, which keys, which files conflict);
+  the words around it are the file's. A conditional sentence is a file of
+  its own, told where the fact says (`brief/git/read.md` only for an agent
+  that may read its repository). The joints between the pieces (a blank
+  line before a part that is there) stay in code, so a file says its own
+  words and nothing of where it goes.
+- A file is held to the blanks it is handed (`Prompt::takes`) and to those
+  it must say (`Prompt::needs`): the word for a step and each state of one
+  in `finish.md` (`${step}`, `${done}`, `${not_done}`; read back by
+  `deciding::finished::said`, which reads the same constants it hands,
+  `STEP` and `STATES`), and the decision line of `decision/*.md`
+  (`${decision}`, `${options}`; read back by `agents::chosen`, by
+  `chosen::DECISION`). One that names a blank it is not handed, or leaves
+  out one it must say, is passed over for the next and what ships is told
+  (`Prompt::unfit`); the factory's own is refused where the parts are
+  looked at, and its owner told why (`part.refused`, `shaped::followed`).
+- The files and their blanks (`crates/agents/src/prompts.rs`,
+  `crates/deciding/src/prompts.rs`; each crate's `PROMPTS`):
+
+| File | Told | Blanks |
+|---|---|---|
+| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `docs` `allowed` `steps` `standing` |
+| `brief/place.md`, `brief/place-project.md` | where it works | `cwd` `project`; `project` |
+| `brief/keys.md` | the keys it is handed, by variable | `keys` |
+| `brief/wall.md` | that it works behind a wall | `git` |
+| `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
+| `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
+| `steps.md` | asking it to list its steps (`Slot::steps`) | none |
+| `brief/allowed.md` | what its slot lets it do (`allowed.rs`) | `held` `nothing` `groups` `device` `mode` `web` `signin` `cli` |
+| `brief/allowed/{nothing,groups,unwalled,walled,shown,mode,web,no-web,signin,drawn,subscription,key,named}.md` | each part of that | `areas`; `scopes`; none; none; `reads` `changes`; `mode` `means`; none; none; none; `draws`; none; none; `signin` |
+| `decision/choose.md`, `decision/came.md` | the line a consult, or work that ends more than one way, ends on (`turns.rs`) | `decision` `options` (both needed) |
+| `channel/{attach,in,thread,earlier,newest,whose,thread-shown}.md` | where a message asks it (`heard.rs`, `discussing.rs`) | `cli` `channel`; `channel` `attach`; `channel` `cli` `attach` `root`; none; `author` `message`; `agent` `project`; `channel` `said` `asked` |
+| `discussion/{lead,advisor,peers,plans,turns}.md` | who else takes part in a channel's discussions (`kernel::discussed::brief` puts them together) | `advisors`; `lead`; `peers`; none; `turns` |
+| `docs/{described,kept,file,record,attached,attachment}.md` | the channel's documents and a card's attachments (`docs.rs`) | `topic`; `documents`; `title` `path` `project` `cli`; `title` `doc` `project` `cli`; `card` `attached`; `name` `media` `size` `who` `cli` `id` |
+| `card/{in,given,ungiven,labels,due,review,policy,worked,unworked,unsaid,unhappened,uncommented}.md` | what fills `card.md`'s blanks (`carded.rs`) | `status` `columns`; `whose`; none; `labels`; `due`; `cli` `card`; `policy` `cli` `card`; `branch` `commits` `list` `stat` `cli` `card`; none; none; none; none |
+| `finish.md` | how work is finished, and how the agent says it (`deciding::finished::told`, `turn.came`'s `checklist`) | `item` `steps` `checked` `step` `done` `later` `not_done` (`step`, `done`, `not_done` needed) |
+| `finish/{later,named,cut,cut-plain,cut-told}.md` | what is checked later; what is asked once its time ran out | `later`; `item` `named`; `item` `said`; none; `checklist` |
+| `merge/{behind,behind-more,git-said,conflict}.md` | where its branch no longer merges (`deciding::reviews`) | `did` `item` `files` `said`; `files` `more`; `conflict`; `did` `item` `conflict` |
+| `judge/{entry,way,unhidden,unsaid,changed,patch}.md` | each entry a judge is shown (`contested::shown`) | `letter` `way` `key` `unhidden` `said` `changed` `patch`; `way`; none; none; `changed`; `patch` |
+| `working/regiven.md` | a card given to another agent while one was at it (`std/working`, by `text.put`) | none |
+| `merge/fix-title.md`, `merge/fix-body.md`, `merge/train-fix-title.md`, `merge/train-fix-body.md` | the card that puts right what a merge or a train broke (`std/merge-each`, `std/merge-train`, by `text.put`) | `item`; `command` `item` `words`; `cards`; `gates` `cards` `onto` `words` |
+
+- The words as they ship say what the code said before they were files,
+  byte for byte: the agents suite's `worded.rs` (and `docsed.rs`,
+  `briefed.rs`), the deciding suite's `worded.rs`, the kernel suite's
+  `discussed.rs` and the API suite's `talkedon.rs` hold them to
+  `tests/suite/told/*.txt` (`WRITE_TOLD=1` writes them again, for a change
+  of words meant). A new file the daemon tells is a `prompt!` of its
+  crate's `PROMPTS` and a line of `behaviours::words::WORDS`; the shaped
+  suite holds the two to each other.
+
 ### What takes `shell`
 
 - Removing a wall or showing a program more of the device takes `shell`
@@ -585,6 +648,11 @@ external agent is in a kept channel as a person is.
   The record is found from the suffixes of the holding instance's key, only if
   it is a record of the agent's project whose table has the cell. New hints
   toward "a real agent" use `real::how`. Checked by `fleets.rs`, `written.rs`.
+- Whether it is asked only to choose, and among what, it reads from the
+  turn (`kind` and `options` of `extensions::adapter::Turn`), never from the
+  words it is asked in, which are the factory's to change
+  (`decision/*.md`). Nothing new an adapter does rests on the words of a
+  prompt.
 
 ## Draining the daemon
 
