@@ -2,7 +2,7 @@
    reply that answered it, its post written as blocks and its replies as a tree, each part in one column a reader's width
    with the room at its sides the head's. A topic that is an article is its article alone, its replies in its drawer's
    Comments (`.topic-drawer`); a thread draws them on the page itself. */
-.topic-page { min-height: 0; overflow-y: auto; padding-bottom: 32px; }
+.topic-page { display: flow-root; min-height: 0; padding-bottom: 32px; }
 .topic-page-head { align-items: baseline; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
@@ -130,13 +130,14 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
-/* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the head stays in sight as the
-   page scrolls, with the tools on the title's line (the owner, 2026-12-01: "make DNS inline with the formatting tools"),
-   under it only where a long title leaves them no room, its height said as `--held-head` to what else stays in sight (the
-   Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
-   head, and nothing moves as it is said. */
+/* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the line of the head the
+   tools are on stays in sight as the page scrolls: the title's (the owner, 2026-12-01: "make DNS inline with the
+   formatting tools"), or the one under it where a long title leaves them no room, the lines above it then scrolling away
+   (`--head-cut`). What is held is said as `--held-head` to what else stays in sight (the Contents column, the editor's
+   headings scrolled to, the bar over words chosen). How saving stands is said small at the head, and nothing moves as it
+   is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
-.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+.topic-page-head.is-writing { position: sticky; top: calc(var(--top-row, 0px) - var(--head-cut, 0px)); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
 .topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
 /* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
    Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
