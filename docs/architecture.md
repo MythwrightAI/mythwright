@@ -4234,7 +4234,8 @@ follows from holding to that:
   article's contents are shown or hidden (`contents`), and whether an
   article and a library's document are read in sans or serif letters
   (`typeface`), and whether a tree of the side panel folds by boxes
-  with a plus or a minus or by chevrons (`folds`). It is how the client
+  with a plus or a minus or by chevrons (`folds`), and how many rows a
+  page of a table shows where its view says nothing of it (`rows`). It is how the client
   looks for them, so it takes what their themes take (`themes:read`,
   `themes:write`), is said whole to them alone (`appearance.kept`), and
   is kept in a copy with the accounts. The daemon acts on none of it.

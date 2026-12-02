@@ -108,9 +108,12 @@ pub struct View {
     /// How many of its rows a page shows at a time (`pages`), as Notion's
     /// load limit: a table's rows and each column of a board read from the
     /// daemon a page at a time, with the way to the next and the one
-    /// before. Nothing said is read a window at a time as it is scrolled,
-    /// never the whole table at once. At most [`PAGES_MOST`], what one
-    /// reading answers.
+    /// before. Nought is Off, said: read a window at a time as it is
+    /// scrolled, never the whole table at once (a board's columns by Show
+    /// more). Nothing said, a table is read as its reader's own setting
+    /// says (`people::appearance`, `rows`) and a board as Off has it. At
+    /// most [`PAGES_MOST`], what one reading answers. A program from
+    /// before Off was said reads nought as nothing: as it is scrolled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pages: Option<u32>,
     /// What it draws laid out as a chart (`chart`): its kind, its axes, what
@@ -287,15 +290,16 @@ impl View {
     }
 
     /// How many rows a page of it shows, as a behaviour writes it and a
-    /// page sends it (`pages: 50`): nothing where nothing is said, and a
-    /// whole number from one to [`PAGES_MOST`] where it is.
+    /// page sends it (`pages: 50`): nothing where nothing is said, and
+    /// where it is a whole number from one to [`PAGES_MOST`], or nought,
+    /// which is Off.
     pub fn pages_read(name: &str, said: Option<&Value>) -> Result<Option<u32>> {
         match said {
             None | Some(Value::Null) => Ok(None),
             Some(number) => match number.as_u64().and_then(|n| u32::try_from(n).ok()) {
-                Some(n) if (1..=PAGES_MOST).contains(&n) => Ok(Some(n)),
+                Some(n) if n <= PAGES_MOST => Ok(Some(n)),
                 _ => Err(Error::invalid(format!(
-                    "the view `{name}` says `pages`, which is how many rows a page of it shows: a whole number from 1 to {PAGES_MOST}, as in `pages: 50`, or nothing to read it as it is scrolled"
+                    "the view `{name}` says `pages`, which is how many rows a page of it shows: a whole number from 1 to {PAGES_MOST}, as in `pages: 50`, or 0 to have no pages and read it as it is scrolled; nothing said, each reader's own setting says"
                 ))),
             },
         }

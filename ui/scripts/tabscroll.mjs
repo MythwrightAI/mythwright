@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { unpaged } from './unpaged.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -57,6 +58,7 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await unpaged(url, cli);
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   await loaded(cli, home, PLAN, '--project', 'shop');
   await cli('apply', 'notes', '--project', 'shop');

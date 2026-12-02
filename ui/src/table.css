@@ -279,6 +279,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .pager > .ghost.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; color: var(--dim); }
 .pager > .ghost.icon:disabled { opacity: 0.4; }
 .pager-said { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+.pager-size { height: calc(26px * var(--tall)); padding: 0 6px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .band-paged > .pager { margin-left: auto; }
 .cards-pages { display: flex; justify-content: center; padding: 4px 0; }

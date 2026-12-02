@@ -187,7 +187,7 @@ pub const VIEWS: &[Row] = &[
     (
         "*.pages",
         "number",
-        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled",
+        "how many of its rows a page shows, read a page at a time with the way to the next (1 to 200), or 0 for no pages, read as they are scrolled; nothing said, a table shows as many as each reader's own setting says (50 as it usually is) and a board's columns are read as they are scrolled",
     ),
     ("*.chart", "object", "what it draws laid out as a chart, kept however it is laid out"),
     (

@@ -49,8 +49,9 @@ factory* ([docs/recording.md](recording.md)) says how.
 **Tables and boards.** Any column can be filtered, dates by relative
 ranges; a view's filter, sort and search sit under its tab. A view's
 settings are one list in its Tools panel, as Notion's are: layout,
-properties shown, filter, sort, group, a load limit (rows a page at a
-time, or a window at a time as you scroll), and the table's own settings,
+properties shown, filter, sort, group, a load limit (a table's rows 50 to
+a page unless the view or your settings say another number, or off, read
+as you scroll), and the table's own settings,
 its properties, its automations and its archived rows. A relation is
 chosen by search and shown as links. A column can be marked as naming a
 file, and a log named so opens in a tab of its own, followed as it is

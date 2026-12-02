@@ -394,7 +394,7 @@ interface LaidProps extends Rows {
   adding?: boolean;
   /** Changes a field of a record. Not given where the records are not changed here. */
   onChange?: (row: Row, field: Field, value: unknown) => void;
-  onAdd?: (title: string | null) => void;
+  onAdd?: (title: string | null) => unknown;
   /** `false` where its rows are not written by hand (`byhand.ts`): read, and nothing added or changed where they are laid out. */
   byHand?: boolean;
   /** Where the page reads the table a window at a time, laid out as a table (`rowsread.ts`). */
