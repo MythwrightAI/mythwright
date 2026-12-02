@@ -17,6 +17,8 @@ use serde_json::{Value, json};
 
 use super::{count, text};
 use crate::add;
+use crate::prompts::{self, Teller};
+use blocks::told::Prompt;
 
 /// One entry, as its row says.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -34,31 +36,37 @@ pub struct Shown {
     pub unhidden: bool,
 }
 
-/// What the judges are shown of `entries`, and the letters they pick among.
-pub fn shown(entries: &[Shown], blind: bool) -> (String, Vec<String>) {
+/// What the judges are shown of `entries`, and the letters they pick
+/// among: each entry in the words of `judge/entry.md` and the parts of
+/// `judge/`, as `tell` tells them.
+pub fn shown(entries: &[Shown], blind: bool, tell: Teller<'_>) -> (String, Vec<String>) {
     let mut text = String::new();
     let mut letters = Vec::new();
+    // A part that is there, on lines of its own.
+    let part = |there: bool, prompt: &Prompt, with: &[(&str, &str)], around: (&str, &str)| match there {
+        true => format!("{}{}{}", around.0, tell(prompt, with), around.1),
+        false => String::new(),
+    };
     for entry in entries.iter().filter(|entry| entry.state == "kept") {
         letters.push(entry.letter.clone());
-        text.push_str(&format!("## Entry {}\n\n", entry.letter));
-        if !blind {
-            text.push_str(&format!("Done as `{}`.\n", entry.way));
-        }
-        text.push_str(&format!(
-            "Done in `.lanes/{key}`, on the branch `lane/{key}`, which you may read for more.\n",
-            key = entry.key
-        ));
-        if entry.unhidden {
-            text.push_str("Not held apart: it could see the other contenders' work as it did its own.\n");
-        }
-        let said = if entry.said.trim().is_empty() { "(nothing)" } else { entry.said.trim() };
-        text.push_str(&format!("\nWhat its agent said of it:\n\n{said}\n"));
-        if !entry.changed.trim().is_empty() {
-            text.push_str(&format!("\nWhat it changed:\n\n```\n{}\n```\n", entry.changed.trim_end()));
-        }
-        if !entry.patch.trim().is_empty() {
-            text.push_str(&format!("\nIts patch:\n\n```diff\n{}\n```\n", entry.patch.trim_end()));
-        }
+        let said = match entry.said.trim() {
+            "" => tell(&prompts::UNSAID, &[]),
+            said => said.to_string(),
+        };
+        let (changed, patch) = (entry.changed.trim_end(), entry.patch.trim_end());
+        let with = [
+            ("letter", entry.letter.as_str()),
+            ("way", &part(!blind, &prompts::WAY, &[("way", &entry.way)], ("", "\n"))),
+            ("key", &entry.key),
+            ("unhidden", &part(entry.unhidden, &prompts::UNHIDDEN, &[], ("", "\n"))),
+            ("said", &said),
+            (
+                "changed",
+                &part(!changed.trim().is_empty(), &prompts::CHANGED, &[("changed", changed)], ("\n", "\n")),
+            ),
+            ("patch", &part(!patch.trim().is_empty(), &prompts::PATCH, &[("patch", patch)], ("\n", "\n"))),
+        ];
+        text.push_str(&tell(&prompts::ENTRY, &with));
         text.push('\n');
     }
     (text.trim_end().to_string(), letters)
@@ -85,7 +93,7 @@ pub fn register(registry: &mut Registry) {
         .output("letters", "the letters they pick among")
         .output("seated", "what each judge is started as, `seat-1` and on")
         .idempotent(),
-        |_, args| async move {
+        |cx, args| async move {
             let rows = args.get("entries").and_then(Value::as_array).cloned().unwrap_or_default();
             if rows.is_empty() {
                 return Err(ActionError::new("a contest's judges are shown its entries, and none is handed"));
@@ -104,7 +112,7 @@ pub fn register(registry: &mut Registry) {
                 })
                 .collect();
             let blind = args.get("blind").and_then(Value::as_bool).unwrap_or(true);
-            let (text, letters) = shown(&entries, blind);
+            let (text, letters) = shown(&entries, blind, &crate::prompts::now(&cx));
             Ok(json!({ "text": text, "letters": letters, "seated": seated(count(&args, "seats")) }))
         },
     );
