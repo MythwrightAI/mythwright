@@ -32,6 +32,9 @@ pub struct Asked {
     pub allow: Vec<String>,
     /// A shorter time than its runner's, in seconds.
     pub seconds: Option<u64>,
+    /// The hidden tests to run it with, by their name, where they are not
+    /// the ones its fence names as the page keeps it (a fence being written).
+    pub tests: Option<String>,
 }
 
 /// The most a block may hold, in bytes.
@@ -223,7 +226,7 @@ impl Ran {
         Ok(json!({ "page": page.id, "shown": shown, "runs": said }))
     }
 
-    async fn who(&self, actor: &str) -> String {
+    pub(crate) async fn who(&self, actor: &str) -> String {
         let source = Source { actor: Some(actor.to_string()), ..Source::default() };
         studio::history::who(&self.inner.studio.identity, &source).await
     }
@@ -234,21 +237,25 @@ impl Ran {
         let runs = self.on()?;
         Ran::may_run(&runs, by)?;
         let page = self.page(&asked.page, by).await?;
-        let (language, code) = match (&asked.code, &asked.language) {
-            (Some(code), Some(language)) => (language.trim().to_lowercase(), code.clone()),
-            (Some(_), None) => return Err(Error::invalid("Say the block's `language` with its `code`.")),
-            _ => {
-                let block = crate::blocks::nth(&page.text, asked.block).ok_or_else(|| {
-                    Error::not_found(format!(
-                        "{} has no block {} that names its language: it has {}, counted from nought.",
-                        page.id,
-                        asked.block,
-                        crate::blocks::fenced(&page.text).len()
-                    ))
-                })?;
-                (block.language, block.code)
+        let kept_block = crate::blocks::nth(&page.text, asked.block);
+        let (language, code) = match (&asked.code, &asked.language, &kept_block) {
+            (Some(code), Some(language), _) => (language.trim().to_lowercase(), code.clone()),
+            // Code sent alone is the block as somebody has it now, in the language the page keeps it in.
+            (Some(code), None, Some(block)) => (block.language.clone(), code.clone()),
+            (Some(_), None, None) => {
+                return Err(Error::invalid("Say the block's `language` with its `code`."));
+            }
+            (None, _, Some(block)) => (block.language.clone(), block.code.clone()),
+            (None, _, None) => {
+                return Err(Error::not_found(format!(
+                    "{} has no block {} that names its language: it has {}, counted from nought.",
+                    page.id,
+                    asked.block,
+                    crate::blocks::fenced(&page.text).len()
+                )));
             }
         };
+        let tests = self.tests_for(&page, &asked).await?;
         if code.len() > LONGEST {
             return Err(Error::invalid(format!("A block run here holds at most {LONGEST} bytes.")));
         }
@@ -265,7 +272,15 @@ impl Ran {
         ready(&runner, &runs.runners.gpu).map_err(Error::invalid)?;
         let place = self.place()?;
         let actor = by.actor();
-        let theirs_word = format!("theirs:{}:{}", page.id, hash(&language, &code));
+        // A block as the page keeps it is of whoever wrote the page; one sent as it is being written that the page
+        // does not keep yet is the asker's, typed there. Hidden tests somebody else kept run with it as the asker too,
+        // unread, so they are asked of once for each text of them.
+        let block_theirs = asked::theirs(&actor, page.writers.as_deref())
+            && crate::blocks::fenced(&page.text).iter().any(|block| block.code == code);
+        let tests_theirs = tests.as_ref().filter(|tests| tests.by != actor).map(|tests| tests.tests.as_str());
+        let theirs_text: Vec<&str> =
+            [block_theirs.then_some(code.as_str()), tests_theirs].into_iter().flatten().collect();
+        let theirs_word = format!("theirs:{}:{}", page.id, hash(&language, &theirs_text.join("\n")));
         let answered = |ask: Ask| asked.allow.iter().any(|word| word == ask.word());
         let (who, words) =
             (actor.clone(), [Ask::Open.word().to_string(), Ask::Gpu.word().to_string(), theirs_word.clone()]);
@@ -285,10 +300,7 @@ impl Ran {
             agent: by.kind != PrincipalKind::User,
             walled: matches!(place, Place::Walled(_)),
             gpu: runner.gpu,
-            // A block as the page keeps it is of whoever wrote the page; one sent as it is being written that the page
-            // does not keep yet is the asker's, typed there.
-            theirs: asked::theirs(&actor, page.writers.as_deref())
-                && crate::blocks::fenced(&page.text).iter().any(|block| block.code == code),
+            theirs: !theirs_text.is_empty(),
             allowed_open: had[0] || answered(Ask::Open),
             allowed_gpu: had[1] || answered(Ask::Gpu),
             allowed_theirs: had[2] || answered(Ask::Theirs),
@@ -299,7 +311,13 @@ impl Ran {
                     Place::Open(why) => why.clone(),
                     Place::Walled(_) => String::new(),
                 };
-                return Ok(json!({ "asks": ask.word(), "said": ask.said(&why) }));
+                let mut said = ask.said(&why);
+                if ask == Ask::Theirs && tests_theirs.is_some() {
+                    said.push_str(
+                        " Its hidden tests, which somebody else kept and you do not see, run with it.",
+                    );
+                }
+                return Ok(json!({ "asks": ask.word(), "said": said }));
             }
             Before::Refuse(said) => return Err(Error::denied(said)),
             Before::Run => {}
@@ -329,8 +347,19 @@ impl Ran {
             true => self.gpu_name(&runs.runners.gpu).await.or_else(|| Some("a GPU".into())),
             false => None,
         };
-        let mut outcome = self.execute(&runner, &runs.runners.gpu, &limits, &code, &place).await?;
+        let program = match &tests {
+            Some(tests) => crate::tested::joined(&code, &tests.tests),
+            None => code.clone(),
+        };
+        let mut outcome = self.execute(&runner, &runs.runners.gpu, &limits, &program, &place).await?;
         outcome.gpu = gpu;
+        // What is kept of a run with hidden tests is read by whoever reads the page: never a line of the tests.
+        if let Some(tests) = &tests {
+            outcome.output = crate::tested::hidden(&outcome.output, &tests.tests);
+            outcome.errors = crate::tested::hidden(&outcome.errors, &tests.tests);
+            let well = outcome.stage == "run" && outcome.stopped.is_none() && outcome.exit == Some(0);
+            outcome.tests = Some(crate::tested::counted(&tests.name, &outcome.output, &outcome.errors, well));
+        }
         let row = Row {
             page: page.id.clone(),
             block: asked.block as i64,

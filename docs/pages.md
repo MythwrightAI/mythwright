@@ -451,6 +451,63 @@ From a terminal, a file is attached with `mw record attach <topic> <file>`,
 which prints its id, and the line above is written into the text with
 `mw record set` or a reply.
 
+## Blocks of code and hidden tests
+
+Where running blocks is on (Settings › Code blocks, or `mw code on`), a
+block of code in a language the factory runs has **Run** under it, for
+whoever may change the page: it runs behind the wall with no network, held
+to the runner's time, memory and output, and what it printed is kept under
+it ([Packages](extensions.md), *Running a page's blocks of code*).
+
+A block may have **hidden tests**: a challenge, its tests kept from whoever
+solves it. Its fence names them after its language:
+
+````markdown
+```python tests=rate
+def rate(d):
+    return 0
+```
+````
+
+That reads as a block of Python anywhere the page is read as Markdown; the
+tests themselves are not in the page. They are kept beside it by the
+factory, by the page and that name (letters, digits, `-` and `_`), and only
+whoever may change the page reads or changes them: in the client they are
+folded under the block as **Tests (hidden)**, to be written and saved
+there. Kept apart, they go out by no other door: not with the page or its
+record, its revisions or its history, not in a search, on a site, in a
+library's document's file or its repository, nor in what is said of a
+change.
+
+- **Run** joins them after the block, in the same file, and runs the two
+  as one program, held to the runner's limits as any block is. What the
+  tests call is what the block defines (in C, the tests are where `main`
+  goes).
+- **How many passed** is said over what it printed. Tests that print a
+  line each as TAP does (`ok - rate(1) is 2`, `not ok - rate(2) is 4: got
+  0`, and `1..3` where they say how many there are) are counted one by one;
+  each that failed says its words. Tests that print none are one test,
+  passed where the program ended well, and failed with the last line of
+  its errors (`AssertionError: rate(2) should be 4`).
+- **What a reader sees of a failure** is the assertion's message, never
+  the test's source: a line of what the run printed that shows a line of
+  the tests (a traceback's, a compiler's) is said as `(a line of the
+  hidden tests)`, in what is kept of the run as well, which everybody who
+  reads the page may see.
+- Somebody runs the tests without reading them, so a block whose hidden
+  tests somebody else kept is asked of once before it runs, for each text
+  of them, as a block somebody else wrote is.
+- The tests run in the same program as the block, so a block written to
+  print its own file could print them: hidden keeps them out of sight and
+  out of every door, not out of reach of the code run with them: they are
+  for practising, not for grading somebody.
+
+A blueprint keeps a block's hidden tests with `code.tests` and runs a
+block with a solution in place of its starter with `code.run`'s `code`
+([Blueprints](blueprints.md), *Running a page's block, and its hidden
+tests*); a program does the same with `PUT /api/code/tests` and `POST
+/api/code/run`.
+
 ## Links and sources
 
 A page that rests on another page, or on something outside, says where it

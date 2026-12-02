@@ -531,6 +531,20 @@ said here.
   only when the project is trusted (`Library::passed_over`); one in the
   factory's place for its own (`@blueprints/`) always is.
 
+## A block's hidden tests
+
+- A block's hidden tests (`ran::tested`, card 750) are kept beside its page (`code_tests`), never in
+  its words, so the page's many doors (its record, revisions, history lines, events, live writing,
+  search, a site, a document's file and repository) carry nothing of them. One door reads and writes
+  them, `Ran::tests` and `set_tests`, which asks the right to change the page (`Ran::may_change`: a
+  topic's as the topics' records are written, a document's as its project's files); `code.tests`
+  says they changed and nothing of what they are. What is kept of a run is read by every reader of
+  the page, so a run with them keeps what it printed with every line that shows a line of them
+  hidden (`tested::hidden`), and its `code` is the block alone. A block run with tests somebody else
+  kept is asked of once per text of them (`theirs`). They run in one program with the block, so code
+  written to read its own file reads them: hidden from every door, not from the code run with them.
+  API suite `hiddentests.rs`.
+
 ## What a blueprint's step does: the factory's bot
 
 - What a blueprint's step does to a record is shown as the factory's

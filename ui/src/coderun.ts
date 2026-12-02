@@ -12,11 +12,12 @@
 import { signal } from '@preact/signals';
 import { ApiError, call } from './api.ts';
 import { stream } from './events.ts';
+import { covers } from './holds.ts';
 import { me } from './store.ts';
-import type { BlockRun, CodeStatus, RunAnswer } from './coderunsaid.ts';
+import type { BlockRun, CodeStatus, HiddenTests, RunAnswer } from './coderunsaid.ts';
 
-export { endedSaid, languageOf, runnerOf } from './coderunsaid.ts';
-export type { BlockRun, CodeRunner, CodeStatus, Outcome, RunAnswer } from './coderunsaid.ts';
+export { endedSaid, languageOf, runnerOf, testsOf, testsSaid } from './coderunsaid.ts';
+export type { BlockRun, CodeRunner, CodeStatus, HiddenTests, Outcome, RunAnswer, Tested } from './coderunsaid.ts';
 
 /** Whether running blocks is on, and its runners: nothing while it is off. */
 export const codeOn = signal<CodeStatus | null>(null);
@@ -53,9 +54,40 @@ export async function readRuns(page: string, again = false): Promise<void> {
   }
 }
 
-/** Runs a block of `page` as it is written now; `allow` says what was answered yes to of what is asked once. */
-export function runBlock(page: string, block: number, language: string, code: string, allow: string[] = []): Promise<RunAnswer> {
-  return call<RunAnswer>('POST', '/code/run', { page, block, language, code, allow });
+/** Runs a block of `page` as it is written now, with the hidden tests its fence names now; `allow` says what was answered yes to of what is asked once. */
+export function runBlock(page: string, block: number, language: string, code: string, allow: string[] = [], tests: string | null = null): Promise<RunAnswer> {
+  return call<RunAnswer>('POST', '/code/run', { page, block, language, code, allow, ...(tests ? { tests } : {}) });
+}
+
+/**
+ * Whether whoever is signed in may change `page`, and so read its blocks' hidden tests: a topic's as records are
+ * written, a document's as a project's files are. Nobody else asks for them, and the daemon would refuse them.
+ */
+export function mayReadTests(page: string): boolean {
+  const scopes = me.value?.principal.scopes ?? [];
+  return covers(scopes, page.startsWith('topic:') ? 'records:write' : 'projects:write');
+}
+
+/** The hidden tests of each page read, by page and then by name: read only by whoever may change the page. */
+export const pageTests = signal<Record<string, Record<string, HiddenTests>>>({});
+const testsAsked = new Set<string>();
+
+/** Reads the hidden tests of `page`, where whoever is signed in may change it; again whenever they are said changed. */
+export async function readTests(page: string, again = false): Promise<void> {
+  if (!codeOn.peek() || !mayReadTests(page) || (testsAsked.has(page) && !again)) return;
+  testsAsked.add(page);
+  try {
+    const read = await call<{ tests: HiddenTests[] }>('GET', `/code/tests?page=${encodeURIComponent(page)}`);
+    pageTests.value = { ...pageTests.peek(), [page]: Object.fromEntries(read.tests.map((one) => [one.name, one])) };
+  } catch {
+    testsAsked.delete(page);
+  }
+}
+
+/** Keeps the hidden tests called `name` of `page` (empty takes them away), then reads them again. */
+export async function keepTests(page: string, name: string, tests: string): Promise<void> {
+  await call('PUT', '/code/tests', { page, name, tests });
+  await readTests(page, true);
 }
 
 /** Keeps a run that was answered, at once: the page shows it before what is said of it comes back. */
@@ -80,6 +112,7 @@ export async function turnCode(on: boolean): Promise<void> {
 
 stream.on(['package.added', 'package.removed'], () => {
   asked.clear();
+  testsAsked.clear();
   void readCode().then(() => {
     if (!codeOn.peek()) pageRuns.value = {};
   });
@@ -89,6 +122,10 @@ stream.on('code.ran', (event) => {
   if (page && asked.has(page)) void readRuns(page, true);
 });
 stream.on('code.allowed', () => void readCode());
+stream.on('code.tests', (event) => {
+  const page = (event.data as { page?: string }).page;
+  if (page && testsAsked.has(page)) void readTests(page, true);
+});
 stream.onStatus((up) => {
   if (up && me.value) void readCode();
 });

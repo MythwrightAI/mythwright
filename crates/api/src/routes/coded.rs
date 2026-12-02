@@ -19,6 +19,7 @@ pub(super) fn routes() -> Router<App> {
         .route("/code", get(status))
         .route("/code/runs", get(runs))
         .route("/code/run", post(run))
+        .route("/code/tests", get(tests).put(set_tests))
         .route("/code/projects/{project}", get(shown).put(set_shown))
 }
 
@@ -42,29 +43,29 @@ async fn runs(State(app): State<App>, Auth(who): Auth, Query(paged): Query<Paged
     Ok(Json(app.ran.runs(&paged.page, &who).await?))
 }
 
-/// Runs a block: `{ "page", "block", "code"?, "language"?, "allow"?: [..], "seconds"? }`.
-/// Its run, or what the asker is to be asked first (`asks`, `said`), in which case nothing ran.
+/// Runs a block (`ran::Asked::read` says what it is sent). Its run, or what
+/// the asker is to be asked first (`asks`, `said`), in which case nothing ran.
 async fn run(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let text = |name: &str| body.get(name).and_then(Value::as_str).map(str::to_string);
-    let page = text("page").ok_or_else(|| Error::invalid("Say which `page` the block is of."))?;
-    let block = body
-        .get("block")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| Error::invalid("Say which `block` of the page, from nought."))?;
-    let allow = body
-        .get("allow")
-        .and_then(Value::as_array)
-        .map(|words| words.iter().filter_map(Value::as_str).map(str::to_string).collect())
-        .unwrap_or_default();
-    let asked = ran::Asked {
-        page,
-        block: block as usize,
-        code: text("code"),
-        language: text("language"),
-        allow,
-        seconds: body.get("seconds").and_then(Value::as_u64),
-    };
-    Ok(Json(app.ran.run(asked, &who).await?))
+    Ok(Json(app.ran.run(ran::Asked::read(&body)?, &who).await?))
+}
+
+/// The hidden tests of `?page=`, each by its name: for whoever may change the page alone.
+async fn tests(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Query(paged): Query<Paged>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(app.ran.tests(&paged.page, &who).await?))
+}
+
+/// Keeps a block's hidden tests: `{ "page", "name", "tests" }`, empty tests taking them away.
+async fn set_tests(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let text = |name: &str| body.get(name).and_then(Value::as_str).unwrap_or_default();
+    Ok(Json(app.ran.set_tests(text("page"), text("name"), text("tests"), &who).await?))
 }
 
 /// How a project keeps the last run of each block: `{ "shown": "all" | "own" }`.

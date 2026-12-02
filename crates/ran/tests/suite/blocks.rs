@@ -1,7 +1,7 @@
 use ran::blocks::{Fenced, fenced, nth};
 
 fn block(language: &str, code: &str) -> Fenced {
-    Fenced { language: language.into(), code: code.into() }
+    Fenced { language: language.into(), code: code.into(), tests: None }
 }
 
 #[test]
@@ -33,4 +33,12 @@ fn a_line_of_code_spans_is_no_fence() {
 fn a_block_in_a_quotation_is_a_block_of_the_page_as_any_other_is() {
     let page = "> Said:\n>\n> ```python\n> print(1)\n> ```\n\n```sh\n> not a quotation\n```\n";
     assert_eq!(fenced(page), [block("python", "print(1)"), block("sh", "> not a quotation")]);
+}
+
+#[test]
+fn a_fence_names_its_hidden_tests_by_a_word_after_its_language_and_a_name_that_cannot_be_one_names_none() {
+    let page = "```python tests=rate\ndef rate(d):\n    return 0\n```\n\n```c extra tests=two_words-ok\nint x;\n```\n\n```python tests=no/slashes\npass\n```\n";
+    let found: Vec<Option<String>> = fenced(page).into_iter().map(|block| block.tests).collect();
+    assert_eq!(found, [Some("rate".to_string()), Some("two_words-ok".to_string()), None]);
+    assert_eq!(nth(page, 0).unwrap().language, "python");
 }

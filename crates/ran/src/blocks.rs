@@ -12,11 +12,13 @@ pub struct Fenced {
     pub language: String,
     /// What it holds, without its fences, its lines as they are written.
     pub code: String,
+    /// The hidden tests its fence names (`tests=<name>`), kept beside the page ([`crate::tested`]).
+    pub tests: Option<String>,
 }
 
 /// The fence a line opens, where it opens one: its letter, how many of it,
-/// how far it is in, and the first word after it.
-fn opens(line: &str) -> Option<(char, usize, usize, String)> {
+/// how far it is in, the first word after it, and the hidden tests it names.
+fn opens(line: &str) -> Option<(char, usize, usize, String, Option<String>)> {
     let inset = line.len() - line.trim_start_matches(' ').len();
     let rest = &line[inset..];
     let mark = rest.chars().next().filter(|mark| *mark == '`' || *mark == '~')?;
@@ -30,7 +32,7 @@ fn opens(line: &str) -> Option<(char, usize, usize, String)> {
         return None;
     }
     let language = info.split_whitespace().next().unwrap_or_default().to_lowercase();
-    Some((mark, long, inset, language))
+    Some((mark, long, inset, language, crate::tested::named_in(info)))
 }
 
 /// Whether `line` closes a fence of `long` of `mark`.
@@ -56,20 +58,25 @@ fn unquoted(line: &str, most: usize) -> (usize, &str) {
     (marks, rest)
 }
 
+/// A block open as it is read: its fence's letter, how many of it and how
+/// far in, its language with the tests it names, and its lines so far.
+type Open<'a> = (char, usize, usize, (String, Option<String>), Vec<&'a str>);
+
 /// Every block of `markdown` that names its language, in order. One left
 /// open runs to the end, as a page draws it.
 pub fn fenced(markdown: &str) -> Vec<Fenced> {
     let mut found = Vec::new();
-    let mut open: Option<(char, usize, usize, String, Vec<&str>)> = None;
+    let mut open: Option<Open> = None;
     // How many quotations the open block is in.
     let mut quoted = 0;
     for line in markdown.lines() {
         let (marks, line) = unquoted(line, if open.is_some() { quoted } else { usize::MAX });
         match &mut open {
-            Some((mark, long, inset, language, lines)) => {
+            Some((mark, long, inset, (language, tests), lines)) => {
                 if closes(line, *mark, *long) {
                     if !language.is_empty() {
-                        found.push(Fenced { language: language.clone(), code: lines.join("\n") });
+                        let (language, tests) = (language.clone(), tests.clone());
+                        found.push(Fenced { language, code: lines.join("\n"), tests });
                     }
                     open = None;
                 } else {
@@ -79,17 +86,17 @@ pub fn fenced(markdown: &str) -> Vec<Fenced> {
                 }
             }
             None => {
-                if let Some((mark, long, inset, language)) = opens(line) {
-                    open = Some((mark, long, inset, language, Vec::new()));
+                if let Some((mark, long, inset, language, tests)) = opens(line) {
+                    open = Some((mark, long, inset, (language, tests), Vec::new()));
                     quoted = marks;
                 }
             }
         }
     }
-    if let Some((_, _, _, language, lines)) = open
+    if let Some((_, _, _, (language, tests), lines)) = open
         && !language.is_empty()
     {
-        found.push(Fenced { language, code: lines.join("\n") });
+        found.push(Fenced { language, code: lines.join("\n"), tests });
     }
     found
 }
