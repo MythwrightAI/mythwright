@@ -74,6 +74,7 @@ mod brought;
 mod builders;
 mod byhand;
 mod carded;
+mod cardreleases;
 mod cardsnamed;
 mod chained;
 mod checked;

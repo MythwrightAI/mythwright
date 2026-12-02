@@ -6,9 +6,10 @@
 //! word what the text declared, its columns the board's settings
 //! (`columns`, which the board's settings file says); the kinds a card
 //! may be, a table that sits beside the board (`kinds`), given the kinds
-//! that ship once and the people's after that (`rows.defaults`); and one
-//! thing that looks after all its cards (`std/cards`), started once for
-//! the board.
+//! that ship once and the people's after that (`rows.defaults`); the
+//! releases its cards may go out in, a table beside it too (`releases`),
+//! which starts with none; and one thing that looks after all its cards
+//! (`std/cards`), started once for the board.
 
 use behaviour::View;
 use serde_json::{Value, json};
@@ -16,13 +17,20 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
-pub const VERSION: &str = "21";
+pub const VERSION: &str = "22";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
 
 /// The table of the kinds a card of the board may be.
 pub const KINDS: &str = "kinds";
+
+/// The table of the releases a card of the board may go out in.
+pub const RELEASES: &str = "releases";
+
+/// Where a release stands, in the order it goes through them; one that
+/// says none is planned.
+pub const STATES: [&str; 3] = ["planned", "staging", "released"];
 
 /// The colours a kind may be drawn in, by name.
 pub const COLOURS: [&str; 9] = ["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
@@ -74,13 +82,14 @@ pub fn behaviour() -> Stands {
 /// The same under the versions before it: before it declared a card's
 /// own review policy (16), before where what its worker asks goes (17),
 /// before a card had a kind and a card it is part of (18), and before a
-/// kind had a description (19), and before what a card waits on was named
-/// back by the cards it waits on (`blocking`, 20). A board applied under one
+/// kind had a description (19), before what a card waits on was named
+/// back by the cards it waits on (`blocking`, 20), and before a card could
+/// go out in one of the board's releases (21). A board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
-/// starts (`setup::kinds`, `setup::grown`, which pairs `after` with
-/// `blocking` and fills it from what the cards wait on).
-pub fn was() -> [Stands; 5] {
-    ["16", "17", "18", "19", "20"].map(|version| {
+/// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
+/// `after` with `blocking` and fills it from what the cards wait on).
+pub fn was() -> [Stands; 6] {
+    ["16", "17", "18", "19", "20", "21"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -100,6 +109,8 @@ fn made(steps: &mut Steps) -> Option<Value> {
     let project = steps.view.instance.get("project").cloned().unwrap_or(Value::Null);
     // The kinds first: a card's kind names one of them.
     steps.must("kinds", "collection.ensure", kinds_table())?;
+    // And the releases a card's release names one of: none to begin with.
+    steps.must("releases", "collection.ensure", releases_table())?;
     let board = steps.must("board", "collection.ensure", declared(steps))?;
     let given = json!({ "collection": KINDS, "rows": steps.about("kinds") });
     steps.must("kinds_given", "rows.defaults", given)?;
@@ -156,6 +167,39 @@ pub fn kind_fields() -> Value {
     })
 }
 
+/// The table of the releases a card may go out in, as issue trackers
+/// keep them: what each is called ("0.3.0"), a line on it, the
+/// day it is meant for, where it stands, and once it went out, the day it
+/// did and the git tag it went out as. A board is given none: its people
+/// make them. Nothing in the daemon reads a release: a card names one, and
+/// whoever reads the board counts its cards by it.
+pub fn releases_table() -> Value {
+    json!({
+        "name": RELEASES,
+        "title": "Releases",
+        "beside": "board",
+        "fields": release_fields(),
+        "views": { "releases": { "kind": "table" } },
+        "history": {
+            "record.created": "{actor} added it",
+            "record.updated": "{actor} {changes}",
+            "record.removed": "{actor} took it away",
+        },
+    })
+}
+
+/// What a release is made of.
+pub fn release_fields() -> Value {
+    json!({
+        "title": { "type": "text", "required": true },
+        "description": { "type": "text" },
+        "state": { "type": "choice", "of": STATES, "unsaid": "planned" },
+        "target": { "type": "date" },
+        "released": { "type": "date" },
+        "tag": { "type": "text" },
+    })
+}
+
 /// What a card is made of, on a board of these `columns`, as
 /// `collection.ensure` takes its fields.
 pub fn fields(columns: Value) -> Value {
@@ -195,6 +239,9 @@ pub fn fields(columns: Value) -> Value {
         // it is part of, any card of the board, whose parts it is among.
         "kind": { "type": "record", "of": KINDS },
         "part_of": { "type": "record", "of": "board" },
+        // The release it is to go out in, at most one, of the board's own:
+        // its own, whatever the card it is part of goes out in.
+        "release": { "type": "record", "of": RELEASES },
         "waiting": { "type": "text", "quiet": true },
         "rung": hidden(),
         "rounds": { "type": "number", "quiet": true },

@@ -546,7 +546,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@21", "std/cards@8"],
+        ["std/board@22", "std/cards@8"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -585,8 +585,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     let fields: Vec<&str> =
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at blocking body decides due \
-                    fixes given kind labels members moved needed part_of picks plan pressed priority question rounds rung \
-                    seating seats sent status taken title waiting";
+                    fixes given kind labels members moved needed part_of picks plan pressed priority question release rounds \
+                    rung seating seats sent status taken title waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
     // six, and a change to it alone is no line of the card's history.
@@ -671,7 +671,10 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
     assert_eq!(kept.len(), 48);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
-    assert_eq!(instance["instance"]["holds"], json!(["collection:kinds", "collection:board"]));
+    assert_eq!(
+        instance["instance"]["holds"],
+        json!(["collection:kinds", "collection:releases", "collection:board"])
+    );
 
     // The same again changes nothing, and the card is where it was.
     apply(json!({})).await;
@@ -741,7 +744,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@21"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@22"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

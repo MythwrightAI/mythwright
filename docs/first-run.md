@@ -431,6 +431,32 @@ cards that are part of it and wait on one another, each said in its
 history as the agent's. On the built-in assistant, which needs no model,
 nothing is planned: that takes an agent package (step 2).
 
+## 11. Releases
+
+A board's cards can be gathered into the releases they go out in, as
+GitHub's projects and Linear keep them. A board starts with none, and
+nothing on it changes until somebody makes one: they are rows of
+**Releases**, a table beside the board (in the Tools panel's Details,
+under *Its tables*), each with a name ("0.3.0"), a target date and where
+it stands (planned, in staging, released). Once there is one, every
+card's form has a **Release**, chosen by its name, at most one a card and
+its own whatever the card it is part of goes out in, and a card's face
+says the release it goes out in. A release's own page lists its cards by
+the column each is in ("1 of 2 done") and marks it released: the day it
+went out, and the git tag it went out as, if any.
+
+```sh
+mw record add shop releases title=0.3.0 target=2026-12-20
+mw board set shop-2 release=0.3.0             # by the release's name, or its id
+mw board set shop-3 release=0.3.0
+mw board move shop-2 done
+mw record list shop releases                  # the board's releases
+mw record set shop-releases-1 state=released released=2026-12-19 tag=v0.3.0
+```
+
+On the board's page the cards can be held to a release (**Filter**) and
+gathered into a band for each (**Group by** Release).
+
 ## Things to try next
 
 Search everything: Ctrl-K, or Ctrl-Shift-F as an editor searches its

@@ -161,9 +161,9 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     }
     let (factory, yard) = (data.join("journal.db"), data.join("journals").join("yard.db"));
     let held = |file: &Path| ["collections", "records", "record_history"].map(|table| rows(file, table));
-    // The board, its kinds and the setting of visuals beside it; the card, the four kinds and the setting's row; and the
-    // lines of their histories.
-    assert_eq!((held(&factory), held(&yard)), ([3, 6, 6], [3, 6, 6]));
+    // The board, its kinds, its releases (none) and the setting of visuals beside it; the card, the four kinds and the
+    // setting's row; and the lines of their histories.
+    assert_eq!((held(&factory), held(&yard)), ([4, 6, 6], [4, 6, 6]));
     let said = |journal: Journal| async move {
         let moved = EventQuery { topics: "board.item.moved".into(), ..Default::default() };
         let all = journal.read(moved).await.unwrap();
@@ -176,9 +176,9 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     // written of where it is.
     rig.restart().await;
     assert_eq!(called(&rig), ["factory", "project:yard"]);
-    // The board, its kinds and the setting of visuals beside it; the card, the four kinds and the setting's row; and the
-    // lines of their histories.
-    assert_eq!((held(&factory), held(&yard)), ([3, 6, 6], [3, 6, 6]));
+    // The board, its kinds, its releases (none) and the setting of visuals beside it; the card, the four kinds and the
+    // setting's row; and the lines of their histories.
+    assert_eq!((held(&factory), held(&yard)), ([4, 6, 6], [4, 6, 6]));
     for (id, project) in [(&of_shop, "shop"), (&of_yard, "yard")] {
         let board = rig.read(&format!("/api/board/{project}")).await;
         assert_eq!(board["items"][0]["id"].as_str(), Some(id.as_str()), "{board}");
@@ -189,7 +189,7 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
         assert_eq!(status, reqwest::StatusCode::OK, "{moved}");
         assert_eq!(history(&rig, id, 3).await.len(), 3);
     }
-    assert_eq!((held(&factory), held(&yard)), ([3, 6, 7], [3, 6, 7]));
+    assert_eq!((held(&factory), held(&yard)), ([4, 6, 7], [4, 6, 7]));
 
     // Taken away and added again, the project from before is given a
     // journal of its own, which keeps what is run for it and none of
@@ -206,7 +206,7 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     assert_eq!(board["items"][0]["id"].as_str(), Some(of_shop.as_str()), "{board}");
     let another = card(&rig, "shop").await;
     assert_ne!(another, of_shop);
-    assert_eq!(held(&factory), [3, 7, 9]);
+    assert_eq!(held(&factory), [4, 7, 9]);
     assert_eq!(held(&data.join("journals").join("shop.db")), [0, 0, 0]);
 }
 

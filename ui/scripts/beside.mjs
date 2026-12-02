@@ -171,7 +171,7 @@ try {
   await page.locator('.column', { hasText: 'backlog' }).first().waitFor();
   expect(`the board's head to have no gear and no button for its tables, got ${(await headButtons(page)).join(' | ')}`, !(await headButtons(page)).some((one) => /^(Its tables|More for this page)/.test(one)));
   const offered = await detailTables(page);
-  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
   // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
@@ -475,7 +475,7 @@ try {
   }
   const withLimits = await detailTables(page);
   await closeTools(page);
-  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Segments no segments yet | Stages 2 stages | Tells 1 tell');
+  expect(`the table of the project's own to be a line of the board's Details with the fleet's, got ${withLimits.join(' | ')}`, withLimits.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Limits 3 limits | Releases no releases yet | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   await page.screenshot({ path: `${out}/beside-5-heads.png` });
   // Something that holds ready's cards until it is pressed is a dot on its button, and its row is under its table's
   // heading in the menu, after the rules and before what else is about ready, saying that it holds them.
@@ -842,15 +842,15 @@ try {
   await comes('the cell to say the usual once the row says nothing', async () => (await cellSays('worker')) === 'the usual' || (await cellSays('worker')));
 
   // A board with no fleet, and tables that say nothing of what they sit beside, are as they always were: no table in
-  // the board's Details but its kinds, and nothing in any column's head.
+  // the board's Details but its kinds and its releases, and nothing in any column's head.
   for (const project of ['plain', 'old']) {
     await line(project, 'Board').click();
     await page.locator('.view-head h1', { hasText: new RegExp(`^${project} board$`, 'i') }).waitFor();
     await page.locator('.board .column', { hasText: 'backlog' }).first().waitFor();
-    // Every board keeps the kinds of its cards beside it, so that is the one table its Details name.
+    // Every board keeps the kinds of its cards and its releases beside it, so those are the tables its Details name.
     const besideIt = (await detailTables(page)).map((one) => one.split(' ')[0]);
     const theirs = await detailLines(page);
-    expect(`the Details of the board of ${project} to name no table beside it but its kinds and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds' && theirs.includes('Add a card to backlog'));
+    expect(`the Details of the board of ${project} to name no table beside it but its kinds and its releases and still what can be done to a board, got ${theirs.join(' | ')}`, besideIt.join() === 'Kinds,Releases' && theirs.includes('Add a card to backlog'));
     await closeTools(page);
     expect(`the board of ${project} to have no button for tables beside it`, !(await headButtons(page)).some((one) => /^Its tables/.test(one)));
     // Each column has its one button all the same, and its menu says no rule: the bot does nothing there by itself.

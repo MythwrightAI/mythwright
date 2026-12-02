@@ -102,3 +102,11 @@
 .card-blocked:is(:hover, :focus-visible) .card-blocked-by { display: inline; }
 .blocked-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .blocked-list .id { color: var(--faint); font-variant-numeric: tabular-nums; }
+/* The release a card goes out in, on its face beside its kind (`views/cardkind.tsx`), cut short where it is long. */
+.card-release { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A release's own page, over its form (`views/releasecards.tsx`): its cards under the column each is in. */
+.release-cards { display: grid; gap: 8px; margin-bottom: 12px; }
+.release-marking { flex-wrap: wrap; gap: 8px; align-items: end; }
+.release-column { display: grid; gap: 2px; }
+.release-column ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.release-column li { min-width: 0; }

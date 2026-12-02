@@ -224,7 +224,7 @@ async fn a_table_that_sits_beside_the_board_is_read_and_written_by_whoever_read_
         tables["collections"].as_array().unwrap().iter().map(|one| one["name"].as_str().unwrap()).collect();
     names.sort_unstable();
     // The board's setting of visuals picked as pages are written sits beside it too, open to whoever reads the project.
-    assert_eq!(names, ["apart", "beside", "board", "kinds", "page-visuals"], "{tables}");
+    assert_eq!(names, ["apart", "beside", "board", "kinds", "page-visuals", "releases"], "{tables}");
 }
 
 #[tokio::test]

@@ -4,7 +4,7 @@ This file covers what a card is and what happens to it outside the work a
 fleet does: what a card can do beyond being moved (`std/cards`), why
 nothing runs for an idle card, how a card's row and its events are kept in
 step, the `moved` field, buttons pressed on a card, sending a card back,
-what a card cost, assignees, kinds and parts, pools, packages that bring in work
+what a card cost, assignees, kinds and parts, releases, pools, packages that bring in work
 from a service, and the examples that ship. Read it before changing
 `std/cards`, `std/board`, the board in `studio`, or anything that moves,
 presses or counts a card. How the fleet works cards (stages, rounds,
@@ -732,6 +732,50 @@ reviews, segments and its tables) is in `fleet.md`.
   `kinded.rs` (kinds, defaults remembered and offered, parts, views, and
   features carried from a board left as an earlier version made it) and
   `ui/scripts/kinds.mjs`.
+
+## Releases
+
+- **A board's releases are rows of a table beside it** (`releases`,
+  declared by `std/board` 22 before the board, `behaviours::board::
+  releases_table`), as GitHub's projects and Linear keep them: a `title`
+  ("0.3.0"), a `description`, a `target` day, a `state` (a choice of
+  `planned`, `staging`, `released`; `unsaid: planned`, so a row that says
+  none is planned), and once out, the day it went (`released`) and the git
+  tag it went out as (`tag`). **A board is given none**: no `rows.defaults`,
+  nothing offered. Releases are a project's data, not its settings: they
+  are not in the board's settings file. They are made and changed as any
+  rows are (`POST /api/collections/{project}/releases/records`, `mw record
+  add <project> releases title=0.3.0`, the table opened from the board's
+  Details, *Its tables*).
+- **A card's `release` is a `record` of `releases`**: at most one, checked
+  as any relation (an id of another table is refused with a sentence; a
+  list is refused). It is the card's own: nothing reads the release of the
+  card it is part of. The command line gives it by the release's name
+  (`mw board set shop-2 release=0.3.0`), as it gives a kind. **Nothing in
+  the daemon reads a release**: no model field, no event of its own; what
+  changes one is `record.updated`, said in its history.
+- The board is filtered to a release and gathered by release as by any
+  `record` field (`filter`/`only`, `group`; `groupable` offers it), counted
+  by the daemon a band at a time (`rows/counted`). The client draws a
+  card's release on its face beside its kind (`views/cardkind.tsx`,
+  `ui/src/releasing.ts`), leaves the form's Release out while the board has
+  none and the card names none (`releaseUnmade`), and draws a release's
+  own page over its form (`views/releasecards.tsx`): where it stands, its
+  cards counted by column ("8 of 11 done, 3 in review", done being the
+  board's last column, the other the one before it), each under its
+  column, and **Mark released**, which writes `state`, `released` (today
+  unless changed) and `tag` in one change. Who marked it and when is its
+  history's line.
+- **A board made before releases is given the table, empty**, as the
+  daemon starts (`setup::released`, after `setup::kinds` and before
+  `setup::grown`, which then gives the board its `release`, said once where
+  the project reports). A board whose instance runs anything but the board
+  that ships is left alone. `std/board` 21 stays registered.
+- Checked by the API suite's `cardreleases.rs` (none to begin with, one a
+  card, refused otherwise, a view held to and gathered by release, a board
+  from before), the CLI suite's `written.rs` (step 11 of `first-run.md` run
+  as written), `behaviours`' `fleeted.rs` (what `std/board` declares) and
+  `ui/scripts/cardreleases.mjs`.
 
 ## Pools
 

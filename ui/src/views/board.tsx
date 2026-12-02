@@ -87,10 +87,13 @@ import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
+import { releasesOf } from '../releasing.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 /** How a board is looked at where nothing was saved of it: as a board, by where its cards are. */
 const FIRST: View = { name: 'board', kind: 'board', by: 'status' };
+/** No rows, the same from one drawing to the next. */
+const NONE: Row[] = [];
 /** How a board is read until its view is known: laid out in columns as placed, each column's first window (`longcolumns.ts`). */
 const FIRSTS: Firsts = { first: LONG, sort: 'placed', lanes: {} };
 /** The words of one card, which have that card read again in place of the board. */
@@ -274,6 +277,7 @@ export function BoardView({ project }: { project: string }) {
   const keepsKinds = table?.fields.some((field) => field.name === 'kind' && field.of[0] === 'kinds') ?? false;
   const [kinded, tookKinds] = useKinds(project, keepsKinds);
   const kindRows = others.kinds?.rows ?? [];
+  const releaseRows = others[releasesOf(table?.fields ?? []) ?? '']?.rows ?? NONE;
   // What the project's fleet does with the cards of each column, where it has one: a card is sent back where its stage says.
   const stages = useStages(project);
   // What sits beside the board: a column's head says the rows that are about the column.
@@ -541,6 +545,7 @@ export function BoardView({ project }: { project: string }) {
   const faces: Faces = {
     words,
     kinds: kindRows,
+    releases: releaseRows,
     finished: board.columns.at(-1),
     parts: partsIndex(board.items, board.rest, board.columns.at(-1)),
     parentOf: (card) => {
@@ -718,7 +723,7 @@ export function BoardView({ project }: { project: string }) {
       {layout === 'order' && !partial && (
         <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} opened={words.length > 0} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (
             <>
-              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
+              <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} releases={releaseRows} cards={board.items} finished={board.columns.at(-1)} />
               <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} blockers={blockersNow(board.items.find((item) => item.id === row.id)!)} />
             </>
           )} />
