@@ -224,6 +224,10 @@ async fn the_live_preview_draws_a_topic_and_a_wiki_with_their_frames_and_picture
     let (status, kind, policy, sim) = live(&rig, &way, "_frames/ponds/sims/flow.html").await;
     assert_eq!((status, kind.as_str(), sim.as_str()), (StatusCode::OK, "text/html; charset=utf-8", SIM));
     assert!(policy.starts_with("sandbox allow-scripts"), "a place of its own: {policy}");
+    assert!(
+        !policy.contains("frame-ancestors"),
+        "framed by a site's page, itself in a place of its own: {policy}"
+    );
     let (status, _, _, page) = live(&rig, &way, "guide/setting-up/").await;
     assert_eq!(status, StatusCode::OK, "{page}");
     assert!(page.contains("<title>Setting up</title>"), "{page}");

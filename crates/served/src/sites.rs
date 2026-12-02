@@ -360,7 +360,15 @@ pub async fn serve(
         let bytes = sitetopics::framed(studio, &of, &page, &reader)
             .await
             .ok_or_else(|| Error::not_found(format!("there is no page `{page}` of `{of}` here")))?;
-        return Ok(sent_with(host, name, ways::media(&page), StatusCode::OK, bytes));
+        let headers = [
+            (CONTENT_TYPE, ways::media(&page).to_string()),
+            (X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (CONTENT_SECURITY_POLICY, ways::policy_framed(host, &Kind::Site.into(name))),
+            (REFERRER_POLICY, "no-referrer".to_string()),
+            (CACHE_CONTROL, "no-store".to_string()),
+            (ACCESS_CONTROL_ALLOW_ORIGIN, "*".to_string()),
+        ];
+        return Ok((StatusCode::OK, headers, bytes).into_response());
     }
     let design = drawn_of(studio, &project, &reader, drawer).await?;
     if path == "site.css" {
