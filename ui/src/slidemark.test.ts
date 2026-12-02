@@ -16,7 +16,9 @@ test('a tab is placed from its row padding edge and scrolled with what the row h
 
 test('across, the mark lies along the foot of the tab as wide as it; down, beside the place at its top', () => {
   assert.equal(markAt('x', { left: 60, top: 0, width: 80, height: 30 }), `translate(60px, 30px) scaleX(${80 / BASE})`);
-  assert.equal(markAt('x', { left: 12.345678, top: 0.5, width: 123.456, height: 29.5 }), 'translate(12.35px, 30px) scaleX(1.2346)');
+  assert.equal(markAt('x', { left: 12.345678, top: 0.5, width: 123.456, height: 29.5 }), 'translate(12.35px, 30px) scaleX(1.2345)');
+  // Held to the screen's own pixels where it is drawn: both ends on a pixel, at two to a CSS pixel.
+  assert.equal(markAt('x', { left: 12.3, top: 0.2, width: 80.3, height: 30.1 }, 2), `translate(12.5px, 30.5px) scaleX(${Math.round((80 / BASE) * 10000) / 10000})`);
   assert.equal(markAt('y', { left: 10, top: 79.999, width: 36, height: 34 }), 'translate(10px, 80px)');
 });
 

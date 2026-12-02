@@ -48,7 +48,7 @@ function follow(row: HTMLElement, mark: HTMLElement, axis: Axis, chosen: string)
     const box = tab.getBoundingClientRect();
     const frame = row.getBoundingClientRect();
     const drawn = box.width > 0 && box.height > 0;
-    const to = markAt(axis, inRow(box, { left: frame.left, top: frame.top, width: frame.width, height: frame.height, clientLeft: row.clientLeft, clientTop: row.clientTop, scrollLeft: row.scrollLeft, scrollTop: row.scrollTop }));
+    const to = markAt(axis, inRow(box, { left: frame.left, top: frame.top, width: frame.width, height: frame.height, clientLeft: row.clientLeft, clientTop: row.clientTop, scrollLeft: row.scrollLeft, scrollTop: row.scrollTop }), window.devicePixelRatio || 1);
     const shown = mark.style.display === 'block';
     const other = tab !== under;
     under = drawn ? tab : null;
