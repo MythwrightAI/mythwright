@@ -1,0 +1,386 @@
+// A view read a page at a time, its load limit (`ui/src/paging.ts`,
+// `views/pagedrows.tsx`, `views/boardpages.tsx`), and read a window at a
+// time where it says none.
+//
+//   DAEMON=../target/debug/factory node scripts/paged.mjs [out-dir]
+//
+// A project has a table of runs (`ROWS` of them, six thousand where nothing
+// is said: more than a page reads whole) whose view everybody sees, and a
+// board one column of which has `CARDS` cards. Held here, by what the page
+// shows and what it asks of the daemon:
+//
+//   - with no load limit, the table asks for its rows a window at a time,
+//     never more than a reading answers, and never the whole table, also as
+//     it is scrolled to its middle;
+//   - the Tools panel's Load limit line says None; chosen at 50 a page, the
+//     view is the reader's own draft, the table draws no more than a page,
+//     says "Page 1 of 120" at its foot, and every reading is held inside the
+//     page;
+//   - Next and Previous by their buttons and by Alt and Page Down or Page Up
+//     turn a page: its rows the page's, from its top, and what is asked
+//     inside the page alone; words searched for go back to the first page;
+//   - saved for everyone, the size survives the page read again, at page one;
+//   - the board laid out in columns with 25 a page: the board read with each
+//     column's first 25, the long column's pager at its foot, its next page
+//     read by itself by the rank of its first card, by the button and by the
+//     keys from one of its cards; a card added while page 2 shows, ranked
+//     onto page 1, not shown there and one placed among page 2's cards
+//     shown in its place, the column counting both;
+//   - at a phone's width the table's pager in the window and a page turned
+//     by touch, nothing wider than the screen.
+//
+// The environment variables are those of walkthrough.mjs. Several may be
+// run at once, each with a folder of its own under `out-dir`.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { blueprint, loaded } from './behaved.mjs';
+import { pageCrowded } from './crowded.mjs';
+import { sideSettled } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { unfoldAll } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const ROWS = Number(process.env.ROWS ?? 6_000);
+const CARDS = Number(process.env.CARDS ?? 130);
+const own = `paged-${process.pid}`;
+const data = join(out, `${own}-data`);
+const home = join(out, `${own}-home`);
+
+const TABLES = blueprint({
+  name: 'runs',
+  description: "A table of runs whose view everybody sees, a row for each, as a script's command keeps them.",
+  holds: ['projects'],
+  steps: [{ key: 'runs', do: 'collection.ensure', with: { name: 'runs', fields: { title: { type: 'text', required: true }, seconds: { type: 'number' } }, views: { runs: { kind: 'table' } } } }],
+});
+const pad = (n) => String(n).padStart(6, '0');
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+// The daemon and the command line are given a home of their own, so that
+// nothing here reads or writes what a factory already on this machine keeps.
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failure = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('project', 'create', '--bare', 'Shop');
+  await cli('apply', 'std/board', '--project', 'shop');
+  await loaded(cli, home, TABLES);
+  await cli('apply', 'runs', '--project', 'shop');
+  const key = JSON.parse((await cli('key', 'filler', '--json')).stdout).token;
+  const send = (path, body) =>
+    fetch(`${url}/api${path}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (answer) => {
+      if (!answer.ok) throw new Error(`${path} was refused: ${answer.status} ${await answer.text()}`);
+      return answer.json();
+    });
+  const fill = async (count, one) => {
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: 16 }, async () => {
+        while (next < count) await one(next++);
+      }),
+    );
+  };
+  await fill(ROWS, (nth) => send('/collections/shop/runs/records', { fields: { title: `Run ${pad(nth + 1)}`, seconds: (nth * 37) % 1000 } }));
+  const columns = (await (await fetch(`${url}/api/board/shop`, { headers: { authorization: `Bearer ${key}` } })).json()).columns;
+  const long = columns[0];
+  // Added one after another, so that the column's order is the order they were added in.
+  for (let nth = 0; nth < CARDS; nth += 1) await send('/board/shop/items', { title: `Card ${pad(nth + 1)}`, status: long });
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const scheme = process.env.SCHEME ?? 'dark';
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  /** What the page asked of the daemon, in order. */
+  const asked = [];
+
+  const opened = async (context, touch = false) => {
+    const page = await context.newPage();
+    page.setDefaultTimeout(30_000);
+    page.on('pageerror', (err) => problems.push(err.message));
+    page.on('request', (request) => asked.push(request.url()));
+    await page.goto(url);
+    await page.locator('.panes').or(page.getByLabel('Email')).first().waitFor();
+    if (await page.getByLabel('Email').count()) {
+      await page.getByLabel('Email').fill('ada@example.com');
+      await page.getByLabel('Password').fill('correct horse');
+      const signIn = page.getByRole('button', { name: 'Sign in', exact: true }).last();
+      await (touch ? signIn.tap() : signIn.click());
+    }
+    await page.locator('.panes').waitFor();
+    return page;
+  };
+  /** Opens one of the project's things from the side panel: its runs, or its board. */
+  const show = async (page, name, touch = false) => {
+    const press = (locator) => (touch ? locator.tap() : locator.click());
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
+    await sideSettled(page);
+    const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+    if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
+    await unfoldAll(page);
+    const nav = page.locator('.nav');
+    await nav.getByText('Shop', { exact: true }).waitFor();
+    const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
+    if (await twist.count()) await press(twist);
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name, exact: true }).first());
+  };
+  const grid = (page) => page.locator('.split table.grid').first();
+  const rows = (page) => grid(page).locator('tbody tr[data-row]');
+  /** The windows of the runs asked for since `from`: where each is read from and how many. */
+  const readings = (from) =>
+    asked
+      .slice(from)
+      .filter((one) => /\/api\/collections\/shop\/runs\/rows\?/.test(one))
+      .map((one) => new URL(one).searchParams)
+      .filter((said) => !said.has('ids'))
+      .map((said) => ({ at: said.has('at') ? Number(said.get('at')) : said.has('after') || said.has('before') ? null : 0, limit: Number(said.get('limit') ?? 100), on: said.has('after'), back: said.has('before') }));
+  const wholeReads = (from) => asked.slice(from).filter((one) => /\/api\/collections\/shop\/runs\/records(\?|$)/.test(one));
+  /**
+   * Waits for the table's rows drawn to be the runs numbered `first` to `last`, in order, every one between read: the
+   * view goes by the order rows were added in, each a number after the last (made sixteen at once, their titles are
+   * not in that order).
+   */
+  const pageIs = (page, first, last, what) =>
+    page
+      .waitForFunction(
+        ([first, last]) => {
+          const numbers = [...document.querySelectorAll('.split table.grid tbody tr[data-row]')].map((one) => Number(one.dataset.row.split('-').at(-1)));
+          return numbers.length === last - first + 1 && numbers.every((number, nth) => number === first + nth) && !document.querySelector('.split table.grid tbody tr.grid-room');
+        },
+        [first, last],
+        { timeout: 15_000 },
+      )
+      .catch(async () => {
+        const ids = await page.locator('.split table.grid tbody tr[data-row]').evaluateAll((all) => all.map((one) => one.dataset.row));
+        expect(`${what}: runs ${first} to ${last}, got ${ids[0]} to ${ids.at(-1)} (${ids.length} rows)`, false);
+      });
+  const pagerSays = (page, words, of = '*') =>
+    page
+      .locator(`.split [data-pager="${of}"] .pager-said`)
+      .filter({ hasText: new RegExp(`^${words}$`) })
+      .waitFor({ timeout: 15_000 })
+      .catch(async () => expect(`the pager to say ${words}, it says ${await page.locator(`.split [data-pager="${of}"] .pager-said`).first().textContent().catch(() => 'nothing')}`, false));
+  /** Every window asked since `from` held inside `[start, end)`, at most `size` each. */
+  const heldTo = (from, start, end, size, what) => {
+    const got = readings(from);
+    const outside = got.filter((one) => one.limit > size || (one.at !== null && (one.at < start || one.at + one.limit > end)));
+    expect(`${what}: every reading inside rows ${start} to ${end}, got ${JSON.stringify(outside)}`, outside.length === 0);
+    expect(`${what}: nothing read whole`, wholeReads(from).length === 0);
+    return got;
+  };
+  const panel = (page) => page.locator('.table-with > .table-tools');
+  const line = (page, at) => panel(page).locator(`.table-details .table-detail[data-line="${at}"]`);
+  const toolsShown = async (page) => {
+    await page.locator('.view .view-head h1').first().click();
+    await page.keyboard.press('Control+Shift+P');
+    await page.locator('.commands-dialog').waitFor();
+    await page.keyboard.type('Details of this page');
+    await page.keyboard.press('Enter');
+    await page.locator('.table-with > .table-tools[data-rest]').waitFor();
+  };
+
+  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  const page = await opened(context);
+  await show(page, 'Runs');
+  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
+  await rows(page).first().waitFor();
+
+  // ---- no load limit: a window at a time, the whole table never
+  expect(`no pager where the view says no load limit, got ${await page.locator('.split [data-pager]').count()}`, (await page.locator('.split [data-pager]').count()) === 0);
+  expect(`at most two hundred rows drawn, got ${await rows(page).count()}`, (await rows(page).count()) <= 200);
+  await page.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = box.scrollHeight / 2));
+  await page.waitForFunction(() => Number(document.querySelector('.split table.grid tbody tr[data-row]')?.dataset.rank ?? 0) > 1000);
+  const windows = readings(0);
+  expect(`windows read as scrolled, at most a hundred each, got ${JSON.stringify(windows)}`, windows.length >= 2 && windows.every((one) => one.limit <= 100) && windows.some((one) => one.at !== null && one.at > 1000));
+  expect('the table never read whole', wholeReads(0).length === 0);
+
+  // ---- Load limit, from the Tools panel: 50 a page, a draft of the reader's
+  await toolsShown(page);
+  expect(`the Load limit line to say None, got ${await line(page, 'load').locator('.hint').textContent()}`, (await line(page, 'load').locator('.hint').textContent()) === 'None');
+  await line(page, 'load').click();
+  await panel(page).locator('.tools-title', { hasText: 'Load limit' }).waitFor();
+  await page.screenshot({ path: `${out}/paged-1-load.png` });
+  let from = asked.length;
+  await panel(page).getByRole('radio', { name: '50 per page' }).click();
+  await page.locator('.view-drafted').waitFor();
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page');
+  expect(`no more than a page drawn, got ${await rows(page).count()}`, (await rows(page).count()) === 50);
+  heldTo(from, 0, 50, 50, 'the first page');
+  await page.screenshot({ path: `${out}/paged-2-first.png` });
+
+  // ---- Next and Previous, by their buttons and by the keys
+  from = asked.length;
+  await page.locator('.split [data-pager="*"] .pager-next').click();
+  await pagerSays(page, 'Page 2 of 120');
+  await pageIs(page, 51, 100, 'the second page, by Next');
+  expect('the second page from its top', (await page.locator('.split .grid-scroll').evaluate((box) => box.scrollTop)) === 0);
+  heldTo(from, 50, 100, 50, 'the second page');
+  from = asked.length;
+  await page.locator('.split .grid-scroll').focus();
+  await page.keyboard.press('Alt+PageDown');
+  await pagerSays(page, 'Page 3 of 120');
+  await pageIs(page, 101, 150, 'the third page, by the keys');
+  heldTo(from, 100, 150, 50, 'the third page');
+  await page.keyboard.press('Alt+PageUp');
+  await pagerSays(page, 'Page 2 of 120');
+  await pageIs(page, 51, 100, 'the second page again, by the keys');
+  await page.locator('.split [data-pager="*"] .pager-prev').click();
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page again, by Previous');
+  expect('Previous closed on the first page', await page.locator('.split [data-pager="*"] .pager-prev').isDisabled());
+
+  // ---- saved for everyone: the view says 50 a page when it is read again
+  await page.getByRole('button', { name: 'Save for everyone' }).click();
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
+  const kept = await (await fetch(`${url}/api/collections/shop/runs/views`, { headers: { authorization: `Bearer ${key}` } })).json();
+  expect(`the view kept with 50 a page, got ${JSON.stringify(kept.views)}`, kept.views.find((one) => one.name === 'runs')?.pages === 50);
+  from = asked.length;
+  await page.reload();
+  await page.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page, read again');
+  // Read afresh, a page is asked for and nothing past it: each page as it is turned, by the rank its first row has.
+  expect('the first page read afresh', readings(from).length >= 1);
+  heldTo(from, 0, 50, 50, 'the first page read again');
+  from = asked.length;
+  await page.locator('.split [data-pager="*"] .pager-next').click();
+  await pagerSays(page, 'Page 2 of 120');
+  await pageIs(page, 51, 100, 'the second page read afresh');
+  expect(`the second page read, got ${JSON.stringify(readings(from))}`, readings(from).some((one) => one.at === 50 || one.on));
+  heldTo(from, 50, 100, 50, 'the second page read afresh');
+  // Words searched for show other rows: the first page of them, as another filter or sort would.
+  await page.getByRole('searchbox', { name: 'Search this table' }).fill('Run 0059');
+  await page.locator('.split [data-pager="*"] .pager-said').filter({ hasText: /^Page 1 of [1-9]$/ }).waitFor({ timeout: 15_000 });
+  await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page once the words are gone');
+
+  // ---- a board's columns, 25 a page
+  await show(page, 'Board');
+  await page.locator('.board .card').first().waitFor();
+  await toolsShown(page);
+  from = asked.length;
+  await line(page, 'load').click();
+  // The board is read again a moment after the view changes, with each column's first page.
+  const boardRead = page.waitForRequest((request) => /\/api\/board\/shop\?.*first=25/.test(request.url()));
+  await panel(page).getByRole('radio', { name: '25 per page' }).click();
+  await boardRead;
+  const column = page.locator(`.board > .column[data-column="${long}"]`);
+  const pages = Math.ceil(CARDS / 25);
+  await pagerSays(page, `Page 1 of ${pages}`, long);
+  const cardsAre = (first, what) =>
+    page
+      .waitForFunction(([long, first]) => document.querySelector(`.board > .column[data-column="${long}"] .card .card-name`)?.textContent === first, [long, first], { timeout: 15_000 })
+      .catch(async () => expect(`${what}: the column to begin with ${first}, it begins with ${await column.locator('.card .card-name').first().textContent()}`, false));
+  // A long column as placed is shown from where cards arrive: the last added first.
+  await cardsAre(`Card ${pad(CARDS)}`, 'the first page of the column');
+  expect(`no more than a page in the column, got ${await column.locator('.cards').getAttribute('data-shown')}`, Number(await column.locator('.cards').getAttribute('data-shown')) === 25);
+  expect('no Show more where the column is paged', (await column.locator('.cards-more').count()) === 0);
+  await page.screenshot({ path: `${out}/paged-3-board.png` });
+  from = asked.length;
+  await column.locator('.pager-next').click();
+  await pagerSays(page, `Page 2 of ${pages}`, long);
+  await cardsAre(`Card ${pad(CARDS - 25)}`, 'the second page of the column');
+  const turned = asked.slice(from).filter((one) => /\/columns\/[^/]+\/cards\?/.test(one));
+  expect(`the second page read by itself by its rank, got ${turned.join(' ')}`, turned.length >= 1 && turned.every((one) => new URL(one).searchParams.get('at') === '25' && new URL(one).searchParams.get('limit') === '25'));
+  expect('the board not read whole for a page', !asked.slice(from).some((one) => /\/api\/board\/shop(\?|$)/.test(one) && !/first=/.test(one)));
+  from = asked.length;
+  await column.locator('.card').first().focus();
+  await page.keyboard.press('Alt+PageDown');
+  await pagerSays(page, `Page 3 of ${pages}`, long);
+  await cardsAre(`Card ${pad(CARDS - 50)}`, 'the third page of the column, by the keys');
+  expect('the third page read at 50', asked.slice(from).some((one) => /\/columns\/[^/]+\/cards\?/.test(one) && new URL(one).searchParams.get('at') === '50'));
+  await page.screenshot({ path: `${out}/paged-4-board-turned.png` });
+
+  // ---- a card that comes to a column read a page at a time is shown where its rank puts it
+  await column.locator('.pager-prev').click();
+  await pagerSays(page, `Page 2 of ${pages}`, long);
+  await cardsAre(`Card ${pad(CARDS - 25)}`, 'the second page of the column again');
+  const settled = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // The cards drawn (a column draws those in sight and a margin), and how many the page holds.
+  const names = () => column.locator('.card .card-name').allTextContents();
+  const holds = async () => Number(await column.locator('.cards').getAttribute('data-shown'));
+  // Added from a terminal, it comes at the column's foot, which a long column shows first: its rank is on page one.
+  let read = page.waitForResponse((answer) => answer.url().endsWith(`/api/board/items/shop-${CARDS + 1}`));
+  await cli('board', 'add', 'shop', 'Arrived on top', '--status', long);
+  await read;
+  await column.locator('.column-count').filter({ hasText: new RegExp(`^${CARDS + 1}$`) }).waitFor();
+  await settled();
+  let shown = await names();
+  expect(`a card ranked onto page one not on page two, which is as it was, got ${shown.join(', ')} of ${await holds()}`, !shown.includes('Arrived on top') && shown[0] === `Card ${pad(CARDS - 25)}` && (await holds()) === 25);
+  // One placed among page two's cards is shown there, in its place, and the page still holds 25.
+  read = page.waitForResponse((answer) => answer.url().endsWith(`/api/board/items/shop-${CARDS + 2}`));
+  await cli('board', 'add', 'shop', 'Ranked into page two', '--status', columns[1]);
+  await read;
+  const placedAt = await fetch(`${url}/api/board/items/shop-${CARDS + 2}`, { method: 'PATCH', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ status: long, before: 'shop-95' }) });
+  expect(`the card placed in the column, got ${placedAt.status}`, placedAt.ok);
+  await column.locator('.card .card-name').filter({ hasText: /^Ranked into page two$/ }).waitFor({ timeout: 15_000 });
+  await column.locator('.column-count').filter({ hasText: new RegExp(`^${CARDS + 2}$`) }).waitFor();
+  await settled();
+  shown = await names();
+  const at = shown.indexOf('Ranked into page two');
+  expect(`a card ranked into page two shown there between 95 and 94, the page still 25, got ${shown.join(', ')}`, at > 0 && shown[at - 1] === 'Card 000095' && shown[at + 1] === 'Card 000094' && (await holds()) === 25 && !shown.includes('Arrived on top'));
+  await page.screenshot({ path: `${out}/paged-5-board-came.png` });
+  await context.close();
+
+  // ---- a phone's width: the table's pager in the window, a page turned by touch
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
+  const small = await opened(phone, true);
+  await show(small, 'Runs', true);
+  await small.getByRole('heading', { name: 'Shop runs', level: 1 }).waitFor();
+  await pagerSays(small, 'Page 1 of 120');
+  // The side panel goes once a thing is opened from it; the table is scrolled down to its foot, not sideways.
+  await sideSettled(small);
+  await small.locator('.shell > .sidebar').waitFor({ state: 'detached' });
+  await small.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = box.scrollHeight));
+  const fits = await small.evaluate(() => {
+    const pager = document.querySelector('.split [data-pager="*"]').getBoundingClientRect();
+    return { left: pager.left, right: pager.right, top: pager.top, bottom: pager.bottom, width: window.innerWidth, height: window.innerHeight, wide: document.documentElement.scrollWidth };
+  });
+  expect(`the pager in the window on a phone, got ${JSON.stringify(fits)}`, fits.left >= 0 && fits.right <= fits.width + 0.5 && fits.top >= 0 && fits.bottom <= fits.height + 0.5 && fits.wide <= fits.width);
+  await small.locator('.split [data-pager="*"] .pager-next').tap();
+  await pagerSays(small, 'Page 2 of 120');
+  await pageIs(small, 51, 100, 'the second page on a phone');
+  await small.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = box.scrollHeight));
+  const crowded = await pageCrowded(small, 'body');
+  expect(`nothing of the page over anything else or past the window on a phone: ${crowded.join('; ')}`, crowded.length === 0);
+  await small.screenshot({ path: `${out}/paged-6-phone.png` });
+  await phone.close();
+
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failure = err;
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failure) {
+  console.error(failure);
+  process.exit(1);
+}
+console.log(`a table of ${ROWS} rows read a window at a time with no load limit and a page at a time with one, turned by buttons and keys, saved for everyone; a board's column paged; a phone; pictures are in ${out}`);

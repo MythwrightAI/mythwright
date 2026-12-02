@@ -441,12 +441,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
   Layout, Property visibility where the layout shows some columns or a board's cards some of what
   every row has, Filter, Sort, Group where the layout gathers rows and something can gather them,
-  Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
+  Load limit for a table and a board, Chart where the page hands one, Copy link to view, Remove this
+  view where it is not the last);
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
   settings: a board's Card types, a table's Rename…, Source, the blueprint that declares it, Edit
   properties, Automations, View archived rows); Data; Its tables; the board's tools; Pin; Activity;
   Last edited. Left out as lines that do nothing: Conditional colour (card 725), Dependencies (card
-  726), Load (card 727), Turn into, Linked events, Connections and Customize page layout.
+  726), Turn into, Linked events, Connections and Customize page layout.
 - **A line with more opens a part in the list's place** (`opens`, a path: `filter`, `filter/2`,
   `edit/points/type`), headed by its name, with the way back at the panel's head (`Back to
   Details`, `backOf`); a part may open one of its own, a step deeper. Escape, and Backspace where
@@ -583,6 +584,51 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   cards.
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
+
+## A view read a page at a time
+
+- **A view says how many rows a page shows, or none** (`pages`, Notion's load limit; card 727). It is
+  the Load limit line of the Tools panel's list, for a table and a board, opening a part of None, 25,
+  50 and 100 per page and Another number from 1 to 200 (`views/loadpart.tsx`, over `ui/src/paging.ts`
+  with cases). 200 is what one reading answers (`typed::views::PAGES_MOST`, `windowed::window::MOST`);
+  the daemon refuses anything else in a sentence. Chosen, it is a change to the view as any is: the
+  reader's draft of a shared view until Save for everyone, saved at once for one's own. It goes with
+  the view however it is laid out (`goes`); a blueprint may declare it (`views.*.pages`).
+- **None is the usual, and is still lazy**: a table is read a window at a time as it is scrolled
+  (*Reading a table a window at a time*), a board's columns their first window and Show more. Nothing
+  reads the whole table because there are no pages.
+- **With a size, only the page is drawn and read.** A table's bands are each held to the page they are
+  on (`pagedDrawing` in `views/pagedrows.tsx`): a band is as many rows as its page has, its rows those
+  from where the page begins, and every window asked is held inside the page's ends (`bounded`, the
+  `span` handed to `want` in `rowsread.ts`), so a page of 50 is one reading of 50 at its rank. A row
+  changed underneath is read again where the page is, never about the row at the top, which would
+  read past it. The pager (`Pager`: Previous, `Page 2 of 120`, Next; `of at least` while the rows are
+  still being counted) stands at the table's foot where the view gathers by no column, and beside
+  each band's head where it does. A page turned is seen from its top.
+- **A board's columns are paged alike** (`views/boardpages.tsx`): each column shows a page and has the
+  pager at its foot in place of Show more. Read a column's window at a time, the board comes with each
+  column's first page (`first=` the size), and another page of a column is read by itself by the rank
+  of its first card (`GET /board/{project}/columns/{column}/cards?at=&limit=`, `windowed::lane::window_at`),
+  in place of what of the column was in hand (`pageTaken` in `longcolumns.ts`, which says the page in
+  the board's `pages`, so a board read again is known to have each first page). Read whole (searched,
+  held to some, gathered), a page is cut from the cards in hand.
+- **A card that comes to a paged column goes where its rank puts it** (`pageCards` in
+  `longcolumns.ts`, with cases): the board knows which cards were read as each column's page
+  (`held`, from the board's reading, `heldOf`, and from `pageTaken`). A card that came since is shown
+  where it falls among them; before them all it belongs to a page before (shown only on the first),
+  after them all to a page after (shown only where nothing is past the page, the column's `after`).
+  It is counted at once, the column's count and the pager's `of N` with it, and is seen on its page
+  once that is read. A page never shows more than its size: one coming inside it pushes the last on.
+- **Which page is the reader's**, kept by the tab (`usePages`, `useKeptPages`), never the view's, and
+  goes back to the first once the view shows other rows: another filter, sort, size, group or view,
+  or other words in its search (`sought` of `TableLayout`, handed by `Laid` and the board; a board's
+  columns by its search's words).
+- **Alt and Page Down, Alt and Page Up** turn a page (`view.page-next`, `view.page-prev` in
+  `commandspecs.ts`): of the board's column or the table's band the keyboard is in, else the view's
+  first pager.
+- A list, a gallery, a calendar and an order are not paged: they draw the rows in hand, which is a
+  table of `WHOLE` rows or fewer.
+- `paged.mjs` checks it.
 
 ## Created and last edited
 

@@ -260,6 +260,9 @@ export interface LayoutMenuProps {
   groups?: Field[];
   group?: string | null;
   onGroup?: (name: string | null) => void;
+  /** How many rows a page of it shows, where it is read a page at a time (`paging.ts`), and what changes it: a table's and a board's. */
+  pages?: number | null;
+  onPages?: (size: number | null) => void;
   /** The records the fields name, each called what it is known by where it is held to one (a card's kind, its parent). */
   named?: Named;
   /** What the view being laid out is called, and what calls it something else. */

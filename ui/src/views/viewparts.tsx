@@ -24,6 +24,8 @@ import { FieldMark } from './mark.tsx';
 import { copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { SortEditor } from './sortmenu.tsx';
+import { LoadPart } from './loadpart.tsx';
+import { loadSaid } from '../paging.ts';
 import type { Detail, ToolLine } from './tabledetails.tsx';
 import { sortsSaid } from './viewtune.tsx';
 import type { Tuned } from './viewtune.tsx';
@@ -53,10 +55,14 @@ function shownOf(layout: LayoutMenuProps): string | null {
 /** Whether the view can be gathered in groups as it is laid out, by something its rows name. */
 const groups = (layout: LayoutMenuProps) => GROUPED.includes(layout.layout) && !!layout.groups && layout.groups.length > 0 && !!layout.onGroup;
 
+/** Whether the view can be read a page at a time as it is laid out: a table's rows and a board's columns (`paging.ts`). */
+const loads = (layout: LayoutMenuProps) => (layout.layout === 'table' || layout.layout === 'board') && !!layout.onPages;
+
 /** The parts of the view's lines the page has, as it is laid out now. */
 export function viewHas(view: ViewOf, part: string): boolean {
   if (part === 'properties') return shownOf(view.layout) !== null;
   if (part === 'group') return groups(view.layout);
+  if (part === 'load') return loads(view.layout);
   if (part === 'chart') return view.chart;
   return part === 'layout' || part === 'filter' || part === 'sort';
 }
@@ -99,6 +105,7 @@ export function viewLines(view: ViewOf, open: (at: string) => void): { top: Comp
   lines.push({ label: 'Filter', mark: signs.filter(), hint: filters === 0 ? 'None' : `${filters} ${filters === 1 ? 'filter' : 'filters'}`, ...opens('filter') });
   lines.push({ label: 'Sort', mark: signs.sort(), hint: tune.sorts.length === 0 ? 'None' : sortsSaid(tune.fields, tune.sorts), ...opens('sort') });
   if (groups(layout)) lines.push({ label: 'Group', mark: signs.bands(), hint: layout.group ? namedIn(layout.groups ?? [], layout.group) : 'None', ...opens('group') });
+  if (loads(layout)) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(layout.pages), ...opens('load') });
   if (view.chart) lines.push({ label: 'Chart', mark: signs.bars(), ...opens('chart') });
   lines.push({
     label: 'Copy link to view',
@@ -217,6 +224,7 @@ export function ViewPart({ at, view, open }: { at: string; view: ViewOf; open: (
   if (first === 'layout') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="layout" />;
   if (first === 'properties') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="properties" />;
   if (first === 'group') return <GroupPart layout={view.layout} />;
+  if (first === 'load') return <LoadPart layout={view.layout} />;
   if (first === 'filter') return <FilterPart at={at} tune={view.tune} open={open} />;
   if (first === 'sort') return <SortPart tune={view.tune} />;
   return null;

@@ -159,7 +159,7 @@ export const signs = {
   bolt: () => <Sign d={BOLT} />,
   bars: () => <Sign d={BARS} />,
   back: (size = 16) => <Sign d={BACK} size={size} />,
-  on: () => <Sign d={ON} size={12} />,
+  on: (size = 12) => <Sign d={ON} size={size} />,
   sort: () => <Sign d={SORT} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
   page: (size = 15) => <Sign d={PAGE} size={size} />,

@@ -266,3 +266,13 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .rows-find input { width: calc(150px * var(--size)); min-width: 0; max-width: 100%; }
 .rows-find-said { font-size: calc(12px * var(--size)); }
 .rows-find-said .link { margin-left: 6px; }
+/* A view read a page at a time (`views/pagedrows.tsx`): Previous, which page of how many, Next. Under a table, beside a
+   band's head and at the foot of a board's column; quiet, as the count beside it is. */
+.pager { display: inline-flex; align-items: center; gap: 2px; margin-left: 12px; vertical-align: middle; white-space: nowrap; }
+.pager > .ghost.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; color: var(--dim); }
+.pager > .ghost.icon:disabled { opacity: 0.4; }
+.pager-said { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+.band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.band-paged > .pager { margin-left: auto; }
+.cards-pages { display: flex; justify-content: center; padding: 4px 0; }
+.cards-pages > .pager { margin-left: 0; }
