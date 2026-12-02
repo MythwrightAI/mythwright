@@ -692,6 +692,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `SEE_TRIES` times running, then at the next word of a change (`heardAgain`): it took them
   with it, and a row changed twice in a moment stayed drawn as the first change left it
   (`quickedits.mjs`).
+- **The reader's own change is drawn at once, and stays drawn** (`ui/src/rowsheld.ts`, with
+  cases; card 678). Each cell changed in the grid is held from the moment it is changed and drawn
+  over the row as read (`Reading.changing`, `drawn`): until its save is answered, and then until
+  what is read of the row was written at that save or after it (`updated`), or says what it was
+  changed to; a save refused lets it go. Drawn as read until the row was asked about again, the
+  cell went back to what it said for a moment, a second change of it began from that and lost the
+  first (F2, End, more words), and a reading asked before a save and answered after a later one
+  drew the row as the first left it (`quickedits.mjs` makes each order with `page.route`).
 - Search is in the table's row of tools (`views/rowsfind.tsx`); there is no box that goes to a row
   by its id, nor Ctrl and G for one: the search is enough. A table declared
   again is re-read whole shortly after.

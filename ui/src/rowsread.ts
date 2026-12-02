@@ -36,6 +36,9 @@ import { countOf, fromOf, keptRead, keyOf, kept, LIMIT, markOf, missing, readOf 
 import type { Asking, Next, Run } from './window.ts';
 import { bandOfRow, GATHER, heardAgain, heardBoth, MANY, NONE, SEE_TRIES, seenOf } from './rowslive.ts';
 import type { Heard, Live } from './rowslive.ts';
+import { answered, changing, drawnOver, NO_CHANGES, settled } from './rowsheld.ts';
+import type { Changes } from './rowsheld.ts';
+import type { Row } from './table.ts';
 import { useKeptRef } from './views/returned.tsx';
 import { bounded } from './paging.ts';
 
@@ -89,6 +92,14 @@ export interface Reading {
   live: Live;
   /** A row the reader changed themselves: drawn as the daemon answers, and counted as nothing. */
   mine: (id: string) => void;
+  /**
+   * A change of the reader's own to a row's fields, drawn over what is read of the row from now until what is read
+   * has caught up with it (`rowsheld.ts`). What it returns is handed what its save was answered: the record as saved,
+   * or nothing where it was refused.
+   */
+  changing: (id: string, fields: Record<string, unknown>) => (saved: Row | null | undefined) => void;
+  /** A row as it is drawn: as read, with the reader's own changes made over it that what is read has not caught up with. */
+  drawn: (row: Row) => Row;
   /** Reads the view about a row, by its id or its number, for the drawing to bring into view. */
   goTo: (said: string) => Promise<Gone>;
   /** A row the drawing is to keep where it was or bring into view, once; taken by `took`. */
@@ -118,6 +129,10 @@ interface Held {
   unanswered: number;
   live: Live;
   mine: Set<string>;
+  /** The reader's own changes not yet caught up with, how many were made, and each row read drawn with them (by the row read). */
+  changes: Changes;
+  changed: number;
+  over: WeakMap<Row, { changes: Changes; row: Row }>;
   /** How many ids were heard, and when each was last: a window asked before an id was heard may hold it as it was. */
   said: number;
   lately: Map<string, number>;
@@ -139,7 +154,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
   const draw = () => state.alive && drawAgain((n) => n + 1);
   const held = useKeptRef<Held>(keep, {
     mark: '', counted: null, bands: {}, error: null, wanted: {}, asking: new Set(), stale: new Set(), counting: false, recount: false, turn: 0,
-    heard: {}, seeing: false, unanswered: 0, live: NONE, mine: new Set(), said: 0, lately: new Map(), placed: null, marked: null,
+    heard: {}, seeing: false, unanswered: 0, live: NONE, mine: new Set(), changes: NO_CHANGES, changed: 0, over: new WeakMap(), said: 0, lately: new Map(), placed: null, marked: null,
     now: { project, name, asking, mark, on, draw },
   }).current;
   held.now = { project, name, asking, mark, on, draw };
@@ -199,6 +214,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
       (answer) => {
         held.asking.delete(key);
         if (turn !== held.turn) return pump(key);
+        held.changes = settled(held.changes, answer.rows);
         crossed(answer.rows, since);
         const read = readOf(next, answer);
         const was = stale ? { runs: [], end: null } : (held.bands[key] ?? { runs: [], end: null });
@@ -253,6 +269,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
         const runs = Object.fromEntries(Object.entries(held.bands).map(([key, band]) => [key, band.runs]));
         const by = (asking.says as { group?: string | null } | null)?.group ?? null;
         const came = seenOf(runs, held.live, answer.rows, heard, held.mine, asking.sort, by);
+        held.changes = settled(held.changes, answer.rows.flatMap((one) => (one.row ? [one.row] : [])));
         for (const [key, band] of Object.entries(held.bands)) held.bands[key] = { ...band, runs: came.bands[key] ?? band.runs };
         for (const one of answer.rows) held.mine.delete(one.id);
         held.live = came.live;
@@ -309,6 +326,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
           return around ?? null;
         }
         held.stale.delete(key);
+        held.changes = settled(held.changes, answer.rows);
         const next: Next = { at: answer.rank, rank: answer.rank };
         held.bands[key] = { runs: keptRead([], next, answer), end: answer.after === null ? answer.rank + answer.rows.length : null };
         held.placed = { key, id: around.id, from, to: around.rank };
@@ -389,6 +407,25 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     again,
     live: held.mark === mark ? held.live : NONE,
     mine: (id) => held.mine.add(id),
+    changing: (id, fields) => {
+      const nth = ++held.changed;
+      held.changes = changing(held.changes, id, fields, nth);
+      held.now.draw();
+      return (saved) => {
+        held.changes = answered(held.changes, id, nth, saved ? saved.updated : null);
+        held.now.draw();
+      };
+    },
+    drawn: (row) => {
+      if (!held.changes.has(row.id)) return row;
+      // The same row drawn the same way is the same object, so that a row nothing changed of is not drawn again.
+      const was = held.over.get(row);
+      if (was?.changes === held.changes) return was.row;
+      const drawn = drawnOver(row, held.changes);
+      const same = was && JSON.stringify(was.row.data) === JSON.stringify(drawn.data) ? was.row : drawn;
+      held.over.set(row, { changes: held.changes, row: same });
+      return same;
+    },
     // Read as it is when it is asked: what draws the table is drawn again by itself, with this object as it was handed.
     get placed() {
       return held.placed;
