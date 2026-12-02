@@ -124,6 +124,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["analytics", "activity"],
     &["history"],
     &["kinds", "kind", "parts"],
+    &["releases", "release"],
     &["workers", "worker", "threads"],
     &["trash", "restore"],
     &["logs", "retention"],

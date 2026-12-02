@@ -1,6 +1,6 @@
 //! What the command line says of things that each have a file of their
 //! own in the command line: what a card cost, groups of people and
-//! agents, a project's feature flags, and a board's kinds.
+//! agents, a project's feature flags, and a board's kinds and releases.
 
 /// `help cost`.
 pub fn cost() -> String {
@@ -672,6 +672,36 @@ adds one that is part of a card and waits on another, and
 is part of (a kind by its name or its id). `board parts` says what a card
 is part of and its parts, with how many of them are in the board's last
 column (\"1 of 2 done\")."
+    )
+}
+
+/// `help releases`.
+pub fn releases() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} record add <project> releases title=<name> [target=<day>] [description=<words>]
+{cli} board set <card> release=<name>
+{cli} record set <release> state=released released=<day> [tag=<git tag>]
+
+The releases a board's cards go out in, as issue trackers keep them.
+They are rows of the table beside the board called `releases`, made and
+changed by the board's people as any rows are (`{cli} record list
+<project> releases`): each a name (\"0.3.0\"), a line on it, the day it is
+meant for (`target`), and where it stands (`state`: planned, staging or
+released; one that says none is planned). A board starts with none, and
+nothing on it changes until somebody makes one.
+
+A card goes out in at most one release, its `release`, of its own board's,
+given by the release's name or its id; it is the card's own, whatever the
+card it is part of goes out in. A view of the board is held to a release
+or gathered by release as by any field (help views), and a card's face
+says the release it goes out in. A release's own page in the client lists
+its cards by the column each is in (\"8 of 11 done, 3 in review\").
+
+Marking one released says the day it went out (`released`) and may name
+the git tag it went out as (`tag`): the client's Mark released writes the
+three in one change, and the release's history says who did it and when.
+A board made before releases is given the table, with none in it."
     )
 }
 

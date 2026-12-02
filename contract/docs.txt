@@ -644,6 +644,7 @@ page help/project.md
 page help/queue.md
 page help/record.md
 page help/register.md
+page help/releases.md
 page help/repack.md
 page help/rules.md
 page help/saved.md
