@@ -64,7 +64,14 @@ The copy goes to `%LOCALAPPDATA%\Programs\mythwright` and `mw.exe` to
 there needs Git for Windows.
 
 What is installed is a copy: a change made in the checkout reaches it
-only once it is installed again and the daemon is started again.
+only once it is installed again and the daemon is started again. Both
+may be done while agents are at work, with no need to wait for a quiet
+factory: an agent mid-turn goes on with the program it was started
+with, one started after the install is given the new one, and the
+daemon started again takes up the runs it finds mid-way, and the turns:
+one whose agent outlives the daemon goes on where it is, any other is
+begun again or left as its stage says (`mw help outlives`). `cargo
+xtask reinstall` plays it.
 
 ## Start it
 
@@ -321,6 +328,12 @@ From the top of the repository:
   each step cost the daemon (*A day at 30,000 merges* in
   [docs/build-times.md](docs/build-times.md)). About an hour as it is;
   Linux only.
+- `cargo xtask reinstall`: a factory of its own (under
+  `target/xtask/reinstall/`) installed again and started again while
+  stand-in agents work behind walls and a card's round is mid-way; it
+  fails unless every turn is taken up and every agent's `mw` answers
+  throughout. A few minutes; Linux only. Run it after changing how the
+  program is installed, started or shown behind a wall.
 - `cargo xtask timings`: the slowest tests. `cargo xtask build-times`:
   measure the build and add a line to `docs/build-history.csv`.
 - `cargo xtask left`: list processes of this checkout that nobody waits for.

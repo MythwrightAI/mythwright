@@ -62,6 +62,7 @@ mod path;
 pub mod performed;
 mod picking;
 pub mod pins;
+mod placed;
 mod plans;
 pub mod present;
 pub mod prompts;
@@ -147,6 +148,13 @@ pub struct Config {
     pub home: PathBuf,
     /// A directory holding the command-line client, put first on an agent's PATH.
     pub bin: PathBuf,
+    /// The program the daemon was started from, by the path it was started
+    /// from, found as it started (`hosting::program`): what the client in
+    /// `bin` leads to, and so what is shown behind a wall at that path.
+    /// Asked of the system again later, a program installed again since is
+    /// a name that leads nowhere, and a turn walled then would find nothing
+    /// there but what the wall left in its home before: an empty file.
+    pub program: Option<PathBuf>,
     /// The adapter a slot gets when it does not name one. Left unset, that is
     /// the first installed package whose program is here, else the built-in
     /// assistant.
@@ -500,6 +508,10 @@ impl Agents {
         let in_hand = left.into_iter().map(|(turn, ..)| (turn, asked::Left::Open));
         let left_in_hand =
             in_hand.chain(waiting.into_iter().map(|turn| (turn, asked::Left::Waiting))).collect();
+        // The client its programs call, leading to the program this daemon is.
+        if let Some(program) = &config.program {
+            placed::place(&config.bin, program);
+        }
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });

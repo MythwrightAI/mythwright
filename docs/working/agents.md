@@ -246,6 +246,23 @@ the stand-in program (`crates/hosting/standin`).
   only, including folders it is told it is not shown (`hidden` of
   `agent.task`, other work on the same item): hidden by the wall where there is
   one, reported as shown anyway (`unhidden`) where there is none.
+- The factory's own command an agent calls (`<data>/bin/mw`, first on its
+  `PATH`) is a link to the program the daemon was started from, put there
+  in one step as each daemon starts (`agents::placed`). Behind a wall that
+  program is shown at the path it was started from, found once as hosting
+  began (`hosting::program`, `Config::program`), never asked of the system
+  per turn: once the program is installed again under a running daemon,
+  Linux names the daemon's own file `<path> (deleted)`, which is not
+  there, and a wall that asked then showed nothing at the path, so its
+  agent found the empty file an earlier wall had left in its home to show
+  the program over (bubblewrap makes one where it binds a file), and every
+  `mw` answered "permission denied" (2026-11-26). So installing while turns
+  run is safe: a turn walled before the install goes on with the program
+  it was shown (a bind holds the file it was made of), one walled after it
+  is shown the new program, whole (an install renames it in), and a
+  restart puts the link in again. Played by the agents suite's
+  `reinstalled.rs` and by `cargo xtask reinstall`. Anything new that shows
+  the program behind a wall asks `hosting::program`.
 - The application adds nothing behind a wall by a program's name: what a
   program keeps in its home is its package's to declare (`agent.wall`); what a
   project's work needs, the agent's row's.
