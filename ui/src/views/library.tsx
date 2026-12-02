@@ -213,6 +213,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
       tools={tools}
       panel={() => (
         <ViewsTools
+          own={['list']}
           tools={tools}
           views={views}
           rows={rows}

@@ -56,6 +56,9 @@ import { thingSaid, whoSaid } from '../stamps.ts';
 import { daySaid } from '../filtering.ts';
 import { calledIn } from './layouts.tsx';
 import { rowsSought } from '../viewtools.ts';
+import { tintClass, tintsSaid } from '../tinting.ts';
+import type { Colouring } from '../tinting.ts';
+import { useTint } from './colourpart.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -90,6 +93,9 @@ export interface Views {
   fields: Field[];
   setFilter: (next: Condition[]) => void;
   setSorts: (next: Sort[]) => void;
+  /** What colours its rows and cells, in order (`tinting.ts`), and what changes it. */
+  colours: Colouring[];
+  setColours: (next: Colouring[]) => void;
   /** Where what a reader folds in it is kept: the project, the table and the view. */
   at: string;
   /** Which table it is a view of. */
@@ -214,8 +220,10 @@ export function useViews(project: string, given: Collection | undefined, name: s
     fields: now.fields,
     filter: goes(layout, now.fields, view, all).filter ?? [],
     sorts: goes(layout, now.fields, view, all).sorts ?? [],
+    colours: goes(layout, now.fields, view, all).colours ?? [],
     setFilter: (filter) => save((view) => ({ name: view.name, kind: view.kind, only: null, filter: filter.length > 0 ? filter : null })),
     setSorts: (sorts) => save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: sorts.length > 0 ? sorts : null })),
+    setColours: (colours) => save((view) => ({ name: view.name, kind: view.kind, colours: colours.length > 0 ? colours : null })),
     hides,
     kept: keptByName(now.views, now.drafts, view.name),
     stamps: stampsShown(view, now.fields),
@@ -262,7 +270,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
 }
 
 /** What a thing a view is filtered to is called, as its Filter and its chips say it. */
-function sayIn(fields: Field[]): (field: string, thing: string) => string {
+export function sayIn(fields: Field[]): (field: string, thing: string) => string {
   return (name, thing) => {
     const field = fields.find((one) => one.name === name);
     if (!field) return thing;
@@ -287,6 +295,8 @@ export function tuneOf(views: Views, rows: Row[] | null, counted: { count: numbe
     say: sayIn(views.heads.fields),
     what,
     single: views.layout === 'table' && (counted?.of ?? 0) >= SORTED_ONE ? `A table of ${SORTED_ONE.toLocaleString()} rows or more is sorted by one column at a time` : undefined,
+    colours: views.colours,
+    onColours: views.setColours,
   };
 }
 
@@ -396,6 +406,8 @@ interface LaidProps extends Rows {
 /** A table's records, laid out as the view being looked at says. */
 export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, ...all }: LaidProps) {
   const { layout, by } = views;
+  // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
+  const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
   // What the view is sorted by orders every layout of rows in hand, as it orders a table; an order goes by what comes
   // before what, and a table read a window at a time is sorted by the daemon.
   const sorts = views.sorts.length > 0 && layout !== 'table' && layout !== 'order';
@@ -404,7 +416,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // window at a time is searched by the daemon.
   const kept = filtered(all.rows, views.filter, all.fields, readerNow());
   const held = reads && layout === 'table' ? kept : rowsSought(kept, views.find, all.fields);
-  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined };
+  const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
   // A chart draws the rows the view shows, or reads its own where the page holds none of a table too large to.
@@ -511,7 +523,7 @@ function NewRow({ what, onDone }: { what: string; onDone: (title: string | null)
  * chosen, and one for those with none. Carried to another column, a record
  * is given that choice.
  */
-function ColumnsLayout({ fields, rows, by, onOpen, onChange, of }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
+function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & { by: Field; onChange?: (row: Row, field: Field, value: unknown) => void; of: { project: string; name: string } }) {
   // What sits beside this table, whose rows a column's head says where they are about the column.
   const sat = useBeside(of.project, of.name);
   const [carried, setCarried] = useState<string | null>(null);
@@ -561,11 +573,14 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of }: Rows & { by: 
               <span class="faint">{here.length}</span>
             </div>
             <div class="cards">
-              {here.map((row) => (
+              {here.map((row) => {
+                const tinted = tint?.(row);
+                return (
                 <article
                   key={row.id}
                   data-slides={row.id}
-                  class={classes('card', carried === row.id && 'dragging')}
+                  class={classes('card', carried === row.id && 'dragging', tintClass(tinted?.row, 'row'))}
+                  aria-description={tintsSaid(tinted, others.map((field) => field.name)) || undefined}
                   draggable={onChange !== undefined}
                   tabIndex={0}
                   onDragStart={(event) => {
@@ -585,12 +600,13 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of }: Rows & { by: 
                     const words = said(row.data[field.name]);
                     return words ? (
                       <div key={field.name} class="faint truncate">
-                        {words}
+                        <span class={tintClass(tinted?.cells[field.name], 'cell')}>{words}</span>
                       </div>
                     ) : null;
                   })}
                 </article>
-              ))}
+                );
+              })}
             </div>
           </section>
         );

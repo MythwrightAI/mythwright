@@ -19,6 +19,7 @@
 pub mod charted;
 pub mod chosen;
 mod collection;
+pub mod coloured;
 pub mod declared;
 pub mod documents;
 pub mod earlier;

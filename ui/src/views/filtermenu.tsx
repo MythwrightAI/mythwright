@@ -86,10 +86,12 @@ interface EditorProps {
   condition: Condition;
   onChange: (next: Condition) => void;
   onRemove: () => void;
+  /** What the condition is of, as Remove says it: a filter, or a colour rule (`colourpart.tsx`). */
+  what?: string;
 }
 
 /** The editor of one condition of a view's filter: its column, what it is to be, what it is given, and Remove. */
-export function FilterEditor({ fields, rows, say, condition, onChange, onRemove }: EditorProps) {
+export function FilterEditor({ fields, rows, say, condition, onChange, onRemove, what = 'filter' }: EditorProps) {
   const field = fields.find((one) => one.name === condition.field);
   const kind = field?.kind ?? 'text';
   const all = conditionsOf(kind).filter((one) => one.offered !== false || one.is === condition.is);
@@ -107,7 +109,7 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove 
             </option>
           ))}
         </select>
-        <button type="button" class="ghost icon tune-remove" aria-label={`Remove the filter by ${name}`} title="Remove this filter" onClick={onRemove}>
+        <button type="button" class="ghost icon tune-remove" aria-label={`Remove the ${what} by ${name}`} title={`Remove this ${what}`} onClick={onRemove}>
           {signs.bin()}
         </button>
       </div>

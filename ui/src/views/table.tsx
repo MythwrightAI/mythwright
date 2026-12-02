@@ -30,6 +30,8 @@ import { namer } from './stamped.tsx';
 import { Twist } from '../ui.tsx';
 import { OpenFile } from './machinefile.tsx';
 import { opensFile } from '../machinefile.ts';
+import { tintClass, tintsSaid } from '../tinting.ts';
+import type { Tinted } from '../tinting.ts';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -62,6 +64,8 @@ export interface Rows {
   groups?: Group[] | null;
   /** The rows are in the order they are to be drawn in, as the reader sorted them: a list or a gallery orders them no other way. */
   inOrder?: boolean;
+  /** What colours each row and its cells, by the view's rules (`tinting.ts`), each row worked out once; not given, none is. */
+  tint?: (row: Row) => Tinted;
 }
 
 /** What is in a cell, as it is read. */
@@ -416,30 +420,43 @@ export function Turn({ open, called, onTurn }: { open: boolean; called: string; 
 }
 
 /** What is said of a record beside what it is known by: its choices, its labels, who, and what it names. */
-function Aside({ fields, row, people, others }: { fields: Field[]; row: Row; people: Person[]; others?: Named }) {
+/** The fields said beside what a record is known by, on its line or card. */
+const asideOf = (fields: Field[]) => fields.filter((field) => ['choice', 'list', 'actor', 'record', 'records'].includes(field.kind));
+
+function Aside({ fields, row, people, others, tinted }: { fields: Field[]; row: Row; people: Person[]; others?: Named; tinted?: Tinted }) {
   return (
     <>
-      {fields
-        .filter((field) => ['choice', 'list', 'actor', 'record', 'records'].includes(field.kind))
-        .map((field) => (
-          <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} />
-        ))}
+      {asideOf(fields)
+        .map((field) => {
+          const shown = <Shown key={field.name} field={field} value={row.data[field.name]} people={people} others={others} />;
+          // A cell a rule colours is coloured where the line or card shows it (`tinting.ts`).
+          const cell = tinted?.cells[field.name];
+          return cell ? (
+            <span key={field.name} class={tintClass(cell, 'cell')}>
+              {shown}
+            </span>
+          ) : (
+            shown
+          );
+        })}
     </>
   );
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder, tint }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
+  const besides = asideOf(fields).map((field) => field.name);
   return (
     <div class="rows-list">
       {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
         const called = said(title && row.data[title.name]) || row.id;
+        const tinted = tint?.(row);
         const line = (
-          <button key={row.id} class="rows-line" onClick={() => onOpen(row)}>
+          <button key={row.id} class={classes('rows-line', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, besides) || undefined} onClick={() => onOpen(row)}>
             <span class="truncate grow">{called}</span>
-            <Aside fields={fields} row={row} people={people} others={others} />
+            <Aside fields={fields} row={row} people={people} others={others} tinted={tinted} />
             <span class="id faint">{row.id}</span>
           </button>
         );
@@ -462,21 +479,25 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
 }
 
 /** A card a record. */
-export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder }: Rows) {
+export function GalleryLayout({ fields, rows, people, named: others, onOpen, inOrder, tint }: Rows) {
   const title = titleField(fields);
   // What a record says at length, if it says anything: its other text.
   const words = fields.find((field) => field.kind === 'text' && field !== title);
+  const shown = [...(words ? [words.name] : []), ...asideOf(fields).map((field) => field.name)];
   return (
     <div class="rows-gallery">
-      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => (
-        <button key={row.id} class="rows-card" onClick={() => onOpen(row)}>
-          <strong>{said(title && row.data[title.name]) || row.id}</strong>
-          {words && said(row.data[words.name]) && <span class="rows-card-words">{said(row.data[words.name])}</span>}
-          <span class="rows-card-foot">
-            <Aside fields={fields} row={row} people={people} others={others} />
-          </span>
-        </button>
-      ))}
+      {(inOrder ? rows : sorted(rows, fields, null)).map((row) => {
+        const tinted = tint?.(row);
+        return (
+          <button key={row.id} class={classes('rows-card', tintClass(tinted?.row, 'row'))} aria-description={tintsSaid(tinted, shown) || undefined} onClick={() => onOpen(row)}>
+            <strong>{said(title && row.data[title.name]) || row.id}</strong>
+            {words && said(row.data[words.name]) && <span class={classes('rows-card-words', tintClass(tinted?.cells[words.name], 'cell'))}>{said(row.data[words.name])}</span>}
+            <span class="rows-card-foot">
+              <Aside fields={fields} row={row} people={people} others={others} tinted={tinted} />
+            </span>
+          </button>
+        );
+      })}
       {rows.length === 0 && <div class="faint rows-none">Nothing here yet.</div>}
     </div>
   );

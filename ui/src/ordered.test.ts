@@ -159,7 +159,7 @@ test('what a view is saved with goes with it where its kind still has a use for 
   const view = (kind: string, more: Partial<View> = {}): View => ({ name: 'v', kind, by: null, ...more });
   const order = view('order', { by: 'after', done: 'status', group: 'part_of' });
   // Nothing was said of its columns, so nothing of them goes anywhere.
-  const columns = { filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null, chart: null };
+  const columns = { filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null, chart: null, colours: null };
   assert.deepEqual(goes('order', card, order), { by: 'after', group: 'part_of', done: 'status', only: null, ...columns });
   // Laid out as a board it keeps its bands, and goes by a choice; as a table or a list its rows are gathered by the
   // same. A table, a list and a gallery go by nothing, and keep what it went by for when it is laid out so again.
