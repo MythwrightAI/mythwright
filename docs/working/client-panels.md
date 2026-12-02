@@ -742,21 +742,21 @@ checks in `client-checks.md`.
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
   its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`). `onepage.mjs`
-  checks that a document and a page of a wiki show the same parts.
+  checks that a document and a page of a wiki show the same parts. At a phone's width a page's top
+  row lets its buttons go under its path where they leave it under 10em (`.topic-top` wraps), so a
+  document's longer row never breaks its path a letter at a time.
 - **A Markdown file of no library** (`views/docpage.tsx`): where it is
   (`Crumbs`: project, folders, its name as the page's `h1`) with how saving stands beside it
-  (`SavedMark`, the topic's); then Pictures (n) where it uses any, Share where its library marks
-  documents public, Source (pressed while its Markdown shows, pressed again to go back), Preview
-  only while it is seen as published; then Appearance, Copy link, Pin and the gear. The drawer
-  (`views/doctools.tsx` over `ui/src/doctools.ts`, with cases) has Details alone (a library's
-  document, which is a page, has Comments and History in its page's drawer); Details holds what the file's gear
-  held (`useFileDoings`). It is written in place with no mode and no Save, saving itself as a
-  topic does (`useSavingItself`: `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the
-  tab gives way, the window is hidden, or the page goes, then by `api.writeFileLeaving`, a
-  `keepalive` save); its text is read and saved by `useFileText` (`views/filetext.tsx`), which a
-  file that is no document uses with its View, Edit and Save. What is not saved is said to the
-  rest of the page (the tab's mark, what is asked before it is left) only where a save failed.
-  When it was changed is in Details. `docpage.mjs` checks it.
+  (`SavedMark`, the topic's); then Pictures (n) where it uses any, Source (pressed while its Markdown
+  shows, pressed again to go back), Preview only while it is seen as published; then Appearance,
+  Copy link, Pin and the gear, whose drawer has Details alone (`Details` of `views/doctools.tsx`, over
+  `ui/src/doctools.ts`, with cases), what the file's gear held (`useFileDoings`). It is written in
+  place with no mode and no Save, saving itself as a page does (`useSavingItself` of `pagefile.tsx`:
+  `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the tab gives way, the window is
+  hidden, or the page goes, then by `api.writeFileLeaving`, a `keepalive` save); its text is read and
+  saved by `useFileText` (`views/filetext.tsx`). What is not saved is said to the rest of the page
+  (the tab's mark, what is asked before it is left) only where a save failed. A line asked for (a
+  search hit) is where its Source opens. `docpage.mjs` checks it.
 - **A page run live** (`PageView`): where it is (`Place`, the file's name opening its source) with
   `running` and the width it is shown at; Reload, Source and Open in a browser tab; Copy link, Pin
   and the gear, whose drawer (`views/livedrawer.tsx`) has Settings first (Shown at: Phone, Tablet,
