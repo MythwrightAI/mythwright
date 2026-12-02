@@ -454,15 +454,28 @@ try {
     return moved.ok || moved.said;
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
-  // Where those who can be asked are listed it is said to read what is said for itself, and not to be idle as one that is asked is.
-  const asking = page.locator('.channel > .split .agents-pill');
-  await asking.click();
-  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  // Where those who can be asked are offered, behind an @ typed in the box, it is said to read what is said for itself,
+  // and not to be idle as one that is asked is.
+  const typedIn = page.locator('.channel > .split').getByLabel('Message');
+  await typedIn.click();
+  await typedIn.fill('');
+  await page.keyboard.type('@');
+  const askable = page.locator('.mentions.offered[aria-label="Mention"]');
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
-  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('helper / idle')));
-  await asking.click();
+  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
+  await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
+  await typedIn.fill('');
+  // The pill of the channel's agents lists those at work: one from outside is never one this factory sees at work,
+  // and the other is idle, so it says none is.
+  const asking = page.locator('.channel > .split .agents-pill');
+  await asking.click();
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await atWork.locator('.agents-none').waitFor();
+  expect(`no line in the list for the one from outside nor the idle one, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  await asking.click();
+  await atWork.waitFor({ state: 'detached' });
   // Let say things there, it says them as itself; and the card over its name says what it is, with nothing of a program.
   await holds.getByLabel('What it may do with channels').selectOption({ label: 'read and change' });
   await until('it to be let say something in the channel', async () => {

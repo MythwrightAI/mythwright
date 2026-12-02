@@ -4,8 +4,8 @@
 // none of what it is offered for, and nothing moved by its coming. Who can
 // be named after an @ in a composer (`offeredWhole`, the arrows still
 // marking in it and Escape putting it away), the composer's menu of lines
-// (`toolMenuWhole`), the list of a channel's agents its pill opens
-// (`agentsWhole`) and who can be named on a record (`taggedWhole`).
+// (`toolMenuWhole`), the list of a channel's agents at work its pill opens,
+// or its sentence that none is (`agentsWhole`), and who can be named on a record (`taggedWhole`).
 // `carried.mjs` asks the first two of the channel's own box, of one written
 // at length and of a thread's in the panel beside it, at three widths and a
 // phone's; `toolscard.mjs` the third, in the panel's card form.
@@ -156,8 +156,9 @@ export async function toolMenuWhole(page, expect, scope, tool, menu, said, shot 
 }
 
 /**
- * Opens the list of a channel's agents and bots from the pill over the composer in `scope` (`views/agentspill.tsx`),
- * holds it by its boxes, over none of the pill, with nothing of the composer moved, and puts it away by the pill again.
+ * Opens the list of a channel's agents at work from the pill over the composer in `scope` (`views/agentspill.tsx`),
+ * or the sentence that none is, holds it by its boxes, over none of the pill, with nothing of the composer moved, and
+ * puts it away by the pill again. Hands back how many lines it had: none where nobody was at work.
  */
 export async function agentsWhole(page, expect, scope, said, shot = null) {
   const before = await composerAt(page, scope);
@@ -166,14 +167,18 @@ export async function agentsWhole(page, expect, scope, said, shot = null) {
   const name = 'Agents of this channel at work';
   const opened = page.getByRole('dialog', { name });
   await opened.waitFor();
-  await floatsWhole(page, expect, { list: `.floated[role=dialog][aria-label="${name}"]`, clear: [`${scope} .agents-pill`], lines: '.agents-line', said: `${said}, ${name}` });
+  // A line for each at work, or else the one sentence that none is.
+  await floatsWhole(page, expect, { list: `.floated[role=dialog][aria-label="${name}"]`, clear: [`${scope} .agents-pill`], lines: '.agents-line, .agents-none', said: `${said}, ${name}` });
+  const busy = await opened.locator('.agents-line').count();
+  expect(`${said}: ${name} to have a line for each at work or say that none is, and not both`, (busy > 0) !== ((await opened.locator('.agents-none').count()) > 0));
   if (shot) await page.screenshot({ path: shot });
   const after = await composerAt(page, scope);
   expect(`${said}: nothing of the composer to move as ${name} opened, was ${JSON.stringify(before)}, is ${JSON.stringify(after)}`, JSON.stringify(before) === JSON.stringify(after));
-  // A press in it is in it: the first line's Ask is pressed where it is.
-  expect(`${said}: the first Ask of ${name} to be pressed where it is`, await opened.locator('.agents-ask').first().evaluate((one) => document.elementFromPoint(one.getBoundingClientRect().left + 8, one.getBoundingClientRect().top + 8)?.closest('.agents-ask') === one));
+  // A press in it is in it: the first line's Ask, or the way to everybody in the channel, is pressed where it is.
+  expect(`${said}: the first Ask of ${name}, or Everyone in the channel, to be pressed where it is`, await opened.locator('.agents-ask, .agents-everyone').first().evaluate((one) => document.elementFromPoint(one.getBoundingClientRect().left + 8, one.getBoundingClientRect().top + 8)?.closest('.agents-ask, .agents-everyone') === one));
   await pill.click();
   await opened.waitFor({ state: 'detached' });
+  return busy;
 }
 
 /** Types an @ in the box something is said on a record in (`area`, a locator), and holds who is offered by its boxes. */

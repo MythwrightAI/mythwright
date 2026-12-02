@@ -44,7 +44,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { detailLine } from './gear.mjs';
+import { closeTools, detailLine, openLayout } from './gear.mjs';
 import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
@@ -419,14 +419,12 @@ try {
   expect('the line that says a column is not filtered by to be nothing to press', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 0 && (await menu(page).locator('.headmenu-said').innerText()).includes('no two rows share a thing here'));
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
-  // Layout shows it again.
-  const layout = page.locator('.view-head').getByRole('button', { name: /^Layout/ });
-  await layout.click();
-  const shownColumns = page.getByRole('group', { name: 'Columns shown' });
+  // The Tools panel's Layout tab shows it again.
+  const shownColumns = (await openLayout(page)).getByRole('group', { name: 'Columns shown' });
   await shownColumns.getByRole('switch', { name: 'Note', exact: true }).check();
   await standsAs(page, STOOD);
   await standsAs(beside.page, STOOD);
-  await page.keyboard.press('Escape');
+  await closeTools(page);
 
   // ---- filter: the view held to things of this column
   await open(page, 'Status');
@@ -634,7 +632,7 @@ try {
   await page.screenshot({ path: `${out}/headed-08-the-order-kept.png` });
 
   // ---- the layout's list of columns is in that order, and a column is moved there by keys
-  await layout.click();
+  await openLayout(page);
   const listed = () => shownColumns.locator('.layout-column .truncate').allInnerTexts();
   // After them, left out to begin with, when each record was made and last changed, and by whom: there to be turned on.
   const STAMPS = ['Created', 'Created by', 'Last edited', 'Last edited by'];
@@ -647,7 +645,7 @@ try {
   await standsAs(beside.page, byKeys);
   await page.waitForFunction((wanted) => [...document.querySelectorAll('.layout-column .truncate')].map((one) => one.textContent).join(' ') === wanted, [...byKeys.slice(1), ...STAMPS].join(' '));
   await page.screenshot({ path: `${out}/headed-09-the-layouts-list.png` });
-  await page.keyboard.press('Escape');
+  await closeTools(page);
 
   // ---- group: the rows under a line for each thing the column says
   await open(page, 'Status');

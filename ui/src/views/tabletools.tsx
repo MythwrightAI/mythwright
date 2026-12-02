@@ -26,7 +26,7 @@ import type { ComponentChildren } from 'preact';
 import { sortedBy } from '../columns.ts';
 import { DEFAULT_WIDTH } from '../context.ts';
 import { drawn } from '../drawer.ts';
-import { groupable, holdable } from '../ordered.ts';
+import { groupable } from '../ordered.ts';
 import type { Only } from '../ordered.ts';
 import { phone } from '../phone.ts';
 import { heading } from '../table.ts';
@@ -36,6 +36,7 @@ import type { TableTab } from '../tabletools.ts';
 import { besideWidth } from './besidewidth.ts';
 import { Edge } from './edge.tsx';
 import { useSort } from './headmenu.tsx';
+import { heldIn } from './laid.tsx';
 import type { Views } from './laid.tsx';
 import { calledIn, LayoutPanel, OnlySwitches } from './layouts.tsx';
 import type { Holdable, LayoutMenuProps } from './layouts.tsx';
@@ -292,7 +293,9 @@ export function ViewsTools({ tools, views, rows, named, what, chart, details }: 
       // A list is drawn from every row in hand, so what two of them share is offered to gather it by, as the popover does.
       layout={{ ...views.menu, groups: rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
       filter={{
-        filtering: holdable(views.fields, views.layout === 'board' ? views.by : null, rows ?? [], views.only).map((one) => ({ ...one, label: heading(one.field) })),
+        // What the layout popover offers to hold the view to: on a study, the texts two of its cards share too (a page of
+        // them), which on a page with this panel is held to here and nowhere else.
+        filtering: heldIn(views, rows ?? []).map((one) => ({ ...one, label: heading(one.field) })),
         only: views.only,
         onOnly: views.hold,
         say: (field, thing) => calledIn(thing, field, named),

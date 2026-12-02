@@ -34,7 +34,9 @@
 .view-drafted button { height: calc(24px * var(--tall)); padding: 0 10px; }
 .view-tab-lock { display: inline-flex; margin-left: 4px; color: var(--dim); }
 .view-who { display: block; max-width: 260px; white-space: normal; font-size: calc(12px * var(--size)); }
-/* On a narrow page the row wraps and has no room at its end to spare: there it is a line of its own under the row. */
+/* On a narrow page the row wraps and has no room at its end to spare: there it is a line of its own under the row; and
+   so where the row is too narrow for it beside the row's own, as it is with the Tools panel beside the table. */
+.view-drafted.view-drafted-under { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
 @media (max-width: 760px) {
   .view-drafted { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
 }
