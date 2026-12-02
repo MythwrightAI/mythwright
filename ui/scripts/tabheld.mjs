@@ -10,7 +10,10 @@
 // (no `title`, no `.tip-said`), the held tab's box is under the pointer,
 // Plum has slid left by a tab's width into the room Pear left and Fig has
 // not moved; let go, the order is the new one and Pear settles where Plum
-// was. Kiwi carried to the row's start opens a gap there (Start moves a
+// was. With the page's animations all but stopped, a tab pressed straight
+// after a drop is taken: every tab is in its place at once, Fig is taken
+// where it is, and the one let go where it is still drawn settling, over
+// another's place. Kiwi carried to the row's start opens a gap there (Start moves a
 // tab's width right); Escape puts it back, the order as it was and every
 // tab where it was. Where less motion is asked for the tabs are at their
 // new places from the frame after the move, never between. In a window
@@ -152,7 +155,7 @@ try {
     await frames(2);
     await rested();
   };
-  const rested = () => until('the tabs at rest', () => [...document.querySelectorAll('.tabs > .tab')].every((tab) => tab.getAnimations().length === 0));
+  const rested = () => until('the tabs at rest', () => document.querySelector('.tab-held') === null && [...document.querySelectorAll('.tabs > .tab')].every((tab) => tab.getAnimations().length === 0));
   const frames = (count = 2) => page.evaluate((count) => new Promise((done) => { const next = (left) => (left === 0 ? done() : requestAnimationFrame(() => next(left - 1))); next(count); }), count);
 
   await page.goto(url);
@@ -188,8 +191,7 @@ try {
   await page.mouse.up();
   await order('Pear after Plum once let go', "Start,Apple,Plum,Pear,Fig,Kiwi,Lime,Date,Peach");
   await drawnAt('Pear settled where Plum was', 'Pear', measurements.x);
-  expect('the held tab gone once let go', (await page.locator('.tab-held').count()) === 0);
-  await frames();
+  await until('the held tab gone once it has settled', () => document.querySelector('.tab-held') === null);
   // Every one but that under the pointer, whose title the client's tips hold to say it themselves once the pointer rests.
   const untitled = await page.evaluate(([x, y]) => {
     const under = document.elementFromPoint(x, y)?.closest('.tab');
@@ -199,6 +201,59 @@ try {
   const AFTER = "Start,Apple,Plum,Pear,Fig,Kiwi,Lime,Date,Peach";
 
   await atRest();
+  // Pressed straight after a drop, a tab is taken, whether or not the one let go is still being drawn settling. The
+  // page's animations are all but stopped, so that it is, however long the presses take.
+  {
+    const slowed = await page.context().newCDPSession(page);
+    await slowed.send('Animation.enable');
+    await slowed.send('Animation.setPlaybackRate', { playbackRate: 0.001 });
+    const held = async (what, name) => {
+      const got = await page.locator('.tab-held .truncate').textContent();
+      expect(`${what}: ${name} taken, got ${got}`, got === name);
+    };
+    const settlingStill = async (what) => {
+      const count = await page.locator('.tab-held').count();
+      expect(`${what}: the tab let go still being drawn settling`, count === 1);
+    };
+    const [pear, fig] = [await box('Pear'), await box('Fig')];
+    const [middle, half] = [pear.x + pear.width / 2, pear.width / 2];
+    // Dropped one place on before the others have moved aside: they are in their places at once, and one is pressed there.
+    await page.mouse.move(middle, y);
+    await page.mouse.down();
+    await page.mouse.move(middle + pitch * 0.8, y, { steps: 2 });
+    await page.mouse.up();
+    await order('Pear after Fig', 'Start,Apple,Plum,Fig,Pear,Kiwi,Lime,Date,Peach');
+    const [figNow, pearNow] = [await box('Fig'), await box('Pear')];
+    expect(`Fig in its place at once (${pear.x}), got ${figNow.x}`, Math.abs(figNow.x - pear.x) < 1.5);
+    expect(`Pear in its place at once (${fig.x}), got ${pearNow.x}`, Math.abs(pearNow.x - fig.x) < 1.5);
+    await settlingStill('pressed straight after a drop');
+    await page.mouse.move(pear.x + 20, y);
+    await page.mouse.down();
+    await page.mouse.move(pear.x + 10, y, { steps: 3 });
+    await held('pressed straight after a drop', 'Fig');
+    await heldUnder('pressed straight after a drop', pear.x + 10, y);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    // Dropped over half a place off: pressed where it is still drawn, over Fig's place, it is Pear that is taken, and held where it was pressed.
+    await page.mouse.move(fig.x + half, y);
+    await page.mouse.down();
+    await page.mouse.move(fig.x + half - pitch * 0.6, y, { steps: 2 });
+    await page.mouse.up();
+    await order('Pear before Fig again', AFTER);
+    await settlingStill('pressed where it is drawn');
+    const over = fig.x + pitch * 0.2;
+    await page.mouse.move(over, y);
+    await page.mouse.down();
+    await page.mouse.move(over - 8, y, { steps: 3 });
+    await held('pressed where it is drawn', 'Pear');
+    await heldUnder('pressed where it is drawn', over - 8, y);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await order('the order as it was', AFTER);
+    await slowed.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await slowed.detach();
+  }
+
   // Kiwi carried to the row's start opens a gap there; Escape puts it back.
   const [trash, start] = [await box('Kiwi'), await box('Start')];
   await page.mouse.move(trash.x + trash.width / 2, y);

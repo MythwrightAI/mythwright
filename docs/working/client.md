@@ -356,8 +356,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `dockTab`), so no pane is drawn again while it is carried: the workbench reads only whether a tab is carried
   (`carried`), a row the place it would go (`target`), and the held tab the pointer. A row it is carried over and is not
   in is given room laid out as a tab is (`.tabs-gap`), so its tabs are as wide as they will be, and the held tab is as
-  wide as they are. Let go, every tab of a row is drawn first where it was and slides to its place (`settle`), the held
-  one into its gap; one that comes from off its row is just there. Escape puts it back, the order unchanged, and that
+  wide as they are. Let go, every tab is in its place at once, and takes a press there; only the one let go is drawn going to
+  its place from where it was held (`settling`, `settle`: the held picture, over the row, taking no pointer), and a press
+  where it is still drawn is a press on it (`pressedSettling`). Slid there themselves, the tabs took a press on one that
+  was passing: straight after a quick drop it came down on a cross, and nothing was taken up. Escape puts it back, the order unchanged, and that
   press is heard by nothing else (no drawer goes). The tab left in its row is made clear and not hidden, which would
   take the keyboard from it. A row that scrolls is scrolled while the pointer is held near one of its ends (`rolled`, a frame at a
   time, only while it is). Where less motion is asked for the tabs are put where they go at once and nothing settles.
