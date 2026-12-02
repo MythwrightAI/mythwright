@@ -6,7 +6,7 @@ Say your team keeps a handbook for a service called `shop`: how it is
 deployed, how to roll a deploy back, how branches are named. It is right
 the week it is written and drifts after that, because nobody's job is to
 read every merge and ask which page it makes wrong. This is how Mythwright
-keeps it current: the handbook is a wiki of topics, each merge has an agent
+keeps it current: the handbook is a wiki of pages, each merge has an agent
 asked to bring the pages it touches up to date, and a reader who wants
 something added says so in a reply, which becomes a card on the board.
 
@@ -15,31 +15,32 @@ every one of them.
 
 ## 1. The wiki
 
-A topic is a page with a title, a post, a summary of what is known now kept
-at its top, and replies under it ([topics.md](topics.md)). A topic may hold
-topics under it, to any depth, and one with nothing above it is a wiki.
+A page has a title, a post and a summary of what is known now kept at its
+top, and, with its discussion on, replies under it ([pages.md](pages.md)). A
+page may hold pages under it, to any depth, and one with nothing above it is
+a wiki.
 Make the handbook a wiki of the project's:
 
 ```sh
-mw topic make "Handbook" --project shop --body "How we build, ship and run the shop."
-mw topic make "Deploying" --under "Handbook" --body "How the shop is deployed."
-mw topic make "Rolling back" --under "Deploying"
-mw topic make "Naming branches" --under "Handbook"
-mw topic show "Handbook"
+mw page make "Handbook" --project shop --body "How we build, ship and run the shop." --discussion
+mw page make "Deploying" --under "Handbook" --body "How the shop is deployed." --discussion
+mw page make "Rolling back" --under "Deploying" --discussion
+mw page make "Naming branches" --under "Handbook" --discussion
+mw page show "Handbook"
 ```
 
-In the client it is under **Topics** on the rail at the left, and each page
+In the client it is under **Pages** on the rail at the left, and each page
 opens as a page of its own, its address its title. The post and the summary
 are written in place, as a document is; each change is kept as a revision
 of the page. A page may be marked `standing`, kept up to date and never
 answered, which is what most handbook pages are:
 
 ```sh
-mw topic list
+mw page list
 mw record set @-topics-2 status=standing
 ```
 
-A topic is read by whoever may read records in the factory: write nothing
+A page is read by whoever may read records in the factory: write nothing
 in the handbook that is not for everybody here.
 
 ## 2. Somebody to keep it
@@ -48,7 +49,7 @@ Add a role to the project's fleet whose agents keep the handbook and do
 nothing else. It is a row of the project's `agents`:
 
 ```sh
-mw record add shop agents title=writer role=writer count=1 permission=read told="You keep the team's handbook, a wiki of topics, true to the code. You change pages and nothing else."
+mw record add shop agents title=writer role=writer count=1 permission=read told="You keep the team's handbook, a wiki of pages, true to the code. You change pages and nothing else."
 ```
 
 `permission=read` lets its program read the project's files and change
@@ -93,7 +94,7 @@ function next(view) {
     role: "writer",
     channel: channel.output.id,
     prompt: about.branch + " moved to " + about.commit + ", which changed:\n\n" + changed.output.stdout +
-      "\n\nRead the pages of the Handbook wiki (`mw topic show Handbook`, and each page under it) and bring " +
+      "\n\nRead the pages of the Handbook wiki (`mw page show Handbook`, and each page under it) and bring " +
       "up to date any that this makes wrong, with `mw record set <page> body=...`. Change nothing else. Say " +
       "which pages you changed and why, or that none needed it.",
   }, must: true });
@@ -122,7 +123,8 @@ of the service, and say at the top of its post which folders it is about.
 
 ## 4. Replies that ask for something become cards
 
-Anybody reading a page can reply under it. A reply, on any topic, that
+Anybody reading a page can reply under it, its discussion being on. A reply,
+on any page, that
 begins with `request:` is somebody asking for the page, or the service, to
 change: a small blueprint of your own hears it and adds a card.
 
@@ -151,7 +153,7 @@ function next(view) {
 ```sh
 mw blueprint load wiki-requests.js
 mw apply wiki-requests --project shop
-mw topic reply "Rolling back" "request: say how long a rollback takes"
+mw page reply "Rolling back" "request: say how long a rollback takes"
 mw board shop
 ```
 
@@ -171,9 +173,9 @@ again as a version of its own.
   asked. `@shop-writer-1 is this page still right after Tuesday's change?`
   is a question the writer can answer.
 - A reply can be marked as what answered a page, and a page closed or
-  opened again (`mw topic answer`, `mw record set @-topics-2
+  opened again (`mw page answer`, `mw record set @-topics-2
   status=closed`).
-- `mw topic move` reorders the tree: a page goes under another, before
+- `mw page move` reorders the tree: a page goes under another, before
   one beside it, or to the top as a wiki of its own.
 
 ## What it does not do

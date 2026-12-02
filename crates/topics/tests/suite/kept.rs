@@ -27,8 +27,11 @@ async fn read_once(rig: &Rig, topic: &str, lines: usize) -> Value {
 #[tokio::test]
 async fn a_topic_made_is_its_first_revision_and_each_change_of_what_it_says_another_by_any_door() {
     let rig = Rig::new().await;
-    let made =
-        rig.topics.make("Payment provider options", "# Which", (None, None), None, &ada()).await.unwrap();
+    let made = rig
+        .topics
+        .make("Payment provider options", "# Which", (None, None), (None, false), &ada())
+        .await
+        .unwrap();
     let id = made["id"].as_str().unwrap().to_string();
     assert!(id.starts_with("@-topics-"), "{id}");
     assert_eq!(
@@ -68,13 +71,14 @@ async fn a_topic_made_is_its_first_revision_and_each_change_of_what_it_says_anot
 async fn where_a_topic_is_and_who_follows_it_are_written_through_its_own_doors_and_refused_at_any_other() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
-    let made = rig.topics.make("Why the build is slow", "", (None, None), None, &ada()).await.unwrap();
+    let made =
+        rig.topics.make("Why the build is slow", "", (None, None), (None, true), &ada()).await.unwrap();
     let id = made["id"].as_str().unwrap();
     let refused =
         rig.studio.records.update(id, data(json!({ "project": "shop" })), &ada(), None).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Invalid);
     assert!(
-        refused.message.contains("`project` of a `topic` is written by the topic's own commands"),
+        refused.message.contains("`project` of a `topic` is written by the page's own commands"),
         "{}",
         refused.message
     );
@@ -110,7 +114,7 @@ async fn where_a_topic_is_and_who_follows_it_are_written_through_its_own_doors_a
 #[tokio::test]
 async fn a_reply_goes_under_what_it_answers_and_beside_it_eight_deep_and_one_answers_the_topic() {
     let rig = Rig::new().await;
-    rig.topics.make("Which store", "", (None, None), Some("open"), &ada()).await.unwrap();
+    rig.topics.make("Which store", "", (None, None), (Some("open"), false), &ada()).await.unwrap();
     assert_eq!(rig.events("topic.opened").await.len(), 1, "made open, it is said so");
     let mut parent = None;
     let mut said = Vec::new();
@@ -147,8 +151,8 @@ async fn a_topic_of_a_project_or_workspace_that_is_gone_is_made_the_own_of_where
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
     rig.studio.workspaces.create("Research", &ada()).await.unwrap();
     rig.studio.workspaces.create("Later", &ada()).await.unwrap();
-    rig.topics.make("Of shop", "", (None, Some("shop")), None, &ada()).await.unwrap();
-    rig.topics.make("Of research", "", (Some("research"), None), None, &ada()).await.unwrap();
+    rig.topics.make("Of shop", "", (None, Some("shop")), (None, false), &ada()).await.unwrap();
+    rig.topics.make("Of research", "", (Some("research"), None), (None, false), &ada()).await.unwrap();
     assert_eq!(rig.topics.settle(None).await.unwrap(), 0, "everything is somewhere there is");
 
     rig.studio.projects.forget("shop", &ada()).await.unwrap();

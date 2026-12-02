@@ -98,14 +98,14 @@ try {
   await cli('apply', 'told', '--project', 'shop', '--param', `says=${words}`);
   const told = JSON.parse((await cli('inbox', '--json')).stdout).lines[0].id;
   // A page of a wiki with a page above it and one under it, and a chain of replies longer than the window.
-  const topicMade = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const topicMade = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   const handbook = await topicMade('Handbook');
   const deploying = await topicMade('Deploying', '--under', handbook, '--body', 'How a build goes out.');
   await topicMade('Rolling back', '--under', deploying);
   let saidUnder = null;
   for (let nth = 1; nth <= 14; nth += 1) {
     const words = `Step ${nth} of going out, said at length so that the chain is longer than the window is tall.`;
-    saidUnder = (await cli('topic', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
+    saidUnder = (await cli('page', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
   }
   const instances = JSON.parse((await cli('instances', '--json')).stdout);
   const instance = (instances.instances ?? instances).find((one) => one.key === 'notes');
@@ -343,10 +343,10 @@ try {
         await comments.locator('.topic-reply-more').waitFor({ state: 'detached' });
         // Replies nest eight deep and no deeper: the last of the chain is beside the eighth.
         await comments.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
-        await comments.getByLabel('Reply to the topic', { exact: true }).fill('half written');
+        await comments.getByLabel('Reply to the page', { exact: true }).fill('half written');
       },
       folds: () => page.locator('.main > .drawer .topic-reply-more').count(),
-      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the page', { exact: true }).inputValue(),
       drawer: true,
     },
     {

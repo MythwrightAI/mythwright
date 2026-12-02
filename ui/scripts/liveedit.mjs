@@ -51,8 +51,8 @@ const LIVE = ['The first paragraph, which is chosen and made bold.', '', 'The se
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const live = JSON.parse((await cli('topic', 'make', 'Live', '--body', LIVE, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', live, '--json')).stdout).topic?.data?.body ?? '';
+  const live = JSON.parse((await cli('page', 'make', '--discussion', 'Live', '--body', LIVE, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', live, '--json')).stdout).page?.data?.body ?? '';
   const elsewhere = (body) => cli('record', 'set', live, `body=${body}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -109,7 +109,7 @@ try {
   // Read with a key of Ada's, from here.
   const { token } = JSON.parse((await cli('key', 'revisions', '--json')).stdout);
   const revisions = async () => {
-    const read = await (await fetch(`${url}/api/topics/${encodeURIComponent(live)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
+    const read = await (await fetch(`${url}/api/pages/${encodeURIComponent(live)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
     if (!Array.isArray(read.revisions)) throw new Error(`expected the revisions read, got ${JSON.stringify(read)}`);
     return read.revisions.map((one) => one.body);
   };
@@ -228,7 +228,7 @@ try {
   await same('once a change made elsewhere came in');
   // While something typed is on its way: held until the change is made, then put together, both kept.
   let release = null;
-  await page.route('**/api/topics/*', async (route) => {
+  await page.route('**/api/pages/*', async (route) => {
     if (route.request().method() === 'PATCH' && release) await release;
     await route.continue();
   });
@@ -264,7 +264,7 @@ try {
   await kept(page, "body.includes('Mine at the end. And mine.') && !body.includes('Theirs at the end.')", 'hers, as she chose');
   await shown(writer.locator('p', { hasText: 'Mine at the end. And mine.' }), 'what she chose in the editor');
   release = null;
-  await page.unroute('**/api/topics/*');
+  await page.unroute('**/api/pages/*');
 
   // ── Formats change only the words chosen ────────────────────────────────
   await savedSays('Saved', 'before formatting');

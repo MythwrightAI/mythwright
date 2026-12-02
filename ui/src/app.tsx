@@ -327,8 +327,8 @@ function Rail() {
   return (
     <div class="rail">
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
-      {/* Just after the channels: a forum's topics, a place of their own, drawn as the panel's own signs are. */}
-      {view('topics', 'Topics', signs.topic(20))}
+      {/* Just after the channels: the pages (the code's topics), a place of their own, drawn as the panel's own signs are. */}
+      {view('topics', 'Pages', signs.topic(20))}
       {view('resources', 'Resources', icon('M2.5 4.5h4.5l1.5 1.5h7v8.5h-13z'))}
       {/* Directly below Resources: the reader's box, with how many lines wait on it. */}
       <InboxRail icon={icon(INBOX)} />
@@ -474,9 +474,9 @@ function TopicsSide() {
   const text = typedIn('topics');
   const found = topicsFound(text);
   return (
-    <nav class="sidebar" aria-label="Topics">
+    <nav class="sidebar" aria-label="Pages">
       <div class="brand" onMouseDown={grab}>
-        <span>Topics</span>
+        <span>Pages</span>
         <span class="brand-acts">
           <StreamLost />
           <FoldAll of="topics" />

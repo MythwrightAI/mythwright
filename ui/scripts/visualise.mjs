@@ -93,9 +93,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Learn');
   await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor');
-  const topic = JSON.parse((await cli('topic', 'make', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
-  const visualsNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.visuals ?? [];
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.body ?? '';
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
+  const visualsNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.visuals ?? [];
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

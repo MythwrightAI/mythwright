@@ -674,9 +674,10 @@ impl Node {
         tasks.push(tokio::spawn(filed::follow(app.clone())).abort_handle());
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_places(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_writers(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(routes::topics::follow_boards(app.clone())).abort_handle());
+        let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+        tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
+        tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());
+        tasks.push(tokio::spawn(pages.follow_boards()).abort_handle());
         tasks.push(tokio::spawn(followers::tell(app.clone())).abort_handle());
         tasks.push(tokio::spawn(followers::digests(app.clone())).abort_handle());
 

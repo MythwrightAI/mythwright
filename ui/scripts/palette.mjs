@@ -69,7 +69,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'shop');
   const body = Array.from({ length: 60 }, (_, n) => (n === 0 ? 'Make this word stand out.' : `## Part ${n}\n\nA paragraph long enough to take a line or two, so that the page has a long way to scroll.`)).join('\n\n');
-  await cli('topic', 'make', 'Keys', '--body', body);
+  await cli('page', 'make', '--discussion', 'Keys', '--body', body);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -94,9 +94,9 @@ try {
   const palette = page.locator('.commands-dialog');
 
   // ── The palette: Bold found by its name, and run on the words chosen in a page ──
-  const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).getByText('Keys').click();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).getByText('Keys').click();
   const text = page.locator('.ProseMirror', { hasText: 'Make this word stand out.' }).first();
   await text.waitFor();
   // The word chosen as the browser's selection, the keyboard in the editor (as `selectbar.mjs` chooses words), and
@@ -160,7 +160,7 @@ try {
   await page.keyboard.press('Alt+3');
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
   await page.keyboard.press('Alt+2');
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).waitFor();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).waitFor();
   await page.keyboard.press('Control+\\');
   await until(page, 'Ctrl and \\ to fold the side panel away', () => document.querySelector('.shell.side-closed') !== null);
   await page.keyboard.press('Control+\\');

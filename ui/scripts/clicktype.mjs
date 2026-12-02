@@ -45,9 +45,9 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const ledger = JSON.parse((await cli('topic', 'make', 'Ledger', '--body', ARTICLE, '--json')).stdout).id;
-  await cli('topic', 'make', 'Other', '--body', 'Another page.\n');
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', ledger, '--json')).stdout).topic?.data?.body ?? '';
+  const ledger = JSON.parse((await cli('page', 'make', '--discussion', 'Ledger', '--body', ARTICLE, '--json')).stdout).id;
+  await cli('page', 'make', '--discussion', 'Other', '--body', 'Another page.\n');
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', ledger, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

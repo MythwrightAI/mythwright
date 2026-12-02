@@ -100,7 +100,7 @@ try {
   await run(binary, ['register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code, '--url', url], { cwd: repo, env: as(hers) });
   await cli('project', 'create', PROJECT, '--bare');
   await cli('channel', 'create', CHANNEL);
-  await cli('topic', 'make', WIKI);
+  await cli('page', 'make', '--discussion', WIKI);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -223,7 +223,7 @@ try {
   await pointedAt(channelRow, "a channel's row", 1);
 
   // ── Topics: a wiki's ⋯ and + ─────────────────────────────────────────────
-  const topics = await toPanel(page, 'Topics');
+  const topics = await toPanel(page, 'Pages');
   const wikiRow = topics.locator('.topic-line').filter({ hasText: WIKI }).first().locator(':scope > .nav-row');
   await wikiRow.waitFor();
   await atRest(wikiRow, "a wiki's row");

@@ -8,7 +8,7 @@
 // article's or a thread's (`topicdrawer.tsx`).
 //
 // The drawer reads the revisions as it is drawn and again whenever the topic
-// is written (`GET /api/topics/<topic>/revisions`), so that its tab says how
+// is written (`GET /api/pages/<topic>/revisions`), so that its tab says how
 // many there are; what it works out from them is in `revisions.ts`, and the
 // difference between two texts in `worddiff.ts`.
 

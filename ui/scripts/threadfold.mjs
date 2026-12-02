@@ -54,7 +54,7 @@ try {
     ...Array.from({ length: 6 }, (_, at) => `Filler paragraph ${at + 1}, so that the cards have room to stand apart.`),
     'At the end of the season the crates are counted again and the ledger closed.',
   ].join('\n\n');
-  const topic = JSON.parse((await cli('topic', 'make', 'The ledger', '--body', body, '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'The ledger', '--body', body, '--json')).stdout).id;
   // Something said, and the number it was said at, which a reply is said to: the newest line of the topic's history.
   const say = async (...args) => {
     await cli('record', 'comment', topic, ...args);

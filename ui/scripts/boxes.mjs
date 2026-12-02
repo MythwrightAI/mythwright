@@ -61,7 +61,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
-const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
 
 let failed = null;
 let lastPage = null;

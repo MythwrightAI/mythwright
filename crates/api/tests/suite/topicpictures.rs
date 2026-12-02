@@ -42,7 +42,7 @@ async fn fetched(rig: &Rig, token: &str, path: &str, header: &str) -> (StatusCod
 #[tokio::test]
 async fn a_picture_in_a_topic_is_read_by_whoever_may_read_the_topic_and_by_nobody_else() {
     let rig = Rig::new().await;
-    let made = rig.send("/api/topics", json!({ "title": "How the till works" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "How the till works" })).await;
     let topic = made["id"].as_str().unwrap().to_string();
     let png = attached(&rig, &topic, "till.png", "image/png", b"\x89PNG the till").await;
     let drawn = "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script><rect/></svg>";
@@ -76,7 +76,7 @@ async fn a_picture_in_a_topic_is_read_by_whoever_may_read_the_topic_and_by_nobod
     // Whoever may not read records reads none of it, at any door.
     let outside = key(&rig, &["channels:read"]).await;
     for door in [
-        format!("/api/topics/{topic}"),
+        format!("/api/pages/{topic}"),
         format!("/api/records/{topic}/attachments"),
         format!("/api/attachments/{png}"),
         format!("/api/attachments/{svg}"),
@@ -90,7 +90,7 @@ async fn a_picture_in_a_topic_is_read_by_whoever_may_read_the_topic_and_by_nobod
 #[tokio::test]
 async fn a_picture_named_in_a_topics_text_is_still_named_and_read_after_revisions_and_a_new_title() {
     let rig = Rig::new().await;
-    let made = rig.send("/api/topics", json!({ "title": "How the till works" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "How the till works" })).await;
     let topic = made["id"].as_str().unwrap().to_string();
     let svg =
         attached(&rig, &topic, "flow.svg", "image/svg+xml", b"<svg xmlns='http://www.w3.org/2000/svg'/>")
@@ -109,11 +109,11 @@ async fn a_picture_named_in_a_topics_text_is_still_named_and_read_after_revision
     change(json!({ "title": "The till, as it works now" })).await;
     change(json!({ "body": format!("{named}\nAnd then it prints.\n") })).await;
     let reply = format!("Here it is drawn:\n![](attachment:{svg})");
-    rig.send(&format!("/api/topics/{topic}/replies"), json!({ "body": reply })).await;
+    rig.send(&format!("/api/pages/{topic}/replies"), json!({ "body": reply })).await;
 
     // Read whole, by its new title, the text names the picture as it was written, and the picture is there.
     let read = loop {
-        let read = rig.read("/api/topics/the%20till%2C%20as%20it%20works%20now").await;
+        let read = rig.read("/api/pages/the%20till%2C%20as%20it%20works%20now").await;
         if read["replies"].as_array().is_some_and(|replies| !replies.is_empty()) {
             break read;
         }
@@ -121,11 +121,11 @@ async fn a_picture_named_in_a_topics_text_is_still_named_and_read_after_revision
         rig.event("collection.history", |event| event.seq > mark).await;
     };
     assert!(
-        read["topic"]["data"]["body"].as_str().unwrap().contains(&format!("(attachment:{svg} \"side\")")),
+        read["page"]["data"]["body"].as_str().unwrap().contains(&format!("(attachment:{svg} \"side\")")),
         "{read}"
     );
     assert_eq!(read["replies"][0]["body"], json!(reply));
-    let revisions = rig.read(&format!("/api/topics/{topic}/revisions")).await;
+    let revisions = rig.read(&format!("/api/pages/{topic}/revisions")).await;
     let naming = revisions["revisions"]
         .as_array()
         .unwrap()

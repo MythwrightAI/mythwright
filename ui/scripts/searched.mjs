@@ -84,9 +84,9 @@ try {
     return answer.json();
   };
   const row = await send('/collections/life/bugs/records', { fields: { title: 'Pantry door', notes: 'the hinge squeaks' } });
-  const wiki = await send('/topics', { title: 'Handbook', body: 'Everything we do.' });
-  const page = await send('/topics', { title: 'Rolling back', body: 'Restore the quince snapshot.', under: wiki.id });
-  const reply = await send(`/topics/${page.id}/replies`, { body: 'the medlar way is faster' });
+  const wiki = await send('/pages', { title: 'Handbook', body: 'Everything we do.' });
+  const page = await send('/pages', { title: 'Rolling back', body: 'Restore the quince snapshot.', under: wiki.id, discussion: true });
+  const reply = await send(`/pages/${page.id}/replies`, { body: 'the medlar way is faster' });
   await cli('project', 'scan', 'life');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -171,7 +171,7 @@ try {
   await modal.waitFor({ state: 'detached' });
 
   // A page of the wiki, under the wiki, opens its page.
-  await choose('quince', 'topic | Rolling back | Handbook');
+  await choose('quince', 'page | Rolling back | Handbook');
   await until(() => decodeURIComponent(location.pathname).includes('Rolling back'), 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)));
   // The reply opens its page with its drawer at Comments, at it.
   await open();

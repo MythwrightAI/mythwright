@@ -41,6 +41,7 @@ import { classes, when } from '../util.ts';
 import type { Named } from '../wikipage.ts';
 import { useKept } from './returned.tsx';
 import { offer } from './rowmenu.tsx';
+import { onWordsOnly } from '../replies.ts';
 import { History } from './topichistory.tsx';
 import { Talk } from './topictalk.tsx';
 import { ThreadCard } from './anchored.tsx';
@@ -135,11 +136,13 @@ function TopicDrawer({ id }: { id: string }) {
       })
       .catch((error) => mine === reading.current && setFailed(error instanceof Error ? error.message : String(error)));
   }, [id, updated]);
-  if (!now) return <p class="faint">Reading the topic</p>;
+  if (!now) return <p class="faint">Reading the page</p>;
   const { topic, article } = now;
   const visual = (now.visuals?.all.length ?? 0) > 0;
   const shown = paneShown(now.pane, article, visual);
-  const counts: Record<TopicPane, number | null> = { details: null, page: null, comments: now.replies.length, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
+  // With its discussion off, Comments holds what was said on its words alone, and counts that.
+  const comments = topic.discussion === false ? onWordsOnly(now.replies).length : now.replies.length;
+  const counts: Record<TopicPane, number | null> = { details: null, page: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
@@ -212,13 +215,34 @@ function Details({ now }: { now: TopicLive }) {
   const line = topics.value.find((one) => one.id === topic.id);
   const followers = topic.followers.map(nameOf);
   const place = placeSaid(topic);
+  // A page's discussion (`kernel::topics::discussion_of`): its status and followers are said only while it is on.
+  const on = topic.discussion !== false;
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
       <dl class="topic-details-list">
-        <dt>Status</dt>
-        <dd class="topic-details-status">
-          <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
+        <dt>Discussion</dt>
+        <dd class="topic-details-discussion">
+          <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              aria-label="Discussion"
+              checked={on}
+              disabled={!mayChange}
+              onChange={(event) => void now.set({ discussion: event.currentTarget.checked })}
+            />
+            <span>{on ? 'On' : 'Off'}</span>
+          </label>
         </dd>
+        {on && (
+          <>
+            <dt>Status</dt>
+            <dd class="topic-details-status">
+              <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
+            </dd>
+          </>
+        )}
         {place && (
           <>
             <dt>In</dt>
@@ -247,8 +271,12 @@ function Details({ now }: { now: TopicLive }) {
             <time dateTime={new Date(topic.created).toISOString()}>{when(topic.created)}</time>
           </span>
         </dd>
-        <dt>Followers</dt>
-        <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
+        {on && (
+          <>
+            <dt>Followers</dt>
+            <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
+          </>
+        )}
       </dl>
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
     </div>

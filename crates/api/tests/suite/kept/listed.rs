@@ -164,28 +164,6 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          nothing handed on",
     ),
     (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"project.removed,workspace.removed\");",
-        1,
-        "where topics are as projects and workspaces are taken away: two topics, neither a channel's, and nothing \
-         handed on",
-    ),
-    (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"collection.ensured\");",
-        1,
-        "a project whose board was declared, so that it is given the table of its setting of visuals picked as its \
-         pages are written: one topic, never a private table's records, and nothing of it is handed to anybody",
-    ),
-    (
-        "crates/api/src/routes/topics.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
-        1,
-        "who wrote a page of a project, so that its writer, where it is an agent, is asked as the factory for the \
-         passages to make visuals of (`topics::picked`): it reads the page's id and who wrote it, and hands no event \
-         on",
-    ),
-    (
         "crates/served/src/library.rs",
         "journal.follow_every(journal.now(), \"collection.ensured,project.removed,project.moved\");",
         1,

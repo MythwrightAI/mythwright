@@ -1,6 +1,8 @@
 //! What goes with every change of a topic, in the write that keeps it
 //! (`studio::factory::Written`): a revision where what it says changed,
-//! and what its status came to where that changed. Asked inside the
+//! what its status came to where that changed, and that its discussion was
+//! switched on or off; and that nothing is said on a page as a whole while
+//! its discussion is off. Asked inside the
 //! write, of the row as it was there and as it is written, whatever door
 //! the change came by (the topic's page, a table's row, `record set`, a
 //! CSV read in, a behaviour's step, an agent).
@@ -261,6 +263,12 @@ impl studio::factory::Written for Revised {
         }
     }
 
+    /// A page whose discussion is off takes nothing said on it as a whole: what is said on its words is its own.
+    fn quiet(&self, record: &Record) -> Option<String> {
+        (!kernel::topics::discussion_of(&record.data))
+            .then(|| kernel::topics::no_discussion(brand::CLI, text(&record.data, "title"), &record.id))
+    }
+
     /// Each page's revisions.
     fn forgotten(&self, writing: &mut Writing<'_>, ids: &[String]) -> rusqlite::Result<()> {
         for id in ids {
@@ -313,6 +321,13 @@ impl Revised {
             }
             if topic == "topic.answered" && !text(data, "answer").is_empty() {
                 said["answer"] = json!(text(data, "answer"));
+            }
+            writing.say_here(topic, source.clone(), said)?;
+        }
+        if let Some(topic) = kernel::topics::discussion_said(before, data) {
+            let mut said = about(&record.id, data);
+            if let Some(by) = &by {
+                said["by"] = json!(by);
             }
             writing.say_here(topic, source, said)?;
         }

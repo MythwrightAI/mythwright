@@ -107,7 +107,7 @@ impl Topics {
                         file: visual::file_of(&named_as, &id),
                         id,
                         kind: made_of.kind.clone(),
-                        // Words said with no place (`mw topic visualise <page> <words>`) are found where the page says them.
+                        // Words said with no place (`mw page visualise <page> <words>`) are found where the page says them.
                         on: made_of.on.clone().or_else(|| {
                             (made_of.kind == "passage").then(|| visual::anchor_of(&made_of.passage)).flatten()
                         }),

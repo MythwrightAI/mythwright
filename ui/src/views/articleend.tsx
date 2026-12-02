@@ -1,7 +1,7 @@
 // What a topic's article ends with: its References, the sources its post
 // gives (`cited.ts`), numbered as its markers are and each with a way back
 // to where it is used; and **Linked from**, the pages that link to it
-// (`GET /api/topics/<topic>/linked`), each with the wiki it is in and
+// (`GET /api/pages/<topic>/linked`), each with the wiki it is in and
 // opening it. Each says nothing where it has nothing. Every page of a
 // series carries the same series box, so the pages whose only link is
 // such a box are gathered at the end of Linked from into one folded line
@@ -57,7 +57,7 @@ function LinkedFrom({ topic }: { topic: string }) {
   const readIt = async () => {
     const mine = ++asked.current;
     try {
-      const said = await call<{ linked: Linking[] }>('GET', `/topics/${encodeURIComponent(topic)}/linked`);
+      const said = await call<{ linked: Linking[] }>('GET', `/pages/${encodeURIComponent(topic)}/linked`);
       if (mine === asked.current) setLinked(said.linked);
     } catch {
       // Whoever may not read it is shown nothing of what links to it.

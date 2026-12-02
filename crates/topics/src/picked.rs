@@ -11,7 +11,7 @@
 //! setting of the project's: the one row of its table `page-visuals`
 //! (`kernel::topics::visual::TABLE`), beside its board, mirrored in its
 //! `pages` settings file and changed wherever a row is (a cell, the file,
-//! `topic visuals`), each checked as the model says. A project is given the
+//! `page visuals`), each checked as the model says. A project is given the
 //! table as its board is made, and one from before as the daemon starts,
 //! with what the journal kept of it then. The most is of what a writer picks
 //! by itself: asking for a visual at will is never limited by it.

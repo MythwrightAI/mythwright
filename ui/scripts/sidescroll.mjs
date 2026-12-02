@@ -121,7 +121,7 @@ let browser = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   // Topics enough that the panel's tree is many times as tall as the panel, each a line with words in it.
-  for (let at = 0; at < TOPICS; at += 10) await Promise.all(Array.from({ length: Math.min(10, TOPICS - at) }, (_, one) => cli('topic', 'make', `A topic in a long tree, number ${at + one}`)));
+  for (let at = 0; at < TOPICS; at += 10) await Promise.all(Array.from({ length: Math.min(10, TOPICS - at) }, (_, one) => cli('page', 'make', '--discussion', `A topic in a long tree, number ${at + one}`)));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -145,11 +145,11 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
-  const topics = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const topics = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   if ((await topics.getAttribute('aria-pressed')) !== 'true') await topics.click();
-  const side = page.getByRole('navigation', { name: 'Topics', exact: true });
+  const side = page.getByRole('navigation', { name: 'Pages', exact: true });
   const list = side.locator(':scope > .nav');
-  await page.waitForFunction((topics) => document.querySelectorAll('nav.sidebar[aria-label="Topics"] .topic-line').length >= topics, TOPICS);
+  await page.waitForFunction((topics) => document.querySelectorAll('nav.sidebar[aria-label="Pages"] .topic-line').length >= topics, TOPICS);
   await sideSettled(page);
 
   const cdp = await page.context().newCDPSession(page);

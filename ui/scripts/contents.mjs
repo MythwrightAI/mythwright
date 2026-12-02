@@ -48,7 +48,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (title, ...more) => JSON.parse((await cli('topic', 'make', title, ...more, '--json')).stdout).id;
+const made = async (title, ...more) => JSON.parse((await cli('page', 'make', '--discussion', title, ...more, '--json')).stdout).id;
 
 // Paragraphs long enough that each section is most of a window.
 const words = (what, lines = 9) => Array.from({ length: lines }, (_, nth) => `${what} line ${nth + 1}: what is known of it is written here at some length, so that the page scrolls.`).join(' ');
@@ -130,7 +130,7 @@ try {
     const sideways = await on.evaluate(() => [document.documentElement, document.querySelector('.topic-page')].map((one) => one.scrollWidth - one.clientWidth));
     expect(`nothing to scroll sideways ${what}, got ${sideways.join(', ')}px`, sideways.every((one) => one <= 0));
   };
-  const at = (title, after = '') => `${url}/topic/${encodeURIComponent(title)}${after}`;
+  const at = (title, after = '') => `${url}/page/${encodeURIComponent(title)}${after}`;
   /** Reaches by Tab, from the page's title, what is to be pressed. */
   const tabTo = async (on, locator, what) => {
     await on.locator('.topic-page-title').first().focus();

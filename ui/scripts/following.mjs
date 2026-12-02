@@ -59,8 +59,8 @@ try {
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  const wiki = JSON.parse((await cli('topic', 'make', 'Frogs: a field guide', '--json')).stdout).id;
-  const tree = JSON.parse((await cli('topic', 'make', 'Tree frogs', '--under', wiki, '--json')).stdout).id;
+  const wiki = JSON.parse((await cli('page', 'make', '--discussion', 'Frogs: a field guide', '--json')).stdout).id;
+  const tree = JSON.parse((await cli('page', 'make', '--discussion', 'Tree frogs', '--under', wiki, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

@@ -113,8 +113,8 @@ try {
   await writeFile(join(docs, 'chapter-one.md'), '# Chapter one\n\nThe coast, as it was drawn before the road.\n');
   await writeFile(join(docs, 'pictures', 'harbour.png'), png(1200, 900, [47, 133, 90], [43, 108, 176]));
   await cli('apply', 'std/docs', '--project', 'atlas');
-  const handbook = JSON.parse((await cli('topic', 'make', 'Handbook', '--project', 'atlas', '--body', ARTICLE, '--json')).stdout).id;
-  await cli('topic', 'icon', handbook, '📘');
+  const handbook = JSON.parse((await cli('page', 'make', '--discussion', 'Handbook', '--project', 'atlas', '--body', ARTICLE, '--json')).stdout).id;
+  await cli('page', 'icon', handbook, '📘');
   const upload = join(out, 'covers-sunset.png');
   await writeFile(upload, png(1600, 1200, [221, 107, 32], [85, 60, 154]));
 
@@ -278,7 +278,7 @@ try {
   await field((data) => !data.cover, 'no cover');
   now = await laidOf(page);
   expect('the icon above the title again, over nothing', now.icon.bottom <= now.title.top);
-  await cli('topic', 'cover', 'Handbook', 'sea');
+  await cli('page', 'cover', 'Handbook', 'sea');
   now = await until(page, (laid) => laid.said === 'gradient:sea', 'the sea gradient given from a terminal, with nothing read again');
   placed(now, 'given from a terminal');
   await laid(page, 'with a cover');

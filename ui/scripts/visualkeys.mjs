@@ -87,10 +87,10 @@ try {
   await cli('project', 'create', '--bare', 'Learn');
   await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor');
   await cli('file', 'write', 'learn', 'sandboxes/sale.html', '--from', sandbox);
-  const topic = JSON.parse((await cli('topic', 'make', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
-  await cli('topic', 'visualise', topic, 'moves every point');
-  await cli('topic', 'visualise', topic, 'Each column says');
-  const visualsNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.visuals ?? [];
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
+  await cli('page', 'visualise', topic, 'moves every point');
+  await cli('page', 'visualise', topic, 'Each column says');
+  const visualsNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.visuals ?? [];
   for (let tries = 0; ; tries++) {
     const now = (await visualsNow()).map((one) => (typeof one === 'string' ? JSON.parse(one) : one));
     if (now.length === 2 && now.every((one) => one.status === 'made')) break;
