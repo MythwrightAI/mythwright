@@ -49,42 +49,60 @@ pub fn came() -> Came {
     had().1.clone()
 }
 
-fn had() -> &'static (Result<Module, String>, Came) {
-    static HAD: OnceLock<(Result<Module, String>, Came)> = OnceLock::new();
-    HAD.get_or_init(|| {
-        let (module, why) = match built() {
-            Ok(module) => (Ok(module), None),
-            Err(why) => {
-                let compiled = Module::new(crate::engine(), ENGINE)
-                    .map_err(|error| format!("the JavaScript engine does not compile: {error:#}"));
-                (compiled, Some(why))
-            }
-        };
-        (module, Came { built: why.is_none(), why })
-    })
+/// The engine and how it was had: what [`module`] and [`came`] read.
+pub type Had = (Result<Module, String>, Came);
+
+fn had() -> &'static Had {
+    static HAD: OnceLock<Had> = OnceLock::new();
+    HAD.get_or_init(|| chosen(built()))
 }
 
-/// The engine as the build compiled it, or why it is not to be had so.
-fn built() -> Result<Module, String> {
+/// Which engine a program has, from what came of loading it as the build
+/// compiled it (`built`: nothing, where the build wrote nothing, or what
+/// wasmtime made of the bytes, with why in a sentence where it refused
+/// them): that engine where it loaded, and otherwise [`ENGINE`] compiled
+/// here, with why. It is apart from the loading, and safe, so that the
+/// way every program built for another kind of processor goes (one for
+/// macOS built from here) is tested on a machine whose build loads.
+pub fn chosen(built: Option<Result<Module, String>>) -> Had {
+    let why = match built {
+        Some(Ok(module)) => return (Ok(module), Came { built: true, why: None }),
+        Some(Err(why)) => why,
+        None => "the build could not compile it for this system".to_string(),
+    };
+    // Compiled once for the program whoever asks (`crate::compiled`).
+    let compiled =
+        crate::compiled(ENGINE).map_err(|error| format!("the JavaScript engine does not compile: {error}"));
+    (compiled, Came { built: false, why: Some(why) })
+}
+
+/// What came of loading the engine as the build compiled it: nothing
+/// where the build wrote nothing.
+fn built() -> Option<Result<Module, String>> {
     if BUILT.is_empty() {
-        return Err("the build could not compile it for this system".to_string());
+        return None;
     }
-    // SAFETY: `Module::deserialize` runs what it is handed as machine
-    // code, and asks to be handed only what wasmtime itself made with
-    // `Engine::precompile_module` or `Module::serialize`, unchanged.
-    // `BUILT` is that: `build.rs` made it with `precompile_module` from
-    // the very file `ENGINE` is (it names the file for both), with the
-    // wasmtime this program is built with (the build dependency and the
-    // dependency are one entry of the workspace, one version in
-    // Cargo.lock), and it is part of this program's file
-    // (`include_bytes!`), so nothing outside the program is read in its
-    // place. What would make it wrong for this engine (another version of
-    // wasmtime, another processor or system, other settings, a feature of
-    // the processor this machine lacks) wasmtime checks as it loads it,
-    // and refuses with an error, which is answered by compiling `ENGINE`.
+    // SAFETY: `Module::deserialize` runs what it is handed as machine code,
+    // and is sound when handed exactly what `Engine::precompile_module` or
+    // `Module::serialize` of this wasmtime made, unchanged. `BUILT` is
+    // that, by where it comes from:
+    // - it is made by `build.rs`, with `Engine::precompile_module`, from
+    //   the very file `ENGINE` is: the script names that file for both
+    //   (`MODULES_ENGINE`), and is run again whenever it changes;
+    // - by the wasmtime this program is built with: the build dependency
+    //   and the dependency are one entry of the workspace and one version
+    //   in Cargo.lock;
+    // - and it is embedded in this program's own file with `include_bytes!`
+    //   as the program is compiled, so nothing outside the program is ever
+    //   read in its place, and nobody can change it who could not as well
+    //   change the program.
+    // Wasmtime's own checks as it loads (its version, the system and
+    // processor, the settings, the processor's features) are a second line
+    // behind that, which answers a mismatch with an error (`chosen`), and
+    // not what makes this sound.
     #[expect(unsafe_code, reason = "loading the engine as the build compiled it; see SAFETY")]
     let loaded = unsafe { Module::deserialize(crate::engine(), BUILT) };
-    loaded.map_err(|error| format!("wasmtime refused it as the build compiled it: {error:#}"))
+    Some(loaded.map_err(|error| format!("wasmtime refused it as the build compiled it: {error:#}")))
 }
 
 /// Has the engine ready for what a node runs, and measures in `journal`
