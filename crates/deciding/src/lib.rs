@@ -56,6 +56,7 @@ pub mod rounds;
 pub mod rules;
 pub mod segments;
 pub mod setups;
+mod sided;
 pub mod sides;
 pub mod signin;
 pub mod spent;
