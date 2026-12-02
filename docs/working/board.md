@@ -775,7 +775,14 @@ reviews, segments and its tables) is in `fleet.md`.
   An instance waiting for its own place must never ask a second time
   beside its wait; so a review whose session has not begun, and which the
   listening pool lacks, ends and has its stage begin another (`unheard` in
-  `std/review`, via `review.due` with `again`). Something new that asks a
+  `std/review`, via `review.due` with `again`). A pool's handlers take
+  what they hear in order, so one that comes to say it listens late (a
+  loaded machine) says it without an ask made after it was active and not
+  yet taken in: that review ends too and another is begun, and the place
+  then given to it is handed on as it ends. So a card may have a review
+  begun and ended before anybody looks; a test counts the reviews that
+  stand from a place (`reviews_standing` in the API suite's `lanes.rs`),
+  never every review a card had. Something new that asks a
   pool from a handler does one of the two; something that asks in its
   steps is started once its pool exists. Checked in
   `crates/api/tests/suite/listening.rs`, the `blocks` suite's `pool.rs`,
