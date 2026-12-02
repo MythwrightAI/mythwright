@@ -8,7 +8,7 @@
 // and a grade of again, hard, good or easy), three cards of one page and
 // one of another. Held here, by what the page shows and by the boxes:
 //
-//   - a view laid out as Study, added from the views' `+`, held to one
+//   - a view laid out as Study, added from the views' `+`, filtered to one
 //     page under Layout, says no schedule is applied to the table and
 //     offers to apply it; applied, it says so no more;
 //   - it counts `3 due · 0 done`, and asks each card by its title; Space
@@ -147,14 +147,22 @@ try {
   await page.getByRole('menuitem', { name: /^Study/ }).click();
   await page.locator('.study').waitFor();
   expect('the new view looked at, called Study', (await page.getByRole('tab', { name: 'Study', exact: true }).getAttribute('aria-selected')) === 'true');
-  // Held to one page, under Layout: what the view is held to is what it asks.
+  // Layout says what answers a card: its answer.
   await page.getByRole('button', { name: /^Layout/ }).first().click();
   const panel = page.getByRole('dialog', { name: 'Layout' });
   await panel.waitFor();
   expect('the panel to say what answers a card: its answer', (await panel.getByLabel('Answer', { exact: true }).inputValue()) === 'answer');
-  await panel.getByRole('switch', { name: 'Only Page tests' }).check();
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'detached' });
+  // Filtered to one page, from its Filter (`viewtune.tsx`): what the view is filtered to is what it asks.
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await page.locator('.view .view-filter-open').first().click();
+  await dropdown.locator('.tune-pick-box').fill('Page');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('input.tune-value').fill('tests');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await dropdown.waitFor({ state: 'detached' });
   await counts(page, '3 due · 0 done');
   await notice(page).waitFor();
   await page.screenshot({ path: `${out}/study-1-unscheduled${looked}.png` });
@@ -213,13 +221,9 @@ try {
   const touched = await opened(phone, true);
   await show(touched, true);
   await touched.getByRole('tab', { name: 'Study', exact: true }).tap();
-  await touched.getByRole('button', { name: /^Layout/ }).first().tap();
-  const small = touched.getByRole('dialog', { name: 'Layout' });
-  await small.waitFor();
-  await small.getByRole('switch', { name: 'Only Page tests' }).tap();
-  await small.getByRole('switch', { name: 'Only Page gpus' }).tap();
-  await touched.getByRole('button', { name: /^Layout/ }).first().tap();
-  await small.waitFor({ state: 'detached' });
+  // Its filter taken away by its chip's ×: every page is asked.
+  await touched.locator('.view-chip[data-chip="page"] .view-chip-out').tap();
+  await touched.locator('.view-chip[data-chip="page"]').waitFor({ state: 'detached' });
   await counts(touched, '2 due · 0 done');
   await touched.getByRole('button', { name: /^Show answer/ }).tap();
   await touched.locator('.study-answer').waitFor();

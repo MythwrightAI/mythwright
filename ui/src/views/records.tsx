@@ -46,7 +46,7 @@ import type { Person } from './table.tsx';
 import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
-import { useSort } from './headmenu.tsx';
+import { worn } from '../clock.ts';
 import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
@@ -166,7 +166,7 @@ function closeOpen(): void {
   document.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 }
 function opens(table: HTMLElement | null, event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || !table || !(table.querySelector(OPEN) || document.querySelector('.iconpick, .headmenu'))) return;
+  if (event.key !== 'Escape' || !table || !(table.querySelector(OPEN) || document.querySelector('.iconpick, .headmenu, .dropdown'))) return;
   if (table.contains(event.target as Node)) return void taken.add(event);
   event.stopPropagation();
   closeOpen();
@@ -189,16 +189,18 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const views = useViews(project, table, name, 'table');
   // How it is laid out, filtered, sorted and charted, in a panel beside it that its tab keeps; not in the drawer, which has no room beside.
   const tools = useTableTools(true, aside);
-  // Laid out as a table it is read a window at a time, sorted, held to what the view is held to and counted by the
-  // daemon (`rowsread.ts`), whatever it holds; the reader's sort is sent with each reading and kept in their browser.
-  const [sort, setSort] = useSort(views.heads.at);
+  // Laid out as a table it is read a window at a time, sorted, filtered as the view is and counted by the daemon
+  // (`rowsread.ts`), whatever it holds; what the view is sorted by is sent with each reading, and the reader's zone,
+  // which a day said by a word in its filter is worked out in.
+  const sort = views.sorts;
+  const setSort = views.setSorts;
   // A view the table keeps, or the reader's own changes to the look it is drawn with where it keeps none, read as they have it.
   const keptView = [...(table?.views ?? []), ...(table?.drafts ?? [])].some((one) => one.name === views.view.name);
-  const says = { only: views.view.only ?? null, group: views.view.group ?? null, figures: views.view.figures ?? null };
+  const says = { filter: views.filter, group: views.view.group ?? null, figures: views.view.figures ?? null };
   // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
   // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
   const find = views.find;
-  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, says, find }, table !== undefined);
+  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, says, find }, table !== undefined);
   const counted = reading.counted;
   // Every row is read as well only while the table is small enough (`WHOLE`), for what still goes by all of them: the
   // other layouts, what a view can be held to, a CSV written out, a row naming another of the same table. Past that
@@ -302,7 +304,6 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           tools={tools}
           views={views}
           rows={rows}
-          named={named}
           what={what}
           chart={() => <RowsChart views={views} rows={rows} what={what} />}
           details={() => <TableDetails tab={{ kind: 'table', project, name }} table={table} rows={rows} what={what} every={every} lead={lead} />}
@@ -361,7 +362,6 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           aside={aside}
           onPanel={aside ? undefined : () => tools.show('layout')}
           search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
-          onTool={aside ? undefined : tools.show}
         />
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
         {table.description && <p class="table-said">{table.description}</p>}

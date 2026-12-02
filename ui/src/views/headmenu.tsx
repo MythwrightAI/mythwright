@@ -28,18 +28,19 @@
 // every change of a view is: from the view as it is when the change is
 // made, in its turn (`Change`, `inturn.ts`).
 
-import { signal } from '@preact/signals';
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
-import { carries, landing, lines, sortedBy, sortKept, stepped, steps } from '../columns.ts';
+import { carries, landing, lines, sortedBy, stepped, steps } from '../columns.ts';
 import type { Edge, Line } from '../columns.ts';
 import { nameOf } from '../behaving.ts';
 import { called, figuring, meaning, offered } from '../figures.ts';
 import { placed } from '../icons.ts';
-import { groupable, holdableBy, holding } from '../ordered.ts';
+import { groupable } from '../ordered.ts';
+import { filterable, filterOf } from '../filtering.ts';
+import { askFilter } from './viewtune.tsx';
 import { openTab } from '../store.ts';
-import { heading, leavingOut, named as namedBy, shownIn } from '../table.ts';
+import { heading, leavingOut, shownIn } from '../table.ts';
 import type { Change, Field, Group, Named, Row, Sort, View } from '../table.ts';
 import { classes } from '../util.ts';
 import { IconPick } from './iconpicker.tsx';
@@ -47,8 +48,7 @@ import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
 import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
-import { Tag, worded } from './tag.tsx';
-import { holding as stampHolding, KEPT_SAID, thingSaid, turned, whoSaid } from '../stamps.ts';
+import { KEPT_SAID, turned } from '../stamps.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
 export interface Heads {
@@ -66,34 +66,6 @@ export interface Heads {
   named?: Named;
   /** Saves a change to the view being looked at, answered once it has been. Asked only for whoever may save one. */
   change: (change: Change) => unknown;
-}
-
-/** What the reader sorted each view by on this page, by where it is kept: every part that sorts or says the sort (a head, the Tools panel) reads the same. */
-const sorts = signal<Record<string, Sort | null>>({});
-
-/** What the reader sorted a view by, kept in their browser: theirs, and no part of the view. */
-export function useSort(at: string | undefined): [Sort | null, (next: Sort | null) => void] {
-  const read = (where: string): Sort | null => {
-    try {
-      return sortKept(localStorage.getItem(`client.sort.${where}`));
-    } catch {
-      return null;
-    }
-  };
-  const now = at === undefined ? null : at in sorts.value ? (sorts.value[at] ?? null) : read(at);
-  return [
-    now,
-    (next) => {
-      if (at === undefined) return;
-      sorts.value = { ...sorts.value, [at]: next };
-      try {
-        if (next) localStorage.setItem(`client.sort.${at}`, JSON.stringify(next));
-        else localStorage.removeItem(`client.sort.${at}`);
-      } catch {
-        /* not remembered */
-      }
-    },
-  ];
 }
 
 const MARKS: Record<string, string> = {
@@ -119,8 +91,9 @@ interface HeadProps {
   field: Field;
   /** It is what a record is known by: never left out, and never carried. */
   known: boolean;
-  sort: Sort | null;
-  onSort: (next: Sort | null) => void;
+  /** What the view is sorted by, one column after another, and what changes it. */
+  sort: Sort[];
+  onSort: (next: Sort[]) => void;
   /** The table, where whoever looks may save a view of it and choose its icons; nothing, where they may not. */
   choosing: Choosing | null;
   /** The table, whoever looks: what filling a column takes is said to everybody. */
@@ -141,7 +114,7 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
   // A press that carried the column is no press for the menu.
   const carriedNow = useRef(false);
   const may = choosing !== null && heads !== undefined;
-  const mine = sort?.field === field.name ? sort : null;
+  const mine = sort.find((one) => one.field === field.name) ?? null;
 
   /** Taken hold of: moved sideways past a few pixels it is carried, and let go it stands where the line was. */
   const hold = (event: PointerEvent) => {
@@ -283,26 +256,26 @@ const WIDE = 252;
 function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, heads, opener, onPick, onInsert, onClose }: MenuProps) {
   const panel = useRef<HTMLDivElement>(null);
   // What is opened from a line in the menu's place: what the view is held to here, the figures, and what changes the column itself.
-  const [within, setWithin] = useState<'filter' | 'figure' | 'type' | 'options' | 'takes' | 'delete' | null>(null);
+  const [within, setWithin] = useState<'figure' | 'type' | 'options' | 'takes' | 'delete' | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const name = heading(field);
   const may = choosing !== null && heads !== undefined;
   const view = heads?.view;
   const table = heads ? { fields: heads.fields, groups: heads.groups, order: view?.columns } : null;
   const shown = heads && view ? shownIn(view, heads.fields).map((one) => one.name) : [];
-  // What every row has is held to how far back a time reaches, or to somebody, `me` first (`stamps.ts`).
-  const holds = heads ? (field.stamp ? stampHolding(field, heads.rows, view?.only) : holdableBy(field, heads.rows, view?.only)) : null;
+  // The view is filtered by this column where its kind has conditions (`filtering.json`): its Filter opens on one of it.
+  const filters = heads !== undefined && filterable(field);
   const gathers = heads !== undefined && view?.kind === 'table' && groupable(heads.fields, heads.name, null, view.group ?? null, heads.rows).some((one) => one.name === field.name);
   const all = lines({
     may,
     known,
-    holds: !holds ? 'never' : holds.things.length > 0 ? 'things' : 'unshared',
+    holds: filters ? 'things' : 'never',
     gathers,
     left: table !== null && stepped(table, shown, field.name, -1) !== undefined,
     right: table !== null && stepped(table, shown, field.name, 1) !== undefined,
   });
-  const mine = sort?.field === field.name ? sort : null;
-  const held = view?.only?.[field.name] ?? [];
+  const mine = sort.find((one) => one.field === field.name) ?? null;
+  const held = heads && view ? filterOf(view, heads.fields).filter((one) => one.field === field.name) : [];
   const figure = view?.figures?.[field.name] ?? null;
   const owner = heads?.owner ? whatIs(heads.owner) : undefined;
   // What changes the table's columns, for whoever may: `added.ts` says which lines there are. A table whose rows are
@@ -400,8 +373,6 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
     }
   };
 
-  /** A thing a view is held to, as it is read: a record by what it is known by, somebody by their name. */
-  const saidOf = (thing: string) => (field.stamp ? thingSaid(field, thing, whoSaid) : field.kind === 'record' || field.kind === 'records' ? (namedBy(field, thing, heads?.named ?? {})?.words ?? thing) : field.kind === 'actor' ? thing.slice(thing.indexOf(':') + 1) : thing);
   const change = (next: Change, stay = false) => {
     heads?.change(next);
     if (!stay) onClose(true);
@@ -432,9 +403,9 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       right: 'Move right',
     }[which];
     const says = {
-      filter: 'Show only the rows that hold one of some things here; the view is saved so',
-      up: on ? 'Sorted so now; pressed again, the rows are as they were added. It is your own look, kept in this browser' : 'Least first. It is your own look, kept in this browser',
-      down: on ? 'Sorted so now; pressed again, the rows are as they were added. It is your own look, kept in this browser' : 'Greatest first. It is your own look, kept in this browser',
+      filter: 'Show only the rows that meet a condition of this column: the view’s Filter opens on it',
+      up: on ? 'Sorted so now; pressed again, the rows are as they were added' : 'Least first, before anything else the view is sorted by',
+      down: on ? 'Sorted so now; pressed again, the rows are as they were added' : 'Greatest first, before anything else the view is sorted by',
       group: on ? 'The rows are gathered by this column; pressed, they are gathered by none' : 'Gather the rows under a line for each thing this column says; the view is saved so',
       figure: 'A figure at the foot of this column, of the rows the view shows',
       freeze: on ? 'The view is frozen up to this column; pressed, nothing is' : 'This column and those before it stay while the rest are scrolled sideways; the view is saved so',
@@ -443,7 +414,10 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       right: 'Move this column one place to the right; the view is saved so',
     }[which];
     const press = {
-      filter: () => setWithin('filter'),
+      filter: () => {
+        onClose(false);
+        if (heads) askFilter(heads.at, field.name);
+      },
       up: () => (onSort(sortedBy(sort, field.name, false)), onClose(true)),
       down: () => (onSort(sortedBy(sort, field.name, true)), onClose(true)),
       group: () => change((now) => ({ ...same(now), group: now.group === field.name ? null : field.name })),
@@ -453,7 +427,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       left: () => change(steps(heads?.groups, field.name, -1), true),
       right: () => change(steps(heads?.groups, field.name, 1), true),
     }[which];
-    const opens = which === 'filter' || which === 'figure';
+    const opens = which === 'figure';
     const now = which === 'filter' ? (held.length > 0 ? `${held.length} on` : '') : which === 'figure' ? (figure ? called(figure) : '') : '';
     return (
       <button key={which} type="button" class="headmenu-line" role={sorts || which === 'group' || which === 'freeze' ? 'menuitemcheckbox' : 'menuitem'} aria-checked={sorts || which === 'group' || which === 'freeze' ? on : undefined} aria-haspopup={opens ? 'true' : undefined} title={says} onClick={press}>
@@ -498,25 +472,6 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       style={`left:${place?.left ?? 0}px;top:${place?.top ?? 0}px;${place ? '' : 'visibility:hidden'}`}
       onKeyDown={onKey}
     >
-      {within === 'filter' && holds && (
-        <>
-          {back(`Only rows whose ${name.toLowerCase()} is`)}
-          <div class="headmenu-list">
-            {holds.things.map((thing) => (
-              <button key={thing} type="button" class="headmenu-line" role="menuitemcheckbox" aria-checked={held.includes(thing)} aria-label={`Only ${name} ${field.stamp ? saidOf(thing) : thing}`} onClick={() => change((now) => ({ ...same(now), only: holding(now.only, field.name, thing, !(now.only?.[field.name] ?? []).includes(thing)) }), true)}>
-                <span class="headmenu-tick">{held.includes(thing) && <LineMark of="on" />}</span>
-                <span class="grow truncate">{worded(field) ? <Tag of={thing} small /> : saidOf(thing)}</span>
-              </button>
-            ))}
-          </div>
-          {held.length > 0 && (
-            <button type="button" class="headmenu-line" role="menuitem" title="Show every row again, whatever it holds here" onClick={() => change((now) => ({ ...same(now), only: Object.fromEntries(Object.entries(now.only ?? {}).filter(([one]) => one !== field.name)) }), true)}>
-              <span class="headmenu-tick" />
-              <span class="grow faint">Show all</span>
-            </button>
-          )}
-        </>
-      )}
       {within === 'figure' && (
         <>
           {back(`At the foot of ${name}`)}

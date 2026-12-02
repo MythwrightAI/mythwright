@@ -52,15 +52,17 @@ export function counted(shownCount: number, total: number, held: boolean): strin
  * The cards of a column as its lane shows them: those its `only` holds
  * (each field one of what it names) and whose title or body has its text,
  * in its order, or in `whole`'s where it says none of its own (the order
- * the whole view is shown in). `rows` are the same cards as rows of the
+ * the whole view is shown in; nothing, where `items` come in its order). `rows` are the same cards as rows of the
  * board, by id; `priorities` the board's priority words, highest first,
  * where it keeps them (a card that says none is `normal`).
  */
-export function laneCards(items: Item[], rows: Row[], lane: Lane, fields: Field[], priorities: string[] = [], whole: Sort = 'placed'): Item[] {
+export function laneCards(items: Item[], rows: Row[], lane: Lane, fields: Field[], priorities: string[] = [], whole: Sort | null = 'placed'): Item[] {
   const held = new Set(shown(rows, lane.only, fields).map((row) => row.id));
   const words = (lane.text ?? '').trim().toLowerCase();
   const kept = items.filter((item) => held.has(item.id) && (!words || `${item.title}\n${item.body}`.toLowerCase().includes(words)));
-  return sortedBy(kept, lane.sort ?? whole, priorities);
+  // Where the whole view is sorted by columns that come to none of these orders, its cards come in that order already.
+  const sort = lane.sort ?? whole;
+  return sort === null ? kept : sortedBy(kept, sort, priorities);
 }
 
 /** Cards in one of the orders a column or a whole view may show them in (`SORTS`), those alike as they were placed. */
