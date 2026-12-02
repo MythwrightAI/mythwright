@@ -3,21 +3,57 @@
 //!
 //! - **A daemon that is stopping lets git finish** ([`Places::settle`]):
 //!   nothing more is asked, and what is being asked is waited for.
-//! - **What the daemon itself writes in one repository is done one at a
-//!   time.** Git guards what it writes with locks and does not wait at
-//!   them: of two that write at once the second is refused. A repository's
-//!   worktrees share most of what is guarded (the branches, the settings,
-//!   what is known of each worktree), so an action that writes (a place
-//!   made or cleared, what was left there kept, a merge) takes the turn of
-//!   the repository, known by the folder its worktrees share, and holds it
-//!   for as long as it lasts: it is several things asked of git, each
-//!   resting on the answer before. Reading takes no turn, and neither does
-//!   what speaks to a remote, which may be slow: nothing of one repository
-//!   waits on a remote for another card.
+//! - **What the daemon itself writes in one repository takes turns, as
+//!   narrowly as git allows.** Git guards what it writes with locks and
+//!   does not wait at most of them: of two that write at once the second
+//!   is refused. What was found, by running many items' places at once in
+//!   one repository (card 508), is this:
+//!   - An item's worktree, its index and its branch are its own: git locks
+//!     a branch as it writes it, and a commit, a checkout or a merge in one
+//!     place does not meet another place's. So making, keeping and clearing
+//!     an item's place go side by side with every other item's, each item
+//!     taking only its own turn ([`Asking::item`]), held for the whole
+//!     action, so that one item's actions never interleave.
+//!   - The project's own folder (its index, its files, the branch it has
+//!     checked out) is everybody's: what writes there (a merge into the
+//!     project's branch, a revert, a branch brought forward) takes the
+//!     repository's turn ([`Asking::turn`]), and holds it only for that.
+//!   - Two things are shared by every worktree and guarded badly enough
+//!     that the daemon's own gits must not meet there. The settings
+//!     (`.git/config`): what writes them (a branch made to follow the
+//!     remote's, one deleted or renamed, an item's branch name written
+//!     down) is refused at once by another that is. And the list of
+//!     worktrees (`.git/worktrees`): a worktree being added or removed is
+//!     a folder there that is not yet, or no longer, whole, and a git that
+//!     reads the list meanwhile to see where a branch is checked out
+//!     (`worktree add`, `worktree remove`, `branch -D`) stops with `failed
+//!     to read .git/worktrees/<id>/commondir`. So each git that writes
+//!     either takes the repository's list ([`Asking::list`]) for itself
+//!     alone, and nothing else is done while it is held. A worktree is
+//!     added that way with nothing checked out (`--no-checkout`, locked in
+//!     git's own word for one being made), its files are checked out
+//!     after the list is let go of, and only then is it unlocked: the slow
+//!     part, a checkout, is no part of what is held, and a stop in between
+//!     leaves what `place.make` already knows to take away and make again.
+//!   - `packed-refs` and the index of the project's folder need nothing of
+//!     ours: git waits for `packed-refs` itself for a moment, and only a
+//!     merge writes that index, in the repository's turn.
+//!
+//!   Turns are taken in one order, an item's, the repository's, the list,
+//!   so that none waits for one that waits for it; and the list is held
+//!   only for one git, never while anything else is waited for. Reading
+//!   takes no turn, and neither does what speaks to a remote, which may be
+//!   slow: nothing of one repository waits on a remote for another item.
 //! - **A lock met all the same is somebody else's**: a person's own git
 //!   at work in the project's folder, or an agent's program in its
 //!   worktree. It is waited for, and what was refused is asked again
-//!   (`Place::patiently`, by `kernel::git::LOCK_PATIENCE`).
+//!   (`Place::patiently`, by `kernel::git::LOCK_PATIENCE`). But a git that
+//!   did what it was asked is answered, whatever it said of a lock besides:
+//!   some say so of what they do on the side and go on without (a commit
+//!   or a checkout clearing `MERGE_HEAD` waits a moment for `packed-refs`,
+//!   then says it could not take it), and asked again what was done would
+//!   be done twice (a second commit has nothing to commit, a branch made
+//!   is there already).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -35,8 +71,15 @@ pub(crate) struct Asking {
     stopping: AtomicBool,
     ended: tokio::sync::Notify,
     /// The turn of each repository, by the folder its worktrees share.
-    turns: Mutex<HashMap<PathBuf, Arc<tokio::sync::Mutex<()>>>>,
+    turns: Mutex<HashMap<PathBuf, Held>>,
+    /// Each item's turn, by that folder and the item.
+    items: Mutex<HashMap<(PathBuf, String), Held>>,
+    /// Each repository's list of worktrees and its settings, by that folder.
+    lists: Mutex<HashMap<PathBuf, Held>>,
 }
+
+/// A turn, which whoever takes it holds until what it was taken for is over.
+pub(crate) type Held = Arc<tokio::sync::Mutex<()>>;
 
 /// One thing being asked of git, for as long as it is.
 pub(crate) struct InFlight(Arc<Asking>);
@@ -58,9 +101,25 @@ impl Asking {
         (!self.stopping.load(Ordering::SeqCst)).then_some(asked)
     }
 
-    /// The turn of the repository whose worktrees share `common`.
-    pub(crate) fn turn(&self, common: &Path) -> Arc<tokio::sync::Mutex<()>> {
+    /// The turn of the repository whose worktrees share `common`, for what
+    /// writes in the project's own folder.
+    pub(crate) fn turn(&self, common: &Path) -> Held {
         self.turns.lock().expect("git lock").entry(common.to_path_buf()).or_default().clone()
+    }
+
+    /// The turn of one item's place in the repository whose worktrees share
+    /// `common`. A turn nobody holds or waits for is forgotten as another
+    /// is asked for: there is one for each item at work, not each there was.
+    pub(crate) fn item(&self, common: &Path, item: &str) -> Held {
+        let mut items = self.items.lock().expect("git lock");
+        items.retain(|_, held| Arc::strong_count(held) > 1);
+        items.entry((common.to_path_buf(), item.to_string())).or_default().clone()
+    }
+
+    /// The list of worktrees and the settings of the repository whose
+    /// worktrees share `common`, for one git that writes either.
+    pub(crate) fn list(&self, common: &Path) -> Held {
+        self.lists.lock().expect("git lock").entry(common.to_path_buf()).or_default().clone()
     }
 }
 

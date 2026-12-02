@@ -457,16 +457,40 @@ the stand-in program (`crates/hosting/standin`).
   its own git in one place (`lanes::asking`, `asking` in `keyed.rs`, `git` in
   `repositories.rs`), which removes the same four (checked by `walled.rs`).
 - Two gits in one repository do not wait for each other. So: the daemon takes
-  no optional locks (`GIT_OPTIONAL_LOCKS=0`, set in `kernel::git::git`);
-  writes take the repository's turn for their whole action (`Place::turn`:
-  making and clearing a place, keeping, merging; never remote calls); a
-  refused lock is retried for a while (`kernel::git::LOCK_PATIENCE`,
-  `Place::ask`) then fails naming whose lock it may be; a failed merge is
-  aborted. New git writes take the turn and call through `ask`.
+  no optional locks (`GIT_OPTIONAL_LOCKS=0`, set in `kernel::git::git`), and
+  its own gits take turns as narrowly as git allows (card 508; the trials
+  and what they found are in `places::asking`):
+  - an action on an item's place (making, keeping, clearing, gathering,
+    taking one over) takes only that item's turn (`Place::own_turn`), so
+    places of different items are made, kept and cleared side by side;
+  - what writes in the project's own folder takes the repository's turn
+    (`Place::turn`) for only that: a merge into the project's branch (let go
+    of while the project's branch is brought into the item's place, and what
+    is in the way looked at again when it is taken back), a revert, a branch
+    brought forward;
+  - a git that writes the repository's settings or its list of worktrees
+    (`worktree add`/`remove`/`move`/`unlock`, `branch -D`/`-M`, `config`)
+    is asked through `Place::listed`, one at a time: two such gits at once
+    are refused `.git/config.lock`, or stop reading a worktree the other is
+    half way through adding or removing (`failed to read
+    .git/worktrees/<id>/commondir`). A worktree is added with nothing
+    checked out and locked `initializing` in the list, checked out outside
+    it, then unlocked (`Place::add_worktree`);
+  - turns are taken item, repository, list, never the other way; no remote
+    call is made in any of them;
+  - a refused lock is retried for a while (`kernel::git::LOCK_PATIENCE`,
+    `Place::ask`) then fails naming whose lock it may be, but a git that
+    succeeded is never asked again for what it said of a lock on the side
+    (a commit that could not take `packed-refs` to clear `MERGE_HEAD`); a
+    failed merge is aborted.
+  New git writes take the narrowest of these that holds, and call through
+  `ask` or `listed`. Played many cards at once by the API suite's
+  `atonce.rs`.
 - A stopping daemon asks git nothing more and waits up to ten seconds for
   what is running (`Agents::settle`, from `Node::stop`). What git left half
   done is repaired by the next action, only where it is the factory's own:
-  `place.make` removes the item's worktree left locked `initializing`,
+  `place.make` removes the item's worktree left locked `initializing` (by
+  git, or by `add_worktree` stopped before its files were checked out),
   `place.keep` clears an index lock in the item's own place, `place.merge`
   aborts and redoes a merge of the item's branch. A lock in the project's own
   folder is never cleared. New repository changes say what they leave when cut
