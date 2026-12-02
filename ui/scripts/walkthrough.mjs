@@ -31,6 +31,15 @@ import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
+/** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
+async function blueprintsPage(page) {
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('blueprints of this project');
+  await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
+  await page.keyboard.press('Enter');
+}
+
 async function side(page, name) {
   // On the rail: the Factory's parts in Resources have a line called Channels too.
   const button = page.locator('.rail').getByRole('button', { name, exact: true });
@@ -187,9 +196,8 @@ await page.getByRole('button', { name: 'Give it a board', exact: true }).click()
 await page.getByText('Riverside Shop has its board.').waitFor();
 await page.locator('.column', { hasText: 'review' }).waitFor();
 await shot('board-given');
-// What runs in the project: its Blueprints page, under it in the side panel now that something runs.
-await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+// What runs in the project: its Blueprints page, by the palette's command from its board in front.
+await blueprintsPage(page);
 const blueprints = page.locator('.blueprints-page[data-project="riverside-shop"]');
 const boardRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/board"]');
 await boardRow.waitFor();
@@ -320,7 +328,8 @@ await shot('fleet-is-up');
 
 // 12. What runs: the fleet is listed on the project's Blueprints page, with its settings and its runs.
 await side(page, 'Resources');
-await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Blueprints' }).click();
+await nav.locator('[data-project] .tree button.nav-item', { hasText: 'Board' }).first().click();
+await blueprintsPage(page);
 const fleetRow = blueprints.locator('tr.blueprint-row[data-blueprint="std/fleet"]');
 await fleetRow.waitFor();
 await fleetRow.locator('.blueprint-name button').click();

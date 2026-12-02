@@ -655,7 +655,7 @@ try {
     ['Who they are', 'Role Count Rank'],
     ['What they are told', 'Prompt Told Listens Plans'],
     ['What they may ask', 'Holds'],
-    ['How their program works', 'Permission Adapter Model Outlives Web'],
+    ['How their program works', 'Permission Adapter Model Outlives Web Steps'],
     ['What their program can reach', 'Wall Reads Changes Git Secrets'],
   ];
   expect(`the agents' columns to be under their five headings, in order, got ${JSON.stringify(bands.map((one) => [one.name, one.columns]))}`, JSON.stringify(bands.map((one) => [one.name, one.columns])) === JSON.stringify(GROUPS));

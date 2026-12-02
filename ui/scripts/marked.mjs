@@ -83,6 +83,9 @@ endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
 
+// Every read of the API each page asked, with what came of it: said where the check fails, so that a line that never
+// came names the reading it lacked. Outside the try, so that what fails can say it.
+const reads = [];
 let failed = null;
 let browser = null;
 try {
@@ -109,9 +112,6 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
-  // Every read of the API each page asked, with what came of it: said where the check fails, so that a line that never
-  // came names the reading it lacked.
-  const reads = [];
   const recorded = (page, label) => {
     const of = new Map();
     page.on('request', (asked) => {
@@ -221,9 +221,9 @@ try {
   // ── Shop unfolded by its toggle ───────────────────────────────────────
   const page = await signedIn();
   await unfold(page, 'Shop');
-  for (const name of ['Insights', 'Later', 'Board', 'Ideas', 'Docs', 'Environments', 'Blueprints', 'Git', 'Repo']) await line(page, name).waitFor();
+  for (const name of ['Insights', 'Later', 'Board', 'Ideas', 'Docs', 'Environments', 'Git', 'Repo']) await line(page, name).waitFor();
   const drawn = await aligned(page, 'Shop unfolded');
-  for (const name of ['Shop', 'Insights', 'Later', 'Board', 'Ideas', 'Docs', 'Environments', 'Blueprints', 'Git', 'Repo']) {
+  for (const name of ['Shop', 'Insights', 'Later', 'Board', 'Ideas', 'Docs', 'Environments', 'Git', 'Repo']) {
     expect(`a toggle on ${name}`, drawn.find((one) => one.name === name)?.folds === true);
   }
   // A project is drawn with the product's mark, a folder with a folder, a table with the table's letter.
