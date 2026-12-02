@@ -20,6 +20,11 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // A kind of notice: of which events, to whom, in what words, opening what (`notices kind`).
+    "fits",
+    "opens",
+    "says",
+    "whom",
     // A colour and an icon, of a page's icon (`page icon`) and of a board's kind (`board kinds add`), and a kind's description.
     "colour",
     "description",
