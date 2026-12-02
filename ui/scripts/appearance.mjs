@@ -203,7 +203,9 @@ try {
   const paintedWhole = () =>
     page.evaluate(async () => {
       const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const whole = document.querySelector('.topic-page');
+      // The whole window, not the topic alone: the side panel's head stands in the picture too, and a letter's edge
+      // there was painted or not by what was painted before it (pages, 2026-12-02).
+      const whole = document.body;
       whole.style.backgroundColor = 'rgb(1, 2, 3)';
       await drawn();
       whole.style.backgroundColor = '';
