@@ -339,3 +339,78 @@ async fn a_way_in_says_how_long_it_has_left_and_one_asked_for_past_half_of_it_is
     let page = fetch(&rig, &renewed_path).await;
     assert_eq!(page.headers()[header::CACHE_CONTROL], "no-store");
 }
+
+/// The way in to the project's pages for `token`, asked by a page shown under `holds` to be kept on.
+async fn keep(rig: &Rig, token: &str, holds: &str) -> (StatusCode, Value) {
+    let body = json!({ "project": "sim", "path": "web/index.html", "holds": holds });
+    rig.call(Method::POST, "/api/livepages/way", Some(token), Some(body)).await
+}
+
+#[tokio::test]
+async fn a_way_in_a_page_holds_is_kept_on_while_it_lasts_for_its_reader_alone_and_never_brought_back() {
+    // A factory told its ways in last eight seconds (`--way-lasts 8`), on a clock the test moves.
+    let clock = kernel::ManualClock::new();
+    let moved = clock.clone();
+    let rig = Rig::owned(
+        Rig::with("api-wayskept", |config, _| {
+            config.clock = Some(std::sync::Arc::new(moved));
+            config.way_lasts_ms = Some(8_000);
+        })
+        .await,
+    )
+    .await;
+    sim(&rig).await;
+    let held = opened(&rig, "web/index.html").await;
+
+    // Asked to be kept on by the page shown under it, past half of it: the same, lasting as long again from now,
+    // and serving past where it would have run out. Kept on again, and again it serves.
+    for first in [6, 2] {
+        clock.advance(std::time::Duration::from_secs(first));
+        let (status, kept) = keep(&rig, &rig.token, &held).await;
+        assert_eq!(status, StatusCode::OK, "{kept}");
+        assert_eq!(kept["path"], held.as_str(), "the way in the page holds is kept on: {kept}");
+        assert_eq!(kept["left"], 8_000, "{kept}");
+        clock.advance(std::time::Duration::from_secs(4));
+        assert_eq!(
+            beside(&rig, &held, "web/style.css").await.0,
+            StatusCode::OK,
+            "kept on, it serves past its end"
+        );
+    }
+
+    // Somebody else holding its address is given a way in of their own, and keeps nothing of this one on.
+    let made = rig
+        .send("/api/credentials", json!({ "name": "helper", "scopes": kernel::principal::AGENT_SCOPES }))
+        .await;
+    let helper = made["token"].as_str().unwrap().to_string();
+    let (status, theirs) = keep(&rig, &helper, &held).await;
+    assert_eq!(status, StatusCode::OK, "{theirs}");
+    assert_ne!(theirs["path"], held.as_str(), "another reader is never handed this way in: {theirs}");
+
+    // A page of the same project under it keeps it on too: a way in leads to the project's pages.
+    let (_, other) = rig
+        .call(
+            Method::POST,
+            "/api/livepages/way",
+            Some(&rig.token),
+            Some(json!({ "project": "sim", "path": "web/index.html", "holds": held.replace("web/index.html", "sim/engine.js") })),
+        )
+        .await;
+    assert_eq!(other["path"], held.as_str(), "{other}");
+
+    // Once it has run out it is never brought back: a new one is given, and the old refuses everything.
+    clock.advance(std::time::Duration::from_secs(9));
+    assert_eq!(beside(&rig, &held, "web/style.css").await.0, StatusCode::NOT_FOUND);
+    let (_, after) = keep(&rig, &rig.token, &held).await;
+    let renewed = after["path"].as_str().unwrap().to_string();
+    assert_ne!(renewed, held, "a way in that ran out is not kept on");
+    assert_eq!(beside(&rig, &held, "web/index.html").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(beside(&rig, &renewed, "web/index.html").await.0, StatusCode::OK);
+
+    // What names no way in, or one of another kind, keeps nothing on.
+    for holds in ["/pages/in/not-a-way-in/web/index.html", "/mockups/in/x/", "", "web/index.html"] {
+        let (status, said) = keep(&rig, &rig.token, holds).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        assert_eq!(said["path"], renewed.as_str(), "{holds}: the way in there is, asked for as ever: {said}");
+    }
+}

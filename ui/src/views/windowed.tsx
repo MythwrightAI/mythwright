@@ -477,7 +477,11 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
       if (!said || !by) return null;
       return <BandHead band={{ key: said.key, ...bandCalled(said.key, by, named, called), rows: [] }} count={said.count} by={by} shut={folds.shut(said.key)} onFold={() => folds.fold(said.key)} />;
     },
-    rowAt: (key, rank) => rowAt(reads.reading.bands[key]?.runs ?? [], rank),
+    // Each row with the reader's own changes made over it until what is read has caught up with them (`rowsheld.ts`).
+    rowAt: (key, rank) => {
+      const row = rowAt(reads.reading.bands[key]?.runs ?? [], rank);
+      return row && reads.reading.drawn(row);
+    },
     unfold: (key) => {
       const band = bandOf(key) ?? '';
       if (folds.shut(band)) folds.fold(band);

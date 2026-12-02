@@ -37,11 +37,11 @@ export const RENEW_BEFORE = 5 * 60 * 1000;
 
 /**
  * How long a page shown under a way in that has `left` milliseconds to go
- * waits before it asks for a new one: before it runs out, by five minutes
- * or a quarter of what is left, whichever is less, so that the way the
- * daemon gives is a new one and not the same (it gives the same while more
- * than half is left). Asked again at once where it has run out; never where
- * the daemon said nothing of when it does.
+ * waits before it asks for it to be kept on: before it runs out, by five
+ * minutes or a quarter of what is left, whichever is less, so that the
+ * asking is answered before it does on a slow machine too. Asked again at
+ * once where it has run out; never where the daemon said nothing of when
+ * it does.
  */
 export function renewIn(left: number): number | null {
   if (!Number.isFinite(left)) return null;
