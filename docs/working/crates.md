@@ -200,7 +200,7 @@ ceilings, one test binary per crate) are at the end.
     reference's beginning). Files and documents (`files.rs`), messages
     (`said.rs`), cards (`cards.rs`) and rows and topics (`rows.rs`) read
     back through `search::Indexed` (which `studio`'s `indexed.rs`
-    implements) and `search::Rows` (which `api`'s `searched.rs` implements
+    implements) and `search::Rows` (which `served`'s `indexed.rs` implements
     over the tables alone, holding the studio there would hold it from
     being let go). What a blueprint puts in with `search.put` (`own.rs`)
     is kept as a row of the small durable state of the journal that keeps
@@ -230,7 +230,7 @@ ceilings, one test binary per crate) are at the end.
     `settings`, which stands above the search and keeps a project's rows.
   Projects, channels, people, agents and runs are not indexed: they are
   few, or (runs) said too often, and are found by what they are called
-  as a search is answered (`search::named`, listed by `searched::named`
+  as a search is answered (`search::named`, listed by `served::named`
   as its asker may read them). Something new the index reads of the
   studio is a method of `Indexed`; of tables, of `Rows`; a new kind of
   thing found, a `Source`; something found by its name, a `Named`.
@@ -384,7 +384,9 @@ ceilings, one test binary per crate) are at the end.
   (`resuming`), a daemon asked to stop once what it has in hand is done
   (`drain`, handed what of the daemon it waits on as a `drain::Daemon`),
   what the search index reads of the studio's tables, installed by `api`
-  as the studio is opened (`indexed`), and the store program (`store`). Registers `system.answer_as`
+  as the studio is opened (`indexed`), what a search finds by what it is
+  called, as its asker may read it (`named`, which came out of `api` at its
+  ceiling), and the store program (`store`). Registers `system.answer_as`
   (`served::register`). Offered as `api::ui`, `api::client_file`,
   `api::store`, `api::sent`, `api::resuming`, `api::drain`. Something
   new served beside the API that needs nothing of a route goes here.

@@ -10,7 +10,8 @@
 //! library's documents followed where they are and served as pages
 //! ([`library`]); what a way in is ([`ways`]), and mockups and a
 //! project's pages served under one ([`mockups`], [`pages`]); a project's
-//! site published and served live ([`sites`]); where a
+//! site published and served live ([`sites`]); what a search finds by
+//! what it is called, as its asker may read it ([`named`]); where a
 //! node listens, and waiting for its address to be let go of
 //! ([`listening`]); what may change anything held while the daemon takes
 //! up what it was doing ([`resuming`]), and a daemon asked to stop once
@@ -37,6 +38,7 @@ pub mod indexed;
 pub mod library;
 pub mod listening;
 pub mod mockups;
+pub mod named;
 pub mod pages;
 pub mod plain;
 pub mod resuming;
