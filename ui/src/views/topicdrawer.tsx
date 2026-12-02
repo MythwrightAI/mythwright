@@ -284,7 +284,7 @@ function Details({ now }: { now: TopicLive }) {
         )}
       </dl>
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
-      {now.document && <FileDetails now={now.document} asPage />}
+      {now.document && <FileDetails now={now.document} />}
     </div>
   );
 }
