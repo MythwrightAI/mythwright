@@ -365,6 +365,9 @@ page events/collection.indexed.md
 page events/collection.titled.md
 page events/collection.viewed.md
 page events/collection.views.md
+page events/comment.deleted.md
+page events/comment.edited.md
+page events/comment.redacted.md
 page events/design.live.here.md
 page events/design.restored.md
 page events/design.versioned.md
