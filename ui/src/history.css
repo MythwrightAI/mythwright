@@ -1,0 +1,20 @@
+/* Activity's History (`views/histories.tsx`): a line is when, who, what was said and where; on a phone, when and who over the rest. */
+.history-search input { min-width: 14em; }
+.history-lines { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.history-line {
+  display: grid; grid-template-columns: 7.5em minmax(6em, 11em) minmax(0, 1fr) minmax(10em, 22em);
+  gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); min-width: 0;
+}
+.history-line time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.history-who { min-width: 0; }
+.history-who .analytics-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-said { min-width: 0; overflow-wrap: anywhere; }
+.history-where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.history-where > * { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.history-where > * + *::before { content: '›'; margin-right: 6px; color: var(--faint); }
+.history-foot { display: flex; }
+@media (max-width: 640px) {
+  .history-line { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+  .history-said, .history-where { grid-column: 1 / -1; }
+  .history-search, .history-search input { flex: 1 1 100%; width: 100%; min-width: 0; }
+}
