@@ -179,7 +179,10 @@ outputs:
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_service_handed_a_secret_is_stopped_when_its_program_has_ended_and_its_last_words_are_kept() {
-    let daemon = Daemon::start("serve").await;
+    // What is played is the service's process, not its wall: the owner's
+    // commands are walled too (`api` suite's `ownwalled.rs`), and what it
+    // runs and writes is where no wall shows it.
+    let daemon = Daemon::start_told("serve", None, None, &["--walls", "off"]).await;
     let _stops = Stops(&daemon);
     daemon
         .run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])

@@ -31,6 +31,7 @@ mod service;
 pub mod shares;
 mod shell;
 mod system;
+pub mod toolchains;
 pub mod unsaid;
 mod waited;
 pub mod wall;
@@ -48,7 +49,7 @@ use serde_json::json;
 use tokio::task::AbortHandle;
 
 pub use actions::HEALTH;
-pub use fenced::{Apart, Fenced, Ruled, Rules};
+pub use fenced::{Apart, Fenced, Ruled, Rules, Shows};
 pub use here::end_under;
 pub use proc::{ADDRESS_ENV, ENVIRONMENT_ENV, PROFILE_ENV, PROGRAM_ENV, cleared_env};
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};

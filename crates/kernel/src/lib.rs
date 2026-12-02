@@ -28,6 +28,7 @@ pub mod duration;
 pub mod error;
 pub mod event;
 pub mod experiments;
+pub mod fenced;
 pub mod first;
 pub mod flags;
 pub mod following;

@@ -45,7 +45,9 @@ await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
 const gitEnv = Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_(AUTHOR|COMMITTER)_/.test(name)));
 const git = (dir, ...args) => run('git', ['-C', dir, ...args], { env: gitEnv });
-const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+// No walls: what is looked at is the drawer, and the builder's command is the stand-in where this checkout built it,
+// which a wall does not show (the owner's commands are walled too: the API suite's `ownwalled.rs`).
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],

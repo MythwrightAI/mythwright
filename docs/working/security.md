@@ -397,7 +397,7 @@ said here.
 
 ## Commands run for somebody
 
-Card 701. Everything the daemon starts runs as whoever runs it, and with
+Cards 701 and 759. Everything the daemon starts runs as whoever runs it, and with
 no wall reads what they can: the data folder, whose `installation.secret`
 proves the folder and signs in as the owner (`/auth/once`), and the
 settings home (`~/.config/<brand>`), where the owner's terminal keeps its
@@ -418,46 +418,91 @@ session. So whoever could have a command run could be the owner.
   and ask git so, never a command of anybody's). Nothing else starts a
   program for somebody.
 - **Who is walled** (`hosting::fenced`, told by `setup::fenced` as the node
-  starts): every command but the factory's own (`system`) and its owner's
-  in person (their session, or an instance they applied, which holds their
-  principal at rest). A key of the owner's is walled: it is a bearer token
-  that leaves their hands, as it never holds `elevated:*`. A hub's
-  principal names an account of the hub's, and is walled on the device.
-  Unsaid who the owner is, hosting walls everybody but the factory.
+  starts): every command but the factory's own (`system`), the owner's
+  too (card 759): a fleet's `command`, `after` and `gates`, a pipeline's
+  steps and a deploy's build run on code that others wrote into the
+  project (an agent's or a member's `build.rs`, Makefile, tests, npm
+  scripts), which with no wall would run as whoever runs the daemon with
+  the data folder in reach. A key of the owner's is walled as anybody's.
+  A hub's principal names an account of the hub's, and is walled on the
+  device. Unsaid who the owner is, hosting walls everybody but the
+  factory.
 - **What the wall shows** (`Hosting::held`): the system and the folders on
-  the path to read; the program `$FACTORY_CLI` names, to read, with no
+  the path to read; the toolchains found as the factory started
+  (`hosting::toolchains`: rustup's, cargo's, nvm's, volta's, bun's, deno's,
+  pyenv's homes and `GOPATH`, each by its variable or where it usually is,
+  and the folder `node` on the path was installed in, where it is in the
+  home), to read, without a file that is a credential by its name, and
+  told the variables that said where each is; what the project's setting
+  adds (below); the program `$FACTORY_CLI` names, to read, with no
   credential; the step's project folder to change (or, for a step of no
   project, its home), its repository with `config`, `hooks` and `modules`
-  to read only (the daemon's git and the owner's own steps run what is
-  there with no wall), and each card worktree's `.git` file to read; a home
-  of its own (`<data>/run/homes/<actor>`) where the home of whoever runs
-  the daemon is; nothing of the data folder, that home or the settings
+  to read only (the daemon's git and the owner's terminal run what is
+  there with no wall), and each card worktree's `.git` file to read; a
+  home of its own (`<data>/run/homes/<actor>`) where the home of whoever
+  runs the daemon is, which is where a build's caches go (`~/.npm`,
+  `~/.cache`); nothing of the data folder, that home or the settings
   home, which `Shown::never` refuses to show whole. What a table of the
   project keeps private from them is hidden, in the project and each
   worktree, and the repository then is not there, as for an agent. It
   inherits nothing of the daemon's environment but `wall::INHERITED`, and
-  is told its home. The network is the device's, as before.
+  is told its home. The network is the device's, as before. A toolchain
+  is shown to read so that nothing a step writes reaches what the owner's
+  own builds run (a crate's source in `~/.cargo/registry`): a build that
+  fetches something new fails there until the setting shows where it goes.
+- **The project's setting** (`kernel::fenced`, the one row of its table
+  `command-wall`, model `command-wall` in `typed::models`, given beside
+  the board by `setup::fenced::follow_boards`, mirrored in its `commands`
+  settings file; a project with no board has none, and is as the row
+  first given says): `toolchains` (on unless said), `reads` and `changes`
+  (folders written from the top or `~`, checked by the model), and `wall`
+  (`on` unless said). Each that shows more takes `shell` and stands while
+  the row says it, as an agent's `reads` and `wall` do. A folder that is,
+  holds or is in the data folder or the settings home, or holds the home,
+  is refused as the command is started, in a sentence (`fenced::shown_of`):
+  never shown, whatever is said. `wall = "off"` counts only for the owner
+  in person and only where the owner said it (`wall_by`, which the factory
+  writes as `wall` is written, `typed::fields::stamp`): a member given
+  `shell` who says it walls nobody less, and the owner's step's log then
+  says it does not count. A step the owner's `off` lets run with no wall
+  says so in its log, and why (`Fence::walled`). A record changed to what
+  it says already is no change and stamps nobody: the owner says `on`,
+  then `off`.
+- **What still runs with no wall**: the factory's own upkeep (`system`),
+  which runs what the program says and nothing a project wrote; the
+  daemon's git (`kernel::git`, no hooks, no `fsmonitor`); a package's own
+  program for its declared actions (`extensions::performed`); an agent
+  told `--no-wall`; the owner's commands where their project's setting
+  says `wall = "off"` or no wall can be held; everybody's under `--walls
+  off`. Where the owner's runs with none by the setting or for want of a
+  wall, the step's log says so.
 - **A service** keeps its wall in its spec (`ServiceSpec::walled`), and is
   started behind it every time, its health check too.
 - **Where no wall can be held** (no `bwrap`, a system that refuses one;
-  Windows and macOS always): a command for anybody but the owner is not
-  started, and the step fails with `fenced::refused`'s sentence, which says
-  that only the owner runs commands with none and that `mw up --walls off`
-  runs everybody's in the open. `--walls off` is the owner's choice and
-  walls nothing.
+  Windows and macOS always): the owner's command runs with none, as the
+  owner chose to run the factory there, and its log says so; a command for
+  anybody else is not started, and the step fails with `fenced::refused`'s
+  sentence, which says that only the owner runs commands with none and
+  that `mw up --walls off` runs everybody's in the open. `--walls off` is
+  the owner's choice and walls nothing (`mw status` says so; no step's
+  log does).
 - **Who holds `shell`.** The owner, by their role. Not a member
   (`MEMBER_SCOPES`): a fleet's `command`, `after`, `gates` and a pipeline
   row's `with` take `shell`, and are run by whoever applied the fleet,
-  often the owner, with no wall; a member holding `shell` could have the
-  owner's fleet run their command. So it is given by name (`mw give
-  <email> shell`, which takes `elevated:grant`), to somebody trusted with
-  that. A key holds it only asked for by name. A member's key made before
+  often the owner: behind the wall since card 759, but a member holding
+  `shell` could have the owner's fleet run their command, and show it
+  more of the machine (the project's `command-wall` setting). So it is
+  given by name (`mw give <email> shell`, which takes `elevated:grant`),
+  to somebody trusted with that. A key holds it only asked for by name. A member's key made before
   this held it as members did; the identity step 7 takes it away from every
   key of an account that is not the owner and was not given it (what a
   group gives is not looked at: such a person makes a key again).
 - **Tests**: the API suite's `fenced.rs` (a member's step and pipeline,
   the owner's step, a key made with no scopes, a factory where no wall can
-  be held); the other suites hold no walls (`Walls::Open` in each rig).
+  be held) and `ownwalled.rs` (the owner's step and pipeline, a toolchain
+  found, what the setting adds and refuses, `wall = "off"` said by the
+  owner and by a member, the owner's step where no wall can be held); the
+  other suites hold no walls (`Walls::Open` in each rig).
 
 ## Keys
 

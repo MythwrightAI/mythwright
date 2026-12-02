@@ -311,8 +311,27 @@ pub const PAGE_VISUALS: Model = Model {
     fits: Some(kernel::topics::visual::fits),
 };
 
+/// What a project's setting of what its commands are shown is (`kernel::fenced::TABLE`): the one row the factory reads
+/// as a step's command is started (`setup::shown`), checked at every door that writes it.
+pub const COMMAND_WALL: Model = Model {
+    name: kernel::fenced::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "wall", kind: "choice", required: false, own: false },
+        Has { name: kernel::fenced::WALL_BY, kind: "text", required: false, own: false },
+        Has { name: "toolchains", kind: "flag", required: false, own: false },
+        Has { name: "reads", kind: "list", required: false, own: false },
+        Has { name: "changes", kind: "list", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    // Each folder written from the top or from `~`, none that climbs.
+    fits: Some(kernel::fenced::fits),
+};
+
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS];
+pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

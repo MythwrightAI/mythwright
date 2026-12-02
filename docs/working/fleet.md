@@ -852,6 +852,12 @@ channel says what its agents are held to (`docs/working/channels.md`,
   checked against the row's writer at the write: `command` and `with` need
   `shell`, `with` also `secrets:use`, and `with` says only what is more
   than the row's own cells.
+- What a segment's `command` (and a stage's `after` and `gates`) runs is
+  walled whoever applied the fleet, its owner too: it runs code the card's
+  work wrote. What the wall shows besides the card's worktree (the
+  toolchains found, folders to read and change) is the project's
+  `command-wall` setting (`docs/working/security.md`, *Commands run for
+  somebody*).
 - Rows are changes to the usual list, not the list: a usual thing is at
   10, a row at 5 comes before it. A stage with no row, and a card no row is
   for, do the usual. What a card is owed says, in one call, which thing is
