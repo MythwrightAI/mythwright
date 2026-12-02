@@ -140,7 +140,7 @@ pub struct Found {
     /// The higher the better; how it is reached is the index's.
     pub score: f64,
     pub updated: i64,
-    /// Of a document, all it says: to say which heading what matched is under.
+    /// Of a document or a page of a wiki, all it says: to say which heading what matched is under.
     pub text: Option<String>,
 }
 
