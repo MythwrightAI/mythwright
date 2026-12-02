@@ -1,10 +1,11 @@
 //! `behaviour`, from the terminal: one loaded from a file, listed, shown
-//! with its versions, asked once with a view from a file, and refused.
+//! with its versions and whether what it uses only where it is is here,
+//! asked once with a view from a file, and refused.
 
 use crate::{Rig, scratch};
 
 const GATE: &str = r#"
-var meta = { name: "gate", does: ["board.get"], ends: ["passed"] };
+var meta = { name: "gate", does: ["board.get", "elsewhere.thing?"], ends: ["passed"] };
 function next(view) {
   if (view.kept && view.kept.go) return { end: "passed" };
   return { do: [{ key: "card", do: "board.get" }] };
@@ -26,6 +27,8 @@ async fn the_terminal_loads_a_behaviour_from_a_file_lists_it_and_asks_it_with_a_
     assert!(listed.starts_with("gate  ") && listed.contains("script  ends passed"), "{listed}");
     let shown = rig.run(&["blueprint", "show", "gate"]).await.ok();
     assert!(shown.contains("(current)"), "{shown}");
+    // What it uses only where it is is said with whether it is here.
+    assert!(shown.contains("may do only where it is here elsewhere.thing (not here)"), "{shown}");
 
     let view = dir.join("view.json");
     std::fs::write(&view, r#"{ "kept": { "go": true } }"#).unwrap();

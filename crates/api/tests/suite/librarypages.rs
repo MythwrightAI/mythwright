@@ -383,3 +383,80 @@ async fn a_factory_from_before_with_libraries_comes_through_with_its_documents_a
         asked(&rig, Method::POST, &format!("/api/pages/{doc}/replies"), json!({ "body": "Still." })).await;
     assert_eq!(status, StatusCode::OK, "{said}");
 }
+
+/// A blueprint that makes a page as it is told: `with` handed to `page.make` whole, and what it gave, or why it was
+/// refused, said as it ends.
+const MAKER: &str = r#"
+var meta = {
+  name: "maker",
+  takes: [{ name: "with", kind: "any", sentence: "What it makes the page with." }],
+  does: ["page.make"],
+  ends: ["made", "refused"],
+};
+function next(view) {
+  var decided = [{ key: "make", do: "page.make", with: view.about["with"] }];
+  var one = (view.done || [])[0];
+  if (!one || one.status === "in hand") return { do: decided };
+  if (one.status === "failed") return { end: "refused", said: { why: one.why } };
+  return { end: "made", said: one.output };
+}
+"#;
+
+#[tokio::test]
+async fn a_blueprint_makes_a_page_under_another_or_a_document_under_a_librarys_page_as_a_person_does() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig, "https://example.invalid").await;
+    let wiki = rig
+        .send("/api/pages", json!({ "title": "Caching", "body": "Keep it near.", "project": "shop" }))
+        .await;
+    let wiki = wiki["id"].as_str().unwrap().to_string();
+    rig.send("/api/blueprints", json!({ "source": MAKER, "file": "maker.js" })).await;
+    let held = &rig;
+    let make = |key: &'static str, with: Value| async move {
+        let asked = json!({ "blueprint": "maker", "key": key, "params": { "with": with }, "wait": true });
+        let applied = held.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        applied["finished"]["outputs"].clone()
+    };
+
+    // Under a page by its title, with a discussion and an icon, said as a person's is.
+    let mark = rig.mark();
+    let with = json!({ "title": "Write back", "body": "Later.", "under": "caching", "discussion": true, "icon": "🧪" });
+    let made = make("page", with).await;
+    let id = made["id"].as_str().unwrap_or_default().to_string();
+    assert_eq!((made["title"].as_str(), made["file"].clone()), (Some("Write back"), Value::Null), "{made}");
+    let shown = rig.read(&format!("/api/pages/{id}")).await;
+    let data = &shown["page"]["data"];
+    assert_eq!(
+        (data["parent"].as_str(), data["discussion"].clone(), data["icon"].as_str(), data["body"].as_str()),
+        (Some(wiki.as_str()), json!(true), Some("🧪"), Some("Later.")),
+        "{shown}"
+    );
+    let said = rig.event("record.created", |event| event.seq > mark && event.data["id"] == id).await;
+    assert_eq!(said.data["collection"], "topics");
+
+    // Under a folder of a library: a document of it, its file written, with what a page has of its own.
+    let with = json!({ "title": "First steps", "body": "Begin.", "under": "shop-docs:guides", "icon": "flask:blue" });
+    let made = make("document", with).await;
+    assert_eq!(
+        (made["id"].as_str(), made["file"].as_str()),
+        (Some("shop-docs:guides:first-steps"), Some("docs/guides/first-steps.md")),
+        "{made}"
+    );
+    assert_eq!(read(&dir, "docs/guides/first-steps.md"), "# First steps\n\nBegin.\n");
+    let shown = rig.read("/api/pages/shop-docs:guides:first-steps").await;
+    assert_eq!(shown["page"]["data"]["icon"], "flask:blue", "{shown}");
+
+    // Refused with a sentence where it says both where it is and what it is under, or an icon that is none.
+    for (key, with, says) in [
+        ("both", json!({ "title": "Lost", "under": "caching", "project": "shop" }), "and not both"),
+        ("icon", json!({ "title": "Odd", "icon": "Not An Icon" }), "an icon is one emoji"),
+    ] {
+        let why = make(key, with).await["why"].as_str().unwrap_or_default().to_string();
+        assert!(why.contains(says), "{key}: {why}");
+    }
+    // What it takes is what the person's command takes.
+    let actions = rig.read("/api/actions").await;
+    let spec = actions["actions"].as_array().unwrap().iter().find(|one| one["name"] == "page.make").cloned();
+    assert_eq!(spec.unwrap_or_default()["capability"], "records:write");
+}

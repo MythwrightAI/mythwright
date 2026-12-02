@@ -265,6 +265,7 @@ impl Topics {
         (title, body): (&str, &str),
         under: Shelved,
         (status, discussion): (Option<&str>, bool),
+        more: Map<String, Value>,
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
@@ -304,7 +305,7 @@ impl Topics {
             .map(|nth| if nth == 1 { at(&named) } else { at(&format!("{named}-{nth}")) })
             .find(|path| !existing.contains(&format!("{path}{}", studio::documents::ENDING)))
             .ok_or_else(|| Error::conflict(format!("there are too many documents called `{named}` there")))?;
-        let mut data = Map::new();
+        let mut data = more;
         data.insert("title".into(), json!(title));
         data.insert("body".into(), json!(body));
         if library.field("path").is_some() {

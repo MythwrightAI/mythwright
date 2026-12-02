@@ -41,7 +41,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the topics' fourth table step wrote `true` into every topic there was, so a
   table's view shows it so. A page is made with it off, unless made as a
   discussion (`discussion: true`, New discussion, `--discussion`) or with a
-  status (a question is a discussion): `Topics::make`, `make_under`.
+  status (a question is a discussion): `Topics::make`, `make_under`. A
+  blueprint makes one with `page.make` (`topics::made`, card 749), through
+  the same two (`make_with`, `make_under_with`, which also take its icon as
+  it is made), as whoever it runs as, said as `record.created`.
 - **Off, nothing of a discussion is taken.** `status_of` reads none (how a
   question stands is its discussion's; the stored status comes back as it is
   switched on, and `status_said` compares the stored ones, so switching says
@@ -624,7 +627,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
   asked for through `topic.visualise` as Simulate asks for one, anchored to its words as the page reads
   them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
-  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
+  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). Any blueprint asks
+  through the same action (card 748): `simulation: true` for a simulation, `heading` for a section, whose
+  words are the section to the next heading as great (`kernel::topics::visual::section`, as the client's
+  `partOf` hands them; a heading the page has not is refused, naming those it has), or `on` for words as a
+  comment keeps them; each then goes through `Topics::visualise` as a person's asking does. A person asks the
   same of a page by `mw page visualise <page> --pick` (`POST /api/pages/<id>/visuals/pick`). A passage
   with a visual made has a play mark after its words in the editor (words asked for with no place, as
   `mw page visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,

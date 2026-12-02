@@ -97,6 +97,7 @@ page actions/log.md
 page actions/measure.md
 page actions/noop.md
 page actions/outline.put.md
+page actions/page.make.md
 page actions/place.changed.md
 page actions/place.clear.md
 page actions/place.follows.md
