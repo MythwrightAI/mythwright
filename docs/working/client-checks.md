@@ -764,6 +764,11 @@ part of itself; that one is not run alone.
   Running and its blueprint, pressed for its settings; the side panel's Members unfolded to the
   bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; at a
   desk and a phone.
+- `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
+  an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it
+  comes to; Add council unpressable with nobody seated), then a member of its own kind, under the
+  channel in a Councils group; asked there, its opening line in the thread marked council; its face
+  pressed reads about it in the Tools panel with its settings in plain words; at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, its lines (conversations written to her, one raised in
   a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.

@@ -59,6 +59,8 @@ page actions/contest.shown.md
 page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
+page actions/council.seated.md
+page actions/council.tally.md
 page actions/day.after.md
 page actions/design.brief.md
 page actions/design.check.md

@@ -173,7 +173,7 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   // ---- who it is, at the dialog's head ---------------------------------------------------------
   let dialog = await opened(page);
   const kinds = await dialog.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`an agent, a person and a bot to be offered to the owner, got ${kinds}`, kinds.join() === 'An agent,A person,A bot');
+  expect(`an agent, a person, a bot and a council to be offered to the owner, got ${kinds}`, kinds.join() === 'An agent,A person,A bot,A council');
 
   // ---- a person: chosen, what they hold, given more, invited, added ------------------------------
   await dialog.getByRole('radio', { name: /^A person/ }).check();
@@ -268,7 +268,7 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   await channelOf(theirs, 'yard');
   dialog = await opened(theirs);
   const theirKinds = await dialog.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`a member, who holds no shell, to be offered no bot, got ${theirKinds}`, theirKinds.join() === 'An agent,A person');
+  expect(`a member, who holds no shell, to be offered no bot and a council, got ${theirKinds}`, theirKinds.join() === 'An agent,A person,A council');
   await dialog.getByLabel('Runs on').selectOption('stand-in');
   const model = dialog.locator('label', { hasText: /^Model/ }).locator('select');
   await theirs.waitForFunction(() => [...document.querySelectorAll('.modal select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')));

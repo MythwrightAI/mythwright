@@ -37,6 +37,7 @@ pub mod chain;
 pub mod chosen;
 pub mod column;
 pub mod contested;
+pub mod council;
 pub mod counted;
 pub mod decided;
 pub mod discussed;
@@ -107,6 +108,8 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     flagsdue::register(registry);
     // Whether an item waits behind others worked before it and not merged.
     ahead::register(registry);
+    // What a council's seats came to (`std/council-session`).
+    council::register(registry);
 }
 
 /// Adds one action to what a behaviour can do: handed what its step was

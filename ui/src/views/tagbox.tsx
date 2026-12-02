@@ -33,7 +33,7 @@ import { besideBox, Floating } from './offered.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { reads, runsOn } from './who.tsx';
 
-const GLYPH = { agent: '◈', bot: '⚙', user: '●', system: '◆' };
+const GLYPH = { agent: '◈', bot: '⚙', council: '⁂', user: '●', system: '◆' };
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
 function underOf(one: Mentionable, among: 'record' | 'topic' | 'card'): string {

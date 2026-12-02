@@ -12,7 +12,7 @@ import { actorKind } from './util.ts';
 export interface Mentionable {
   handle: string;
   name: string;
-  kind: 'agent' | 'bot' | 'user' | 'system';
+  kind: 'agent' | 'bot' | 'council' | 'user' | 'system';
 }
 
 /**
@@ -31,6 +31,7 @@ export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 's
     return [stands ?? 'agent', about.on].filter(Boolean).join(' · ');
   }
   if (one.kind === 'bot') return about.takes ? 'bot · takes commands' : 'bot · answers by itself';
+  if (one.kind === 'council') return 'council · several seats answer';
   return one.name;
 }
 
@@ -44,12 +45,12 @@ export function handleOf(name: string): string {
 
 /** Who in a channel can be mentioned. Agents and bots first: they are who a mention does something to. */
 export function mentionable(members: Member[]): Mentionable[] {
-  const order = { agent: 0, bot: 1, user: 2, system: 3 };
+  const order = { agent: 0, bot: 1, council: 2, user: 3, system: 4 };
   return members
     .map((member) => {
       const kind = actorKind(member.actor);
-      // An agent and a bot answer to the name they take part under; a person to their name.
-      const handle = kind === 'agent' || kind === 'bot' ? member.actor.slice(member.actor.indexOf(':') + 1) : handleOf(member.name);
+      // An agent, a bot and a council answer to the name they take part under; a person to their name.
+      const handle = kind === 'agent' || kind === 'bot' || kind === 'council' ? member.actor.slice(member.actor.indexOf(':') + 1) : handleOf(member.name);
       return { handle, name: member.name, kind };
     })
     .filter((one) => one.handle !== '')

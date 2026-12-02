@@ -218,7 +218,7 @@ export const CHANNELS = {
 } as const;
 
 /** The kinds of who is in a channel, each folded under the channel and starting unfolded there. */
-export const MEMBERS = ['user', 'agent', 'bot'] as const;
+export const MEMBERS = ['user', 'agent', 'bot', 'council'] as const;
 
 /** Whether a fold that is kept is one of the Channels panel's: not the Topics panel's, whose names began as that panel's (`TOPICS`). */
 export function ofChannels(fold: string): boolean {
