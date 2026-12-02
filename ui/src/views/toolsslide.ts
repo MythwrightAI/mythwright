@@ -20,7 +20,7 @@
 // is at rest (`data-rest`, by `drawn` in `drawer.ts`), which is what a
 // check waits for.
 //
-// The panel beside a document (`doctools.tsx`) comes and goes the same
+// A page's drawer (a library's document's among them) comes and goes the same
 // way, beside the document's text: it says which panel it is (`Slides`),
 // and the channel's is what is meant where nothing is said.
 

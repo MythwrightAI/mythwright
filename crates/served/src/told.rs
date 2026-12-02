@@ -76,8 +76,9 @@ impl Told {
         match kind {
             "page" => {
                 let topics = Topics::new(self.journal.clone(), self.studio.clone(), None);
+                // A page of a wiki or a library's document, as a page is found (card 735).
                 topics
-                    .find(thing, &system)
+                    .page(thing, &system)
                     .await
                     .map_or_else(|_| thing.to_string(), |page| studio::models::Topic::read(&page.data).title)
             }

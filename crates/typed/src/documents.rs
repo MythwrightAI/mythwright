@@ -23,7 +23,10 @@ use crate::models::{Has, Model};
 
 /// What a document has of a page beyond its library's fields, each set
 /// aside from the library's views: given to every library
-/// ([`Model::complete`]) as it is read.
+/// ([`Model::complete`]) as it is read. Everything a page of a wiki has
+/// but its place in the tree, which is its file's (card 735): how its
+/// discussion stands and who follows it, the visuals made of it, and how
+/// a site draws it.
 pub const PAGE: Model = Model {
     name: "document",
     fields: &[
@@ -32,18 +35,52 @@ pub const PAGE: Model = Model {
         Has { name: kernel::topics::COVER, kind: "text", required: false, own: false },
         Has { name: kernel::topics::COVER_POSITION, kind: "number", required: false, own: false },
         Has { name: kernel::topics::DISCUSSION, kind: "flag", required: false, own: false },
+        Has { name: "status", kind: "text", required: false, own: false },
+        Has { name: "answer", kind: "text", required: false, own: false },
+        Has { name: "followers", kind: "list", required: false, own: true },
+        Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
+        Has { name: kernel::topics::page::TEMPLATE, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::WIDTH, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::HERO, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
     ],
     home: None,
-    doors: "nothing",
+    doors: "the page's own commands (Follow on its page, `page follow`, and Simulate on its words, `page visualise`)",
     aside: &[
         "summary",
         kernel::topics::ICON,
         kernel::topics::COVER,
         kernel::topics::COVER_POSITION,
         kernel::topics::DISCUSSION,
+        "status",
+        "answer",
+        "followers",
+        kernel::topics::visual::VISUALS,
+        kernel::topics::page::TEMPLATE,
+        kernel::topics::page::WIDTH,
+        kernel::topics::page::HERO,
+        kernel::topics::page::BACKGROUNDS,
     ],
-    fits: Some(kernel::topics::fits),
+    fits: Some(page_fits),
 };
+
+/// What a document's page fields may be: a status one of a page's four, or none; the rest as a page's.
+fn page_fits(data: &Map<String, Value>, name: &str) -> std::result::Result<(), String> {
+    if name == "status" {
+        match data.get(name) {
+            None | Some(Value::Null) => {}
+            Some(Value::String(said))
+                if said.is_empty() || kernel::topics::STATUSES.contains(&said.as_str()) => {}
+            Some(other) => {
+                return Err(format!(
+                    "A page's `status` is one of {}, or nothing, and not `{other}`.",
+                    kernel::topics::STATUSES.join(", ")
+                ));
+            }
+        }
+    }
+    kernel::topics::fits(data, name)
+}
 
 /// Gives a library what its documents have of a page ([`PAGE`]), where it declares none of it, each a change no line
 /// of a document's history is written for: what the page looks like and whether it has a discussion are no news of

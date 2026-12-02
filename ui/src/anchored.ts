@@ -4,8 +4,8 @@
 // What a comment is about is kept with it (`anchors.ts` finds the words
 // again). A comment whose words are found is marked there, in Write and
 // in Source, and is opened from its mark. Every comment, on the whole
-// document or on a few of its words, is listed in the Comments tab of the
-// panel beside the document (`doctools.ts`), one on words saying what it
+// document or on a few of its words, is listed in the Comments of its
+// page's drawer (`views/topictalk.tsx`), one on words saying what it
 // was about and, where its words are no longer in the text, that they are
 // not. The page as it is published draws no marks. Nothing is ever dropped.
 //

@@ -374,6 +374,7 @@ page events/device.removed.md
 page events/device.sample.md
 page events/device.unjoined.md
 page events/device.unproven.md
+page events/document.moved.md
 page events/drafted.kept.md
 page events/handler.failed.md
 page events/handler.runaway.md

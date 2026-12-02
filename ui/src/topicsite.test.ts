@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { TOPIC_SCRIPT, topicScript } from '../scripts/topicscript.ts';
 import type { Asked, Drawn } from './topicsite.ts';
-import { drawTopic } from './topicsite.ts';
+import { besideOf, drawTopic } from './topicsite.ts';
 
 const asked = (body: string, more: Partial<Asked> = {}): Asked => ({ id: '@-topics-1', title: 'Frogs', body, ...more });
 
@@ -99,4 +99,16 @@ test('its cover is the page hero, with the title over it and said once where its
   assert.doesNotMatch(titled.html, /<h1/);
   assert.equal(drawTopic(asked('Words.', { cover: { colour: 'blue' }, hero: 'none' })).hero, '');
   assert.equal(drawTopic(asked('Words.')).hero, '');
+});
+
+test("a library's document's picture kept beside its file is that file of its project, put out as a page among its words is", () => {
+  const asked: Asked = { id: 'shop-docs:guides:install', title: 'Install', body: '![The shed](install/shed.png "side")\n\n![Far](https://example.org/far.png)', project: 'shop', frames: '../_frames/', document: 'docs/guides/install.md' };
+  const drawn = drawTopic(asked);
+  assert.match(drawn.html, /<img class="picture-drawn" src="\.\.\/_frames\/shop\/docs\/guides\/install\/shed\.png" alt="The shed"/);
+  assert.deepEqual(drawn.frames, [{ project: 'shop', path: 'docs/guides/install/shed.png' }]);
+  assert.ok(!drawn.html.includes('src="https://example.org'), 'what is somewhere else is never fetched');
+  assert.equal(besideOf({ document: 'docs/guides/install.md' }, '../kiln.jpg'), 'docs/kiln.jpg');
+  assert.equal(besideOf({ document: 'docs/install.md' }, '../../out.png'), null, 'above the project');
+  assert.equal(besideOf({ document: 'docs/install.md' }, 'attachment:ratt_1'), null);
+  assert.equal(besideOf({ document: null }, 'shed.png'), null, "a page of a wiki's pictures are its attachments");
 });

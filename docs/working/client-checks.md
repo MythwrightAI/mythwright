@@ -218,7 +218,7 @@ part of itself; that one is not run alone.
   at rest, over the end of the first row only where pointed at, putting the line away; at a phone's
   width, touched, the buttons shown in the row's own room.
 - `searched.mjs`: the search of everything, opened by Ctrl+Shift+F as by Ctrl+K, in the middle
-  across; a topic, a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading), a
+  across; a topic (opening at what matched, in view far down it), a reply (opening its page with the drawer at Comments, the reply marked there), a row, a document (at its heading and the line that matched), a
   channel and a person each found and opened; arrows and Enter; narrowing by kind; phone width.
 - `sidesearch.mjs`: the Search panel: Search on the rail under the inbox and over Packages, its tip
   saying the dialog's keys; pressed, the panel with the caret in its box; hits listed by kind and
@@ -499,33 +499,42 @@ part of itself; that one is not run alone.
 - `writing.mjs`: writing a document as blocks, saved by itself and on Ctrl and S, and seeing it as
   published and as its source; a table opened as blocks and kept as written, a document with raw
   HTML shown as its source.
-- `docpage.mjs`: a document with a topic's interface (`views/docpage.tsx`): its top row (where it
-  is, the saved mark by its name, words then icons, the gear last, nothing in the accent's colour,
-  no Write, Page or Save), typing saved by itself a second after it stops and as the page is left
-  for another, the gear's drawer at Details then Comments (one added, counted) and History, put
-  away and opened again where it was left, Source chosen, written in and saved, Preview as
+- `docpage.mjs`: a Markdown file of no library with a page's interface (`views/docpage.tsx`; a
+  library's document is a page, `onepage.mjs`): its top row (where it is, the saved mark by its name,
+  words then icons, the gear last, nothing in the accent's colour, no Write, Page or Save), typing
+  saved by itself a second after it stops and as the page is left for another, the gear's drawer
+  at Details alone, put away and opened again, Source chosen, written in and saved, Preview as
   published from Details and left by Preview at the top row, and at a phone's width nothing past
   the screen's edge and the drawer the screen's width.
-- `handled.mjs`: the handle beside a document block: `+`, grip, menu, carry, keyboard.
+- `handled.mjs`: the handle beside a document block (a Markdown file of no library, whose heading is a block): `+`,
+  grip, menu, carry, keyboard; a block's Comment on a page is `onepage.mjs`'s.
 - `docprops.mjs`: a document's properties in Write: Public and Tags each a row, Tags Empty and
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags under its Tools panel's Group line (a
   document with two in both) and held to one by its Filter's dropdown.
-- `library.mjs`: a project's library, its layouts, and comments in a document's drawer (opened by
-  its mark on the library's line and by the gear, kept by the tab, widened by its edge, the screen
-  on a phone; a Markdown file of no library with Details alone; its Details' Discussion first, and
-  a new document's Comments offering nothing on it as a whole until it is switched on);
-  its pages opened at a bare address and sent on through the client with `by`, and somebody not
-  signed in brought to sign-in and then to the page.
+- `library.mjs`: a project's library, its layouts, and comments on a document, a page as every page is (card 735):
+  opened by its mark on the library's line with its drawer on Comments and the box given the keyboard, said there and
+  from a terminal, half written kept by the tab, the drawer widened by its edge, the screen on a phone; its Details a
+  page's then its file's, its History its file's; a Markdown file of no library with Details alone; a new document's
+  Comments taking nothing on it as a whole until its discussion is on; its pages opened at a bare address and sent on
+  through the client with `by`, and somebody not signed in brought to sign-in and then to the page.
 - `librarypages.mjs`: a project's library as pages (card 734): Docs a wiki after the wiki of pages
   in the Pages panel, said to be Shop's, its folders and documents by name, a how-to holding the
-  page in the folder called what it is, nothing of it carried; a document opened as its file; a
+  page in the folder called what it is, the library not carried; a document opened as its file, drawn as a page; a
   folder's New page asking the title first and making the file named by it there; a document
   renamed writing its heading and nothing else; the project's Docs line unfolding into the same
   pages; a document's Details saying its discussion is off and its Comments taking nothing on it as
   a whole until it is switched on there; and no file written but those asked for.
-- `selected.mjs`: comments on selected words of a document (Comment on the bar over them), marks, margin cards.
+- `onepage.mjs`: one page view for every page (card 735): a page of a wiki and a library's document
+  each with the top row and its gear, the title written in place, the editor written in at once,
+  the same Contents of their three sections and a comment on words chosen in a card in the margin
+  at the text's right; the document with its Source, its library and folder over its title;
+  written in, saving itself into its file with nothing else of it changed, its title written as
+  its heading; its History its file's (not committed yet) and its Details its discussion and file.
+- `selected.mjs`: comments on selected words of a library's document, a page (Comment on the bar over them), marks,
+  the page's margin cards, its Source marking the same words and opening them in the drawer, words rewritten said no
+  longer there, none drawn as published, the drawer in a narrow window and on a phone.
 - `site.mjs`: a library written out as pages and opened from the disk, with contents beside each
   page.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's

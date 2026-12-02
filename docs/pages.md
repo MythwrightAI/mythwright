@@ -118,29 +118,54 @@ unfolds into the same pages.
   `howto.md` beside a folder `howto/` is one page, the documents in the folder
   under it, as the pictures pasted into a document are kept in the folder
   called what it is.
-- **A document stays the file it is.** Pressing it opens the file to be
-  written in, as before; written as a page (`PATCH /api/pages/<id>`, or
-  renamed in the panel) its file is written, and nothing else of it. An agent
-  reads, writes and diffs it as it always did, and a file another program
-  writes is a page the next time the library is read.
-- **What it has of a page** beside its words, its summary, icon, cover and
-  whether it has a discussion, is kept beside its file in the factory's own
-  data, never in the file: `mw page icon shop-docs:guides:install 📘`
-  writes nothing into `guides/install.md`. A block of settings at the top of
-  the file that says `icon: 📘` stands over that, as it does for any field.
+- **A document stays the file it is, and is drawn as every page is.**
+  Pressing it opens it as a page, with the head, the editor, Contents, the
+  margin's comments, visuals and drawer a page of a wiki has: it is written
+  in place and saves itself a second after typing stops, by several people
+  at once, and its file is written each time and nothing else of it. Its
+  title is its file's heading. An agent reads, writes and diffs it as it
+  always did, and a file another program writes is the page the next time
+  it is read. Besides what every page has, a document has what a file has:
+  **Source** at its head (its Markdown as the file says it, written in as a
+  file is), **Preview** as published, its pictures, Share where its library
+  marks documents public, its properties under its title where its library
+  declares any, and its file in its drawer's Details.
+- **What it has of a page** beside its words (its summary, icon, cover,
+  whether it has a discussion, its status, who follows it, its visuals and
+  how a site draws it) is kept beside its file in the factory's own data,
+  never in the file: `mw page icon shop-docs:guides:install 📘` writes
+  nothing into `guides/install.md`. A block of settings at the top of the
+  file that says `icon: 📘` stands over that, as it does for any field.
 - **Its discussion is off until it is switched on** (its Details, or `mw
   page discussion shop-docs:guides:install on`): until then nothing is said
   on it as a whole, by any door, and what is said on a few of its words is
-  taken as always. What was said on a document as a whole before documents
-  were pages is kept and read with it.
+  taken as always. Once on, it is followed, answered and given a status as
+  any page is. What was said on a document as a whole before documents were
+  pages is kept and read with it. A library and its folders have no
+  discussion of their own: each of their documents has one, and `mw page
+  discussion shop-docs on` says so.
+- **Its history is its file's.** History in its drawer lists each commit of
+  its project's git repository that changed its file, by who wrote it and
+  its first line, with what the file says now where that is not committed
+  yet; Compare and Restore work on them as on any page's revisions. A
+  project that is no repository has only what the file says now.
 - **New page** in a library's page's menu asks the title first and makes a
   document named by it in that page's folder (`guides/first-steps.md`, the
   next free name where that is taken), the title its heading;
   `mw page make "First steps" --under shop-docs:guides` does the same.
-- **Where a document is, is where its file is.** It is not carried in the
-  tree, put in another workspace, followed or given visuals as a page of a
-  wiki is, and each says so; to move one, move its file (where it then is, it
-  is another document, as a library always had it).
+- **Moving a document moves its file.** Dragged in the Pages panel under
+  another page of its library, or with Move to… in its menu or its Details
+  (`mw page move shop-docs:guides:install --under shop-docs:howto`), its
+  file goes into that page's folder, with the folder called what it is (its
+  pictures and the pages under it), renamed on the disk so that git and
+  every program see the move. Its id is its new place's, and what was the
+  old id's goes with it: what was said on it, what it has of a page, and
+  every link to it, by its id in any page or document and by where it is in
+  a document of its project (and its own links to other files, from where it
+  is now), written as any change of those pages is. A document goes under a
+  page of its own library only, never to the top or into a wiki of pages,
+  and among those beside it it stands by its name. A library and its folders
+  are not carried: they are where their files are.
 
 A library's pages are known by their documents' ids: `shop-docs` is Shop's
 `docs` library, `shop-docs:guides` its folder `guides`, and
@@ -149,7 +174,10 @@ prints each with its file, and `mw page show shop-docs:guides:install` reads
 it. Links are where they are written: a document linking to a page
 (`[the rule](topic:@-topics-3)`) or to another document by where it is
 (`guides/install.md`) is among what links to it, and nothing is rewritten.
-The library's own page (its list of documents, its views) and the pages
+A project's site names a document in a route as it names any page
+(`"page": "shop-docs:guides:install"`), and the library as a wiki (`"wiki":
+"shop-docs"`), its folders and documents the pages under it; the pictures
+kept beside a document's file are put out with it. The library's own page (its list of documents, its views) and the pages
 `std/site` writes it out as read the same documents: the list draws a
 document's icon before its title, and the pages written out are as they were.
 

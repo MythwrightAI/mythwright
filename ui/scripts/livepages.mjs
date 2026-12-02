@@ -221,11 +221,12 @@ try {
 
   // ---- From a document: a link alone on its line is the page, drawn in Write; one in a sentence opens the tab.
   await page.goto(`${url}/sim/docs/writeup.md`);
-  const doc = page.locator('.doc-body');
+  // A library's document, a page as every page is (card 735).
+  const doc = page.locator('.topic-page[data-file="docs/writeup.md"] .topic-post');
   const among = doc.locator('.live-among');
   await among.waitFor({ timeout: 10000 });
   expect('one page drawn in the document, for the line that is nothing but its link', (await among.count()) === 1);
-  await drew(page.frameLocator('.doc-body .live-among .live-frame'), 'the page drawn in the document');
+  await drew(page.frameLocator('.topic-page[data-file="docs/writeup.md"] .topic-post .live-among .live-frame'), 'the page drawn in the document');
   const asked = await among.locator('.live-frame').boundingBox();
   expect(`the page drawn as tall as its link says (420), got ${asked?.height}`, asked && Math.abs(asked.height - 420) <= 1);
   expect('the link it is drawn for to stay in the document, to be changed', (await doc.locator('.ProseMirror a', { hasText: 'The simulator' }).count()) === 1);

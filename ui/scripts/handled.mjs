@@ -8,15 +8,16 @@
 // line saying where it lands, the block fainter, and let go there; Escape
 // in the middle of a carry; the `+` adding a line with the `/` menu open
 // on it; Ctrl and / opening the same menu for the block the cursor is in,
-// Escape back to the grip and again to the text; Comment beginning a
-// comment that names the block in the document's drawer, on Comments, opening
-// it where it was put away, the cursor at its end; the file what each
+// Escape back to the grip and again to the text; the file what each
 // of it says, saved by itself as any edit is; a narrow tab, where only the grip has
 // room; and a phone's width by touch, where the grip is of the block the
 // cursor is in and lies over nothing.
 //
 //   DAEMON=../target/debug/factory node scripts/handled.mjs [out-dir]
 //
+// The document is a Markdown file of no library, whose heading is a block of
+// its editor: a library's document is a page (card 735), its heading its
+// title, and a block's Comment there is `onepage.mjs`'s.
 // The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -26,7 +27,6 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
-import { unfoldAll } from './folded.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -58,15 +58,12 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  // A document of a library, so that it takes comments, with its discussion on: a document is a page, whose
-  // discussion is off until it is switched on (card 734), and a block's Comment is said on it as a whole.
-  const docs = join(data, 'projects', 'shop', 'docs');
+  // A file of no library: its heading a block of the editor as any other.
+  const docs = join(data, 'projects', 'shop', 'notes');
   await rm(docs, { recursive: true, force: true });
   await mkdir(docs, { recursive: true });
   const file = join(docs, 'about.md');
   await writeFile(file, BEFORE);
-  await cli('apply', 'std/docs', '--project', 'shop');
-  await cli('page', 'discussion', 'shop-docs:about', 'on');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -88,13 +85,7 @@ try {
   await page.getByLabel('Password').fill('correct horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
-  const resources = page.getByRole('button', { name: 'Resources', exact: true });
-  if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
-  // Everything the Resources panel lists starts folded (`folded.mjs`).
-  await unfoldAll(page);
-  // The project's library, and not the blueprint that gives one, which Expand all lists too.
-  await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).click();
-  await page.locator('.library-line', { hasText: 'Riverside Shop' }).click();
+  await page.goto(`${url}/shop/repo/notes/about.md`);
 
   const doc = page.locator('.writer .ProseMirror');
   await doc.locator('h1', { hasText: 'Riverside Shop' }).waitFor();
@@ -179,7 +170,7 @@ try {
   await grip.click();
   await menu.waitFor();
   const lines = await menu.locator('button, .menu-said').allInnerTexts();
-  expect(`the menu to say Turn into and then the blocks and what is done, got ${JSON.stringify(lines)}`, same(lines.map((one) => one.replace('✓', '').trim()), ['Turn into', 'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Quote', 'Code', 'Duplicate', 'Move up', 'Move down', 'Comment', 'Delete']));
+  expect(`the menu to say Turn into and then the blocks and what is done, got ${JSON.stringify(lines)}`, same(lines.map((one) => one.replace('✓', '').trim()), ['Turn into', 'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Quote', 'Code', 'Duplicate', 'Move up', 'Move down', 'Delete']));
   expect('what the block is to be marked', (await menu.getByRole('menuitemradio', { name: 'Text' }).getAttribute('aria-checked')) === 'true');
   const opened = await drawn();
   expect('nothing of the text to have moved as the menu opened', same(opened.blocks, atRest.blocks));
@@ -277,7 +268,6 @@ try {
   await menu.waitFor();
   await page.keyboard.press('End');
   await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowUp');
   expect('the arrows to go through the menu', (await page.evaluate(() => document.activeElement?.textContent)) === 'Move down');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
@@ -298,38 +288,6 @@ try {
     `the file to be what was done, and no more, got:\n${saved}`,
     saved === 'Last line.\n\n# Riverside Shop\n\n> Said under the heading.\n\n## A shop for *well made* things.\n\n1. knives\n\nmugs\n',
   );
-
-  // ---- comment ---------------------------------------------------------------------
-  // Begun in the document's drawer, opened from the gear at the end of its top row, on Comments.
-  const gear = page.locator('.doc-top .topic-drawer-open');
-  await gear.click();
-  await page.locator('.drawer[data-rest]').getByRole('tab', { name: 'Comments', exact: true }).click();
-  const adding = page.locator('.drawer[data-rest]').getByRole('region', { name: 'Comments' }).getByLabel('Add a comment');
-  await adding.fill('Earlier words.');
-  await pointAt(1);
-  await grip.click();
-  await menu.getByRole('menuitem', { name: 'Comment' }).click();
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Add a comment');
-  expect(`the comment to name the block after what was written, got "${await adding.inputValue()}"`, (await adding.inputValue()) === 'Earlier words.\nOn “Riverside Shop”: ');
-  await page.waitForFunction(() => {
-    const area = document.activeElement;
-    return area?.selectionStart === area?.value.length;
-  });
-  await page.keyboard.type('needs a picture.');
-  await page.keyboard.press('Enter');
-  await page.locator('.drawer .comment-words', { hasText: 'On “Riverside Shop”: needs a picture.' }).waitFor();
-  // And put away.
-  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
-  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
-  // Begun from the block's menu with the drawer put away, it is opened on its comments with the keyboard in the line.
-  await pointAt(1);
-  await grip.click();
-  await menu.getByRole('menuitem', { name: 'Comment' }).click();
-  await page.waitForFunction(() => document.activeElement?.closest('.drawer') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
-  expect(`the comment begun again to name the block, got "${await adding.inputValue()}"`, (await adding.inputValue()) === 'On “Riverside Shop”: ');
-  await adding.fill('');
-  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
-  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 
   // ---- a narrow tab: the grip alone, over nothing ---------------------------------------
   await page.setViewportSize({ width: 820, height: 760 });

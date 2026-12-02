@@ -1,9 +1,10 @@
-// A library's document as a page with a topic's interface (`views/docpage.tsx`): its top row (where it is at the
-// left, how saving stands by its name; words then icons at the right, the gear last; no Write, Page or Save); the
-// gear opening the drawer at Details, Comments and History; what is typed saved by itself a second after typing
-// stops, and as the page is left for another; its source an explicit choice (Source at the top row), written in and
-// saved the same way, and pressed again to go back; Preview as published from Details; a comment said in the
-// drawer's Comments; and all of it at a phone's width, nothing past the screen's edge.
+// A Markdown file of no library as a page with a page's interface (`views/docpage.tsx`; a library's document is a
+// page itself since card 735, `onepage.mjs`): its top row (where it is at the left, how saving stands by its name;
+// words then icons at the right, the gear last; no Write, Page or Save); the gear opening the drawer at Details,
+// which is all it has; what is typed saved by itself a second after typing stops, and as the page is left for
+// another; its source an explicit choice (Source at the top row), written in and saved the same way, and pressed
+// again to go back; Preview as published from Details; and all of it at a phone's width, nothing past the screen's
+// edge.
 //
 //   DAEMON=../target/debug/factory node scripts/docpage.mjs [out-dir]
 //
@@ -40,15 +41,13 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  const docs = join(data, 'projects', 'shop', 'docs');
+  // Notes of no library: the project's library is its `docs`.
+  const docs = join(data, 'projects', 'shop', 'notes');
   await rm(docs, { recursive: true, force: true });
   await mkdir(join(docs, 'guides'), { recursive: true });
   await writeFile(join(docs, 'welcome.md'), '# Welcome\n\nStart with [installing it](guides/install.md).\n');
   await writeFile(join(docs, 'guides', 'install.md'), '# Installing it\n\nRun the installer.\n');
   await writeFile(join(docs, 'guides', 'what-the-workshop-keeps-on-its-longest-shelves.md'), '# Shelves\n\nWhat is kept.\n');
-  await cli('apply', 'std/docs', '--project', 'shop');
-  // A document is a page whose discussion is off until it is switched on (card 734): what is said on it as a whole is taken once it is.
-  await cli('page', 'discussion', 'shop-docs:welcome', 'on');
   const onDisk = (name) => readFile(join(docs, name), 'utf8');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -82,7 +81,7 @@ try {
   await page.locator('.rail').waitFor();
 
   // ---- Its top row, as a topic's.
-  await page.goto(`${url}/shop/docs/welcome.md`);
+  await page.goto(`${url}/shop/repo/notes/welcome.md`);
   const top = page.locator('.doc-top');
   const text = page.locator('.doc-body .writer .ProseMirror');
   await text.getByText('Start with', { exact: false }).waitFor();
@@ -93,7 +92,7 @@ try {
   const words = acts.filter((one) => one.startsWith('word:'));
   expect(`words before icons in its top row, got ${acts.join(', ')}`, acts.slice(0, words.length).every((one) => one.startsWith('word:')));
   expect(`Source a word of its top row, got ${acts.join(', ')}`, words.includes('word:Source'));
-  expect(`the gear last, got ${acts.join(', ')}`, acts.at(-1) === 'icon:Details, comments and history');
+  expect(`the gear last, got ${acts.join(', ')}`, acts.at(-1) === 'icon:Details');
   for (const icon of ['Appearance', 'Copy link', 'Pin']) expect(`${icon} among its icons, got ${acts.join(', ')}`, acts.some((one) => one.endsWith(`:${icon}`)));
   // Neutral greys: nothing of the row in the accent's colour.
   const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
@@ -130,34 +129,25 @@ try {
   await top.locator('h1', { hasText: 'welcome.md' }).waitFor();
   await text.getByText('Left at once.', { exact: false }).waitFor();
 
-  // ---- The gear: the drawer, at Details, then Comments and History.
-  const gear = top.getByRole('button', { name: 'Details, comments and history', exact: true });
+  // ---- The gear: the drawer, at Details, all a file of no library has.
+  const gear = top.getByRole('button', { name: 'Details', exact: true });
   await gear.click();
   const drawer = page.locator('.drawer[data-rest]');
   await drawer.locator('.doc-drawer').waitFor();
-  expect('its drawer to have Details, Comments and History', (await drawer.getByRole('tab').evaluateAll((all) => all.map((one) => one.querySelector('.tab-named')?.firstChild?.textContent))).join(', ') === 'Details, Comments, History');
+  expect('its drawer to have Details alone', (await drawer.getByRole('tab').evaluateAll((all) => all.map((one) => one.querySelector('.tab-named')?.firstChild?.textContent))).join(', ') === 'Details');
   expect('its drawer at Details first', (await drawer.getByRole('tab', { selected: true }).getAttribute('data-tab')) === 'details');
   const details = drawer.locator('.doc-details');
-  expect('Details to say where it is', (await details.locator('code').first().textContent()) === 'docs/welcome.md');
-  for (const doing of ['Preview as published', 'Duplicate', 'Export as Markdown', 'Copy path', 'Copy link', 'Delete this file…']) {
+  expect('Details to say where it is', (await details.locator('code').first().textContent()) === 'notes/welcome.md');
+  for (const doing of ['Preview as published', 'Duplicate', 'Save a copy', 'Copy path', 'Copy link', 'Delete this file…']) {
     expect(`${doing} among what can be done with it`, (await details.getByRole('button', { name: doing, exact: true }).count()) === 1);
   }
   expect('the gear in sight beside the drawer, marked open', (await gear.getAttribute('aria-expanded')) === 'true');
   await page.screenshot({ path: `${out}/docpage-3-details.png` });
-  await drawer.getByRole('tab', { name: /^Comments/ }).click();
-  const box = drawer.getByLabel('Add a comment');
-  await box.fill('Does this cover Windows?');
-  await box.press('Enter');
-  await drawer.locator('.doc-comments .comment', { hasText: 'Does this cover Windows?' }).waitFor();
-  await until('the Comments tab to count it', () => drawer.getByRole('tab', { name: /^Comments/ }).textContent(), (said) => said.includes('(1)'));
-  await page.screenshot({ path: `${out}/docpage-4-comments.png` });
-  await drawer.getByRole('tab', { name: 'History', exact: true }).click();
-  await drawer.locator('.journey').waitFor();
   // Put away by the gear, and opened again where it was left.
   await gear.click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await gear.click();
-  await drawer.locator('.journey').waitFor();
+  await details.waitFor();
   await drawer.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
@@ -202,7 +192,7 @@ try {
   // the window's edge.
   for (const width of [1280, 900, 600, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`${url}/shop/docs/guides/what-the-workshop-keeps-on-its-longest-shelves.md`);
+    await page.goto(`${url}/shop/repo/notes/guides/what-the-workshop-keeps-on-its-longest-shelves.md`);
     await page.locator('.doc-body .writer .ProseMirror h1', { hasText: 'Shelves' }).waitFor();
     const wrong = await page.evaluate(() => {
       const row = document.querySelector('.doc-top');
@@ -230,7 +220,7 @@ try {
 
   expect(`no errors on the page, got ${problems.join('; ')}`, problems.length === 0);
   await browser.close();
-  console.log('docpage: a document with a topic\'s top row and drawer, written in place and saved by itself, on a wide screen and a phone\'s');
+  console.log('docpage: a Markdown file of no library with a page\'s top row and drawer, written in place and saved by itself, on a wide screen and a phone\'s');
 } catch (err) {
   failed = err;
   await globalThis.lastPage?.screenshot({ path: `${out}/docpage-failed.png` }).catch(() => {});

@@ -48,6 +48,8 @@ import { ThreadCard } from './anchored.tsx';
 import type { WordsAside } from './topicwords.tsx';
 import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
+import { Details as FileDetails } from './doctools.tsx';
+import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { PageTab } from './topicpagetab.tsx';
 import { pageHref } from './topicarticle.tsx';
@@ -78,6 +80,8 @@ export interface TopicLive {
   words?: WordsAside | null;
   /** The moving pictures agents made of it (`topicvisual.tsx`). */
   visuals?: Visuals;
+  /** What its file is and what can be done with it, where it is a library's document (`pagefile.tsx`). */
+  document?: DocLive;
 }
 
 /** What each topic's page said last of its topic, by the topic's id. */
@@ -267,7 +271,8 @@ function Details({ now }: { now: TopicLive }) {
         <dt>Made</dt>
         <dd class="topic-details-made">
           <span>
-            {topic.createdBy ? `By ${nameOf(topic.createdBy)}, ` : ''}
+            {/* A file says nobody who wrote it: a library's document was made by whoever wrote its file. */}
+            {topic.createdBy && topic.createdBy !== 'system' ? `By ${nameOf(topic.createdBy)}, ` : ''}
             <time dateTime={new Date(topic.created).toISOString()}>{when(topic.created)}</time>
           </span>
         </dd>
@@ -279,6 +284,7 @@ function Details({ now }: { now: TopicLive }) {
         )}
       </dl>
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
+      {now.document && <FileDetails now={now.document} />}
     </div>
   );
 }

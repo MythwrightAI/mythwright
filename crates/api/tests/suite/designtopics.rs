@@ -111,7 +111,8 @@ async fn a_route_that_names_a_topic_or_a_wiki_is_refused_where_it_names_no_templ
         "The page `/about` is drawn in `button`, which has no slot for the page's words: give the component a slot, or choose another.",
         "{said}"
     );
-    let site = json!({ "pages": [{ "route": "/about", "page": "about-ponds" }] });
+    // A title is no id: a page of a wiki is `@-topics-` and its number, a library's a project and library in small letters.
+    let site = json!({ "pages": [{ "route": "/about", "page": "About ponds" }] });
     let body = json!({ "path": "design/site.json", "content": site.to_string() });
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/ponds/file", Some(&rig.token), Some(body)).await;
@@ -293,4 +294,51 @@ async fn whoever_may_not_read_the_topics_is_drawn_none_of_them_and_publishing_sa
         notes.contains(&format!("The page `/about` draws the topic `{about}`, which is not there, or not yours to read: it says so.").as_str()),
         "{notes:?}"
     );
+}
+
+#[tokio::test]
+async fn a_route_names_a_librarys_document_or_the_library_and_its_pages_and_pictures_are_published_as_any_pages_are()
+ {
+    let Ponds { rig, .. } = ponds().await;
+    let applied =
+        rig.send("/api/apply", json!({ "blueprint": "std/docs", "project": "ponds", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    put(
+        &rig,
+        "docs/liners.md",
+        "# Liners\n\nA liner keeps the water in.\n\n![A blue liner](liners/blue.png)\n",
+    )
+    .await;
+    put(&rig, "docs/liners/blue.png", "not really a picture").await;
+    put(&rig, "docs/guides/digging.md", "# Digging\n\nDig deeper at the middle.\n").await;
+    // A document is a page (card 735): a route names it by its id, and a library as the wiki it is.
+    let site = json!({
+        "title": "Ponds",
+        "pages": [
+            { "route": "/liners", "page": "ponds-docs:liners", "template": "article-page" },
+            { "route": "/docs", "wiki": "ponds-docs", "template": "article-page" }
+        ]
+    });
+    put(&rig, "design/site.json", &site.to_string()).await;
+    let published = rig.send("/api/projects/ponds/design/publish", json!({})).await;
+    let files: Vec<&str> = published["files"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    for file in [
+        "site/liners/index.html",
+        "site/docs/index.html",
+        "site/docs/guides/index.html",
+        "site/docs/guides/digging/index.html",
+        // The picture kept beside the document's file, put out with it.
+        "site/_frames/ponds/docs/liners/blue.png",
+    ] {
+        assert!(files.contains(&file), "{file} in {files:?}");
+    }
+    let page = read(&rig, "site/liners/index.html").await;
+    assert!(page.contains("<h1 class=\"topic-title\">Liners</h1>"), "{page}");
+    assert!(page.contains("A liner keeps the water in."), "{page}");
+    assert!(
+        page.contains("src=\"../_frames/ponds/docs/liners/blue.png\" alt=\"A blue liner\""),
+        "its picture: {page}"
+    );
+    let digging = read(&rig, "site/docs/guides/digging/index.html").await;
+    assert!(digging.contains("Dig deeper at the middle."), "{digging}");
 }

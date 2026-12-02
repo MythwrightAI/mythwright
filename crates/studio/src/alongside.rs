@@ -95,8 +95,15 @@ impl Collections {
         say: Vec<Say>,
     ) -> Result<()> {
         let row = record.clone();
+        // What the keeper of pages says of a change of how a document stands (its status, its discussion), in this
+        // write, from what was kept beside its file before.
+        let model = self.also_for(collection, say.first().map(|said| &said.source));
         self.rows(&collection.project)
             .write(move |writing| {
+                let before = match model.is_some() {
+                    true => crate::factory::before(writing, &row.id)?,
+                    false => None,
+                };
                 let transaction = writing.transaction();
                 match kept.is_empty() {
                     true => {
@@ -118,9 +125,80 @@ impl Collections {
                 for Say { topic, source, data } in say {
                     writing.say(&topic, source, data)?;
                 }
+                if let Some(model) = model {
+                    model(writing, &row, Some(before.unwrap_or_default()))?;
+                }
                 Ok(())
             })
             .await?;
+        Ok(())
+    }
+
+    /// Carries what each document of `collection` had under the id it had to the id it has now that its file
+    /// moved (`moved`, each was and is; card 735), saying `say` (a `document.moved` of each): what it keeps beside its
+    /// file goes with it at once. The lines of its history go when the keeper of histories comes to what was said
+    /// ([`Collections::carry_lines`]), which is after every line said of it before.
+    pub async fn carry(
+        &self,
+        collection: &Collection,
+        moved: Vec<(String, String)>,
+        say: Vec<Say>,
+    ) -> Result<()> {
+        let (project, name) = (collection.project.clone(), collection.name.clone());
+        self.rows(&collection.project)
+            .write(move |writing| {
+                // A row is never given another id (`records_project_stays`): it is written again under the new one,
+                // over what a file once there left, and the old one goes.
+                for (was, is) in &moved {
+                    let transaction = writing.transaction();
+                    transaction.execute(
+                        "DELETE FROM records WHERE id = ?1 AND project = ?2 AND collection = ?3",
+                        params![is, project, name],
+                    )?;
+                    transaction.execute(
+                        "INSERT INTO records (id, project, collection, number, data, position, created_by, created, updated)
+                         SELECT ?2, project, collection, number, data, position, created_by, created, updated
+                         FROM records WHERE id = ?1 AND project = ?3 AND collection = ?4",
+                        params![was, is, project, name],
+                    )?;
+                    transaction.execute(
+                        "DELETE FROM records WHERE id = ?1 AND project = ?2 AND collection = ?3",
+                        params![was, project, name],
+                    )?;
+                }
+                for Say { topic, source, data } in say {
+                    writing.say(&topic, source, data)?;
+                }
+                Ok(())
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Keeps the lines of the history of a document that moved (`was`) under the id it has now (`is`) too, as they
+    /// are, with what its words were before each change: what was said on it is read with it where it is now.
+    /// Nothing of those lines is changed or taken away under the old id. Asked by the keeper of histories as it comes
+    /// to the move, so that every line said before it is there to be carried, however quickly the move followed.
+    pub(crate) async fn carry_lines(&self, was: &str, is: &str) -> Result<()> {
+        for journal in self.may_keep(was) {
+            let (was, is) = (was.to_string(), is.to_string());
+            journal
+                .write(move |writing| {
+                    let transaction = writing.transaction();
+                    transaction.execute(
+                        "INSERT OR IGNORE INTO record_history (record, seq, ts, topic, actor, who, said, data)
+                         SELECT ?2, seq, ts, topic, actor, who, said, data FROM record_history WHERE record = ?1",
+                        params![was, is],
+                    )?;
+                    transaction.execute(
+                        "INSERT OR IGNORE INTO record_earlier (record, seq, field, was, ts)
+                         SELECT ?2, seq, field, was, ts FROM record_earlier WHERE record = ?1",
+                        params![was, is],
+                    )?;
+                    Ok(())
+                })
+                .await?;
+        }
         Ok(())
     }
 }

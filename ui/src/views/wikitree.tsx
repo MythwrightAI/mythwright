@@ -49,7 +49,7 @@ import type { Tab } from '../store.ts';
 import { lineOf, statusSaid, titled, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
-import { isShelved, libraryPageOf, tabOfPage } from '../shelf.ts';
+import { documentLands, isShelved, libraryPageOf, tabOfPage } from '../shelf.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { landing, listedWikis, UNTITLED } from '../wikis.ts';
@@ -68,7 +68,7 @@ import { FieldIcon } from './pageicon.tsx';
 import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useTreeCarry } from './treedrag.tsx';
-import { WikiMoved } from './wikimoved.tsx';
+import { followMoved, WikiMoved } from './wikimoved.tsx';
 import { offer } from './rowmenu.tsx';
 
 /** What the daemon said, as a page says it: its own sentence, without the marks a terminal reads commands by. */
@@ -113,9 +113,11 @@ async function makePage(under: TopicLine | null, discussion = false): Promise<vo
 
 /** Moves `page` under `under` (the top where nothing), before `before` (the end where nothing): whether it came there; a refusal is said. */
 async function movePage(page: string, under: string | null, before: string | null): Promise<boolean> {
+  const was = topics.value.find((one) => one.id === page);
   try {
-    await topicsApi.move(page, under, before);
+    const moved = lineOf(await topicsApi.move(page, under, before));
     await readTopics();
+    followMoved(was, moved);
     return true;
   } catch (refused) {
     toast(said(refused), true);
@@ -126,7 +128,7 @@ async function movePage(page: string, under: string | null, before: string | nul
 /**
  * What a library's page's menu offers (`shelf.ts`): a page under it, which is a document of the library named by the
  * title asked for first, since its file is named by it; and a document's, it called something else and moved to the
- * Trash. Nothing of it is moved in the tree: it is where its file is.
+ * Trash, or moved under another page of its library, which moves its file (`topics::carried`).
  */
 function shelfLines(line: TopicLine): Offered[] {
   const tab = tabOfPage(line);
@@ -142,6 +144,7 @@ function shelfLines(line: TopicLine): Offered[] {
     { label: 'New page', mark: signs.plus(), act: () => (asking.value = { kind: 'new', id: line.id }) },
     { label: 'New discussion', mark: signs.chat(), act: () => (asking.value = { kind: 'new', id: line.id, discussion: true }) },
     ...(document ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) }] : []),
+    ...(document ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : []),
     ...newTabLines(tab),
     ...(document ? [{ label: 'Move to Trash', mark: signs.bin(), look: 'grave' as const, apart: true, act: () => void trash() }] : []),
   ];
@@ -306,8 +309,8 @@ function PageLine({ page, found, may, apart, inProject }: { page: Drawn<TopicLin
     <div
       class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed', shelved && `shelf-${line.kind}`)}
       data-topic={line.id}
-      data-place={shelved ? undefined : line.id}
-      data-outline={shelved ? undefined : line.id}
+      data-place={shelved && line.kind !== 'document' ? undefined : line.id}
+      data-outline={line.id}
     >
       {iconInFold ? (
         <div class={classes('nav-row', 'inner', current && 'current')}>
@@ -372,7 +375,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
             if (came && by === 'keys' && to.into) unfolded(TOPICS.page(to.into));
             return came;
           },
-          allows: (node, to) => !shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null)),
+          allows: (node, to) => documentLands(topics.value, node, to.into ?? null) ?? (!shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null))),
         }
       : null,
   );

@@ -93,12 +93,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the libraries stand after every wiki of pages (`LAST`). A private library,
   and a document in a folder kept from the reader, is no page of theirs.
 - `Topics::list` lists them after the topics, with no document's words;
-  `read`, `save`, `reply`, `revisions` (none: its file's history is the
-  project's), `linked` and `make_under` ask `Topics::shelved` first, by id;
-  `find` refuses a library's page with a sentence (`Shelved::refused`), so
-  everything that goes through it (answer, follow, visuals, live writing)
-  refuses one, and `move_to` and `place` refuse it before anything else,
-  carried or carried into. `save` writes through the records' door
+  `read`, `save`, `reply`, `revisions` (its file's git history since card
+  735), `linked` and `make_under` ask `Topics::shelved` first, by id;
+  `find` refuses a library's page with a sentence (`Shelved::refused`), and
+  what a document does as a page (answer, follow, visuals, live writing)
+  goes through `Topics::page` instead since card 735; `move_to` moves a
+  document under a page of its library (`carried`) and refuses anything else
+  of a library, carried or carried into, and `place` refuses one. `save` writes through the records' door
   (`Records::checked`, `write`), so its file is written as a library's record
   always was, and a cover is held to `kernel::topics::fits` there (a library
   has no model to hold it at the records' door). A page made under a library's
@@ -126,17 +127,116 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the switch first (`useDiscussion` in `views/doctools.tsx`), and its
   Comments offer no line for the whole while it is off (`.doc-no-discussion`).
 - **In the client** (`ui/src/shelf.ts`, its cases in `shelf.test.ts`) a
-  library's page opens as what it is (`tabOfPage`: a document as its file,
+  library's page opens as what it is (`tabOfPage`: a document as its file, drawn as a page since card 735,
   the library and a folder as the library's page; a topic tab that reads one,
-  by an address or a link, opens it so and closes itself). Its line has no
-  `data-place` or `data-outline`, and the carry refuses landing among them
-  (`shelvedAmong`); its menu (`shelfLines`) offers New page and New
+  by an address or a link, opens it so and closes itself). A library's and a
+  folder's line have no `data-place` (a document's has, card 735), and the carry refuses landing among
+  them but a document under its own library's pages (`shelvedAmong`, `documentLands`); its menu (`shelfLines`) offers New page and New
   discussion, which ask the title first (`asking` of kind `new`, `Named`,
-  drawn under Resources too), and for a document Rename… and Move to Trash. A
+  drawn under Resources too), and for a document Rename…, Move to… and Move to Trash. A
   project's library line unfolds into the same lines (`LibraryPages`, in
   place of its first rows). The pages are read again on `project.file.changed`
   of a `.md`, `project.rescanned` and `collection.ensured`, and on `record.*`
   of an id with a `:`. `librarypages.mjs` checks it.
+
+### One page view for every page (card 735)
+
+- **A library's document is drawn and written by the page view** (the owner,
+  2026-12-01: "pages are the one unit"). A file tab of a library's document
+  draws `DocumentPage` (`views/topicpage.tsx`): `TopicPage` given its file
+  (`views/pagefile.tsx`: `FileOfPage`, `useDocumentFile`, `DocumentTools`,
+  `DocumentSource`, `documentLive`), so its head, live editor with autosave,
+  Contents, margin comments, visuals, Simulate and drawer are a page's. What it
+  says is read and saved as stage 2 does (`GET`/`PATCH /api/pages/<id>`,
+  `Topics::save` writing the file); its title is its heading. The editor keeps
+  what is pasted beside the file and reads links from where it is
+  (`DocField` asks `useFileOfPage`). Its tab stays its file's (address, pin,
+  Recents); a topic tab that reads one still opens its file tab and closes
+  itself. A Markdown file of no library is still `DocPage`.
+- **Written together**: `Topics::join`, `send` and `here` take a document
+  (`Topics::page`, which is `find` for a page of a wiki and the document for a
+  library's, refusing a library or a folder with `Shelved::refused`); its
+  events say `project` and `library` (`revised::about_of`), so they are its
+  project's.
+- **Its revisions are its file's git history** (`topics::filed`): each commit
+  that changed the file (`git log --follow --name-only`, at most 200, read
+  through `kernel::git::git` as the daemon asks git anything), what the file
+  said then read as the document it was (`typed::documents::read`), by its
+  author and with its `commit` and `subject`; and what the file says now where
+  that is not its last commit's (`commit: null`). The summary is the
+  factory's, so every revision says the one it has now. Nothing is kept: it is
+  read as it is asked for. The client's History says `Not committed yet` and
+  each commit's first line (`Revision.commit`).
+- **What a document has of a page** grew to all of a page's but its place:
+  `typed::documents::PAGE` adds `status`, `answer`, `followers` and `visuals`
+  (both `own`, written by the keeper's methods alone) and the four page
+  settings (card 714's Page tab), all kept beside the file. The records'
+  door holds a library's page fields to `PAGE` (`models::model_of`,
+  `held_as_model`: a field of the library's own called the same is its own),
+  so a cover, a status (`page_fits`: one of the four or none) and the own
+  fields are held at every door. `Topics::own`, `answered`, `may_follow` and
+  the visuals' methods take a document (`held_as_page` reads its discussion as
+  off where it says nothing), and `follows::resolve` and `followers::title_of`
+  name one. Its followers are told of its being written (`record.updated`
+  that changed its title or body, read as `topic.revised`) and of what is said
+  on it (`studio::history`'s `followed` and `named`, `named::paged`).
+  `Topics::left_making` looks at every library's documents too.
+- **A library and its folders have no discussion**: `mw page discussion
+  shop-docs on` says each document has its own (`crates/cli/src/topics.rs`).
+- **Moving a document moves its file** (`topics::carried`, from
+  `Topics::move_to`): under another page of its own library only (the
+  library, a folder, a document), never under itself or to the top or into a
+  wiki; before is not read (a document stands by name). Its file, and the
+  folder called what it is, are renamed on the disk (`Projects::move_file`,
+  then a scan), so git sees a move and the bytes stay. Every document that
+  moved (it and those in its folder) is said moved (`document.moved`, `was`,
+  `from`, `file`), and what was the old id's goes to the new:
+  `Collections::carry` writes the row beside its file again under the new id
+  (a row is never given another id: `records_project_stays`), and the keeper
+  of histories, as it comes to the move, keeps the old id's lines and earlier
+  words under the new id too (`carry_lines`; nothing under the old id is
+  changed or taken away), so a comment said a moment before is carried.
+  Until then `Topics::document_replies` reads the ids it had (`were`, from
+  the project's `document.moved`). Links are written by whoever moved it
+  (`relinked`, through the records' door, so each is a change of that page):
+  `topic:<was>` in every page and document they may change, and a link by
+  where it is in each document of its project; the moved documents' own links
+  by where they lead are written from where they are now. The client's tree
+  carries a document line onto another page of its library (`documentLands`
+  in `shelf.ts`, with cases), Move to… offers its library's pages
+  (`documentMovesFor` in `wikis.ts`), and a tab open on it follows it
+  (`followMoved` in `views/wikimoved.tsx`).
+- **What a document's page has of its file**: Source and Preview draw the file in place of the
+  article (`DocumentSource`); its source marks the words said on (`marked` of the page's words) and a
+  mark pressed opens them in the drawer (`onMark`, the words' `open`). While it is seen so the page
+  leaves its live room (`useLive` given no topic), so the page joins afresh from what its file says
+  once it is written in again. A block's Comment, on any page, begins a reply to the page naming the
+  block in its drawer's Comments (`beginReply`, `replyBegun` in `views/replies.tsx`), as a
+  document's comments did. A comment's mark on a document's line in its library opens its page at
+  Comments, the box given the keyboard (the file tab's `comments` hint).
+- **A site's route names a library's page** (`design::site::is_topic`, `isTopic` in
+  `designsite.ts`, with cases): a document's page by its id, the library or a folder as a wiki;
+  `served::sitetopics` reads a library's tree from its files as `shelf` does (`shelf_of`) and a
+  document's project and file from its record (`Topic::document`). A picture written by where it is
+  from the document (`install/shed.png`) is that file of its project (`besideOf` in `topicsite.ts`),
+  put out and served as a page run among the words is (`_frames/<project>/<path>`, `framed`).
+- **How a document stands is said as a page's**: the keeper of pages keeps the document model too
+  (`Revised::keeps`, `typed::documents::PAGE`), asked in the write that keeps what is beside the file
+  (`Collections::keep_beside`, with what was kept there before): `topic.opened`, `.answered`,
+  `.closed`, `.standing`, `.untracked` and `topic.discussion.on`/`.off`, by whatever door changed
+  it, said in its project's journal and heard by whoever reads its library; no revision is kept of
+  it (its history is its file's).
+- **A search hit opens at what matched**, a page of a wiki's and a document's alike: the index hands
+  the heading a match is under for both (`fts::READ`), and `toPlace` in `views/search.tsx` brings the
+  first block that says the matched words after that heading into the middle of the window.
+- `DocPage` is a Markdown file of no library's alone: what it had for a library's document (comments,
+  marks, its library's properties and Share, a block's Comment, the drawer's Comments and History)
+  went with card 735 to the page view.
+- **A kept tab of a page run live from before card 734** (`/page/<project>/<path>`
+  in what an arrangement kept, `kind: 'page'` in Recents) is read as the
+  `livepage` it is and kept so the next time it is written (`fromKept` in
+  `tab.ts`, `thingOf` in `lately.ts`); a pinned one is rewritten once by the
+  talk tables' last step.
 
 ### Where topics are kept
 

@@ -31,6 +31,9 @@ import { marksOf } from '../visuals.ts';
 import type { Live } from './topiclive.tsx';
 import type { Choosing, Joined } from '../topicsread.ts';
 import { ChooseBetween } from './topicchoose.tsx';
+import { useFileOfPage } from './pagefile.tsx';
+import { beginReply } from './replies.tsx';
+import { besideDocument } from './bringing.tsx';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
@@ -68,6 +71,11 @@ export function DocField(props: {
 }) {
   // The project its words are of, where they are a project's: a link from the top of it names a page there.
   const own = useContext(WordsOf);
+  // A library's document (card 735): what is pasted in it is kept beside its file, and its links are read from where
+  // it is, as its file's always were; a page of a wiki's are attached to its row.
+  const filed = useFileOfPage();
+  const picturing = useMemo(() => (filed ? besideDocument(filed.project, filed.path) : picturingOf(props.record)), [filed?.project, filed?.path, props.record]);
+  const pages = filed ? { project: filed.project, document: filed.path, where: `topic:${props.record}` } : { project: own, document: null, where: `topic:${props.record}` };
   // What its `/` menu offers is its project's design library's, read for it here.
   const designOf = useContext(DesignOf);
   useDesign(designOf);
@@ -390,6 +398,14 @@ export function DocField(props: {
     [],
   );
 
+  if (!writing && filed && props.saved.trim()) {
+    // A document read by whoever may not write it: its pictures and links are its file's, which the editor reads.
+    return (
+      <div class="topic-doc-read" data-field={props.name}>
+        <Writer readOnly markdown={props.saved} picturing={picturing} pages={pages} boxesApart={boxesApart} onChange={() => {}} onSave={() => {}} />
+      </div>
+    );
+  }
   if (!writing) {
     return props.saved.trim() ? (
       <div class="topic-doc-read" data-field={props.name}>
@@ -430,9 +446,9 @@ export function DocField(props: {
             pageMargin={onWords !== null}
             boxesApart={boxesApart}
             elsewhere
-            picturing={picturingOf(props.record)}
+            picturing={picturing}
             linking={{ page: props.record }}
-            pages={{ project: own, document: null, where: `topic:${props.record}` }}
+            pages={pages}
             onChange={() => {}}
             onSave={() => {}}
           />
@@ -459,13 +475,15 @@ export function DocField(props: {
           pageMargin={onWords !== null}
           boxesApart={boxesApart}
           onVisualise={visuals?.visualise}
+          // A block's Comment begins a reply to the page naming the block, in its drawer's Comments.
+          onComment={props.name === 'body' ? (begun) => beginReply(props.record, begun) : undefined}
           visual={visuals?.part}
           visuals={visualMarks}
           elsewhere
-          picturing={picturingOf(props.record)}
+          picturing={picturing}
           linking={{ page: props.record }}
           offered={() => offeredFor(designOf)}
-          pages={{ project: own, document: null, where: `topic:${props.record}` }}
+          pages={pages}
           running={props.name === 'body' ? `topic:${props.record}` : undefined}
           onChange={(markdown) => {
             showing.current = markdown;

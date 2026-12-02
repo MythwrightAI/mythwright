@@ -12,6 +12,7 @@
 // whoever may reply resolves it, or opens it again.
 
 import type { Ref } from 'preact';
+import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { chainOf, counted, startsFolded, tree } from '../replies.ts';
 import { scrollsItself } from '../returned.ts';
@@ -39,6 +40,18 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
   }, [props.asked]);
   const [draft, setDraft] = useKept<string>(`reply:${props.parent ?? 'topic'}`, '');
   const [busy, setBusy] = useState(false);
+  // A reply to the page as a whole begun elsewhere (a block's Comment): taken up here, after what was being written.
+  const begun = props.parent === null ? replyBegun.value : null;
+  useEffect(() => {
+    if (!begun || begun.topic !== props.topic) return;
+    replyBegun.value = null;
+    const next = begun.begun(draft);
+    setDraft(next);
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(next.length, next.length);
+    });
+  }, [begun]);
   // A picture pasted, dropped or chosen is attached to the topic and written in where the caret is.
   const pictures = usePicturesIn(props.topic, draft, setDraft);
   const send = async (event: Event) => {
@@ -298,4 +311,16 @@ export function Replies(props: Props) {
       ))}
     </ul>
   );
+}
+
+/**
+ * A reply to a page as a whole begun elsewhere (card 735: a block's Comment in a page's editor, as a library's
+ * document's was): what it begins with, by its page, taken up by the page's reply box once it is drawn; the page
+ * opens its drawer's Comments for it.
+ */
+export const replyBegun = signal<{ topic: string; begun: (draft: string) => string } | null>(null);
+
+/** Begins a reply to the page `topic` as a whole with what `begun` makes of what is being written there. */
+export function beginReply(topic: string, begun: (draft: string) => string): void {
+  replyBegun.value = { topic, begun };
 }

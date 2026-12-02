@@ -20,8 +20,8 @@ use kernel::topics::TOPICS;
 use kernel::topics::visual::{self, MAKING, Maker, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
-use studio::Record;
 use studio::models::Topic;
+use studio::{Collection, Record};
 
 use crate::Topics;
 
@@ -58,6 +58,10 @@ pub struct Asking {
 impl Topics {
     /// The project a page is of: its own, or that of the nearest page it is under that is one's.
     pub(crate) async fn project_of(&self, record: &Record) -> Result<String> {
+        // A library's document is its project's.
+        if record.project != kernel::place::FACTORY {
+            return Ok(record.project.clone());
+        }
         let mut at = record.clone();
         for _ in 0..DEEPEST {
             let topic = Topic::read(&at.data);
@@ -76,7 +80,7 @@ impl Topics {
     /// Asks for a visual of a page, or for one of its visuals again: kept as being made, and the agent asked. What
     /// the page's visual is now.
     pub async fn visualise(&self, named: &str, asking: Asking, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let project = self.project_of(&found).await?;
         let Some(engine) = &self.engine else {
             return Err(Error::unavailable(
@@ -199,7 +203,7 @@ impl Topics {
     /// Stops a visual being made, as whoever may change its page: the page says it was stopped and by whom, and the
     /// blueprint that asked its agent is stopped, which ends the agent's turn where it is.
     pub async fn stop(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let one = visual::visuals_of(found.data.get(VISUALS))
             .into_iter()
             .find(|one| one.id == id)
@@ -239,11 +243,12 @@ impl Topics {
     /// finds none left. How many were written so; what cannot be read is tried again at the next start.
     pub async fn left_making(&self) -> Result<usize> {
         let Some(engine) = &self.engine else { return Ok(0) };
-        let Ok(table) = self.studio.collections.get(kernel::place::FACTORY, TOPICS).await else {
-            return Ok(0);
-        };
+        // The pages of wikis, and the documents of every library, which are pages as much (card 735).
+        let mut tables: Vec<Collection> =
+            self.studio.collections.get(kernel::place::FACTORY, TOPICS).await.into_iter().collect();
+        tables.extend(self.libraries(&Principal::system()).await?);
         let mut making: Vec<(String, Visual)> = Vec::new();
-        for (page, _, cells) in self.studio.collections.cells(&table, &[VISUALS]).await? {
+        for (page, _, cells) in self.cells_of(&tables).await? {
             let visuals =
                 visual::visuals_of(cells.get(VISUALS)).into_iter().filter(|one| one.status == MAKING);
             making.extend(visuals.map(|one| (page.clone(), one)));
@@ -284,9 +289,18 @@ impl Topics {
         Ok(written)
     }
 
+    /// The visuals of every page of `tables`, each by its page.
+    async fn cells_of(&self, tables: &[Collection]) -> Result<Vec<(String, f64, Map<String, Value>)>> {
+        let mut all = Vec::new();
+        for table in tables {
+            all.extend(self.studio.collections.cells(table, &[VISUALS]).await?);
+        }
+        Ok(all)
+    }
+
     /// Takes one of a page's visuals away: what the page keeps of it, and its file, into the Trash.
     pub async fn unvisualise(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
-        let found = self.find(named, by).await?;
+        let found = self.page(named, by).await?;
         let visuals = visual::visuals_of(found.data.get(VISUALS));
         let one = visuals
             .iter()

@@ -320,17 +320,27 @@ pub fn own_refused<'a>(
     collection: &crate::Collection,
     mut named: impl Iterator<Item = &'a String>,
 ) -> Result<()> {
-    let Some(model) =
-        collection.model.as_deref().and_then(|model| MODELS.iter().find(|one| one.name == model))
-    else {
+    let Some(model) = model_of(collection) else {
         return Ok(());
     };
-    match named.find(|name| model.fields.iter().any(|has| has.own && has.name == name.as_str())) {
+    match named.find(|name| {
+        model.fields.iter().any(|has| has.own && has.name == name.as_str()) && held_as_model(collection, name)
+    }) {
         None => Ok(()),
         Some(name) => Err(Error::invalid(format!(
             "`{name}` of a `{}` is written by {} and by nothing else",
             model.name, model.doors
         ))),
+    }
+}
+
+/// The model a collection's records are held to: the one it names, and for a library what its documents have of a
+/// page ([`crate::documents::PAGE`]), so that a document's own and checked fields are held at every door as a page's.
+fn model_of(collection: &crate::Collection) -> Option<&'static Model> {
+    match collection.model.as_deref() {
+        Some(model) => MODELS.iter().find(|one| one.name == model),
+        None if collection.store == crate::Store::Documents => Some(&crate::documents::PAGE),
+        None => None,
     }
 }
 
@@ -342,16 +352,19 @@ pub fn values_refused<'a>(
     named: impl Iterator<Item = &'a String>,
     data: &Map<String, Value>,
 ) -> Result<()> {
-    let fits = collection
-        .model
-        .as_deref()
-        .and_then(|model| MODELS.iter().find(|one| one.name == model))
-        .and_then(|model| model.fits);
+    let fits = model_of(collection).and_then(|model| model.fits);
     let Some(fits) = fits else { return Ok(()) };
-    for name in named {
+    for name in named.filter(|name| held_as_model(collection, name)) {
         fits(data, name).map_err(Error::invalid)?;
     }
     Ok(())
+}
+
+/// Whether `name` of a record of `collection` is held to its model: always, but in a library, where a field of its own
+/// called what a page's is (a `status` of its tickets, say) is its own and held to nothing of a page's.
+fn held_as_model(collection: &crate::Collection, name: &str) -> bool {
+    collection.model.is_some()
+        || collection.fields.iter().any(|field| field.name == name && crate::documents::of_the_page(field))
 }
 
 /// The model of the collection called `collection`: the one its behaviour
