@@ -171,7 +171,8 @@ part of itself; that one is not run alone.
 - `tabheld.mjs`: a tab carried as a browser's is (card 772): Pear pointed at until its tip shows, pressed and carried
   past Plum, held under the pointer by its box, Plum slid a tab's width into its room and Fig not
   moved, no `.tip-said` and no tab with a `title`, the order unchanged until let go and the new one after, Pear
-  settled at Plum' place; Kiwi at the row's start opening a gap there and Escape putting everything back, heard
+  settled at Plum's place; a tab pressed straight after a drop, the page's animations all but stopped, taken where it
+  is, and the one let go where it is still drawn; Kiwi at the row's start opening a gap there and Escape putting everything back, heard
   by nothing else and the keyboard still on it; with
   reduced motion the tabs where they go the frame after the move; a narrow row scrolled to its end with the pointer held
   there; onto the page's right, the row closed up and the shaded box in greys, two groups; over the second row a gap

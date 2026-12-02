@@ -62,34 +62,24 @@ function pitchOf(row: HTMLElement | null): number {
   return first.offsetWidth + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
 }
 
-/** Where every tab of `area` is drawn now, by its key, the held one where it is held (`.tab-held`). */
-export function drawnTabs(area: HTMLElement | null, held: string): Map<string, DOMRect> {
-  const drawn = new Map<string, DOMRect>();
-  if (!area) return drawn;
-  for (const tab of area.querySelectorAll<HTMLElement>('.tabs > .tab[data-key]')) drawn.set(tab.dataset.key!, tab.getBoundingClientRect());
-  const carried = area.querySelector<HTMLElement>('.tab-held');
-  if (carried) drawn.set(held, carried.getBoundingClientRect());
-  return drawn;
-}
-
 /**
- * Once the tabs are in their new order on the page, each is drawn first where it was drawn while the tab was held and
- * slides from there to its place: the held one into the gap it was over, or back to where it was taken from, and the
- * others from where they had moved aside to (none of those move, in the row the held one was put down in). The page has
- * its new order by the next frame (Preact draws a change at the end of the task that made it), which is when this looks.
+ * Draws a tab let go going from where it was held (`held`, `.tab-held`) to its place, and says when it is there. Only
+ * this picture of it moves, and it takes no pointer: the tabs themselves are in their places at once, so a press is on
+ * the tab that is there, and nothing slides under the pointer. Slid there themselves, a press straight after a drop
+ * came down on the cross of a tab on its way past, and took up nothing. The page has its new order by the next frame
+ * (Preact draws a change at the end of the task that made it), which is when this looks. Answers what stops it.
  */
-export function settle(area: HTMLElement | null, drawn: Map<string, DOMRect>): void {
-  if (!area || !drawn.size || still() || typeof requestAnimationFrame !== 'function') return;
-  requestAnimationFrame(() => {
-    for (const tab of area.querySelectorAll<HTMLElement>('.tabs > .tab[data-key]')) {
-      const was = drawn.get(tab.dataset.key!);
-      if (!was || typeof tab.animate !== 'function') continue;
-      const now = tab.getBoundingClientRect();
-      const [across, down] = [was.left - now.left, was.top - now.top];
-      // One that comes from off its row (carried over a page, or from another group's row) is just there: its row cuts
-      // off what is past its edges, so the way back would not be seen, and the row would be taller while it lasted.
-      if (Math.abs(across) < 0.5 || Math.abs(down) >= 1) continue;
-      tab.animate([{ transform: `translateX(${across}px)` }, { transform: 'none' }], { duration: SETTLE_MS, easing: SLIDE_EASE });
-    }
+export function settle(area: HTMLElement | null, held: HTMLElement | null, key: string, there: () => void): () => void {
+  let going: Animation | null = null;
+  const frame = requestAnimationFrame(() => {
+    const place = area?.querySelector<HTMLElement>(`.tabs > .tab[data-key="${CSS.escape(key)}"]`)?.getBoundingClientRect();
+    if (!held || !place || typeof held.animate !== 'function') return there();
+    going = held.animate([{ transform: `translate(${place.left}px, ${place.top}px)`, width: `${place.width}px` }], { duration: SETTLE_MS, easing: SLIDE_EASE, fill: 'forwards' });
+    going.onfinish = there;
   });
+  return () => {
+    cancelAnimationFrame(frame);
+    if (going) going.onfinish = null;
+    going?.cancel();
+  };
 }
