@@ -69,6 +69,7 @@ async fn a_channel_moved_to_the_trash_takes_everything_of_it_and_is_given_back_w
         assert_eq!(counted(&rig, table).await, 0, "{table}");
     }
     assert!(channels.inbox.list(&bo, true).await.unwrap().is_empty());
+    assert!(channels.inbox.notices(&bo, None, 10, true).await.unwrap().0.is_empty());
     let topics = rig.topics("channel.removed, trash.put").await;
     assert_eq!(topics, ["trash.put", "channel.removed"]);
     let removed = rig.events("channel.removed").await.remove(0);
@@ -100,7 +101,9 @@ async fn a_channel_moved_to_the_trash_takes_everything_of_it_and_is_given_back_w
     assert_eq!(bodies, ["the marmalade ledger", "second thoughts"]);
     assert_eq!(said[0].attachments.len(), 1);
     assert_eq!(std::fs::read(&kept).unwrap(), b"quince");
-    assert_eq!(channels.inbox.list(&bo, true).await.unwrap().len(), 1);
+    // Bo named in it is news, so it is a line of Bo's bell, given back with the channel; the inbox keeps what waits.
+    assert_eq!(channels.inbox.notices(&bo, None, 10, true).await.unwrap().0.len(), 1);
+    assert!(channels.inbox.list(&bo, true).await.unwrap().is_empty());
     assert!(rig.trash.list(&ada()).await.unwrap().is_empty());
     let restored = rig.events("channel.created").await.pop().unwrap();
     assert_eq!(restored.data["restored"], true);
