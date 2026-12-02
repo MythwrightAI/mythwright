@@ -34,6 +34,7 @@ import { SitePanel, slottedOf } from './designsite.tsx';
 import { SITE_FILE } from '../designsite.ts';
 import { designApi } from '../designread.ts';
 import { CompareVersion, libraryOf } from './designversions.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 const holds = (scope: string): boolean => covers(me.value?.principal.scopes ?? [], scope);
 
@@ -226,6 +227,7 @@ export function DesignView({ project }: { project: string }) {
                   {one === 'canvas' ? 'Canvas' : one === 'library' ? 'Library' : 'Site'}
                 </button>
               ))}
+              <SlideMark />
             </div>
             {showing === 'site' ? (
               <SitePanel project={project} text={hasSite ? site : null} screens={screenNames} components={slottedOf(names, texts)} writes={writes} />

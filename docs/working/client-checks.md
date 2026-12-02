@@ -172,6 +172,15 @@ part of itself; that one is not run alone.
   again, by a press on its tab and by Ctrl and Page Down or Up: every frame drawn from the one before
   the press has it where it was left, by its scroll and the words at its middle; `WIDTH=390 HEIGHT=844`
   a phone's.
+- `tabslide.mjs`: the mark of a row of tabs slides (*The mark of a row of tabs slides* in
+  `client.md`): in a card's drawer it is under Details from the first frame, without moving;
+  History pressed, and Attachments by Ctrl and Page Down, its box read in the page at every frame
+  is part of the way between, at rest its left and width the tab's within a pixel, with no tab
+  moving as it goes; a count from the terminal widening Attachments, and one widening Comments
+  before History, it follows; with reduced motion it is never between; the tab chosen draws no
+  line of its own and the mark is the accent's colour; one mark to every row of tabs and to the
+  rail; on the rail it slides from Channels to Packages and rests beside it, goes with the panel
+  and is beside Topics from its first frame after; the drawer and the rail again at a phone's width.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
   removing, the page read again with its reading of the workspaces dropped once its stream is up
   (asked again by itself); runs `movedto.mjs`, `spacepart.mjs`.

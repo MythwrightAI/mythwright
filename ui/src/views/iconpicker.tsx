@@ -34,6 +34,7 @@ import { heading } from '../table.ts';
 import type { Field } from '../table.ts';
 import { classes } from '../util.ts';
 import { IconDrawing } from './mark.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** A table whose columns' icons can be chosen, and what is done once one has been, where the page keeps the table itself. */
 export interface Choosing {
@@ -230,6 +231,7 @@ export function IconPicker({ opener, called, chosen, removeSays, emoji = false, 
               Remove
             </button>
           )}
+          <SlideMark />
         </div>
       )}
       <input

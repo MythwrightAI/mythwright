@@ -162,7 +162,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .across-refused { color: var(--bad); }
 .across-line .across-quiet { height: auto; padding: 1px 8px; font-size: calc(12px * var(--size)); }
 /* The rail: which view the side panel shows. One strip, always there. */
-.rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 8px; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
+.rail { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 8px; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
 .rail-button { width: 36px; height: calc(34px * var(--tall)); padding: 0; display: grid; place-items: center; border: 0; border-radius: calc(7px * var(--round)); background: transparent; color: var(--faint); font-size: calc(15px * var(--size)); position: relative; }
 .rail-button:hover { color: var(--text); background: var(--bg2); }
 .rail-button[aria-pressed="true"] { color: var(--text); }
@@ -188,7 +188,6 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .tip-said .tip-more { display: block; margin-top: 4px; color: var(--dim); }
 /* Something unread in a channel, when the channels are not what is showing. */
 .rail-button.waiting::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.rail-button[aria-pressed="true"]::before { content: ""; position: absolute; right: auto; left: -4px; top: 7px; bottom: 7px; width: 2px; border-radius: calc(2px * var(--round)); background: var(--accent); }
 .sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; padding: 12px 14px 10px; font-weight: 700; font-size: calc(14px * var(--size)); }
 /* What the panel is called gives way only where the panel is dragged as narrow as it goes: what is pressed at its head stays inside it. */

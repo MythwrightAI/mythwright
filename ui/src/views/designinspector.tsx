@@ -32,6 +32,7 @@ import type { Editor } from './designedit.tsx';
 import { InstancePanel, Overridden, SlotField } from './designinstance.tsx';
 import { PrototypePanel } from './designprotopanel.tsx';
 import type { Flow, Page } from '../designscreen.ts';
+import { SlideMark } from './slidemark.tsx';
 
 /** The inspector's parts, each its title and the properties it sets, in order. */
 const PARTS: [string, string[]][] = [
@@ -267,6 +268,7 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
             {one === 'design' ? 'Design' : 'Prototype'}
           </button>
         ))}
+        <SlideMark />
       </div>
       {mode === 'prototype' && <PrototypePanel editor={editor} texts={texts} library={library} writes={writes} page={page} onFlows={onFlows} onPlay={onPlay} />}
       {mode === 'design' && writes && (

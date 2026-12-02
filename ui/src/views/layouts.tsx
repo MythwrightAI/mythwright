@@ -17,6 +17,7 @@ import { signs } from './signs.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { useMenuKeys } from './menukeys.ts';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
+import { SlideMark } from './slidemark.tsx';
 
 /** The views saved of a table, a tab each, and a way to save another. */
 export function ViewTabs({
@@ -187,6 +188,7 @@ export function ViewTabs({
             </button>
           ),
         )}
+        <SlideMark />
       </div>
       <div class="menu-anchor" ref={box}>
         <button ref={addFrom} class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>

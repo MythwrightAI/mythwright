@@ -97,7 +97,7 @@
   .shell.side-closed .rail { display: none; }
   .rail-button { width: calc(44px * var(--tall)); height: calc(44px * var(--tall)); }
   .rail-button svg { width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); }
-  .rail-button[aria-pressed="true"]::before { left: -6px; top: 10px; bottom: 10px; }
+  .rail .slide-mark-y { height: calc(44px * var(--tall) - 20px); margin: 10px 0 0 -6px; }
   .rail-me .avatar { width: calc(32px * var(--tall)); height: calc(32px * var(--tall)); font-size: calc(11.5px * var(--size)); }
   .sidebar {
     position: fixed; z-index: 16; top: 0; bottom: 0; left: calc(56px + env(safe-area-inset-left, 0px));
