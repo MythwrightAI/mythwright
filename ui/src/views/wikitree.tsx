@@ -201,7 +201,7 @@ function TitleField({ line }: { line: TopicLine }) {
 /**
  * A page's line, and the pages under it where it holds any: its title,
  * which opens it, faintly how it stands where it is not open (a wiki's project said
- * where it is pointed at); the menu and the `+` at its end. A page with
+ * where it is pointed at); the menu at its end, whose New page makes one under it. A page with
  * pages folds them by its arrow, and is held open while something under it
  * is found by the panel's box.
  */
@@ -222,11 +222,6 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
   const acts = (
     <RowActs>
       {(may || inPlace) && <More label={`${line.title}: more`} items={() => pageLines(line)} />}
-      {may && (
-        <button class="ghost icon row-more wiki-add" aria-label={`New page in ${line.title}`} title={`New page in ${line.title}`} data-untipped onClick={() => void makePage(line)}>
-          +
-        </button>
-      )}
     </RowActs>
   );
   // Where its reader chose chevrons, a page that holds pages has its icon in its fold's square, and nowhere else.
