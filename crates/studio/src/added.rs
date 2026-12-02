@@ -48,6 +48,8 @@ use serde_json::json;
 use crate::board::{BOARD, COLUMN};
 use crate::collections::{COLLECTION, Collection, Collections, Store, View, missing, read_collection};
 use crate::fields::Field;
+pub use typed::chosen::{added_to, beside, heading};
+use typed::chosen::{forget, given_back, options};
 
 /// A column somebody adds.
 #[derive(Clone, Debug, Default)]
@@ -93,90 +95,6 @@ pub enum Change {
     Renamed { from: String, to: String },
 }
 
-/// What a column is headed by: what somebody called it, else its name as it reads.
-pub fn heading(field: &Field) -> String {
-    field.label_chosen.clone().unwrap_or_else(|| plain::reads(&field.name))
-}
-
-/// The fields a table is declared with, beside what somebody added to
-/// the table there already is: what is declared is nobody's addition,
-/// and each added column whose name the declaration does not take
-/// stands after the declared ones.
-pub(crate) fn beside(declared: Vec<Field>, existing: Option<&Collection>) -> Vec<Field> {
-    let mut fields: Vec<Field> = declared.into_iter().filter(|field| !field.added).collect();
-    let kept: Vec<&Field> =
-        existing.iter().flat_map(|table| table.fields.iter().filter(|field| field.added)).collect();
-    let stand = {
-        let names: Vec<&str> = fields.iter().map(|field| field.name.as_str()).collect();
-        let added: Vec<&str> = kept.iter().map(|field| field.name.as_str()).collect();
-        plain::standing(&names, &added).into_iter().map(str::to_string).collect::<Vec<_>>()
-    };
-    fields.extend(kept.into_iter().filter(|field| stand.contains(&field.name)).cloned());
-    // What a declared choice offers is held to what its records choose
-    // before it is written: with what somebody added to it, which a
-    // declaration does not take away. It is worked out again in the
-    // write ([`carry`]), from the row as it is then.
-    for field in fields.iter_mut().filter(|field| !field.added && field.of_chosen.is_empty()) {
-        let was = existing.and_then(|table| table.field(&field.name));
-        given_back(field, was);
-        field.of_chosen.clear();
-    }
-    fields
-}
-
-/// What a declared choice offers that its declaration says: all it
-/// offers, less what somebody added to it.
-fn declared_of(field: &Field) -> Vec<String> {
-    let theirs = field.of_added.as_deref().unwrap_or_default();
-    field.of.iter().filter(|option| !theirs.contains(option)).cloned().collect()
-}
-
-/// What somebody added to a declared choice once it is arranged as
-/// `chosen` over `was`, the field as its table keeps it: not known
-/// where it was not known (put in order before it was kept).
-pub(crate) fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
-    match (was.of_chosen.is_empty(), &was.of_added) {
-        (true, _) => Some(plain::added(chosen, &was.of, &[])),
-        (false, Some(theirs)) => Some(plain::added(chosen, &declared_of(was), theirs)),
-        (false, None) => None,
-    }
-}
-
-/// A declared field given back what somebody chose of what it offers,
-/// from `was`, the field as its table keeps it. Where the declaration
-/// says an order itself (a board's columns arranged, which the board
-/// declares), that stands and is held to what it offers. Otherwise what
-/// was chosen is kept in its order, with what somebody added to it
-/// standing beside the declaration's own (`of`, less what [`beside`]
-/// has given it back already), and what they added is kept with it, so
-/// that the next declaration tells the two apart.
-fn given_back(field: &mut Field, was: Option<&Field>) {
-    if field.kind != "choice" {
-        field.of_chosen.clear();
-        field.of_added = None;
-        return;
-    }
-    if !field.of_chosen.is_empty() {
-        field.of = plain::ordered(&field.of, &field.of_chosen);
-        field.of_chosen.retain(|option| field.of.contains(option));
-        if let Some(theirs) = &mut field.of_added {
-            theirs.retain(|option| field.of.contains(option));
-        }
-        return;
-    }
-    let declared = declared_of(field);
-    match was.filter(|was| was.kind == "choice" && !was.of_chosen.is_empty()) {
-        Some(was) => {
-            field.of = plain::offered(&declared, was.of_added.as_deref(), &was.of_chosen);
-            field.of_chosen =
-                was.of_chosen.iter().filter(|option| field.of.contains(option)).cloned().collect();
-            let theirs = was.of_added.as_deref().unwrap_or_default();
-            field.of_added = Some(plain::added(&field.of_chosen, &declared, theirs));
-        }
-        None => (field.of, field.of_added) = (declared, None),
-    }
-}
-
 /// Gives a table that is being written, as it was just declared, what
 /// people added to it and chose of its columns, as its row says in this
 /// very write: each chosen icon, label and order of options by the
@@ -193,9 +111,11 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
         [&table.project, &table.name],
         |row| Ok((row.get(0)?, row.get(1)?)),
     ))?;
-    // What somebody called the table stands, as what they called a column does.
+    // What somebody called the table stands, as what they called a column does, and so does their saying
+    // its rows are written by what keeps it: a declaration that says so too stands over it (`byhand`).
     let (kept, shown) = kept.map_or((None, None), |(fields, shown)| (Some(fields), shown));
-    table.shown.title_chosen = crate::shown::Shown::read(shown).title_chosen;
+    let chosen = crate::shown::Shown::read(shown);
+    (table.shown.title_chosen, table.shown.by_hand_chosen) = (chosen.title_chosen, chosen.by_hand_chosen);
     let kept: Vec<Field> = kept.and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default();
     table.fields.retain(|field| !field.added);
     for field in &mut table.fields {
@@ -282,51 +202,6 @@ fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
     }
 }
 
-/// What a choice offers, as it is kept: each a lowercase word joined by
-/// dashes, once, in the order given.
-fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
-    let mut of: Vec<String> = Vec::new();
-    for option in written.iter().map(|option| kernel::text::slug(option)).filter(|option| !option.is_empty())
-    {
-        if !of.contains(&option) {
-            of.push(option);
-        }
-    }
-    if of.is_empty() {
-        return Err(Error::invalid(format!(
-            "`{field}` is a choice and needs what can be chosen: at least one thing, each a word or a few"
-        )));
-    }
-    if of.len() > plain::MOST {
-        return Err(Error::invalid(format!(
-            "a choice offers {} things at most, and `{field}` was given {}",
-            plain::MOST,
-            of.len()
-        )));
-    }
-    Ok(of)
-}
-
-/// Takes what a view says of the column `name` out of it: the column is gone.
-fn forget(view: &mut View, name: &str) {
-    for names in view.hides.iter_mut().chain(view.shown.order.iter_mut()) {
-        names.retain(|one| one != name);
-    }
-    if view.shown.freezes.as_deref() == Some(name) {
-        view.shown.freezes = None;
-    }
-    if let Some(figures) = &mut view.shown.figures {
-        figures.remove(name);
-    }
-    if let Some(widths) = &mut view.shown.widths {
-        widths.remove(name);
-    }
-    view.shown.widths.take_if(|widths| widths.is_empty());
-    view.forget_column(name);
-    view.group.take_if(|group| group == name);
-    view.done.take_if(|done| done == name);
-}
-
 /// Takes away the views the table's fields no longer allow (a board by a
 /// choice that is one no longer), as a declaration does; refused where
 /// that would leave the table none. Whether any went.
@@ -364,7 +239,7 @@ impl Collections {
 
     /// Refuses unless `by` may change what columns the table has, and
     /// the table is one whose columns can be.
-    fn shapes(table: &Collection, by: &Principal) -> Result<()> {
+    pub(crate) fn shapes(table: &Collection, by: &Principal) -> Result<()> {
         by.require(plain::SCOPE)?;
         if matches!(table.store, Store::Documents | Store::Mockups) {
             return Err(Error::conflict(format!(

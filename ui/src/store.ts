@@ -35,6 +35,7 @@ import { isLibrary } from './library.ts';
 import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
+import { switched } from './byhand.ts';
 import { reportedNow } from './modelsaid.ts';
 import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Handed, type Working } from './athand.ts';
 import { sayToast, type Toast } from './toasted.ts';
@@ -735,6 +736,11 @@ stream.on('collection.titled', (event) => {
   const { project, name, title } = event.data;
   const of = (one: Collection) => (one.name === name ? { ...one, title_chosen: title !== undefined && title !== one.title ? title : null } : one);
   if (collections.value[project]) collections.value = { ...collections.value, [project]: collections.value[project].map(of) };
+});
+// And who writes a table's rows, as somebody said it from its Details (`byhand.ts`): drawn at once, with nothing read again.
+stream.on('collection.by_hand', (event) => {
+  const { project, name, by_hand } = event.data;
+  if (collections.value[project]) collections.value = { ...collections.value, [project]: collections.value[project].map((one) => (one.name === name ? switched(one, by_hand === true) : one)) };
 });
 
 // A project's folder made a git repository, or one no longer, is said as its repository changing: whether it has a Git page is read with the projects.

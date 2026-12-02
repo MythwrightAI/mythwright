@@ -154,6 +154,7 @@ mod journals;
 mod kept;
 mod kept_agents;
 mod kept_door;
+mod keptby;
 mod keyed;
 mod keymap;
 mod kinded;

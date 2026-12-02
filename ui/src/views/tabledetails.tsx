@@ -20,15 +20,17 @@
 
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
+import { call } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { analysedOf } from '../analytics.ts';
 import { nameOf } from '../behaving.ts';
-import { offered } from '../byhand.ts';
+import { BY_KEEPER, BY_PEOPLE, byHand, offered, switched, WRITTEN_BY, writtenChoices } from '../byhand.ts';
+import { mayShape } from '../added.ts';
 import { toCsv } from '../csv.ts';
 import { saidOf } from '../edited.ts';
 import { besideLines } from '../gear.ts';
 import { mayChoose } from '../icons.ts';
-import { me, narrowTo, openTab, projectName, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, openTab, projectName, toast } from '../store.ts';
 import type { Tab } from '../tab.ts';
 import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
@@ -62,6 +64,30 @@ export function blueprintLine(table: Collection): Offered | null {
   if (!table.owner || declared === 'gone') return null;
   const owner = table.owner;
   return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, act: () => openTab({ kind: 'instance', id: owner }) };
+}
+
+/**
+ * The line of a table's settings that says who writes its rows, People or What keeps it (`byhand.ts`), for a table of
+ * plain records; offered to whoever may change its columns, as the daemon asks (`studio::byhand`), and said to the rest.
+ * Chosen, the table is drawn as it then is at once: the event that says so tells every other page.
+ */
+export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
+  if (tab.kind !== 'table' || table.name === 'board' || table.store === 'documents' || table.store === 'mockups') return null;
+  const write = async (by_hand: boolean) => {
+    const at = `/collections/${encodeURIComponent(table.project)}/${encodeURIComponent(table.name)}/by-hand`;
+    if ((await attempt(() => call('PUT', at, { by_hand }))) === undefined) return;
+    const kept = collections.value[table.project];
+    if (kept) collections.value = { ...collections.value, [table.project]: kept.map((one) => (one.name === table.name ? switched(one, by_hand) : one)) };
+  };
+  const may = mayShape(me.value?.principal.scopes ?? [], table);
+  return {
+    label: WRITTEN_BY,
+    mark: signs.person(),
+    hint: byHand(table) ? BY_PEOPLE : BY_KEEPER,
+    closed: may ? undefined : 'Saying who writes its rows takes changing its columns.',
+    sub: writtenChoices(table).map((one) => ({ label: one.label, chosen: one.chosen, closed: one.closed, act: () => void write(one.by_hand) })),
+    act: () => {},
+  };
 }
 
 /** The tables that sit beside `table`, each by the mark a table has in the side panel, opened in the drawer beside the page; without the heading. */
@@ -149,6 +175,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     lines: [
       ...(settings ?? []),
       ...(own?.() ?? []),
+      ...[writtenLine(tab, table)].filter((line) => line !== null),
       blueprint ? { ...blueprint, label: 'Source' } : { said: <span class="faint">Declared by no blueprint that is running</span> },
       { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
       { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },

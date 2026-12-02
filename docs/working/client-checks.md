@@ -390,7 +390,8 @@ part of itself; that one is not run alone.
   Columns shown as columns, read and not written; sorted by Last edited, held to edited by me and in
   the last day; the board offered nothing of them, Last edited turned on and off on its card's face;
   a card's form saying them under Details.
-- `byhand.mjs`: a table whose rows are not written by hand offers no editing.
+- `byhand.mjs`: a table whose rows are not written by hand offers no editing; a table said so from
+  its Details (Rows written by) is read-only at once and editable again when said back.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.

@@ -27,6 +27,7 @@
 // its tests can read it.
 
 import { tableCalled } from './called.ts';
+import { byHand } from './byhand.ts';
 import { actionsOf, pressed as isPressed } from './cardactions.ts';
 import type { Action } from './cardactions.ts';
 import { covers } from './holds.ts';
@@ -41,6 +42,7 @@ export interface SetTable extends Sitting {
   title?: string | null;
   title_chosen?: string | null;
   by_hand?: boolean | null;
+  by_hand_chosen?: boolean | null;
   takes?: string | null;
 }
 
@@ -156,7 +158,7 @@ export function setUpOf(sat: Sat<SetTable>[], column: string, held: string[], co
   const listed = new Set(groups.flatMap((group) => group.rows.map((one) => one.table)));
   const adds = sat
     .map(({ table }) => table)
-    .filter((table) => listed.has(table.name) && table.by_hand !== false && covers(held, 'records:write') && (!table.takes || covers(held, table.takes)))
+    .filter((table) => listed.has(table.name) && byHand(table) && covers(held, 'records:write') && (!table.takes || covers(held, table.takes)))
     .map((table) => ({ table: table.name, one: oneOf(table.name) }));
   return { groups, holds, adds };
 }

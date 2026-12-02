@@ -27,6 +27,7 @@ mod begun;
 pub(crate) mod behaved;
 mod bot;
 mod builders;
+mod byhand;
 mod channeldocs;
 mod clocked;
 mod coded;
@@ -115,6 +116,7 @@ pub fn router(app: App) -> Router {
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
+        .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())
         .merge(holding::routes())
