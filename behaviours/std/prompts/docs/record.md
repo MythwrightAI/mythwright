@@ -1,0 +1,1 @@
+- ${title}: the document `${doc}` of a library of `${project}` (`${cli} record show ${doc}`)

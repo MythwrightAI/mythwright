@@ -83,9 +83,20 @@ impl Agents {
 
     /// What `slot` is told of the others it may talk things over with in
     /// `channel`; nothing where it offers no discussions.
-    pub(crate) fn discussing_told(&self, channel: Option<&str>, slot: &str) -> String {
+    pub(crate) fn discussing_told(&self, channel: Option<&str>, slot: &str, of: Option<&str>) -> String {
         let offered = channel.and_then(|channel| self.inner.studio.channels.discussing(channel));
-        match offered.map(|settings| kernel::discussed::brief(&settings, slot)) {
+        // Each sentence in the words of `prompts/discussion/`.
+        let tell = |part: &str, with: &[(&str, &str)]| {
+            let prompt = match part {
+                "lead" => &crate::prompts::LEAD,
+                "advisor" => &crate::prompts::ADVISOR,
+                "peers" => &crate::prompts::PEERS,
+                "plans" => &crate::prompts::PLANS,
+                _ => &crate::prompts::TURNS,
+            };
+            self.told(prompt, of, with)
+        };
+        match offered.map(|settings| kernel::discussed::brief(&settings, slot, &tell)) {
             Some(said) if !said.is_empty() => format!("\n\n{said}"),
             _ => String::new(),
         }
@@ -170,10 +181,9 @@ impl Agents {
         let own = &studio::Channels::daemon("what an agent asked in a thread is shown of it");
         let said = self.inner.studio.channels.thread(own, root).await.unwrap_or_default();
         let shown: String = said.iter().map(|one| format!("[{}] {}\n", one.author_name, one.body)).collect();
-        let name =
-            self.inner.studio.channels.get(own, channel).await.map(|found| found.name).unwrap_or_default();
-        format!(
-            "You are in a thread in the channel #{name}. What was said in it, oldest first:\n{shown}\n{prompt}"
-        )
+        let found = self.inner.studio.channels.get(own, channel).await.ok();
+        let (name, of) = found.map(|found| (found.name, found.project)).unwrap_or_default();
+        let with = [("channel", name.as_str()), ("said", &shown), ("asked", &prompt)];
+        self.told(&crate::prompts::THREAD_SHOWN, of.as_deref(), &with)
     }
 }

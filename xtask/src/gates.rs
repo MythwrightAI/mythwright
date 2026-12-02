@@ -159,6 +159,8 @@ impl Scope {
         let mut touched = BTreeSet::new();
         // The client's files that changed, which its own gate checks.
         let mut client = Vec::new();
+        // Words of `behaviours/std/prompts/` that changed, by their name there.
+        let mut prompts: Vec<String> = Vec::new();
         for file in repo.changed_files() {
             let owner = members
                 .iter()
@@ -169,23 +171,29 @@ impl Scope {
                     touched.insert(member.name.clone());
                 }
                 // The behaviours that ship as JavaScript and their words are
-                // compiled into the crate that embeds them.
+                // compiled into the crate that embeds them; words the daemon
+                // tells agents itself, also into the crate that tells them
+                // (`prompt!`), found below by the name it gives them.
                 None if file.starts_with("behaviours/") => {
                     touched.insert("behaviours".to_string());
+                    if let Some(words) = file.strip_prefix("behaviours/std/prompts/") {
+                        prompts.push(format!("\"{words}\""));
+                    }
                 }
                 None if file.starts_with("ui/") => client.push(file),
                 None => return (Scope::Everything, Some(file)),
             }
         }
         // A file of the client's that Rust reads is named where it is read,
-        // by where it is: a crate that names one that changed is touched.
-        if !client.is_empty() {
+        // by where it is, and so are words a crate tells itself, by their
+        // name among the words: a crate that names one that changed is touched.
+        if !client.is_empty() || !prompts.is_empty() {
             for file in repo.files().iter().filter(|file| file.ends_with(".rs")) {
                 let Some(member) = members.iter().find(|m| file.starts_with(&format!("{}/", m.dir))) else {
                     continue;
                 };
                 let text = repo.read(file).unwrap_or_default();
-                if client.iter().any(|changed| text.contains(changed.as_str())) {
+                if client.iter().chain(&prompts).any(|changed| text.contains(changed.as_str())) {
                     touched.insert(member.name.clone());
                 }
             }

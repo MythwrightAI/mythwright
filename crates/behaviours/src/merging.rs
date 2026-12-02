@@ -224,11 +224,22 @@ pub(crate) fn after(plan: &mut Plan<'_>, item: &str, merging: &Merging, came: &m
             return Some(());
         }
     }
+    // The card's words, for the agent that takes it, in words a person may change.
+    let with = json!({ "item": item, "command": merging.after, "words": words });
+    let put = |file: &str| json!({ "parts": [{ "from": file, "with": with }] });
+    let told = vec![
+        ("fix-title".to_string(), "text.put", put("merge/fix-title.md")),
+        ("fix-body".to_string(), "text.put", put("merge/fix-body.md")),
+    ];
+    if !plan.all(told) {
+        return None;
+    }
+    let said = |key: &str| plan.view.done(key).and_then(|done| done.ended()).map(|out| text_at(out, "/text"));
     let project = plan.text("project").to_string();
     let added = json!({
         "project": project,
-        "title": format!("Put right what {item}'s merge broke"),
-        "body": format!("{broke}:\n\n{words}"),
+        "title": said("fix-title").unwrap_or_default(),
+        "body": said("fix-body").unwrap_or_default(),
         "fields": { "fixes": [item] },
     });
     plan.decide("follow-up", "board.add", added)?;

@@ -117,6 +117,7 @@ impl Shaped {
                     catalog::theme_of(&path).and_then(|id| crate::themes::read(id, &text).err())
                 }
                 Some(Kind::Package) => package_said(&text),
+                Some(Kind::Prompt) => prompt_said(&path, &text),
                 _ => None,
             };
             match why {
@@ -218,6 +219,16 @@ impl Shaped {
             let _ = self.keep(move |state| drop(state.refused.remove(&owned)), None).await;
         }
     }
+}
+
+/// Why words the daemon tells agents itself, changed here, will not do,
+/// where they will not: a blank they are not handed, or one whose words
+/// are read back from what the agent answers left out. They are passed
+/// over for what ships as they are told (`blocks::told`); this says so.
+fn prompt_said(path: &str, text: &str) -> Option<String> {
+    let mut told = agents::prompts::PROMPTS.iter().chain(deciding::prompts::PROMPTS);
+    let prompt = told.find(|prompt| catalog::of_words(prompt.name).as_deref() == Some(path))?;
+    prompt.unfit(text)
 }
 
 /// Why a package's manifest changed here cannot be read, where it cannot.

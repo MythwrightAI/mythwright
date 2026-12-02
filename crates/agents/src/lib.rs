@@ -63,7 +63,9 @@ mod path;
 pub mod performed;
 mod picking;
 pub mod pins;
+mod plans;
 pub mod present;
+pub mod prompts;
 pub mod real;
 mod remembered;
 pub mod removed;
@@ -121,7 +123,7 @@ pub use turns::{TurnInfo, TurnRequest};
 // beside what it offers.
 pub use extensions::{
     Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
-    declared, extension, handed, program, running,
+    declared, extension, handed, planned, program, running,
 };
 
 /// Where the daemon keeps what each package's program said it offers.
@@ -233,6 +235,10 @@ pub struct Slot {
     /// fetch pages with what it has of its own for that. What that is in
     /// a particular program is its package's to say (`turn.web`).
     pub web: bool,
+    /// Whether it is asked to list its steps before it starts, and keep
+    /// the list as it goes (one sentence more in what it is told): off unless somebody says so,
+    /// since it changes what the agent is told.
+    pub steps: bool,
     pub active: bool,
     /// It is given no more work, and is stopped when what it has in hand
     /// is finished.
@@ -302,6 +308,9 @@ pub struct SlotSpec {
     /// Whether its program may use the web unasked; unsaid, it is as it
     /// was, and a new one's may not.
     pub web: Option<bool>,
+    /// Whether it is asked to list its steps; unsaid, it is as it was, and
+    /// a new one is not.
+    pub steps: Option<bool>,
     /// The environment of its project's it works under; unsaid, it is as
     /// it was, and a new one works under none. The empty text is none.
     pub environment: Option<String>,
@@ -406,11 +415,12 @@ fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         web: row.get::<_, i64>(20)? != 0,
         since: row.get(21)?,
         environment: row.get(22)?,
+        steps: row.get::<_, i64>(23)? != 0,
     })
 }
 
 const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps";
 
 impl Agents {
     pub async fn open(

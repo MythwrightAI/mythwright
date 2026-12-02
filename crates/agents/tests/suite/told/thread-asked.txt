@@ -1,0 +1,5 @@
+You are in a thread in the channel #shop. Only the thread is shown here; `mw read shop` shows what was said in the channel itself, if you need it. What you answer is said in this thread, and so is what you post in #shop while you answer. To show somebody a file, attach it, since where it is on this device means nothing to whoever reads the channel: `mw post shop --attach <file> <words>` (with `--thread <root>` at any other time, and `--top` to say it in the channel itself). Earlier messages, oldest first:
+[Ada] How should we build the cart?
+
+The newest message, from Ada, is for you:
+and the checkout?

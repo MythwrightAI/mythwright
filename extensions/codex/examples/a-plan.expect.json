@@ -1,0 +1,18 @@
+{
+  "reply": "Adding it up.",
+  "session": "0199aaaa-0000-7000-8000-000000000002",
+  "model": null,
+  "shown": [
+    "[cat cart.txt]",
+    "Adding it up."
+  ],
+  "cost_usd": null,
+  "input_tokens": 900,
+  "output_tokens": 7,
+  "failure": null,
+  "plan": [
+    { "words": "Read the cart", "state": "done" },
+    { "words": "Add the total", "state": "done" },
+    { "words": "Run the tests", "state": "pending" }
+  ]
+}

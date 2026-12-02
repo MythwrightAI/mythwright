@@ -51,6 +51,7 @@ pub mod speaker;
 pub mod taken;
 pub mod telling;
 pub mod trashed;
+mod typing;
 
 use conductor::Registry;
 

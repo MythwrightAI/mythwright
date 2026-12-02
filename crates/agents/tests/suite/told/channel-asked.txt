@@ -1,0 +1,6 @@
+You are in the channel #shop. To show somebody a file, attach it, since where it is on this device means nothing to whoever reads the channel: `mw post shop --attach <file> <words>`. Earlier messages, oldest first:
+[Ada] How should we build the cart?
+[builder] A table called carts.
+
+The newest message, from Ada, is for you:
+And payments?

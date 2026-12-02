@@ -278,6 +278,7 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("signins", json!(slot.signins)),
         ("outlives", json!(on(slot.outlives))),
         ("web", json!(on(slot.web))),
+        ("steps", json!(on(slot.steps))),
     ] {
         params.insert(name.into(), value);
     }
@@ -306,6 +307,7 @@ fn said(spec: &SlotSpec) -> Fields {
         ("signins", spec.signins.as_ref().map(|said| json!(said))),
         ("outlives", on(&spec.outlives)),
         ("web", on(&spec.web)),
+        ("steps", on(&spec.steps)),
         ("joins", spec.channel.as_ref().map(|said| json!(said))),
     ] {
         if let Some(value) = value {
@@ -363,11 +365,14 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     if spec.web.is_none() {
         spec.web = word(text(more, "web"))?;
     }
+    if spec.steps.is_none() {
+        spec.steps = word(text(more, "steps"))?;
+    }
     // What was said both ways is said by name: under `params` it is passed over.
     for name in ["role", "rank", "instructions", "adapter", "model", "permission", "holds", "reads"] {
         more.remove(name);
     }
-    for name in ["changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web"] {
+    for name in ["changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps"] {
         more.remove(name);
     }
     Ok(())
@@ -379,7 +384,8 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
     let before = before?;
     fn program(slot: &Slot) -> impl PartialEq + '_ {
         let words = (&slot.adapter, &slot.model, &slot.permission_mode, &slot.git, &slot.environment);
-        (words, slot.wall, &slot.reads, &slot.changes, slot.web, slot.outlives, &slot.signins, &slot.secrets)
+        let more = (slot.web, slot.outlives, slot.steps);
+        (words, slot.wall, &slot.reads, &slot.changes, more, &slot.signins, &slot.secrets)
     }
     let mut came = Vec::new();
     if !before.active && after.active {

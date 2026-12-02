@@ -28,6 +28,8 @@ struct Stub {
     dir: PathBuf,
     extension: Arc<Extension>,
     said: Arc<Mutex<Vec<String>>>,
+    /// Each plan as it was said, a task at a time as its words and state.
+    plans: Arc<Mutex<Vec<Vec<String>>>>,
 }
 
 impl Drop for Stub {
@@ -60,6 +62,13 @@ case "$prompt" in
   *crash*) echo "warming up" >&2; echo "boom: out of credits" >&2; exit 3 ;;
   *refuse*) printf '{{"kind":"end","bad":true,"text":"I cannot do that","talk":"s-1"}}\n'; exit 0 ;;
   *hang*) sleep 300 & echo $! > "{here}/child"; echo $$ >> "{here}/child"; wait ;;
+  *plan*)
+    printf '%s' "${{LISTS_ITS_STEPS:-unset}}" > "{here}/steps"
+    printf '{{"kind":"plan","tasks":[{{"what":"Read it","done":false}},{{"what":"Write it","done":false}}]}}\n'
+    printf '{{"kind":"plan","tasks":[{{"what":"Read it","done":false}},{{"what":"Write it","done":false}}]}}\n'
+    printf '{{"kind":"plan","tasks":[{{"what":"Read it","done":true}},{{"what":"Write it","done":false}}]}}\n'
+    printf '{{"kind":"end","bad":false,"text":"Planned.","talk":"s-1"}}\n'
+    exit 0 ;;
 esac
 printf '{{"kind":"start","talk":"s-1"}}\n'
 printf 'this line is not json and must be ignored\n'
@@ -91,6 +100,9 @@ agent:
       args: ["--model", "${{ turn.model }}"]
     - when: ${{ turn.session != null }}
       args: ["--carry-on", "${{ turn.session }}"]
+  env:
+    - when: ${{ turn.steps == true }}
+      set: {{ LISTS_ITS_STEPS: "yes" }}
   input: ${{ turn.prompt }}
   output:
     - when: ${{ event.talk != null }}
@@ -101,6 +113,11 @@ agent:
     - when: ${{ event.kind == "step" }}
       each: ${{ event.parts }}
       show: '${{ item.tool != null ? "[" + item.tool + "]" : null }}'
+    - when: ${{ event.kind == "plan" }}
+      plan:
+        tasks: ${{ event.tasks }}
+        words: ${{ task.what }}
+        state: '${{ task.done == true ? "done" : "pending" }}'
     - when: ${{ event.kind == "end" }}
       reply: ${{ event.text }}
       cost_usd: ${{ event.cost }}
@@ -124,17 +141,19 @@ agent:
         program = program.display()
     );
     let extension = Extension::load(&manifest).unwrap_or_else(|problems| panic!("{problems:#?}"));
-    Stub { dir, extension: Arc::new(extension), said: Arc::default() }
+    Stub { dir, extension: Arc::new(extension), said: Arc::default(), plans: Arc::default() }
 }
 
 impl Stub {
     fn turn(&self, prompt: &str, session: Option<&str>) -> Turn {
-        let said = self.said.clone();
+        let (said, plans) = (self.said.clone(), self.plans.clone());
         Turn {
             slot: "builder".into(),
             principal: ada(),
             system: "You are builder.".into(),
             prompt: prompt.into(),
+            kind: "task".into(),
+            options: Vec::new(),
             session: session.map(str::to_string),
             model: Some("quick".into()),
             workdir: self.dir.clone(),
@@ -145,8 +164,13 @@ impl Stub {
             permission_mode: "edit".into(),
             cli: Some(self.dir.join("bin").join(brand::CLI)),
             web: false,
+            steps: false,
             cancel: Cancel::new(),
             progress: Arc::new(move |text: &str| said.lock().unwrap().push(text.to_string())),
+            planned: Arc::new(move |plan: &[agents::planned::Task]| {
+                let tasks = plan.iter().map(|task| format!("{}: {:?}", task.words, task.state)).collect();
+                plans.lock().unwrap().push(tasks);
+            }),
             kept: None,
         }
     }
@@ -183,6 +207,32 @@ async fn a_turn_is_started_and_read_the_way_the_package_says() {
     let args: Vec<String> = stub.read("args").lines().map(str::to_string).collect();
     assert_eq!(args, ["run", "--quiet", "--about", "You are builder.", "--model", "quick"]);
     assert!(!args.iter().any(|arg| arg.contains("Build the cart")), "and is never on the command line");
+}
+
+#[tokio::test]
+async fn a_turns_plan_is_said_each_time_it_changes_and_its_program_is_told_to_keep_one_only_when_asked() {
+    let stub = stub();
+    let reply = stub.adapter().run(stub.turn("plan the cart", None)).await.unwrap();
+    assert_eq!(reply.text, "Planned.");
+    assert_eq!(
+        *stub.plans.lock().unwrap(),
+        [vec!["Read it: Pending", "Write it: Pending"], vec!["Read it: Done", "Write it: Pending"]],
+        "the whole list, each time it changes, and not again when it is said the same"
+    );
+    assert_eq!(
+        stub.read("steps"),
+        "unset",
+        "an agent not asked to list its steps is started as it always is"
+    );
+
+    let mut asked = stub.turn("plan the cart", None);
+    asked.steps = true;
+    stub.adapter().run(asked).await.unwrap();
+    assert_eq!(
+        stub.read("steps"),
+        "yes",
+        "one that is asked is started as its package says turns its list on"
+    );
 }
 
 #[tokio::test]

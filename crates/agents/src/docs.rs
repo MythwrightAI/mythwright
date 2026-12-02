@@ -23,7 +23,7 @@ use serde::Serialize;
 use studio::docs::{Doc, Kept};
 use studio::documents;
 
-use crate::Agents;
+use crate::{Agents, prompts};
 
 /// An entry of a channel's documents, as somebody may see it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -156,14 +156,19 @@ impl Agents {
     /// the documents it keeps that the agent may read, each by what it is
     /// called and where it is, with the command that reads it. Nothing
     /// where the channel says neither, or the agent may read none of them.
-    pub(crate) async fn docs_told(&self, channel: Option<&str>, agent: &Principal) -> String {
+    pub(crate) async fn docs_told(
+        &self,
+        channel: Option<&str>,
+        agent: &Principal,
+        of: Option<&str>,
+    ) -> String {
         let Some(channel) = channel else { return String::new() };
         let channels = &self.inner.studio.channels;
         // As the agent reads the channel, which it is asked in.
         let Ok(reader) = channels.may_read(channel, agent).await else { return String::new() };
         let described = match channels.get(&reader, channel).await {
             Ok(found) if !found.topic.trim().is_empty() => {
-                format!("\n\nThe channel you are asked in says what it is for: {}", found.topic.trim())
+                format!("\n\n{}", self.told(&prompts::DESCRIBED, of, &[("topic", found.topic.trim())]))
             }
             _ => String::new(),
         };
@@ -177,22 +182,24 @@ impl Agents {
                 seen.path.unwrap_or_default(),
             );
             lines.push(match seen.kind {
-                "file" => format!(
-                    "- {title}: the file `{path}` of `{project}` (`{cli} file read {project} {path}`)"
-                ),
-                _ => format!(
-                    "- {title}: the document `{}` of a library of `{project}` (`{cli} record show {}`)",
-                    seen.doc, seen.doc
-                ),
+                "file" => {
+                    let with =
+                        [("title", title.as_str()), ("path", &path), ("project", &project), ("cli", cli)];
+                    self.told(&prompts::DOC_FILE, of, &with)
+                }
+                _ => {
+                    let with =
+                        [("title", title.as_str()), ("doc", &seen.doc), ("project", &project), ("cli", cli)];
+                    self.told(&prompts::DOC_RECORD, of, &with)
+                }
             });
         }
         match lines.is_empty() {
             true => described,
-            false => format!(
-                "{described}\n\nThe channel you are asked in keeps these documents to hand. Read the ones that bear \
-                 on what you are asked:\n{}",
-                lines.join("\n")
-            ),
+            false => {
+                let kept = self.told(&prompts::KEPT, of, &[("documents", &lines.join("\n"))]);
+                format!("{described}\n\n{kept}")
+            }
         }
     }
 }
@@ -204,7 +211,7 @@ impl Agents {
     /// each by its name and size with the command that reads it, and
     /// never what is in it. Nothing where the conversation is about no
     /// card, or the card has nothing attached.
-    pub(crate) async fn attached_told(&self, thread: &str, agent: &Principal) -> String {
+    pub(crate) async fn attached_told(&self, thread: &str, agent: &Principal, of: Option<&str>) -> String {
         let Some(card) = deciding::spent::card_in(thread) else { return String::new() };
         // Most cards have nothing attached: that is asked by one look, and
         // the card and who may read it only where something is.
@@ -223,18 +230,25 @@ impl Agents {
                     size if size >= 1024 => format!("{} KB", size.div_ceil(1024)),
                     size => format!("{size} bytes"),
                 };
-                format!(
-                    "- {} ({}, {size}), attached by {}: `{cli} attachment {} --out <file>`",
-                    one.name, one.media, one.who, one.id
-                )
+                let with = [
+                    ("name", one.name.as_str()),
+                    ("media", &one.media),
+                    ("size", &size),
+                    ("who", &one.who),
+                    ("cli", cli),
+                    ("id", &one.id),
+                ];
+                self.told(&prompts::ATTACHMENT, of, &with)
             })
             .collect();
         match lines.is_empty() {
             true => String::new(),
-            false => format!(
-                "\n\n{card} has these attached. Read the ones that bear on what you are asked:\n{}",
-                lines.join("\n")
-            ),
+            false => {
+                format!(
+                    "\n\n{}",
+                    self.told(&prompts::ATTACHED, of, &[("card", card), ("attached", &lines.join("\n"))])
+                )
+            }
         }
     }
 }

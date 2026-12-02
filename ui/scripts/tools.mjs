@@ -233,8 +233,8 @@ try {
       });
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
-  const asking = page.locator('.channel > .split .asking-button');
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  const asking = page.locator('.channel > .split .agents-pill');
+  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
   await asking.click();
   await askable.waitFor();
   const asked = await whole(askable);
@@ -634,7 +634,7 @@ try {
   await panel.waitFor({ state: 'detached' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  const narrow = page.locator('.asking-button').last();
+  const narrow = page.locator('.agents-pill').last();
   await narrow.waitFor();
   await narrow.click();
   await askable.waitFor();

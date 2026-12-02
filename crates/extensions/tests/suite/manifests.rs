@@ -102,6 +102,10 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             if !reading.reply.refused.is_empty() {
                 got["refused"] = json!(reading.reply.refused);
             }
+            // Its list of tasks as it last said it, where it said one.
+            if let Some(plan) = &reading.plan {
+                got["plan"] = json!(plan);
+            }
             assert_eq!(got, expected, "{}", path.display());
             read += 1;
         }
@@ -133,9 +137,23 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             let cli = (case["cli"] != json!(false)).then(|| Path::new(CLI_PATH));
             let mut turn = asked(permission, said("model"), said("session"), cli);
             turn.web = case["web"] == json!(true);
+            turn.steps = case["steps"] == json!(true);
             let expected: Vec<String> =
                 case["args"].as_array().unwrap().iter().map(|arg| filled(arg.as_str().unwrap())).collect();
             assert_eq!(extension.started_with(&turn), expected, "{name}, held to `{permission}`: {case}");
+            // And the variables it is given beside what any program is,
+            // where the case says: none where it says none.
+            let env: Vec<(String, String)> = case["env"]
+                .as_object()
+                .map(|env| {
+                    env.iter().map(|(name, holds)| (name.clone(), filled(holds.as_str().unwrap()))).collect()
+                })
+                .unwrap_or_default();
+            assert_eq!(
+                extension.started_with_env(&turn),
+                env,
+                "{name}'s variables, held to `{permission}`: {case}"
+            );
             held.insert(permission.to_string());
         }
         for permission in extension.permissions() {
@@ -156,6 +174,8 @@ fn asked(permission: &str, model: Option<&str>, session: Option<&str>, cli: Opti
         principal: ada(),
         system: SYSTEM.into(),
         prompt: PROMPT.into(),
+        kind: "task".into(),
+        options: Vec::new(),
         session: session.map(str::to_string),
         model: model.map(str::to_string),
         workdir: PathBuf::from("/work"),
@@ -166,8 +186,10 @@ fn asked(permission: &str, model: Option<&str>, session: Option<&str>, cli: Opti
         permission_mode: permission.into(),
         cli: cli.map(Path::to_path_buf),
         web: false,
+        steps: false,
         cancel: Cancel::new(),
         progress: Arc::new(|_: &str| {}),
+        planned: Arc::new(|_: &[extensions::planned::Task]| {}),
         kept: None,
     }
 }
@@ -299,4 +321,32 @@ fn a_package_brings_behaviours_from_files_of_its_folder_it_names_and_is_refused_
         outside.join("\n").contains("a file of the package's `blueprints/` folder that ends `.js`"),
         "{outside:?}"
     );
+}
+
+#[test]
+fn a_plan_rule_needs_its_list_and_words_a_task_rule_its_id_and_env_a_mapping_to_set() {
+    let wrong = r#"
+extension: planner
+agent:
+  program: planner
+  env:
+    - when: ${ turn.steps == true }
+  output:
+    - when: ${ event.type == "plan" }
+      plan: { words: ${ task.text }, order: 1 }
+    - when: ${ event.type == "task" }
+      task: { words: ${ event.text } }
+    - when: ${ event.type == "result" }
+      reply: ${ event.text }
+"#;
+    let Err(problems) = Extension::load(wrong) else { panic!("this must not load") };
+    let all = problems.join("\n");
+    for expected in [
+        "`agent.env[0].set` is needed",
+        "`agent.output[0].plan.order` is not a known field",
+        "`agent.output[0].plan` needs `tasks`",
+        "`agent.output[1].task` needs `id`",
+    ] {
+        assert!(all.contains(expected), "missing: {expected}\n{all}");
+    }
 }

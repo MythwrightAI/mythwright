@@ -1,0 +1,1 @@
+You may commit your own work with git. The repository's settings and hooks, and branches that are not yours, are not yours to change; what you leave uncommitted is committed for you when you have finished.

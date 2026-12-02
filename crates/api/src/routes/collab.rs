@@ -43,6 +43,33 @@ pub fn routes() -> Router<App> {
         .route("/packages/{name}/update", post(extension_update))
 }
 
+/// An agent as a request to add or change one says it: what it leaves
+/// unsaid is as it was, or as a new one's is.
+pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
+    Ok(SlotSpec {
+        name: required(body, "name")?.to_string(),
+        adapter: text(body, "adapter").map(str::to_string),
+        model: text(body, "model").map(str::to_string),
+        project: text(body, "project").map(str::to_string),
+        channel: text(body, "channel").map(str::to_string),
+        instructions: text(body, "instructions").map(str::to_string),
+        scopes: strings(body, "scopes"),
+        permission_mode: text(body, "permission_mode").map(str::to_string),
+        signins: strings(body, "signins"),
+        role: body.get("role").and_then(Value::as_str).map(str::to_string),
+        rank: body.get("rank").and_then(Value::as_i64),
+        wall: agents::walled::said(body.get("wall"))?,
+        reads: strings(body, "reads"),
+        changes: strings(body, "changes"),
+        git: text(body, "git").map(str::to_string),
+        secrets: strings(body, "secrets"),
+        outlives: agents::running::said(body.get("outlives"))?,
+        web: agents::running::said_of_the_web(body.get("web"))?,
+        steps: agents::running::said_of_steps(body.get("steps"))?,
+        environment: text(body, "environment").map(str::to_string),
+    })
+}
+
 pub(super) fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
     body.get(key)
         .and_then(Value::as_array)
@@ -792,27 +819,7 @@ async fn agent_add(
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let spec = SlotSpec {
-        name: required(&body, "name")?.to_string(),
-        adapter: text(&body, "adapter").map(str::to_string),
-        model: text(&body, "model").map(str::to_string),
-        project: text(&body, "project").map(str::to_string),
-        channel: text(&body, "channel").map(str::to_string),
-        instructions: text(&body, "instructions").map(str::to_string),
-        scopes: strings(&body, "scopes"),
-        permission_mode: text(&body, "permission_mode").map(str::to_string),
-        signins: strings(&body, "signins"),
-        role: body.get("role").and_then(Value::as_str).map(str::to_string),
-        rank: body.get("rank").and_then(Value::as_i64),
-        wall: agents::walled::said(body.get("wall"))?,
-        reads: strings(&body, "reads"),
-        changes: strings(&body, "changes"),
-        git: text(&body, "git").map(str::to_string),
-        secrets: strings(&body, "secrets"),
-        outlives: agents::running::said(body.get("outlives"))?,
-        web: agents::running::said_of_the_web(body.get("web"))?,
-        environment: text(&body, "environment").map(str::to_string),
-    };
+    let spec = slot_asked(&body)?;
     let more = crate::byhand::more_of(&body);
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;

@@ -5,8 +5,18 @@
 
 use std::collections::BTreeSet;
 
-use deciding::finished::{Checked, Said, after, checked, cut, named, said, told};
+use deciding::finished::{Checked, Said, checked, cut, named, said};
 use deciding::turn::{Worked, worked};
+
+/// The checklist, told in the words as they ship.
+fn told(item: &str, finish: &[String], later: &[String], card: &str) -> String {
+    deciding::finished::told(item, finish, later, card, &deciding::prompts::shipped)
+}
+
+/// What is asked once its time ran out, in the words as they ship.
+fn after(item: &str, checklist: &str) -> String {
+    deciding::finished::after(item, checklist, &deciding::prompts::shipped)
+}
 
 fn steps() -> Vec<String> {
     vec!["its tests pass".into(), "the docs it changes say what is new".into()]

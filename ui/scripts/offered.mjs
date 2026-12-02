@@ -3,8 +3,9 @@
 // beside a channel cut a thread's list off under its tabs), over
 // none of what it is offered for, and nothing moved by its coming. Who can
 // be named after an @ in a composer (`offeredWhole`, the arrows still
-// marking in it and Escape putting it away), the composer's two menus
-// (`toolMenuWhole`) and who can be named on a record (`taggedWhole`).
+// marking in it and Escape putting it away), the composer's menu of lines
+// (`toolMenuWhole`), the list of a channel's agents its pill opens
+// (`agentsWhole`) and who can be named on a record (`taggedWhole`).
 // `carried.mjs` asks the first two of the channel's own box, of one written
 // at length and of a thread's in the panel beside it, at three widths and a
 // phone's; `toolscard.mjs` the third, in the panel's card form.
@@ -133,7 +134,7 @@ export async function offeredWhole(page, expect, scope, said, shot = null, wide 
 }
 
 /**
- * Opens the menu a tool of the composer in `scope` opens (`Ask an agent or a bot`, `Kind of line`), holds it by its
+ * Opens the menu a tool of the composer in `scope` opens (`Kind of line`), holds it by its
  * boxes, over none of the tools, with nothing of the composer moved, and puts it away by its tool again.
  */
 export async function toolMenuWhole(page, expect, scope, tool, menu, said, shot = null) {
@@ -151,6 +152,27 @@ export async function toolMenuWhole(page, expect, scope, tool, menu, said, shot 
   expect(`${said}: the first line of ${menu} to be pressed where it is`, await opened.getByRole('menuitem').first().evaluate((one) => document.elementFromPoint(one.getBoundingClientRect().left + 8, one.getBoundingClientRect().top + 8)?.closest('[role=menuitem]') === one));
   // Put away by the tool that opened it, as a person does.
   await button.click();
+  await opened.waitFor({ state: 'detached' });
+}
+
+/**
+ * Opens the list of a channel's agents and bots from the pill over the composer in `scope` (`views/agentspill.tsx`),
+ * holds it by its boxes, over none of the pill, with nothing of the composer moved, and puts it away by the pill again.
+ */
+export async function agentsWhole(page, expect, scope, said, shot = null) {
+  const before = await composerAt(page, scope);
+  const pill = page.locator(`${scope} .agents-pill`);
+  await pill.click();
+  const name = 'Agents and bots in this channel';
+  const opened = page.getByRole('dialog', { name });
+  await opened.waitFor();
+  await floatsWhole(page, expect, { list: `.floated[role=dialog][aria-label="${name}"]`, clear: [`${scope} .agents-pill`], lines: '.agents-line', said: `${said}, ${name}` });
+  if (shot) await page.screenshot({ path: shot });
+  const after = await composerAt(page, scope);
+  expect(`${said}: nothing of the composer to move as ${name} opened, was ${JSON.stringify(before)}, is ${JSON.stringify(after)}`, JSON.stringify(before) === JSON.stringify(after));
+  // A press in it is in it: the first line's Ask is pressed where it is.
+  expect(`${said}: the first Ask of ${name} to be pressed where it is`, await opened.locator('.agents-ask').first().evaluate((one) => document.elementFromPoint(one.getBoundingClientRect().left + 8, one.getBoundingClientRect().top + 8)?.closest('.agents-ask') === one));
+  await pill.click();
   await opened.waitFor({ state: 'detached' });
 }
 
