@@ -61,7 +61,6 @@ import { copyName } from '../viewmenu.ts';
 import type { LayoutMenuProps } from './layouts.tsx';
 import { TableTools, TableWith, useTableTools } from './tabletools.tsx';
 import { note, Titled } from './pagehead.tsx';
-import { TableDetails } from './tabledetails.tsx';
 import type { Detail } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
@@ -570,9 +569,12 @@ export function BoardView({ project }: { project: string }) {
       panel={() => (
         <TableTools
           tools={tools}
-          what="card"
           layout={layoutOf}
-          details={() => <TableDetails tab={{ kind: 'board', project }} table={table} rows={every} what="card" every={everyCard} lead={() => startDetails(project, 'board')} doings={toolDetails} />}
+          tune={tune}
+          view={view}
+          of={{ project, name: 'board' }}
+          then={reload}
+          details={{ tab: { kind: 'board', project }, table, rows: every, what: 'card', every: everyCard, lead: () => startDetails(project, 'board'), doings: toolDetails }}
         />
       )}
     >
@@ -611,7 +613,7 @@ export function BoardView({ project }: { project: string }) {
                 duplicate: () => void save((view, _, all) => ({ name: copyName(view.name, all.map((one) => one.name)), kind: view.kind }), true),
                 // A view of the reader's own is shared by whoever may change a card.
                 share: writes ? () => settle((name) => shareView(project, 'board', name)) : undefined,
-                settings: () => tools.show('layout'),
+                settings: () => tools.show('', true),
                 remove: layoutOf.onRemove,
               },
               renamed,

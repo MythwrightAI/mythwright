@@ -18,7 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, openLayout } from './gear.mjs';
+import { closeTools, openGroup } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -144,10 +144,8 @@ try {
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first().click();
   await page.getByRole('heading', { name: 'Shop docs', level: 1 }).waitFor();
   await line('Prices').waitFor();
-  // How it is laid out is the Layout tab of its Tools panel.
-  const grouping = (await openLayout(page)).getByRole('combobox', { name: 'Group by' });
-  await grouping.waitFor();
-  await grouping.selectOption({ label: 'Tags' });
+  // What it is gathered by is the Group line of its Tools panel.
+  await (await openGroup(page)).getByRole('radio', { name: 'Tags', exact: true }).click();
   const band = (name) => page.locator('.bands-band', { has: page.locator('.bands-head', { hasText: name }) });
   await band('money').locator('.library-line', { hasText: 'Returns' }).waitFor();
   await band('visiting').locator('.library-line', { hasText: 'Opening hours' }).waitFor();

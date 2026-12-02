@@ -99,6 +99,14 @@ const FILTER = 'M2.4 4h11.2M4.4 8h7.2M6.4 12h3.2';
 const SORT = 'M5 13V3M2.8 5.2L5 3l2.2 2.2M11 3v10M8.8 10.8L11 13l2.2-2.2';
 // Three things and what links them: a workspace's graph.
 const GRAPH = 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1';
+// Of the Tools panel beside a table: what a view shows (an eye), what gathers its rows (bands), what acts on a table
+// by itself (a bolt), a chart's bars, and the way back to the list it was opened from.
+const EYE = 'M1.8 8c1.5-2.8 3.6-4.2 6.2-4.2s4.7 1.4 6.2 4.2c-1.5 2.8-3.6 4.2-6.2 4.2S3.3 10.8 1.8 8zM8 6.2a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z';
+const BANDS = 'M2.4 3.2h11.2M2.4 6.2h7M2.4 9.8h11.2M2.4 12.8h7';
+const BOLT = 'M9 1.8L3.6 9h4l-.8 5.2L12.4 7h-4z';
+const BARS = 'M2.6 13.2h10.8M4.2 13.2V8.4M7.2 13.2V4M10.2 13.2V6.6M13.2 13.2V9.8';
+const BACK = 'M10 3.6L5.6 8l4.4 4.4';
+const ON = 'M6 3.6L10.4 8 6 12.4';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -146,6 +154,12 @@ export const signs = {
   setUp: (size = 14) => <Sign d={SET_UP} size={size} />,
   seek: (size = 15) => <Sign d={SEEK} size={size} />,
   filter: () => <Sign d={FILTER} />,
+  eye: () => <Sign d={EYE} />,
+  bands: () => <Sign d={BANDS} />,
+  bolt: () => <Sign d={BOLT} />,
+  bars: () => <Sign d={BARS} />,
+  back: (size = 16) => <Sign d={BACK} size={size} />,
+  on: () => <Sign d={ON} size={12} />,
   sort: () => <Sign d={SORT} />,
   topic: (size = 15) => <Sign d={TOPIC} size={size} />,
   page: (size = 15) => <Sign d={PAGE} size={size} />,

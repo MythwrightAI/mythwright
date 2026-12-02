@@ -50,6 +50,7 @@ import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { FindBox, useViewsKept } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
+import type { TuneProps } from './viewtune.tsx';
 import { thingSaid, whoSaid } from '../stamps.ts';
 import { daySaid } from '../filtering.ts';
 import { calledIn } from './layouts.tsx';
@@ -262,6 +263,22 @@ function sayIn(fields: Field[]): (field: string, thing: string) => string {
   };
 }
 
+/** What a view's Filter and Sort are drawn with: the dropdowns under its tabs, and the lines of its Tools panel. */
+export function tuneOf(views: Views, rows: Row[] | null, counted: { count: number; of: number } | null, what: string): TuneProps {
+  return {
+    at: views.at,
+    fields: views.heads.fields,
+    rows: rows ?? [],
+    filter: views.filter,
+    sorts: views.sorts,
+    onFilter: views.setFilter,
+    onSorts: views.setSorts,
+    say: sayIn(views.heads.fields),
+    what,
+    single: views.layout === 'table' && (counted?.of ?? 0) >= SORTED_ONE ? `A table of ${SORTED_ONE.toLocaleString()} rows or more is sorted by one column at a time` : undefined,
+  };
+}
+
 /** Why a table is sorted by one column at a time: past so many rows the daemon sorts a window by one (`windowed::window::SMALL`). */
 const SORTED_ONE = 10_000;
 
@@ -273,7 +290,7 @@ const SORTED_ONE = 10_000;
  * drawer (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab
  * says those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'layout') => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -285,8 +302,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     rename: views.menu.onRename,
     duplicate: views.duplicate,
     share: views.share,
-    // Where the page has a Tools panel the layout is its Layout tab, as a board's tab menu has it.
-    settings: () => (onTool ? onTool('layout') : setOpen(true)),
+    // Where the page has a Tools panel its settings are the panel's list, as a board's tab menu has it.
+    settings: () => (onTool ? onTool('') : setOpen(true)),
     remove: views.menu.onRemove,
   }, renamed);
   const box = useRef<HTMLDivElement>(null);
@@ -303,18 +320,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
       window.removeEventListener('keydown', away);
     };
   }, [open]);
-  const tune = {
-    at: views.at,
-    fields: views.heads.fields,
-    rows: rows ?? [],
-    filter: views.filter,
-    sorts: views.sorts,
-    onFilter: views.setFilter,
-    onSorts: views.setSorts,
-    say: sayIn(views.heads.fields),
-    what,
-    single: views.layout === 'table' && (counted?.of ?? 0) >= SORTED_ONE ? `A table of ${SORTED_ONE.toLocaleString()} rows or more is sorted by one column at a time` : undefined,
-  };
+  const tune = tuneOf(views, rows ?? null, counted ?? null, what);
   return (
     <>
       {aside && <Beside project={views.of.project} name={views.of.name} />}
