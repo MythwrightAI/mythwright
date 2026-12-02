@@ -50,6 +50,16 @@ pub(crate) async fn person(rig: &Rig, name: &str) -> Person {
     }
 }
 
+/// Turns `kinds` of notice on for whoever `token` is: the work's news, and
+/// what one follows, ring only for whoever chooses them (card 760).
+pub(crate) async fn wants(rig: &Rig, token: &str, kinds: &[&str]) {
+    for kind in kinds {
+        let path = format!("/api/notices/chosen/{kind}");
+        let (status, said) = rig.call(Method::PUT, &path, Some(token), Some(json!({ "told": true }))).await;
+        assert_eq!(status, StatusCode::OK, "{kind}: {said}");
+    }
+}
+
 /// The rig's owner elevated, as they confirm it's them with their password:
 /// what reads a kept channel they are not in (`elevated:read`), for the
 /// rest of a test, which is far shorter than its minutes.

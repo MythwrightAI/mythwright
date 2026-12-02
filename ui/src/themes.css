@@ -9,7 +9,8 @@
  * A sample of a theme in Settings is given the same list, to be drawn in it. */
 
 :root {
-  /* Yellow (`--card`) is a piece of work, and an agent that is idle. */
+  /* Yellow (`--card`) is a piece of work, and an agent that is idle. Orange (`--unread`) is the dot on the bell while
+     anything waits unread on it, and nothing else (the owner's word, card 760: not a number, an orange dot). */
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   /* What a dialog lays over the page. The desktop window dims by the same. */
   --scrim: rgba(0, 0, 0, 0.5);
@@ -49,6 +50,7 @@
   --info: #6aaaf0;
   --agent: #8fa8c4;
   --card: #f2c230;
+  --unread: #f28c38;
   --accent-soft: rgba(220, 123, 50, 0.13);
   --ok-soft: rgba(88, 192, 138, 0.14);
   --bad-soft: rgba(240, 88, 92, 0.14);
@@ -74,6 +76,7 @@
   --info: #3e8fb0;
   --agent: #c4a7e7;
   --card: #f6c177;
+  --unread: #f29d5c;
   --accent-soft: rgba(235, 188, 186, 0.14);
   --ok-soft: rgba(156, 207, 216, 0.14);
   --bad-soft: rgba(235, 111, 146, 0.14);
@@ -100,6 +103,7 @@
   --info: #7dcfff;
   --agent: #bb9af7;
   --card: #e0af68;
+  --unread: #ff9e64;
   --accent-soft: rgba(122, 162, 247, 0.14);
   --ok-soft: rgba(158, 206, 106, 0.14);
   --bad-soft: rgba(247, 118, 142, 0.14);
@@ -126,6 +130,7 @@
   --info: #1f6fd0;
   --agent: #4a637d;
   --card: #e0a800;
+  --unread: #d4660f;
   --accent-soft: rgba(196, 84, 10, 0.1);
   --ok-soft: rgba(31, 143, 95, 0.1);
   --bad-soft: rgba(208, 52, 58, 0.1);
@@ -149,6 +154,7 @@
   --info: #56949f;
   --agent: #907aa9;
   --card: #ea9d34;
+  --unread: #c8661f;
   --accent-soft: rgba(180, 99, 122, 0.1);
   --ok-soft: rgba(40, 105, 131, 0.1);
   --bad-soft: rgba(168, 50, 74, 0.1);
@@ -172,6 +178,7 @@
   --info: #007197;
   --agent: #7847bd;
   --card: #c98f00;
+  --unread: #b15c00;
   --accent-soft: rgba(46, 125, 233, 0.1);
   --ok-soft: rgba(88, 117, 57, 0.1);
   --bad-soft: rgba(214, 54, 95, 0.1);

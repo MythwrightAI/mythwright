@@ -10,9 +10,17 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::found::Grain;
-use crate::kept::{Person, person};
+use crate::kept::{self, Person};
 use crate::observed::node_with_stand_ins;
 use crate::simulation::{Came, Place, Play, Scenario, simulate};
+
+/// Somebody of the factory who chose to be told of what they follow,
+/// which rings only once chosen (card 760).
+async fn person(rig: &Rig, name: &str) -> Person {
+    let one = kept::person(rig, name).await;
+    kept::wants(rig, &one.token, &["followed", "following"]).await;
+    one
+}
 
 fn id(page: &Value) -> String {
     page["id"].as_str().unwrap().to_string()

@@ -1,5 +1,5 @@
-/* The bell at the top right and the log it drops down (`views/bell.tsx`). In the theme's own greys: what waits is said
-   in its text on its ground, never in the accent. */
+/* The bell at the top right and the log it drops down (`views/bell.tsx`). In the theme's own greys, never the accent;
+   what waits unread on it is an orange dot of its own (`--unread`). */
 
 /* What stays at the end of the row of tabs at the top right while they scroll under it: Help, and the bell after it.
    A block of the row's own ground with an edge, never over a tab's words: the row scrolls far enough for its last tab
@@ -12,9 +12,11 @@ button.tabs-help, button.bell { position: relative; flex: none; align-self: stre
 .tabs-help:hover, .tabs-help[aria-expanded="true"], .bell:hover, .bell.bell-open { color: var(--text); background: var(--bg2); }
 /* Something is new in a release: a dot on Help's corner, which takes no room and moves nothing. */
 .help-new { position: absolute; top: calc(50% - 10px); left: calc(50% + 3px); width: 7px; height: 7px; border: 2px solid var(--bg1); border-radius: 50%; background: var(--text); pointer-events: none; }
-/* The count lies over the bell's corner and is as wide as its digits: nothing in the row moves when something comes. */
-.bell-count { position: absolute; top: calc(50% - 15px); left: calc(50% + 1px); min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: calc(8px * var(--round)); background: var(--text); color: var(--bg1); font-size: calc(10px * var(--size)); font-weight: 700; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
-.bell-count:empty { display: none; }
+/* Something waits unread on the bell: an orange dot over its corner, no number (the owner's word, card 760; the one
+   orange of the client, `--unread`), edged in the row's ground so it reads apart from the bell's lines. It takes no
+   room: nothing in the row moves when something comes. */
+.bell-unread { position: absolute; top: calc(50% - 11px); left: calc(50% + 3px); width: 8px; height: 8px; border: 2px solid var(--bg1); border-radius: 50%; background: var(--unread); pointer-events: none; }
+:root[data-theme="grid-iron"]:not([data-light]) .tabs-tail .bell-unread { border-color: var(--bg2); }
 /* Nothing waits in the box, but something does in a channel of another workspace: a dot, which the log says of. */
 .bell-dot { position: absolute; top: calc(50% - 9px); left: calc(50% + 4px); width: 6px; height: 6px; border-radius: 50%; background: var(--dim); pointer-events: none; }
 
