@@ -229,7 +229,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   carries a document line onto another page of its library (`documentLands`
   in `shelf.ts`, with cases), Move to… offers its library's pages
   (`documentMovesFor` in `wikis.ts`), and a tab open on it follows it
-  (`followMoved` in `views/wikimoved.tsx`).
+  (`followMoved` in `views/wikimoved.tsx`), and its folds and those of the
+  pages under it go to their new ids (`documentFoldsMoved` in `folds.ts`,
+  from what was unfolded before the move).
 - **What a document's page has of its file**: Source and Preview draw the file in place of the
   article (`DocumentSource`); its source marks the words said on (`marked` of the page's words) and a
   mark pressed opens them in the drawer (`onMark`, the words' `open`). While it is seen so the page
@@ -447,7 +449,12 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `POST /api/pages/{id}/move`, allowed only where `landing` says the daemon
   would accept it. Nothing is drawn ahead of the answer.
 - Topics are read when the panel is first shown and again on `record.*` of
-  `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body.
+  `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body. A
+  reading the daemon did not answer, or given up as the page is loaded again,
+  says they are not read before it empties them (`topicsRead` first): emptied
+  while they were said to be read, every page was gone to what follows them,
+  and each page's fold and each page in Recents was let go of for good (found
+  by card 787; `projectdocs.mjs`).
 - A topic is a tab (`{ kind: 'topic', id }`, `views/topicpage.tsx`,
   `views/replies.tsx`, over `ui/src/topicpage.ts`, `ui/src/replies.ts`; not
   `topic.tsx`/`topic.ts`/`topic.css`, which are a channel's description). Its

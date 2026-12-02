@@ -121,10 +121,11 @@ async function makePage(under: TopicLine | null, discussion = false): Promise<vo
 /** Moves `page` under `under` (the top where nothing), before `before` (the end where nothing): whether it came there; a refusal is said. */
 async function movePage(page: string, under: string | null, before: string | null): Promise<boolean> {
   const was = topics.value.find((one) => one.id === page);
+  const folds = turned.peek();
   try {
     const moved = lineOf(await topicsApi.move(page, under, before));
     await readTopics();
-    followMoved(was, moved);
+    followMoved(was, moved, folds);
     return true;
   } catch (refused) {
     toast(said(refused), true);
