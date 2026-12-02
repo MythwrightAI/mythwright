@@ -18,6 +18,8 @@ import { reveal, sideways } from './sideways.ts';
 import { useMenuKeys } from './menukeys.ts';
 import { LONG_PRESS, opensMenu } from '../viewmenu.ts';
 import { SlideMark } from './slidemark.tsx';
+import { answered, pressed, shownWith } from '../pressed.ts';
+import type { Presses } from '../pressed.ts';
 
 /** The views saved of a table, a tab each, and a way to save another. */
 export function ViewTabs({
@@ -251,7 +253,8 @@ export interface LayoutMenuProps {
    * and always first.
    */
   columns?: { field: Field; shown: boolean; up?: boolean; down?: boolean }[];
-  onColumn?: (name: string, shown: boolean) => void;
+  /** Turns a column on or off; what it hands back, where it hands back anything, settles once the change was answered (`pressed.ts`). */
+  onColumn?: (name: string, shown: boolean) => unknown;
   /** Moves a column a place among the others: up the list is to the left in the table. Each says whether it has a place to go (`up`, `down`). */
   onMove?: (name: string, by: -1 | 1) => void;
   /**
@@ -274,7 +277,7 @@ export interface LayoutMenuProps {
   onRemove?: () => void;
   /** For a board: what every row has that its cards can say, each with whether they say it, and what turns one (`stamps.ts`). */
   properties?: { field: Field; shown: boolean }[];
-  onProperty?: (name: string, shown: boolean) => void;
+  onProperty?: (name: string, shown: boolean) => unknown;
   /** Opens the same in the Tools panel beside the page, where the page has one (`tabletools.tsx`). */
   onPanel?: () => void;
   /** For a study: the texts that may answer what a row asks, the one that does, and what chooses another (`study.ts`). */
@@ -295,6 +298,22 @@ export const GROUPED = ['board', 'order', 'table', 'list'];
 export const COLUMNED = ['table', 'list', 'gallery'];
 
 /**
+ * The presses of a panel's switches not yet answered, and what presses one: each is drawn as it was pressed until what
+ * `turn` handed back settles, whatever redraws the switch before then (`pressed.ts`).
+ */
+function usePresses(): [Presses, (turn: (name: string, on: boolean) => unknown, name: string, on: boolean) => void] {
+  const [presses, setPresses] = useState<Presses>(() => new Map());
+  const count = useRef(0);
+  const press = (turn: (name: string, on: boolean) => unknown, name: string, on: boolean) => {
+    const nth = (count.current += 1);
+    setPresses((was) => pressed(was, name, on, nth));
+    const done = () => setPresses((was) => answered(was, name, nth));
+    void Promise.resolve(turn(name, on)).then(done, done);
+  };
+  return [presses, press];
+}
+
+/**
  * How a view is laid out: the ways there are, and what can be said about
  * the one in use. Drawn in the menu of whatever opens it. A part of the
  * Tools panel's list (`part`) draws only what its line is about: Layout
@@ -308,6 +327,9 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
   const shown = whole || part === 'properties';
   // Its switches are a table's in the popover; as a line of the panel, of whatever shows some of the columns.
   const columned = whole ? now.kind === 'table' : COLUMNED.includes(now.kind);
+  const [presses, press] = usePresses();
+  const switches = columns && shownWith(columns, presses);
+  const saying = properties && shownWith(properties, presses);
   return (
     // In the Tools panel it is a part of the panel, with nothing of a popover about it: no frame, nothing to put away.
     <div class={`${inPanel || !whole ? 'layout-panel' : 'layout-menu'}${settings && whole ? ' settings-panel' : ''}`} role={inPanel || !whole ? 'group' : 'dialog'} aria-label={part === 'properties' ? 'Property visibility' : settings && whole ? 'Settings' : 'Layout'} ref={box}>
@@ -391,14 +413,14 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
         </label>
       )}
       {/* Which columns this view shows. One left out is a switch away, and is no more private for being left out. */}
-      {shown && columned && columns && columns.length > 0 && onColumn && (
+      {shown && columned && switches && switches.length > 0 && onColumn && (
         <div class="layout-columns" role="group" aria-label="Columns shown">
           <div class="layout-heading">
-            Columns <span class="faint">{columns.filter((one) => one.shown).length} of {columns.length} shown</span>
+            Columns <span class="faint">{switches.filter((one) => one.shown).length} of {switches.length} shown</span>
           </div>
           {/* The switches scroll under what they are headed by, which says how many are on however far down they are. */}
           <div class="layout-columns-all">
-            {columns.map(({ field, shown, up, down }) => (
+            {switches.map(({ field, shown, up, down }) => (
               <div key={field.name} class="layout-option layout-column">
                 <span class="grow truncate">{heading(field)}</span>
                 {/* A column is carried by its head; here it is moved a place by a key, which a drag is not. */}
@@ -412,23 +434,23 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
                     </button>
                   </>
                 )}
-                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onColumn(field.name, event.currentTarget.checked)} />
+                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => press(onColumn, field.name, event.currentTarget.checked)} />
               </div>
             ))}
           </div>
         </div>
       )}
       {/* What a board's cards say beside what is always on them: as a table's columns are turned on and off. */}
-      {shown && now.kind === 'board' && properties && properties.length > 0 && onProperty && (
+      {shown && now.kind === 'board' && saying && saying.length > 0 && onProperty && (
         <div class="layout-columns" role="group" aria-label="Properties shown">
           <div class="layout-heading">
-            Properties <span class="faint">on each card: {properties.filter((one) => one.shown).length} of {properties.length} shown</span>
+            Properties <span class="faint">on each card: {saying.filter((one) => one.shown).length} of {saying.length} shown</span>
           </div>
           <div class="layout-columns-all">
-            {properties.map(({ field, shown }) => (
+            {saying.map(({ field, shown }) => (
               <label key={field.name} class="layout-option layout-column">
                 <span class="grow truncate">{heading(field)}</span>
-                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => onProperty(field.name, event.currentTarget.checked)} />
+                <input type="checkbox" role="switch" class="switch" aria-label={heading(field)} checked={shown} onChange={(event) => press(onProperty, field.name, event.currentTarget.checked)} />
               </label>
             ))}
           </div>
