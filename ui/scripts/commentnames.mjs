@@ -9,11 +9,12 @@
 // card. On an article's words, the margin card's box for a new comment
 // offers scout as `@sc` is typed; chosen by the keyboard, it is written as
 // a name, and the comment, with a link to another page in it, is said. The
-// comment's link is drawn as a link, and its name as a mention; scout is
-// told in its inbox. The card's box for an answer offers scout too; so do
-// the drawer's Comments, and a card's comments on the board. At a phone's
-// width the card is in the drawer, and its box offers the same. The
-// environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`
+// comment's link is drawn as a link, and its name as a mention; its words
+// marked, the card is still the box it was written in, with the keyboard;
+// scout is told in its inbox. The card's box for an answer offers scout
+// too; so do the drawer's Comments, and a card's comments on the board. At
+// a phone's width the card is in the drawer, and its box offers the same.
+// The environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`
 // among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -144,11 +145,18 @@ try {
   await page.keyboard.press('Tab');
   await until('the name written in, chosen by Tab', async () => (await box.inputValue()) === 'Ask @scout ');
   await box.pressSequentially(`to read [Storage](topic:${storage}) first.`);
+  const writtenIn = await box.elementHandle();
   await page.keyboard.press('Enter');
   const said = card.locator('.comment', { hasText: 'Ask' });
   await shown(said.locator('.comment-words a', { hasText: 'Storage' }), "the comment's link drawn as a link");
   expect('no Markdown of the link left in the words', !(await said.locator('.comment-words').textContent()).includes('](topic:'));
   await shown(said.locator('.comment-words .mention', { hasText: 'scout' }), "the name drawn as a mention");
+  // Its words marked once what was said is read, the card stands for that: still the box it was written in, with the
+  // keyboard. Drawn anew as they were marked, an answer begun in it lost the keyboard and the names offered.
+  await page.waitForFunction(() => document.querySelector('.topic-margin-card.active')?.getAttribute('data-key')?.match(/^[0-9 ]+$/), null, { timeout: 10000 }).catch(() => {
+    throw new Error("expected the card's words marked as what was said on them");
+  });
+  expect('the box the comment was written in still there with the keyboard, its words marked', await writtenIn.evaluate((area) => area.isConnected && document.activeElement === area));
   await until('scout told in its inbox', async () => (await inboxOfScout()).includes('Indexes'));
   // The article is made as tall as its lowest card in the frame after the card grows: asked of the layout once it is.
   const cutNow = () =>
