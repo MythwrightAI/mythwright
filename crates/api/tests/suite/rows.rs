@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use crate::fleets::{add, change, shop};
-use crate::lanes::{history, move_card, moved};
+use crate::lanes::{history, move_card, moved, reviews_of};
 use crate::{Rig, soon};
 
 /// What a worker does first that waits for its card's gate: it reads what
@@ -687,20 +687,6 @@ async fn looked_at_each_time(rig: &Rig, id: &str) -> usize {
     .await
 }
 
-/// The reviews there have been of a card, each by its key.
-async fn reviews_of(rig: &Rig, id: &str) -> Vec<String> {
-    let all = rig.read("/api/instances?project=shop&all=true").await;
-    let named = format!("review-{id}-");
-    let mut keys: Vec<String> = all["instances"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|one| one["key"].as_str().filter(|key| key.starts_with(&named)).map(str::to_string))
-        .collect();
-    keys.sort();
-    keys
-}
-
 #[tokio::test]
 async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is_asked_once() {
     let (rig, at) = crate::fleets::rig().await;
@@ -734,7 +720,8 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 1, "one review of the card");
+    let standing = crate::lanes::reviews_standing(&rig, &id, before).await;
+    assert_eq!(standing.len(), 1, "one review of the card: {standing:?}");
 
     // Let go, its reviewer approves it, and was asked once.
     crate::let_go("a reviewer to be waiting", &pipe).await;
@@ -755,8 +742,9 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
         |event: &kernel::Event| event.data["thread"].as_str().is_some_and(|of| of.starts_with(&seat));
     let thread = rig.event("agent.turn.started", looking).await.seq;
 
-    // Out and straight back: the review it had ends itself, and its
-    // stage, which heard it leave before it heard it come, begins another.
+    // Out and straight back: every review it had ends itself (one or more:
+    // `reviews_standing` says why), and its stage, which heard it leave
+    // before it heard it come, begins one more.
     move_card(&rig, &id, "draft", None).await;
     move_card(&rig, &id, "review", None).await;
     let back = moved(&rig, &id, "review", thread).await;
@@ -764,7 +752,18 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
         event.seq > back && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one it had, and the one begun as it came back");
+    let begun = crate::lanes::reviews_standing(&rig, &id, back).await;
+    let had: Vec<String> =
+        reviews_of(&rig, &id).await.into_iter().filter(|key| !begun.contains(key)).collect();
+    if begun.len() != 1 || had.is_empty() {
+        panic!(
+            "one review was to be begun as it came back, after those it had: {begun:?} after {had:?}\n{}",
+            crate::lanes::reviewed(&rig).await
+        );
+    }
+    for key in had {
+        rig.event("instance.finished", move |event| event.data["key"] == key.as_str()).await;
+    }
 
     crate::let_go("a reviewer to be waiting", &pipe).await;
     moved(&rig, &id, "done", back).await;
@@ -849,7 +848,7 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
     // Somebody stops the review while it is in session. It says nothing
     // of how it came out, and the card stays where it is.
     let all = rig.read("/api/instances?project=shop&all=true").await;
-    let key = reviews_of(&rig, &id).await.remove(0);
+    let key = crate::lanes::reviews_standing(&rig, &id, 0).await.remove(0);
     let review = all["instances"].as_array().unwrap().iter().find(|one| one["key"] == key.as_str()).unwrap();
     let stopped = rig.mark();
     rig.send(&format!("/api/instances/{}/stop", review["id"].as_str().unwrap()), json!({})).await;
@@ -878,7 +877,8 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
         event.seq > stopped && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
     })
     .await;
-    assert_eq!(reviews_of(&rig, &id).await.len(), 2, "the one that was stopped, and one begun now");
+    let begun = crate::lanes::reviews_standing(&rig, &id, stopped).await;
+    assert_eq!(begun.len(), 1, "one begun now, beside the one stopped: {begun:?}");
     crate::let_go("a reviewer to be waiting", &pipe).await;
     moved(&rig, &id, "done", stopped).await;
 }
