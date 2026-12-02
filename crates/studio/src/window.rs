@@ -371,10 +371,11 @@ impl Collections {
         let mut found = Vec::new();
         let said_on = self.commented(table).await?;
         for id in ids.iter().take(windowed::window::MOST) {
+            // A document is known by where its file is, and has no number in its id (`shop-docs:notes`).
             let number = id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok());
-            let record = match number {
-                Some(number) if table.owns(id) => self.one(table, id, number).await?,
-                _ => None,
+            let record = match table.owns(id) {
+                true => self.one(table, id, number.unwrap_or(0)).await?,
+                false => None,
             };
             let Some(record) = record else {
                 found.push(json!({ "id": id, "in": false, "row": null }));

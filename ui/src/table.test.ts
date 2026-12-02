@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAG_COLUMN_MOST, RENAMING, asks, changed, choosable, columns, dayOf, extras, filled, flagColumn, goes, goesBy, heading, idsOf, inUse, keptIn, knownBy, layouts, leavingOut, leftOut, leftOutAtFirst, nameable, named, namedAll, namedBy, nameFor, naming, nextSort, nothingSaid, offeredBy, renames, sorted, sentBack, shownIn, titleField, waitsFor, weeksOf } from './table.ts';
+import { FLAG_COLUMN_MOST, RENAMING, asks, changed, columns, dayOf, extras, filled, flagColumn, goes, goesBy, heading, idsOf, inUse, keptIn, knownBy, layouts, leavingOut, leftOut, leftOutAtFirst, named, namedAll, namedBy, nameFor, naming, nextSort, nothingSaid, offeredBy, renames, sorted, sentBack, shownIn, titleField, waitsFor, weeksOf } from './table.ts';
 import type { Change, Field, Named, Row } from './table.ts';
 
 const field = (name: string, kind: string, of: string[] = []): Field => ({ name, kind, of, required: false });
@@ -137,27 +137,15 @@ test('a field that names a record no longer there says so, and not before what i
   assert.deepEqual(named(sprint, 'r-9', {}), { id: 'r-9', words: 'r-9', gone: false });
 });
 
-test('a field that names a record is chosen from the records of the collection it names, in the order they were made', () => {
-  assert.deepEqual(nameable(sprint, 'r-1', others), [
-    { value: 'r-1', name: 'November' },
-    { value: 'r-2', name: 'December' },
-    { value: 'r-3', name: 'r-3' },
-  ]);
-  assert.deepEqual(nameable(field('release', 'record', ['releases']), null, others), [{ value: 'r-1', name: 'Spring' }]);
-  assert.deepEqual(nameable(field('epic', 'record', ['epics']), null, others), [], 'a collection that has not been read offers nothing');
-});
-
-test('a record that is gone stays among what its field can be, so that leaving it alone does not change it', () => {
-  assert.deepEqual(nameable(sprint, 'r-9', others)[0], { value: 'r-9', name: 'r-9, which is no longer there' });
-  assert.equal(nameable(sprint, 'r-9', others).length, 4);
-});
-
-test('a record is not offered itself to name', () => {
-  const after = field('after', 'record', ['sprints']);
-  assert.deepEqual(
-    nameable(after, null, others, 'r-2').map((one) => one.value),
-    ['r-1', 'r-3'],
-  );
+test('a field whose named rows are read as they are named asks for one not read yet, and says it is gone only once told', () => {
+  const asked: string[] = [];
+  const lazy: Named = { sprints: { fields: others.sprints!.fields, rows: others.sprints!.rows, want: (id) => asked.push(id), gone: new Set(['r-8']) } };
+  assert.deepEqual(named(sprint, 'r-1', lazy), { id: 'r-1', words: 'November', gone: false });
+  assert.deepEqual(asked, [], 'a row in hand is not asked for');
+  assert.deepEqual(named(sprint, 'r-9', lazy), { id: 'r-9', words: 'r-9', gone: false });
+  assert.deepEqual(asked, ['r-9']);
+  assert.deepEqual(named(sprint, 'r-8', lazy), { id: 'r-8', words: 'r-8', gone: true });
+  assert.deepEqual(asked, ['r-9'], 'one the daemon said is not there is not asked for again');
 });
 
 test('what a record names comes with who has it, before its labels', () => {
@@ -256,7 +244,7 @@ test('a row is opened into the rows of the tables whose records name it, and int
   assert.deepEqual(naming(quarters, 'year', 'life-years:2024'), []);
 });
 
-test('a field that names several records says each, is chosen from by names no two share, and opens rows the same', () => {
+test('a field that names several records says each, and opens rows the same', () => {
   const years: Row[] = [2025, 2026, 2027].map((year, at) => ({ id: `life-years:${year}`, number: at + 1, data: { title: at === 2 ? '2026' : String(year) }, position: at + 1, created: 0, updated: 0 }));
   const others: Named = { years: { fields: [field('title', 'text')], rows: years } };
   const spans = field('spans', 'records', ['years']);
@@ -267,13 +255,6 @@ test('a field that names several records says each, is chosen from by names no t
   assert.deepEqual(namedAll(spans, ['life-years:2025', 'life-years:1999'], others), [
     { id: 'life-years:2025', words: '2025', gone: false },
     { id: 'life-years:1999', words: 'life-years:1999', gone: true },
-  ]);
-  // Two that are called the same are told apart by their ids; one that is gone is kept to choose from.
-  assert.deepEqual(choosable(spans, ['life-years:1999'], others), [
-    { id: 'life-years:1999', name: 'life-years:1999, which is no longer there' },
-    { id: 'life-years:2025', name: '2025' },
-    { id: 'life-years:2026', name: '2026 (life-years:2026)' },
-    { id: 'life-years:2027', name: '2026 (life-years:2027)' },
   ]);
   // A table that names several is opened into from each of them.
   const tables = [

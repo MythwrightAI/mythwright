@@ -104,6 +104,10 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
     assert_eq!(install["data"]["title"], "Installing it");
     assert_eq!(install["data"]["tags"], json!(["how-to"]));
     assert_eq!(rig.read("/api/records/shop-docs:notes").await["data"]["title"], "notes");
+    // Asked for by their ids, as a relation's names are: a document, and one there is not.
+    let by_id = rig.read("/api/collections/shop/docs/rows?ids=shop-docs:notes,shop-docs:gone").await;
+    assert_eq!(by_id["rows"][0]["row"]["data"]["title"], "notes");
+    assert!(by_id["rows"][1]["row"].is_null());
 
     // Written through the daemon, it is a file; changed, the file is.
     let made =

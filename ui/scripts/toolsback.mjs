@@ -187,7 +187,7 @@ try {
 
   // ── The card it waits on, gone to from its title's menu in Waits on ─────
   await cardTab('Details').click();
-  const waitsOn = tools.locator('.select-field .tag').getByRole('button', { name: 'Price the mugs', exact: true });
+  const waitsOn = tools.locator('.link-pick-linked').getByRole('button', { name: 'Price the mugs', exact: true });
   await waitsOn.scrollIntoViewIfNeeded();
   const onDetails = await body.evaluate((one) => Math.round(one.scrollTop));
   await waitsOn.click();
@@ -271,7 +271,7 @@ try {
 
   // The card it waits on, gone to from its title's menu in the drawer, and back.
   await drawerTab('Details').click();
-  const link = drawer.locator('.select-field .tag').getByRole('button', { name: 'Price the mugs', exact: true });
+  const link = drawer.locator('.link-pick-linked').getByRole('button', { name: 'Price the mugs', exact: true });
   await link.scrollIntoViewIfNeeded();
   const linkAt = await inside.evaluate((one) => Math.round(one.scrollTop));
   await link.click();

@@ -3,22 +3,28 @@
 // each opens what it names, and what it names is chosen from that table's
 // records by typing some of what one is called, never by writing an id.
 //
-// The picker is the client's one way of choosing (`select.tsx`): what is
-// chosen sits as tags, typing narrows what is offered, and two records
-// called the same are told apart by their ids (`choosable`). It is used in
-// a table's cell, in a record's form and among a document's properties
-// (`docprops.tsx`), so a relation is chosen the same way wherever it is.
-// In a record's form what it names is shown once, as the picker's tags:
-// a tag's name is pressed for a menu that goes to what it names (Go to
-// card), as a relation's value is opened in Notion.
+// The picker (`RelationPick`) is not a choice among tags, which a table of
+// hundreds of cards would make a wall of: what is linked is listed plainly
+// by what each is called, each with its Go to and its remove, and under
+// them an Add box searches the named table a few rows at a time
+// (`linkpick.ts`), offering the last edited before anything is typed. It
+// never reads that table whole. It is used in a table's cell, in a
+// record's form and among a document's properties (`docprops.tsx`), so a
+// relation is chosen the same way wherever it is.
 
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
+import { coalesce } from '../events.ts';
 import { fileOf } from '../library.ts';
-import { Select } from '../select.tsx';
+import { adding, askedFor, idsTyped, moved, offered, offering, offerSaid, READ_ON, removing, TYPING } from '../linkpick.ts';
+import type { Offer } from '../linkpick.ts';
+import { rowsApi } from '../rowsapi.ts';
+import type { Asked } from '../rowsapi.ts';
 import { rowWords } from '../sits.ts';
 import { collections, openTab, showCard } from '../store.ts';
-import { choosable, idsOf, namedAll } from '../table.ts';
-import type { Field, Named } from '../table.ts';
+import { idsOf, knownBy, namedAll } from '../table.ts';
+import type { Field, Named, Row } from '../table.ts';
+import { classes } from '../util.ts';
 import { showRow } from './records.tsx';
 import { offer } from './rowmenu.tsx';
 
@@ -75,41 +81,264 @@ export function RelationLinks({ project, field, value, others }: { project: stri
 }
 
 /**
- * What a relation names, chosen from the records of the table it names:
- * typing narrows them, and one is chosen (`record`) or as many as are
- * wanted (`records`). It says each change as ids, or nothing for none.
- * Given the project (a record's form), each one chosen that is there is
- * pressed for a menu that goes to it.
+ * A window of the named table as `asked`, read on from where an answer got to while it fell short (a search looks at
+ * so many rows an answer) and holds fewer than were asked for, up to `READ_ON` answers.
  */
-export function RelationPick({ project, field, value, others, self, label, focused, placeholder, onChange }: { project?: string; field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
+async function reading(project: string, of: string, asked: Asked): Promise<{ rows: Row[] }> {
+  const rows: Row[] = [];
+  let from: Asked['from'] = undefined;
+  for (let answers = 0; answers < READ_ON; answers += 1) {
+    const answer = await rowsApi.window(project, of, { ...asked, from, limit: (asked.limit ?? 0) - rows.length });
+    rows.push(...answer.rows);
+    if (!answer.short || !answer.after || rows.length >= (asked.limit ?? 0)) break;
+    from = { after: answer.after };
+  }
+  return { rows };
+}
+
+/** One of something, said with its article: `a card`, `an attempt`. */
+const an = (one: string): string => `${/^[aeiou]/i.test(one) ? 'an' : 'a'} ${one}`;
+
+/**
+ * The rows `ids` of the table `of` name, by id: those the page has read
+ * (`others`) and those this has read, and the rest asked for once. An id
+ * the daemon says is not there is `null`.
+ */
+function useLinked(project: string, of: string, ids: string[], others: Named, seen: Map<string, Row>): Map<string, Row | null> {
+  const [read, setRead] = useState<Map<string, Row | null>>(new Map());
+  const asked = useRef(new Set<string>());
+  const there = others[of];
+  const found = new Map<string, Row | null>();
+  const missing: string[] = [];
+  for (const id of ids) {
+    const row = there?.rows.find((one) => one.id === id) ?? seen.get(id) ?? read.get(id);
+    if (row !== undefined) found.set(id, row);
+    else if (there?.gone?.has(id)) found.set(id, null);
+    else missing.push(id);
+  }
+  const asking = missing.filter((id) => !asked.current.has(id));
+  useEffect(() => {
+    if (asking.length === 0 || !project || !of) return;
+    asking.forEach((id) => asked.current.add(id));
+    void rowsApi.seen(project, of, {}, asking).then(
+      (answer) => setRead((was) => new Map([...was, ...answer.rows.map((one) => [one.id, one.row] as const)])),
+      () => asking.forEach((id) => asked.current.delete(id)),
+    );
+  }, [asking.join(' ')]);
+  return found;
+}
+
+/**
+ * What a relation names, picked from the table it names (`field.of`): one
+ * (`record`) or as many as are wanted (`records`). What is linked is listed
+ * by what each is called, its name pressed for a menu that goes to it (Go
+ * to card) and its × removing it. The Add box offers the rows of that table
+ * last edited, and what is typed is searched for there, a few rows at a
+ * time (`linkpick.ts`); the arrows go through what is offered, Enter adds,
+ * Escape closes, and Backspace in the empty box removes the last. It says
+ * each change as ids, or nothing for none.
+ */
+export function RelationPick({ project, field, value, others, self, label, focused, placeholder, onChange }: { project: string; field: Field; value: unknown; others: Named; self?: string; label: string; focused?: boolean; placeholder?: string; onChange: (next: string | string[] | null) => void }) {
   const many = field.kind === 'records';
-  const from = choosable(field, value, others, self);
-  const held = idsOf(value);
   const of = field.of[0] ?? '';
-  const gone = new Set(namedAll(field, value, others).filter((one) => one.gone).map((one) => one.id));
-  const opens = (item: unknown) => {
-    const one = from.find((each) => each.name === String(item));
-    if (!project || !one || gone.has(one.id)) return null;
-    return (button: HTMLElement) => {
-      const at = button.getBoundingClientRect();
-      const go = { label: `Go to ${goneToAs(project, of)}`, act: () => openNamed(project, of, one.id, others[of]?.rows) };
-      offer({ x: at.left, y: at.bottom + 4 }, [go], { from: button, label: one.name });
-    };
+  const table = (collections.value[project] ?? []).find((one) => one.name === of);
+  const fields = table?.fields ?? others[of]?.fields ?? [];
+  // A board's rows are its cards, whatever the board is titled.
+  const words = of === 'board' ? { one: 'card', many: 'cards' } : rowWords(table ?? of);
+  const [held, setHeld] = useState<string[]>(() => idsOf(value));
+  const [typed, setTyped] = useState('');
+  const [open, setOpen] = useState(false);
+  const [offers, setOffers] = useState<Offer[] | null>(null);
+  // What was typed when what is offered was asked for: until it is what is in the box, what is offered is of words gone.
+  const [offersFor, setOffersFor] = useState('');
+  // Enter was given before what was typed was read: the first found is added as it comes.
+  const entered = useRef(false);
+  const [marked, setMarked] = useState(0);
+  // Whether the mark was moved with the arrows since what is offered came: until it is, Enter with nothing typed is
+  // the form's, not this field's (a form that opens with the caret here must not have a row added by it).
+  const [aimed, setAimed] = useState(false);
+  // Every row this has read of the named table, so that one added is called by its name at once.
+  const seen = useRef(new Map<string, Row>());
+  const turn = useRef(0);
+  const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useId();
+  const linked = useLinked(project, of, held, others, seen.current);
+
+  // What is offered for what is typed: read from the daemon, the last answer asked for kept and every earlier one not.
+  const read = async (words: string, now: string[]) => {
+    const mine = ++turn.current;
+    const asked = reading(project, of, askedFor(words, now.length + (self ? 1 : 0)));
+    const ids = idsTyped(words, [...seen.current.keys(), ...now]);
+    const byId = ids.length > 0 ? rowsApi.seen(project, of, {}, ids).then((answer) => answer.rows.flatMap((one) => (one.row ? [one.row] : [])), () => [] as Row[]) : Promise.resolve([] as Row[]);
+    try {
+      const [window, exact] = await Promise.all([asked, byId]);
+      for (const row of [...window.rows, ...exact]) seen.current.set(row.id, row);
+      if (mine !== turn.current) return;
+      const fresh = offered(exact, window.rows, now, self, fields, offering(words));
+      setOffers(fresh);
+      setOffersFor(words.trim());
+      setMarked(0);
+      setAimed(false);
+      if (entered.current) {
+        entered.current = false;
+        if (fresh[0]) add(fresh[0].id, now);
+      }
+    } catch {
+      if (mine === turn.current) setOffers([]);
+    }
+  };
+  const later = useRef<{ words: string; now: string[] }>({ words: '', now: [] });
+  const typing = useMemo(() => coalesce(() => void read(later.current.words, later.current.now), TYPING), [project, of]);
+
+  useEffect(() => {
+    if (focused) input.current?.focus();
+  }, []);
+
+  const change = (next: string[]) => {
+    setHeld(next);
+    onChange(many ? next : (next[0] ?? null));
+  };
+  const add = (id: string, from = held) => {
+    const next = adding(from, id, many);
+    change(next);
+    setTyped('');
+    // A search still to be read is of words no longer in the box.
+    later.current = { words: '', now: next };
+    if (!many) {
+      // One is the answer: the picker is done with, as a press on it is.
+      input.current?.blur();
+      return;
+    }
+    void read('', next);
+  };
+  const remove = (id: string) => {
+    const next = removing(held, id);
+    change(next);
+    later.current = { words: typed, now: next };
+    if (open) void read(typed, next);
+  };
+  const goTo = (id: string, words: string) => (button: HTMLElement) => {
+    const at = button.getBoundingClientRect();
+    const go = { label: `Go to ${goneToAs(project, of)}`, act: () => openNamed(project, of, id, others[of]?.rows) };
+    offer({ x: at.left, y: at.bottom + 4 }, [go], { from: button, label: words });
+  };
+
+  const shown = offers ?? [];
+  const at = Math.min(marked, Math.max(shown.length - 1, 0));
+  const said = (id: string) => {
+    const row = linked.get(id);
+    return row ? knownBy(row, fields) : id;
   };
   return (
-    <Select
-      label={label}
-      chosen={from.filter((one) => held.includes(one.id)).map((one) => one.name)}
-      options={from.map((one) => one.name)}
-      many={many}
-      clears={!many}
-      focused={focused}
-      placeholder={placeholder}
-      opens={opens}
-      onChange={(next) => {
-        const ids = from.filter((one) => next.map(String).includes(one.name)).map((one) => one.id);
-        onChange(many ? ids : (ids[0] ?? null));
+    <div
+      class={classes('link-pick', open && 'open')}
+      ref={root}
+      onFocusOut={(event) => {
+        if (root.current?.contains(event.relatedTarget as Node | null)) return;
+        setOpen(false);
+        setTyped('');
+        turn.current += 1;
       }}
-    />
+    >
+      {held.length > 0 && (
+        <ul class="link-pick-linked" aria-label={`Linked in ${label}`}>
+          {held.map((id) => {
+            const row = linked.get(id);
+            const gone = row === null;
+            const words = said(id);
+            return (
+              <li key={id} class={classes('link-pick-one', gone && 'gone')} title={gone ? `There is no ${id} in ${of} any more` : id}>
+                {gone ? (
+                  <span class="link-pick-name truncate">
+                    <s>{id}</s> <span class="faint">no longer there</span>
+                  </span>
+                ) : (
+                  <button type="button" class="link-pick-name truncate" aria-haspopup="menu" onClick={(event) => goTo(id, words)(event.currentTarget)}>
+                    {words}
+                  </button>
+                )}
+                <button type="button" class="link-pick-x ghost" aria-label={`Remove ${words}`} title={`Remove ${words}`} onMouseDown={(event) => event.preventDefault()} onClick={() => remove(id)}>
+                  ×
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {
+        <input
+          ref={input}
+          class="link-pick-add"
+          role="combobox"
+          aria-label={label}
+          aria-expanded={open}
+          aria-controls={list}
+          aria-autocomplete="list"
+          aria-activedescendant={open && shown.length > 0 ? `${list}-${at}` : undefined}
+          value={typed}
+          placeholder={held.length === 0 && placeholder ? placeholder : many ? `Add ${an(words.one)}` : held.length === 0 ? `Choose ${an(words.one)}` : `Change the ${words.one}`}
+          onFocus={() => {
+            if (open) return;
+            setOpen(true);
+            setOffers(null);
+            void read(typed, held);
+          }}
+          onInput={(event) => {
+            const now = event.currentTarget.value;
+            setTyped(now);
+            later.current = { words: now, now: held };
+            typing();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && open) {
+              // The drawer or the form this is in closes on Escape too; this one is for what is open here.
+              event.stopPropagation();
+              input.current?.blur();
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              setAimed(true);
+              setMarked(moved(at, event.key === 'ArrowDown' ? 1 : -1, shown.length));
+            } else if (event.key === 'Enter' && typed.trim() !== '' && offersFor !== typed.trim()) {
+              // What is offered is of words typed before: the first of what these find is added once it is read.
+              event.preventDefault();
+              entered.current = true;
+              void read(typed, held);
+            } else if (event.key === 'Enter' && (typed.trim() !== '' || aimed) && shown[at]) {
+              event.preventDefault();
+              add(shown[at]!.id);
+            } else if (event.key === 'Backspace' && typed === '' && held.length > 0) {
+              event.preventDefault();
+              remove(held.at(-1)!);
+            }
+          }}
+        />
+      }
+      {open && (
+        <div class="link-pick-menu">
+          <div class="link-pick-hint">{offerSaid(typed, shown.length, offers === null || offersFor !== typed.trim(), words.many)}</div>
+          <div id={list} role="listbox" aria-label={`${label} options`}>
+            {shown.map((one, index) => (
+              <div
+                key={one.id}
+                id={`${list}-${index}`}
+                class={classes('link-pick-option', index === at && 'marked')}
+                role="option"
+                // Called what it is called; its id beside it is for the eye, to tell two called alike apart.
+                aria-label={one.words}
+                aria-selected={index === at}
+                // Not to take the caret out of the box.
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => setMarked(index)}
+                onClick={() => add(one.id)}
+              >
+                <span class="truncate">{one.words}</span>
+                <span class="link-pick-id faint">{one.id}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
