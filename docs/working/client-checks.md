@@ -659,9 +659,10 @@ part of itself; that one is not run alone.
   folders.
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
-  words, a press fetched its data) as it opens, under a new way in twice as each was about to run
-  out (the first refusing its files by then), and after the daemon was stopped and started again
-  at the same address (the ways in from before refused).
+  words, a press fetched its data) as it opens; with its way in kept on twice, past where it would
+  have run out, still under the same way in (which still serves its files) and still the run it
+  was, counting on; and after the daemon was stopped and started again at the same address, drawn
+  whole again under a new way in (the ways in from before refused).
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), its top row (Reload, Source, Open in a browser tab, Copy
   link, Pin, the gear), at a phone's and a tablet's width chosen in its drawer's Settings (Shown

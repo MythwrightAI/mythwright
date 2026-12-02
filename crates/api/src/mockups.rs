@@ -136,7 +136,8 @@ async fn way(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
     let id = body["id"].as_str().ok_or_else(|| Error::invalid("say which mockup, as `id`"))?;
     let (collection, folder) = mockup(&app.studio, &who, id).await?;
     let now = app.journal.now_ms();
-    let (name, until) = app.ways.open(&collection.project, &folder, now);
+    let (name, until) =
+        app.ways.kept_on(Kind::Mockup, (&collection.project, &folder), None, body["holds"].as_str(), now);
     Ok(Json(
         json!({ "path": way_into(&name), "address": format!("/mockups/{id}"), "expires": until, "left": until - now }),
     ))
@@ -153,7 +154,8 @@ async fn page_way(
         |key: &str| body[key].as_str().ok_or_else(|| Error::invalid(format!("say which page, as `{key}`")));
     let (project, path) = (said("project")?, said("path")?);
     let now = app.journal.now_ms();
-    let (name, until) = pages::open(&app.studio, &app.ways, &who, project, path, now).await?;
+    let (name, until) =
+        pages::open(&app.studio, &app.ways, &who, (project, path), body["holds"].as_str(), now).await?;
     let (path, address) = (pages::under(&name, path), pages::address_of(project, path));
     // How long it has left, as well as when that is: a page that shows it
     // asks for a new one before then by its own clock, which need not be
@@ -178,7 +180,8 @@ async fn page_address(
     Path((project, path)): Path<(String, String)>,
 ) -> ApiResult<Redirect> {
     let (name, _) =
-        pages::open(&app.studio, &app.ways, &opened.who, &project, &path, app.journal.now_ms()).await?;
+        pages::open(&app.studio, &app.ways, &opened.who, (&project, &path), None, app.journal.now_ms())
+            .await?;
     Ok(Redirect::to(&pages::under(&name, &path)))
 }
 

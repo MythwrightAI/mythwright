@@ -900,12 +900,12 @@ export const api = {
    * A way in to a mockup's own files, for showing it in a frame: an address that lets its holder read that one
    * folder for a while and is no credential. `address` is where the mockup is opened outside the client.
    */
-  way: (mockup: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/mockups/way', { id: mockup }),
+  way: (mockup: string, holds?: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/mockups/way', { id: mockup, holds }),
   /**
    * A way in to a project's pages, for running one in a frame: `path` is the page under it, from which what it uses is
    * read anywhere in the project, for a while and for whoever asked. `address` is where it is opened outside the client.
    */
-  pageWay: (project: string, path: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/livepages/way', { project, path }),
+  pageWay: (project: string, path: string, holds?: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/livepages/way', { project, path, holds }),
   /** A way in to a project's site drawn live (D7), for whoever may read its design: its forms are kept in their tables as them. */
   siteWay: (project: string) => call<{ path: string; address: string; expires: number }>('POST', '/sites/way', { project }),
   /** Publishes a project's site into a folder of it (`site` unless said): the files written, those put in the Trash, and what is not right. */

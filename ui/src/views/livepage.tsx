@@ -41,14 +41,16 @@ export function useDrawn(project: string): [number, () => void] {
  * ran out while it was open is not what is drawn again). A way in lasts a
  * while and is kept by the daemon in memory alone: what the page fetches
  * after its way in ran out, or after the daemon started again, is refused,
- * and drawn again then it came without its scripts and styles. So a new
- * one is asked for before its own runs out (`renewIn`) and whenever the
- * daemon has started again (`system.started`, a stored event a page cut
- * off meanwhile is told as its stream resumes), and the page drawn again
- * under it.
+ * and drawn again then it came without its scripts and styles. So before
+ * its own runs out (`renewIn`) the page has the daemon keep it on, and goes
+ * on running as it was (a simulation left running went back to its start
+ * every hour, under a new one each time: card 703); and whenever the daemon
+ * has started again (`system.started`, a stored event a page cut off
+ * meanwhile is told as its stream resumes), when the one it held is gone, it
+ * is given a new one and drawn again under it.
  */
 export function LiveFrame({ project, path, drawn, height }: { project: string; path: string; drawn: number; height?: number }) {
-  const { way, why } = useWayIn(() => api.pageWay(project, path), [project, path, drawn]);
+  const { way, why } = useWayIn((holds) => api.pageWay(project, path, holds), [project, path, drawn]);
   const style = height ? { height: `${height}px` } : undefined;
   if (why) return <div class="live-missing faint" style={style}>{why}</div>;
   if (!way) return <div class="live-missing faint" style={style}>Opening</div>;
@@ -61,19 +63,25 @@ export function LiveFrame({ project, path, drawn, height }: { project: string; p
  * A way in, asked by `ask` as it is first wanted and whenever `asked`
  * changes, and again before it runs out and whenever the daemon has started
  * again (`LiveFrame` says why): where it is, or why it could not be had.
- * A mockup's frame is shown through one the same way.
+ * Asked again, it is handed the one it holds (`holds`), which the daemon
+ * keeps on where it still can: the same way in, lasting longer, so that a
+ * frame keyed by it is not drawn again. A mockup's frame is shown through
+ * one the same way.
  */
-export function useWayIn(ask: () => Promise<{ path: string; left: number }>, asked: unknown[]): { way: string | null; why: string } {
+export function useWayIn(ask: (holds?: string) => Promise<{ path: string; left: number }>, asked: unknown[]): { way: string | null; why: string } {
   const [way, setWay] = useState<{ path: string; left: number } | null>(null);
   const [why, setWhy] = useState('');
   const [renewed, setRenewed] = useState(0);
   const renew = () => setRenewed((was) => was + 1);
+  // What it holds as it asks: read when it asks, not as it was when the asking was made.
+  const holding = useRef<string | undefined>(undefined);
+  holding.current = way?.path;
   // And where the stream says it may have missed something, the daemon may have started again meanwhile.
   useEvents(['system.started'], renew, [], renew);
   useEffect(() => {
     let live = true;
     setWhy('');
-    ask().then(
+    ask(holding.current).then(
       (found) => live && setWay({ path: found.path, left: found.left }),
       (failed: unknown) => live && setWhy(failed instanceof Error ? failed.message : String(failed)),
     );

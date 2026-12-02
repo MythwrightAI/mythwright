@@ -47,8 +47,8 @@ use studio::projects::{MAX_RAW_BYTES, resolve};
 /// started saying otherwise (`Ways::lasting`). Asked for again, one with
 /// more than half of that left is given again, so that a page that shows
 /// many mockups, or shows them often, does not make many. A page shown
-/// longer asks for a new one before its own runs out (the client's
-/// `LiveFrame`).
+/// longer has the one it holds kept on before it runs out (`Ways::kept_on`,
+/// the client's `LiveFrame`), so that what runs in it goes on running.
 pub const LASTS_MS: i64 = 60 * 60 * 1000;
 
 /// How many ways in are kept at once. Past it, the ones that have run out
@@ -187,6 +187,47 @@ impl Ways {
             self.opened.notify_one();
         }
         (name, now + lasts)
+    }
+
+    /// The way in that `holds` names (the address it was given there,
+    /// `/pages/in/<name>/…`), kept on: made to last as long from now as
+    /// one opened now would, where it has not run out and leads to the
+    /// same folder of the same project for the same reader. Otherwise one
+    /// opened as [`Ways::open_as`] opens it. Its name, and when it runs out.
+    ///
+    /// A page left open keeps its way in this way, so that it is not drawn
+    /// again from its start under a new one as each runs out (a simulation
+    /// left running went back to its start every hour). Keeping one on
+    /// takes what opening one takes (whoever asks may read what it leads
+    /// to, and is its reader) and its name besides; one that has run out is
+    /// never brought back, and none is kept on for longer than a new one
+    /// would last.
+    pub fn kept_on(
+        &self,
+        kind: Kind,
+        (project, folder): (&str, &str),
+        reader: Option<&Principal>,
+        holds: Option<&str>,
+        now: i64,
+    ) -> (String, i64) {
+        let name = holds
+            .and_then(|held| held.strip_prefix(kind.at())?.split('/').next())
+            .filter(|name| !name.is_empty());
+        if let Some(name) = name {
+            let mut held = self.held.lock().expect("ways lock");
+            let same = |way: &&mut Way| {
+                way.kind == kind
+                    && way.project == project
+                    && way.folder == folder
+                    && way.reader.as_ref() == reader
+                    && way.until > now
+            };
+            if let Some(way) = held.get_mut(name).filter(same) {
+                way.until = way.until.max(now + self.lasts_ms());
+                return (name.to_string(), way.until);
+            }
+        }
+        self.open_as(kind, project, folder, reader, now)
     }
 
     /// The project and folder a way in to a mockup leads to, while it lasts.
