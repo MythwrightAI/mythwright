@@ -266,6 +266,7 @@ mod routed;
 mod rows;
 mod ruled;
 mod running;
+mod sat;
 mod saved;
 mod savedpinned;
 mod scoped;

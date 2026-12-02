@@ -93,6 +93,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 T::String,
                 "the bot to speak as (default: the factory's own, with this blueprint as what said it)",
             )
+            .arg("kind", T::String, "with `as`: what it takes part as, `bot` (the usual) or `council`")
             .arg("reply_to", T::String, "the id of the message this answers")
             .arg("thread", T::String, "the id of a message to say it under, in that message's thread")
             .arg("view", T::String, "a page to show with it, as HTML: a chart, a diagram, anything drawn")
@@ -172,7 +173,11 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 ..crate::Place::default()
             };
             let message = match text(&args, "as") {
-                Some(bot) => channels.post_bot(&reader, &channel, &bot, &body, place).await?,
+                Some(name) => {
+                    let actor = crate::channels::taking_part(&text(&args, "kind").unwrap_or_default(), &name)
+                        .map_err(ActionError::new)?;
+                    channels.post_as(&reader, &channel, (&actor, &name), &body, place).await?
+                }
                 // Said by the factory's one bot: a behaviour is no member
                 // of a channel, and a dozen of them are not a dozen voices.
                 None => channels.post_speaker(&reader, &channel, &body, place).await?,
@@ -188,6 +193,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "what the bot is called; people address it as @name")
+            .arg("kind", T::String, "what it takes part as: `bot` (the usual) or `council`")
             .capability("channels:write")
             .output("actor", "what the bot is known as in the channel")
             .output("called", "what it is named by after `@`, as a message's `mentions` say it")
@@ -195,13 +201,14 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         |channels, cx, args| async move {
             let (channel, name) =
                 (text(&args, "channel").unwrap_or_default(), text(&args, "name").unwrap_or_default());
-            let actor = crate::channels::bot_actor(&name);
-            if actor == "bot:" {
+            let kind = text(&args, "kind").unwrap_or_default();
+            let actor = crate::channels::taking_part(&kind, &name).map_err(ActionError::new)?;
+            if actor.ends_with(':') {
                 return Err(ActionError::new("a bot needs a name with at least one letter or digit"));
             }
             let reader = channels.may_write(&channel, cx.principal()).await?;
             channels.join(&reader, &channel, &actor, &name).await?;
-            let called = actor.strip_prefix("bot:").unwrap_or(&actor);
+            let called = actor.split_once(':').map_or(actor.as_str(), |(_, called)| called);
             Ok(json!({ "actor": actor, "called": called }))
         },
     );
@@ -212,13 +219,16 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         ActionSpec::new("channel.leave", "Stop taking part in a channel as a bot.")
             .required("channel", T::String, "the channel's name or id")
             .required("name", T::String, "the bot's name")
+            .arg("kind", T::String, "what it took part as: `bot` (the usual) or `council`")
             .capability("channels:write")
             .idempotent(),
         |channels, cx, args| async move {
             let (channel, name) =
                 (text(&args, "channel").unwrap_or_default(), text(&args, "name").unwrap_or_default());
+            let actor = crate::channels::taking_part(&text(&args, "kind").unwrap_or_default(), &name)
+                .map_err(ActionError::new)?;
             let reader = channels.may_write(&channel, cx.principal()).await?;
-            channels.leave(&reader, &channel, &crate::channels::bot_actor(&name)).await?;
+            channels.leave(&reader, &channel, &actor).await?;
             Ok(json!({}))
         },
     );

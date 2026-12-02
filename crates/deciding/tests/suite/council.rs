@@ -1,0 +1,143 @@
+//! What a council's seats come to, by what it is for: a table of cases
+//! that reaches every word the count can answer, and what a council's
+//! settings are read as.
+
+use std::collections::BTreeSet;
+
+use deciding::council::{OUTCOMES, Seat, counted, seated};
+use serde_json::json;
+
+fn seat(by: &str, decision: &str, words: &str) -> Seat {
+    Seat { by: by.into(), decision: decision.into(), words: words.into() }
+}
+
+const WORDS: (&str, &str) = ("approve", "reject");
+
+/// A case: what it is, the outcome, the seats, how many are needed, and the word and sentence it comes to.
+type Case = (&'static str, &'static str, Vec<Seat>, i64, &'static str, &'static str);
+
+#[test]
+fn what_a_councils_seats_come_to_is_counted_by_what_it_is_for_and_never_ranks_them() {
+    let (a, b, c) =
+        (seat("ann", "approve", "Fine."), seat("bo", "reject", "No."), seat("cy", "", "could not answer"));
+    let cases: Vec<Case> = vec![
+        (
+            "one approves alone",
+            "verdict",
+            vec![a.clone()],
+            0,
+            "passed",
+            "Approved: 1 of 1 chose `approve` (1 needed).",
+        ),
+        (
+            "of two, more than half is both: one against is not approved",
+            "verdict",
+            vec![a.clone(), b.clone()],
+            0,
+            "failed",
+            "Not approved: 1 of 2 chose `approve`, 1 `reject` (2 needed).",
+        ),
+        (
+            "of two, one needed: approved",
+            "verdict",
+            vec![a.clone(), b.clone()],
+            1,
+            "passed",
+            "Approved: 1 of 2 chose `approve` (1 needed).",
+        ),
+        (
+            "nobody against and too few for it: undecided",
+            "verdict",
+            vec![a.clone(), c.clone()],
+            0,
+            "undecided",
+            "Undecided: 1 of 2 chose `approve`, none `reject` (2 needed).",
+        ),
+        (
+            "scores, a seat that gave none left out of the count",
+            "score",
+            vec![seat("ann", "7", ""), seat("bo", "9", ""), seat("cy", "", "")],
+            0,
+            "scored",
+            "Scored 8 of 10 on average by 2 of 3 (from 7 to 9).",
+        ),
+        (
+            "a score past the scale is none",
+            "score",
+            vec![seat("ann", "11", ""), seat("bo", "x", "")],
+            0,
+            "unscored",
+            "No score: none of the 2 seats gave one.",
+        ),
+        (
+            "a summary counts who answered",
+            "summary",
+            vec![a.clone(), seat("bo", "", "  ")],
+            0,
+            "answered",
+            "1 of 2 answered.",
+        ),
+        ("a summary nobody answered", "summary", vec![seat("", "", "")], 0, "unanswered", "0 of 1 answered."),
+    ];
+    let mut reached = BTreeSet::new();
+    for (case, outcome, seats, needed, came, says) in cases {
+        let got = counted(outcome, &seats, needed, WORDS, 10).unwrap_or_else(|why| panic!("{case}: {why}"));
+        assert_eq!((got.came, got.says.as_str()), (came, says), "{case}");
+        reached.insert(got.came);
+    }
+    let every = ["passed", "failed", "undecided", "scored", "unscored", "answered", "unanswered"];
+    assert_eq!(reached, every.into_iter().collect(), "every word the count can answer has a case");
+}
+
+#[test]
+fn a_score_says_its_middle_and_its_mean_to_a_tenth() {
+    let seats = [seat("a", "6", ""), seat("b", "7", ""), seat("c", "7", ""), seat("d", "10", "")];
+    let got = counted("score", &seats, 0, WORDS, 10).unwrap();
+    assert_eq!(
+        got.figures,
+        json!({ "seats": 4, "scored": 4, "scale": 10, "mean": 7.5, "median": 7.0, "lowest": 6.0, "highest": 10.0 })
+    );
+}
+
+#[test]
+fn what_cannot_be_counted_is_said_in_a_sentence() {
+    let one = [seat("ann", "approve", "")];
+    let refused: Vec<(&str, Result<_, String>)> = vec![
+        ("no seats", counted("verdict", &[], 0, WORDS, 10)),
+        ("an outcome there is not", counted("ranking", &one, 0, WORDS, 10)),
+        ("more needed than sit", counted("verdict", &one, 2, WORDS, 10)),
+        ("the same word both ways", counted("verdict", &one, 0, ("approve", "approve"), 10)),
+        ("a scale of nothing", counted("score", &one, 0, WORDS, 0)),
+    ];
+    for (case, got) in refused {
+        assert!(got.is_err(), "{case}");
+    }
+    assert_eq!(OUTCOMES, ["verdict", "score", "summary"]);
+}
+
+#[test]
+fn a_councils_seats_are_read_as_their_kinds_and_settings_that_make_no_sense_are_refused() {
+    let said = |seats: &[&str]| seats.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    let read =
+        seated(&said(&["agent:ann", "person:@ada", "bot:./check"]), ("independent", "verdict"), 0).unwrap();
+    let kinds: Vec<(&str, &str)> = read.iter().map(|(kind, who)| (kind.as_str(), who.as_str())).collect();
+    assert_eq!(kinds, [("agent", "ann"), ("person", "ada"), ("bot", "./check")]);
+    let refused = [
+        (said(&[]), ("independent", "verdict"), 0, "a council has a seat at least"),
+        (said(&["ann"]), ("independent", "verdict"), 0, "a seat is `agent:<name>`"),
+        (said(&["robot:x"]), ("independent", "verdict"), 0, "a seat is `agent:<name>`"),
+        (said(&["agent:ann"]), ("together", "verdict"), 0, "`together` is neither"),
+        (said(&["agent:ann"]), ("independent", "ranking"), 0, "`ranking` is none of them"),
+        (said(&["agent:ann"]), ("independent", "verdict"), 2, "2 cannot approve of 1 seats"),
+        (
+            said(&["agent:ann", "person:ada"]),
+            ("discuss", "verdict"),
+            0,
+            "two of its seats at least are agents",
+        ),
+    ];
+    for (seats, settings, needed, why) in refused {
+        let got = seated(&seats, settings, needed).unwrap_err();
+        assert!(got.contains(why), "{seats:?}: {got}");
+    }
+}

@@ -654,6 +654,11 @@ channel says what its agents are held to (`docs/working/channels.md`,
   what was decided, so the kept review waits for the same seats after a
   stop. A council anywhere else is that step (the agents' suite's
   `council.rs`, the simulation's `seated.rs`).
+- A council that is a member of a channel (`std/council`, asked by
+  `@<name>`) is not that step: its seats are steps of its session's own
+  run, one `agent.task` each, so that a seat may be of any kind and what
+  they come to may be a verdict, a score or a summary (`council.tally`).
+  `channels.md`, *Councils*.
 - **A card has one review under way at a time**, tracked by its stage
   (`reviewing` in `std/reviewing`) from when a review begins until it says
   how it came out, or the card leaves the column or board. A card said to
