@@ -239,6 +239,11 @@ impl Db {
         // One that does not wait for the disk is told so before its file
         // is made, which is a wait of its own; one that does is told
         // nothing it was not always told.
+        //
+        // And what is taken out of a page is written over (`secure_delete`):
+        // words removed from a row are in no file once they are removed
+        // from it. A card costs the same writes and commits, and its log
+        // the same frames within one in eight hundred.
         let first = match disk {
             Disk::Waited => "",
             Disk::Unwaited => "PRAGMA synchronous = OFF;",
@@ -250,7 +255,8 @@ impl Db {
                  PRAGMA page_size = {PAGE};
                  PRAGMA journal_mode = WAL;
                  PRAGMA synchronous = {};
-                 PRAGMA foreign_keys = ON;",
+                 PRAGMA foreign_keys = ON;
+                 PRAGMA secure_delete = ON;",
                 disk.synchronous(),
             ))
             .map_err(|err| db_error(err).context(path.display()))?;

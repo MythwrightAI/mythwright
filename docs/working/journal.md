@@ -91,6 +91,10 @@ each point and restarted, then compared with a run never stopped.
 - Turns go through `crates/agents/src/together.rs` (`queue`, `begin`, `end`,
   `call_off_unbegun`), checked at every point by the agents' suite
   (`together.rs`, with `Journal::shut_after_saying`).
+- `Writing::clear_words` empties named texts of one event where it stands,
+  for a comment whose words are removed and nothing else (*The record* in
+  security.md). It changes no number, count, gap or index; a follower that
+  reads the event again reads it cleared, and one that heard it has heard it.
 - The exception: an agent's answer posted in a channel is kept first with
   the turn still in hand (`answered`, `Agents::answered`), then emitted
   (`say_answer`), then the turn ends (`conclude`). Whatever asks for turns in
