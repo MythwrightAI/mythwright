@@ -193,6 +193,44 @@ record, or anything that deletes.
   API suite `analysed.rs`, CLI suite `analysed.rs`, client check
   `analysed.mjs`.
 
+## Everything's history in one place
+
+- Activity's History (`GET /api/history`, `analytics::history`, `mw
+  history`) is every line of every record's history whoever asks may
+  read, of every project and of the factory's own pages (topics, at
+  `@`), newest first, a window at a time. Record histories are what
+  keeps history lines with a `said`: cards, rows, documents, pages,
+  settings rows (the fleet's `agents`, a project's flags with what each
+  said in each environment), so a thing of each kind is a table
+  (`thing_of`, by where the table is, how it keeps its rows and which
+  settings file says it). A channel keeps no history lines: what is
+  said in one is the channel, read as the channel is.
+- **Nothing is kept for it, and nothing is scanned.** For each table the
+  reader may read (`Collection::may_read`, a private table's own scope
+  among it), the newest lines after where the window begins are read by
+  the table's own index of Analytics (`record_history_kept`, or
+  `record_history_credited` held to who), at most a window and one more
+  each, in the journal that keeps the table's records; the newest of
+  all of them are the window. A window costs what the number of tables
+  asks, beside a short history or a long one (`everything.rs` in the
+  analytics suite counts the steps). A table kept from the reader is
+  asked of no journal. Two tables whose records' ids begin the same are
+  one walk, each line read as the table that owns its record, told apart
+  by the project its event named where both are in one journal.
+- A place is when, the event's number, then the record
+  (`<ts>.<seq>.<record>`): numbers are the factory's, one giver for
+  every journal, so a window goes on from its place whatever was written
+  since. Narrowed by projects, the factory's pages are those placed in a
+  project of them or in the workspace asked (`workspace`), read by the
+  page's row beside the walk.
+- Words (`q`) are a check of each line beside the walk (what it says,
+  whom it says did it), as a table's search is: each table is walked at
+  most `STRETCH` lines a window, and where one was cut there, the window
+  ends at the newest place a table was cut at, says `next`, and may be
+  short or empty; a request looks through a few such windows before it
+  answers. API suite `histories.rs`, CLI suite `histories.rs`, client
+  check `history.mjs`.
+
 ## What every row has that nobody writes
 
 - Every record has four things no table declares and nobody writes, as
