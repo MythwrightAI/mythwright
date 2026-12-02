@@ -144,12 +144,13 @@ try {
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
-  // What a relation names is chosen in a picker (`src/views/relation.tsx`): typing narrows what it offers, one press chooses.
+  // What a relation names is picked in a picker (`src/views/relation.tsx`): it offers the rows last edited, typing searches, one press picks.
   const choice = (name) => line.getByRole('combobox', { name, exact: true });
   const options = (name) => line.getByRole('listbox', { name: `${name} options`, exact: true }).getByRole('option');
-  const offered = async (name) => (await options(name).allInnerTexts()).map((one) => one.replace('✓', '').trim());
+  const offered = async (name) => (await options(name).locator('.truncate').allInnerTexts()).map((one) => one.trim()).sort();
   const pick = async (name, called) => {
     await choice(name).fill(called.slice(0, 3));
+    await line.locator('.link-pick-hint', { hasText: 'Found' }).waitFor();
     await options(name).filter({ hasText: called }).first().click();
   };
 
@@ -157,7 +158,7 @@ try {
   await cell('Sprint').click();
   await choice('Sprint').waitFor();
   await options('Sprint').first().waitFor();
-  expect(`the sprints to be offered by their titles, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'November,December');
+  expect(`the sprints to be offered by their titles, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'December,November');
   await page.screenshot({ path: `${out}/records-0-choosing.png` });
   await pick('Sprint', 'November');
   await line.locator('.cell-names', { hasText: 'November' }).waitFor();
@@ -199,11 +200,12 @@ try {
   expect(`the cell to say what it named and that it is gone, got "${await gone.innerText()}"`, (await gone.innerText()).replace(/\s+/g, ' ').trim() === 'shop-sprints-1 no longer there');
   await line.locator('.cell-names', { hasText: 'Basket' }).waitFor();
   await page.screenshot({ path: `${out}/records-2-gone.png` });
-  // Left alone it stays as it is; it can be given another, or nothing.
+  // Opened, the picker says what it names is gone, and offers what there is; it can be given another, or nothing.
   await cell('Sprint').click();
   await choice('Sprint').waitFor();
   await options('Sprint').first().waitFor();
-  expect(`what is gone to stay among the choices, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'shop-sprints-1, which is no longer there,December');
+  await line.locator('.link-pick-one.gone', { hasText: 'shop-sprints-1' }).waitFor();
+  expect(`the sprint there is to be offered, got ${await offered('Sprint')}`, (await offered('Sprint')).join() === 'December');
   await pick('Sprint', 'December');
   await line.locator('.cell-names', { hasText: 'December' }).waitFor();
   expect('nothing to be said to be gone any more', (await line.locator('.cell-names.gone').count()) === 0);
@@ -237,9 +239,12 @@ try {
   // The card a card comes after is what it waits on, and the form says so in those words.
   for (const name of ['Waits on', 'Release', 'Sprint', 'Points', 'Blocked']) shown.push((await field(name).count()) === 1);
   expect(`a place in the form for each of Waits on, Release, Sprint, Points and Blocked, got ${shown.join()}`, shown.every(Boolean));
-  // A relation says what it names once, as the picker's tags, each pressed for a menu that goes to it, and is chosen by its title.
+  // A relation says what it names once, listed in its picker, each pressed for a menu that goes to it, and is picked by its title.
   const relation = (name) => drawer.locator('.field-relation', { has: page.getByRole('combobox', { name, exact: true }) });
-  const chosenIn = async (name) => (await relation(name).locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
+  const chosenIn = async (name) => {
+    await relation(name).locator('.link-pick-name').first().waitFor();
+    return (await relation(name).locator('.link-pick-linked .link-pick-name').allInnerTexts()).map((one) => one.trim()).join();
+  };
   expect(`the sprint the card is in to be the one chosen, got "${await chosenIn('Sprint')}"`, (await chosenIn('Sprint')) === 'December');
   expect(`the card it comes after to be the one chosen, got "${await chosenIn('Waits on')}"`, (await chosenIn('Waits on')) === 'Basket');
   expect('the card it comes after to be said once', (await relation('Waits on').getByText('Basket', { exact: true }).count()) === 1);

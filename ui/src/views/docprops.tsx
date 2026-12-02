@@ -24,10 +24,11 @@ import type { Collection } from '../api.ts';
 import { closedWhy, isEmpty, keptWhere, offeredFor, propsOf } from '../docprops.ts';
 import { attempt, collections, me } from '../store.ts';
 import { RENAMING, heading, names, renames } from '../table.ts';
-import type { Field, Named, Row } from '../table.ts';
+import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
 import { Editing, Shown } from './table.tsx';
+import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { rowsOf } from './within.tsx';
 
@@ -120,10 +121,9 @@ function Value({ field, value, offered, closed, onChange }: { field: Field; valu
 /** One relation of the document: what it names, each opened from here, and the picker that changes it. */
 function Relation({ project, field, row, closed, onChanged }: { project: string; field: Parameters<typeof RelationPick>[0]['field']; row: Row; closed: string | null; onChanged: (row: Row) => void }) {
   const of = field.of[0] ?? '';
-  const held = rowsOf(project, of);
-  useEffect(() => held.read(), [held]);
+  // What it names is read by id as it is named, never the table it names whole (`others.ts`).
+  const others = useNamed(project, [field], '');
   const table = (collections.value[project] ?? []).find((one) => one.name === of);
-  const others: Named = table ? { [of]: { fields: table.fields, rows: held.rows.value ?? [] } } : {};
   const [picking, setPicking] = useState(false);
   const value = row.data[field.name];
   // What was last chosen while the picker is open, written as it is left.
@@ -152,6 +152,7 @@ function Relation({ project, field, row, closed, onChanged }: { project: string;
         }}
       >
         <RelationPick
+          project={project}
           field={field}
           value={value}
           others={others}

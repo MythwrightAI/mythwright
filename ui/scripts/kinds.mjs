@@ -98,10 +98,10 @@ try {
   const options = kindField.getByRole('listbox').getByRole('option');
   await options.first().waitFor({ timeout: 10_000 });
   await page.unroute('**/api/collections/shop/kinds/records**');
-  const offered = (await options.allInnerTexts()).map((one) => one.replace('✓', '').trim());
-  expect(`the board's four kinds to be offered by name, got ${offered.join()}`, offered.join() === 'Feature,Task,Bug,Issue');
+  const offered = (await options.locator('.truncate').allInnerTexts()).map((one) => one.trim()).sort();
+  expect(`the board's four kinds to be offered by name, got ${offered.join()}`, offered.join() === 'Bug,Feature,Issue,Task');
   await options.filter({ hasText: 'Bug' }).first().click();
-  await kindField.locator('.select-field .tag', { hasText: 'Bug' }).waitFor();
+  await kindField.locator('.link-pick-one', { hasText: 'Bug' }).waitFor();
   await page.screenshot({ path: `${out}/kinds-0-chosen.png`, animations: 'disabled' });
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
@@ -128,7 +128,7 @@ try {
   drawer = drawerAtRest(page);
   await drawer.getByText('shop-3', { exact: true }).waitFor();
   const partOf = drawer.locator('.field-relation', { has: page.getByRole('combobox', { name: 'Part of', exact: true }) });
-  await partOf.locator('.select-field .tag').getByRole('button', { name: 'A cart', exact: true }).waitFor();
+  await partOf.locator('.link-pick-linked').getByRole('button', { name: 'A cart', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/kinds-3-part-of.png`, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
