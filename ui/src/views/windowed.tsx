@@ -194,8 +194,8 @@ export function TableLayout(props: TableProps) {
   const by = view?.group ? heads?.fields.find((field) => field.name === view.group) : undefined;
   const all = useDrawing(reads, by, props, fields, sort);
   // Read a page at a time, as its view says or, where it says nothing, as its reader has it (`paging.ts`), each band is
-  // held to the page it is on (`pagedrows.tsx`): only that page is drawn and read. The page goes back to the first once the view shows other rows: another filter, sort,
-  // size, group or words searched for.
+  // held to the page it is on (`pagedrows.tsx`): only that page is drawn and read. The page goes back to the first once
+  // the view shows other rows: another filter, sort, size, group or words searched for.
   const size = heads ? pageSize(view?.pages, 'table', appearance.value.rows) : null;
   const sizes = heads && { said: view?.pages ?? null, as: 'table' as const, onPages: (pages: number | null) => void heads.change((was) => ({ name: was.name, kind: was.kind, pages })) };
   const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null, props.sought?.trim() ?? '']));
