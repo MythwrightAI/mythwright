@@ -169,6 +169,10 @@ pub struct Config {
     /// test holds a copy there while the factory goes on writing. Never
     /// said for a factory that is run.
     pub copying: Option<snapshot::Copying>,
+    /// Whether what is owed of comments removed is done as it comes
+    /// (`served::removed`): not for a factory that is its own test, whose
+    /// test does it itself and stops it where it wants.
+    pub removes: bool,
     /// Whether what its databases write is waited for on the disk
     /// (`journal::disk`): nowhere, for a factory that is its own test,
     /// which no loss of power is meant to outlive and whose tests are
@@ -243,6 +247,7 @@ impl Config {
             stands_between: false,
             order: None,
             copying: None,
+            removes: true,
             disk: journal::Disk::Waited,
             hashing: people::Hashing::Hard,
             user_home: None,
@@ -686,6 +691,10 @@ impl Node {
         tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
+        let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, app.engine.logs());
+        if config.removes {
+            tasks.push(tokio::spawn(removed.keep()).abort_handle());
+        }
 
         // Said once everything is taken up, and before what waited for
         // that is let through: whatever hears it hears it first.

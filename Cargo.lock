@@ -3503,6 +3503,7 @@ dependencies = [
  "behaviour",
  "brand",
  "conductor",
+ "deciding",
  "design",
  "environments",
  "folders",

@@ -108,6 +108,13 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/served/src/removed.rs",
+        "let mut follow = self.journal.follow_every(self.journal.now(), topics);",
+        1,
+        "what does what is owed of a comment whose words were removed (`served::removed`): it hears only that a \
+         comment was changed, a run ended or a turn ended, to look again at what it owes, and hands nothing on",
+    ),
+    (
         "crates/api/src/filed.rs",
         "app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed,project.moved\");",
         1,

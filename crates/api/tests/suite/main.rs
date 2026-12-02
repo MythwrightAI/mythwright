@@ -248,6 +248,7 @@ mod related;
 mod releases;
 mod relocated;
 mod removed;
+mod removedwords;
 mod renamed;
 mod repacked;
 mod replaced;

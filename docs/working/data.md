@@ -573,3 +573,41 @@ record, or anything that deletes.
   more and keeps every comment (`resolvedOf` in `ui/src/anchored.ts`,
   `resolvedChains` in `ui/src/replies.ts` for a topic's Comments). Nothing
   said before is changed. Saying `resolved` without `anchor` is refused.
+- **Edited, redacted, deleted** (`crates/topics/src/comments.rs`, `mw record
+  comment edit | redact | delete`). `Comments::change` is the one door, held
+  to a person by kind. Its author's edit rewrites the line's words and adds
+  to `data.changes` (`edited`), needs what commenting needs and says
+  `comment.edited`; the event that said it stays. A person who manages the
+  factory, elevated (`elevated:erase`), redacts (other words) or deletes
+  anybody's: `changes` says `redacted` or `deleted`, by whom, when and the
+  note, and a deleted line has `deleted: true` and an empty `body`. Its
+  replies stand under it; it is not counted (`windowed::commented`,
+  `Collections::commented`), shown to agents, searched or kept in an inbox.
+  Both rewrite the line in the write that says so, whatever ids a moved
+  document's lines are kept under. No Trash: it cannot be given back.
+- `data.as_said` keeps, from the first change on, which agents the comment
+  named and whether it told one to stop: what an edit says asks no agent and
+  takes back no asking (`agents::carded::Comment`). A person an edit newly
+  names is told once, from what is owed.
+- **Removed words are owed** (`comments.owed` in the `kv` of the journal that
+  keeps the line, `topics::comments::OWED`; none of the words in it), since
+  several files cannot be one write. `served::removed` does it, live and at
+  every start, each part again being the same: the events elsewhere, inbox
+  lines of one deleted, prompts and logs of the conversation's later turns
+  (whole, by `topic:<id>:<top>`, or a card's conversations) with the answer of
+  the turn that said it, and what runs kept. A run under way, or a turn not
+  over, is left until it ends. A run is found by the comment's number in its
+  event or in what a `wait` gave it; what it said on that carries the words,
+  and the runs those set off, are cleared before it, as it is what knows the
+  words. It is settled at the next start, since a handler that is behind may
+  begin a run with the event it holds.
+- Left, and said to whoever removes (`topics::comments::STAYS`): copies made
+  before, an agent program's own memory, a page already open, a turn already
+  asked, files attached, and what was passed on outside those runs: a
+  question or an answer on a card (`card.asked`, the card's `question`, the
+  told lines), an instance's own params, a channel post, what a lane's run
+  kept of `record.said`, a design pin's title (the first words said on it).
+- What finds a comment again by its words treats one whose words were removed
+  as found (`kernel::talked::removed`: `topical::say_once`,
+  `carded::say_on_card_once`, `oncard::say_stopped`, `told::asks`), so an
+  answer is not said again after a stop. New code that finds one so does too.

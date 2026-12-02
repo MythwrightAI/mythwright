@@ -69,7 +69,7 @@ pub(crate) fn comment(
 
 /// Who a card's Members say is told of everything said on it, and who of
 /// nothing (`kernel::members::notify`): its people, each an actor.
-pub(crate) fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
+pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
     let lines: Vec<String> = data
         .get(crate::models::MEMBERS)
         .and_then(Value::as_array)

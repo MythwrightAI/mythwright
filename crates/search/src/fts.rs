@@ -83,6 +83,13 @@ pub(crate) const SCHEMA: &[&str] = &[
             SELECT 'delete', old.rowid, old.title, old.body WHERE EXISTS (SELECT 1 FROM analysis WHERE name = 'parts');
     END;
 ",
+    "
+    -- What is taken out of the index is taken out of it, and not left in
+    -- its pages until they are put together: words removed from what they
+    -- were said in are in no file.
+    INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
+    INSERT INTO parts (parts, rank) VALUES ('secure-delete', 1);
+",
 ];
 
 /// Entries written in one transaction: few, so the index's thread is
@@ -441,6 +448,7 @@ fn analyse(connection: &mut Connection, analysis: &[String]) -> rusqlite::Result
                  title, body, content = 'entries', content_rowid = 'rowid', tokenize = '{splits}'
              );
              CREATE VIRTUAL TABLE vocab USING fts5vocab(words, row);
+             INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
              INSERT INTO words (words) VALUES ('rebuild');
              DELETE FROM analysis WHERE name IN ('{WORDS}', '{STEMS}');"
         ))?;
