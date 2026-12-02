@@ -419,6 +419,9 @@ impl Design {
     }
 }
 
+/// A page of the site to be drawn: its address, and the record or the topic it shows.
+type ToDraw<'a> = (String, Option<&'a Map<String, Value>>, Option<&'a Placed>);
+
 /// The site written out: every page (each record of a page picked by its
 /// param), the page drawn where no page is, the style sheet, the pictures,
 /// the sitemap and `robots.txt`; and what is not right, said.
@@ -451,7 +454,7 @@ pub fn publish(design: &Design, tables: &Tables) -> Published {
                 .map(|placed| (placed.address.clone(), Some(placed)))
                 .collect(),
         };
-        let drawings: Vec<(String, Option<&Map<String, Value>>, Option<&Placed>)> = match page.words() {
+        let drawings: Vec<ToDraw<'_>> = match page.words() {
             None => design
                 .drawings(page, tables, &mut out.notes)
                 .into_iter()
