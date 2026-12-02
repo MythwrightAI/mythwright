@@ -584,8 +584,15 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
     // An instance that is there, applied again as it is, with what it was
     // started with; with `--take`, by what its behaviour's name finds now.
     if let Some(instance) = args.value("instance") {
-        let body =
+        let mut body =
             json!({ "force": args.has("force"), "wait": !args.has("no-wait"), "take": args.has("take") });
+        // Settings changed, each over what it has (`--param key=value`).
+        for pair in args.values("param") {
+            let (key, value) =
+                pair.split_once('=').ok_or_else(|| format!("`--param {pair}` should be `key=value`"))?;
+            body["params"][key] =
+                serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_string()));
+        }
         let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }

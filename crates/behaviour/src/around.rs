@@ -185,3 +185,17 @@ pub fn flag(
         Some(_) => Err(format!("{}, and the `{name}` of `{key}` is `true` or `false`", said())),
     }
 }
+
+/// The same, of how many times: a whole number, none or more.
+pub fn count(
+    fields: &Map<String, Value>,
+    name: &str,
+    key: &str,
+    said: &dyn Fn() -> String,
+) -> Result<Option<u64>, String> {
+    match fields.get(name) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Number(number)) if number.is_u64() => Ok(number.as_u64()),
+        Some(_) => Err(format!("{}, and the `{name}` of `{key}` is a whole number, none or more", said())),
+    }
+}
