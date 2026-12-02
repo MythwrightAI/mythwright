@@ -231,12 +231,17 @@ export function ofChannels(fold: string): boolean {
 // everything of the panels does, so what is kept is that it was unfolded.
 // Closed is kept under the name it had while it was under the Messaging
 // panel's Topics node, so what a browser kept of it then is the Topics
-// panel's now; a page's fold is the panel's by the same beginning.
+// panel's now; a page's fold is the panel's by the same beginning. So do
+// Project documents, the projects' libraries after the wikis, and each
+// project in it that has several (one that has one folds as its library's
+// page does).
 
 /** What each fold of the Topics panel is kept as. */
 export const TOPICS = {
   closed: 'channels:topics:closed',
   page: (id: string) => `channels:topics:page:${id}`,
+  documents: 'channels:topics:documents',
+  project: (id: string) => `channels:topics:project:${id}`,
 } as const;
 
 /** Whether a fold that is kept is one of the Topics panel's. */
@@ -244,19 +249,21 @@ export function ofTopicsPanel(fold: string): boolean {
   return fold.startsWith('channels:topics:');
 }
 
-/** Expand all in the Topics panel: what is kept with every page that holds pages unfolded (`pages`), and its Closed branch, where any wiki showing is closed. */
-export function topicsUnfolded(kept: Iterable<string>, closed: boolean, pages: Iterable<string> = []): string[] {
-  return unfoldedAll(kept, [...[...pages].map(TOPICS.page), ...(closed ? [TOPICS.closed] : [])]);
+/** Expand all in the Topics panel: what is kept with every page that holds pages unfolded (`pages`), its Closed branch, where any wiki showing is closed, and Project documents, where any project's are listed (`projects`), with each project in it. */
+export function topicsUnfolded(kept: Iterable<string>, closed: boolean, pages: Iterable<string> = [], projects: Iterable<string> = []): string[] {
+  const listed = [...projects].map(TOPICS.project);
+  return unfoldedAll(kept, [...[...pages].map(TOPICS.page), ...(closed ? [TOPICS.closed] : []), ...(listed.length > 0 ? [TOPICS.documents, ...listed] : [])]);
 }
 
 /**
  * The folds of pages that are not there, among what is kept, once the
- * topics were read: a page deleted, or one that holds none. A page's id is
- * never given again, but nothing would ever take the fold away.
+ * topics were read: a page deleted, or one that holds none; and those of
+ * projects none of whose libraries is (`projects`, whose are). A page's id
+ * is never given again, but nothing would ever take the fold away.
  */
-export function topicFoldsGone(kept: Iterable<string>, pages: Iterable<string>): string[] {
-  const there = new Set([...pages].map(TOPICS.page));
-  return [...kept].filter((one) => one.startsWith('channels:topics:page:') && !there.has(one));
+export function topicFoldsGone(kept: Iterable<string>, pages: Iterable<string>, projects: Iterable<string> = []): string[] {
+  const there = new Set([...[...pages].map(TOPICS.page), ...[...projects].map(TOPICS.project)]);
+  return [...kept].filter((one) => /^channels:topics:(page|project):/.test(one) && !there.has(one));
 }
 
 /** What the Channels panel draws, as much as says what of it folds. */

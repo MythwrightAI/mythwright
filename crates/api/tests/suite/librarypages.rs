@@ -87,7 +87,7 @@ async fn a_librarys_documents_are_listed_and_read_as_pages_of_its_wiki_and_their
     let before = files(&dir);
     let listed = rig.read("/api/pages").await;
     let wiki = page(&listed, "shop-docs");
-    assert_eq!(wiki["data"]["title"], "Docs", "{wiki}");
+    assert_eq!(wiki["data"]["title"], "Shop Docs", "called by its project too: {wiki}");
     assert_eq!(wiki["data"]["kind"], "library");
     assert_eq!(wiki["data"]["project"], "shop");
     assert_eq!(wiki["data"]["parent"], Value::Null, "a library is a wiki");
@@ -113,7 +113,7 @@ async fn a_librarys_documents_are_listed_and_read_as_pages_of_its_wiki_and_their
     assert_eq!(read["page"]["data"]["tags"], json!(["how-to"]));
     let path: Vec<&str> =
         read["path"].as_array().unwrap().iter().map(|one| one["title"].as_str().unwrap()).collect();
-    assert_eq!(path, ["Docs", "guides"]);
+    assert_eq!(path, ["Shop Docs", "guides"]);
     let top = rig.read("/api/pages/shop-docs").await;
     let under: Vec<&str> =
         top["pages"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
@@ -121,6 +121,39 @@ async fn a_librarys_documents_are_listed_and_read_as_pages_of_its_wiki_and_their
     let (status, said) = rig.get("/api/pages/shop-docs:nowhere").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
     assert_eq!(files(&dir), before, "reading the library as pages wrote nothing");
+}
+
+#[tokio::test]
+async fn a_library_is_called_by_its_project_wherever_it_is_named_so_that_no_two_read_the_same() {
+    let rig = Rig::new().await;
+    let topic = rule(&rig).await;
+    let dir = shop(&rig, &format!("topic:{topic}")).await;
+    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    write(&rig.node().app.studio.projects.dir_of("till").unwrap(), "docs/welcome.md", "# Welcome\n");
+    let asked_for = json!({ "blueprint": "std/docs", "project": "till", "wait": true });
+    assert_eq!(rig.send("/api/apply", asked_for).await["finished"]["status"], "ok");
+    let called =
+        |listed: &Value| ["shop-docs", "till-docs"].map(|id| page(listed, id)["data"]["title"].clone());
+    assert_eq!(called(&rig.read("/api/pages").await), ["Shop Docs", "Till Docs"]);
+    assert_eq!(rig.read("/api/pages/till-docs").await["page"]["data"]["title"], "Till Docs");
+    let linking = rig.read(&format!("/api/pages/{topic}/linked")).await;
+    assert_eq!(linking["linked"][0]["wiki"]["title"], "Shop Docs", "{linking}");
+    let (_, said) = asked(&rig, Method::POST, "/api/pages/till-docs/move", json!({ "under": null })).await;
+    assert!(said.contains("is a project's library, `till`'s"), "{said}");
+
+    // The project called something else is what they are called by then: their ids, and their files, stay.
+    let (status, said) =
+        asked(&rig, Method::PATCH, "/api/projects/shop", json!({ "name": "The stall" })).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert_eq!(called(&rig.read("/api/pages").await), ["The stall Docs", "Till Docs"]);
+    assert!(read(&dir, "docs/overview.md").starts_with("# Overview"));
+
+    // Whoever may read records and no project is told each by what its pages' ids begin with.
+    let made = rig.send("/api/credentials", json!({ "name": "reader", "scopes": ["records:read"] })).await;
+    let token = made["token"].as_str().unwrap();
+    let (status, listed) = rig.call(Method::GET, "/api/pages", Some(token), None).await;
+    assert_eq!(status, StatusCode::OK, "{listed}");
+    assert_eq!(called(&listed), ["shop Docs", "till Docs"]);
 }
 
 #[tokio::test]
@@ -241,7 +274,7 @@ async fn links_between_documents_and_pages_are_kept_and_found_both_ways() {
     let ids: Vec<&str> =
         linking["linked"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["shop-docs:overview"], "{linking}");
-    assert_eq!(linking["linked"][0]["wiki"]["title"], "Docs");
+    assert_eq!(linking["linked"][0]["wiki"]["title"], "Shop Docs");
     let linking = rig.read("/api/pages/shop-docs:guides:install/linked").await;
     assert_eq!(linking["linked"][0]["id"], "shop-docs:overview", "{linking}");
     let read_now = rig.read("/api/pages/shop-docs:overview").await;

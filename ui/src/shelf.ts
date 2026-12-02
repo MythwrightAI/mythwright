@@ -7,12 +7,16 @@
 // card 735), the library and a folder of it as the library's page. Where each
 // is, is its file's: a document is carried under another page of its own
 // library, and its file is moved there with it (`topics::carried`); nothing
-// else is carried out of a library or into one. A page made under one is a
+// else is carried out of a library or into one. The Pages panel gathers the libraries by
+// project (card 787, `byProject`): every project has one called `docs`, so a
+// library's page is titled by its project and its name (`Shop Docs`) wherever it
+// is named, and under its project's line it is its name alone. A page made under one is a
 // document of the library, named by its title in the folder that page holds
 // its pages in.
 
 import type { Tab } from './tab.ts';
 import type { TopicLine } from './topicpage.ts';
+import type { Drawn } from './wikis.ts';
 
 /** Whether a page is one of a project's library: the library, a folder of it or a document. */
 export function isShelved(line: { id: string; kind?: TopicLine['kind'] }): boolean {
@@ -29,6 +33,37 @@ export function tabOfPage(line: Pick<TopicLine, 'id' | 'title' | 'kind' | 'proje
 /** The page of a project's library, among the pages read: what its line in the project's tree unfolds into. */
 export function libraryPageOf(lines: Pick<TopicLine, 'id' | 'kind' | 'project' | 'library'>[], project: string, library: string): string | null {
   return lines.find((one) => one.kind === 'library' && one.project === project && one.library === library)?.id ?? null;
+}
+
+/** What a library is called under its project: its name, with a capital and spaces where it has dashes (`topics::shelf::called`). */
+export function calledInProject(library: string): string {
+  const spaced = library.replace(/[-_]/g, ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+/** A project's documents as the Pages panel lists them: the project, and its libraries in the order they stand, each with its pages. */
+export interface ProjectDocuments<T> {
+  project: string;
+  name: string;
+  libraries: Drawn<T>[];
+}
+
+/**
+ * The wikis as the Pages panel lists them, apart from the libraries of projects: those gathered by their project
+ * (what it is called is `nameOf`), the projects by name whatever its capitals. A project none of whose libraries is
+ * among `drawn` is not among them.
+ */
+export function byProject<T extends Pick<TopicLine, 'kind' | 'project'>>(drawn: readonly Drawn<T>[], nameOf: (project: string) => string): { wikis: Drawn<T>[]; documents: ProjectDocuments<T>[] } {
+  const wikis: Drawn<T>[] = [];
+  const found = new Map<string, ProjectDocuments<T>>();
+  for (const one of drawn) {
+    const project = one.line.kind === 'library' ? one.line.project : null;
+    if (!project) wikis.push(one);
+    else if (found.has(project)) found.get(project)!.libraries.push(one);
+    else found.set(project, { project, name: nameOf(project), libraries: [one] });
+  }
+  const documents = [...found.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || (a.project < b.project ? -1 : 1));
+  return { wikis, documents };
 }
 
 /** What a page of a library is, as the tree reads it. */

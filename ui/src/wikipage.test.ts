@@ -46,6 +46,10 @@ test("a page's address says its wiki's title and its own, each only where it say
   // Two of one wiki called the same: by the id.
   assert.deepEqual(addressNames(LINES, '@-topics-8'), {});
   assert.deepEqual(addressNames(LINES, '@-topics-99'), {}, 'one not read');
+  // A library is known by its id alone, and takes no title from a wiki called the same.
+  const library = lineOf({ id: 'shop-docs', data: { title: 'Decisions', kind: 'library', library: 'docs', project: 'shop' } });
+  assert.deepEqual(addressNames([...LINES, library], '@-topics-7'), { title: 'Decisions' });
+  assert.deepEqual(addressNames([...LINES, library], 'shop-docs'), {});
   const lone = [page(1, 'Handbook'), page(2, 'Deploying', 1), page(3, 'Rolling back', 2)];
   assert.deepEqual(addressNames(lone, '@-topics-3'), {
     title: 'Rolling back',

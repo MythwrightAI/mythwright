@@ -84,7 +84,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   one kind of page in the same tree"). Nothing is moved or kept twice: the tree
   is read from the files as they are, as the library is, and kept nowhere
   (`topics::shelf`). The library is known by what its documents' ids begin
-  with (`shop-docs`, `kind: library`, titled by its name, `shelf::called`); a
+  with (`shop-docs`, `kind: library`, titled by its project's name and its own,
+  `Shop Docs`, card 787 below); a
   folder is the page of what is in it (`shop-docs:guides`, `kind: folder`)
   unless a document is called what it is (`howto.md` is the page of `howto/`,
   as a document's pasted files are kept in the folder called what it is); a
@@ -92,6 +93,26 @@ member views. Channels themselves are in `docs/working/channels.md`.
   place in the project. Among those beside one another they stand by name;
   the libraries stand after every wiki of pages (`LAST`). A private library,
   and a document in a folder kept from the reader, is no page of theirs.
+- **In the Pages panel the libraries are one fold after the wikis, Project documents, a line a project** (card
+  787, the owner, 2026-12-02: "alot of unspecific doc directories", of eleven wikis called Docs). `topicsListedNow`
+  takes the libraries from the wikis and gathers them (`byProject` in `shelf.ts`, projects by name, each project's
+  libraries in the order the daemon lists them); `WikiTree` draws them in the fold `TOPICS.documents`, folded to begin
+  with and counted, before Closed. A project with one library is that library's line (`PageLine` told what it is
+  `called`, with the project's mark), its fold its page's as before; one with several is a line that folds them
+  (`ProjectLine`, `TOPICS.project`, its name opening nothing since no one library is its own), each called by its own
+  name (`calledInProject`). Everything else of a line (its id, `data-outline`, menu, carry, keys) is the library's, as it
+  was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
+  no line. The panel's box finds a project's documents by the project and by the library and holds the section open
+  (`topicItems`); the section is found by no words of its own, or `doc` would find every project's. Nothing moved.
+- **A library is titled by its project wherever it is named** (card 787): the daemon's `title` of one is `Shop Docs`
+  (`shelf::Names`: the project's name, or its id for whoever may not read projects), so the crumbs over a document, the
+  pages offered for a link (`in Shop Docs`), Linked from, what several pages are told apart by, a new page's dialog and
+  `mw page list` and `show` say it with nothing more; read again on `project.renamed`, `project.removed` and
+  `project.created` (a project given back). Under its project's line its short name is `library`'s. What said a
+  project already stays as it was: a library's tab (`Shop docs`), a search's hit (`Shop · docs`), what is followed
+  (`docs of Shop`), the graph's drawer. A file's tab says its project where it is pointed at (`tabTip`). A library's
+  title is nobody's address: `addressNames` reads the pages of wikis alone, as `namedIn` does. Move to… of a wiki's page
+  offers no library's page, which the daemon refuses. `projectdocs.mjs` checks it.
 - A library of a project in the Trash is no wiki while it is there: its table is kept and its folder
   cannot be read, so `Topics::libraries` passes it over, and it is as it was once the project is given
   back (one removed project had the whole list of pages fail until 2026-12-02).
@@ -406,7 +427,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   status; a wiki's project is said where its line is pointed at (its `title`),
   never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
-  wikis are under a folded Closed (`TOPICS.closed`). Each panel's Collapse all
+  wikis are under a folded Closed (`TOPICS.closed`), the projects' libraries under a folded Project documents
+  (`TOPICS.documents`, card 787). Each panel's Collapse all
   keeps the other's folds (`ofTopicsPanel`); `topicsUnfolded` is its Expand
   all. Fold names from the older two-node panel are dropped when read
   (`NODES_BEFORE`, `turnedNow`).

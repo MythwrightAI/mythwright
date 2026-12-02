@@ -654,11 +654,12 @@ function newTabSaid(): string {
 /**
  * What a tab says where it is pointed at: what it is called whole, since a
  * tab is cut to its room and a narrow one shows a few letters; a file's
- * folder with it, for two files of one name; a told line's first sentence.
+ * folder with it and its project, for two files of one name (every project
+ * has a `docs/welcome.md`); a told line's first sentence.
  */
 function tabTip(tab: Tab): string {
   if (tab.kind === 'inbox') return lineSentence(tab.id);
-  if (tab.kind === 'file' || tab.kind === 'livepage') return tab.path;
+  if (tab.kind === 'file' || tab.kind === 'livepage') return `${tab.path}, of ${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project}`;
   return tabTitle(tab).title;
 }
 

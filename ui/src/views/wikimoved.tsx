@@ -23,7 +23,7 @@ import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi } from '../topicsread.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { documentMovesFor, movesFor, subtreeOf, wikiQuestion } from '../wikis.ts';
-import { libraryPageOf } from '../shelf.ts';
+import { isShelved, libraryPageOf } from '../shelf.ts';
 import type { Move } from '../wikis.ts';
 import { spaceOfTopic } from '../workspaces.ts';
 import { unfolded } from './outline.tsx';
@@ -55,7 +55,9 @@ export function WikiMoved({ page, onClose }: { page: TopicLine; onClose: () => v
   const words = wordsOf(typed);
   // A library's document goes under a page of its library alone, which moves its file there (`topics::carried`).
   const library = page.kind === 'document' && page.project && page.library ? libraryPageOf(topics.value, page.project, page.library) : null;
-  const moves = library ? documentMovesFor(tree, page.id, library) : movesFor(tree, page.id);
+  // A wiki's page goes into no library, which the daemon would refuse: none is offered.
+  const shelved = new Set(topics.value.filter(isShelved).map((one) => one.id));
+  const moves = library ? documentMovesFor(tree, page.id, library) : movesFor(tree, page.id).filter((move) => move.kind === 'top' || !shelved.has(move.id));
   const offered = moves.filter((move) => words.length === 0 || says(words, [move.kind === 'top' ? TOP : titleOf(move.id)]));
   const wiki = (tree.above.get(page.id) ?? null) === null;
   const under = Math.max(0, subtreeOf(tree, page.id).length - 1);
