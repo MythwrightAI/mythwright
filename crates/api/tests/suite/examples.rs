@@ -82,7 +82,7 @@ fn an_example_built_into_the_program_is_its_folder_of_the_repository_whole() {
              `api::examples::OFFERED` is not loaded with the rest",
             example.name
         );
-        // Each file is a behaviour, under the name it is listed by.
+        // Each file is a blueprint, under the name it is listed by.
         assert_eq!(example.files.len(), example.behaviours.len(), "{}", example.name);
         for ((file, text), name) in example.files.iter().zip(example.behaviours) {
             let loaded = modules::script(text, modules::script::FUEL)
@@ -93,10 +93,10 @@ fn an_example_built_into_the_program_is_its_folder_of_the_repository_whole() {
 }
 
 #[test]
-fn every_behaviour_of_an_example_loads_and_answers_its_own_cases() {
+fn every_blueprint_of_an_example_loads_and_answers_its_own_cases() {
     let mut loaded = 0;
     for entry in std::fs::read_dir(repo().join("examples")).unwrap().flatten() {
-        // A package's behaviours are held by its cases (`packages.rs`).
+        // A package's blueprints are held by its cases (`packages.rs`).
         if entry.path().join("extension.yaml").is_file() {
             continue;
         }
@@ -114,9 +114,9 @@ fn every_behaviour_of_an_example_loads_and_answers_its_own_cases() {
 }
 
 #[tokio::test]
-async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_is_what_is_kept() {
+async fn an_example_is_loaded_into_the_factory_as_its_own_blueprints_and_again_is_what_is_kept() {
     let rig = Rig::new().await;
-    // Which there are is said with what each is and the behaviours it brings.
+    // Which there are is said with what each is and the blueprints it brings.
     let listed = rig.read("/api/examples").await;
     let research = listed.as_array().unwrap().iter().find(|one| one["name"] == "research").unwrap();
     assert_eq!(research["blueprints"], json!(["research-answer", "research"]), "{listed}");
@@ -127,7 +127,7 @@ async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_i
     assert_eq!(status, reqwest::StatusCode::NOT_FOUND, "{none}");
     assert!(said(&none).contains("no example called `bakery`") && said(&none).contains("research"), "{none}");
 
-    // Loaded, each is the factory's own, current, as `behaviour load` keeps one.
+    // Loaded, each is the factory's own, current, as `blueprint load` keeps one.
     let put = rig.send("/api/examples/research", json!({})).await;
     let loaded: Vec<(&str, bool)> = put["blueprints"]
         .as_array()
@@ -148,7 +148,7 @@ async fn an_example_is_loaded_into_the_factory_as_its_own_behaviours_and_again_i
 }
 
 #[tokio::test]
-async fn loading_an_example_takes_what_loading_a_behaviour_takes() {
+async fn loading_an_example_takes_what_loading_a_blueprint_takes() {
     let rig = Rig::new().await;
     // A key that may read and write the project, and may not start or load anything.
     let narrow = key(&rig, &["projects", "blueprints:read", "board", "channels"]).await;
@@ -321,7 +321,7 @@ fn every_example_that_ships_is_run_by_a_test_or_a_check() {
         read_all(&entry.path().join("tests"), &mut runs);
     }
     let mut unrun = Vec::new();
-    // Each behaviour of an example, by its file's name: a folder of
+    // Each blueprint of an example, by its file's name: a folder of
     // `examples/` that is no package, and its files that are JavaScript.
     for entry in std::fs::read_dir(repo.join("examples")).unwrap().flatten() {
         let folder = entry.path();

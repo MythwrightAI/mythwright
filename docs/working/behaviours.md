@@ -2630,7 +2630,7 @@ language can be taken out whole (the card beside it).
 
 **The examples** are behaviours written as JavaScript, each loaded and
 held to its own cases by the API suite's `examples.rs`
-(`every_behaviour_of_an_example_loads_and_answers_its_own_cases`):
+(`every_blueprint_of_an_example_loads_and_answers_its_own_cases`):
 
 | Was | Is |
 |---|---|

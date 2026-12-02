@@ -55,7 +55,8 @@ pub const ALL: &[Gate] = &[
         slow: false,
         why: "one place for versions and features keeps `build` and `test` on the same feature set (a mismatch \
               recompiled 21 crates on every switch in the old codebase), and one test binary per crate keeps \
-              link time down (289 binaries -> 1 cut the test build by 31%)",
+              link time down (289 binaries -> 1 cut the test build by 31%); a file of a suite no module \
+              declares is never compiled, so its tests pass by never running",
         run: manifests,
     },
     Gate {
@@ -412,6 +413,14 @@ fn manifests(repo: &Repo, _: &Scope) -> GateResult {
                     .push(format!("{file}: a second test binary; make it a module of tests/suite instead"));
             }
         }
+    }
+    // A file of a suite that no `mod` line reaches is never compiled, and
+    // its tests never run, with nothing to say so.
+    for file in xtask::reached::unreached(&repo.files(), |path| repo.read(path)) {
+        problems.push(format!(
+            "{file}: no test program compiles this file, since no `mod` line or `#[path]` from a suite's main.rs \
+             reaches it; declare it as a module of its suite, or remove it if what it tests is gone"
+        ));
     }
     if problems.is_empty() { Ok(format!("{} crates", members.len())) } else { Err(problems) }
 }
