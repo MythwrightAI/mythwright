@@ -3,11 +3,13 @@
 // anybody and Save for everyone to whoever may change the table. One bar
 // for every page that lays a table out, a board's among them.
 
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import { drafted } from '../draftsapi.ts';
 import type { Collection } from '../api.ts';
 import { asDrafted, DRAFT_SAYS, goesTo, sameAs } from '../drafts.ts';
 import { attempt } from '../store.ts';
+import { classes } from '../util.ts';
 import { changed } from '../table.ts';
 import type { Carried, Change, Saved, View } from '../table.ts';
 import { signs } from './signs.tsx';
@@ -34,10 +36,32 @@ export async function sendChange(project: string, of: Collection, views: View[],
   return { next, done: await attempt(() => drafted(project, of.name, next.name, sameAs(next, plain) ? null : next)) };
 }
 
+/** The room the note takes at the row's end, beside its words and its buttons: its own room to the left of them. */
+const BESIDE = 8;
+
 export function DraftBar({ onSave, onReset }: { onSave?: () => void; onReset: () => void }) {
+  const own = useRef<HTMLDivElement>(null);
+  // Drawn over the row of tools' own room at its end, it would lie over the row's own where that room is too narrow
+  // (the Tools panel open beside the table): there it is a line of its own under the row, as on a phone.
+  const [under, setUnder] = useState(false);
+  useLayoutEffect(() => {
+    const note = own.current;
+    const row = note?.parentElement;
+    if (!note || !row) return;
+    const fit = () => {
+      // Its words and its buttons are as wide as they are wherever it stands; the row's own stand where they are too.
+      const need = Math.max(...[...note.children].map((one) => one.getBoundingClientRect().width)) + BESIDE;
+      const others = [...row.children].filter((one) => one !== note).map((one) => one.getBoundingClientRect().right);
+      setUnder(Math.max(row.getBoundingClientRect().left, ...others) > row.getBoundingClientRect().right - need);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    for (const one of [row, ...row.children]) watch.observe(one);
+    return () => watch.disconnect();
+  });
   return (
     // On the right, what is changed and whose it is over what can be done with it.
-    <div class="view-drafted" role="status">
+    <div class={classes('view-drafted', under && 'view-drafted-under')} role="status" ref={own}>
       <span class="view-drafted-said">
         {signs.lock(12)}
         {DRAFT_SAYS.said}

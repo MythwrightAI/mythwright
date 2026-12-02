@@ -249,7 +249,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
  * (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab says
  * those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'filter' | 'sort') => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'layout' | 'filter' | 'sort') => void }) {
   const [sort] = useSort(views.heads.at);
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
@@ -262,7 +262,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     rename: views.menu.onRename,
     duplicate: views.duplicate,
     share: views.share,
-    settings: () => setOpen(true),
+    // Where the page has a Tools panel the layout is its Layout tab, as a board's tab menu has it.
+    settings: () => (onTool ? onTool('layout') : setOpen(true)),
     remove: views.menu.onRemove,
   }, renamed);
   const box = useRef<HTMLDivElement>(null);
@@ -327,7 +328,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
  * What the view can be held to, as its layout panel offers it (`holdable`); a study, which has no column heads to
  * hold it by, also offers the texts two of its rows share, as a column's menu would (`holdableBy`): a page of cards.
  */
-function heldIn(views: Views, rows: Row[]): Holding[] {
+export function heldIn(views: Views, rows: Row[]): Holding[] {
   const held = holdable(views.fields, views.layout === 'board' ? views.by : null, rows, views.only);
   if (views.layout !== 'study') return held;
   const texts = views.fields.filter((field) => field.kind === 'text' && !field.hidden && !held.some((one) => one.field.name === field.name));
