@@ -39,6 +39,7 @@ import { useInviting } from './invite.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
 export function MembersView({ at }: { at?: string }) {
@@ -70,6 +71,7 @@ export function MembersView({ at }: { at?: string }) {
                 {MEMBERS_CALLED[one]}
               </button>
             ))}
+            <SlideMark />
           </div>
           {/* Whose agents are shown, at the end of the tabs' row while the agents show: the head stays as it is from one tab to the other. */}
           {tab === 'agents' && <AgentsNarrow />}

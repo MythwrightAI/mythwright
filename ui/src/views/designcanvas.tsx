@@ -60,6 +60,7 @@ import { LiveFaces } from './topiclive.tsx';
 import type { Pin } from './designpins.tsx';
 import { CommentsPanel, NewPin, PinMark, PinThread, placeOf, usePins } from './designpins.tsx';
 import { VersionsPanel } from './designversions.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** How far a key moves a frame or the view, in pixels: a little, and with Shift more. */
 const NUDGE = [1, 10];
@@ -782,6 +783,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
         {writes && button('canvas.add-page', '+')}
         <span class="grow" />
         <LiveFaces faces={faces} onFace={(face) => pressFace(faces.find((one) => one.by === face.by)!)} pressed={live.others.find((one) => one.client === follow)?.by ?? null} />
+        <SlideMark />
       </div>
       <div class={`canvas-main${commenting ? ' commenting' : ''}`}>
         <Layers

@@ -136,6 +136,7 @@ import './panelseek.css';
 import './searchside.css';
 import './viewfind.css';
 import './folding.css';
+import './slidemark.css';
 import './phone.css';
 import './navhint.css';
 import './tabstrip.css';

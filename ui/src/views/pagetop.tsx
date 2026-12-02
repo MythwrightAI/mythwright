@@ -25,6 +25,7 @@ import { tabKey } from '../tab.ts';
 import type { Drawer } from '../store.ts';
 import { countSaid } from '../tabcounts.ts';
 import { signs } from './signs.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /**
  * The top of a page: where it is (`where`), and what it offers (`children`)
@@ -99,6 +100,7 @@ export function DrawerTabs<P extends string>({ panes, shown, label, kind, of, on
             </span>
           </button>
         ))}
+        <SlideMark />
       </div>
     </div>
   );
