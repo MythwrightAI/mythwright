@@ -3,6 +3,7 @@
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { Notes } from './cited.ts';
 import type { Heading } from './contents.ts';
 import type { Handler } from './events.ts';
 import { stream } from './events.ts';
@@ -221,9 +222,11 @@ export const Headed = createContext<((heading: Heading) => ComponentChildren) | 
  * are its article's References); and its boxes are left out where the
  * article draws them apart from it (`BoxesApart`, `views/boxes.tsx`).
  * Inside `Headed` (an article read) each heading is known by its slug and
- * has what the page hands beside it.
+ * has what the page hands beside it. A piece of a page drawn apart from it
+ * (a table in the editor) is given the page's sources, `noted`, numbered
+ * there, and lists none of its own.
  */
-export function Prose({ text, attached, notes = 'here', pages }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string }) {
+export function Prose({ text, attached, notes = 'here', pages, noted }: { text: string; attached?: string; notes?: 'here' | 'apart'; pages?: string; noted?: Notes }) {
   const own = useContext(WordsOf);
   const beside = useContext(Headed);
   const apart = useContext(BoxesApart);
@@ -233,7 +236,7 @@ export function Prose({ text, attached, notes = 'here', pages }: { text: string;
   const record = attached ?? null;
   // A line that is nothing but a link to a page of a project has the page run there, where the words are an article's (`pages`, what it is kept by).
   const pageOf = pages && typeof location !== 'undefined' ? (href: string) => pageOfLink(href, { project: own, document: null }, location.origin) : null;
-  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes })}</>;
+  return <>{proseDrawn(text, { m: MADE, own: ownOf(own, record, pages ?? ''), apart, beside, pageOf, notes, noted })}</>;
 }
 
 /** A card's id, pressed to see the card. */
