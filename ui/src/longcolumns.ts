@@ -114,7 +114,32 @@ export function more(board: Board, column: string, cards: Item[], after: string 
 export function pageTaken(board: Board, column: string, page: number, cards: Item[], after: string | null, total: number, sort: string): Board {
   const items = [...board.items.filter((item) => item.status !== column), ...cards.filter((card) => card.status === column)];
   const pages = { ...board.pages, [column]: page };
-  return { ...board, items, pages, windows: board.windows && { ...board.windows, [column]: { total, sort, after } } };
+  const held = { ...board.held, [column]: cards.filter((card) => card.status === column).map((card) => card.id) };
+  return { ...board, items, pages, held, windows: board.windows && { ...board.windows, [column]: { total, sort, after } } };
+}
+
+/** The board as it was read a column's window at a time, with the cards of each column's first window said to be what was read of it. */
+export function heldOf(board: Board): Board {
+  if (!board.windows) return board;
+  const held: Record<string, string[]> = {};
+  for (const item of board.items) (held[item.status] ??= []).push(item.id);
+  return { ...board, held };
+}
+
+/**
+ * The cards a column read a page at a time shows, of those in hand in the order it shows them (`ordered`): those read
+ * as its page (`held`), and of the cards that came since, those whose rank falls inside the page. One that comes
+ * before every card of the page belongs to a page before it, unless this is the first; one after them all, to a page
+ * after it, unless there is nothing after the page (`after`, where reading on from it begins). It is counted all the
+ * same, and is seen on its page once that is read. At most `size`.
+ */
+export function pageCards<T extends { id: string }>(ordered: T[], held: string[] | undefined, page: number, size: number, after: string | null | undefined): T[] {
+  const read = new Set(held ?? []);
+  const first = ordered.findIndex((card) => read.has(card.id));
+  if (!held || first < 0) return ordered.slice(0, size);
+  const last = ordered.findLastIndex((card) => read.has(card.id));
+  const shown = ordered.filter((card, at) => read.has(card.id) || (at < first ? page === 0 : at > last ? !after : true));
+  return shown.slice(0, size);
 }
 
 /**

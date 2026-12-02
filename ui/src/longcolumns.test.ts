@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Board, Item } from './api.ts';
-import { arrived, counting, dropBefore, leftOf, LONG, more, pageTaken, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
+import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, pageCards, pageTaken, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
 
 const card = (id: string, status: string, position: number, more: Record<string, unknown> = {}): Item =>
   ({ id, project: 'shop', number: Number(id.split('-')[1]), title: id, body: '', status, assignee: null, labels: [], more, position, created_by: 'user:ada', created: 0, updated: 0 }) as Item;
@@ -109,4 +109,25 @@ test('a page of a column read by its rank stands in place of what of the column 
   // A card that went elsewhere since is not put in the column.
   const moved = pageTaken(board, 'done', 1, [card('shop-7', 'ready', 7)], null, 80, 'arrived');
   assert.equal(moved.items.some((item) => item.id === 'shop-7'), false);
+});
+
+test('a card that came to a column read a page at a time is shown on the page only where its rank falls inside it', () => {
+  const ids = (cards: { id: string }[]) => cards.map((one) => one.id);
+  const page = ['c-26', 'c-27', 'c-28'].map((id) => ({ id }));
+  const held = ids(page);
+  const before = { id: 'new-top' };
+  const between = { id: 'new-mid' };
+  const after = { id: 'new-end' };
+  const ordered = [before, page[0]!, between, page[1]!, page[2]!, after];
+  assert.deepEqual(ids(pageCards(ordered, held, 1, 25, 'more')), ['c-26', 'new-mid', 'c-27', 'c-28'], 'before the page and after it, on pages of their own');
+  assert.deepEqual(ids(pageCards(ordered, held, 0, 25, 'more')), ['new-top', 'c-26', 'new-mid', 'c-27', 'c-28'], 'before the first page is on it');
+  assert.deepEqual(ids(pageCards(ordered, held, 1, 25, null)), ['c-26', 'new-mid', 'c-27', 'c-28', 'new-end'], 'after the last page, with nothing past it, is on it');
+  assert.deepEqual(ids(pageCards(ordered, held, 1, 3, null)), ['c-26', 'new-mid', 'c-27'], 'never more than a page: the last is pushed on');
+  assert.deepEqual(ids(pageCards(ordered, undefined, 1, 2, null)), ['new-top', 'c-26'], 'nothing said of what was read: the first so many');
+});
+
+test('a board read a column\'s window at a time says what was read of each column', () => {
+  assert.deepEqual(heldOf(windowed()).held, { ready: ['shop-1'], done: ['shop-80', 'shop-79'] });
+  const whole = { ...windowed(), windows: undefined };
+  assert.equal(heldOf(whole).held, undefined);
 });

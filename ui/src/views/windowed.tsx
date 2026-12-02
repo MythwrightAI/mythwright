@@ -84,6 +84,8 @@ interface TableProps extends Rows {
   reads?: Reads;
   /** `rows` come in the order their view says (a board's `sort`), which stands where no column is sorted; not said, they stand by number. */
   ordered?: boolean;
+  /** The words searched for among the rows, where any are: other words show other rows, and a page read a page at a time goes back to the first. */
+  sought?: string;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -187,9 +189,10 @@ export function TableLayout(props: TableProps) {
   const by = view?.group ? heads?.fields.find((field) => field.name === view.group) : undefined;
   const all = useDrawing(reads, by, props, fields, sort);
   // Where the view says how many rows a page shows, each band is held to the page it is on (`pagedrows.tsx`): only
-  // that page is drawn and read. The page goes back to the first once the view shows other rows.
+  // that page is drawn and read. The page goes back to the first once the view shows other rows: another filter, sort,
+  // size, group or words searched for.
   const size = view?.pages ?? null;
-  const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null]));
+  const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null, props.sought?.trim() ?? '']));
   const counted = reads?.reading.counted ?? null;
   const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true) : all;
   // The figures at the feet of the columns, where the view says any of a column that is drawn.

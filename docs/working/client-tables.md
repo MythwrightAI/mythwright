@@ -581,8 +581,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   in place of what of the column was in hand (`pageTaken` in `longcolumns.ts`, which says the page in
   the board's `pages`, so a board read again is known to have each first page). Read whole (searched,
   held to some, gathered), a page is cut from the cards in hand.
+- **A card that comes to a paged column goes where its rank puts it** (`pageCards` in
+  `longcolumns.ts`, with cases): the board knows which cards were read as each column's page
+  (`held`, from the board's reading, `heldOf`, and from `pageTaken`). A card that came since is shown
+  where it falls among them; before them all it belongs to a page before (shown only on the first),
+  after them all to a page after (shown only where nothing is past the page, the column's `after`).
+  It is counted at once, the column's count and the pager's `of N` with it, and is seen on its page
+  once that is read. A page never shows more than its size: one coming inside it pushes the last on.
 - **Which page is the reader's**, kept by the tab (`usePages`, `useKeptPages`), never the view's, and
-  goes back to the first once the view shows other rows (another filter, sort, size or view).
+  goes back to the first once the view shows other rows: another filter, sort, size, group or view,
+  or other words in its search (`sought` of `TableLayout`, handed by `Laid` and the board; a board's
+  columns by its search's words).
 - **Alt and Page Down, Alt and Page Up** turn a page (`view.page-next`, `view.page-prev` in
   `commandspecs.ts`): of the board's column or the table's band the keyboard is in, else the view's
   first pager.

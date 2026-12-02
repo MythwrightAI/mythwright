@@ -18,12 +18,14 @@
 //     page;
 //   - Next and Previous by their buttons and by Alt and Page Down or Page Up
 //     turn a page: its rows the page's, from its top, and what is asked
-//     inside the page alone;
+//     inside the page alone; words searched for go back to the first page;
 //   - saved for everyone, the size survives the page read again, at page one;
 //   - the board laid out in columns with 25 a page: the board read with each
 //     column's first 25, the long column's pager at its foot, its next page
 //     read by itself by the rank of its first card, by the button and by the
-//     keys from one of its cards;
+//     keys from one of its cards; a card added while page 2 shows, ranked
+//     onto page 1, not shown there and one placed among page 2's cards
+//     shown in its place, the column counting both;
 //   - at a phone's width the table's pager in the window and a page turned
 //     by touch, nothing wider than the screen.
 //
@@ -269,6 +271,12 @@ try {
   await pageIs(page, 51, 100, 'the second page read afresh');
   expect(`the second page read, got ${JSON.stringify(readings(from))}`, readings(from).some((one) => one.at === 50 || one.on));
   heldTo(from, 50, 100, 50, 'the second page read afresh');
+  // Words searched for show other rows: the first page of them, as another filter or sort would.
+  await page.getByRole('searchbox', { name: 'Search this table' }).fill('Run 0059');
+  await page.locator('.split [data-pager="*"] .pager-said').filter({ hasText: /^Page 1 of [1-9]$/ }).waitFor({ timeout: 15_000 });
+  await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page once the words are gone');
 
   // ---- a board's columns, 25 a page
   await show(page, 'Board');
@@ -306,6 +314,36 @@ try {
   await cardsAre(`Card ${pad(CARDS - 50)}`, 'the third page of the column, by the keys');
   expect('the third page read at 50', asked.slice(from).some((one) => /\/columns\/[^/]+\/cards\?/.test(one) && new URL(one).searchParams.get('at') === '50'));
   await page.screenshot({ path: `${out}/paged-4-board-turned.png` });
+
+  // ---- a card that comes to a column read a page at a time is shown where its rank puts it
+  await column.locator('.pager-prev').click();
+  await pagerSays(page, `Page 2 of ${pages}`, long);
+  await cardsAre(`Card ${pad(CARDS - 25)}`, 'the second page of the column again');
+  const settled = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  // The cards drawn (a column draws those in sight and a margin), and how many the page holds.
+  const names = () => column.locator('.card .card-name').allTextContents();
+  const holds = async () => Number(await column.locator('.cards').getAttribute('data-shown'));
+  // Added from a terminal, it comes at the column's foot, which a long column shows first: its rank is on page one.
+  let read = page.waitForResponse((answer) => answer.url().endsWith(`/api/board/items/shop-${CARDS + 1}`));
+  await cli('board', 'add', 'shop', 'Arrived on top', '--status', long);
+  await read;
+  await column.locator('.column-count').filter({ hasText: new RegExp(`^${CARDS + 1}$`) }).waitFor();
+  await settled();
+  let shown = await names();
+  expect(`a card ranked onto page one not on page two, which is as it was, got ${shown.join(', ')} of ${await holds()}`, !shown.includes('Arrived on top') && shown[0] === `Card ${pad(CARDS - 25)}` && (await holds()) === 25);
+  // One placed among page two's cards is shown there, in its place, and the page still holds 25.
+  read = page.waitForResponse((answer) => answer.url().endsWith(`/api/board/items/shop-${CARDS + 2}`));
+  await cli('board', 'add', 'shop', 'Ranked into page two', '--status', columns[1]);
+  await read;
+  const placedAt = await fetch(`${url}/api/board/items/shop-${CARDS + 2}`, { method: 'PATCH', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ status: long, before: 'shop-95' }) });
+  expect(`the card placed in the column, got ${placedAt.status}`, placedAt.ok);
+  await column.locator('.card .card-name').filter({ hasText: /^Ranked into page two$/ }).waitFor({ timeout: 15_000 });
+  await column.locator('.column-count').filter({ hasText: new RegExp(`^${CARDS + 2}$`) }).waitFor();
+  await settled();
+  shown = await names();
+  const at = shown.indexOf('Ranked into page two');
+  expect(`a card ranked into page two shown there between 95 and 94, the page still 25, got ${shown.join(', ')}`, at > 0 && shown[at - 1] === 'Card 000095' && shown[at + 1] === 'Card 000094' && (await holds()) === 25 && !shown.includes('Arrived on top'));
+  await page.screenshot({ path: `${out}/paged-5-board-came.png` });
   await context.close();
 
   // ---- a phone's width: the table's pager in the window, a page turned by touch
@@ -329,7 +367,7 @@ try {
   await small.locator('.split .grid-scroll').evaluate((box) => (box.scrollTop = box.scrollHeight));
   const crowded = await pageCrowded(small, 'body');
   expect(`nothing of the page over anything else or past the window on a phone: ${crowded.join('; ')}`, crowded.length === 0);
-  await small.screenshot({ path: `${out}/paged-5-phone.png` });
+  await small.screenshot({ path: `${out}/paged-6-phone.png` });
   await phone.close();
 
   await browser.close();
