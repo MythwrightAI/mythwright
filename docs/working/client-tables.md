@@ -34,7 +34,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
   that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
   reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's
-  page at that view), Settings (the layout panel) and Remove, not offered for the table's last view,
+  page at that view), Settings (the Tools panel at its Layout tab where the page has that panel,
+  `onTool` of `ViewsHead`; the layout popover in the drawer) and Remove, not offered for the table's last view,
   and at its foot who sees the view. The view it is opened on is looked at first, since each line acts on
   the view looked at, as the layout panel does. Its lines are the side panel's row menu (`offer`),
   whose keys are listened for as it is drawn and let go of as it goes (a layout effect), so that an
@@ -66,6 +67,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
   does. Somebody who only reads the table keeps their own changes from the layout panel and the view
   row, with no Save; the column menu's view lines stay with whoever may save a view.
+  It stands at the right end of the view's row of tools (`end` of `TuneRow`), its words over its
+  buttons, drawn over the row's own room so that the chips and the table under it never move as it
+  comes and goes; where the row has no room for it beside its own (the Tools panel open, a phone) it
+  measures so and is a line of its own under the row (`view-drafted-under`). A filter's chips coming
+  under the row move the table, which is what the reader asked for.
 - The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
   from the factory's other people, not from whoever runs the machine.
 - One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,
@@ -153,8 +159,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
   its board, any other row in its table's form. In a record's form and among a document's
-  properties each is a link (`RelationLinks`); in a table, a relation's cell has **Open** at its
-  end while the cell is pointed at (`grid-open-named`), as a title's does for its row.
+  properties each is a link (`RelationLinks`); in a table, a relation's cell is a link too: its
+  words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
+  cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
 - A document's properties are at the top of its page in **Write** (`views/docprops.tsx`, decided
   in `ui/src/docprops.ts` with cases): the fields its library declares beyond `title`, `body` and
   `path`, each a row of its name and its value as Notion shows a page's, an empty one saying
@@ -370,11 +377,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
   `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
-  of `TableActs`, handed to `PageActs`; those pages have no gear), by the Layout popover's Open in
-  the panel (`onPanel` of `LayoutPanel`), and at Details by the palette's `tools.details`. The
-  popover stays for a quick change on a table and a library. Where the page sets more than its
-  layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called Settings; a
-  board has no popover, and its Settings are that tab alone.
+  of `TableActs`, handed to `PageActs`; those pages have no gear), at Layout by a view tab's
+  Settings (`onTool` of `ViewsHead`), and at Details by the palette's `tools.details`. Such a page's
+  head has no Layout button (the owner, 2026-12-01): the layout is the panel's Layout tab; a table
+  in the drawer, which has no panel, keeps the button and its popover. Where the page sets more
+  than its layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called
+  Settings, and its Settings are that tab alone.
 - Its tabs, in one order: Layout (or Settings), Chart where the page hands one, and **Details**
   last (a view's filter and sort drop down under their buttons instead; a tab kept from before as
   Filter or Sort is Layout): what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
@@ -467,7 +475,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `SEE_TRIES` times running, then at the next word of a change (`heardAgain`): it took them
   with it, and a row changed twice in a moment stayed drawn as the first change left it
   (`quickedits.mjs`).
-- Search and Ctrl+G go-to-row are in the table's head (`views/rowsfind.tsx`). A table declared
+- Search is in the table's row of tools (`views/rowsfind.tsx`); there is no box that goes to a row
+  by its id, nor Ctrl and G for one: the search is enough. A table declared
   again is re-read whole shortly after.
 - **Whatever still needs every row reads them only while the table has at most `WHOLE` rows**
   (`rowsread.ts`): other layouts, the column menu's hold options, a row naming another row of

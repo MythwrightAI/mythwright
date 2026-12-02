@@ -664,8 +664,9 @@ checks in `client-checks.md`.
   `LayoutPanel`) are the first tab of its Tools panel, and nothing hangs under a head any more.
 - **Something that captures a key stops listening in the commit that removes it**
   (`useLayoutEffect`), or a key pressed in that moment goes nowhere.
-- A table's page keeps its Layout button beside its view tabs; a table in the drawer (no panel) keeps
-  both its buttons (`aside` of `ViewsHead`). A check goes through the gear with
+- A table's page has no Layout button beside its view tabs: its layout is the Tools panel's Layout
+  tab; a table in the drawer (no panel) keeps both its buttons, Beside and Layout (`aside` of
+  `ViewsHead`). A check goes through the gear with
   `ui/scripts/gear.mjs` (`gearLine`), and through a table's, a library's or a board's Details with
   the same file (`openDetails`, `detailLine`, `detailGroups`, `detailTables`, `openSettings`,
   `closeTools`); a gear opened before rows were read says `being read` until reopened, and the
