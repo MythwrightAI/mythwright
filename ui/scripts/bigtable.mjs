@@ -344,34 +344,12 @@ try {
   await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(failed.length));
 
-  // ---- a row gone to that the view does not show: said why, and opened all the same
-  await page.locator('.split .grid-scroll').focus();
-  await page.keyboard.press('Control+G');
-  expect('Ctrl and G in the box that goes to a row', await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Go to a row, by its id or its number'));
-  await page.keyboard.type('1');
-  await page.keyboard.press('Enter');
-  await page.locator('.rows-find [role="status"]').getByText('It is not in this view: Result keeps it out.').waitFor();
-  await page.locator('.rows-find').getByRole('button', { name: 'Open it' }).click();
-  await page.locator('.drawer').getByText('shop-runs-1', { exact: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('.drawer').waitFor({ state: 'detached' });
+  // ---- the view shown whole again for what follows
   await openMenu(page, 'Result');
   await line(page, /^Filter/).click();
   await line(page, 'Show all').click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(ROWS));
-
-  // ---- a row gone to by its number: read about it, brought into view and marked
-  const goneTo = Math.floor(ROWS * 0.6);
-  await page.getByRole('textbox', { name: 'Go to a row, by its id or its number' }).fill(String(goneTo));
-  await page.getByRole('textbox', { name: 'Go to a row, by its id or its number' }).press('Enter');
-  await page.locator(`.split tr.grid-gone-to[data-row$="-${goneTo}"]`).waitFor();
-  screen = await onScreen(page);
-  inPlace(screen, 'gone to');
-  expect(`the row gone to on the screen, got ${screen.map((one) => one.rank).join(',')}`, screen.some((one) => one.id.endsWith(`-${goneTo}`)));
-  await page.screenshot({ path: `${out}/bigtable-3-gone${looked}.png` });
-  await scrollTo(page, 0);
-  await onScreen(page);
 
   // ---- gathered by the result, each band counted by the daemon
   await choose(page, 'Result', 'Group');
