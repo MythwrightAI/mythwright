@@ -70,6 +70,7 @@ test('every key the client answered before is bound to the command that does wha
   assert.equal(heard(press('ISO_Left_Tab', { ctrlKey: true, shiftKey: true })), 'tab.prev');
   assert.equal(heard(press('PageDown', { ctrlKey: true })), 'tab.next');
   assert.equal(heard(press('PageUp', { ctrlKey: true })), 'tab.prev');
+  assert.equal(heard(press('w', { altKey: true })), 'tab.close', 'the tab shown closed with Alt and W, wherever the page is');
   assert.equal(heard(press('PageUp')), null, 'Page Up by itself scrolls');
   assert.equal(heard(press('.', { ctrlKey: true })), 'tab.next');
   assert.equal(heard(press(',', { ctrlKey: true })), 'tab.prev');
