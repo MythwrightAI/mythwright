@@ -483,6 +483,7 @@ impl Asks {
                 said_by: Some(ask.id.clone()),
                 parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
                 agent: None,
+                noticed: None,
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -732,6 +733,7 @@ impl Asks {
                 said_by: Some(format!("{}:{}", ask.id, ask.status)),
                 parts: None,
                 agent: None,
+                noticed: None,
             };
             channels.inbox.tell(tell).await?;
         }

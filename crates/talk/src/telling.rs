@@ -159,6 +159,7 @@ impl Channels {
                     said_by: Some(asked.said_by.clone()),
                     parts: (!asked.parts.is_empty()).then(|| serde_json::Value::from(asked.parts.clone())),
                     agent: (!asked.agent.trim().is_empty()).then(|| asked.agent.trim().to_string()),
+                    noticed: None,
                 };
                 channels.inbox.tell_in(writing, &tell, now)?;
                 came.told.push(owner);

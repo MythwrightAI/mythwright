@@ -17,7 +17,8 @@
 //! up what it was doing ([`resuming`]), and a daemon asked to stop once
 //! what it has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
-//! and is run as a program of its own ([`store`]).
+//! and is run as a program of its own ([`store`]); and what telling
+//! followers and each person's bell asks of the node ([`told`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! none of it asked anything of the routes, and what it needs of the node
@@ -46,6 +47,7 @@ pub mod sent;
 pub mod sites;
 pub mod sitetopics;
 pub mod store;
+pub mod told;
 pub mod ways;
 
 use std::sync::Arc;
