@@ -373,10 +373,13 @@ part of itself; that one is not run alone.
 
 ### Tables, board and records
 
-- `quickedits.mjs`: one row's cell, its other cell and the first again, each saved within 200 ms of
-  the one before, by the pointer, by the keys, and with the reading of the row asked after the
-  last save dropped on its way (`route.abort`): the daemon holds both edits and the last, and the
-  grid shows exactly that, and again after a reload; a row nobody edited as it was.
+- `quickedits.mjs`: quick edits to one row of a table, each order made by holding the grid's readings
+  of the rows it is told of (`page.route`): by the pointer, Note, Shelf and Note again, each cell
+  showing what was written as soon as it is saved with every reading held; by the keys, F2, End and
+  more words in Note, Shelf and Note again, the daemon holding both of Note's; a reading answered
+  after the first save handed to the page after the other two were answered, the grid still showing
+  the last; and the reading after the last save dropped on its way. The grid shows what the daemon
+  holds each time, and after a reload; a row nobody edited as it was.
 - `records.mjs`: a card naming a record of another table, picked in the picker and opened from
   its cell; one gone said so in the picker; in the card's form each named once, a sprint's name offering
   Go to sprint; a tick cell's width.
