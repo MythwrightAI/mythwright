@@ -60,6 +60,7 @@ pub mod sides;
 pub mod signin;
 pub mod spent;
 pub mod tally;
+pub mod templated;
 pub mod tickets;
 pub mod timed;
 pub mod told;

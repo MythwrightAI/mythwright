@@ -29,7 +29,20 @@ A stage's row (`stages`, also its line in the board's settings file):
   train_most       12   how often a train is gathered in one run
   conflicts_named  20   how many files that conflict are named to whoever
                         works a card whose branch no longer merges
-The merge cells hold from the next merge, or the next train.
+  merge_as         merge  how a card's branch goes into the project's:
+                        `merge` (a merge commit), `squash` (one commit
+                        saying `message`) or `rebase` (its commits
+                        replayed onto the project's branch, which then
+                        moves on to them); a conflict either way is put
+                        to its worker as a merge's is
+  message          ${{item}}: ${{title}}  what the commit that puts it there
+                        says (a merge's or a squash's)
+  branch           lane/${{item}}  what a card's branch is called, said by
+                        the stage that works it as its place is first
+                        made (`${{title}}` made fit for a branch's name);
+                        a card begun keeps the branch it has
+The merge cells hold from the next merge, or the next train; `into` and a
+train gather with merges whatever `merge_as` says.
 
 A row of `segments`:
   tail             1200 how many characters of the end of what a failing

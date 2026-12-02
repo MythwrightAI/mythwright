@@ -29,24 +29,27 @@ pub struct Tidied {
     pub error: String,
     /// The remote the branch may have been sent to.
     pub remote: String,
+    /// The item's branch, as clearing said it: `lane/<item>` where nothing did.
+    pub branch: String,
 }
 
 /// The sentence for where the work is reported; nothing, where the place
 /// was cleared, there was none, or it was not asked.
 pub fn tidied(asked: &Tidied) -> String {
     let item = &asked.item;
+    let branch = if asked.branch.is_empty() { format!("lane/{item}") } else { asked.branch.clone() };
     let why = [asked.why.as_str(), asked.error.as_str(), "the command failed"]
         .into_iter()
         .find(|said| !said.is_empty())
         .unwrap_or_default();
     match asked.came.as_str() {
         "place_kept" => format!(
-            "{item}: its worktree .lanes/{item} and its branch lane/{item} were kept, because the worktree could \
+            "{item}: its worktree .lanes/{item} and its branch {branch} were kept, because the worktree could \
              not be removed without losing something: {}",
             asked.why
         ),
         "branch_kept" => format!(
-            "{item}: its branch lane/{item} was kept, because it has work that is neither in the project's own \
+            "{item}: its branch {branch} was kept, because it has work that is neither in the project's own \
              branch nor on {}",
             asked.remote
         ),
@@ -72,6 +75,7 @@ pub fn register(registry: &mut Registry) {
         .arg("failed", T::Bool, "asking it failed outright")
         .arg("error", T::String, "what it failed with")
         .arg("remote", T::String, "the remote the item's branch may have been sent to")
+        .arg("branch", T::String, "the item's branch, as clearing said it")
         .output("says", "the sentence; empty where nothing is to be said")
         .idempotent(),
         move |_, args| async move { tidied_said(&args) },
@@ -88,6 +92,7 @@ pub fn tidied_said(args: &kernel::Fields) -> conductor::ActionResult {
         failed: args.get("failed").and_then(Value::as_bool).unwrap_or(false),
         error: text("error"),
         remote: text("remote"),
+        branch: text("branch"),
     };
     Ok(json!({ "says": tidied(&asked) }))
 }

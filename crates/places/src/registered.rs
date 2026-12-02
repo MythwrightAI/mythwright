@@ -51,6 +51,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .arg("fetch", T::Bool, "ask the remote first: a branch it has for the item is pulled down, and a new one is cut from its `base` where that has everything here")
             .arg("remote", T::String, "the remote that is asked, by the name the repository knows it by (default origin)")
             .arg("base", T::String, "with `fetch`: the remote's branch new work is cut from (default: the one checked out here)")
+            .arg("branch", T::String, "what its branch is called where it has none yet (default: `lane/<item>`); once made, every action finds it by the item")
             .arg("from", T::String, "another item whose branch a new one is cut from, where it has one, such as the item one of several pieces of work on it is done for: what that item had so far is where this begins")
             .output("dir", "where the item is worked, from the top of the project; empty for the project itself")
             .output("came", "how: `there`, `rejoined`, `pulled`, `fresh`, `given`, or `none` where the project is no repository to branch; a place that could not be made is why it fails")
@@ -96,6 +97,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         places,
         of_a_place("place.merge", "Merge an item's branch into the branch the project's folder has checked out.")
             .arg("message", T::String, "what the merge's commit says (default: the branch); a last line that says which item is put after it, `Item: <item>`")
+            .arg("as", T::String, "how it goes in: `merge` (a merge commit, the default), `squash` (one commit saying `message`) or `rebase` (its commits replayed onto the project's branch in its place, its last ending in which item and onto what, and the project's branch moved on to them); one that does not go in any way is a conflict")
             .arg("bring", T::Bool, "where it no longer merges, the project's branch is merged into the item's, in its place: made at once where nothing conflicts that way, and the item's merged again; otherwise left under way with each file that conflicts marked, for whoever works the item to put right, which the commit that keeps their work ends (`place.keep`)")
             .output("came", "`merged`; `nothing`, the item having no branch of its own; `conflict`, called off and the project's branch as it was; or `stuck`")
             .output("said", "what git said of the merge")

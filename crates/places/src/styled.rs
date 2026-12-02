@@ -1,0 +1,235 @@
+//! The other ways an item's branch is put into the project's than a merge
+//! of its own (`as` of `place.merge`, card 721): as one commit with the
+//! message asked (`squash`), or its commits replayed onto the project's
+//! branch in the item's place and the project's branch then moved on to
+//! them (`rebase`). Either one that does not go in is called off and
+//! answered as a merge that conflicts is: the project's branch is merged
+//! into the item's for whoever works it to put right ([`super::merged`]).
+//!
+//! What follows an item's work up afterwards (`place.follows`, `place.revert`,
+//! `place.clear`) finds it by the lines its last commit ends in, as it finds
+//! a merge: `Item: <item>`, and `Squashed: <the branch as it was>` of a
+//! squash, or `Onto: <what it was replayed onto>` of a rebase, which says
+//! where the item's commits begin.
+
+use std::path::{Path, PathBuf};
+
+use conductor::ActionError;
+use kernel::git;
+
+use super::merged::Merged;
+use super::{Place, Said, follows};
+
+/// What the last line of a squash says: the commit of the item's branch it put in.
+pub(super) const SQUASHED: &str = "Squashed";
+/// And of a rebase: the commit the item's commits were replayed onto.
+pub(super) const ONTO: &str = "Onto";
+
+/// How an item's branch is put into the project's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Style {
+    Merge,
+    Squash,
+    Rebase,
+}
+
+impl Style {
+    pub(super) fn of(said: Option<&str>) -> Result<Style, ActionError> {
+        match said.unwrap_or("merge") {
+            "" | "merge" => Ok(Style::Merge),
+            "squash" => Ok(Style::Squash),
+            "rebase" => Ok(Style::Rebase),
+            other => Err(ActionError::new(format!(
+                "`as` is how the item's branch goes in: `merge` (a merge commit), `squash` (one commit) or \
+                 `rebase` (its commits replayed onto the project's branch); `{other}` is none of them"
+            ))),
+        }
+    }
+}
+
+/// Of a squash a stop cut off before its commit: what it put forward in
+/// the project's folder is taken back, so that it is made again. Known by
+/// what git wrote for its commit, which names the branch's last commit.
+pub(super) async fn cut_off_squash(it: &Place, branch: &str) -> Result<(), ActionError> {
+    let Some(written) = squash_message(it).await? else { return Ok(()) };
+    let tip = it.ask(&it.project, &["rev-parse", "--verify", "--quiet", branch]).await?;
+    let said = tokio::fs::read_to_string(&written).await.unwrap_or_default();
+    if tip.ok() && said.contains(&format!("commit {}", tip.out.trim())) {
+        it.note(
+            "a squash of this branch was cut off before it was committed; it is taken back and made again",
+        );
+        it.ask(&it.project, &["reset", "--quiet", "--merge", "HEAD"]).await?;
+        let _ = tokio::fs::remove_file(&written).await;
+    }
+    Ok(())
+}
+
+/// Where git keeps the message of a squash under way, where there is one.
+async fn squash_message(it: &Place) -> Result<Option<PathBuf>, ActionError> {
+    let path = it.ask(&it.project, &["rev-parse", "--git-path", "SQUASH_MSG"]).await?;
+    let written = it.project.join(path.out.trim());
+    Ok((path.ok() && tokio::fs::try_exists(&written).await.unwrap_or(false)).then_some(written))
+}
+
+/// The item's branch put into the project's as one commit, saying
+/// `message`; where it does not go in, the project's files and index are
+/// as they were.
+pub(super) async fn squash(
+    it: &Place,
+    message: &str,
+    item: &str,
+    branch: &str,
+) -> Result<Merged, ActionError> {
+    let project = &it.project;
+    let tip = it.does(project, &["rev-parse", branch]).await?.out.trim().to_string();
+    let last = format!("{item}\n{SQUASHED}: {tip}");
+    let mut waited = git::Waited::default();
+    loop {
+        let squashed = it.ask_once(project, &["merge", "--squash", branch]).await?;
+        let mut said = match squashed.ok() {
+            // Nothing put forward is nothing to put in: it had gone in already.
+            true if it.ask(project, &["diff", "--cached", "--quiet"]).await?.ok() => {
+                forget_message(it).await?;
+                return Ok(Merged::Made(squashed.out));
+            }
+            true => it.ask_once(project, &["commit", "--quiet", "-m", message, "-m", &last]).await?,
+            false => squashed,
+        };
+        if said.ok() {
+            return Ok(Merged::Made(said.out));
+        }
+        let conflict = !it.ask(project, &["ls-files", "--unmerged"]).await?.out.trim().is_empty();
+        // Whatever stopped it, the project's files and index are put back.
+        it.ask(project, &["reset", "--quiet", "--merge", "HEAD"]).await?;
+        forget_message(it).await?;
+        if conflict {
+            return Ok(Merged::Conflict(said.out));
+        }
+        if let Some(lock) = git::lock_met(&said.err) {
+            if !waited.spent() {
+                it.waits_for(&lock, &mut waited).await?;
+                continue;
+            }
+            said.err = format!("{}\n{}", said.err, git::lock_kept(&lock));
+        }
+        return Ok(Merged::Stuck(said.out.clone(), said.words()));
+    }
+}
+
+/// What git wrote for a squash's commit, taken away once it is not made:
+/// a person's next commit there would be begun with it.
+async fn forget_message(it: &Place) -> Result<(), ActionError> {
+    if let Some(written) = squash_message(it).await? {
+        let _ = tokio::fs::remove_file(written).await;
+    }
+    Ok(())
+}
+
+/// The item's commits replayed onto the project's branch in the item's
+/// place, its last commit made to end in the lines that say which item and
+/// onto what, and the project's branch moved on to them.
+pub(super) async fn rebase(it: &Place, item: &str, branch: &str) -> Result<Merged, ActionError> {
+    let project = &it.project;
+    // Nothing of its own that the project's branch has not: nothing to put in.
+    if it.ask(project, &["merge-base", "--is-ancestor", branch, "HEAD"]).await?.ok() {
+        return Ok(Merged::Made(format!("{branch} has nothing the project's branch has not")));
+    }
+    let onto = it.does(project, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+    let at = match it.ready().await? {
+        Ok(at) => at,
+        Err(why) => return Ok(Merged::Stuck(String::new(), why)),
+    };
+    // A replay a stop cut off is this one's: nobody else replays in the
+    // item's place. It is called off, and made again.
+    let replaying = it.ask(&at, &["rev-parse", "--git-path", "rebase-merge"]).await?;
+    if replaying.ok() && tokio::fs::try_exists(at.join(replaying.out.trim())).await.unwrap_or(false) {
+        it.note("a replay of this branch was cut off; it is called off and made again");
+        it.ask(&at, &["rebase", "--abort"]).await?;
+    }
+    // A merge left for whoever works it to finish is theirs still: it is
+    // said as the conflict it is (`bring_up` finds it under way).
+    if it.ask(&at, &["rev-parse", "--verify", "--quiet", "MERGE_HEAD"]).await?.ok() {
+        return Ok(Merged::Conflict(String::new()));
+    }
+    // Where the item's branch has the project's already (it was brought up
+    // to date for a conflict), there is nothing to replay.
+    let has = it.ask(project, &["merge-base", "--is-ancestor", &onto, branch]).await?;
+    if has.is(1) {
+        match replayed(it, &at, &onto).await? {
+            Ok(()) => {}
+            Err(stopped) => return Ok(stopped),
+        }
+    } else if !has.ok() {
+        return Ok(Merged::Stuck(has.out.clone(), has.words()));
+    }
+    said_of(it, &at, item, &onto).await?;
+    let mut waited = git::Waited::default();
+    loop {
+        let mut moved = it.ask_once(project, &["merge", "--quiet", "--ff-only", branch]).await?;
+        if moved.ok() {
+            return Ok(Merged::Made(moved.out));
+        }
+        match git::lock_met(&moved.err) {
+            Some(lock) if !waited.spent() => it.waits_for(&lock, &mut waited).await?,
+            Some(lock) => {
+                moved.err = format!("{}\n{}", moved.err, git::lock_kept(&lock));
+                return Ok(Merged::Stuck(moved.out.clone(), moved.words()));
+            }
+            None => return Ok(Merged::Stuck(moved.out.clone(), moved.words())),
+        }
+    }
+}
+
+/// The item's commits replayed onto `onto` in its place `at`; or, where
+/// they do not go, called off and what that came to.
+async fn replayed(it: &Place, at: &Path, onto: &str) -> Result<Result<(), Merged>, ActionError> {
+    let mut waited = git::Waited::default();
+    loop {
+        let mut replayed: Said = it.ask_once(at, &["rebase", "--quiet", onto]).await?;
+        if replayed.ok() {
+            return Ok(Ok(()));
+        }
+        let under_way = it.ask(at, &["rev-parse", "--verify", "--quiet", "REBASE_HEAD"]).await?.ok();
+        let conflict = !it.ask(at, &["ls-files", "--unmerged"]).await?.out.trim().is_empty();
+        // Whatever stopped it, its place is put back as it was.
+        if under_way || conflict {
+            it.ask(at, &["rebase", "--abort"]).await?;
+        }
+        if conflict {
+            return Ok(Err(Merged::Conflict(replayed.out)));
+        }
+        match git::lock_met(&replayed.err) {
+            Some(lock) if !waited.spent() => it.waits_for(&lock, &mut waited).await?,
+            Some(lock) => {
+                replayed.err = format!("{}\n{}", replayed.err, git::lock_kept(&lock));
+                return Ok(Err(Merged::Stuck(replayed.out.clone(), replayed.words())));
+            }
+            None => return Ok(Err(Merged::Stuck(replayed.out.clone(), replayed.words()))),
+        }
+    }
+}
+
+/// The last of the item's commits made to end in the lines that say which
+/// item it is and what its commits were replayed onto, where it does not.
+async fn said_of(it: &Place, at: &Path, item: &str, onto: &str) -> Result<(), ActionError> {
+    let read = format!(
+        "--format=%(trailers:key={},valueonly,separator=%x2C)%x00%(trailers:key={ONTO},valueonly,separator=%x2C)",
+        follows::ITEM
+    );
+    let said = it.does(at, &["log", "-1", &read]).await?;
+    if said.out.trim() == format!("{}\0{onto}", it.item) {
+        return Ok(());
+    }
+    // What an earlier replay ended it with is said again as it is now.
+    let message = it.read(at, &["log", "-1", "--format=%B"]).await?;
+    let mut message = message.out.trim_end();
+    let ours = |line: &str| [follows::ITEM, ONTO].iter().any(|key| line.starts_with(&format!("{key}: ")));
+    if let Some((before, last)) = message.rsplit_once("\n\n")
+        && last.lines().all(ours)
+    {
+        message = before.trim_end();
+    }
+    let last = format!("{item}\n{ONTO}: {onto}");
+    it.does(at, &["commit", "--amend", "--quiet", "--allow-empty", "-m", message, "-m", &last]).await?;
+    Ok(())
+}
