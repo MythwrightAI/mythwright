@@ -7,3 +7,8 @@
 .stamps-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0; font-size: calc(12px * var(--size)); }
 .stamps-line { display: contents; }
 .stamps-details dd { margin: 0; }
+/* At the foot of a row's own page: set apart from its last field by a line and room, its lines a little apart, and the
+   row's id and what can be done with it under them with room between, not one block. */
+.form > .stamps-details { margin: calc(24px * var(--density)) 0 0; padding-top: calc(14px * var(--density)); border-top: 1px solid var(--line); gap: calc(6px * var(--density)) 16px; }
+.form > .stamps-details + p.faint { margin: calc(10px * var(--density)) 0 0; font-family: var(--mono); font-size: calc(12px * var(--size)); }
+.form > p.faint + .row, .form > .row-closed + .row { margin-top: calc(14px * var(--density)); }
