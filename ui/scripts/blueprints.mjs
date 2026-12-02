@@ -60,6 +60,15 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 
 let failed = null;
 let page = null;
+/** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
+async function blueprintsPage(page) {
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('blueprints of this project');
+  await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
+  await page.keyboard.press('Enter');
+}
+
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'Shop', '--bare');
@@ -92,11 +101,13 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // ── Opened from the project's line in the side panel ───────────────────────────────────────────────
+  // ── Opened by the palette's command, from a page of the project (it has no line of the side panel) ─────────────
   await page.getByRole('button', { name: 'Resources', exact: true }).click();
   const shop = page.locator('.nav [data-project="shop"]');
   await unfold(page, 'Shop');
-  await shop.locator('.tree button.nav-item', { hasText: 'Blueprints' }).click();
+  // The project's own page in front, by its name (a bare project has no board).
+  await shop.locator('button.nav-item').first().click();
+  await blueprintsPage(page);
   const shown = page.locator('.blueprints-page[data-project="shop"]');
   await shown.waitFor();
   expect(`the head to name the project's blueprints, got ${await shown.locator('h1').textContent()}`, (await shown.locator('h1').textContent()).trim() === 'Shop blueprints');

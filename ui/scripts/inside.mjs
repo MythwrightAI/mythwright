@@ -1,4 +1,4 @@
-// A project's Environments, Pipelines, Blueprints and Git lines in the
+// A project's Environments, Pipelines and Git lines in the
 // Resources panel unfold into what they hold (`views/inside.tsx`, `src/inside.ts`),
 // and any line of a project's tree can be hidden from it by whoever reads
 // it, and shown again (`hidden` of the account's arrangement).
@@ -10,16 +10,15 @@
 // it, its triggers kept with one row naming its own pipeline (shop-check,
 // never run), and two environments, production and staging, nothing run
 // under either. Unfolded, Environments holds both, each saying it has not
-// run; Pipelines holds shop-check, saying it never ran;
-// Blueprints holds the board's blueprints, each saying it runs; Git holds main
+// run; Pipelines holds shop-check, saying it never ran; there is no
+// Blueprints line (the owner, 2026-12-01); Git holds main
 // first, saying it is here and a commit ahead, then topic. Something
 // applied under staging from a terminal has staging say it ran, and
 // shop-check run from a terminal has it say it succeeded, without the
 // page being read again. Pressing shop-check opens the Pipelines page
 // with it marked, pressing production opens it on the
-// Environments page, the board's blueprint opens its details in the
-// drawer beside the Blueprints page, and topic opens the Git page listing
-// topic's commits. Blueprints hidden by its line's menu is gone from the
+// Environments page, and topic opens the Git page listing
+// topic's commits. Pipelines hidden by its line's menu is gone from the
 // tree, stays gone when the page is opened again, is left alone by Expand
 // all, and Show the hidden line on Shop's menu brings it back as it was
 // left. A project with an environment and nothing else in it says so of
@@ -157,25 +156,19 @@ try {
 
   // ── Each line unfolded into what it holds, with how each stands ───────
   await unfold(page, 'Shop');
-  for (const name of ['Environments', 'Pipelines', 'Blueprints', 'Git']) await unfold(page, name);
+  for (const name of ['Environments', 'Pipelines', 'Git']) await unfold(page, name);
   await until('Environments holding production and staging, neither run', () => held('Environments'), [
     ['production', 'not run'],
     ['staging', 'not run'],
   ]);
   await until('Pipelines holding shop-check, never run', () => held('Pipelines'), [['shop-check', 'never run']]);
-  // The pipeline is among what the project has run, and runs no longer; what the board and the triggers run, runs.
-  await until('Blueprints holding what the project runs, each saying whether it runs', () => held('Blueprints'), [
-    ['shop-check', 'not running'],
-    ['std/board', 'running'],
-    ['std/cards', 'running'],
-    ['std/pipeline', 'running'],
-    ['std/pool', 'running'],
-  ]);
+  // What the project runs has no line here (the owner, 2026-12-01): its Blueprints page is opened by the palette (`blueprints.mjs`).
+  expect('no Blueprints line under the project', (await line('Blueprints').count()) === 0);
   await until('Git holding main first, here and a commit ahead of origin/main, then topic', () => held('Git'), [
     ['main', 'here ↑1'],
     ['topic', ''],
   ]);
-  for (const name of ['Environments', 'Pipelines', 'Blueprints', 'Git']) expect(`no Nothing inside under ${name}`, (await under(name).locator(':scope > .nav-note').count()) === 0);
+  for (const name of ['Environments', 'Pipelines', 'Git']) expect(`no Nothing inside under ${name}`, (await under(name).locator(':scope > .nav-note').count()) === 0);
   await shoot('inside-1-unfolded');
 
   // ── A state that changes shows without the page being read again ──────
@@ -194,16 +187,12 @@ try {
   await under('Environments').locator('[data-held="production"]').click();
   await page.locator('.envs-page tr[data-environment="production"][aria-selected="true"]').waitFor();
   await drawerAtRest(page).locator('.drawer-head h2', { hasText: 'production' }).waitFor();
-  await under('Blueprints').locator('[data-held="std/board"]').click();
-  await page.locator('.blueprints-page[data-project="shop"]').waitFor();
-  await drawerAtRest(page).locator('.blueprint-details[data-blueprint="std/board"]').waitFor();
-  await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
-  await shoot('inside-2-blueprint');
+  await shoot('inside-2-environment');
   await under('Git').locator('[data-held="refs/heads/topic"]').click();
   await page.locator('.git-tab[data-git-tab="commits"][aria-selected="true"]').waitFor();
   await until('the Git page listing topic’s commits', () => page.locator('.git-page select[aria-label="Whose commits"]').inputValue(), 'refs/heads/topic');
   await page.locator('.git-commit .git-subject', { hasText: 'The shop begins' }).waitFor();
-  // The blueprint's drawer is its Blueprints page's, and stays with it.
+  // The environment's drawer is its Environments page's, and stays with it.
   await page.locator('.drawer, .drawer-leaving').first().waitFor({ state: 'detached' });
   expect('no commit of main’s after topic was made among topic’s', (await page.locator('.git-commit .git-subject', { hasText: 'Notes, not pushed yet' }).count()) === 0);
   await shoot('inside-3-branch');
@@ -213,31 +202,31 @@ try {
   await unfold(page, line('Environments', 'cafe').locator(':scope > button.nav-twist'));
   await until('Cafe’s Environments holding dev', () => held('Environments', 'cafe'), [['dev', 'not run']]);
 
-  // ── Blueprints hidden by its menu, and shown again ────────────────────
+  // ── Pipelines hidden by its menu, and shown again ────────────────────
   const rowMenu = page.locator('.row-menu:not(.row-beside)');
   const menuOf = async (label) => {
     await resourcesOf(page).getByRole('button', { name: label, exact: true }).click();
     await rowMenu.waitFor();
   };
-  await menuOf('Blueprints: more');
+  await menuOf('Pipelines: more');
   await rowMenu.getByRole('menuitem', { name: "Hide from this project's tree", exact: true }).click();
-  await line('Blueprints').waitFor({ state: 'detached' });
+  await line('Pipelines').waitFor({ state: 'detached' });
   for (const name of ['Environments', 'Git']) await line(name).waitFor();
   await page.reload();
   await resourcesOf(page).waitFor();
   await line('Git').waitFor();
-  expect('Blueprints still hidden once the page is opened again', (await line('Blueprints').count()) === 0);
+  expect('Pipelines still hidden once the page is opened again', (await line('Pipelines').count()) === 0);
   await resourcesOf(page).getByRole('button', { name: 'Collapse all', exact: true }).click();
   await projectOf('shop').locator(':scope > .tree').waitFor({ state: 'detached' });
   await resourcesOf(page).getByRole('button', { name: 'Expand all', exact: true }).click();
   await line('Git').waitFor();
-  expect('Blueprints left hidden by Expand all', (await line('Blueprints').count()) === 0);
+  expect('Pipelines left hidden by Expand all', (await line('Pipelines').count()) === 0);
   await shoot('inside-4-hidden');
   await menuOf('More for Shop');
   await rowMenu.getByRole('menuitem', { name: 'Show the hidden line', exact: true }).click();
-  await line('Blueprints').waitFor();
+  await line('Pipelines').waitFor();
   // Expand all left it alone while it was hidden: it is folded, as Collapse all left it.
-  expect('Blueprints folded, as it was left', (await line('Blueprints').locator(':scope > button.nav-twist').getAttribute('aria-expanded')) === 'false');
+  expect('Pipelines folded, as it was left', (await line('Pipelines').locator(':scope > button.nav-twist').getAttribute('aria-expanded')) === 'false');
   await menuOf('More for Shop');
   expect('nothing to show again once nothing is hidden', (await rowMenu.getByRole('menuitem', { name: /hidden line/ }).count()) === 0);
   await page.keyboard.press('Escape');
