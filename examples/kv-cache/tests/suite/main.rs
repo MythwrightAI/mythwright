@@ -67,6 +67,9 @@ async fn build(journal: &Journal, logs: &Logs, dir: &std::path::Path) -> (Engine
     // started again as the wrapper of what the factory starts: its own
     // process stands in for one.
     hosting.stands_between();
+    // Nobody here is the owner of a factory and there is no wall to hold: the example's cache is run open, as the
+    // hosting suite runs its programs (what a wall does is that suite's to show).
+    hosting.holds_walls(hosting::Walls::Open);
     let mut registry = Registry::new();
     hosting.register(&mut registry);
     let engine = Engine::new(journal.clone(), logs.clone(), registry).await.unwrap();

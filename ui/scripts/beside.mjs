@@ -818,7 +818,7 @@ try {
   const hers = other.getByRole('dialog', { name: 'Holds of worker' });
   await hers.getByLabel('What it may do with board').waitFor();
   const closed = await hers.locator('.holds-table tr').evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.querySelector('th').textContent.trim(), [...row.querySelectorAll('option:disabled')].map((one) => one.textContent.trim())])));
-  expect(`a member not to be offered what they do not hold, and to be offered what they do, got ${JSON.stringify(closed)}`, closed.admin.join() === 'yes' && closed.board.length === 0 && closed.shell.length === 0);
+  expect(`a member not to be offered what they do not hold, and to be offered what they do, got ${JSON.stringify(closed)}`, closed.admin.join() === 'yes' && closed.board.length === 0 && closed.shell.join() === 'yes');
   expect(`what is not offered to say why, where it is pointed at, got ${await hers.getByLabel('What it may do with admin').locator('option:disabled').getAttribute('title')}`, /You do not hold this yourself/.test((await hers.getByLabel('What it may do with admin').locator('option:disabled').getAttribute('title')) ?? ''));
   await other.screenshot({ path: `${out}/beside-17-member.png` });
   // The owner has the row give more than she holds: it is hers to read and not to change, and says so.
