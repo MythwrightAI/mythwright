@@ -434,6 +434,11 @@ the test program in `crates/hosting/standin`.
 
 - `cargo xtask check` must pass before work is done; `--changed` checks
   what local changes affect and `--fast` runs the static gates.
+- Every `.rs` file under a crate's `tests/suite/` is reached from some
+  suite's `main.rs` by `mod` lines and `#[path]` (`manifests`, through
+  `xtask::reached`): one that is not is never compiled, and three of the
+  API suite's sat that way unseen. A file shared by `#[path]` (the
+  runner's `plan.rs`) counts as reached through the suites that take it.
 - The gate builds every test program in one build and runs them itself
   (`xtask/src/suites.rs`): `offline` runs `api` and `cli` once with no
   network; `test` runs the rest. Picking some crates' tests with `-p` or

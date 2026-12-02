@@ -24,6 +24,7 @@
 //! `rate` is what a run of the factory at a sustained rate came to, from
 //! what was counted, and `json` reads what the daemon's command line
 //! answers.
+//! `reached` says which files of a crate's suite no test program compiles.
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
 
@@ -38,6 +39,7 @@ pub mod notices;
 pub mod package;
 pub mod played;
 pub mod rate;
+pub mod reached;
 pub mod sha256;
 pub mod sharing;
 pub mod shipped;
