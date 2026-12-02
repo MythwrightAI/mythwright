@@ -20,7 +20,7 @@ import { agentsPage, linesCrowded, themeCrowded } from './apart.mjs';
 import { drawerAtRest, toolsAtRest, sideSettled } from './drawer.mjs';
 import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { closeTools, openDetails, openSettings, toolsOf } from './gear.mjs';
+import { closeTools, openDetails, openLayout, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -581,14 +581,14 @@ async function walk(browser, url, width, whole, problems) {
       await seen('card-moved');
     }
   }
-  // What can be done to a board is its Details, and how it is laid out its Settings, both in the Tools panel beside
+  // What can be done to a board is its Details, and how it is laid out a line of them, both in the Tools panel beside
   // it, which has the screen on a phone; what they hold fits.
   await openDetails(page, 'tap');
   await onScreen(toolsOf(page), 'the board\'s Details, with its tools');
   await seen('board-tools');
   if (whole) {
-    await openSettings(page, 'tap');
-    await onScreen(toolsOf(page), 'the board\'s settings');
+    await openLayout(page, 'tap');
+    await onScreen(toolsOf(page), 'the board\'s layout');
     await seen('board-layout-menu');
   }
   await closeTools(page, 'tap');

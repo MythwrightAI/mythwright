@@ -173,14 +173,15 @@ try {
   const offered = await detailTables(page);
   expect(`the board's tables to be listed with their rows, got ${offered.join(' | ')}`, offered.join(' | ') === 'Actions no actions yet | Agents 3 agents | Chain no rows yet | Kinds 4 kinds | Segments no segments yet | Stages 2 stages | Tells 1 tell');
   // The tables are under their heading and over what can be done to the board, and each line is inside the panel,
-  // in the window, and under the one before it.
+  // as wide as the window allows, and under the one before it.
   const all = (await detailGroups(page)).map((group) => group.heading);
   expect(`the tables to be under their heading and over the board's tools, got ${all.join(' | ')}`, all.indexOf('Its tables') >= 0 && all.indexOf('Its tables') + 1 === all.indexOf('Board'));
   const listedAt = await detailsPart(page).evaluate((box) => {
     const edge = box.getBoundingClientRect();
-    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('dd[data-heading="Its tables"] > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
+    return { edge: { left: edge.left, right: edge.right, top: edge.top, bottom: edge.bottom }, room: { width: window.innerWidth, height: window.innerHeight }, lines: [...box.querySelectorAll('.tools-group[data-heading="Its tables"] .table-details-lines > *')].map((one) => { const at = one.getBoundingClientRect(); return { left: at.left, right: at.right, top: at.top, bottom: at.bottom }; }) };
   });
-  expect(`the Details to be in the window: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width && listedAt.edge.bottom <= listedAt.room.height);
+  // As wide as the panel and no wider; as long as they are, scrolled in it.
+  expect(`the Details to be in the window's width: ${JSON.stringify(listedAt.edge)}`, listedAt.edge.left >= 0 && listedAt.edge.top >= 0 && listedAt.edge.right <= listedAt.room.width);
   for (const [nth, one] of listedAt.lines.entries()) {
     expect(`table ${nth} of the Details to be inside them: ${JSON.stringify(one)}`, one.left >= listedAt.edge.left - 0.5 && one.right <= listedAt.edge.right + 0.5 && one.top >= listedAt.edge.top - 0.5 && one.bottom <= listedAt.edge.bottom + 0.5);
     if (nth > 0) expect(`table ${nth} of the Details not to lie over the one before it`, one.top >= listedAt.lines[nth - 1].bottom - 0.5);
@@ -602,7 +603,7 @@ try {
   for (let tries = 0; tries < 300 && (await tablesNow()).join(' | ') !== 'Steps 1 step'; tries += 1) await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
   expect(`the Details of a table to list the table beside it with its rows, got ${(await tablesNow()).join(' | ')}`, (await tablesNow()).join(' | ') === 'Steps 1 step');
   const ofStages = (await detailGroups(page)).map((group) => group.heading);
-  expect(`a table's Details to say its tables after its blueprint and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Its tables') === ofStages.indexOf('Blueprint') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
+  expect(`a table's Details to say its tables after its own settings and its data and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Table settings') < ofStages.indexOf('Data') && ofStages.indexOf('Its tables') === ofStages.indexOf('Data') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
   // Its layout is the Tools panel's, opened from its head, as its tables are: the head has no Layout button of its own.
   expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Tools'));

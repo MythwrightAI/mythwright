@@ -19,7 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { detailLines, openDetails, openSettings, toolsOf } from './gear.mjs';
+import { detailLines, openDetails, openGroup, openTypes, toolsOf } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -154,20 +154,19 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelectorAll('.board .card').length === 4);
 
-  // Gathered by what cards are part of, from the board's Settings: a band for the cart, with its two parts, and one for the rest.
-  const layout = await openSettings(page);
-  await layout.getByLabel('Group by').selectOption('part_of');
+  // Gathered by what cards are part of, from the Group of the board's Tools panel: a band for the cart, with its two parts, and one for the rest.
+  await (await openGroup(page)).getByRole('radio', { name: 'Part of', exact: true }).click();
   const bands = page.locator('.bands-head');
   await bands.first().waitFor();
   const heads = await bands.allInnerTexts();
   expect(`a band for the cart and one for what is part of nothing, got ${JSON.stringify(heads)}`, heads.length === 2 && /A cart/.test(heads[0]) && /Ungrouped|nothing/i.test(heads[1]));
   await page.screenshot({ path: `${out}/kinds-6-lanes.png`, animations: 'disabled' });
 
-  // The card types, in the board's Settings: Bug taken away is offered back, and restored with one press.
+  // The card types, a line of the board's Tools panel: Bug taken away is offered back, and restored with one press.
   const { stdout: kinds } = await cli('board', 'kinds', 'shop', '--json');
   const bug = JSON.parse(kinds).kinds.find((one) => one.data.title === 'Bug').id;
   await cli('record', 'remove', bug);
-  const dialog = (await openSettings(page)).getByRole('region', { name: 'Card types', exact: true });
+  const dialog = (await openTypes(page)).getByRole('region', { name: 'Card types', exact: true });
   const offer = dialog.locator('.type-offer', { hasText: 'Bug was a default and you removed it. Restore?' });
   await offer.waitFor();
   expect('three types to be listed', (await dialog.locator('.type-list li[data-type]').count()) === 3);

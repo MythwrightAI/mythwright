@@ -46,7 +46,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, detailLine, openLayout } from './gear.mjs';
+import { closeTools, detailLine, openProperties } from './gear.mjs';
 import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
@@ -423,8 +423,8 @@ try {
   expect('the Filter line to be there to press for words', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 1);
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
-  // The Tools panel's Layout tab shows it again.
-  const shownColumns = (await openLayout(page)).getByRole('group', { name: 'Columns shown' });
+  // The Tools panel's Property visibility shows it again.
+  const shownColumns = (await openProperties(page)).getByRole('group', { name: 'Columns shown' });
   await shownColumns.getByRole('switch', { name: 'Note', exact: true }).check();
   await standsAs(page, STOOD);
   await standsAs(beside.page, STOOD);
@@ -639,8 +639,8 @@ try {
   await standsAs(page, moved);
   await page.screenshot({ path: `${out}/headed-08-the-order-kept.png` });
 
-  // ---- the layout's list of columns is in that order, and a column is moved there by keys
-  await openLayout(page);
+  // ---- the list of columns of Property visibility is in that order, and a column is moved there by keys
+  await openProperties(page);
   const listed = () => shownColumns.locator('.layout-column .truncate').allInnerTexts();
   // After them, left out to begin with, when each record was made and last changed, and by whom: there to be turned on.
   const STAMPS = ['Created', 'Created by', 'Last edited', 'Last edited by'];

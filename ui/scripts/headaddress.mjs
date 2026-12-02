@@ -24,7 +24,7 @@ export async function addresses({ page, context, browser, url, link, open, signI
   expect(`the bar to say the same as the tab shows, got ${page.url()}`, page.url() === address);
   await page.locator('.toast', { hasText: 'Copied' }).waitFor();
   // A table's page has no gear (its Details are in the Tools panel), and the link in its head is the one way to copy it.
-  expect('no second way to copy it in the Details of a table', !(await page.locator('.table-details').getByText('Copy link').count()));
+  expect('no second way to copy it in the Details of a table', !(await page.locator('.table-details').getByText('Copy link', { exact: true }).count()));
   // Another tab shown, the bar says it.
   await open('/project/shop', 'Shop');
   await page.waitForFunction((to) => location.href === to, `${url}/shop`);

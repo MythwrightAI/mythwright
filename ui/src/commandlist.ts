@@ -25,7 +25,7 @@ import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { active, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
 import { tabKey } from './tab.ts';
-import { keepTools } from './tabletools.ts';
+import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
 import { actOnSim, SIM_COMMANDS } from './simcommands.ts';
@@ -175,7 +175,7 @@ function detailsShown(on: On): boolean {
   const view = on.el?.closest<HTMLElement>('.view') ?? document.querySelector<HTMLElement>('.view[data-focused="true"]');
   const key = paneled(view?.dataset.tab ?? active.value);
   if (key === null) return false;
-  keepTools(key, { open: true, tab: 'details' });
+  askTools(key, '');
   return true;
 }
 
