@@ -45,7 +45,9 @@ await rm(home, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 // What the command-line client is run with: a home of its own.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
-const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+// No walls: the service run is the kv-cache example where this checkout built it, which a wall does not show
+// (the owner's commands are walled too: the API suite's `ownwalled.rs`).
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
