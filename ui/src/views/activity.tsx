@@ -40,10 +40,10 @@ export function Activity() {
   const [instances, setInstances] = useState<Instance[] | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [scope, setScope] = useState<'live' | 'all'>('live');
-  // Its parts as tabs: Instances, Recent runs, and the factory's Log where it is shown for everything; kept with the tab.
+  // Its parts as tabs: Instances, Recent runs, and the factory's own Log, the same whichever projects are shown; kept with the tab.
   const [tab, setTab] = useKept<ActivityTab>('activity.tab', 'instances');
-  const tabs = TABS.filter(([one]) => one !== 'log' || of.kind === 'everything');
-  const showing = tabs.some(([one]) => one === tab) ? tab : 'instances';
+  const tabs = TABS;
+  const showing = tab;
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => reveal(row.current), [showing]);
   // A tab asked for from the side panel (`pageparts.ts`).
@@ -217,12 +217,14 @@ export function Activity() {
         </div>
         )}
 
-        {/* Of the factory and of no project, so it is not shown for some. */}
-        {showing === 'log' && of.kind === 'everything' && (
+        {/* Of the factory and of no project: the same whichever projects the page is narrowed to, and said so where it is narrowed. */}
+        {showing === 'log' && (
           <div class="panel factory-log">
             <div class="panel-head">
               <h2>Log</h2>
-              <span class="muted">what the factory has to say for itself: when it started and stopped, and why</span>
+              <span class="muted">
+                what the factory has to say for itself: when it started and stopped, and why{of.kind === 'everything' ? '' : '. It is the whole factory’s, whichever workspace is shown'}
+              </span>
             </div>
             <table>
               <tbody>

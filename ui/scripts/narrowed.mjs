@@ -176,7 +176,7 @@ try {
     const cells = await table.locator(`tbody tr td:nth-child(${at + 1})`).allTextContents();
     return [...new Set(cells.map((cell) => cell.trim() || '(nobody)'))].sort().join(', ');
   };
-  // The factory's own log is a tab of Activity, offered only where everything is shown.
+  // The factory's own log is a tab of Activity whatever is shown, and says it is the whole factory's where a workspace is.
   const logged = () => page.locator('.activity-tabs').getByRole('tab', { name: 'Log', exact: true }).count();
   // The measurements: how many runs are counted for `of` (the projects, or `*` for everything), which what is drawn says
   // it is of once that is what was read; and whether requests to the daemon are counted.
@@ -215,7 +215,7 @@ try {
   await open('Activity', '.view-head');
   await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the activity\'s choice with one workspace');
   await listed(whose, 'market-stall, riverside-shop', 'the activity to list what was applied for the workspace\'s projects');
-  expect('the factory\'s own log not to be shown for a workspace', (await logged()) === 0);
+  expect('the factory\'s own log offered for a workspace too', (await logged()) === 1);
   // Something applied for no project: it is listed under every workspace, and not for the workspace.
   await loaded(
     cli,
@@ -263,7 +263,7 @@ try {
   await toSpace('Print works');
   await open('Activity', '.view-head');
   await listed(whose, 'market-stall, riverside-shop', 'the activity in the first workspace to be of that one');
-  expect('no log of the factory\'s own for a workspace', (await logged()) === 0);
+  expect('the factory\'s own log offered for a workspace', (await logged()) === 1);
   await toSpace('Annex');
   await listed(whose, 'harbour-notes, lantern', 'the activity to follow the panel');
   await toSpace('Print works');
