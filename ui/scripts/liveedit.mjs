@@ -276,6 +276,14 @@ try {
   await same('as the words are made bold');
   await kept(page, "body.includes('**chosen and made bold**')", 'the words bold');
   await same('once the bold words are saved');
+  // Underline and Strikethrough, on the page's own tools over the article, as the page keeps them.
+  const tools = page.locator('.topic-editing-tools');
+  for (const [name, tag, mark] of [['Underline', 'u', '++'], ['Strikethrough', 's', '~~']]) {
+    await choose(page, 'chosen and made bold');
+    await tools.getByRole('button', { name, exact: true }).click();
+    await shown(writer.locator(tag, { hasText: 'chosen and made bold' }), `the words ${name.toLowerCase()}d on`);
+    await kept(page, `body.includes('${mark}')`, `the words kept with ${mark}`);
+  }
   // Across two paragraphs.
   await choose(page, 'first paragraph', 'The second');
   await shown(bar, 'the bar over words chosen across two paragraphs');
