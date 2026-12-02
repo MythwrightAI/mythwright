@@ -2,19 +2,25 @@
 // small raised number in the order it is first used, as on the page
 // (`cited.ts`); a line begun `[^1]: ` is that marker's source, drawn with
 // its number. A marker pointed at shows its source in the card the page
-// shows it in, and pressed goes to it in the article's References.
+// shows it in, and pressed goes to it in the article's References. A
+// table's markers are numbered with the page's, though the editor keeps a
+// table as its text: its drawing is given the page's sources
+// (`pageNotesOf`), as the page read numbers them.
 
 import { h, render } from 'preact';
 import { InputRule } from 'prosemirror-inputrules';
 import type { Node } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
-import { NOT_WRITTEN } from '../cited.ts';
+import { NOT_WRITTEN, notesOfPieces, usedIn } from '../cited.ts';
+import type { Notes, Piece } from '../cited.ts';
+import { read } from '../prose.ts';
+import type { Block } from '../prose.ts';
 import { Prose } from '../ui.tsx';
 import { SourceCard, toNote } from '../views/cited.tsx';
 import { schema, written } from './markdown.ts';
 
-const { footnote_ref: marker, footnote_def: source, paragraph } = schema.nodes;
+const { footnote_ref: marker, footnote_def: source, paragraph, pipe_table: table } = schema.nodes;
 
 /** What a marker typed in a line is, and a line begun with a marker and `: `. */
 export const footnoteRules: InputRule[] = [
@@ -33,17 +39,71 @@ export const footnoteRules: InputRule[] = [
   }),
 ];
 
+/** A table's text read as the page reads it, kept by its text: the page's sources are found again on every change. */
+const tablesRead = new Map<string, Block[]>();
+function tableRead(text: string): Block[] {
+  let blocks = tablesRead.get(text);
+  if (!blocks) {
+    if (tablesRead.size >= 64) tablesRead.clear();
+    blocks = read(text);
+    tablesRead.set(text, blocks);
+  }
+  return blocks;
+}
+
+/** Each source read, kept by its node: a source not changed is the same node in the next document. */
+const sourcesRead = new WeakMap<Node, Extract<Block, { is: 'note' }>>();
+
+/** A source of the document as the page reads its line. */
+function sourceRead(node: Node): Extract<Block, { is: 'note' }> {
+  const known = sourcesRead.get(node);
+  if (known) return known;
+  const label = node.attrs.label as string;
+  const text = written(schema.node('doc', null, [paragraph.create(null, node.content)])).trim();
+  const found = read(`[^${label}]: ${text}`).find((block) => block.is === 'note');
+  const note: Extract<Block, { is: 'note' }> = found?.is === 'note' ? found : { is: 'note', label, text, spans: [] };
+  sourcesRead.set(node, note);
+  return note;
+}
+
+/** The sources of each document, found once for it (a document never changes; a change is a new one). */
+const pagesNoted = new WeakMap<Node, Notes>();
+
+/**
+ * The sources of a document, numbered as the page read numbers them (`cited.ts`): its markers, those in the text of its
+ * tables (which the editor keeps as their text, `markdown.ts`), and its sources, in the order they are written. A
+ * source's own markers are words, as they are read.
+ */
+export function pageNotesOf(doc: Node): Notes {
+  const known = pagesNoted.get(doc);
+  if (known) return known;
+  const pieces: Piece[] = [];
+  doc.descendants((node) => {
+    if (node.type === marker) pieces.push({ is: 'cite', label: node.attrs.label });
+    else if (node.type === table) pieces.push({ is: 'words', blocks: tableRead(node.textContent) });
+    else if (node.type === source) pieces.push({ is: 'source', note: sourceRead(node) });
+    return node.type !== source && node.type !== table;
+  });
+  const notes = notesOfPieces(pieces);
+  pagesNoted.set(doc, notes);
+  return notes;
+}
+
 /** The number of each label in a document: in the order its markers are first used, then the sources nothing uses. */
 export function numbersOf(doc: Node): Map<string, number> {
-  const numbers = new Map<string, number>();
-  const later: string[] = [];
-  doc.descendants((node) => {
-    if (node.type === marker && !numbers.has(node.attrs.label)) numbers.set(node.attrs.label, numbers.size + 1);
-    if (node.type === source) later.push(node.attrs.label);
-    return true;
-  });
-  for (const label of later) if (!numbers.has(label)) numbers.set(label, numbers.size + 1);
-  return numbers;
+  return new Map(pageNotesOf(doc).list.map((note) => [note.label, note.n]));
+}
+
+/**
+ * What a table's drawing takes of the page's sources (each of its labels' number and source), which changes where its
+ * drawing must be drawn again: a marker put before it, or a source of it written or changed.
+ */
+export function tableNotesSign(notes: Notes, text: string): string {
+  const labels = [...new Set(usedIn(tableRead(text)))];
+  return labels.map((label) => {
+    const note = notes.byLabel.get(label);
+    return note ? `${label}=${note.n}:${note.text ?? ''}` : label;
+  }).join('\u0000');
 }
 
 /** Each marker and each source drawn with its number. */
