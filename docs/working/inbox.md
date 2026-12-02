@@ -201,6 +201,19 @@ member views. Channels themselves are in `docs/working/channels.md`.
   in `shelf.ts`, with cases), Move to… offers its library's pages
   (`documentMovesFor` in `wikis.ts`), and a tab open on it follows it
   (`followMoved` in `views/wikimoved.tsx`).
+- **What a document's page has of its file**: Source and Preview draw the file in place of the
+  article (`DocumentSource`); its source marks the words said on (`marked` of the page's words) and a
+  mark pressed opens them in the drawer (`onMark`, the words' `open`). While it is seen so the page
+  leaves its live room (`useLive` given no topic), so the page joins afresh from what its file says
+  once it is written in again. A block's Comment, on any page, begins a reply to the page naming the
+  block in its drawer's Comments (`beginReply`, `replyBegun` in `views/replies.tsx`), as a
+  document's comments did. A comment's mark on a document's line in its library opens its page at
+  Comments, the box given the keyboard (the file tab's `comments` hint).
+- **A site's route names a library's page** (`design::site::is_topic`, `isTopic` in
+  `designsite.ts`, with cases): a document's page by its id, the library or a folder as a wiki;
+  `served::sitetopics` reads a library's tree from its files as `shelf` does (`shelf_of`) and a
+  document's project from its record. A picture kept beside a document's file is not drawn on the
+  site yet: it is drawn as its words.
 - **A kept tab of a page run live from before card 734** (`/page/<project>/<path>`
   in what an arrangement kept, `kind: 'page'` in Recents) is read as the
   `livepage` it is and kept so the next time it is written (`fromKept` in

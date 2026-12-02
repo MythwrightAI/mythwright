@@ -709,7 +709,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
   `picturing` (`views/picturein.tsx`: the record they are attached to). A reply's box takes them
   the same way (`usePicturesIn`). `ui/scripts/pictures.mjs` checks it.
-- A document of a library (any Markdown file opened as a document) keeps what is pasted or dropped
+- A document of a library (any Markdown file opened as a document, and a library's document drawn
+  as a page, whose editor asks `useFileOfPage` in `views/pagefile.tsx`) keeps what is pasted or dropped
   in it as files beside it, in a folder named as it is (`ui/src/brought.ts`, with cases: where
   they go, the address written, what is read back as which file). Its `picturing` is
   `besideDocument` (`views/bringing.tsx`), with `files` set, and `Pictured` draws a path in it as
@@ -843,8 +844,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   article has comments on its words (`.topic-article[data-margined]`); Centred gives what is under
   a topic's top row (its icon, title line, article, sections) `--inset`, worked out by the stylesheet
   from the page's width, the column, the Contents at its left and the boxes or a card's room at its
-  right, so that the column's middle is the page's where there is room for those. A topic stands at
-  the left and a library's document in the middle until Left, Centred or Full width is chosen. The drawer lies over the page and moves
+  right, so that the column's middle is the page's where there is room for those. A page stands at
+  the left until Left, Centred or Full width is chosen, a library's document as any page since card 735
+  (it stood in the middle of its own page before); a Markdown file of no library in the middle. The drawer lies over the page and moves
   nothing; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
   and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
   (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
@@ -989,8 +991,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
   panel beside a table* in client-tables.md) comes and goes the same way, beside the whole page
   from the top of its area, its head narrowing beside it.
-  A document has none: its comments, details and history are in the drawer, as a topic's are
-  (*A page's top row* in client-panels.md).
+  A document has none: it is a page (card 735), its comments, details and history in its page's
+  drawer (*A page's top row* in client-panels.md).
 - **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
   same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
   panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
