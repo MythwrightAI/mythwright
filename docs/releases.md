@@ -9,8 +9,95 @@ those headings.
 
 ## Unreleased
 
-What is on the line since 0.2.0 and in no release yet. It becomes the
+What is on the line since 0.3.0 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.3.0: design, pages and settings you change as it runs
+
+The third version, and still a preview. It adds a place to design
+screens and sites, pages that are written live and drawn as they are
+read, and more of how the factory works turned into settings and files
+you change while it runs, with no new build.
+
+**Design and websites.** A project has a design library kept as files
+(its tokens and components, checked as they are written), a canvas of
+frames to lay screens out on, a visual editor (choose, drag, resize,
+inspect), components and their instances, prototyping with Play, and
+websites with breakpoints and pages that can be published. Agents design
+too (`std/design`), and people and agents design the same canvas
+together. A topic can be a page of the site, drawn in its design's
+template, with page settings and layout blocks.
+
+**Pages.** A topic's page is written in place and saves itself. Its
+writer can add visuals as it writes; Visualise, over words chosen, has an agent make a moving picture
+of them, shown beside the page, and a page's visuals and simulations are
+stepped through by keys. A page's blocks of code can be run behind the
+wall with no network (a core extension, off unless turned on). Pages have
+icons of their own, and History lists every change in the factory in one
+place.
+
+**Changed as it runs, not by a build.** Every word the factory sends an
+agent is an editable prompt file (`behaviours/std/prompts/`), read at each
+turn from the project's own copy, then the factory's, then what ships.
+Limits and context sizes, how cards are merged, when work stops and the
+order a queue is taken in are settings. Builds, installs and merge trains
+done outside the factory can be recorded by a blueprint that hears them
+(`mw emit`, with a key that can say only that), and a table a blueprint
+keeps can be read-only in the client; *Recording what happens around the
+factory* ([docs/recording.md](recording.md)) says how.
+
+**Tables and boards.** Any column can be filtered, dates by relative
+ranges; a view's filter, sort and search sit under its tab. A view's
+settings are one list in its Tools panel, as Notion's are: layout,
+properties shown, filter, sort, group, a load limit (rows a page at a
+time, or a window at a time as you scroll), and the table's own settings,
+its properties, its automations and its archived rows. A relation is
+chosen by search and shown as links. A column can be marked as naming a
+file, and a log named so opens in a tab of its own, followed as it is
+written, from folders the factory's owner lists (Settings, *Files of this
+machine*). Whether a table's rows are written by people or by what keeps
+it is a switch.
+
+**The factory.** A notification bell at the top right; the keyboard goes
+everywhere (panels, trees, boards, drawers); a project's environments have members, a source and a builder;
+a profile can be started over; the owner's most powerful actions ask
+them to confirm it is them; and apps with no terminal reach the factory
+through one tool (`mw mcp`).
+
+**Fixed.** Some twenty tests that failed now and then, each found and
+fixed rather than run again; a card moved just as the daemon stopped
+could lose that move from its history when the daemon came back, and now
+cannot; a long table scrolls at its full pace again; and black patches
+in the side panel and in channels, tables missing from the side panel
+until a reload, and the graph's pace at thousands of things.
+
+### Upgrading from 0.2.0
+
+This was played on a factory 0.2.0 made: a project whose fleet had two
+workers and two reviewers on stand-ins for agents' programs, with five
+cards (one done, two being worked, one in review and one waiting its
+turn). 0.2.0 was stopped with the work in hand and this version started
+on its data; all five cards came to done and nothing failed.
+
+- **Copy the data folder first**, with the daemon stopped. Once this
+  version has started on a factory, 0.2.0 refuses it, and that copy is the
+  only way back ([docs/upgrading.md](upgrading.md)).
+- **What carries**: in the play, the project, its fleet and settings,
+  and every card where it was, with work in hand going on. The rest of a
+  factory (documents and topics, channels and what was said in them,
+  people, every table's rows) is taken up as it has been at each build
+  between 0.2.0 and this one, on a factory in daily use.
+- A prompt you had not changed is read from what ships, as before; one
+  you change is kept in the project's folder (or the factory's) and wins.
+- As before, nothing is promised yet about carrying data from this
+  version to the next.
+
+## 0.2.1: the package for Windows
+
+0.2.0 with one fix: its package for Windows was not made, because a tool
+of the build that runs on Linux only would not compile there. It says so
+now on other systems, and the package for Windows is made. Nothing else
+changed: a factory 0.2.0 ran is taken up by 0.2.1 as it is.
 
 ## 0.2.0: blueprints in JavaScript
 
