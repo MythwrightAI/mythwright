@@ -7,7 +7,7 @@
 // opened once and never read again. Her bell's log says, while empty, what
 // rings and that card moves ring once chosen; she turns on cards added and
 // come to Review from her terminal. Ada adds a card from her terminal:
-// Nell's bell counts it and its log lists one short line, "Ada added
+// Nell's bell wears its orange dot and its log lists one line, "Ada added
 // “Write the README” to the Shop board"; pressed, it opens the card on its
 // board, in the drawer, and is read. Ada applies a blueprint that waits for
 // somebody to let it go on: the approval is in Nell's inbox, counted on the
@@ -119,7 +119,7 @@ try {
 
   // ---- a card added from a terminal: one short line on the bell, which opens the card
   await cli('board', 'add', 'shop', 'Write', 'the', 'README');
-  await rings('Notifications, 1 unread');
+  await rings('Notifications, unread');
   await bell.click();
   await log.waitFor();
   await log.locator('.bell-line.unread').first().waitFor();
@@ -150,6 +150,8 @@ try {
   await log.getByRole('button', { name: 'Choose what rings', exact: true }).click();
   const panel = page.locator('.notices-panel');
   await panel.waitFor();
+  // The kinds are read once the panel shows: what it lists is there once a kind's line is.
+  await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').waitFor();
   const heads = (await panel.locator('.notice-kinds-head').allTextContents()).map((one) => one.trim());
   expect(`what rings as it ships, then what else she may choose, got ${heads.join(' | ')}`, heads.join(' | ') === 'Rings unless you turn it off | Choose what else rings');
   expect('the factory’s own news on as it ships', (await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').count()) === 1);
@@ -165,7 +167,7 @@ try {
   await page.screenshot({ path: `${out}/notices-4-settings.png` });
   await cli('board', 'add', 'shop', 'Oil', 'the', 'hinge');
   await cli('board', 'move', 'shop-1', 'review');
-  await rings('Notifications, 1 unread');
+  await rings('Notifications, unread');
   await bell.click();
   await log.waitFor();
   expect(`the move to ring and the card added not to, got "${await said()}"`, (await said()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');

@@ -761,7 +761,8 @@ part of itself; that one is not run alone.
   a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.
 - `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
-  side panel's foot: its count (in the theme's greys) as two mentions arrive, and a told line
+  side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two
+  mentions arrive, and a told line
   counted on the rail's inbox alone; its log dropping down inside the window without opening
   anything, the latest mention first, by keys (arrows, Home, End, Escape giving the bell the
   keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
