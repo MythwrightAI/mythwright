@@ -267,6 +267,25 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         Some(doing @ ("attach" | "attachments" | "detach")) => {
             crate::attached::record(client, args, doing).await?
         }
+        // What was said is edited by whoever said it, and redacted or deleted by whoever manages the factory.
+        Some("comment") if matches!(args.word(2), Some("edit" | "redact" | "delete")) => {
+            let (id, seq) = (args.need(3, "the record")?, args.need(4, "the number it was said at")?);
+            let path =
+                format!("/api/records/{}/comments/{}", encode(id), encode(seq.trim_start_matches('#')));
+            let (does, words, note) = (args.word(2).unwrap_or_default(), args.rest(5), args.value("note"));
+            let (method, asked) = match does {
+                "delete" if words.is_empty() => (Method::DELETE, json!({ "note": note })),
+                "delete" => {
+                    return Err("a comment that is deleted says nothing more: `--note` says why".into());
+                }
+                _ => (Method::PATCH, json!({ "body": words, "note": note, "redact": does == "redact" })),
+            };
+            let changed = client.call(method, &path, Some(asked)).await?;
+            show(client, &changed, || match changed["stays"].as_str() {
+                Some(stays) => format!("{}\n{stays}", text(&changed, "said")),
+                None => text(&changed, "said").to_string(),
+            });
+        }
         Some("comment") => {
             let id = args.need(2, "the record")?;
             let said = args.rest(3);
