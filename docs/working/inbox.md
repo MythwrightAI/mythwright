@@ -1371,7 +1371,7 @@ environment deployment)". Nothing is in both.
   `inbox.tell`), is kept with the line (`Line::agent`, the `inbox` table's
   fourth step) and raised with it: `std/told` 8 hands on `agent` of
   `tells.whom`, which is `agent` of a `card.left` (described in
-  `behaviours::events`; `std/working` 21 (18 to 20 kept) says it where why is its agent's
+  `behaviours::events`; `std/working` 21 and on (18 to 21 kept) says it where why is its agent's
   words, not where there was nobody or it is an external agent's) or who
   asked. A line told before says nobody's. Checked by `waited.rs` (a card
   given to another agent after it was left blocked) and `talk`'s

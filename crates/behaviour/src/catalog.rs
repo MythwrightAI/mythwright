@@ -405,6 +405,11 @@ pub fn intrinsics() -> Vec<ActionSpec> {
                 Bool,
                 "with the key of a child: nothing alive under this instance being called that is no failure, and `stopped` is then false",
             )
+            .arg(
+                "unless",
+                Object,
+                "what leaves the instance found be, asked of it as it is found: one of its params (`param`) or labels (`label`) by its name, compared with a value (`is`, `below` or `at_least`), as `{ param: heard, at_least: 5 }`; one that says nothing of it is stopped. Left be, `stopped` is false and `left` true",
+            )
             .idempotent(),
     ]
 }
