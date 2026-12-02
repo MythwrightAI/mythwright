@@ -136,10 +136,11 @@ try {
     const view = on.viewportSize();
     if (menu) expect(`the menu wholly in the window ${what}, at ${JSON.stringify(menu)}`, menu.x >= 0 && menu.y >= 0 && menu.x + menu.width <= view.width + 0.5 && menu.y + menu.height <= view.height + 0.5);
   };
-  // Where two pictures differ, decoded by the page itself: 'the same', or how many pixels differ and where.
-  const differing = (on, a, b) =>
+  // Where two pictures differ, decoded by the page itself: 'the same', or how many pixels differ and where; within
+  // `[left, top, right, bottom]` (the window's pixels) where that is said, else the whole window.
+  const differing = (on, a, b, within = null) =>
     on.evaluate(
-      async ([a, b]) => {
+      async ([a, b, within]) => {
         const pixels = async (said) => {
           // Made from its bytes here, as the page may fetch nothing that is not the daemon's.
           const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(said), (one) => one.charCodeAt(0))], { type: 'image/png' }));
@@ -155,14 +156,15 @@ try {
         let most = 0;
         for (let at = 0; at < one.data.length; at += 4) {
           if (one.data[at] === other.data[at] && one.data[at + 1] === other.data[at + 1] && one.data[at + 2] === other.data[at + 2] && one.data[at + 3] === other.data[at + 3]) continue;
+          const [x, y] = [(at / 4) % one.width, Math.floor(at / 4 / one.width)];
+          if (within && (x < within[0] || y < within[1] || x > within[2] || y > within[3])) continue;
           count += 1;
           for (let part = 0; part < 4; part += 1) most = Math.max(most, Math.abs(one.data[at + part] - other.data[at + part]));
-          const [x, y] = [(at / 4) % one.width, Math.floor(at / 4 / one.width)];
           box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
         }
         return count === 0 ? 'the same' : `${count} pixels differ, by ${most} at most, within ${JSON.stringify(box)}`;
       },
-      [a.toString('base64'), b.toString('base64')],
+      [a.toString('base64'), b.toString('base64'), within],
     );
   const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Appearance', exact: true });
   const line = (on, name) => on.getByRole('menuitemradio', { name, exact: true });
@@ -230,7 +232,13 @@ try {
   const after = await shot();
   const moved = laidWithout.map((line, at) => (line === laidBefore[at] ? null : `${laidBefore[at]} became ${line}`)).filter(Boolean);
   expect(`the post's text laid out the same with and without the reading column, got ${moved.join('; ')}`, moved.length === 0 && laidWithout.length === laidBefore.length);
-  const apart = [await differing(page, before, without), await differing(page, after, without)];
+  // Of the post and a little round it, whole pixels: what else is in the window (the rail with its sliding mark, the
+  // side panel, the bell's count) is painted again for reasons of its own, and is not what the reading column touches.
+  const post = await page.evaluate(() => {
+    const box = document.querySelector('.topic-page').getBoundingClientRect();
+    return [Math.floor(box.left) - 4, Math.floor(box.top) - 4, Math.ceil(box.right) + 4, Math.ceil(box.bottom) + 4];
+  });
+  const apart = [await differing(page, before, without, post), await differing(page, after, without, post)];
   expect(`the post drawn the same, pixel for pixel, with and without the reading column: ${apart.join('; ')}`, apart.every((one) => one === 'the same'));
   await page.screenshot({ path: `${out}/appearance-0-standard${looked}.png` });
 
