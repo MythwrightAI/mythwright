@@ -96,6 +96,10 @@ pub struct Step {
     pub when: Option<Cond>,
     pub timeout: Option<Timing>,
     pub retry: Option<Retry>,
+    /// How many times at most what is done as it fails may send it back
+    /// for another go (`retry` in `on_fail`); the runner's own where none
+    /// is said (`conductor`'s `MOST_RECOVERIES`).
+    pub recoveries: Option<u32>,
     pub allow_failure: bool,
     /// Done again from its start where a restart came in the middle of it
     /// (`again: true`), as the step's own word for what its action does
