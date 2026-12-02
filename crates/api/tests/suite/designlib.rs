@@ -136,7 +136,10 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
     // Tokens that would take away what the components name are refused, naming the first of them.
     let (status, body) = put(&rig, "design/tokens.json", TOKENS).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    assert!(said(&body).starts_with("These tokens would leave the component `article-page` wrong:"), "{body}");
+    assert!(
+        said(&body).starts_with("These tokens would leave the component `article-page` wrong:"),
+        "{body}"
+    );
     // Changed here, and one taken away: asked again, only what is missing is written.
     let mine = read(&rig, "design/tokens.json").await.replace("#4f46e5", "#123456");
     let (status, body) = put(&rig, "design/tokens.json", &mine).await;
