@@ -258,6 +258,13 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   from `slots` as the agents open), until the slot is written active again.
   A turn handed on is moved in the write that says so. Played by the API
   suite's `stopping.rs`.
+- A squash or a rebase of a card's branch a stop cut off is found by what it
+  left and made again (`places::styled`): a squash's work put forward in the
+  project's folder is known by git's own message of it naming the branch's
+  last commit, and is taken back; a replay under way in the card's place is
+  called off; a last commit already ending in the card's lines is not
+  ended again; and a project's branch already moved on to it is nothing
+  more to do.
 - Something new that is answered before it is done, with nobody left to ask
   again, writes what it owes with the answer, as carries and the look below
   a parent do.

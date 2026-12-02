@@ -29,6 +29,7 @@ mod shadowed;
 mod sides;
 mod spent;
 mod tally;
+mod templated;
 mod tickets;
 mod timed;
 mod told;

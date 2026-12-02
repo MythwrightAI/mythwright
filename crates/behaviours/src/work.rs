@@ -90,6 +90,12 @@ pub fn behaviour() -> Stands {
             int(1),
             "How often at most its agent is given it again for being nearly done, or for its time running out.",
         ),
+        (
+            "branch",
+            "text",
+            text(""),
+            "What its branch is called as its place is made, a template of `${item}` and `${title}`; `lane/${item}`, if empty.",
+        ),
     ]);
     let does = ["board.get", "place.make", "channel.post", "record.said", "text.put"];
     let meta = meta(
@@ -125,13 +131,20 @@ fn worked(steps: &mut Steps) -> Option<Value> {
     // A place of its own to work in, made now that its turn has come and
     // not before. The key the remote is asked with, where one was said,
     // is handed to what speaks to the remote and to nothing else.
+    let mut place = json!({
+        "item": item, "worktree": steps.about("worktree"), "dir": steps.text("dir"),
+        "fetch": steps.about("fetch"), "remote": steps.text("remote"), "base": steps.text("base"),
+    });
+    // Called as the stage's row says, where it says other than always.
+    if let Some(branch) =
+        deciding::templated::branch(&steps.text("branch"), &item, &card.text_or("/title", ""))
+    {
+        place["branch"] = json!(branch);
+    }
     let made = steps.step_with(
         "made",
         "place.make",
-        json!({
-            "item": item, "worktree": steps.about("worktree"), "dir": steps.text("dir"),
-            "fetch": steps.about("fetch"), "remote": steps.text("remote"), "base": steps.text("base"),
-        }),
+        place,
         json!({ "FACTORY_REMOTE_KEY": { "secret": steps.text("key") } }),
         Value::Null,
     )?;

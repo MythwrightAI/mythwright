@@ -58,19 +58,21 @@ fn sent(steps: &mut Steps) -> Option<()> {
         json!({ "FACTORY_REMOTE_KEY": { "secret": key } }),
         Value::Null,
     )?;
+    // Its branch as sending it said, where it said.
+    let branch = publish.text_or("/branch", &format!("lane/{item}"));
     if publish.ok {
         let pushed = json!({
-            "topic": "card.pushed", "card": item, "project": project, "branch": format!("lane/{item}"),
+            "topic": "card.pushed", "card": item, "project": project, "branch": branch,
             "remote": remote, "title": steps.text("title"),
         });
         steps.must("pushed", "emit", pushed)?;
     }
     if !channel.is_empty() && publish.ok && key.is_empty() {
-        let body = format!("{item}: its branch lane/{item} was sent to {remote}");
+        let body = format!("{item}: its branch {branch} was sent to {remote}");
         steps.must("sent", "channel.post", json!({ "channel": channel, "body": body }))?;
     }
     if !channel.is_empty() && publish.ok && !key.is_empty() {
-        let body = format!("{item}: its branch lane/{item} was sent to {remote} with the key {key}");
+        let body = format!("{item}: its branch {branch} was sent to {remote} with the key {key}");
         steps.must("sent_as", "channel.post", json!({ "channel": channel, "body": body }))?;
     }
     if !channel.is_empty() && publish.failed {

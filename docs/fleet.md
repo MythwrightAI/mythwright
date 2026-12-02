@@ -1199,6 +1199,9 @@ sends it on to its `pass`, as before.
 |---|---|---|
 | `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a blueprint of the project's own. Takes `projects:write` | `std/merge-each` |
 | `into` | the branch merged onto; made from the project's branch where it is not there yet. Takes `projects:write` | the branch the project's folder has checked out |
+| `merge_as` | how a card's branch goes into the project's: `merge`, `squash` or `rebase` (*Limits a stage says*). Takes `projects:write` | `merge` |
+| `message` | what the commit that puts it there says, a template of `${item}` and `${title}` | `${item}: ${title}` |
+| `branch` | of the stage that works cards: what a card's branch is called as its place is made, a template of `${item}` and `${title}` | `lane/${item}` |
 | `after` | a command run in the project's folder after each merge, handed the card as `CARD`. Takes `shell` | nothing is run |
 | `after_fail` | what a failure of `after` does: `card` or `revert` | `card` |
 | `size` | of a train: how many cards make one | 4 |

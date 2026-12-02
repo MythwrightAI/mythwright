@@ -742,6 +742,7 @@ fn round_of(steps: &Steps, id: &str, card: &Did, turn: &Did) -> Value {
         "later": row_or(steps, "later", json!([])),
         "lasts": row_or(steps, "lasts", json!("")),
         "again_most": row_or(steps, "again_most", json!(1)),
+        "branch": row_text(steps, "branch"),
         "from": row_text(steps, "column"),
         "push": row(steps, "push"),
         "fetch": row(steps, "fetch"),
@@ -925,6 +926,7 @@ fn tidied(steps: &mut Steps) -> Option<()> {
         "failed": cleared.failed,
         "error": cleared.error.clone().unwrap_or_default(),
         "remote": remote,
+        "branch": cleared.text_or("/branch", ""),
     });
     let says = crate::stepped::answered("place.tidied", asked).text_or("/says", "");
     let channel = steps.text("channel");

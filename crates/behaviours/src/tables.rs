@@ -130,6 +130,13 @@ pub fn stages(project: &Value) -> Value {
             "rerun_most": { "type": "number" },
             "train_most": { "type": "number" },
             "conflicts_named": { "type": "number" },
+            // How a card's branch goes into the project's, what the commit
+            // that puts it there says, and what the branch is called, each
+            // a template of the card's `${item}` and `${title}`
+            // (`docs/working/fleet.md`, *Limits a stage says*).
+            "merge_as": { "type": "choice", "of": ["merge", "squash", "rebase"], "takes": "projects:write" },
+            "message": { "type": "text", "suggests": ["${item}: ${title}"] },
+            "branch": { "type": "text", "suggests": ["lane/${item}"] },
             "in_flight": { "type": "choice", "of": ["finish", "restart"] },
             "reports": { "type": "choice", "of": ["trouble", "verdicts"] },
             "after_restart": { "type": "choice", "of": ["again", "leave"] },

@@ -17,7 +17,7 @@ use conductor::{ActionError, ActionResult};
 use kernel::Fields;
 use serde_json::json;
 
-use super::{BRANCHES, Place, Said, UNDER, named};
+use super::{Place, Said, UNDER, named};
 
 /// The place of `from` made the item's: its worktree moved under the
 /// item's name and its branch renamed after it.
@@ -40,7 +40,7 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
         )));
     }
     let (place, branch) = (it.place(), it.branch());
-    let (theirs, their_branch) = (format!("{UNDER}/{from}"), format!("{BRANCHES}/{from}"));
+    let (theirs, their_branch) = (format!("{UNDER}/{from}"), it.named_branch(&from).await?);
     let _turn = it.turn().await?;
     let came = |how: &str, at: &Said| {
         Ok(json!({ "came": how, "dir": place, "branch": branch, "at": at.out.trim() }))
@@ -109,6 +109,7 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
             renamed.words()
         )));
     }
+    it.forget_name(&from).await?;
     it.note(&format!("{place} is {from}'s work now, on {branch}"));
     came("taken", &it.does(project, &["rev-parse", "--short", &branch]).await?)
 }
