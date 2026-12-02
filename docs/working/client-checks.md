@@ -373,10 +373,13 @@ part of itself; that one is not run alone.
 
 ### Tables, board and records
 
-- `quickedits.mjs`: one row's cell, its other cell and the first again, each saved within 200 ms of
-  the one before, by the pointer, by the keys, and with the reading of the row asked after the
-  last save dropped on its way (`route.abort`): the daemon holds both edits and the last, and the
-  grid shows exactly that, and again after a reload; a row nobody edited as it was.
+- `quickedits.mjs`: quick edits to one row of a table, each order made by holding the grid's readings
+  of the rows it is told of (`page.route`): by the pointer, Note, Shelf and Note again, each cell
+  showing what was written as soon as it is saved with every reading held; by the keys, F2, End and
+  more words in Note, Shelf and Note again, the daemon holding both of Note's; a reading answered
+  after the first save handed to the page after the other two were answered, the grid still showing
+  the last; and the reading after the last save dropped on its way. The grid shows what the daemon
+  holds each time, and after a reload; a row nobody edited as it was.
 - `records.mjs`: a card naming a record of another table, picked in the picker and opened from
   its cell; one gone said so in the picker; in the card's form each named once, a sprint's name offering
   Go to sprint; a tick cell's width.
@@ -656,9 +659,10 @@ part of itself; that one is not run alone.
   folders.
 - `waysrenewed.mjs`: a project's page in a tab and drawn in a topic, under a daemon told its ways
   in last ten seconds (`--way-lasts`): drawn whole (its script ran, its style sheet coloured its
-  words, a press fetched its data) as it opens, under a new way in twice as each was about to run
-  out (the first refusing its files by then), and after the daemon was stopped and started again
-  at the same address (the ways in from before refused).
+  words, a press fetched its data) as it opens; with its way in kept on twice, past where it would
+  have run out, still under the same way in (which still serves its files) and still the run it
+  was, counting on; and after the daemon was stopped and started again at the same address, drawn
+  whole again under a new way in (the ways in from before refused).
 - `livepages.mjs`: a project's page (`web/index.html` importing `../sim/engine.js`) run from the
   Repo tree in a tab, drawing (read back), its top row (Reload, Source, Open in a browser tab, Copy
   link, Pin, the gear), at a phone's and a tablet's width chosen in its drawer's Settings (Shown
@@ -833,6 +837,11 @@ part of itself; that one is not run alone.
 - `wordcomments.mjs`: comments on chosen words of a topic's article, as Google Docs has them: Comment on the bar over words chosen opening a card for them in the page's right margin, held by its box to standing beside its words, clear of the article's info box and inside the window at 1440px, what is said there marking the words; Ctrl, Alt and M doing the same on other words, each card beside its own; two on one line the later under the earlier; the cards following their words as the page scrolls and as lines are put in above; with the drawer open, a card in the drawer's Comments instead, and at 390px too; each in the drawer's Comments quoting its words, which pressed bring the page to them, chosen; a mark pressed opening its card, an answer there drawn under it in Comments; Resolve putting the card away and the mark with it, the comment staying in Comments said to be resolved, Reopen marking the words again; words taken out by another door leaving their comment saying they are no longer there; nothing of any of it in the article's text. Run it with `SCHEME=light` too.
 - `selectbar.mjs`: the bar over words chosen in a topic's article written in place: above the words and over none of them, inside the window; every tool on it, Comment among them (an article takes comments on its words); Bold pressed and then shown pressed, Blue and Amber from the palette (Default first) drawn by colours of their own, copied and pasted keeping the colour, Turn into Heading 2; Escape putting the bar away with the cursor still in the article; saved by itself as `**`, `<span data-color>`, `<mark data-bg>` and `##`, drawn in the editor after a reload and read so by somebody who may only read, who has no bar; at 390px the bar and its colours inside the window. Run it with `SCHEME=light` too.
 - `liveedit.mjs`: a topic's page written in place: the editor as it is opened, no Edit, Done, Cancel, Editing or outline; the head sticky with the tools while the article has the keyboard; typed, the head says Saving… then Saved and the daemon keeps it with nothing pressed; one revision for a sitting and another after the page is left (hidden); Ctrl+S saving at once, the browser's save kept from happening; a change from a terminal while nothing is typed coming into the editor, the editor the same element; one made while a save was held put together with it; both changing the same line writing nothing of either till she chooses Yours or Theirs, and saving what she chose; Bold from the bar changing only those words, the article the same element after and once saved; words chosen across two paragraphs having the bar, Italic leaning both; nothing over anything at 390px. Run it with `SCHEME=light` too.
+- `focusplace.mjs`: a page of sixty paragraphs written in place, the reader far down it, its editor
+  given the keyboard by Tab from the title, by F6 round the panes and back, and by `focus()` called
+  on it: each time the page does not move, the caret is at the start of a paragraph in sight, and
+  what is typed is written there with the page still where it was; a press still puts the caret
+  where it is pressed.
 - `contents.mjs`: a long topic's Contents beside the article (nested, numbered, sticky, the section read marked) and as a folded box on a phone; an entry by click and keyboard, `#s/<slug>` opened and reloaded, a heading's link mark copying its address; an entry taking the article written to its heading, typed there and saved by itself; Hide by keyboard kept after a reload; fewer than three headings as before; a reader with no Edit. Run it with `SCHEME=light` and a `LOOK` too.
 
 ### Agents, people and settings

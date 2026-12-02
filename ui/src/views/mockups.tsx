@@ -246,7 +246,7 @@ function Pane({ row, across, drawn, named }: { row: Row; across: number | null; 
  * one of its files has changed, and the frame is then drawn again.
  */
 function Frame({ id, title, drawn, small }: { id: string; title: string; drawn: number; small?: boolean }) {
-  const { way, why } = useWayIn(() => api.way(id), [id]);
+  const { way, why } = useWayIn((holds) => api.way(id, holds), [id]);
   if (why) return <div class="mockup-missing faint">{why}</div>;
   if (!way) return <div class="mockup-missing faint">Opening</div>;
   return <iframe key={`${way}:${drawn}`} class={small ? 'mockup-small' : 'mockup-frame'} title={title} sandbox="allow-scripts allow-forms allow-modals" src={way} tabIndex={small ? -1 : 0} />;

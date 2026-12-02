@@ -880,6 +880,10 @@ session. So whoever could have a command run could be the owner.
   of `Projects::may_read_path` as them, and nothing hidden or in a folder
   never listed (`kernel::walked::IGNORED_DIRS`) is served, as written or
   as a link leads (`ways::listed`). One reader is never handed another's.
+  A page shown under one has it kept on before it runs out
+  (`Ways::kept_on`): only by its reader, asking as a new one is asked
+  for and naming it, only while it lasts (one that ran out is never
+  brought back), and for no longer than a new one would last.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).

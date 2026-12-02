@@ -250,8 +250,10 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const kept = keptSaid(table);
   const change = async (row: Row, field: Field, value: unknown) => {
     // The reader's own change is drawn where the row is as the daemon says it, and is counted as nothing that changed under them.
+    // And drawn as it was changed until what is read of the row has caught up with it (`rowsheld.ts`).
     reading.mine(row.id);
-    await attempt(() => api.setRecord(row.id, { [field.name]: value }));
+    const answered = reading.changing(row.id, { [field.name]: value });
+    answered(await attempt(() => api.setRecord(row.id, { [field.name]: value })));
     if (whole) reload();
   };
   const called = titleField(table.fields);
