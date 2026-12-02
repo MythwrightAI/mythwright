@@ -470,7 +470,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   written so far, or a skeleton of the plan, how long it has taken and, once the turn ends, what it
   cost (a turn's events say no cost before its end); Stop (`POST /api/topics/<id>/visuals/<v>/stop`,
   `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
-  which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
+  which ends the turn. However else its run fails (its agent's turn above all: a program out of what
+  its account may spend, or signed out), `std/visualise` 5 says it was not made, with the first line of
+  what failed (`on_fail`, `kernel::topics::visual::why_of`), and its instance stopped by its id
+  (`mw stop`), that it was stopped (`stops`); 4 said neither, and a page asked for one stood as
+  being made for ever (card 745). What was left so is said failed as the daemon starts, before
+  anything is taken up (`Topics::left_making`): a visual being made whose instance is over says
+  what that ended with, and one with none, that it was stopped; a second start finds none. Made while watched, it plays at once. What the turn prints says its conversation too
   (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
   thing it prints.
 - **Visuals picked as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s

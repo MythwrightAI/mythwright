@@ -3,9 +3,9 @@
 //! again come to.
 
 use kernel::topics::visual::{
-    FAILED, MADE, MAKING, MOST_WRITTEN, Outcome, ROW, TABLE, Visual, Written, again, anchor_of, asked,
-    came_out, file_of, first_row, fits, kept, next_id, passage_kept, placed, read_as_shown, slug, table,
-    to_pick, visuals_of, written_of, written_of_row, written_set,
+    FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, ROW, STOPPED, TABLE, Visual, Written, again,
+    anchor_of, asked, came_out, file_of, first_row, fits, kept, key_of, left, next_id, passage_kept, placed,
+    read_as_shown, slug, table, to_pick, visuals_of, why_of, written_of, written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -227,4 +227,46 @@ fn a_named_passage_is_read_under_its_heading_with_the_words_around_it() {
         "",
         "no heading over it, and nothing cut inside a letter"
     );
+}
+
+#[test]
+fn why_a_visual_was_not_made_is_the_first_line_of_what_failed_without_the_steps_it_came_up_through() {
+    for (failed, why) in [
+        ("There is no tutor.", "There is no tutor."),
+        (
+            "step `turn` failed: tutor could not do it: You have hit your spend limit.\nIt resets at 5pm.",
+            "tutor could not do it: You have hit your spend limit.",
+        ),
+        ("step `a` failed: step `b` failed: \n  Signed out.  \n", "Signed out."),
+        ("", ""),
+    ] {
+        assert_eq!(why_of(failed), why, "{failed}");
+    }
+    let page = [one("v1", MAKING)];
+    let failed = Outcome {
+        status: FAILED.into(),
+        why: "step `turn` failed: Spent.\nMore.".into(),
+        ..Outcome::default()
+    };
+    assert_eq!(came_out(&page, "v1", &failed).unwrap().unwrap()[0].why, "Spent.");
+}
+
+#[test]
+fn a_visual_left_being_made_by_a_maker_that_is_over_is_not_made_and_why_is_what_it_ended_with_or_that_it_stopped()
+ {
+    let making = one("v1", MAKING);
+    let error = "step `turn` failed: tutor could not do it: Out of credit.\nTop up.";
+    for (maker, why) in [
+        (Maker::Live, None),
+        (Maker::None, Some(STOPPED)),
+        (Maker::Over(None), Some(STOPPED)),
+        (Maker::Over(Some("")), Some(STOPPED)),
+        (Maker::Over(Some(error)), Some("tutor could not do it: Out of credit.")),
+    ] {
+        assert_eq!(left(&making, maker).as_deref(), why, "{maker:?}");
+    }
+    for status in [MADE, FAILED] {
+        assert_eq!(left(&one("v1", status), Maker::None), None, "{status}: said already");
+    }
+    assert_eq!(key_of("@-topics-3", &Visual { at: 7, ..making }), "visual-@-topics-3-v1-7");
 }

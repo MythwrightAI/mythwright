@@ -13,12 +13,19 @@
 // such agent or its answer held no page. Asked again after a stop, the agent
 // is given the turn it had (`asking`).
 //
+// However else a run of it fails (the agent's turn failing above all: its
+// program out of what its account may spend, or signed out), the page is told
+// it was not made and why, the first line of what failed (`on_fail`); and
+// its instance stopped (`mw stop`, a restart that does not take it up), that
+// it was stopped (`stops`). Before 5 neither was said, and a visual whose
+// turn failed was said to be made for ever.
+//
 //   mw apply std/visualise --project learn --param topic=@-topics-3 \
 //       --param visual=v1 --param file=visuals/frogs-1.html --param passage='…'
 
 var meta = {
   name: "std/visualise",
-  version: 4,
+  version: 5,
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
@@ -40,6 +47,14 @@ var meta = {
   does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read"],
   holds: ["agents", "records", "projects"],
   ends: ["made", "failed", "picked"],
+  // Each kept only while the visual is still being made, as it was asked for then (`asked_at`): a pick, which makes
+  // no visual of its own, names none, and the page says nothing of it.
+  on_fail: [{ do: "topic.visual", when: "${params.kind != 'pick'}", with: {
+    topic: "${params.topic}", visual: "${params.visual}", asked_at: "${params.asked_at}", status: "failed", why: "${run.error}",
+  } }],
+  stops: [{ do: "topic.visual", when: "${params.kind != 'pick'}", with: {
+    topic: "${params.topic}", visual: "${params.visual}", asked_at: "${params.asked_at}", status: "failed", why: "Stopped.",
+  } }],
   cases: [
     {
       name: "the tutor is asked, and the page it answers is written and the visual said to be made",
@@ -122,6 +137,27 @@ var meta = {
           topic: "@-topics-3", visual: "v1", asked_at: 7, status: "failed",
           why: "This project has no tutor to make it: give it an agent in the role `tutor`, or ask one by its name.",
         } },
+      ] },
+    },
+    {
+      name: "a turn that fails fails the run, whose failure the page is told of with why (`on_fail`)",
+      view: {
+        about: about({}),
+        done: [
+          { key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } },
+          { key: "turn", do: "agent.task", status: "failed", why: "learn-tutor-1 could not do it: You have hit your spend limit." },
+        ],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+        { key: "turn-failed", do: "fail", with: { message: "learn-tutor-1 could not do it: You have hit your spend limit." } },
       ] },
     },
     {

@@ -866,6 +866,9 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.now(Doing::Services);
     app.hosting.resume().await?;
     app.resuming.now(Doing::Instances);
+    // A visual whose blueprint is over and never said how it came out is said failed, before anything runs again.
+    let topics = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+    let _ = topics.left_making().await;
     let resumed = app.engine.resume().await?;
     app.resuming.now(Doing::Agents);
     app.agents.start();
