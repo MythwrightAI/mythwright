@@ -8,7 +8,7 @@
 // kept while the page is, so that going back a step loses nothing.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { assignedTo } from '../assigned.ts';
@@ -19,7 +19,7 @@ import { begun, filterable } from '../filtering.ts';
 import { isExternal } from '../external.ts';
 import { usePeople } from '../peopleknown.ts';
 import { agents, attempt, channels, me, toast } from '../store.ts';
-import { heading } from '../table.ts';
+import { heading, titleField } from '../table.ts';
 import type { Field } from '../table.ts';
 import { restore } from '../trash.ts';
 import { useEvents } from '../ui.tsx';
@@ -187,6 +187,15 @@ function Editor({ which, start, table, tune, what, open }: Of & { which: string;
   const [saving, setSaving] = useState(false);
   const as = useSaying({ table, tune, what });
   const row = rowCalled(what);
+  const form = useRef<HTMLFormElement>(null);
+  // The keyboard goes to the list of properties as it is opened, and to the condition one of them made.
+  const was = useRef({ adding: false, count: made.conditions.length });
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = { adding, count: made.conditions.length };
+    if (adding && !before.adding) form.current?.querySelector<HTMLElement>('.tune-pick-box')?.focus();
+    else if (made.conditions.length > before.count) [...(form.current?.querySelectorAll<HTMLElement>('.tune-editor .tune-is') ?? [])].at(-1)?.focus();
+  }, [adding, made.conditions.length]);
   const put = (next: Making) => {
     drafts.set(key, next);
     setMade(next);
@@ -212,6 +221,7 @@ function Editor({ which, start, table, tune, what, open }: Of & { which: string;
   };
   return (
     <form
+      ref={form}
       class="automation-editor"
       onSubmit={(event) => {
         event.preventDefault();
@@ -247,14 +257,23 @@ function Editor({ which, start, table, tune, what, open }: Of & { which: string;
           />
         ))}
         {adding ? (
-          <ColumnPick
-            fields={conditioned}
-            label="Property"
-            onPick={(field) => {
+          <div
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
               setAdding(false);
-              conditions([...made.conditions, begun(field)]);
             }}
-          />
+          >
+            <ColumnPick
+              fields={conditioned}
+              label="Property"
+              onPick={(field) => {
+                setAdding(false);
+                conditions([...made.conditions, begun(field)]);
+              }}
+            />
+          </div>
         ) : (
           <button type="button" class="ghost automation-add" onClick={() => setAdding(true)}>
             {signs.plus()} Add a condition
@@ -415,7 +434,7 @@ function StepEditor({ step, table, as, conditions, rest, onChange, onRemove }: S
           {field && <SetTo field={field} value={step.to} as={as} onValue={(to) => onChange({ ...step, to })} />}
         </>
       )}
-      {'says' in step && <Words label={step.do === 'ask' ? 'What to ask' : 'Message'} value={step.says} fields={table.fields.filter((one) => !one.quiet)} onValue={(says) => onChange({ ...step, says })} />}
+      {'says' in step && <Words label={step.do === 'ask' ? 'What to ask' : 'Message'} value={step.says} fields={byTitle(table.fields)} onValue={(says) => onChange({ ...step, says })} />}
     </div>
   );
 }
@@ -482,6 +501,13 @@ function SetTo({ field, value, as, onValue }: { field: Field; value: unknown; as
       {field.kind === 'number' ? <input type="number" step="any" {...box} /> : field.kind === 'date' ? <input type="date" {...box} /> : <input type="text" {...box} />}
     </label>
   );
+}
+
+/** The fields words may name, what a row is called by first. */
+function byTitle(fields: Field[]): Field[] {
+  const named = fields.filter((one) => !one.quiet && !one.hidden);
+  const first = titleField(named);
+  return first ? [first, ...named.filter((one) => one !== first)] : named;
 }
 
 /** The words, with the row's properties to put in by name. */
