@@ -31,7 +31,6 @@ import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { hasPipelines } from '../pipelines.ts';
 import { collections, hasBoard, librariesOf, me, mockupsOf, projects, tablesOf, toast, turned, turnedTo, used } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { listsRuns } from '../blueprintlist.ts';
 import { hiddenNow, hide, showHidden } from '../arrangedkept.ts';
 import type { Offered } from './grouped.tsx';
 import { signs } from './signs.tsx';
@@ -54,7 +53,9 @@ export function listingOf(project: Project): Listing {
     design: hasDesign(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
-    blueprints: listsRuns(me.value?.principal.scopes ?? [], used.value[id]),
+    // No Blueprints line under a project for now (the owner, 2026-12-01: a list of `std/...` names says little to most
+    // people); the project's Blueprints page is still opened from its tab, the palette and Activity.
+    blueprints: false,
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
