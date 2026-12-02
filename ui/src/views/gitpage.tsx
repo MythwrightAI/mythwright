@@ -43,6 +43,7 @@ import { PageActs, Titled } from './pagehead.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 export { GIT_GLYPH } from '../gitpage.ts';
 
@@ -171,6 +172,7 @@ export function GitView({ project: id }: { project: string }) {
                   {tab.count !== undefined && <span class="faint git-count">{tab.count}</span>}
                 </button>
               ))}
+              <SlideMark />
             </div>
             <span class="grow" />
             <button onClick={everything}>Refresh</button>

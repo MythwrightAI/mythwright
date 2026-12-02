@@ -27,6 +27,7 @@ import { headWord } from './thingwas.tsx';
 import { openToldCard } from './toldcard.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
+import { SlideMark } from './slidemark.tsx';
 
 /** What a table is called on its Analytics: the project's name, then the table's as people know it. */
 export function analysedTitle(project: string, name: string): string {
@@ -113,6 +114,7 @@ export function AnalyticsView({ project, name }: { project: string; name: string
                 {called}
               </button>
             ))}
+            <SlideMark />
           </div>
         </div>
       </div>

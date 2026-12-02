@@ -31,6 +31,7 @@ import { placed } from '../icons.ts';
 import { attempt, toast } from '../store.ts';
 import { classes } from '../util.ts';
 import { pasted } from './attaching.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 /** What changes the page's fields, and says whether it was kept. */
 type Set = (fields: Record<string, unknown>) => Promise<unknown>;
@@ -309,6 +310,7 @@ export function CoverPicker({ topic, opener, onChoose, onClose }: { topic: Topic
             Remove
           </button>
         )}
+        <SlideMark />
       </div>
       <div class="coverpick-body" role="tabpanel">
         {tab === 'gallery' && (

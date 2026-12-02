@@ -102,6 +102,7 @@ import { Workbench } from './workbench.tsx';
 import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
+import { SlideMark } from './views/slidemark.tsx';
 
 // The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
 // between widgets with them), and turns the tabs by this.
@@ -350,6 +351,8 @@ function Rail() {
       <button class="rail-button" aria-label="Settings" data-tip="Settings" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
       </button>
+      {/* The mark beside the place pressed, which slides to the one pressed next. */}
+      <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />
     </div>
   );
 }

@@ -27,7 +27,7 @@
 /* A page's icon is chosen among emoji or the icons (`emoji` of the picker): two tabs over what is typed, Remove at
    their end. They are as tall as `SHELVES` in `iconpicker.tsx` says, with the gap under them. */
 .iconpick.shelved { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.iconpick-shelves { display: flex; align-items: center; gap: 2px; height: 28px; min-width: 0; border-bottom: 1px solid var(--line); }
+.iconpick-shelves { position: relative; display: flex; align-items: center; gap: 2px; height: 28px; min-width: 0; border-bottom: 1px solid var(--line); }
 .iconpick-shelf { height: 28px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: calc(13px * var(--size)); }
 .iconpick-shelf:hover { color: var(--text); background: transparent; }
 .iconpick-shelf[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }

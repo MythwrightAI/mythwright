@@ -197,6 +197,8 @@ try {
   const tabsDrawn = async (panel, at) => {
     // Pointed at, a tab is lit as it would be under any pointer: the pointer is taken off the tabs first.
     await panel.page().mouse.move(1, 1);
+    // The row's one mark at rest under the tab chosen, not on its way to it (`slidemark.tsx`).
+    await panel.locator('.context-tabs [role="tablist"] > .slide-mark').evaluate((mark) => Promise.all(mark.getAnimations().map((one) => one.finished)));
     const drawn = await panel.evaluate((aside) => {
       const none = (colour) => colour === 'transparent' || /rgba\(.*,\s*0\)$/.test(colour);
       // What a colour of the theme comes to, read as the page reads it.
@@ -218,6 +220,12 @@ try {
       const rim = aside.getBoundingClientRect();
       const rowBox = row.getBoundingClientRect();
       const ruled = shadow(getComputedStyle(row));
+      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the accent
+      // along the tab's foot, as wide as it.
+      const mark = row.querySelector('[role="tablist"] > .slide-mark');
+      const markBox = mark.getBoundingClientRect();
+      const markStyle = getComputedStyle(mark);
+      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === accent && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
       const tabs = [...row.querySelectorAll('[role="tab"]')].map((tab) => {
         const style = getComputedStyle(tab);
         const box = tab.getBoundingClientRect();
@@ -233,9 +241,9 @@ try {
           ground: none(style.backgroundColor),
           edged,
           colour: style.color === text ? 'text' : style.color === dim ? 'dim' : style.color,
-          // The line along its foot, which is the tab's own and so as wide as it is: the accent, two pixels, straight down.
-          underlined: !!under && under.colour === accent && under.x === 0 && under.y === -2 && under.blur === 0 && under.spread === 0,
-          unlined: !under || none(under.colour),
+          // The line along its foot, as wide as it is: the accent, two pixels, the row's mark and none of the tab's own.
+          underlined: marks(box) && (!under || none(under.colour)),
+          unlined: (!under || none(under.colour)) && !marks(box),
         };
       });
       return {

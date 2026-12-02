@@ -23,6 +23,7 @@ import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { usePartAsked } from '../pageparts.ts';
+import { SlideMark } from './slidemark.tsx';
 
 /** The tabs of the Activity page. */
 type ActivityTab = 'instances' | 'runs' | 'log' | 'history';
@@ -104,6 +105,7 @@ export function Activity() {
                 {called}
               </button>
             ))}
+            <SlideMark />
           </div>
         </div>
       </div>

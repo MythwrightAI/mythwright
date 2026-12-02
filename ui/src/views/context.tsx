@@ -50,6 +50,7 @@ import { isExternal, standingOf } from '../external.ts';
 import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
 import { ToolsBack, useSteps } from './toolsback.tsx';
+import { SlideMark } from './slidemark.tsx';
 
 interface ContextProps {
   channel: Channel;
@@ -185,6 +186,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
               <PinnedTab key={one.id} channel={channel} entry={one} selected={one.id === tab} onSelect={() => showing(one.id)} />
             ),
           )}
+          <SlideMark />
         </div>
         {/* Always there: the panel's own tabs not shown, a pin hidden, and any page of the factory are added from it. */}
         <AddTab channel={channel} own={tabs} hidden={hiddenPins(everyone, arrangement.value, channel.id)} shown={ids} onShow={showing} />
