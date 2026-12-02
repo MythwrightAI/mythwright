@@ -211,7 +211,7 @@ fn a_cell_that_says_what_no_automation_may_is_refused_in_a_sentence() {
         }
     }
     assert!(conditions("[{\"field\":\"a\",\"is\":\"filled\"}]").is_ok());
-    let eleven = vec!["{\"do\":\"say\",\"channel\":\"c\",\"says\":\"x\"}"; 11].join(",");
+    let eleven = ["{\"do\":\"say\",\"channel\":\"c\",\"says\":\"x\"}"; 11].join(",");
     assert!(steps(&format!("[{eleven}]")).unwrap_err().contains("10 things at most"));
 }
 
