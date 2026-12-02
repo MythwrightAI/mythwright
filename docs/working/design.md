@@ -747,7 +747,10 @@ of a screen (card 713, the first of "publish a topic as a web page"):
 
 - **Checked** as the rest of the site is (`design::site`, `designsite.ts`,
   the cases of `designsitecases.json`): a page says one of `screen`,
-  `topic` and `wiki`; a topic or a wiki by its id (`@-topics-<n>`); a
+  `topic` and `wiki`; a topic or a wiki by its id (`@-topics-<n>`), or a
+  library's page by its documents' ids (`shop-docs`, `shop-docs:guides:install`;
+  card 735: a library is a wiki and its documents pages, `served::sitetopics`
+  reading its tree from its files as `topics::shelf` does); a
   `template` only on a page of words, naming a component of the library
   that has a slot (refused as the file is written, the components known);
   no `data` and no param on such a route.

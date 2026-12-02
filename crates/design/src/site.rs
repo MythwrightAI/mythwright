@@ -76,11 +76,23 @@ impl Page {
     }
 }
 
-/// Whether `id` is a page of the factory's: `@-topics-` and its number.
+/// Whether `id` is a page of the factory's: a page of a wiki, `@-topics-` and its number; or, since a library's
+/// documents are pages (card 735), a page of a project's library, by what its documents' ids begin with: the library
+/// (`shop-docs`), a folder of it or a document (`shop-docs:guides:install`).
 pub fn is_topic(id: &str) -> bool {
     let start = format!("{}-{}-", kernel::place::FACTORY, kernel::topics::TOPICS);
-    id.strip_prefix(&start)
-        .is_some_and(|n| !n.is_empty() && n.len() <= 18 && n.bytes().all(|b| b.is_ascii_digit()))
+    if let Some(n) = id.strip_prefix(&start) {
+        return !n.is_empty() && n.len() <= 18 && n.bytes().all(|b| b.is_ascii_digit());
+    }
+    let mut parts = id.split(':');
+    let library = parts.next().unwrap_or_default();
+    let named = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_';
+    let sound = |part: &str| !part.is_empty() && part != "." && part != ".." && !part.contains(['/', '\\']);
+    id.len() <= 512
+        && library.contains('-')
+        && !library.starts_with('-')
+        && library.bytes().all(named)
+        && parts.all(sound)
 }
 
 /// A link of the site's navigation.
@@ -424,11 +436,11 @@ fn topic_of(who: &str, page: &Map<String, Value>, key: &str) -> Result<Option<St
     match said.as_str().filter(|id| is_topic(id)) {
         Some(id) => Ok(Some(id.to_string())),
         None if key == "page" => Err(format!(
-            "{who} draws the page `{}`, which is no page's id: a page of the factory is named by its id, like `@-topics-12`.",
+            "{who} draws the page `{}`, which is no page's id: a page of the factory is named by its id, like `@-topics-12`, or a library's document like `shop-docs:guides:install`.",
             values::shown(said)
         )),
         None => Err(format!(
-            "{who} draws the wiki `{}`, which is no page's id: a wiki is named by the id of its top page, like `@-topics-12`.",
+            "{who} draws the wiki `{}`, which is no page's id: a wiki is named by the id of its top page, like `@-topics-12`, or a library's like `shop-docs`.",
             values::shown(said)
         )),
     }

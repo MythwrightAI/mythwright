@@ -69,7 +69,7 @@ import { api, ApiError, call } from '../api.ts';
 import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
-import { attempt, closeTab, drawer, me, openTab, tabKey } from '../store.ts';
+import { attempt, closeTab, drawer, hints, me, openTab, tabKey, takeHint } from '../store.ts';
 import { isTopicId, lineOf, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
 import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
@@ -110,6 +110,7 @@ import { OnWordsOf, useTopicWords } from './topicwords.tsx';
 import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
+import { replyBegun } from './replies.tsx';
 import { DocProps } from './docprops.tsx';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
@@ -417,7 +418,11 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   };
   const held = useHolding(head, saver, mayChange);
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
-  const together = useLive(read.topic?.id ?? null, mayChange, me.value?.actor ?? '');
+  // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
+  // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
+  // as a page again.
+  const asSource = filed !== undefined && filed.doc.shown !== 'write';
+  const together = useLive(asSource ? null : (read.topic?.id ?? null), mayChange, me.value?.actor ?? '');
   // Whether its drawer is open: the drawer showing is this topic's.
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
@@ -434,6 +439,18 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
     openAt('comments');
     setBoxAsked((was) => was + 1);
   };
+  // A document's comments asked for by name (the mark on its line in its library): its drawer opens on them, the box
+  // one is said in given the keyboard, as it is opened and again while it is showing.
+  const fileTab = filed ? tabKey({ kind: 'file', ...filed.file }) : null;
+  const commentsAsked = fileTab !== null && hints.value[fileTab]?.comments === true;
+  useEffect(() => {
+    if (commentsAsked && topic && fileTab && takeHint(fileTab)) commentOnPage();
+  }, [commentsAsked, topic !== null]);
+  // A reply begun on a block of it (its Comment): its drawer's Comments, where its box takes it up.
+  const begunHere = replyBegun.value?.topic === topic?.id && topic !== null;
+  useEffect(() => {
+    if (begunHere) commentOnPage();
+  }, [begunHere]);
   // The moving pictures agents make of it (`topicvisual.tsx`), each shown in its drawer's Visual.
   const visuals = useVisuals(topic, mayChange, () => openAt('visual'));
   // What it was asked to show, taken up once it is read, since a reply of a thread is on the page and one of an article in its drawer.
@@ -515,7 +532,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   );
 
   // A document seen as its source or as published: its head, and the file as that.
-  const asFile = filed && filed.doc.shown !== 'write' ? filed : null;
+  const asFile = asSource ? filed : null;
   return (
     <FileOfPage.Provider value={filed?.file ?? null}>
     <HeldBy.Provider value={held.holding}>
@@ -561,7 +578,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
           <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
         </PageTop>
         {asFile ? (
-          <DocumentSource file={asFile.file} doc={asFile.doc} />
+          <DocumentSource file={asFile.file} doc={asFile.doc} marked={onWords.words?.marked} onMark={(seqs, anchor) => onWords.words?.open(seqs, anchor, { top: 0, margin: null })} />
         ) : (
         <>
         <TopicCover topic={topic} mayChange={mayChange} onSet={set} />

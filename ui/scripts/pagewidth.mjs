@@ -7,7 +7,8 @@
 // Ada opens a long topic, with its Contents at the left of its text, at a
 // wide window. Nothing chosen, each page as it always was: the menu
 // chooses none of the three, the Contents at the page's left and the
-// column beside them, and a library's document in the middle of its page.
+// column beside them, and a library's document, a page as every page is
+// (card 735), at its page's left too.
 // Centred: the column's middle at the page's
 // middle, the Contents just at its left and the title line over them; the
 // top row (its path and its buttons) still the page's width. The drawer
@@ -16,8 +17,8 @@
 // column stands as far left as leaves the card its room at its right, the
 // card beside it and over none of it. Full width: the column as wide as
 // the page less the Contents. What is chosen is kept with the account: the
-// page read again wears it. A library's document: at its page's left, in its
-// middle when Centred, across it at Full width. At a phone's width the three
+// page read again wears it. A library's document: its column at its page's
+// left, in its middle when Centred, across it at Full width. At a phone's width the three
 // read the same, box for box. Nothing scrolls sideways anywhere. The
 // environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`
 // among them).
@@ -123,6 +124,8 @@ try {
     expect(`the top row the page's width ${what}: page ${JSON.stringify(page)}, row ${JSON.stringify(top)}`, near(top.x, page.x) && near(top.width, page.width, 16));
   };
 
+  /** A library's document, a page as every page is (card 735). */
+  const DOC_PAGE = '.topic-page[data-file="docs/welcome.md"]';
   /** A library's document, opened from the side panel. */
   const openDocument = async (on) => {
     const rail = on.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
@@ -131,7 +134,7 @@ try {
     await unfoldAll(on);
     await on.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
     await on.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
-    await shown(on.locator('.doc-body.reading-column .writer .ProseMirror', { hasText: 'quinces' }), 'the document');
+    await shown(on.locator(`${DOC_PAGE} .topic-post .ProseMirror`, { hasText: 'quinces' }), 'the document, a page');
   };
 
   // ── Left, as it always was ──────────────────────────────────────────────
@@ -148,9 +151,8 @@ try {
   {
     const other = await signedIn({ viewport: { width: 1920, height: 1000 } });
     await openDocument(other);
-    const sheet = await box(other, '.doc-body.reading-column .writer.page');
-    const text = await box(other, '.doc-body.reading-column .writer .ProseMirror');
-    expect(`a document, nothing chosen, in the middle of its page as it always was (${sheet.middle}), got ${text.middle}`, near(text.middle, sheet.middle));
+    const [sheet, text] = [await box(other, DOC_PAGE), await box(other, `${DOC_PAGE} ${MAIN}`)];
+    expect(`a document, nothing chosen, at its page's left as every page is (${sheet.x}), got ${text.x}`, near(text.x, sheet.x));
     await other.context().close();
     shownLast = page;
   }
@@ -269,28 +271,23 @@ try {
   expect(`the account to keep it, got ${JSON.stringify(kept)}`, kept.appearance?.page === 'centred');
 
   // ── A library's document ────────────────────────────────────────────────
-  const DOC = '.doc-body.reading-column .writer .ProseMirror';
-  const SHEET = '.doc-body.reading-column .writer.page';
   await openDocument(page);
-  const docAt = async (on = page) => ({ sheet: await box(on, SHEET), text: await box(on, DOC) });
+  const docAt = async (on = page) => ({ sheet: await box(on, DOC_PAGE), text: await box(on, `${DOC_PAGE} ${MAIN}`) });
   {
     const { sheet, text } = await docAt();
-    expect(`a document centred: its text's middle at its page's (${sheet.middle}), got ${text.middle}`, near(text.middle, sheet.middle));
-    expect(`a document centred, its measure, got ${text.width}`, text.width <= 720.5);
+    expect(`a document centred: its column's middle at its page's (${sheet.middle}), got ${text.middle}`, near(text.middle, sheet.middle));
+    expect(`a document centred, its measure, got ${text.width}`, near(text.width, 760));
   }
   await page.screenshot({ path: `${out}/pagewidth-06-document-centred${looked}.png` });
   await choose(page, 'Left', 'left');
   {
     const { sheet, text } = await docAt();
-    const padding = await page.locator(SHEET).evaluate((one) => parseFloat(getComputedStyle(one).paddingLeft));
-    // The editor keeps a little room at its text's left for what is pointed at there.
-    expect(`a document at the left: its text at its page's left, got ${text.x} for ${sheet.x} + ${padding}`, text.x >= sheet.x + padding - 1 && text.x <= sheet.x + padding + 16);
+    expect(`a document at the left: its column at its page's left, got ${text.x} for ${sheet.x}`, near(text.x, sheet.x));
   }
   await choose(page, 'Full width', 'full');
   {
     const { sheet, text } = await docAt();
-    const style = await page.locator(SHEET).evaluate((one) => [parseFloat(getComputedStyle(one).paddingLeft), parseFloat(getComputedStyle(one).paddingRight)]);
-    expect(`a document at full width: its text across its page, got ${text.width} of ${sheet.width}`, near(text.width, sheet.width - style[0] - style[1], 20));
+    expect(`a document at full width: its column across its page, got ${text.width} of ${sheet.width}`, text.width > 1000 && text.right <= sheet.right + 0.5);
     await noSideways(page, 'on a document at full width');
   }
   await page.screenshot({ path: `${out}/pagewidth-07-document-full${looked}.png` });

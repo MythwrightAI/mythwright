@@ -722,7 +722,8 @@ checks in `client-checks.md`.
 ## A page's top row
 
 - A page read or written in place has one interface, whatever it is of (`views/pagetop.tsx`): a page
-  of a wiki (`topicpage.tsx`), a document (`docpage.tsx`) and a project's page run live
+  of a wiki or a library's document (`topicpage.tsx`, one view for both since card 735), a Markdown
+  file of no library (`docpage.tsx`) and a project's page run live
   (`PageView` in `livepage.tsx`). **Its top row** (`PageTop`, `.topic-top.page-top`) has where it is
   at the left and, at the right, words after words and icons after icons in the theme's greys,
   ending in **the gear** (`DrawerGear`, `.topic-drawer-open`, `aria-expanded` while its drawer is
@@ -732,13 +733,23 @@ checks in `client-checks.md`.
   is kept by the page's tab. On a page that is not scrolled whole (a document, a page run), the
   row's right is left in the part the drawer leaves in sight while it is open (`pagetop.css`), so
   the gear that puts it away is pressed there.
-- **A document** (`views/docpage.tsx`; any Markdown file, of a library or not): where it is
+- **A library's document** is a page (card 735): its file tab draws `DocumentPage` (in
+  `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
+  tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's
+  (its library and folders as the path, Follow while its discussion is on), with what a file has
+  between the page's words and Aa: Pictures (n), Share, Preview while it is seen as published and
+  Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
+  Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
+  file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
+  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`). `onepage.mjs`
+  checks that a document and a page of a wiki show the same parts.
+- **A Markdown file of no library** (`views/docpage.tsx`): where it is
   (`Crumbs`: project, folders, its name as the page's `h1`) with how saving stands beside it
   (`SavedMark`, the topic's); then Pictures (n) where it uses any, Share where its library marks
   documents public, Source (pressed while its Markdown shows, pressed again to go back), Preview
   only while it is seen as published; then Appearance, Copy link, Pin and the gear. The drawer
-  (`views/doctools.tsx` over `ui/src/doctools.ts`, with cases) has Details, Comments and History
-  for a document of a library and Details alone for any other; Details holds what the file's gear
+  (`views/doctools.tsx` over `ui/src/doctools.ts`, with cases) has Details alone (a library's
+  document, which is a page, has Comments and History in its page's drawer); Details holds what the file's gear
   held (`useFileDoings`). It is written in place with no mode and no Save, saving itself as a
   topic does (`useSavingItself`: `SAVE_AFTER_MS` after typing stops, at once on Ctrl and S, as the
   tab gives way, the window is hidden, or the page goes, then by `api.writeFileLeaving`, a

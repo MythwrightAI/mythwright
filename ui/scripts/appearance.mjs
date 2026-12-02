@@ -306,7 +306,8 @@ try {
   await unfoldAll(page);
   await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
-  const DOC = '.doc-body.reading-column .writer .ProseMirror';
+  // A library's document is a page as every page is (card 735).
+  const DOC = '.topic-page.reading-column[data-file] .topic-post .ProseMirror[contenteditable="true"]';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();
   const docWide = await widthOf(page, DOC);
   expect(`the document wide too, got ${docWide}`, docWide > 800);
