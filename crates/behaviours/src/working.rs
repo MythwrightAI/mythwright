@@ -79,7 +79,15 @@ fn heard_by() -> Vec<Handler> {
 
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
-    does.extend(["board.settle", "rows.read", "agent.let_go", "place.clear", "record.lead", "agent.assign"]);
+    does.extend([
+        "board.settle",
+        "rows.read",
+        "agent.let_go",
+        "place.clear",
+        "record.lead",
+        "agent.assign",
+        "text.put",
+    ]);
     Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
 }
 

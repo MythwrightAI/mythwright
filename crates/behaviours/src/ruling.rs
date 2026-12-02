@@ -71,7 +71,10 @@ pub(crate) fn regiven(steps: &mut Steps) -> Option<()> {
     }
     let assignee = card.text_or("/assignee", "");
     let again = if deciding::rules::an_agent(&assignee).is_some() {
-        json!(["given", "It was given to you while another agent was at it: take it up where it was left."])
+        // What the agent it is given to now is told, in words a person may change.
+        let told =
+            steps.must("regiven-told", "text.put", json!({ "parts": [{ "from": "working/regiven.md" }] }))?;
+        json!(["given", told.text_or("/text", "")])
     } else if deciding::rules::a_person(&assignee) {
         json!(["left", "it was given to a person while its agent was at it"])
     } else {

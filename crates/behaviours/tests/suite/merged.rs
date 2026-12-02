@@ -154,13 +154,22 @@ fn tests_after_a_merge_that_fail_take_it_back_or_add_a_card_as_the_row_says() {
     assert_eq!(answer["end"], "back", "{answer}");
     assert!(answer["said"]["says"].as_str().unwrap().contains("1 failed"), "{answer}");
 
+    // The card's words are put together from files a person may change,
+    // and the card is added with what they came to.
     let carding = json!({ "after": "make test" });
-    let answer = asked(&each, &view(through(carding.clone(), failed)));
+    let mut done = through(carding.clone(), failed);
+    let answer = asked(&each, &view(done.clone()));
+    assert_eq!(decided(&answer)[6..], ["fix-title text.put", "fix-body text.put"], "{answer}");
+    let with = json!({ "command": "make test", "item": "shop-1", "words": "1 failed" });
+    assert_eq!(answer["do"][6]["with"]["parts"], json!([{ "from": "merge/fix-title.md", "with": with }]));
+    assert_eq!(answer["do"][7]["with"]["parts"], json!([{ "from": "merge/fix-body.md", "with": with }]));
+    done.push(ended("fix-title", "text.put", json!({ "text": "Fix shop-1", "said": true })));
+    done.push(ended("fix-body", "text.put", json!({ "text": "It broke:\n1 failed", "said": true })));
+    let answer = asked(&each, &view(done));
     assert_eq!(decided(&answer).last().unwrap(), "follow-up board.add", "{answer}");
-    assert_eq!(
-        answer["do"].as_array().unwrap().last().unwrap()["with"]["fields"]["fixes"],
-        json!(["shop-1"])
-    );
+    let added = &answer["do"].as_array().unwrap().last().unwrap()["with"];
+    assert_eq!(added["fields"]["fixes"], json!(["shop-1"]));
+    assert_eq!((&added["title"], &added["body"]), (&json!("Fix shop-1"), &json!("It broke:\n1 failed")));
     let passed = json!({ "code": 0, "stdout": "", "stderr": "" });
     assert_eq!(decided(&asked(&each, &view(through(carding, passed)))), ["end on"]);
 }

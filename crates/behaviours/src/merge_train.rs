@@ -298,9 +298,17 @@ impl Default for Keeper {
                 // A card moved out of its column by somebody while it waits.
                 hears("moved", "board.item.moved", json!({ "from": "${params.here}" })),
             ],
-            does: ["record.list", "place.gather", "place.forward", "place.clear", "board.add", "board.get"]
-                .map(str::to_string)
-                .to_vec(),
+            does: [
+                "record.list",
+                "place.gather",
+                "place.forward",
+                "place.clear",
+                "board.add",
+                "board.get",
+                "text.put",
+            ]
+            .map(str::to_string)
+            .to_vec(),
             ends: vec!["on".into()],
             one_at_a_time: true,
             ..Meta::default()
@@ -567,10 +575,25 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                 }
             }
             Tested::Failed(words) if merging.on_fail == "fix" => {
+                // The card's words, for the agent that takes it, in words a person may change.
+                let onto = merging.into.as_deref().unwrap_or("the project's branch");
+                let with = json!({ "cards": group.join(", "), "gates": merging.gates, "onto": onto, "words": words });
+                let put = |file: &str| json!({ "parts": [{ "from": file, "with": with }] });
+                let (title, body) = (format!("fix-title-{tag}"), format!("fix-body-{tag}"));
+                let told = vec![
+                    (title.clone(), "text.put", put("merge/train-fix-title.md")),
+                    (body.clone(), "text.put", put("merge/train-fix-body.md")),
+                ];
+                if !plan.all(told) {
+                    return None;
+                }
+                let said = |key: &str| {
+                    plan.view.done(key).and_then(|done| done.ended()).map(|out| text_at(out, "/text"))
+                };
                 let mut fix = json!({
                     "project": project,
-                    "title": format!("Put right what the train of {} breaks", group.join(", ")),
-                    "body": format!("`{}` fails on {} gathered onto {}:\n\n{words}", merging.gates, group.join(", "), merging.into.as_deref().unwrap_or("the project's branch")),
+                    "title": said(&title).unwrap_or_default(),
+                    "body": said(&body).unwrap_or_default(),
                     "fields": { "fixes": group },
                 });
                 // For the role `fixer` names: in the column of the stage
