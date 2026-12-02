@@ -9,9 +9,11 @@ use agents::TurnRequest;
 use crate::{Rig, ada, as_kept, own, soon};
 
 /// `text` with what differs from one run to the next said as the same:
-/// where the rig keeps its files, and the ids `named` gives a word each.
+/// where the rig keeps its files, and the ids `named` gives a word each;
+/// and the product's name, which is written once (`brand`).
 pub(crate) fn steady(rig: &Rig, text: &str, named: &[(&str, &str)]) -> String {
-    let mut text = text.replace(&rig.dir.to_string_lossy().into_owned(), "<dir>");
+    let mut text =
+        text.replace(&rig.dir.to_string_lossy().into_owned(), "<dir>").replace(brand::DISPLAY, "<product>");
     for (id, word) in named {
         text = text.replace(id, word);
     }
