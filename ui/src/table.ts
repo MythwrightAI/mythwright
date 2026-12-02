@@ -56,6 +56,8 @@ export interface Sits {
   groups?: Group[] | null;
   /** `false` where its rows are written only by the commands and blueprints that keep it (`byhand.ts`). */
   by_hand?: boolean | null;
+  /** `false` where somebody who may change its columns said so of it (`byhand.ts`). */
+  by_hand_chosen?: boolean | null;
   /** What it is called for people, as its blueprint declared it, and what somebody called it, which stands over that (`called.ts`). */
   title?: string | null;
   title_chosen?: string | null;

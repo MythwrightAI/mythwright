@@ -1,0 +1,143 @@
+//! What somebody chose of the columns of a declared table, worked out
+//! of the table's plain values with no database: what a column is headed
+//! by, the fields a declaration comes to beside the columns somebody
+//! added, what a declared choice offers once somebody put it in order or
+//! added to it, what a choice offers as it is kept, and what a view keeps
+//! of a column that is gone. The studio keeps the rows and asks this of
+//! them (`studio::added`, which says what each choice is).
+
+use kernel::added as plain;
+use kernel::{Error, Result};
+
+use crate::Collection;
+use crate::fields::Field;
+use crate::views::View;
+
+/// What a column is headed by: what somebody called it, else its name as it reads.
+pub fn heading(field: &Field) -> String {
+    field.label_chosen.clone().unwrap_or_else(|| plain::reads(&field.name))
+}
+
+/// The fields a table is declared with, beside what somebody added to
+/// the table there already is: what is declared is nobody's addition,
+/// and each added column whose name the declaration does not take
+/// stands after the declared ones.
+pub fn beside(declared: Vec<Field>, existing: Option<&Collection>) -> Vec<Field> {
+    let mut fields: Vec<Field> = declared.into_iter().filter(|field| !field.added).collect();
+    let kept: Vec<&Field> =
+        existing.iter().flat_map(|table| table.fields.iter().filter(|field| field.added)).collect();
+    let stand = {
+        let names: Vec<&str> = fields.iter().map(|field| field.name.as_str()).collect();
+        let added: Vec<&str> = kept.iter().map(|field| field.name.as_str()).collect();
+        plain::standing(&names, &added).into_iter().map(str::to_string).collect::<Vec<_>>()
+    };
+    fields.extend(kept.into_iter().filter(|field| stand.contains(&field.name)).cloned());
+    // What a declared choice offers is held to what its records choose
+    // before it is written: with what somebody added to it, which a
+    // declaration does not take away. It is worked out again in the
+    // write (`studio::added::carry`), from the row as it is then.
+    for field in fields.iter_mut().filter(|field| !field.added && field.of_chosen.is_empty()) {
+        let was = existing.and_then(|table| table.field(&field.name));
+        given_back(field, was);
+        field.of_chosen.clear();
+    }
+    fields
+}
+
+/// What a declared choice offers that its declaration says: all it
+/// offers, less what somebody added to it.
+fn declared_of(field: &Field) -> Vec<String> {
+    let theirs = field.of_added.as_deref().unwrap_or_default();
+    field.of.iter().filter(|option| !theirs.contains(option)).cloned().collect()
+}
+
+/// What somebody added to a declared choice once it is arranged as
+/// `chosen` over `was`, the field as its table keeps it: not known
+/// where it was not known (put in order before it was kept).
+pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
+    match (was.of_chosen.is_empty(), &was.of_added) {
+        (true, _) => Some(plain::added(chosen, &was.of, &[])),
+        (false, Some(theirs)) => Some(plain::added(chosen, &declared_of(was), theirs)),
+        (false, None) => None,
+    }
+}
+
+/// A declared field given back what somebody chose of what it offers,
+/// from `was`, the field as its table keeps it. Where the declaration
+/// says an order itself (a board's columns arranged, which the board
+/// declares), that stands and is held to what it offers. Otherwise what
+/// was chosen is kept in its order, with what somebody added to it
+/// standing beside the declaration's own (`of`, less what [`beside`]
+/// has given it back already), and what they added is kept with it, so
+/// that the next declaration tells the two apart.
+pub fn given_back(field: &mut Field, was: Option<&Field>) {
+    if field.kind != "choice" {
+        field.of_chosen.clear();
+        field.of_added = None;
+        return;
+    }
+    if !field.of_chosen.is_empty() {
+        field.of = plain::ordered(&field.of, &field.of_chosen);
+        field.of_chosen.retain(|option| field.of.contains(option));
+        if let Some(theirs) = &mut field.of_added {
+            theirs.retain(|option| field.of.contains(option));
+        }
+        return;
+    }
+    let declared = declared_of(field);
+    match was.filter(|was| was.kind == "choice" && !was.of_chosen.is_empty()) {
+        Some(was) => {
+            field.of = plain::offered(&declared, was.of_added.as_deref(), &was.of_chosen);
+            field.of_chosen =
+                was.of_chosen.iter().filter(|option| field.of.contains(option)).cloned().collect();
+            let theirs = was.of_added.as_deref().unwrap_or_default();
+            field.of_added = Some(plain::added(&field.of_chosen, &declared, theirs));
+        }
+        None => (field.of, field.of_added) = (declared, None),
+    }
+}
+
+/// What a choice offers, as it is kept: each a lowercase word joined by
+/// dashes, once, in the order given.
+pub fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
+    let mut of: Vec<String> = Vec::new();
+    for option in written.iter().map(|option| kernel::text::slug(option)).filter(|option| !option.is_empty())
+    {
+        if !of.contains(&option) {
+            of.push(option);
+        }
+    }
+    if of.is_empty() {
+        return Err(Error::invalid(format!(
+            "`{field}` is a choice and needs what can be chosen: at least one thing, each a word or a few"
+        )));
+    }
+    if of.len() > plain::MOST {
+        return Err(Error::invalid(format!(
+            "a choice offers {} things at most, and `{field}` was given {}",
+            plain::MOST,
+            of.len()
+        )));
+    }
+    Ok(of)
+}
+
+/// Takes what a view says of the column `name` out of it: the column is gone.
+pub fn forget(view: &mut View, name: &str) {
+    for names in view.hides.iter_mut().chain(view.shown.order.iter_mut()) {
+        names.retain(|one| one != name);
+    }
+    if view.shown.freezes.as_deref() == Some(name) {
+        view.shown.freezes = None;
+    }
+    if let Some(figures) = &mut view.shown.figures {
+        figures.remove(name);
+    }
+    if let Some(widths) = &mut view.shown.widths {
+        widths.remove(name);
+    }
+    view.shown.widths.take_if(|widths| widths.is_empty());
+    view.forget_column(name);
+    view.group.take_if(|group| group == name);
+    view.done.take_if(|done| done == name);
+}
