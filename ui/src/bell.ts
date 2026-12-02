@@ -112,6 +112,8 @@ const GUTTER = 8;
 const GAP = 4;
 /** How wide the log is where there is room. */
 export const LOG_WIDTH = 380;
+/** How tall the log is at most, however tall the window: a short list it scrolls, not a wall down the page. */
+export const LOG_TALLEST = 520;
 
 /**
  * Where the log is put, from the bell's box and the window's size: under
@@ -124,5 +126,5 @@ export function placed(bell: { left: number; right: number; bottom: number }, wi
   const right = Math.min(width - GUTTER, Math.max(bell.right, GUTTER + wide));
   const left = Math.max(GUTTER, right - wide);
   const top = bell.bottom + GAP;
-  return { left, top, width: wide, maxHeight: Math.max(120, height - top - GUTTER) };
+  return { left, top, width: wide, maxHeight: Math.max(120, Math.min(LOG_TALLEST, height - top - GUTTER)) };
 }

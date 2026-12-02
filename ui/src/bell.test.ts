@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LISTED, LOG_WIDTH, badgeOf, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
+import { LISTED, LOG_TALLEST, LOG_WIDTH, badgeOf, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
 import type { Line } from './inbox.ts';
 
 const ME = 'user:acct_nell';
@@ -88,11 +88,16 @@ test('the keyboard goes down and up the lines, to either end, and stays at an en
 
 test('the log drops under the bell with its right edge at the bell, and never past the window', () => {
   // A wide window: as wide as it is, under the bell, right edges together.
-  assert.deepEqual(placed({ left: 1200, right: 1236, bottom: 37 }, 1360, 860), { left: 1236 - LOG_WIDTH, top: 41, width: LOG_WIDTH, maxHeight: 860 - 41 - 8 });
+  assert.deepEqual(placed({ left: 1200, right: 1236, bottom: 37 }, 1360, 860), { left: 1236 - LOG_WIDTH, top: 41, width: LOG_WIDTH, maxHeight: LOG_TALLEST });
   // A bell nearer the left than the log is wide: the log keeps its width, its left at the gutter.
   assert.deepEqual(placed({ left: 100, right: 136, bottom: 37 }, 1360, 860).left, 8);
   // A phone: the window's width less a gutter each side.
-  assert.deepEqual(placed({ left: 350, right: 390, bottom: 48 }, 390, 844), { left: 8, top: 52, width: 374, maxHeight: 844 - 52 - 8 });
+  assert.deepEqual(placed({ left: 350, right: 390, bottom: 48 }, 390, 844), { left: 8, top: 52, width: 374, maxHeight: LOG_TALLEST });
   // A bell past the window's edge is not followed there.
   assert.equal(placed({ left: 1400, right: 1440, bottom: 37 }, 1360, 860).left + LOG_WIDTH, 1352);
+});
+
+test('the log is never taller than its most, and takes what a short window has below the bell', () => {
+  assert.equal(placed({ left: 1200, right: 1236, bottom: 37 }, 1360, 2000).maxHeight, LOG_TALLEST);
+  assert.equal(placed({ left: 1200, right: 1236, bottom: 37 }, 1360, 400).maxHeight, 400 - 41 - 8);
 });
