@@ -122,7 +122,13 @@ try {
   /** Presses a link and waits for the file it names to be shown with what it holds. */
   const opens = async (page, link, holds, how = 'click') => {
     await link[how]();
-    await page.locator('.view', { hasText: holds }).filter({ visible: true }).first().waitFor();
+    // Named in a channel it is read in the channel's Docs tab, beside it, drawn in a frame of its own there; named anywhere
+    // else it is a tab of its own.
+    const asTab = page.locator('.view', { hasText: holds }).filter({ visible: true }).first();
+    const inDocs = page.locator('.context iframe').filter({ visible: true }).first();
+    await asTab.or(inDocs).first().waitFor();
+    if (await asTab.isVisible()) return;
+    await page.frameLocator('.context iframe').first().getByText(holds).first().waitFor();
   };
 
   // ── A project's channel ─────────────────────────────────────────────────
