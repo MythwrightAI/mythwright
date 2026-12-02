@@ -5,7 +5,8 @@
 //
 // A line is who it is from, where it was said and its words; one of a
 // conversation, what that is about and who else is in it, with the
-// latest thing said there. At the head is what writes one. Pressed,
+// latest thing said there. At the head is what writes one, and the way to
+// what the reader saved of what was said (`savedside.tsx`). Pressed,
 // it shows its channel at the message, in the thread where it was said
 // in one, and has been read; beside it is what puts it away. A tab it
 // opens is opened where the reader is, as anything opened from a search
@@ -53,6 +54,8 @@ import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
 import { RowActs } from './rowacts.tsx';
+import { savedOpen } from '../savedmessages.ts';
+import { SavedEntry, SavedSide } from './savedside.tsx';
 
 /**
  * The inbox's place on the rail: how many wait, and, pressed, the box in
@@ -202,6 +205,12 @@ const pointed = signal(false);
 
 /** The side panel showing the box: its head with what writes a conversation, the lines, and the foot every side panel has. */
 export function InboxSide() {
+  // What was saved is shown in the box's place, from the line at its head or the bell's (`savedside.tsx`).
+  if (savedOpen.value) return <SavedSide />;
+  return <TheBox />;
+}
+
+function TheBox() {
   const all = lines.value;
   const [within, setWithin] = useState(false);
   // A panel that is put away while it is pointed at is pointed at no longer.
@@ -227,6 +236,7 @@ export function InboxSide() {
         </span>
       </div>
       <PanelSeek panel="inbox" />
+      <SavedEntry />
       {/* Always there, at one height: what waits, what came while the list was held still, and reading all of it. */}
       <div class="inbox-head">
         <span class="inbox-says truncate" role="status" title={headSays(waiting.value, shown.kept)}>

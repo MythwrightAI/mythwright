@@ -63,6 +63,7 @@ mod reporting;
 mod researched;
 mod restarted;
 mod ruled;
+mod savedpinned;
 mod session_kept;
 mod shifted;
 mod signins;

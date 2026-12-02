@@ -7,7 +7,8 @@
 // whichever channel it is opened. After them come the tabs the channel
 // pinned for everybody in it, then those the reader pinned there for
 // themselves, any page of the factory (`toolspinned.tsx`), each added from
-// the same + (`toolspicker.tsx`).
+// the same + (`toolspicker.tsx`). The messages the channel pins are one
+// tab of their own, its Pinned, first of the channel's (`marked.tsx`).
 //
 // A thread is read here too. While one is open it is the first tab, put
 // there by opening it and gone when it is closed: it is not one of the
@@ -51,6 +52,8 @@ import { CardForm, useAbout } from './cardform.tsx';
 import { forgetPart, Part, useScope } from './returned.tsx';
 import { ToolsBack, useSteps } from './toolsback.tsx';
 import { SlideMark } from './slidemark.tsx';
+import { PinnedList } from './marked.tsx';
+import { signs } from './signs.tsx';
 
 interface ContextProps {
   channel: Channel;
@@ -92,6 +95,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
   const entry = entries.find((one) => one.id === tab) ?? null;
   const named = (id: string) => {
     const one = entries.find((each) => each.id === id);
+    if (one?.kind === 'messages') return 'Pinned';
     if (one && one.kind !== 'own') return pinTitle(one.kind === 'everyone' ? one.pin.tab : one.tab);
     return PANELS.find((panel) => panel.id === id)?.name ?? id;
   };
@@ -182,6 +186,11 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
                   ×
                 </span>
               </button>
+            ) : one.kind === 'messages' ? (
+              // The messages the channel pins: there while it pins any, and hidden by nobody.
+              <button key={one.id} role="tab" class="view-tab pinned-messages-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
+                {signs.pin()} Pinned <span class="faint">{one.pins.length}</span>
+              </button>
             ) : (
               <PinnedTab key={one.id} channel={channel} entry={one} selected={one.id === tab} onSelect={() => showing(one.id)} />
             ),
@@ -202,12 +211,13 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           {writing}
         </div>
       )}
-      <div class={entry && entry.kind !== 'own' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
+      <div class={entry && entry.kind !== 'own' && entry.kind !== 'messages' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
         {tab === 'media' && <Media messages={messages} />}
         {tab === 'board' && <Plan channel={channel} />}
         {tab === 'docs' && <Docs channel={channel} />}
         {tab === MEMBERS && <Members channel={channel} messages={messages} onSay={onSay} />}
-        {entry && entry.kind !== 'own' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
+        {entry?.kind === 'messages' && <PinnedList channel={channel} pins={entry.pins} />}
+        {entry && entry.kind !== 'own' && entry.kind !== 'messages' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
         {tab === null && !reading && !drafting && <p class="faint">This panel has no tabs. Add the ones you want to hand with the +.</p>}
       </div>
     </aside>

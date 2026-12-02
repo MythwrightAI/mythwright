@@ -76,6 +76,9 @@ export function contextsAt(element: Element | null): Set<Context> {
     // A workspace's graph, where the keyboard is on its stage (`views/graph.tsx`): its box and buttons answer their own keys.
     if (at?.closest('.graph-stage') && !at.closest('button, a, input, select, textarea, summary')) here.add('graph');
     if (at?.closest('[data-card]')) here.add('card');
+    // A message of a channel or a thread, where the keyboard is on it or on one of its actions (`messagekeys.ts`): a link or
+    // a box in it answers its own keys.
+    if (at?.closest('.messages > .message[data-id]') && !at.closest('a, input, select, textarea, summary, [contenteditable="true"]')) here.add('message');
     // A tree drawn on a page as the side panel draws its own (a project's folder on its Repo page) is worked by its keys.
     if (lineAt(at)) here.add('tree');
     if (at?.closest('.main > .drawer')) here.add('drawer');
