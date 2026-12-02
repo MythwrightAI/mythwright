@@ -71,7 +71,7 @@ async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project
         "--fits",
         "to=backlog",
         "--whom",
-        "project",
+        "members",
         "--says",
         "{who} put {title} back",
         "--opens",
