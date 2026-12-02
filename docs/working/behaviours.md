@@ -83,7 +83,7 @@ version:
 | `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
-| `does` | The actions it may decide, by name | Each is an action of the registry; the principal it will run as holds what each needs |
+| `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
 | `ends` | The outcomes it may end with (`passed`, `failed`, `undecided`; `on`, `back`, `left`) | Words |
 | `words` | Words files it reads (prompts), by name | Each is found and pinned with it, as a blueprint's linked files are |
 | `cases` | Optional: views and the answer each must give | Each is run at load; one that differs refuses the load, with the case named |

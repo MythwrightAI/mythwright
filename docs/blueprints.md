@@ -192,7 +192,7 @@ refused, saying which.
 | `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
 | `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
 | `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
-| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. |
+| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. One written with a `?` after it (`"code.run?"`) it uses only where it is here (*An action it uses only where it is*, below). |
 | `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
@@ -211,6 +211,49 @@ factory's), `labels` (what everything measured under it says, as
 blueprint and wait for what it ends with: `{ key: "ask", do: "call",
 with: { blueprint: "research-answer", with: { … } } }`; `start` begins
 one and does not wait.
+
+### An action it uses only where it is
+
+An action another package brings, or a setting turns on (`code.run`, there
+while running blocks of code is on), is not there in every factory. A
+blueprint whose `does` names one is refused wherever it is not, unless it
+names it with a `?` after it:
+
+```js
+var meta = {
+  name: "practice",
+  does: ["fs.write", "code.run?"],
+  holds: ["extensions"],
+  // …
+};
+```
+
+Then it loads and starts wherever it is, and deciding `code.run` where it
+is not here fails that decision (one that does not say `must: true`) with
+why, which begins `` `code.run` is not here, and this blueprint uses it
+only where it is: `` and says what would bring it. The blueprint answers it
+as any decision that failed, from `status` and `why` in its next view, and
+a case of its meta can hold it to that:
+
+```js
+{ name: "with no code run here, the challenge is kept unchecked",
+  view: { about: { … }, done: [{ key: "check", do: "code.run", status: "failed",
+    why: "`code.run` is not here, and this blueprint uses it only where it is: …" }] },
+  answer: { … } }
+```
+
+`mw blueprint show <name>` says which of these are here now (`may do only
+where it is here code.run (not here)`; `here` beside `optional` in its
+meta, over the API). Since one may come after whoever loaded the blueprint
+vouched for what it takes, what it takes is held by what the blueprint
+holds: where it is here as the blueprint is loaded or started, what it
+takes is to be among what the blueprint `holds` (`extensions` for a
+package's action) or what its other actions take, or it is refused saying
+so; one that comes later and takes more is refused as it is decided.
+
+A mark on the name, rather than a mapping (`{ action, optional: true }`),
+keeps `does` a list of names wherever it is read and written: the
+interface `--source` writes, `mw instance`, the API.
 
 ### Starting one by hand
 
@@ -381,6 +424,54 @@ mw settings follow shop                # each file applied as it is saved
 The rows are what the factory goes by; the file says them, and changing
 either changes the other. [settings.md](settings.md) has the files, what
 is checked as one is applied, and what following them may and may not do.
+
+## Pages, and their visuals
+
+A blueprint makes a page as a person does (`page make`, New page), with
+`page.make`, as whoever it runs as, which takes what the command takes
+(`records:write`):
+
+```js
+{ key: "page", do: "page.make", with: {
+  title: "Write-back caches",
+  body: "# Write-back caches\n\nA write lands in the cache first…",
+  under: "Caching",            // a page by its id or title; or a library's page, or a folder of one
+  discussion: true,            // replies under it; none where not said
+  icon: "flask:blue",          // one emoji, or an icon of the client's set and a colour
+} }
+```
+
+It gives the page's `id`, its `title`, and for a document its `file`, with
+the page whole as `page`. Under a project's library (`learn-docs`), or a
+folder of one (`learn-docs:practice`), it is a document of the library: a
+Markdown file of the project, as `page make --under` makes one. Under
+nothing, it is a wiki of its own, of the `project` or `workspace` it says,
+or of the usual workspace. It is said as the person's is
+(`record.created`). `record.add` on `topics` refuses `parent`, which only a
+page's own doors write.
+
+It asks for a visual of a page as Visualise and Simulate do, with
+`topic.visualise`: a moving picture of a passage, or with `simulation:
+true` a simulation of a section's ideas at work, made by the project's
+tutor (or the `agent` named) in one turn, through `std/visualise`, kept with
+the page and marked beside its words or its heading:
+
+```js
+{ key: "lab", do: "topic.visualise", with: {
+  topic: view.about.page,      // by its id or its title
+  simulation: true,
+  heading: "Write-back caches", // the section, whatever its capitals; refused, naming those there are, where none is so
+  shows: "Dirty lines pile up until the cache evicts them.",
+} }
+```
+
+Of words rather than a section, it says `passage` (the words as the page
+says them), or `on` (the words as a comment on words keeps them, where the
+same words are said twice); of a section, `heading`, whose words are what
+it is of where none are said. It gives the page's `visual`, being made
+(`status: making`, its `file`); the page says how it came out
+(`topic.visual`). Asked so, it is held to all a person's asking is held to:
+who may ask, one turn, the page's limits.
 
 ## What an action reads of its arguments
 
@@ -593,3 +684,8 @@ How to read the table:
 | `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
 | `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `topic.visualise` | `on.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
+| `topic.visualise` | `on.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
+| `topic.visualise` | `on.after` | string | a few words just after them in the same block (of a passage, in its last) |
+| `topic.visualise` | `on.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
+| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |

@@ -838,13 +838,15 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
     }
     let Some(handler) = cx.engine.registry().get(action) else {
         // An action that was here when the behaviour was checked may have
-        // gone since, with the package that brought it.
-        return Err(ActionError::new(
-            cx.engine
-                .registry()
-                .absent(action, true)
-                .unwrap_or_else(|| format!("there is no action called `{action}` on this device")),
-        ));
+        // gone since, with the package that brought it; one it uses only
+        // where it is may never have been.
+        let optional = cx.engine.uses_where_here(&cx.shape, action);
+        let why = cx.engine.registry().absent(action, !optional);
+        return Err(ActionError::new(match (optional, why) {
+            (true, why) => behaviour::not_here(action, why.as_deref()),
+            (false, Some(why)) => why,
+            (false, None) => format!("there is no action called `{action}` on this device"),
+        }));
     };
     if let Some(capability) = &handler.spec().capability {
         permit(&cx.shape, &cx.principal, capability)?;

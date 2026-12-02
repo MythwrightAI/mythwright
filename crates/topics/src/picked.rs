@@ -177,15 +177,26 @@ impl Topics {
     }
 }
 
-/// What the blueprint that asks a writer for passages says each through.
+/// What the blueprint that asks a writer for passages says each through, and what any blueprint asks for a visual or a
+/// simulation of a page with, at its words or its section, as a person does on the page.
 pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     let spec = ActionSpec::new(
         "topic.visualise",
-        "Ask for a visual of a passage of a page, as Visualise asks for one: made by the project's tutor through \
-         `std/visualise`, kept with the page, and marked beside the passage.",
+        "Ask for a visual of a page, as Visualise and Simulate ask for one: a moving picture of a passage, or a \
+         simulation of a section's ideas at work, made by the project's tutor through `std/visualise` in one turn, \
+         kept with the page, and marked beside its words or its heading.",
     )
-    .required("topic", T::String, "the page, by its id")
-    .required("passage", T::String, "the words it is of, as the page says them")
+    .required("topic", T::String, "the page, by its id or its title")
+    .arg("passage", T::String, "the words it is of, as the page says them; or say `heading`")
+    .arg("on", T::Object, "the words it is of as a comment on words keeps them, where the same words are said twice")
+    .within("on", kernel::anchor::WITHIN)
+    .arg(
+        "heading",
+        T::String,
+        "the section it is of, by its heading, whatever its capitals: what it is of is the section's words, to the \
+         next heading as great, where no words are said",
+    )
+    .arg("simulation", T::Bool, "`true`: a simulation of the section's ideas at work, as Simulate asks for one")
     .arg("shows", T::String, "what it is to show and why that helps, a sentence, for the agent that makes it")
     .arg("agent", T::String, "the agent to make it, by its name; the project's tutor where none is named")
     .capability("records:write")
@@ -193,29 +204,70 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
         let topics = Topics { engine: Some(cx.engine().clone()), ..topics.clone() };
         Box::pin(async move {
-            let said = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-            let (topic, passage) = (said("topic"), said("passage"));
-            let found = topics.find(&topic, cx.principal()).await.map_err(ActionError::from)?;
+            let found =
+                topics.find(&said(&args, "topic"), cx.principal()).await.map_err(ActionError::from)?;
             let body = found.data.get("body").and_then(Value::as_str).unwrap_or_default();
-            let shown = visual::read_as_shown(&passage);
-            // Found as it was named, or else as the page reads it, its marks taken out.
-            let (heading, around) = match visual::placed(body, &passage) {
-                (_, around) if around.is_empty() => visual::placed(body, &shown),
-                placed => placed,
-            };
-            let asking = Asking {
-                kind: "passage".into(),
-                on: visual::anchor_of(&passage),
-                passage: shown,
-                heading,
-                around,
-                agent: said("agent"),
-                shows: said("shows"),
-                ..Asking::default()
-            };
+            let asking = asking_of(&args, body).map_err(ActionError::from)?;
             let made =
                 topics.visualise(&found.id, asking, cx.principal()).await.map_err(ActionError::from)?;
             Ok(json!({ "visual": made["visual"] }))
         })
     });
+}
+
+fn said(args: &kernel::Fields, key: &str) -> String {
+    args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+/// What a blueprint's asking comes to, as the page asks it of the person: of a section by its heading, its words
+/// those of the section, and what is around them the section; of words, found where the page says them, with the
+/// heading over them and what is around them. Refused where the page has no such heading.
+fn asking_of(args: &kernel::Fields, body: &str) -> Result<Asking> {
+    let simulation = args.get("simulation").and_then(Value::as_bool).unwrap_or(false);
+    let on = match args.get("on") {
+        None | Some(Value::Null) => None,
+        Some(on) => Some(json!(kernel::anchor::read(Some(on))?)),
+    };
+    // Words said only as a comment on words keeps them are its quote.
+    let words = match (said(args, "passage"), &on) {
+        (words, Some(on)) if words.trim().is_empty() => on["quote"].as_str().unwrap_or_default().to_string(),
+        (words, _) => words,
+    };
+    let asked = said(args, "heading");
+    let (heading, around, passage) = if asked.trim().is_empty() {
+        let shown = visual::read_as_shown(&words);
+        // Found as it was named, or else as the page reads it, its marks taken out.
+        let (heading, around) = match visual::placed(body, &words) {
+            (_, around) if around.is_empty() => visual::placed(body, &shown),
+            placed => placed,
+        };
+        (heading, around, shown)
+    } else {
+        let (heading, section) = visual::section(body, &asked).ok_or_else(|| {
+            let headings: Vec<String> = visual::headings(body).into_iter().map(|(_, said)| said).collect();
+            Error::invalid(match headings.is_empty() {
+                true => {
+                    format!("this page has no heading `{asked}`: it has no headings at all, so say its words")
+                }
+                false => {
+                    format!("this page has no heading `{asked}`; its headings are: {}", headings.join(", "))
+                }
+            })
+        })?;
+        let passage = if words.trim().is_empty() { section.clone() } else { visual::read_as_shown(&words) };
+        (heading, section, passage)
+    };
+    // A passage is marked beside its words, as a person's is; a simulation beside its heading.
+    let on =
+        on.or_else(|| (!simulation && !words.trim().is_empty()).then(|| visual::anchor_of(&words)).flatten());
+    Ok(Asking {
+        kind: if simulation { "simulation" } else { "passage" }.into(),
+        on,
+        passage,
+        heading,
+        around,
+        agent: said(args, "agent"),
+        shows: said(args, "shows"),
+        ..Asking::default()
+    })
 }

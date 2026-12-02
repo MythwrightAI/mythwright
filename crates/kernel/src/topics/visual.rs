@@ -434,3 +434,53 @@ pub fn placed(body: &str, words: &str) -> (String, String) {
     let to = body[end..].char_indices().nth(700).map_or(body.len(), |(after, _)| end + after);
     (heading, body[from..to].to_string())
 }
+
+/// The headings of a page's Markdown, each with how great it is (1 to 6) and its words as the page reads them, in
+/// order: a line of a block of code that begins with `#` is code, and no heading.
+pub fn headings(body: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    let mut fenced = false;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fenced = !fenced;
+            continue;
+        }
+        if let Some(heading) = heading_of(line).filter(|_| !fenced) {
+            found.push(heading);
+        }
+    }
+    found
+}
+
+/// A line of Markdown as the heading it is: how great, and its words as the page reads them.
+fn heading_of(line: &str) -> Option<(usize, String)> {
+    let level = line.chars().take_while(|c| *c == '#').count();
+    let said = line.get(level..)?;
+    let words = read_as_shown(said.trim().trim_end_matches('#'));
+    ((1..=6).contains(&level) && said.starts_with(' ') && !words.is_empty()).then_some((level, words))
+}
+
+/// The section of a page's Markdown under the heading `asked`, whatever its capitals and marks: the heading as the page
+/// reads it, and the words under it to the next heading as great, as Simulate on a heading hands a section (the
+/// client's `partOf`). Nothing where the page has no such heading.
+pub fn section(body: &str, asked: &str) -> Option<(String, String)> {
+    let wanted = read_as_shown(asked).to_lowercase();
+    let mut fenced = false;
+    let mut under: Option<(usize, String, Vec<&str>)> = None;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        let fence = trimmed.starts_with("```") || trimmed.starts_with("~~~");
+        let heading = heading_of(line).filter(|_| !fenced && !fence);
+        fenced ^= fence;
+        match (&mut under, heading) {
+            (Some((level, _, _)), Some((next, _))) if next <= *level => break,
+            (Some((_, _, words)), _) => words.push(line),
+            (None, Some((level, said))) if said.to_lowercase() == wanted => {
+                under = Some((level, said, Vec::new()))
+            }
+            (None, _) => {}
+        }
+    }
+    under.map(|(_, said, words)| (said, words.join("\n").trim().to_string()))
+}

@@ -4,8 +4,9 @@
 
 use kernel::topics::visual::{
     FAILED, MADE, MAKING, MOST_WRITTEN, Maker, Outcome, ROW, STOPPED, TABLE, Visual, Written, again,
-    anchor_of, asked, came_out, file_of, first_row, fits, kept, key_of, left, next_id, passage_kept, placed,
-    read_as_shown, slug, table, to_pick, visuals_of, why_of, written_of, written_of_row, written_set,
+    anchor_of, asked, came_out, file_of, first_row, fits, headings, kept, key_of, left, next_id,
+    passage_kept, placed, read_as_shown, section, slug, table, to_pick, visuals_of, why_of, written_of,
+    written_of_row, written_set,
 };
 use serde_json::json;
 
@@ -269,4 +270,32 @@ fn a_visual_left_being_made_by_a_maker_that_is_over_is_not_made_and_why_is_what_
         assert_eq!(left(&one("v1", status), Maker::None), None, "{status}: said already");
     }
     assert_eq!(key_of("@-topics-3", &Visual { at: 7, ..making }), "visual-@-topics-3-v1-7");
+}
+
+#[test]
+fn a_section_is_the_words_under_its_heading_to_the_next_as_great_and_a_line_of_code_is_no_heading() {
+    let body = "# Caching\n\nWhy keep things.\n\n## Write **back**\n\nLater.\n\n```python\n# not a heading\nx = 1\n```\n\n\
+                ### Dirty lines\n\nMarked.\n\n## Write through\n\nAt once.\n";
+    assert_eq!(
+        headings(body),
+        [(1, "Caching"), (2, "Write back"), (3, "Dirty lines"), (2, "Write through")]
+            .map(|(level, said)| (level, said.to_string()))
+    );
+    let cases: &[(&str, Option<(&str, &str)>)] = &[
+        (
+            "write back",
+            Some((
+                "Write back",
+                "Later.\n\n```python\n# not a heading\nx = 1\n```\n\n### Dirty lines\n\nMarked.",
+            )),
+        ),
+        ("Write **through**", Some(("Write through", "At once."))),
+        ("Dirty lines", Some(("Dirty lines", "Marked."))),
+        ("not a heading", None),
+        ("Writing", None),
+    ];
+    for (asked, found) in cases {
+        let found = found.map(|(said, words)| (said.to_string(), words.to_string()));
+        assert_eq!(section(body, asked), found, "{asked}");
+    }
 }
