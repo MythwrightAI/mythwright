@@ -226,7 +226,11 @@ async fn a_table_that_sits_beside_the_board_is_read_and_written_by_whoever_read_
     names.sort_unstable();
     // The board's settings of visuals picked as pages are written and of what its commands are shown sit beside it too,
     // open to whoever reads the project, and its releases.
-    assert_eq!(names, ["apart", "beside", "board", "command-wall", "kinds", "page-visuals", "releases"], "{tables}");
+    assert_eq!(
+        names,
+        ["apart", "beside", "board", "command-wall", "kinds", "page-visuals", "releases"],
+        "{tables}"
+    );
 }
 
 #[tokio::test]
