@@ -39,6 +39,7 @@ pub mod events;
 pub mod given;
 pub mod merged;
 pub mod offered;
+pub mod packaged;
 pub mod settled;
 pub mod styled;
 pub mod themes;

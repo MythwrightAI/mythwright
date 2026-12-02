@@ -124,6 +124,7 @@ impl Collections {
                     if let Some(also) = also {
                         also(writing)?;
                     }
+                    let watched = crate::automated::watched(writing, &table, &row.id, &say)?;
                     // A row written over one that was there adds none.
                     let was: i64 = writing.transaction().query_row(
                         "SELECT count(*) FROM records WHERE id = ?1",
@@ -132,12 +133,16 @@ impl Collections {
                     )?;
                     ::windowed::put_record(writing.transaction(), &row, true)?;
                     crate::earlier::said(writing, &table, &row, before.as_ref(), say)?;
+                    watched.said(writing, &table, &row)?;
                     if let Some(model) = model {
                         model(writing, &row, before)?;
                     }
                     for (other, held, said) in others {
+                        let said = vec![said];
+                        let watched = crate::automated::watched(writing, &table, &other.id, &said)?;
                         ::windowed::put_record(writing.transaction(), &other, true)?;
-                        crate::earlier::said(writing, &table, &other, Some(&held), vec![said])?;
+                        crate::earlier::said(writing, &table, &other, Some(&held), said)?;
+                        watched.said(writing, &table, &other)?;
                     }
                     Ok(Ok((1 - was, paired.then_some(row.data))))
                 });
@@ -208,6 +213,7 @@ impl Collections {
                     true => crate::factory::before(writing, &row.id)?,
                     false => None,
                 };
+                let watched = crate::automated::watched(writing, &table, &row.id, &says)?;
                 // A row written over one that was there adds none.
                 added += 1 - writing.transaction().query_row(
                     "SELECT count(*) FROM records WHERE id = ?1",
@@ -216,6 +222,7 @@ impl Collections {
                 )?;
                 ::windowed::put_record(writing.transaction(), &row, true)?;
                 crate::earlier::said(writing, &table, &row, before.as_ref(), says)?;
+                watched.said(writing, &table, &row)?;
                 if let Some(model) = model {
                     model(writing, &row, before)?;
                 }
@@ -261,13 +268,13 @@ impl Collections {
 }
 
 /// Says `record` was edited as it is written, where what is said of the
-/// write is news of it (`crate::history::not_news`): a change of what it
+/// write is news of it (`typed::changed::not_news`): a change of what it
 /// holds that its history tells, a move, a press; by whoever the first
 /// such thing says did it. A write that changes only what is kept on it
 /// for whatever looks after it, or only where it sits, leaves when it was
 /// last edited as it was.
 pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
-    if let Some(news) = said.iter().find(|one| !crate::history::not_news(collection, &one.data)) {
+    if let Some(news) = said.iter().find(|one| !typed::changed::not_news(collection, &one.data)) {
         record.edited = record.updated;
         record.edited_by = news.source.actor.clone();
     }

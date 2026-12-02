@@ -9,6 +9,7 @@
 //! hands its rows out (`studio::window`), and which offers what is here
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
+pub mod acts;
 pub mod files;
 pub mod lane;
 pub mod tables;
@@ -115,6 +116,19 @@ pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -
             row.edited_by
         ],
     )
+}
+
+/// The newest rows of a table kept here, at most `most`, the newest first.
+pub fn newest(
+    connection: &rusqlite::Connection,
+    project: &str,
+    table: &str,
+    most: usize,
+) -> rusqlite::Result<Vec<Record>> {
+    let mut asked = connection.prepare_cached(&format!(
+        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 ORDER BY number DESC LIMIT ?3"
+    ))?;
+    asked.query_map(rusqlite::params![project, table, most as i64], read_record)?.collect()
 }
 
 /// Where a window is read from, as it is asked.

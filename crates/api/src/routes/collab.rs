@@ -778,7 +778,7 @@ async fn extension_add(
 ) -> ApiResult<Json<Value>> {
     let extension = match text(&body, "name") {
         Some(name) => {
-            crate::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
+            shaped::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
         }
         None => {
             // The files of the package's folder beside its manifest, by
@@ -787,7 +787,7 @@ async fn extension_add(
                 serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
                     |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
                 )?;
-            crate::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
+            shaped::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
                 .await?
         }
     };
@@ -804,7 +804,7 @@ async fn extension_update(
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
-    crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
+    shaped::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
     let mut info = taken.extension.listed();
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {

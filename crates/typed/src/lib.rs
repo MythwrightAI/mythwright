@@ -8,7 +8,8 @@
 //! waits on and those it blocks (`depends`), its views (`views`)
 //! and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
-//! (`chosen`), the icon a field declares (`icons`), how a
+//! (`chosen`), what acts on its rows by itself (`automations`) and the
+//! columns a filter is asked of (`held`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`).
 //!
@@ -17,6 +18,8 @@
 //! it under the names it had there (`studio::collections`,
 //! `studio::models`, `studio::shown`).
 
+pub mod automations;
+pub mod changed;
 pub mod charted;
 pub mod chosen;
 mod collection;
@@ -27,6 +30,7 @@ pub mod documents;
 pub mod earlier;
 pub mod fields;
 pub mod fieldsaid;
+pub mod held;
 pub mod icons;
 pub mod mockups;
 pub mod models;

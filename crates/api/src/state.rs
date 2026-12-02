@@ -72,7 +72,7 @@ pub struct Inner {
     /// (`routes::behaved`).
     pub behaviours: Arc<modules::Kept>,
     /// The behaviours the packages installed bring, each version kept
-    /// (`crate::packaged`).
+    /// (`shaped::packaged`).
     pub brought: Arc<modules::Brought>,
     /// Each project's settings files, kept with its rows (`settings`).
     pub settings: settings::Settings,

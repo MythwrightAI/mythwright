@@ -21,9 +21,10 @@ use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
 use crate::collections::{Collection, Record, Say, Store, record_id};
-use crate::records::{Checking, Records, now_says, said_of};
+use crate::records::{Checking, Records, said_of};
 use crate::trash::{Kind, Trashed, new_entry, put_in};
 use crate::whole::Also;
+use typed::changed::now_says;
 
 /// One row as it is to be: added to a table, changed, or taken away.
 #[derive(Clone, Debug)]
@@ -174,7 +175,7 @@ impl Records {
         record.updated = now;
         let mut data = Self::about(&record);
         now_says(&collection, &changed, &record.data, &mut data);
-        crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
+        typed::changed::carry(&collection, &changed, &was, &record.data, &mut data);
         data["changed"] = json!(changed);
         let (source, data) = said_of(&collection, by, None, data);
         let source = match &by.key {
@@ -263,10 +264,12 @@ impl Records {
                             Some(_) => crate::factory::before(writing, &record.id)?,
                             None => None,
                         };
+                        let watched = crate::automated::watched(writing, &collection, &record.id, &said)?;
                         *moved.entry(collection.name.clone()).or_default() += 1 - put(writing, &record)?;
                         for Say { topic, source, data } in said {
                             writing.say(&topic, source, data)?;
                         }
+                        watched.said(writing, &collection, &record)?;
                         if let Some(model) = model {
                             model(writing, &record, before)?;
                         }

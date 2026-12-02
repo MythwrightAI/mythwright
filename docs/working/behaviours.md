@@ -2847,7 +2847,7 @@ parent starting it again moved it. This step gives every name that ships
 the same parity as a behaviour.
 
 **Naming.** What the runner finds among is now `Among([kept,
-Among([shipped, scripts, brought])])` (`api::packaged::found_by`): what the
+Among([shipped, scripts, brought])])` (`shaped::packaged::found_by`): what the
 factory keeps first, then what ships. `Behaviours::find_for(project,
 name, version)` is the door with a project: with no version, the
 project's own current for the name (`behaviours.own`, keyed `<project>

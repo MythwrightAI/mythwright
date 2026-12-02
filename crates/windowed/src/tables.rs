@@ -298,6 +298,7 @@ pub const COLLECTIONS: &[&str] = &[
         PRIMARY KEY (record, seq, field)
     ) WITHOUT ROWID;
 ",
+    crate::acts::STEP,
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file
