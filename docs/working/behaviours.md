@@ -2222,10 +2222,13 @@ decisions.
   way by its name once it had ended once, which a task done for each item
   of a list (never played before) begins again for the next item; it now
   counts it under way again (`stops.rs`).
-- The API suite's `thousand.rs`: a stage given a column of 1,000 cards.
-  Before, its run failed at the 257th decision, 485 cards said; now the
-  look says each card due once and each is given what the stage does
-  once (64 s, debug, most of it the thousand cards' own runs).
+- The API suite's `overfull.rs` (was `thousand.rs`): a stage given a
+  column of 30 cards in a factory given a limit of 24 decisions a run
+  (`api::Config::most_decided`), where it was 1,000 cards under the
+  limit of 256 every factory has. Before, its run failed at the 257th
+  decision, 485 cards said; now the look says each card due once and
+  each is given what the stage does once (about 1 s, debug; 41 to 64 s
+  with a thousand cards, most of it their own runs; card 765).
 - `github`'s cases: three hundred things said on a linked issue its card
   has not heard of are each said on the card once and the link keeps
   every one; and the same stopped as the first is about to be kept as

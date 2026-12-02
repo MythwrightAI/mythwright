@@ -37,7 +37,7 @@ pub mod whose;
 use std::sync::Arc;
 
 pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use, not_here};
-pub use read::{Answer, Decision, OWN, read};
+pub use read::{Answer, Decision, OWN, read, read_within};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};
 
@@ -56,7 +56,9 @@ pub const MOST_IN_HAND: usize = 16;
 /// of a list, however long, is one decision ([`each`]), so a column of
 /// thousands of cards is one; this bounds what a run's view and what one
 /// answer can grow to, so that a behaviour that decides without end fails
-/// where it would otherwise flood the journal.
+/// where it would otherwise flood the journal. A factory may be given
+/// another (`api::Config::most_decided`), as a test is that looks at a
+/// column just past it without laying a column of hundreds.
 pub const MOST_DECIDED: usize = 256;
 /// At most so many things are done by one decision over a list: its items,
 /// or where each item is several decisions, all of those together. The

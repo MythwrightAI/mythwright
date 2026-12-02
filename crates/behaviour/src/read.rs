@@ -140,6 +140,12 @@ pub struct Decision {
 /// Reads what `meta`'s behaviour answered for `view`: what is to be done,
 /// or how the run ends; or the sentence that says why it cannot be read.
 pub fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String> {
+    read_within(meta, view, answer, MOST_DECIDED)
+}
+
+/// The same, for a factory that makes at most `most_decided` decisions in
+/// one run where it is not [`MOST_DECIDED`] (`api::Config::most_decided`).
+pub fn read_within(meta: &Meta, view: &View, answer: &Value, most_decided: usize) -> Result<Answer, String> {
     let said = || format!("it answered {}", shown(answer));
     let Value::Object(fields) = answer else {
         return Err(format!("{}, and an answer is a mapping: `do`, `wait` or `end`", said()));
@@ -201,9 +207,9 @@ pub fn read(meta: &Meta, view: &View, answer: &Value) -> Result<Answer, String> 
             view.in_hand() + fresh
         ));
     }
-    if view.done.len() + fresh > MOST_DECIDED {
+    if view.done.len() + fresh > most_decided {
         return Err(format!(
-            "{}, which would make {} decisions in one run, and at most {MOST_DECIDED} are made",
+            "{}, which would make {} decisions in one run, and at most {most_decided} are made",
             said(),
             view.done.len() + fresh
         ));
