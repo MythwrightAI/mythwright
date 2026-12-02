@@ -124,62 +124,94 @@ export const headButtons = (page) =>
     .locator('button')
     .evaluateAll((all) => all.map((one) => (one.getAttribute('aria-label') ?? one.textContent).replace(/\s+/g, ' ').trim()));
 
-// A table's, a library's and a board's page have no gear: what it held is the Details tab of the Tools panel beside
-// the page (`src/views/tabledetails.tsx`), a heading at the left of each group and its lines beside it. A check that
-// pressed a line of such a page's gear opens the panel at Details and presses the line there (`detailLine`). The panel
-// stays open, as it does for a person, and says what is so as it changes: a table beside it says how many rows it has
-// once they are read, with no opening again.
+// A table's, a library's and a board's page have no gear: what it held is the list of the Tools panel beside the page,
+// Details (`src/views/tabledetails.tsx`), each group's heading over its lines, the view's settings first. A line with
+// more opens a part of the panel in the list's place, with the way back at the panel's head. A check that pressed a line
+// of such a page's gear opens the panel at its list and presses the line there (`detailLine`). The panel stays open, as
+// it does for a person, and says what is so as it changes: a table beside it says how many rows it has once they are
+// read, with no opening again.
 
 /** The Tools panel beside the page in front. */
 export const toolsOf = (page) => page.locator('.view .table-with > .table-tools').first();
 
-/** The Details tab's part of the panel. */
+/** The panel's list. */
 export const detailsPart = (page) => toolsOf(page).locator('.table-details');
 
-/** Opens the Tools panel beside the page at Details, by the button at the end of its head and the tab, by a press or a touch. */
-export async function openDetails(page, how = 'click') {
+/** The part of the panel that shows in the list's place, where one does. */
+export const partOf = (page) => toolsOf(page).locator('.table-tools-body.tools-at-part');
+
+/** Opens the Tools panel beside the page where it is not open, by the button at the end of its head, and goes back to its list. */
+async function toList(page, how) {
   const panel = toolsOf(page);
   if ((await panel.count()) === 0) await page.locator('.view .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).first()[how]();
   await page.locator('.view .table-with > .table-tools[data-rest]').first().waitFor();
-  const tab = panel.getByRole('tab', { name: 'Details', exact: true });
-  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab[how]();
+  for (let tries = 0; (await panel.locator('.tools-back').count()) > 0; tries += 1) {
+    if (tries > 8) throw new Error('expected the way back to bring the Tools panel to its list');
+    await panel.locator('.tools-back')[how]();
+  }
+}
+
+/** Opens the Tools panel beside the page at its list, Details, by a press or a touch, and hands the list back. */
+export async function openDetails(page, how = 'click') {
+  await toList(page, how);
   await detailsPart(page).waitFor();
   return detailsPart(page);
 }
 
+/** Opens the panel at a line of its list that opens a part, found by its name, and hands back the part. */
+export async function openPart(page, name, how = 'click') {
+  const list = await openDetails(page, how);
+  await list.locator('.table-detail[data-line]').filter({ has: page.locator('.truncate', { hasText: name }) }).first()[how]();
+  await partOf(page).waitFor();
+  return partOf(page);
+}
+
 /**
- * Opens the Tools panel beside the page at its first tab, which on a board is its Settings (its card types and its
- * layout) and on any other page of a table its Layout, and hands back what that tab holds. A page with a Tools panel
- * has no Layout button in its head: how its view is laid out is chosen here (`views/laid.tsx`). A table in the drawer
- * has no panel, and keeps the button.
+ * Opens the panel at its Layout line, and hands back what that holds: the ways the view can be laid out and that way's
+ * options. A page with a Tools panel has no Layout button in its head (`views/laid.tsx`); a table in the drawer has no
+ * panel, and keeps the button.
  */
 export async function openLayout(page, how = 'click') {
-  const panel = toolsOf(page);
-  if ((await panel.count()) === 0) await page.locator('.view .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).first()[how]();
-  await page.locator('.view .table-with > .table-tools[data-rest]').first().waitFor();
-  const tab = panel.getByRole('tab', { name: /^(Settings|Layout)$/ });
-  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab[how]();
-  const part = panel.locator('.layout-panel');
+  await openPart(page, /^Layout$/, how);
+  const part = partOf(page).locator('.layout-panel');
   await part.waitFor();
   return part;
 }
 
-/** The same, by the name a board's checks know it by. */
-export const openSettings = openLayout;
+/** Opens the panel at Property visibility: the switches of the columns a view shows, or what a board's cards say. */
+export async function openProperties(page, how = 'click') {
+  await openPart(page, /^Property visibility$/, how);
+  const part = partOf(page).locator('.layout-panel');
+  await part.waitFor();
+  return part;
+}
 
-/** Each group of the Details by its heading, with what each of its lines says: its name and the faint words at its end, or what it only says. */
+/** Opens the panel at Group: a line to choose for each thing the view's rows can be gathered by, and None. */
+export async function openGroup(page, how = 'click') {
+  await openPart(page, /^Group$/, how);
+  const part = partOf(page).getByRole('radiogroup', { name: 'Group by' });
+  await part.waitFor();
+  return part;
+}
+
+/** Opens the panel at a board's Card types. */
+export async function openTypes(page, how = 'click') {
+  return openPart(page, /^Card types$/, how);
+}
+
+/** Each group of the list by its heading, with what each of its lines says: its name and the faint words at its end, or what it only says. */
 export const detailGroups = (page) =>
   detailsPart(page).evaluate((part) =>
-    [...part.querySelectorAll('dd.table-details-lines')].map((dd) => ({
-      heading: dd.dataset.heading,
-      lines: [...dd.children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()),
+    [...part.querySelectorAll('.tools-group')].map((group) => ({
+      heading: group.dataset.heading,
+      lines: [...group.querySelector('.table-details-lines').children].map((one) => (one.matches('.table-detail') ? [...one.querySelectorAll('.truncate, .hint')].map((bit) => bit.textContent).join(' ') : one.textContent).replace(/\s+/g, ' ').trim()),
     })),
   );
 
-/** What every line of the Details says, in order, with no headings. */
+/** What every line of the list says, in order, with no headings. */
 export const detailLines = async (page) => (await detailGroups(page)).flatMap((group) => group.lines);
 
-/** What is under Its tables in the Details, each by its name and how many rows it has, once every one of them was read. */
+/** What is under Its tables in the list, each by its name and how many rows it has, once every one of them was read. */
 export async function detailTables(page, how = 'click') {
   await openDetails(page, how);
   for (let tries = 0; ; tries += 1) {
@@ -190,16 +222,17 @@ export async function detailTables(page, how = 'click') {
   }
 }
 
-/** Presses a line of the Details, found by its name (and the words at its end), with the panel opened at Details first. */
+/** Presses a line of the list, found by its name (and the words at its end), with the panel opened at its list first. */
 export async function detailLine(page, name, how = 'click') {
   const part = await openDetails(page, how);
   await part.locator('.table-detail').filter({ has: page.locator('.truncate', { hasText: name }) }).first()[how]();
 }
 
-/** Puts the Tools panel away where it is open, by its close button or, where it lies over the page, the way back at its head. */
+/** Puts the Tools panel away where it is open, by its close button or, where it lies over the page, the way back at its head (from its list). */
 export async function closeTools(page, how = 'click') {
   const panel = toolsOf(page);
   if ((await panel.count()) === 0) return;
+  if ((await panel.getByRole('button', { name: 'Close the tools panel' }).count()) === 0) await toList(page, how);
   await panel.getByRole('button', { name: /^(Close the tools panel|Back to the table)$/ })[how]();
   await panel.waitFor({ state: 'detached' });
   await page.locator('.table-tools-leaving').waitFor({ state: 'detached' });

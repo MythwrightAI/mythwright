@@ -6,19 +6,20 @@
 // pictures go, and how that check says what it expected.
 //
 // The board's head has no gear and no button for its tables or its tools:
-// what the gear held is the Details tab of the Tools panel beside it, which
-// stands from the top of the page's area. Its groups are in one order, each
-// a heading at the left and its lines beside it: what is written out and
-// read in, its blueprint, its tables with how many rows each has, its
-// tools with a word on what each does, what its project runs and measures,
-// and when it was changed; no Copy link (the head's) and no Settings (the
-// panel's first tab). Every line is inside the panel, none over another and
-// none cut short; the head and the board beside it move nothing as a line
-// is pressed and what it opened put away. A table opens in the drawer, each
-// tool does what it says, and the Settings tab lays the board out. Then the
-// same at each width `head.mjs` goes through, and on a phone.
+// what the gear held is the list of the Tools panel beside it, Details,
+// which stands from the top of the page's area. Its groups are in one order,
+// each a heading over its lines: the view's settings, the board's own (what
+// declares it, its properties, what acts on it, its cards in the Trash),
+// what is written out and read in, its tables with how many rows each has,
+// its tools with a word on what each does, what its project runs and
+// measures, and when it was changed; no Copy link but the view's (the
+// page's is the head's). Every line is inside the panel, none over another
+// and none cut short; the head and the board beside it move nothing as a
+// line is pressed and what it opened put away. A table opens in the drawer,
+// each tool does what it says, and the Layout line lays the board out. Then
+// the same at each width `head.mjs` goes through, and on a phone.
 import { drawerAtRest } from './drawer.mjs';
-import { detailGroups, detailLine, detailsPart, detailTables, headButtons, openDetails, openSettings, toolsOf } from './gear.mjs';
+import { detailGroups, detailLine, detailsPart, detailTables, headButtons, openDetails, openLayout, openProperties, toolsOf } from './gear.mjs';
 
 /** Everything of the head and of the board under it, by its boxes. */
 const still = (page) =>
@@ -59,7 +60,7 @@ async function framed(page, expect, where) {
       return { left: at.left, right: at.right, top: at.top, bottom: at.bottom };
     };
     const edge = box(panel);
-    const lines = [...panel.querySelectorAll('.table-details dt, .table-details dd > *')].map((one) => ({
+    const lines = [...panel.querySelectorAll('.table-details .tools-name, .table-details .tools-heading, .table-details .table-details-lines > *')].map((one) => ({
       ...box(one),
       is: one.textContent.replace(/\s+/g, ' ').trim().slice(0, 40),
       cut: [...one.querySelectorAll('.truncate, .hint')].filter((part) => part.scrollWidth > part.clientWidth + 0.5).map((part) => part.textContent),
@@ -90,21 +91,23 @@ export async function boardDetails({ page, out, expect }) {
   // The table beside the board has been read by the time its line says how many rows it has.
   const tables = await detailTables(page);
   expect(`the board's tables in its Details, each with how many rows it has, got ${tables.join(' | ')}`, tables.join(' | ') === 'Extras 1 extra | Kinds 4 kinds');
-  await page.locator('.table-details dd[data-heading="Last edited"]').waitFor();
+  await page.locator('.table-details .tools-group[data-heading="Last edited"]').waitFor();
   const groups = await said(page);
   const at = (heading) => groups.findIndex((one) => one.startsWith(`${heading}:`));
   expect(
-    `the board's Details in their order: its data, blueprint, tables and tools, what its project runs and measures, and when it was changed, with no Copy link and no Settings; got ${groups.join(' || ')}`,
-    at('Data') >= 0 &&
-      at('Data') < at('Blueprint') &&
-      at('Blueprint') < at('Its tables') &&
+    `the board's Details in their order: the view's settings, the board's, its data, tables and tools, what its project runs and measures, and when it was changed, with no Copy link but the view's; got ${groups.join(' || ')}`,
+    at('View settings') === 0 &&
+      at('View settings') < at('Board settings') &&
+      at('Board settings') < at('Data') &&
+      at('Data') < at('Its tables') &&
       at('Its tables') < at('Board') &&
       at('Board') < at('Activity') &&
       at('Activity') === groups.length - 2 &&
       groups[at('Board')] === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.' &&
       groups[at('Activity')] === 'Activity: Activity of Shop | Measurements of Shop' &&
       /^Last edited: /.test(groups.at(-1)) &&
-      !groups.some((one) => /Copy link|Settings/.test(one)),
+      /^Board settings: (Card types \| )?Source \S+ \| Edit properties \d+ properties \| Automations \| View archived cards$/.test(groups[at('Board settings')]) &&
+      !groups.some((one) => /Copy link(?! to view)/.test(one)),
   );
   // Every line that is pressed has a drawing before it.
   const part = detailsPart(page);
@@ -121,13 +124,14 @@ export async function boardDetails({ page, out, expect }) {
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
 
-  // Its Settings are the panel's first tab: the board laid out as a table there, and back.
-  const settings = await openSettings(page);
-  expect('the board to be laid out as a board in its Settings', (await settings.getByRole('radio', { checked: true }).innerText()).trim() === 'Board');
+  // Its layout is the line Layout: the board laid out as a table there, its columns' switches under Property
+  // visibility, and back.
+  const settings = await openLayout(page);
+  expect('the board to be laid out as a board under Layout', (await settings.getByRole('radio', { checked: true }).innerText()).trim() === 'Board');
   await settings.getByRole('radio', { name: 'Table' }).click();
   await page.locator('.view .table-main table.grid').waitFor();
-  await settings.getByRole('group', { name: 'Columns shown' }).waitFor();
-  await settings.getByRole('radio', { name: 'Board' }).click();
+  await (await openProperties(page)).getByRole('group', { name: 'Columns shown' }).waitFor();
+  await (await openLayout(page)).getByRole('radio', { name: 'Board' }).click();
   await page.locator('.column').first().waitFor();
 
   // Each tool does what it says: a card is added in the drawer, in a form that stands in the board's first column

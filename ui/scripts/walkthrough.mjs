@@ -26,7 +26,7 @@ import { endsWithThis } from './ends.mjs';
 import { droppedByNetwork } from './networked.mjs';
 import { openAdding } from './adding.mjs';
 import { unfoldAll } from './folded.mjs';
-import { closeTools, detailLine, headButtons, openSettings } from './gear.mjs';
+import { closeTools, detailLine, headButtons, openDetails, openLayout, openProperties } from './gear.mjs';
 import { pickColour } from './picked.mjs';
 import { saysWhere } from './where.ts';
 
@@ -399,10 +399,10 @@ await closeTools(page);
 
 // Beyond the story: every other view, in the state the story left.
 await nav.getByText('Board', { exact: true }).click();
-// What can be done to a board is lines of its Details, and how it is laid out its Settings, both tabs of the Tools
-// panel beside it, which its one Tools button, the last of its head, opens (`tabletools.mjs`); the head has no gear and
-// no button of its own for them or for its tables, and the button is pressed only while the panel is open.
-const tool = (name) => (String(name) === String(/^Settings/) ? openSettings(page) : detailLine(page, name));
+// What can be done to a board, and how its view is laid out, are lines of its Details, the list of the Tools panel
+// beside it, which its one Tools button, the last of its head, opens (`tabletools.mjs`); the head has no gear and no
+// button of its own for them or for its tables, and the button is pressed only while the panel is open.
+const tool = (name) => detailLine(page, name);
 if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
 const panelButton = page.locator('.view-head .head-acts .head-tool');
 if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
@@ -460,14 +460,15 @@ const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()
 const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
-await tool(/^Settings/);
+await openLayout(page);
 const lined = () => page.locator('.grid').evaluate((grid) => grid.classList.contains('lined'));
 if (!(await lined())) problems.push('a table starts without its vertical lines');
 await page.getByRole('switch', { name: 'Show vertical lines' }).click();
 if (await lined()) problems.push('turning the vertical lines off left them drawn');
 await page.getByRole('switch', { name: 'Show vertical lines' }).click();
-// Which columns the view shows is said there too. One the board leaves out is a switch away, a
+// Which columns the view shows is the line under it, Property visibility. One the board leaves out is a switch away, a
 // column that is shown is left out the same way, and the view comes back as it was left.
+await openProperties(page);
 const columnsShown = page.getByRole('group', { name: 'Columns shown' });
 const headsNow = async () => (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim()).join();
 if (await columnsShown.getByRole('switch', { name: 'Taken' }).isChecked()) problems.push('what the board says is left out of a view starts shown');
@@ -482,7 +483,7 @@ await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
-await tool(/^Settings/);
+await openProperties(page);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
 // to the first save is held until the second switch has been pressed.
@@ -544,8 +545,8 @@ await addView('Calendar');
 await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a shopping cart' }).waitFor();
 if ((await page.locator('.cal-nowhere .cal-card', { hasText: 'Write the returns policy' }).count()) !== 1) problems.push('a card with no day is not under the calendar');
 await shot('board-as-calendar');
-// A view is called what whoever saved it likes.
-await tool(/^Settings/);
+// A view is called what whoever saved it likes: its name is written at the top of the panel's list.
+await openDetails(page);
 await page.getByLabel('What this view is called').fill('When');
 await page.keyboard.press('Enter');
 await views.getByRole('tab', { name: 'When', exact: true, selected: true }).waitFor();
@@ -559,7 +560,7 @@ await page.locator(`.cal-day[data-day="${due}"] .cal-card`, { hasText: 'Add a sh
 await addView('Gallery');
 await page.locator('.rows-card', { hasText: 'Add a shopping cart' }).locator('.tag', { hasText: 'shop' }).waitFor();
 await shot('board-as-gallery');
-await tool(/^Settings/);
+await openDetails(page);
 await page.getByRole('button', { name: 'Remove this view' }).click();
 await views.getByRole('tab', { name: 'Gallery' }).waitFor({ state: 'detached' });
 // What was changed in the table is changed on the board: they are the same cards.

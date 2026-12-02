@@ -34,8 +34,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
   that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
   reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's
-  page at that view), Settings (the Tools panel at its Layout tab where the page has that panel,
-  `onTool` of `ViewsHead`; the layout popover in the drawer) and Remove, not offered for the table's last view,
+  page at that view), Settings (the Tools panel at its list, the keyboard on the view's name, where the page has that
+  panel, `onTool` of `ViewsHead`; the layout popover in the drawer) and Remove, not offered for the table's last view,
   and at its foot who sees the view. The view it is opened on is looked at first, since each line acts on
   the view looked at, as the layout panel does. Its lines are the side panel's row menu (`offer`),
   whose keys are listened for as it is drawn and let go of as it goes (a layout effect), so that an
@@ -332,9 +332,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
 - **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
-  a line of a panel later (the Tools panel as a list of View settings) draws the same components
-  with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes them):
-  nothing of the filter is kept in them but what is being typed.
+  the Filter and Sort lines of the Tools panel (`views/viewparts.tsx`), which draw the same
+  components with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes
+  them): nothing of the filter is kept in them but what is being typed. Both hold the view's filter
+  and sort through one hook, `useTuned` in `views/viewtune.tsx`, over one signal by the view's `at`,
+  so a condition made in the panel is a chip under the view at once and one made from a chip is a
+  line in the panel: one state, never two copies.
 - **What is chosen is a change to the view**: the reader's draft of a view everybody sees, kept
   with their account (*Views are private or shared*), until Save for everyone in the bar
   (`DraftBar`) keeps it with the view, or Reset goes back; saved at once for one's own private
@@ -396,19 +399,47 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
   `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
-  of `TableActs`, handed to `PageActs`; those pages have no gear), at Layout by a view tab's
-  Settings (`onTool` of `ViewsHead`), and at Details by the palette's `tools.details`. Such a page's
-  head has no Layout button (the owner, 2026-12-01): the layout is the panel's Layout tab; a table
-  in the drawer, which has no panel, keeps the button and its popover. Where the page sets more
-  than its layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called
-  Settings, and its Settings are that tab alone.
-- Its tabs, in one order: Layout (or Settings), Chart where the page hands one, and **Details**
-  last (a view's filter and sort drop down under their buttons instead; a tab kept from before as
-  Filter or Sort is Layout): what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
-  right of a page's head* in client-panels.md). Last, because the others are how the view is looked
-  at, which is what the panel is opened for, and Details are the thing itself (a topic's drawer,
-  which is only about the thing, has Details first). Its close button is the double arrow the drawer's has,
-  pointing the way it goes (`signs.foldRight`), still called Close the tools panel.
+  of `TableActs`, handed to `PageActs`; those pages have no gear), at its list by a view tab's
+  Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
+  keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
+  head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in
+  the drawer, which has no panel, keeps the button and its popover.
+- **It is one list, Details, with no tabs** (card 724, after Notion's view settings): the view's
+  name written in place at the top, then a group per heading, each heading over its lines, each line
+  quiet with its mark, its name and at its end how it is or what it opens (`TableDetails` in
+  `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
+  Layout, Property visibility where the layout shows some columns or a board's cards some of what
+  every row has, Filter, Sort, Group where the layout gathers rows and something can gather them,
+  Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
+  what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
+  settings: a board's Card types, a table's Rename…, Source, the blueprint that declares it, Edit
+  properties, Automations, View archived rows); Data; Its tables; the board's tools; Pin; Activity;
+  Last edited. Left out as lines that do nothing: Conditional colour (card 725), Dependencies (card
+  726), Load (card 727), Turn into, Linked events, Connections and Customize page layout.
+- **A line with more opens a part in the list's place** (`opens`, a path: `filter`, `filter/2`,
+  `edit/points/type`), headed by its name, with the way back at the panel's head (`Back to
+  Details`, `backOf`); a part may open one of its own, a step deeper. Escape, and Backspace where
+  nothing is written, go back a step, the keyboard on the line that opened what it left
+  (`data-line`, the path the line opens); the arrows, Home and End go through what can be pressed
+  (`steppedTo`), from the view's name too; Enter opens a line. Something that asks for the panel
+  by keys has it take the keyboard (`toolsFocus`); a page read again with it open is not moved to.
+- **Each part draws the page's own controls**: Layout and Property visibility are `LayoutPanel`
+  held to what the line is about (`part`); Group a line per field that gathers and None; Filter a
+  line per condition (opening `FilterEditor`), its ×, and Add a filter (`ColumnPick`); Sort
+  `SortEditor`, or `ColumnPick` where nothing sorts it; Chart the page's chart; Card types what the
+  board's settings hold. Edit properties (`EditPart` in `views/tableparts.tsx`) lists the columns,
+  each opening what its head's menu offers for it, drawn by the same parts of `views/shaping.tsx`
+  with their own way back left to the panel (`bare`): its name in place, Change type, Options,
+  Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
+  Add a property opens `AddColumn` under it. Automations (`AutomationsPart`) is, for a board, the
+  rules of its columns as the daemon says them (`useRules`, each opening its row of the stages) and
+  the rows of the project's `triggers` that run a pipeline when a card comes to a column; for any
+  other table it says that nothing acts on its rows by itself, and where what does act is (the
+  board's rules, the project's pipelines). Archived rows (`ArchivedPart`) is what of the table is
+  in the Trash (a row of it; a library's documents by its folder), each given back where the
+  reader may, and the Trash.
+- **Every change is a change to the view as any is**: the reader's draft of a view everybody sees
+  (`DraftBar` under the view says so) until saved for everybody, saved at once for one's own.
 - **It stands from the top of the page's area, as tall as the view**, and takes room beside the
   whole page, its head too (`TableWith` wraps the page's `.split`: `.table-with` holds `.table-main`,
   which holds the page, and the panel; what the page draws of its records is its `.table-body`
@@ -417,27 +448,27 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   is seen as it is made. It slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest
   (`.table-tools[data-rest]`), is widened by its edge (its width `besideWidth` in
   `views/besidewidth.ts`, which the document's panel uses too), and on a phone lies over the page
-  as the drawer does, with the way back at its head.
-- Whether it is open and which tab shows are the page's tab's, kept in the browser by the tab's
-  key (`toolsKept`, `client.tabletools`), so they hold over the page being read again; closing the
-  tab lets them go (`keepTools(key, null)` beside `keepSought`). Not in the drawer: a table there
-  has no room beside it, and no button.
-- **Its tabs reuse the page's own controls**: Layout is `LayoutPanel` drawn without a frame
-  (`inPanel`), whatever the popover holds. Chart is offered only where the page
-  hands one (`chart` of `TableTools`, `useTableTools(true)`): a project's table's page does
-  (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
-- **Its Chart tab draws the rows the view shows** as a written table's chart is drawn
+  as the drawer does: at the list the way back at its head is to the table, in a part to the list.
+- Whether it is open and where it is are the page's tab's, kept in the browser by the tab's key
+  (`toolsKept`, `client.tabletools`: `{ open, at }`; a tab of before is read as its part, Details
+  as the list), so they hold over the page being read again; closing the tab lets them go
+  (`keepTools(key, null)` beside `keepSought`). Not in the drawer: a table there has no room
+  beside it, and no button.
+- **Its Chart draws the rows the view shows** as a written table's chart is drawn
   (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
   filters them and in its sorts, each column it shows a column of the chart
   (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
   in the order its table declares them, even one nobody chose; a field naming records is left out.
   A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
   the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
-  again. What the reader chose is kept in their browser by the table and its view.
+  again. What the reader chose is kept in their browser by the table and its view. Only a
+  project's table's page hands one (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
 - What the view is sorted by orders every layout of rows in hand (`Laid`), not a table alone; an
   order goes by what comes before what.
-- `tabletools.mjs` checks it: the tabs, the panel from the top by its boxes on a table, a list, a
-  board and a library, each kind's Details, the command, and a phone.
+- `tabletools.mjs` checks the panel from the top by its boxes on a table, a list, a board and a
+  library, each kind's Details, the command, and a phone; `toolslist.mjs` walks the list by keys and
+  by pointer, opens Layout, Filter, Sort, Group and Edit properties from it, makes a draft there,
+  and does it on a phone.
 
 ## A table studied as flashcards
 

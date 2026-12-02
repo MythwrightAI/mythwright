@@ -604,7 +604,7 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/board` before the board: `title`, `description` (20), `colour`,
   `icon`, and `shipped`, the word a row that ships is known by, quiet and
   hidden). They are settings of the board: changed as any rows are (the
-  client's board **Settings**, the first tab of its Tools panel, lists them as **card types**
+  client's board's Tools panel, under **Card types** in its Board settings, lists them as **card types**
   the way GitHub lists issue types: a row each in the table's order, its
   mark in its colour, its name and description, a ⋯ with Edit and Delete
   (to the Trash), and New type, a form of name, description and colour;
