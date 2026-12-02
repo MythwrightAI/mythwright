@@ -1,4 +1,8 @@
 // Settings → Notifications: each kind of notice that can ring the bell,
+// in two lists, what rings unless one says otherwise (the factory's own
+// news, a failed deployment, a message that names you) and what rings only
+// once chosen (the work's news: card moves, merges, what one follows, off
+// as it ships since card 760), and
 // whether it rings for whoever is signed in, everywhere or in one project,
 // and, for whoever manages that project, whether it rings for everybody of
 // it. A person's own word stands over the project's, and the project's over
@@ -72,11 +76,25 @@ export function NoticesPanel({ at }: { at?: RefObject<HTMLDivElement | null> }) 
         {kinds === null ? (
           <span class="faint">Reading it</span>
         ) : (
-          <ul class="notice-kinds">
-            {kinds.map((kind) => (
-              <KindLine key={kind.kind} kind={kind} project={project} manages={manages} changed={read} />
-            ))}
-          </ul>
+          <>
+            <h3 class="notice-kinds-head">Rings unless you turn it off</h3>
+            <ul class="notice-kinds notice-kinds-on">
+              {kinds
+                .filter((kind) => kind.told)
+                .map((kind) => (
+                  <KindLine key={kind.kind} kind={kind} project={project} manages={manages} changed={read} />
+                ))}
+            </ul>
+            <h3 class="notice-kinds-head">Choose what else rings</h3>
+            <span class="faint notice-kinds-else">Card moves, merges, pages you follow: each is off until you turn it on.</span>
+            <ul class="notice-kinds notice-kinds-off">
+              {kinds
+                .filter((kind) => !kind.told)
+                .map((kind) => (
+                  <KindLine key={kind.kind} kind={kind} project={project} manages={manages} changed={read} />
+                ))}
+            </ul>
+          </>
         )}
         <span class="faint">You are never told what you did yourself, nor of what you may not read. Everybody: for everybody of the project, where they did not choose themselves.</span>
       </div>

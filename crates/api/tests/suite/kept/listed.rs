@@ -140,6 +140,13 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          as it is read",
     ),
     (
+        "crates/served/src/ran.rs",
+        "let last = journal.read(query).await.ok()?.into_iter().next()?;",
+        1,
+        "which version the factory last ran, where it kept none (`served::ran`): the last `system.started`, \
+         which anybody signed in hears; only its version is read, and nothing is handed on",
+    ),
+    (
         "crates/api/src/routes/mod.rs",
         "let follow = app.journal.follow_every(since.clone(), query.topics.unwrap_or_default());",
         1,

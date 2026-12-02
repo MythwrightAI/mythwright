@@ -24,7 +24,11 @@
 //! ([`checked`]), so a new event is given a notice by a row alone: nothing
 //! is written for it in code. The kinds that ship are written as the
 //! factory opens, and again as they change, until somebody changes one
-//! (`by` is then who did); one of them is turned off, never taken away. A
+//! (`by` is then who did); one of them is turned off, never taken away.
+//! So a factory whose kinds were written as they shipped before is
+//! carried to what ships now as it opens (the work's news off until
+//! chosen, since card 760), and a kind a person changed, and every
+//! person's and project's choice, stays as they said. A
 //! kind with no event is one the inbox's own lines are on the bell by
 //! (`named`, `followed`, `following`), whose choices are kept here too.
 //!
@@ -83,11 +87,14 @@ pub(crate) const STEP: &str = "
 /// Whom a kind may be told to: `members`, whoever is in a channel of the
 /// project the event is of (a person; whoever works there); `followers`,
 /// whoever follows that project; `named`, whoever what the event carries
-/// as `body` names with `@`.
-pub const WHOM: &[&str] = &["members", "followers", "named"];
+/// as `body` names with `@`; `everybody`, every person of the factory
+/// (each, as with every kind, only where they may hear the event).
+pub const WHOM: &[&str] = &["members", "followers", "named", "everybody"];
 /// What a notice may open, by what the event carries: a card, a row of a
-/// table, a page, a run, a project, a project's environment, a channel.
-pub const OPENS: &[&str] = &["card", "record", "page", "run", "project", "environment", "channel"];
+/// table, a page, a run, a project, a project's environment, a channel,
+/// the notes of the releases.
+pub const OPENS: &[&str] =
+    &["card", "record", "page", "run", "project", "environment", "channel", "releases"];
 /// The words a notice may say beside what the event carries.
 pub const GIVEN: &[&str] = &["who", "project"];
 /// The kinds with no event: the inbox's own lines that are news, on the
@@ -148,10 +155,28 @@ fn ships(kind: &str, label: &str, topic: &str, fits: &str, says: &str, opens: &s
     }
 }
 
-/// The kinds that ship.
+/// A kind of the work's news, which rings only for whoever turns it on:
+/// told of every card that moved, a bell is rung past reading (the
+/// owner's word, card 760: 26 overnight was too many).
+fn chosen_only(kind: NoticeKind) -> NoticeKind {
+    NoticeKind { told: false, ..kind }
+}
+
+/// A kind of the factory's own news, told to every person who may hear
+/// its event: there is no project to be a member of.
+fn to_everybody(kind: NoticeKind) -> NoticeKind {
+    NoticeKind { whom: vec!["everybody".into()], ..kind }
+}
+
+/// The kinds that ship. What rings unless somebody says otherwise is the
+/// factory's own news (a new version running, a part of its own that
+/// waits on a word or could not be used, a package that could not be
+/// read), a deployment that failed, and a message that names you; the
+/// work's news (cards, trains, deployments ready, what one follows)
+/// rings for whoever turns it on.
 pub fn shipped() -> Vec<NoticeKind> {
     vec![
-        ships(
+        chosen_only(ships(
             "card.added",
             "A card is added to a board",
             "board.item.created",
@@ -159,8 +184,8 @@ pub fn shipped() -> Vec<NoticeKind> {
             "{who} added “{title}” to the {project} board",
             "card:id",
             false,
-        ),
-        ships(
+        )),
+        chosen_only(ships(
             "card.review",
             "A card comes to Review",
             "board.item.moved",
@@ -168,8 +193,8 @@ pub fn shipped() -> Vec<NoticeKind> {
             "{who} moved “{title}” to Review",
             "card:id",
             false,
-        ),
-        ships(
+        )),
+        chosen_only(ships(
             "card.done",
             "A card is done",
             "board.item.moved",
@@ -177,8 +202,8 @@ pub fn shipped() -> Vec<NoticeKind> {
             "{who} moved “{title}” to Done",
             "card:id",
             false,
-        ),
-        ships(
+        )),
+        chosen_only(ships(
             "deploy.ready",
             "A deployment is ready",
             "project.environment.ready",
@@ -186,7 +211,7 @@ pub fn shipped() -> Vec<NoticeKind> {
             "{environment} of {project} is ready, from {branch}",
             "run:run|environment:environment",
             true,
-        ),
+        )),
         ships(
             "deploy.failed",
             "A deployment failed",
@@ -196,7 +221,7 @@ pub fn shipped() -> Vec<NoticeKind> {
             "run:run|environment:environment",
             true,
         ),
-        ships(
+        chosen_only(ships(
             "train.landed",
             "A merge train lands a card",
             "train.landed",
@@ -204,10 +229,46 @@ pub fn shipped() -> Vec<NoticeKind> {
             "{card} landed on {into} in {project}",
             "card:card",
             true,
-        ),
+        )),
+        to_everybody(ships(
+            "factory.upgraded",
+            "A new version of the program is running",
+            "system.upgraded",
+            "",
+            "This factory runs {version} now, after {was}: see what is new",
+            "releases:version",
+            true,
+        )),
+        to_everybody(ships(
+            "parts.waiting",
+            "A new version of a part you changed waits on your word",
+            "part.waiting",
+            "",
+            "A new version of {path} ships, and it was changed here: it waits on your word",
+            "card:card",
+            true,
+        )),
+        to_everybody(ships(
+            "parts.refused",
+            "A part of the factory’s own could not be used",
+            "part.refused",
+            "",
+            "{path} could not be used as it is, and what ran before runs still: {why}",
+            "",
+            true,
+        )),
+        to_everybody(ships(
+            "package.broken",
+            "A package could not be read",
+            "package.broken",
+            "",
+            "A package could not be read: {problem}",
+            "",
+            true,
+        )),
         ships("named", "Somebody names you in a channel", "", "", "", "", false),
-        ships("followed", "A page you follow changes", "", "", "", "", false),
-        ships("following", "Something else you follow changes", "", "", "", "", false),
+        chosen_only(ships("followed", "A page you follow changes", "", "", "", "", false)),
+        chosen_only(ships("following", "Something else you follow changes", "", "", "", "", false)),
     ]
 }
 

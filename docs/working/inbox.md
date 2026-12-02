@@ -1022,7 +1022,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   Escape puts it away and gives the keyboard back; a press outside puts it away. A line pressed is
   read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`,
   a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
-  environments, a channel; any other line as the inbox's, `openLine`); Mark all read reads the
+  environments, a channel, the notes of the releases; any other line as the inbox's, `openLine`); Mark all read reads the
   bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
   (`settingsPart` `notices`); Open the inbox shows the box in the side panel. It holds still
   while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
@@ -1060,25 +1060,50 @@ environment deployment)". Nothing is in both.
 - **Kinds.** What rings the bell from an event is a kind of notice, a row of `notice_kinds`
   (`talk::notices`): its event (`topic`), which of those it is of (`fits`, `field=value|value`, all
   of them), whom it is told (`whom`: `members`, whoever is in a channel of the event's project,
-  people only; `followers`, whoever follows that project; `named`, whoever the event's `body` names),
+  people only; `followers`, whoever follows that project; `named`, whoever the event's `body` names;
+  `everybody`, every person of the factory, for the factory's own news, which is of no project),
   its words (`says`: what the event carries as `{field}`, `{who}` for whoever did it and `{project}`
   for what the project is called; nothing, the event's description), what it opens (`opens`:
   `what:field`, alternatives with `|`; `card`, `record`, `page`, `run`, `project`, `environment`,
-  `channel`), whether whoever did it is told too (`own`: what comes out of something, a deployment,
+  `channel`, `releases`, the notes of the releases), whether whoever did it is told too (`own`: what comes out of something, a deployment,
   a train) and whether it is told where nobody chose otherwise (`told`). Checked as it is saved
   against what the event is described to carry (`notices::checked`, with the spec of
   `Engine::registry().own_events()`): a word, a field it fits on or opens by that the event does not
   carry is refused with what it does carry, and an event nobody describes is refused. So an event
   is given a notice by a row alone (`PUT /api/notices/kinds/<kind>`, `mw notices kind`, `admin`).
-- **Shipped.** `card.added` (`board.item.created`), `card.review` and `card.done`
-  (`board.item.moved` with `to=review`, `to=done`), `deploy.ready` and `deploy.failed`
-  (`project.environment.ready|failed`, `own`, opening the run or else the environments),
-  `train.landed` (`own`; described in `behaviours::events`, open, as an outside tool says it too),
-  each to `members`; and `named`, `followed`, `following`, with no event, for whether the inbox's
-  own lines of news ring (their choices are asked in `shelf_of`; turned off, such a line is told
-  nowhere). Written as the factory opens (`notices::seed`), again as they ship, until somebody
-  changes one (`by` not empty), which is theirs from then; one that ships is turned off, never
-  taken away (`DELETE` answers it so).
+- **Shipped, and which ring** (card 760; the owner, after 26 overnight: "make notifications opt in
+  too but by default include system level ones like 'new upgrade available'"). On as they ship, the
+  factory's own news, each to `everybody` (so to whoever may hear its event): `factory.upgraded`
+  (`system.upgraded`, opening `releases:version`, the notes that came with the program),
+  `parts.waiting` (`part.waiting`, a part of the factory's own changed here ships changed too and waits
+  on a word, opening its card; heard by `admin`), `parts.refused` (`part.refused`, a part changed here
+  could not be used; `admin`), `package.broken` (`package.broken`; `agents:read`); and
+  `deploy.failed` (`project.environment.failed`, `own`, opening the run or else the environments, to
+  `members`) and `named`. Off as they ship (`told` 0), rung only for whoever turns them on (Choose
+  what rings, `mw notices on <kind>`), or a project's managers for everybody of it: the work's news,
+  `card.added` (`board.item.created`), `card.review` and `card.done` (`board.item.moved` with
+  `to=review`, `to=done`), `deploy.ready` (`project.environment.ready`, `own`), `train.landed`
+  (`own`; described in `behaviours::events`, open, as an outside tool says it too), each to
+  `members`; and `followed`, `following`. `named`, `followed`, `following` have no event: they are
+  whether the inbox's own lines of news ring (their choices are asked in `shelf_of`; turned off, such
+  a line is told nowhere). Written as the factory opens (`notices::seed`), again as they ship, until
+  somebody changes one (`by` not empty), which is theirs from then; one that ships is turned off,
+  never taken away (`DELETE` answers it so). So a factory whose kinds were written on by a program
+  from before is carried to these as it opens, with no table step: a kind a person changed (`by` a
+  person; the owner's `card.blocked` is one of their own) and every person's and project's choice
+  (`notice_choices`) stay as they were said. A package that came with the installation and differs
+  from the copy in use rings nothing: nothing says which of the two is the newer, and a copy that
+  differs may be one its owner changed (`Agents::behind_by`).
+- **A new version running.** `served::ran`, asked by `Told::notices` before it tells anything: where
+  the program's version (`folders::place::version`) is not the one the factory last ran, kept in its
+  kv (`program`/`ran`), it says `system.upgraded` (`version`, `was`; anybody signed in hears it) in
+  the write that keeps the new one, so a start stopped anywhere says it once. A factory that never
+  kept one goes by the version its last `system.started` before this start said, so the first
+  start of a program with this on an old factory rings; one that never started says nothing.
+  Nothing asks anywhere whether a newer release is out (the `offline` gate): that would be a later,
+  opted-in feature of the paid services. Where the journal was as `Told::notices` was asked for (as
+  the node starts, before `system.started`) is where telling begins when it never heard anything
+  (`noticing::tell`'s `begun`), so what the node says of itself as it starts is heard.
 - **Choices.** A row of `notice_choices`: a person's own (`who` their actor; `project` one, or
   empty for everywhere), or a project's for everybody of it (`who` empty), said by whoever manages
   it (`projects:write`). What stands is the person's for the project, else theirs, else the
@@ -1108,12 +1133,18 @@ environment deployment)". Nothing is in both.
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
   `inbox_bell`, and the tables `notice_kinds` and `notice_choices`, the factory's own (listed in
   `studio::copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
-- **Settings** (`views/noticespanel.tsx`, after Following): each kind, what it is said from, a box
-  that says whether it rings for whoever reads (Yours where they chose, As usual to take that back),
-  `In` a project or every project, and for whoever manages projects Everybody, the project's own;
-  re-read on `inbox.kind` and `inbox.chosen`.
-- Checked by the API suite's `notices.rs` (a card added by somebody else rings a member's bell once
-  and nobody else's, across a restart; a private table's row rings nobody who cannot read it, and
+- **Settings** (`views/noticespanel.tsx`, after Following): two lists, by whether a kind rings where
+  nobody chose (`told`): Rings unless you turn it off, then Choose what else rings ("Card moves,
+  merges, pages you follow: each is off until you turn it on."). Each kind, what it is said from, a
+  box that says whether it rings for whoever reads (Yours where they chose, As usual to take that
+  back), `In` a project or every project, and for whoever manages projects Everybody, the project's
+  own; re-read on `inbox.kind` and `inbox.chosen`. The bell's log with nothing in it says what rings
+  as it ships and that the rest rings once chosen, over Choose what rings at its foot.
+- Checked by the API suite's `notices.rs` (a card added by somebody else rings the bell of a member
+  who turned it on once and nobody else's, across a restart; the work's news rings only once turned
+  on, for a person, a project and everybody; a factory whose kinds shipped on is carried to these,
+  what a person said staying; a new version running rings everybody's bell once, opening what is
+  new, from what was kept or else the last start; a private table's row rings nobody who cannot read it, and
   is passed over once they may not; a kind turned off rings nothing until on again, for a person,
   a project and everybody, and changing a kind takes `admin`; a kind checked against its event,
   one that ships never taken away; the bell read a window at a time, one by one and all at once, a

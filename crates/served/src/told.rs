@@ -2,7 +2,8 @@
 //! life of it: whoever follows a board, a table, a library, a channel or a
 //! project, told of what changes there and of each digest as it is due
 //! (`talk::followers`), and each person's bell, told what happened
-//! (`talk::noticing`). Who may hear what was said, what things and people
+//! (`talk::noticing`), told first of a new version running
+//! ([`crate::ran`]). Who may hear what was said, what things and people
 //! are called, whose a key's doing is, the zone a follower keeps and
 //! whether somebody may read a project's environment are asked here.
 //!
@@ -130,10 +131,19 @@ impl Told {
         talk::followers::digests(journal, channels, may, Arc::new(self)).await;
     }
 
-    /// Tells each person's bell what happened, for the life of the node.
-    pub async fn notices(self) {
+    /// Tells each person's bell what happened, for the life of the node,
+    /// having said first whether this program is a version other than
+    /// the one the factory last ran ([`crate::ran`]). Where the journal
+    /// is is taken as this is asked for, before the node says it started:
+    /// a bell that never heard anything hears from there, so what is said
+    /// of the version rings it.
+    pub fn notices(self) -> impl Future<Output = ()> + Send + 'static {
         let (journal, channels, may) = (self.journal.clone(), self.studio.channels.clone(), self.may());
-        talk::noticing::tell(journal, channels, may, Arc::new(self)).await;
+        let (begun, before) = (journal.now(), journal.last_seq());
+        async move {
+            crate::ran::take_up(&journal, folders::place::version(), before).await;
+            talk::noticing::tell(journal, channels, may, Arc::new(self), begun).await;
+        }
     }
 
     /// The event of `topic` as this program describes it, or a blueprint

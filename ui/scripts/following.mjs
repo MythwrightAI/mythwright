@@ -96,6 +96,10 @@ try {
     expect(`${what} in the window, got ${JSON.stringify(box)} of ${width}`, box && box.x >= -0.5 && box.x + box.width <= width + 0.5);
   };
 
+  // What she follows rings her bell once she chooses it (card 760).
+  await nell('notices', 'on', 'followed');
+  await nell('notices', 'on', 'following');
+
   // ── Nell follows the wiki with its pages, from its head ────────────────
   const page = await signedIn('nell@example.com', { width: 1280, height: 860 });
   await at(page, `#/topic/${encodeURIComponent(wiki)}`);
