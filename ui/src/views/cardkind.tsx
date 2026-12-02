@@ -1,9 +1,11 @@
-// What a card's face says of what it is and what it is part of: its kind, in the colour the kind is drawn in, the card
-// it is part of by its title, and of a card that others are part of, how many of them are done ("1 of 2 done", by
-// the board's finished column, its last).
-// Nothing where it is of no kind and nothing is part of it, so that a card that says neither keeps no line for it.
+// What a card's face says of what it is and what it is part of: its kind, in the colour the kind is drawn in, the
+// release it goes out in (`releasing.ts`), the card it is part of by its title, and of a card that others are part of,
+// how many of them are done ("1 of 2 done", by the board's finished column, its last).
+// Nothing where it is of no kind, goes out in no release and nothing is part of it, so that a card that says none of
+// them keeps no line for it.
 
 import { cardKind, parentOf, partsOf, progressSaid } from '../kinds.ts';
+import { cardRelease, stateSaid } from '../releasing.ts';
 import type { Row } from '../table.ts';
 
 interface Card {
@@ -14,8 +16,8 @@ interface Card {
 }
 
 /** Whether a card has anything for this line to say. */
-export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: string | undefined): boolean {
-  return cardKind(card.more, kinds) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0;
+export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: string | undefined, releases: Row[] = []): boolean {
+  return cardKind(card.more, kinds) !== null || cardRelease(card.more, releases) !== null || parentOf(card.more) !== null || partsOf(card.id, cards, finished).parts.length > 0;
 }
 
 /**
@@ -23,18 +25,24 @@ export function hasKindLine(card: Card, kinds: Row[], cards: Card[], finished: s
  * worked out once for every card of a board (`parts`, `parent`: `longcolumns.ts`, which a board drawn a window at a
  * time says of the cards it did not read).
  */
-export function CardKind({ card, kinds, cards = [], finished, parts: counted, parent: named }: { card: Card; kinds: Row[]; cards?: Card[]; finished: string | undefined; parts?: { parts: string[]; done: number }; parent?: { id: string; title?: string } | null }) {
+export function CardKind({ card, kinds, releases = [], cards = [], finished, parts: counted, parent: named }: { card: Card; kinds: Row[]; releases?: Row[]; cards?: Card[]; finished: string | undefined; parts?: { parts: string[]; done: number }; parent?: { id: string; title?: string } | null }) {
   const kind = cardKind(card.more, kinds);
+  const release = cardRelease(card.more, releases);
   const parts = counted ?? (named === undefined ? partsOf(card.id, cards, finished) : { parts: [], done: 0 });
   const progress = progressSaid(parts);
   // What it is part of, by its title, where that is a card of the board.
   const parent = named !== undefined ? named : cards.find((one) => one.id === parentOf(card.more));
-  if (!kind && !progress && !parent) return null;
+  if (!kind && !release && !progress && !parent) return null;
   return (
     <span class="row card-kind">
       {kind && (
         <span class={`tag tag-${kind.tag} tag-small`} data-kind={kind.id} title={`Of kind ${kind.title}`}>
           {kind.title}
+        </span>
+      )}
+      {release && (
+        <span class="badge plain card-release" data-release={release.id} data-state={release.state} title={`Goes out in ${release.title} (${stateSaid(release.state).toLowerCase()})`}>
+          {release.title}
         </span>
       )}
       {progress && (

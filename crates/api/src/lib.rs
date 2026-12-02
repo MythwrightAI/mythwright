@@ -884,12 +884,14 @@ async fn take_up(app: &App) -> Result<usize> {
     setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     // A board made by an earlier version is given the table of its
-    // kinds ([`setup::kinds`]), and a project's features become cards of
+    // kinds ([`setup::kinds`]) and of its releases, empty
+    // ([`setup::released`]), and a project's features become cards of
     // its board ([`setup::featured`]), before the board is grown: a card's
     // kind names a row of that table, and the cards a feature made name
     // the card it became. Kinds from before a kind had a description are
     // given one, said as such ([`setup::kinds::described`]).
     setup::kinds::take_up(&app.engine, &app.studio).await;
+    setup::released::take_up(&app.engine, &app.studio).await;
     setup::featured::take_up(&app.engine, &app.studio).await;
     setup::kinds::described(&app.engine, &app.studio).await;
     // A project's fleet and board made by an earlier version are given
