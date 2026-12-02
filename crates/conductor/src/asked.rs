@@ -112,7 +112,11 @@ impl Engine {
 
     /// The most a run decides here. Only a run's own asking reads it (`ask`):
     /// a handler's first look and a rule are passed by or answered only by
-    /// an ending, which no count of decisions refuses.
+    /// an ending, which no count of decisions refuses. A blueprint asked
+    /// once through the API (`modules::kept::asked`) is read against
+    /// `behaviour::MOST_DECIDED` whatever the factory was given: it knows
+    /// no conductor, and only a factory that is its own test is given
+    /// another.
     pub(crate) fn most_decided(&self) -> usize {
         self.inner.most_decided.get().copied().unwrap_or(behaviour::MOST_DECIDED)
     }
