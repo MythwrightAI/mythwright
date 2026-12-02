@@ -1009,9 +1009,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706; what it lists since card 741 is
   the bell's lines, *The bell and the inbox* below, read by `ui/src/noticed.ts`) is at the top
   right of the window after Help (`client-panels.md`, *The foot and Help*), for whoever reads an
-  inbox. Its count is what waits unread on the bell (`ringing`, from `notices` of `inbox.*`), in
-  the theme's text on its ground, never the accent; with nothing ringing, a dot says something
-  waits in a channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it
+  inbox. While anything waits unread on the bell (`ringing`, from `notices` of `inbox.*`) an orange
+  dot lies over its corner (`bell-unread`), with no number (the owner's word, card 760: "don't show
+  the number just put an orange dot on it"), and its name says so (`bellCalled`: "Notifications,
+  unread"); the log's head still says how many. The orange is the theme's `--unread`, light and
+  dark, in each theme's list and in one somebody makes (`listOf`), and the client's one orange
+  besides a theme's own accent: nothing else wears it. With nothing ringing, a grey dot says
+  something waits in a channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it
   drops a log down under itself on the page's body (`placed`: right edge at the bell's, inside the
   window with an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The
   log lists the bell's lines, the latest first, a window at a time (`WINDOW`, 40; Show more reads

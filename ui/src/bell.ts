@@ -20,19 +20,16 @@
 // the keyboard goes in it. What draws it is `views/bell.tsx`.
 
 import { signal } from '@preact/signals';
-import { asListed, counted, ofConversation, whereOf } from './inbox.ts';
+import { asListed, ofConversation, whereOf } from './inbox.ts';
 import type { Line } from './inbox.ts';
 
 /** Whether the log under the bell is down. */
 export const bellOpen = signal(false);
 
 
-/** What the bell's badge says: how many notices wait unread, nothing for none, no more than two digits. */
-export const badgeOf = (unread: number): string => counted(unread);
-
-/** What the bell is called, for whoever hears it read out or points at it: what waits on it, and in channels of other workspaces. */
+/** What the bell is called, for whoever hears it read out or points at it: that something waits unread on it, as its dot says (no number), and how many in channels of other workspaces. */
 export function bellCalled(unread: number, elsewhere: number): string {
-  const box = unread > 0 ? `, ${unread} unread` : '';
+  const box = unread > 0 ? ', unread' : '';
   const away = elsewhere > 0 ? `, and ${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace` : '';
   return `Notifications${box}${away}`;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOG_TALLEST, LOG_WIDTH, badgeOf, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
+import { LOG_TALLEST, LOG_WIDTH, bellCalled, elsewhereOf, elsewhereSays, happened, listedOf, placed, stepTo } from './bell.ts';
 import type { Line } from './inbox.ts';
 
 const ME = 'user:acct_nell';
@@ -24,12 +24,11 @@ function line(id: string, over: Partial<Line> = {}, said: Partial<NonNullable<Li
   };
 }
 
-test('the bell says how many wait in no more than two digits, and nothing where none does', () => {
-  assert.deepEqual([0, 1, 42, 99, 100].map(badgeOf), ['', '1', '42', '99', '99+']);
+test('the bell is called unread, with no number, where anything waits on it, and says how many wait out of sight', () => {
   assert.equal(bellCalled(0, 0), 'Notifications');
-  assert.equal(bellCalled(3, 0), 'Notifications, 3 unread');
+  assert.equal(bellCalled(3, 0), 'Notifications, unread');
   assert.equal(bellCalled(0, 1), 'Notifications, and 1 unread in a channel of another workspace');
-  assert.equal(bellCalled(2, 5), 'Notifications, 2 unread, and 5 unread in channels of another workspace');
+  assert.equal(bellCalled(2, 5), 'Notifications, unread, and 5 unread in channels of another workspace');
 });
 
 test('the log lists the bell as it is given, leaving an archived conversation to the inbox', () => {

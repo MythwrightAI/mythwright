@@ -8,8 +8,9 @@
 // At the end of the row of tabs that reaches the window's right stand Help
 // and then the bell, in that order, with no Split button anywhere and
 // nothing of either at the side panel's foot. The bell says nothing while
-// nothing rings; named twice it says how many wait, in its count and its
-// name, and what was told counts on the inbox's place on the rail alone.
+// nothing rings; named, an orange dot (the theme's `--unread`, no number)
+// and its name say something waits, and what was told counts on the
+// inbox's place on the rail alone.
 // Pressed, it drops a log down under itself, inside the window, its right
 // edge at the bell's, and takes her nowhere: the tabs and what is shown
 // are as they were. The log lists the latest mention first, each saying
@@ -17,8 +18,8 @@
 // keyboard as it opens, the arrows, Home and End go between its lines,
 // Escape puts it away and gives the keyboard back to the bell, a press
 // outside puts it away, and the command's keys (Alt, Shift and N) drop it
-// down too. A mention pressed opens its channel and is read, the count one
-// less; Mark all read reads the rest; the other pressed opens its channel.
+// down too. A mention pressed opens its channel and is read; Mark all read
+// reads the rest, and the dot goes; the other pressed opens its channel.
 // Something said in a channel of another workspace puts a dot on the bell
 // (nothing waiting in the inbox) and a line in the log that shows that
 // workspace; Open the inbox at the log's foot shows the box in the side
@@ -116,7 +117,8 @@ try {
   const help = tail.getByRole('button', { name: /^Help/ });
   const log = page.getByRole('dialog', { name: 'Notifications', exact: true });
   const called = () => bell.getAttribute('aria-label');
-  const count = async () => ((await bell.locator('.bell-count').textContent()) ?? '').trim();
+  // Whether the orange dot says something waits unread on the bell: there is no number on it (card 760).
+  const dot = async () => String(await bell.locator('.bell-unread').count());
   const tabs = async () => (await page.locator('.tabs .tab').allInnerTexts()).map((one) => one.trim()).join(' | ');
   const showing = async () => ((await page.locator('.tab[aria-selected="true"] .truncate').first().textContent().catch(() => '')) ?? '').trim();
   const focused = () => page.evaluate(() => document.activeElement?.closest('.bell-line')?.getAttribute('data-line') ?? document.activeElement?.className ?? '');
@@ -165,30 +167,32 @@ try {
   await bell.waitFor();
   await cornered('at the usual width', 30);
   await listed(called, 'Notifications', 'the bell to say nothing waits');
-  expect('no count on the bell while nothing waits', (await count()) === '');
+  expect('no dot on the bell while nothing waits', (await dot()) === '0');
   await page.screenshot({ path: `${out}/bell-0-corner.png` });
 
-  // ---- named twice, and told something that waits on her: the bell counts what names her and nothing of what was told
+  // ---- named twice, and told something that waits on her: the bell's dot says what names her waits, and nothing of what was told
   await nell('channel', 'join', 'general').catch(() => undefined);
   await nell('post', 'general', '@ada', 'the', 'till', 'is', 'short');
-  await listed(called, 'Notifications, 1 unread', 'the bell to count the mention');
+  await listed(called, 'Notifications, unread', 'the bell to say the mention waits');
+  await listed(dot, '1', 'the orange dot on the bell');
   await cli('apply', 'tells', '--key', 'one', '--param', 'says=The night went well.');
   await page.locator('.rail .rail-inbox').and(page.getByRole('button', { name: 'Inbox, 1 unread', exact: true })).waitFor();
-  expect(`the bell not to count what was told, which waits in the inbox, got "${await called()}"`, (await called()) === 'Notifications, 1 unread');
+  expect(`the bell not to say what was told, which waits in the inbox, got "${await called()}"`, (await called()) === 'Notifications, unread');
   await nell('post', 'lobby', '@ada', 'the', 'night', 'went', 'well');
-  await listed(called, 'Notifications, 2 unread', 'the bell to count the second mention');
-  await listed(count, '2', 'the bell\'s count');
-  const neutral = await bell.locator('.bell-count').evaluate((one) => {
-    const style = getComputedStyle(one);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    const probe = document.createElement('span');
-    probe.style.color = accent;
-    document.body.append(probe);
-    const drawnAccent = getComputedStyle(probe).color;
-    probe.remove();
-    return { ground: style.backgroundColor, accent: drawnAccent };
+  const orange = await bell.locator('.bell-unread').evaluate((one) => {
+    const drawn = (colour) => {
+      const probe = document.createElement('span');
+      probe.style.color = colour;
+      document.body.append(probe);
+      const said = getComputedStyle(probe).color;
+      probe.remove();
+      return said;
+    };
+    const token = (name) => drawn(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+    const box = one.getBoundingClientRect();
+    return { ground: getComputedStyle(one).backgroundColor, unread: token('--unread'), accent: token('--accent'), words: one.textContent, width: box.width, height: box.height };
   });
-  expect(`the count drawn in the theme's own greys, not its accent: ${JSON.stringify(neutral)}`, neutral.ground !== neutral.accent);
+  expect(`the dot drawn in the theme's own orange for it, with no number: ${JSON.stringify(orange)}`, orange.ground === orange.unread && orange.ground !== orange.accent && orange.words === '' && orange.width <= 14 && orange.height <= 14);
   await page.screenshot({ path: `${out}/bell-1-counted.png` });
 
   // ---- pressed: the log drops down, and nothing else moves or opens
@@ -236,7 +240,7 @@ try {
   await log.locator('.bell-line', { hasText: 'the till is short' }).click();
   await log.waitFor({ state: 'detached' });
   await listed(showing, 'general', 'the channel where she was named to be showing');
-  await listed(called, 'Notifications, 1 unread', 'the mention read');
+  await listed(called, 'Notifications, unread', 'the mention read, the other waiting');
   await page.locator('.message', { hasText: 'the till is short' }).first().waitFor();
 
   // ---- Mark all read
@@ -247,7 +251,7 @@ try {
   await listed(called, 'Notifications', 'everything read');
   await listed(async () => String(await log.locator('.bell-line.unread').count()), '0', 'no line waiting in the log');
   expect('Mark all read to have nothing more to do', await log.getByRole('button', { name: 'Mark all read', exact: true }).isDisabled());
-  await listed(count, '', 'no count on the bell');
+  await listed(dot, '0', 'no dot on the bell');
   await page.screenshot({ path: `${out}/bell-3-all-read.png` });
 
   // ---- the other mention pressed, read: its channel
@@ -296,7 +300,7 @@ try {
 
   // ---- told again, and at a phone's width
   await nell('post', 'general', '@ada', 'the till balanced in the morning, and the float was counted twice');
-  await listed(count, '1', 'the bell\'s count again');
+  await listed(dot, '1', 'the bell\'s dot again');
   await page.setViewportSize({ width: 390, height: 844 });
   await drawn();
   // On a phone the side panel has the screen when it shows; put away, what is shown is under the row with the corner at its right.

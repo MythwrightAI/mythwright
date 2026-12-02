@@ -762,7 +762,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
-  theme colour is added to both and to `people::themes::COLOURS`.
+  theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
+  is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
+  it (card 760, the owner's one exception to no orange accents), set in each list that ships,
+  light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).

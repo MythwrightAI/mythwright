@@ -121,7 +121,7 @@ try {
 
   // ── A page under it changes: one line on her bell, which is news, and nothing in her inbox ─────
   await cli('record', 'set', tree, 'body=They climb.');
-  await page.locator('button.bell[aria-label^="Notifications, 1 unread"]').waitFor();
+  await page.locator('button.bell[aria-label^="Notifications, unread"] .bell-unread').waitFor();
   expect('nothing of it in her inbox', (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox');
   await page.locator('button.bell').click();
   const line = page.locator('.bell-log .bell-line[data-line]');
