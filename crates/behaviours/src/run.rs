@@ -38,6 +38,13 @@ pub fn behaviour() -> Stands {
             text("back"),
             "What becomes of a card whose command did not pass: `back` or `left`.",
         ),
+        (
+            "tail",
+            "int",
+            Some(json!(1200)),
+            "How many characters of the end of what a command that did not pass printed its card goes back \
+             with.",
+        ),
     ]);
     let does = [
         "place.changed",
@@ -88,15 +95,16 @@ fn ran(steps: &mut Steps) -> Option<Value> {
         ran = steps.step_with("ran", "shell", with, Value::Null, watch)?;
     }
     let printed = |path: &str| ran.text_or(path, "");
-    let comes = steps.must(
-        "comes",
-        "segments.ran",
-        json!({
-            "item": item, "command": command, "ok": ran.ok, "fails": steps.about("fails"),
-            "printed": printed("/stdout"), "also": printed("/stderr"), "why": ran.error.clone().unwrap_or_default(),
-            "unrun": at.at("/why"),
-        }),
-    )?;
+    let mut asked = json!({
+        "item": item, "command": command, "ok": ran.ok, "fails": steps.about("fails"),
+        "printed": printed("/stdout"), "also": printed("/stderr"), "why": ran.error.clone().unwrap_or_default(),
+        "unrun": at.at("/why"),
+    });
+    // As much of what it printed as the row says, where it says.
+    if steps.int("tail") > 0 {
+        asked["tail"] = steps.about("tail");
+    }
+    let comes = steps.must("comes", "segments.ran", asked)?;
     if !record_to.is_empty() && ran.ran() {
         let dir = at.at("/dir").clone();
         let head = steps.step("head", "place.head", json!({ "item": item, "dir": dir }))?;

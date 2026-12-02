@@ -625,6 +625,7 @@ fn what_a_commands_ending_comes_to_is_said_by_how_it_went_and_what_its_row_says_
         ok,
         fails: fails.into(),
         printed: printed.into(),
+        tail: 0,
         why: String::new(),
         unrun: String::new(),
     };
@@ -684,6 +685,9 @@ fn what_a_commands_ending_comes_to_is_said_by_how_it_went_and_what_its_row_says_
     let long = format!("{}the end", "x".repeat(5000));
     let (_, said) = ran(&asked(false, "", &long)).unwrap();
     assert!(said.len() < 1300 && said.ends_with("the end"), "{}", said.len());
+    // As much as its row says, where it says.
+    let (_, said) = ran(&Ran { tail: 3000, ..asked(false, "", &long) }).unwrap();
+    assert!(said.len() > 3000 && said.len() < 3100 && said.ends_with("the end"), "{}", said.len());
     let why = ran(&asked(false, "retry", "")).unwrap_err();
     assert!(why.starts_with("Tests says `fails` is `retry`"), "{why}");
 }

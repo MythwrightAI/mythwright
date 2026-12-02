@@ -741,6 +741,7 @@ fn round_of(steps: &Steps, id: &str, card: &Did, turn: &Did) -> Value {
         "finish": row_or(steps, "finish", json!([])),
         "later": row_or(steps, "later", json!([])),
         "lasts": row_or(steps, "lasts", json!("")),
+        "again_most": row_or(steps, "again_most", json!(1)),
         "from": row_text(steps, "column"),
         "push": row(steps, "push"),
         "fetch": row(steps, "fetch"),

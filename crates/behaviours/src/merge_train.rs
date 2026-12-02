@@ -40,10 +40,6 @@ pub const NAME: &str = "std/merge-train";
 pub const KEEPER: &str = "std/merge-train-keeper";
 pub const VERSION: &str = "1";
 
-/// How many times at most one train is gathered in one run: once, again
-/// for each card sent back, and again where `into` moved meanwhile.
-const ATTEMPTS: usize = 12;
-
 /// How many things a card's own instance hears at most while it waits on
 /// its train: what became of it, and each time somebody routed it.
 const HEARD: usize = 16;
@@ -491,7 +487,7 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
     // train (keyed by what set the train off), so that a cancel heard while
     // they run cuts them off.
     let seq = plan.view.heard.get("seq").and_then(Value::as_u64).unwrap_or_default();
-    let gates = json!({
+    let mut gates = json!({
         "blueprint": behaviour::named(gating::NAME, gating::VERSION),
         "as": format!("gates-{seq}-{tag}"),
         "with": {
@@ -499,6 +495,9 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
             "cwd": text_at(&gathered, "/dir"), "cards": group.join(" "),
         },
     });
+    if merging.rerun_most != merging::RAN {
+        gates["with"]["runs"] = json!(merging.rerun_most);
+    }
     let ran = match plan.tried(&format!("gates-{tag}"), "call", gates)? {
         Ok(ran) if ran.get("error").is_none() => Ok(ran.clone()),
         Ok(ran) => Err(text_at(ran, "/error").to_string()),
@@ -558,7 +557,7 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
     // whole, so what is merged first is the same however they arrived.
     let mut group = ids(&riding);
     group.sort_by_key(|card| (card.len(), card.clone()));
-    for attempt in 1..=ATTEMPTS {
+    for attempt in 1..=merging.train_most {
         if group.is_empty() {
             break;
         }
@@ -669,7 +668,11 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
         }
     }
     for card in std::mem::take(&mut group) {
-        let why = format!("{} was gathered {ATTEMPTS} times and never landed", name_of(merging));
+        let times = match merging.train_most {
+            1 => "once".to_string(),
+            most => format!("{most} times"),
+        };
+        let why = format!("{} was gathered {times} and never landed", name_of(merging));
         say(plan, "train.left", &card, "stuck", &why)?;
     }
     plan.needed("landed", "set", json!({ "riding": [] }))?;

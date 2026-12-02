@@ -84,6 +84,12 @@ pub fn behaviour() -> Stands {
         ("finish", "list", list(), "How a card is finished here: each step its agent sees to first."),
         ("later", "list", list(), "With `finish`: what somebody else checks after its agent."),
         ("lasts", "text", text(""), "How long its agent's turn may take, as `45m`; no bound, if empty."),
+        (
+            "again_most",
+            "int",
+            int(1),
+            "How often at most its agent is given it again for being nearly done, or for its time running out.",
+        ),
     ]);
     let does = ["board.get", "place.make", "channel.post", "record.said", "text.put"];
     let meta = meta(
@@ -175,6 +181,7 @@ fn worked(steps: &mut Steps) -> Option<Value> {
         "finish": steps.about("finish"),
         "later": steps.about("later"),
         "lasts": steps.text("lasts"),
+        "again_most": steps.about("again_most"),
         "prompt": asks.at("/text"),
         "stays": "in doing",
     });

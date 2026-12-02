@@ -28,9 +28,14 @@ use crate::merge_each::Came;
 use crate::plan::{Plan, text_at};
 use crate::routes;
 
-/// How often at most a card or a train is gathered again onto a branch
-/// that moved while it was gathered, in one asking.
+/// How often at most a card is gathered onto a branch that moved while it
+/// was gathered, in one asking, where its row says nothing (`regather_most`).
 pub(crate) const AGAIN: usize = 3;
+
+/// How many times at most a train is gathered in one run, where its row
+/// says nothing (`train_most`): once, again for each card sent back, and
+/// again where `into` moved meanwhile.
+pub(crate) const ATTEMPTS: usize = 12;
 
 /// What a stage's row sets a merge behaviour to.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,6 +65,20 @@ pub(crate) struct Merging {
     /// Where a train's branch is sent once it lands, where the fleet says.
     pub push: bool,
     pub remote: String,
+    /// How many times at most: a card is gathered onto `into` where it
+    /// moved meanwhile (`regather_most`), a check that never exited is
+    /// begun (`rerun_most`), and a train is gathered in one run
+    /// (`train_most`); and how many files that conflict are named to
+    /// whoever works a card (`conflicts_named`, 0 for the verdict's own).
+    pub regather_most: usize,
+    pub rerun_most: usize,
+    pub train_most: usize,
+    pub conflicts_named: i64,
+}
+
+/// A cell that says how many, where it says one more than nothing.
+fn most(row: &Value, name: &str, otherwise: usize) -> usize {
+    row.get(name).and_then(Value::as_u64).filter(|most| *most > 0).map_or(otherwise, |most| most as usize)
 }
 
 pub(crate) fn cell<'v>(row: &'v Value, name: &str) -> &'v str {
@@ -93,13 +112,17 @@ pub(crate) fn of_rows(rows: &[Value], here: &str) -> Merging {
         after: or("after", ""),
         after_fail: or("after_fail", "card"),
         routes: or("routes", routes::NAME),
-        size: row.get("size").and_then(Value::as_u64).filter(|size| *size > 0).unwrap_or(4) as usize,
+        size: most(&row, "size", 4),
         wait: or("wait", "15m"),
         gates: or("gates", ""),
         on_fail: or("on_fail", "back"),
         fixer: or("fixer", ""),
         push: row.get("push").and_then(Value::as_bool).unwrap_or(false),
         remote: or("remote", "origin"),
+        regather_most: most(&row, "regather_most", AGAIN),
+        rerun_most: most(&row, "rerun_most", RAN),
+        train_most: most(&row, "train_most", ATTEMPTS),
+        conflicts_named: most(&row, "conflicts_named", 0) as i64,
         rows,
         row,
     }
@@ -127,7 +150,7 @@ pub(crate) fn into_branch(
     merging: &Merging,
 ) -> Option<Result<Value, String>> {
     let here = plan.columns().0;
-    for nth in 1..=AGAIN {
+    for nth in 1..=merging.regather_most {
         let place = place_for(item, &here, nth);
         let gathered = json!({ "item": place, "items": [item], "onto": into, "start": "HEAD" });
         let gathered = match plan.tried(&format!("gathered-{nth}"), "place.gather", gathered)? {
@@ -165,7 +188,8 @@ pub(crate) fn into_branch(
             _ => return Some(Ok(json!({ "came": "stuck", "why": text_at(&forwarded, "/why") }))),
         }
     }
-    let why = format!("{into} moved on each of the {AGAIN} times {item} was gathered onto it");
+    let why =
+        format!("{into} moved on each of the {} times {item} was gathered onto it", merging.regather_most);
     Some(Ok(json!({ "came": "stuck", "why": why })))
 }
 
@@ -181,15 +205,16 @@ pub(crate) fn printed(ran: &Value) -> String {
 }
 
 /// How many times a command is begun that could not come to an end (one
-/// cut off by a stop, or that could not be started): every exit is an
-/// answer, so one that has no exit is begun again under a key of its own.
+/// cut off by a stop, or that could not be started), where the row says
+/// nothing (`rerun_most`): every exit is an answer, so one that has no
+/// exit is begun again under a key of its own.
 pub(crate) const RAN: usize = 3;
 
-/// A command of the row's, a check, run as `key` until it exits, or why
-/// it never did; `None` while it is in hand.
-pub(crate) fn ran(plan: &mut Plan<'_>, key: &str, with: Value) -> Option<Result<Value, String>> {
+/// A command of the row's, a check, run as `key` until it exits, begun at
+/// most `most` times, or why it never did; `None` while it is in hand.
+pub(crate) fn ran(plan: &mut Plan<'_>, key: &str, with: Value, most: usize) -> Option<Result<Value, String>> {
     let mut why = String::new();
-    for nth in 1..=RAN {
+    for nth in 1..=most.max(1) {
         let key = if nth == 1 { key.to_string() } else { format!("{key}-again-{nth}") };
         match plan.tried(&key, "shell", with.clone())? {
             Ok(ran) => return Some(Ok(ran.clone())),
@@ -206,7 +231,7 @@ pub(crate) fn after(plan: &mut Plan<'_>, item: &str, merging: &Merging, came: &m
         return Some(());
     }
     let ran = json!({ "run": merging.after, "env": { "CARD": item }, "ok_codes": every_code() });
-    let ran = self::ran(plan, "after", ran)?;
+    let ran = self::ran(plan, "after", ran, merging.rerun_most)?;
     let (code, words) = match &ran {
         Ok(ran) => (ran.get("code").and_then(Value::as_i64).unwrap_or(-1), printed(ran)),
         Err(why) => (-1, why.clone()),
