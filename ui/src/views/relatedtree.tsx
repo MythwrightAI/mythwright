@@ -24,6 +24,7 @@ import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Collection, Project } from '../api.ts';
 import { fileOf } from '../library.ts';
+import { byHand } from '../byhand.ts';
 import { covers } from '../holds.ts';
 import { nodeFold, oneCalled, treeOf, underOf } from '../related.ts';
 import { tableCalled } from '../called.ts';
@@ -47,7 +48,7 @@ const writing = signal<{ at: string; table: string } | null>(null);
 /** Whether the reader may write a record of a table: what writing any record takes, and what the table says it takes beside. */
 function mayWrite(table: Collection): boolean {
   const held = me.value?.principal.scopes ?? [];
-  return table.by_hand !== false && covers(held, 'records:write') && (!table.takes || covers(held, table.takes));
+  return byHand(table) && covers(held, 'records:write') && (!table.takes || covers(held, table.takes));
 }
 
 /** The tab a record opens as, where it opens as one of its own: a document's file. */

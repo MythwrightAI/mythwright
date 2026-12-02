@@ -207,6 +207,7 @@ described in docs/extensions.md."
 {cli} record remove <record>
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
+{cli} record kept <project> <collection> by-hand|kept
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
@@ -277,6 +278,16 @@ until somebody calls it something else, and `--usual` goes back to that,
 or to its name. Its name is what blueprints, scripts and its address
 know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
+
+`kept` says a table's rows are written only by the commands and
+blueprints that keep it (a row for each run of a script, say): the
+client then offers no new row, no cell to change and no column to add,
+and says so at its head; `{cli} record add` and a blueprint write its
+rows as before. `by-hand` has people write them again. It takes
+changing the table's columns. A table its blueprint declares
+`by_hand: false` stays kept for as long as it is declared so, and is
+refused `by-hand` in a sentence naming that blueprint. A board, a
+library and mockups have pages of their own and are neither.
 
 `views` lists the ways of looking at a table that you see, each shared or
 private, and whether you changed it and kept that to yourself. A view you

@@ -287,6 +287,15 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what it is called now; left out where it is called by its name again")
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
+            "collection.by_hand",
+            "Somebody who may change a table's columns said its rows are written by what keeps it, and the client \
+             offers nothing that writes one, or said people write them again. Heard by whoever may read the table.",
+        )
+        .field("project", String, "the project")
+        .field("name", String, "the collection, by its name")
+        .field("by_hand", Bool, "whether people write its rows now")
+        .field("by", String, "who said so, as an actor"),
+        EventSpec::new(
             "collection.fields",
             "Somebody who looks at a collection changed its columns: added one, called one something else, changed what one holds or offers, or took one away.",
         )

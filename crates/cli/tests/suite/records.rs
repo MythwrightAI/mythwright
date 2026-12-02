@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
+            "try list, add, show, set, comment, attach, attachments, detach, title, kept, views, share or remove"
         ),
         "{}",
         unknown.err
@@ -646,4 +646,46 @@ async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_fro
     );
     let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
     assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
+}
+
+/// A table of notes people write, and one of runs its blueprint declares written by what keeps it.
+const KEPT: &str = "blueprint: kept
+permissions: [projects]
+steps:
+  notes:
+    do: collection.ensure
+    with:
+      name: notes
+      fields: { title: { type: text, required: true } }
+  runs:
+    do: collection.ensure
+    with:
+      name: runs
+      by_hand: false
+      fields: { title: { type: text, required: true } }
+";
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_and_by_hand_again() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("kept.bp");
+    std::fs::write(&file, KEPT).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    let kept = rig.run(&["record", "kept", "shop", "notes", "kept"]).await.ok();
+    assert!(kept.contains("the rows of `notes` of `shop` are written by what keeps it"), "{kept}");
+    // Its rows are added from here as before.
+    let added = rig.run(&["record", "add", "shop", "notes", "title=Shelving"]).await.ok();
+    assert!(added.contains("shop-notes-1"), "{added}");
+    let back = rig.run(&["record", "kept", "shop", "notes", "by-hand"]).await.ok();
+    assert!(back.contains("the rows of `notes` of `shop` are written by hand"), "{back}");
+    // A word that is neither is refused before anything is asked; a table its blueprint declares kept stays so.
+    let neither = rig.run(&["record", "kept", "shop", "notes", "sometimes"]).await;
+    assert!(neither.code != 0 && neither.err.contains("`sometimes` is neither"), "{}", neither.err);
+    let declared = rig.run(&["record", "kept", "shop", "runs", "by-hand"]).await;
+    assert!(
+        declared.code != 0 && declared.err.contains("declared by the blueprint `kept`"),
+        "{}",
+        declared.err
+    );
 }
