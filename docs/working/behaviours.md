@@ -1210,6 +1210,16 @@ crate's suite, one thread:
 | A `for (;;) {}` stopped by its 400 million of fuel | 22 to 25 ms | 23 ms |
 | A script that grows without end, stopped at 64 MB | 112 to 128 ms, "out of memory" thrown | 123 ms |
 
+Measured again on 2026-12-02, once the engine was compiled as the program
+is built, for the least of its kind of processor (on x86-64, nothing past
+SSE2) where these were taken with code for this machine's processor: a
+fresh call of a small review (the modules suite's `REVIEW_JS`), 200 calls
+five times on one thread in a debug build, came to 579 to 612 µs with the
+engine as the build compiled it, and 597 to 625 µs with the engine
+compiled here with this processor's features, in the same session. The
+interpreter the engine is does not gain from them, and the row above
+stands.
+
 What that means:
 
 - **A fresh call is cheap enough for card work.** A card's review asks its
