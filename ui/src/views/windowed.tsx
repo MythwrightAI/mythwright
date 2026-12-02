@@ -31,6 +31,7 @@ import { isScopes } from '../scopes.ts';
 import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
 import type { Field, Named, Row, Sort } from '../table.ts';
 import { openNamed } from './relation.tsx';
+import { signs } from './signs.tsx';
 import { classes } from '../util.ts';
 import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
 import { markSaid, said as liveSaid } from '../rowslive.ts';
@@ -237,8 +238,18 @@ export function TableLayout(props: TableProps) {
                 ) : here ? (
                   <Editing field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
-                  <button class="cell" tabIndex={-1} aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`} onClick={() => setEditing({ row: row.id, field: field.name, band })}>
-                    <span class="cell-words">
+                  <button
+                    class="cell"
+                    tabIndex={-1}
+                    aria-label={`${heading(field)} of ${said(title && row.data[title.name]) || row.id}`}
+                    onClick={(event) => {
+                      // A relation's words are a link to what they name; the rest of the cell is how its value is chosen.
+                      const linked = field.kind === 'record' && props.of && (event.target as Element).closest('.cell-linked') ? named(field, value, props.named ?? {}) : null;
+                      if (linked && !linked.gone && props.of) return openNamed(props.of.project, field.of[0] ?? '', linked.id, props.named?.[field.of[0] ?? '']?.rows);
+                      setEditing({ row: row.id, field: field.name, band });
+                    }}
+                  >
+                    <span class={classes('cell-words', field.kind === 'record' && props.of && 'cell-linked')}>
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
                   </button>
@@ -718,8 +729,8 @@ function OpensNamed({ project, field, value, named: others }: { project: string;
   if (!one || one.gone) return null;
   const of = field.of[0] ?? '';
   return (
-    <button class="grid-open-named" aria-label={`Open ${one.words}`} title={`Open ${one.words}, of ${of}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
-      Open
+    <button class="grid-open-named" aria-label={`Go to ${one.words}`} title={`Go to ${one.words}, of ${of}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
+      {signs.openOut(13)}
     </button>
   );
 }
