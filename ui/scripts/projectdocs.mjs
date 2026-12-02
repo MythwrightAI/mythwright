@@ -14,12 +14,14 @@
 // the project, so that no two read the same. What was open is open after the
 // page is loaded again; the panel's box finds a project's documents by the
 // project; Expand all and Collapse all have the section; a document is
-// carried under another by keys and back, and a wiki is offered no library to be
-// moved into. A project called something else is called so there at once.
+// carried under another by keys and back, unfolded as it was, and a wiki is
+// offered no library to be moved into. Neither a reload while the pages are being
+// read nor a reading that is not answered lets go of what was open, or of a page
+// lately opened. A project called something else is called so there at once.
 // Nell's panel says nothing of Safe or of the diary. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -73,7 +75,7 @@ try {
   await cli('page', 'make', 'Handbook', '--body', 'Where everything is.');
   for (const name of ['Shop', 'Till', 'Life', 'Safe']) await cli('project', 'create', '--bare', name);
   const written = {
-    shop: { 'docs/about.md': '# About it\n\nA shop.\n', 'docs/welcome.md': '# Welcome\n\nTo the shop.\n', 'docs/guides/install.md': '# Installing it\n\nRun it.\n' },
+    shop: { 'docs/about.md': '# About it\n\nA shop.\n', 'docs/welcome.md': '# Welcome\n\nTo the shop.\n', 'docs/welcome/hours.md': '# The hours\n\nNine to five.\n', 'docs/guides/install.md': '# Installing it\n\nRun it.\n' },
     till: { 'docs/welcome.md': '# Welcome\n\nTo the till.\n' },
     life: { 'days/monday.md': '# Monday\n\nIt rained.\n', 'weeks/first.md': '# The first week\n\nShort.\n', 'diary/told.md': '# Told nobody\n\nNothing.\n' },
     safe: { 'ledger/sums.md': '# Sums\n\nMany.\n' },
@@ -204,25 +206,54 @@ try {
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   // ── A document is carried under another by keys, and back, as it was ────
+  // Its tab follows it each time, opened where it went and left before its file is read there: nothing is written to it.
+  await page.route(/\/api\/projects\/shop\/file\?/, () => {});
+  await unfold(panel, 'Welcome');
+  await shown(line('shop-docs:welcome:hours'), 'the page under the welcome');
   await line('shop-docs:welcome').focus();
   await page.keyboard.press('Alt+ArrowRight');
   await shown(line('shop-docs:about:welcome'), 'the welcome carried under the document above it, its file with it');
+  await shown(line('shop-docs:about:welcome:hours'), 'the welcome unfolded where it went, as it was');
   await line('shop-docs:about:welcome').focus();
   await page.keyboard.press('Alt+ArrowLeft');
   await shown(line('shop-docs:welcome'), "the welcome carried back to the project's line");
+  await shown(line('shop-docs:welcome:hours'), 'and unfolded there');
 
   // ── What was open is open again, and the panel's buttons have it ────────
-  const open = ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '-Till'];
+  const open = ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '---The hours', '-Till'];
   await reads(panel, open, 'the welcome directly under Shop');
+  // The page is loaded again while the pages are being read: that reading is given up as the page goes, and says nothing
+  // of which pages there are, so what was open is not let go of for it.
+  let began;
+  const beginning = new Promise((done) => (began = done));
+  await page.route('**/api/pages', () => began());
+  await cli('page', 'icon', 'shop-docs:about', '📘');
+  await beginning;
+  await page.reload({ waitUntil: 'commit' });
+  await page.unroute('**/api/pages');
+  await page.unroute(/\/api\/projects\/shop\/file\?/);
   await page.reload();
   await side(page, 'Pages');
   await reads(panel, open, 'the section, and what was open in it, as it was left');
+  expect('the welcome as it was written', (await readFile(join(data, 'projects', 'shop', 'docs', 'welcome.md'), 'utf8')) === written.shop['docs/welcome.md']);
+  // A reading the daemon did not answer is no reading either: the next that is says what there is, and it is as it was.
+  const recents = () => page.evaluate(() => Object.values(localStorage).filter((kept) => kept.includes('"topic"') && kept.includes('@-topics-')).length);
+  expect('the handbook among what was lately opened', (await recents()) > 0);
+  await page.route('**/api/pages', (route) => route.abort());
+  const refused = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/pages'));
+  await cli('page', 'icon', 'shop-docs:about', 'none');
+  await refused;
+  await page.unroute('**/api/pages');
+  await cli('page', 'icon', 'shop-docs:about', '📘');
+  await reads(panel, open, 'what was open, after a reading that was not answered');
+  expect('the handbook still among what was lately opened', (await recents()) > 0);
+
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
   await reads(panel, ['Handbook', 'Project documents'], 'the section folded by Collapse all');
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await reads(
     panel,
-    ['Handbook', 'Project documents', '-Life', '--Days', '---Monday', '--Diary', '---Told nobody', '--Weeks', '---The first week', '-Safe', '--Sums', '-Shop', '--About it', '--guides', '---Installing it', '--Welcome', '-Till', '--Welcome'],
+    ['Handbook', 'Project documents', '-Life', '--Days', '---Monday', '--Diary', '---Told nobody', '--Weeks', '---The first week', '-Safe', '--Sums', '-Shop', '--About it', '--guides', '---Installing it', '--Welcome', '---The hours', '-Till', '--Welcome'],
     'every line of it unfolded by Expand all',
   );
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();

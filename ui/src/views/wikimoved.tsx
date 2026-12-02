@@ -15,9 +15,9 @@
 
 import { useState } from 'preact/hooks';
 import { says, wordsOf } from '../matching.ts';
-import { TOPICS } from '../folds.ts';
+import { documentFoldsMoved, TOPICS } from '../folds.ts';
 import { workspaces } from '../spaces.ts';
-import { closeTab, openTab, projects, tabKey, tabs } from '../store.ts';
+import { closeTab, openTab, projects, tabKey, tabs, turned, turnedTo } from '../store.ts';
 import { lineOf, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi } from '../topicsread.ts';
@@ -36,9 +36,15 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 /** What the top is said as among the places a page could go. */
 const TOP = 'A wiki of its own';
 
-/** A document moved is its file moved (card 735): a tab open on it follows it there. */
-export function followMoved(was: TopicLine | undefined, moved: TopicLine): void {
+/**
+ * A document moved is its file moved (card 735): a tab open on it follows it there, and so do its folds and those of
+ * the pages under it, whose ids changed with it. `folds` is what was unfolded before it was moved: since then the pages
+ * were read, and the folds of ids that are no page's let go of.
+ */
+export function followMoved(was: TopicLine | undefined, moved: TopicLine, folds: ReadonlySet<string>): void {
   if (was?.kind !== 'document' || !was.project || !was.file || !moved.file || moved.file === was.file) return;
+  const open = documentFoldsMoved(folds, was.id, moved.id);
+  if (open.length > 0) turnedTo(new Set([...turned.value, ...open]));
   const old = tabKey({ kind: 'file', project: was.project, path: was.file });
   if (!tabs.value.some((open) => tabKey(open) === old)) return;
   openTab({ kind: 'file', project: was.project, path: moved.file });
@@ -67,11 +73,12 @@ export function WikiMoved({ page, onClose }: { page: TopicLine; onClose: () => v
     if (move.here || busy) return;
     setBusy(true);
     setWrong(null);
+    const folds = turned.peek();
     try {
       const into = move.kind === 'top' ? null : move.id;
       const moved = lineOf(await topicsApi.move(page.id, into, null));
       await readTopics();
-      followMoved(page, moved);
+      followMoved(page, moved, folds);
       // Where it went is unfolded, so that it is in view there.
       if (into) unfolded(TOPICS.page(into));
       onClose();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHANNELS, channelsUnfolded, FACTORY_FOLDS, foldedAll, groupFoldsGone, ofChannels, ofTopicsPanel, openedByName, ofResources, projectFold, projectsFolderFold, resourcesFolds, SECTIONS, startsUnfolded, STARTS_UNFOLDED, TOPICS, topicFoldsGone, topicsUnfolded, turnedNow, unfoldedAll } from './folds.ts';
+import { CHANNELS, channelsUnfolded, documentFoldsMoved, FACTORY_FOLDS, foldedAll, groupFoldsGone, ofChannels, ofTopicsPanel, openedByName, ofResources, projectFold, projectsFolderFold, resourcesFolds, SECTIONS, startsUnfolded, STARTS_UNFOLDED, TOPICS, topicFoldsGone, topicsUnfolded, turnedNow, unfoldedAll } from './folds.ts';
 
 test('the fold a project\'s things were gathered under is not kept, open or shut, and the rest is as it was', () => {
   const kept = ['project:shop:app', 'project:shop:repo', 'channel:ch_1'];
@@ -206,6 +206,11 @@ test("Project documents in the Pages panel and a project in it with several libr
   assert.deepEqual(foldedAll([TOPICS.documents, TOPICS.project('life'), CHANNELS.archived], ofTopicsPanel), [CHANNELS.archived]);
   // The fold of a project none of whose libraries is there is dropped with those of pages that are not; the section's never is.
   assert.deepEqual(topicFoldsGone([TOPICS.documents, TOPICS.project('life'), TOPICS.project('gone')], [], ['life']), [TOPICS.project('gone')]);
+});
+
+test("a document's folds, and those of the pages under it, go with it as it is carried, and nobody else's", () => {
+  const kept = [TOPICS.page('shop-docs:a'), TOPICS.page('shop-docs:a:b'), TOPICS.page('shop-docs:ab'), TOPICS.page('shop-docs'), TOPICS.documents];
+  assert.deepEqual(documentFoldsMoved(kept, 'shop-docs:a', 'shop-docs:c:a'), [TOPICS.page('shop-docs:c:a'), TOPICS.page('shop-docs:c:a:b')]);
 });
 
 test('what a browser kept of the Messaging panel\'s two nodes is dropped as it is read, since neither folds anything now, and its closed topics are kept', () => {

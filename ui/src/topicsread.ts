@@ -142,8 +142,11 @@ export function readTopics(): Promise<void> {
     },
     () => {
       if (mine !== asked) return reading ?? undefined;
-      topics.value = [];
+      // Said to be unread before it is emptied: an empty list that was read says every page is gone, and what is kept of
+      // pages (the panel's folds, what was lately opened) would be let go of, by a reading the daemon did not answer or
+      // one given up as the page was loaded again.
       topicsRead.value = false;
+      topics.value = [];
     },
   );
   return reading;

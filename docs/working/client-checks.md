@@ -558,8 +558,9 @@ part of itself; that one is not run alone.
   documents, closed, and nothing called Docs; a line a project by name, one library's documents directly under its
   project and a line for each of several; what a line opens, and several's name only folding; the project said by a
   document's crumbs, a line and a tab pointed at and the pages offered for a link; Move to… of a wiki offering no
-  library; a document carried under another by keys and back; what was open open after a reload, Collapse all and Expand
-  all, the panel's box; a project renamed; nothing of a private library, or of a project with no other, to whoever may
+  library; a document carried under another by keys and back, unfolded as it was, its file as it was written though its tab
+  left it before it was read; what was open open after a reload while the pages are being read and after a reading not
+  answered, a page in Recents too; Collapse all and Expand all, the panel's box; a project renamed; nothing of a private library, or of a project with no other, to whoever may
   not read it.
 - `onepage.mjs`: one page view for every page (card 735): a page of a wiki and a library's document
   each with the top row and its gear, the title written in place, the editor written in at once,

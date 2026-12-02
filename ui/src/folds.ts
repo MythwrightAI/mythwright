@@ -266,6 +266,15 @@ export function topicFoldsGone(kept: Iterable<string>, pages: Iterable<string>, 
   return [...kept].filter((one) => /^channels:topics:(page|project):/.test(one) && !there.has(one));
 }
 
+/**
+ * The folds among what is kept of a library's document known by `was`, and of the pages under it, as they are called
+ * once it is known by `is`: its id, and theirs, begin with where it is, and it was carried elsewhere.
+ */
+export function documentFoldsMoved(kept: Iterable<string>, was: string, is: string): string[] {
+  const fold = TOPICS.page(was);
+  return [...kept].filter((one) => one === fold || one.startsWith(`${fold}:`)).map((one) => `${TOPICS.page(is)}${one.slice(fold.length)}`);
+}
+
 /** What the Channels panel draws, as much as says what of it folds. */
 export interface Drawn {
   /** Whether anything is pinned, which is a branch then. */
