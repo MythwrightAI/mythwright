@@ -306,6 +306,12 @@ async fn a_kind_is_checked_against_what_its_event_carries_and_one_that_ships_is_
     .await;
     assert_eq!((&made["kind"]["says"], &made["kind"]["whom"]), (&json!(""), &json!(["members"])));
     does(&rig, &rig.token, Method::DELETE, "/api/notices/kinds/columns.set", json!(null)).await;
+    // The factory's own news, as it ships, says and opens only what its event carries, to everybody.
+    for name in ["factory.upgraded", "parts.waiting", "parts.refused", "package.broken"] {
+        let path = format!("/api/notices/kinds/{name}");
+        let kept = does(&rig, &rig.token, Method::PUT, &path, json!({ "told": true })).await;
+        assert_eq!(kept["kind"]["whom"], json!(["everybody"]), "{name}: {kept}");
+    }
 }
 
 #[tokio::test]
