@@ -11,6 +11,65 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ## Topics and wikis
 
+### Pages, and a page's discussion (card 733)
+
+- **People see Pages wherever they saw Topics** (the owner, 2026-12-01: "topics
+  can be components of a page / or a certain type of page", and of the options
+  "every page can have a discussion"): the rail's and the side panel's Pages,
+  `mw page` (`mw topic` is gone, no alias), `mw help page`, the guide
+  `docs/pages.md` (`guides/pages.md`), `/api/pages…` (answers `{ "pages" }`,
+  `{ "page", "replies", "path", "pages" }`, a save `{ "page" }`), the client's
+  address `/page/<wiki>/<page>` (`page` is a word no project may take; an
+  address `/topic/…` of before still opens). The code keeps `topic` as it keeps
+  `behaviour` behind "blueprint": the crate `topics`, the table `topics` and so
+  the ids `@-topics-12`, the model `topic`, the events `topic.*`, the tab kind
+  `topic`, a link `[words](topic:<id>)`, the fold and store keys, `std/topics`.
+  The API's `/api/pages/way` and `/api/pages/preview` are a library's served
+  pages, older than this; static routes win, so a page titled `way` or
+  `preview` is read by its id.
+- **A page's discussion** is its replies to the page as a whole, its answer,
+  its status and its followers: a field of the row, `discussion` (a flag of the
+  model `topic`, set aside from views; `kernel::topics::DISCUSSION`), changed
+  at any door a field is (`PATCH /api/records/{id}`, the Details' switch,
+  `mw page discussion <page> on|off`). It reads on unless the row says
+  `false` (`discussion_of`), so a page given back from the Trash as it was
+  kept before, or a row written by a program from before, has its discussion;
+  the topics' fourth table step wrote `true` into every topic there was, so a
+  table's view shows it so. A page is made with it off, unless made as a
+  discussion (`discussion: true`, New discussion, `--discussion`) or with a
+  status (a question is a discussion): `Topics::make`, `make_under`.
+- **Off, nothing of a discussion is taken.** `status_of` reads none (how a
+  question stands is its discussion's; the stored status comes back as it is
+  switched on, and `status_said` compares the stored ones, so switching says
+  no status event). Answering and following are refused by the keeper
+  (`Topics::answered`, `follow`, `may_follow`, asked before any follow is
+  written), and anything said on the page as a whole, by every door, by the
+  studio asking the model's keeper (`Written::quiet`, in `Records::say_on`),
+  each with `kernel::topics::no_discussion`'s sentence naming the command that
+  switches it on. What is said on a few of its words (`anchor`), and what
+  answers that (`Records::on_words` walks the chain to its top), and an
+  agent's answer to what it was asked, are taken either way, as a document's
+  comments are. Switching says `topic.discussion.on` or `.off`, which a
+  follower is told of (`tells_followers`, `change_said`).
+- **The forum's views list the pages whose discussion is on**:
+  `GET /api/pages?discussion=on|off&status=<status>&followed=true`
+  (`topics::Narrowed`), `mw page list --discussions --status S --followed`;
+  `GET /api/following` leaves out a page whose discussion is off (the follow
+  is kept, and listed again as it is switched on).
+- **In the client** (`views/wikitree.tsx`) the panel's `+` offers New page and
+  New discussion, and each page's menu both under it; the Details list has
+  Discussion first, a switch (`.topic-details-discussion`), and says Status
+  and Followers only while it is on. A page whose discussion is off is an
+  article whatever it says (`partsOf`), has no Follow at its head, and its
+  Comments draw only what was said on its words (`onWordsOnly` in
+  `replies.ts`) with no box for the page as a whole. `pagediscussion.mjs`
+  checks it.
+- **A site's route says `page`** (`design::site`, `designsite.ts`), where it
+  said `topic`: a route that still says `topic` is read as `page`, and the file
+  is written with `page` the first time the daemon reads it for the site
+  (`site::renamed`, from `served::sites::design_of`), the key alone renamed
+  where it can be, the rest as it was written.
+
 ### Where topics are kept
 
 - Topics are a table of the factory's own. A table's place is a project id or
@@ -27,11 +86,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   by whoever manages the factory (`topics::Topics::make`); a member is told so.
 - A topic's body and summary are `document` fields (Markdown in the row,
   512 KB at most). Topics are readable by whoever reads records; per-topic
-  view permissions are not built. `mw topic`, `/api/topics`.
+  view permissions are not built. `mw page`, `/api/pages`.
 - A topic's status is optional: a row whose `status` is empty has none
   (`kernel::topics::status_of`), which is how one is made where nothing is
-  said (`Topics::make`, `make_under`, `POST /api/topics` `status`,
-  `mw topic make --status`, only `open` or `standing`: `made_status`). Use
+  said (`Topics::make`, `make_under`, `POST /api/pages` `status`,
+  `mw page make --status`, only `open` or `standing`: `made_status`). Use
   one for a question; a wiki's page or a gathering thread needs none. None
   is handed as `status: null`, named in no agent's prompt, and answering is
   refused (`not_a_question`, checked under the topic's turn in
@@ -79,9 +138,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   so reading a page's place needs no tree walk. The tree is read from a few
   cells and no body (`Collections::cells`). A topic an earlier version made
   has no `parent` and is a wiki; nothing is written for it.
-- `POST /api/topics` takes `under`; `POST /api/topics/{id}/move` takes
-  `{ under: <page>|null, before? }`; `GET /api/topics/{id}` returns `path` and
-  `pages`; `mw topic make --under`, `mw topic move --under|--top [--before]`.
+- `POST /api/pages` takes `under`; `POST /api/pages/{id}/move` takes
+  `{ under: <page>|null, before? }`; `GET /api/pages/{id}` returns `path` and
+  `pages`; `mw page make --under`, `mw page move --under|--top [--before]`.
 - Deleting a page deletes every page under it, by every route, through the
   keeper (`Written::goes_with`, inside `Collections::trash_saying`'s write and
   once before it, holding the arranging turn, `Written::arranging`, then each
@@ -107,8 +166,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   agent, by `Records::answer`: the daemon says it on the asker's leave, and
   the agent's own scopes are not asked (it may hold no `records:write`); its
   own commands still are, so the prompt is made for each agent asked and
-  offers only the commands its scopes run (`context::May`: `topic show` with
-  `records:read`, `topic reply` and `topic make --under` with that and
+  offers only the commands its scopes run (`context::May`: `page show` with
+  `records:read`, `page reply` and `page make --under` with that and
   `records:write`), says its answer is said for it and not to post it, and
   where it may not read says that what it is given is all it has. An error, an empty answer, or an answer that could
   not be said is said there by the factory instead ("`<agent>` could not
@@ -118,7 +177,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A page is always named by its path: an agent in a reply is told its path and
   the titles of the pages directly under it, never their text (`About::path`,
   `pages`, twenty named and the rest counted, from `Topics::whereabouts`, also
-  in `GET /api/topics/{id}`). An inbox line of a comment on a page shows its
+  in `GET /api/pages/{id}`). An inbox line of a comment on a page shows its
   current path (`OnRecord::path`, in `studio::named`); the client re-reads the
   box on `topic.moved` and `topic.revised` where it has such a line.
 
@@ -131,7 +190,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `ui/src/linkcases.json`. Nothing in code is a link, nor a picture's marks.
   Something new that reads links reads them there.
 - Which pages link to a page is read, not kept: `Topics::linked`
-  (`crates/topics/src/linked.rs`, `GET /api/topics/{id}/linked`) reads every
+  (`crates/topics/src/linked.rs`, `GET /api/pages/{id}/linked`) reads every
   topic's `body` and `summary` in one `Collections::cells` query and looks
   for the id (2,000 pages of 4 KB: about 25 ms, about what listing them
   takes). It asks `records:read` through `find`, as reading the page does;
@@ -148,7 +207,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   often the page's title, are never drawn; until the topics are read it is
   `a page`. A hover preview finds a link by `a.page-link[data-topic]` and
   the page's line (summary's first line) in `topics.value`, or reads it
-  whole by `GET /api/topics/<id>`.
+  whole by `GET /api/pages/<id>`.
 - Footnotes (`[^label]`, and `[^label]: …` on a line of its own) are read
   by `prose.ts` as `cite` spans and `note` blocks and numbered by
   `notesOf` in `ui/src/cited.ts` (first use, then unused); drawn by `Cite`
@@ -170,7 +229,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `SideView` in `ui/src/sidepanel.ts`; Alt and 2, `RAIL` in
   `ui/src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
   Channels (`CHANNELS_CALLED`); its store key is still `channels`.
-- The Topics panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
+- The Pages panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
   `views/wikitree.tsx`) is one tree of wikis in `position` order with their
   pages (`listedWikis` over `readTree` in `ui/src/wikis.ts`), each with its
   status; a wiki's project is said where its line is pointed at (its `title`),
@@ -188,11 +247,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   Untitled page under it, `UNTITLED`, with an inline title field, `TitleField`)
   and a menu: New page, Rename…, Move to… (`views/wikimoved.tsx`, places from
   `movesFor`; for a wiki also other workspaces, behind `askMoving` with
-  `wikiQuestion`), Open in a new tab, Move to Trash (with Undo). New topic at
+  `wikiQuestion`), Open in a new tab, Move to Trash (with Undo). New page or New discussion (the `+`) at
   the head makes one in the panel's workspace.
 - Lines are carried by the general tree carry (`useTreeCarry`; each page sets
   `data-place` and `data-outline`); a landing is one
-  `POST /api/topics/{id}/move`, allowed only where `landing` says the daemon
+  `POST /api/pages/{id}/move`, allowed only where `landing` says the daemon
   would accept it. Nothing is drawn ahead of the answer.
 - Topics are read when the panel is first shown and again on `record.*` of
   `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body.
@@ -266,7 +325,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`.topic-page-head.is-writing`, its height said as `--held-head` to the
   Contents column, the editor's headings scrolled to, the editor's own
   scrolling and the bar over words chosen): `views/topicheld.tsx`.
-- **A save** goes through `PATCH /api/topics/<id>` (`Topics::save`):
+- **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
   person, an agent's whole text through `record set`), the daemon puts the
@@ -309,7 +368,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `write/collab.ts`, `topics::live`). The daemon is the one authority over
   each document open, in memory alone: a room with the text it last saved
   (`base`, at version `based`) and every step sent since. A page joins
-  (`POST /api/topics/<id>/live`), sends its own steps at the version it has
+  (`POST /api/pages/<id>/live`), sends its own steps at the version it has
   (`/live/steps`: taken, or handed the steps it had not seen, which it puts
   under its own and sends again), and hears others' as they are taken
   (`topic.live.steps`, passed on, never kept). The steps are ProseMirror's,
@@ -443,7 +502,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   bar over words of an article (it costs one agent turn, which its tip
   says; nothing runs until it is pressed) asks one of the page's project's
   agents (the agent in the role `tutor`, or one named) for a moving picture
-  of them: `POST /api/topics/<id>/visuals` keeps the visual with the page,
+  of them: `POST /api/pages/<id>/visuals` keeps the visual with the page,
   in its `visuals` (a model field its keeper alone writes), as being made,
   its file named `visuals/<page>-<n>.html` in the project, and starts
   `std/visualise` as whoever asked. The blueprint asks the agent in the
@@ -468,14 +527,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   planning what to show, drawing, checking it plays), the plan its agent begins with (`Plan:`, one to
   three sentences, as `visualise.md` asks), a sketch of the page drawn with no script from what is
   written so far, or a skeleton of the plan, how long it has taken and, once the turn ends, what it
-  cost (a turn's events say no cost before its end); Stop (`POST /api/topics/<id>/visuals/<v>/stop`,
-  `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
+  cost (a turn's events say no cost before its end); Stop (`POST /api/pages/<id>/visuals/<v>/stop`,
+  `mw page visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
   which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
   (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
   thing it prints.
 - **Visuals picked as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
   `kind: pick`, `write/visualmarks.ts`). There is no blueprint that writes a page: an agent writes one with
-  `mw topic make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
+  `mw page make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
   (`follow_writers`, one page after another) and, where the page's project says its writer picks visuals
   as it writes (on, three at most a page, unless it says otherwise), starts `std/visualise` to pick, as the
   factory, keyed by the page. The setting (a project setting since card 688) is the one row
@@ -485,7 +544,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
   as any row is: a cell of the table (beside the board so as to be no line of its own, and no table of the
   board's Details either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
-  /api/projects/<p>/visuals` and `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual and
+  /api/projects/<p>/visuals` and `mw page visuals <project> [on|off] [--most N]`, the drawer's Visual and
   the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
   front), each saying beneath it that asking for one at will is never limited; Search finds its row by
   its name. `std/visualise` 4 reads the row (`rows.read`) as it picks, told how many the page has
@@ -495,9 +554,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads
   them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
   (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
-  same of a page by `mw topic visualise <page> --pick` (`POST /api/topics/<id>/visuals/pick`). A passage
+  same of a page by `mw page visualise <page> --pick` (`POST /api/pages/<id>/visuals/pick`). A passage
   with a visual made has a play mark after its words in the editor (words asked for with no place, as
-  `mw topic visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
+  `mw page visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
   and is a stop of `] v`. Put in page stays the person's choice. A heading's or a diagram's menu asks
   for a simulation of its section (a real-world scenario its ideas are dials
   of) and, once one is made, See it in action opens it. Words chosen again,
@@ -533,7 +592,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   its own, pictures and a page's links were drawn in the editor already;
   footnotes are their marks and numbered notes there, and the References
   are drawn after the article. `tablesdrawn.mjs` checks it.
-- History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
+- History reads `GET /api/pages/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain
   values with cases in `ui/src/revisions.ts` (`historyOf`: newest first,
@@ -569,7 +628,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the text, monochrome (the owner, 2026-11-30); an emoji is as it is. The
   picker offers the colours on its Icons tab. The daemon keeps
   what it is given and knows no set; `kernel::topics::icon_said` (with
-  cases) is what `mw topic icon <topic> <emoji|name|none>` holds a word to,
+  cases) is what `mw page icon <topic> <emoji|name|none>` holds a word to,
   and `pageIconOf` in `ui/src/pageicon.ts` reads the field the same way,
   drawing anything else as the plain page's. It is changed as any field is
   (`PATCH /api/records/<id>`, `record set <topic> icon=…`), a line of the
@@ -618,7 +677,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `checked` and the rows laid in) and refuses anything else; `checked`
   also asks that an attachment named is the topic's own
   (`Records::attached_own`). Nothing in it is ever an address to fetch.
-  `mw topic cover <topic> <gallery>|--file F|--library P|none [--position
+  `mw page cover <topic> <gallery>|--file F|--library P|none [--position
   N]` (a file is attached first). Drawn on the page only, never in the
   tree: `TopicCover` (`views/topiccover.tsx`, `pagecovers.css`) a band as
   wide as the page, 240px (160px on a phone), `object-fit: cover` at the
@@ -1090,7 +1149,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and a table by `OnRecords::takes`/`table_takes`, a channel by the one
   question every reading of one asks, a project by `projects:read`); an
   agent follows nothing. Routes: `GET`/`POST /api/following`, and
-  `POST /api/topics/<page>/follow`, which goes through the same
+  `POST /api/pages/<page>/follow`, which goes through the same
   (`api::routes::follows::followed`). `mw follow|unfollow|following`.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,

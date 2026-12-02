@@ -29,7 +29,7 @@ const KINDS: Record<Hit['kind'], string> = {
   card: 'card',
   document: 'document',
   record: 'row',
-  topic: 'topic',
+  topic: 'page',
   project: 'project',
   channel: 'channel',
   person: 'person',
@@ -39,7 +39,7 @@ const KINDS: Record<Hit['kind'], string> = {
 /** What a search can be narrowed to, as it is offered: everything, or one kind of thing. */
 export const NARROWED: [Hit['kind'] | null, string][] = [
   [null, 'All'],
-  ['topic', 'Topics'],
+  ['topic', 'Pages'],
   ['document', 'Documents'],
   ['record', 'Rows'],
   ['file', 'Files'],

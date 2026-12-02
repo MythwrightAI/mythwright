@@ -56,9 +56,9 @@ async fn shop(rig: &Rig) -> Shop {
     let made = rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let dir = PathBuf::from(made["path"].as_str().unwrap());
     rig.board("shop").await;
-    let tools = id(&rig.send("/api/topics", json!({ "title": "Tools", "project": "shop" })).await);
+    let tools = id(&rig.send("/api/pages", json!({ "title": "Tools", "project": "shop" })).await);
     let body = format!("We keep [tools](topic:{tools}), and [a page long gone](topic:@-topics-999).");
-    let wiki = id(&rig.send("/api/topics", json!({ "title": "Workshop", "body": body })).await);
+    let wiki = id(&rig.send("/api/pages", json!({ "title": "Workshop", "body": body })).await);
 
     let docs = dir.join("docs");
     std::fs::create_dir_all(docs.join("guides")).unwrap();

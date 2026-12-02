@@ -104,8 +104,9 @@ async fn following_a_wiki_with_its_pages_tells_of_a_page_added_under_it_later_by
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    let wiki = id(&rig.send("/api/topics", json!({ "title": "Frogs: a field guide" })).await);
-    let path = format!("/api/topics/{wiki}/follow");
+    let wiki =
+        id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Frogs: a field guide" })).await);
+    let path = format!("/api/pages/{wiki}/follow");
     let (status, page) = rig
         .call(Method::POST, &path, Some(&nell.token), Some(json!({ "follows": true, "pages": true })))
         .await;
@@ -113,13 +114,17 @@ async fn following_a_wiki_with_its_pages_tells_of_a_page_added_under_it_later_by
     assert_eq!(page["data"]["followers"], json!([nell.actor]), "the page says who follows it, as it did");
 
     // A page made under it after she followed: her one line of the wiki, opening the new page.
-    let tree = id(&rig.send("/api/topics", json!({ "title": "Tree frogs", "under": wiki })).await);
+    let tree = id(&rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Tree frogs", "under": wiki }))
+        .await);
     told(&rig, 0, &nell.actor, "followed", &wiki, 1).await;
     let line = lines(&rig, &nell.token, "followed").await;
     assert_eq!(line.len(), 1, "{line:?}");
     assert_eq!((&line[0]["about"], &line[0]["place"]), (&json!(wiki), &json!(tree)));
     // A page under that one, changed: the same line, raised.
-    let glass = id(&rig.send("/api/topics", json!({ "title": "Glass frogs", "under": tree })).await);
+    let glass = id(&rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Glass frogs", "under": tree }))
+        .await);
     told(&rig, 0, &nell.actor, "followed", &wiki, 2).await;
     let (status, _) = rig
         .call(
@@ -150,8 +155,8 @@ async fn following_a_wiki_with_its_pages_tells_of_a_page_added_under_it_later_by
         (&json!("page"), &json!(wiki), &json!(true), &json!("once"), &json!("Frogs: a field guide"))
     );
     rig.call(Method::POST, &path, Some(&nell.token), Some(json!({ "follows": true, "pages": false }))).await;
-    rig.send("/api/topics", json!({ "title": "Toads", "under": wiki })).await;
-    rig.send(&format!("/api/topics/{wiki}/replies"), json!({ "body": "Which is the loudest?" })).await;
+    rig.send("/api/pages", json!({ "discussion": true, "title": "Toads", "under": wiki })).await;
+    rig.send(&format!("/api/pages/{wiki}/replies"), json!({ "body": "Which is the loudest?" })).await;
     told(&rig, 0, &nell.actor, "followed", &wiki, 4).await;
     let line = lines(&rig, &nell.token, "followed").await;
     assert_eq!(
@@ -369,14 +374,13 @@ async fn a_page_is_followed_or_no_longer_by_whoever_may_do_both_its_writes_and_a
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    let page = id(&rig.send("/api/topics", json!({ "title": "Newts" })).await);
+    let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Newts" })).await);
     let followed = async |follows: bool| {
         let (_, listed) = rig.call(Method::GET, "/api/following", Some(&nell.token), None).await;
-        let (_, shown) = rig.call(Method::GET, &format!("/api/topics/{page}"), Some(&nell.token), None).await;
+        let (_, shown) = rig.call(Method::GET, &format!("/api/pages/{page}"), Some(&nell.token), None).await;
         let kept = listed["following"].as_array().unwrap().iter().any(|one| one["thing"] == json!(page));
-        let on_page = shown["topic"]["data"]["followers"]
-            .as_array()
-            .is_some_and(|all| all.contains(&json!(nell.actor)));
+        let on_page =
+            shown["page"]["data"]["followers"].as_array().is_some_and(|all| all.contains(&json!(nell.actor)));
         assert_eq!((kept, on_page), (follows, follows), "{listed} {shown}");
     };
     let asked = async |token: &str, follows: bool| {

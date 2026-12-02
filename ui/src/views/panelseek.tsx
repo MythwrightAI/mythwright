@@ -82,7 +82,7 @@ function type(panel: Panel, text: string): void {
 const LOOKS: Record<Panel, string> = {
   resources: 'Search this panel',
   channels: 'Search these channels',
-  topics: 'Search these topics',
+  topics: 'Search these pages',
   inbox: 'Search the inbox',
 };
 

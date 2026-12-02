@@ -57,12 +57,18 @@ pub async fn design_of(studio: &Studio, project: &str, who: &Principal) -> Resul
     who.require("projects:read")?;
     let projects = &studio.projects;
     projects.may_read_path(project, design::FOLDER, who).await?;
-    let site = projects.read(project, design::site::FILE).await.map_err(|_| {
+    let mut site = projects.read(project, design::site::FILE).await.map_err(|_| {
         Error::not_found(format!(
             "`{project}` has no site: write `{}` with its pages, or add one on the Design page's Site tab",
             design::site::FILE
         ))
     })?;
+    // A site written before topics were called pages says `page` from the first time it is read on.
+    if let Some(renamed) = design::site::renamed(&site)
+        && projects.write(project, design::site::FILE, &renamed, &Principal::system()).await.is_ok()
+    {
+        site = renamed;
+    }
     let library = design::library::Library::of(projects, project).await;
     let mut screens = Vec::new();
     for name in &library.screens {
@@ -217,9 +223,9 @@ fn missed(body: &Body) -> Option<String> {
         Body::Copied(from) => Some(format!(
             "The picture `{from}` is shown, and the project has no such file to publish: add it, or change the node that shows it."
         )),
-        Body::Attached(id) => Some(format!("The picture `{id}` a topic shows could not be read to publish.")),
+        Body::Attached(id) => Some(format!("The picture `{id}` a page shows could not be read to publish.")),
         Body::Framed { project, path } => Some(format!(
-            "The page `{path}` of `{project}` is run in a topic, and is not there, or not yours to read: its frame is empty."
+            "The page `{path}` of `{project}` is run in a page, and is not there, or not yours to read: its frame is empty."
         )),
     }
 }

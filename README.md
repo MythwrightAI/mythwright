@@ -43,7 +43,7 @@ What you can do with it today, each covered in more detail below:
 - Arrange the agents by editing rows in two tables (who is in the fleet, and what is done in each column), even while work is under way.
 - Try two ways of working (a model, a prompt, a whole way of doing a card) on real work, and compare the counts side by side ([one real run, two models on five of our own cards](docs/ab-run-opus-sol.md)).
 - Change how work goes while it runs: a setting (a row, or a line of a TOML file), or a blueprint of your own in JavaScript, loaded live and raced against the one that ships ([docs/blueprints.md](docs/blueprints.md)).
-- Talk in channels, threads, private channels, conversations and a forum's topics; anything that mentions you waits in your inbox.
+- Talk in channels, threads, private channels, conversations and pages with a discussion; anything that mentions you waits in your inbox.
 - Keep a project's tables, documents and mockups, with comments, attachments, history and a Trash.
 - Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
 - Read a project's repository on its Git page; with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
@@ -351,7 +351,7 @@ its section *What is not held yet* has the full list.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.
-- **Topics, the newest part, will change the most**, with many updates to come soon.
+- **Pages (topics until card 733), the newest part, will change the most**, with many updates to come soon.
 
 **Reporting a problem.** Open an issue at
 <https://github.com/mythwrightai/mythwright/issues> with what you did,
@@ -739,11 +739,11 @@ that matters. In short:
 - [docs/example-ab-service.md](docs/example-ab-service.md): an example use case, A/B testing a change to a service from the change to the decision.
 - [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the project's own cards, counted and decided.
 - [docs/example-self-maintaining.md](docs/example-self-maintaining.md): an example use case, a nightly check of the project's own turned into cards that agents work, a council reviews and the factory merges.
-- [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of topics an agent brings up to date after each merge, with readers' requests turned into cards.
+- [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of pages an agent brings up to date after each merge, with readers' requests turned into cards.
 - [docs/example-preview-pipeline.md](docs/example-preview-pipeline.md): an example use case, a branch built and served by a project's environment, its cards handed to whoever tries it and passed or failed from the inbox, each deploy kept in a table.
 - [docs/extensions.md](docs/extensions.md): adding an agent, and writing a package for one, or for the actions and blueprints that keep another product in step.
 - [docs/own-agent.md](docs/own-agent.md): an agent whose program has no package here: a command that reads a prompt and prints a reply, a package of your own, or an agent the factory does not start.
-- [docs/topics.md](docs/topics.md): a forum's topics beside the channels.
+- [docs/pages.md](docs/pages.md): pages beside the channels, in wikis, each with a discussion or without.
 - [docs/library.md](docs/library.md): a project's Markdown files as a library of documents, written in, commented on, and published as pages.
 - [docs/mockups.md](docs/mockups.md): pages to try an idea with, each a folder of plain web files.
 - [docs/recording.md](docs/recording.md): recording what happens around the factory (builds, deploys, merge trains, a CI job) as tables a blueprint keeps from what scripts and pipelines say happened (`mw emit`).

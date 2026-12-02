@@ -30,6 +30,7 @@ pub const RESERVED: &[&str] = &[
     "inbox",
     "reference",
     "topic",
+    "page",
     "settings",
     "activity",
     "measurements",

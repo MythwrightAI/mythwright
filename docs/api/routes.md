@@ -440,27 +440,27 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
 | `GET /api/following` | `inbox:read` | Everything one follows. |
 | `POST /api/following` | `inbox:read`, `inbox:write`, reading what is followed; for a page, `records:write` and leave to change it | Follows something or stops: `kind`, `thing`, `follows`, `often`, `at`. |
-| `GET /api/topics` | `records:read` | Every topic, where it is and how many replies it has. |
-| `POST /api/topics` | `records:write` (`admin` for the first) | Begins a topic: `title`, `body`, `status`, `workspace`, `project` or `under`. |
-| `GET /api/topics/{id}` | `records:read` | A topic, by id or title, with its replies. |
-| `PATCH /api/topics/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`, and `live` (the `room` of the document written with others it saves from, and its `version` there). What was changed elsewhere meanwhile is put together; where both changed the same lines differently nothing is written, and `conflicts` hands back each such document with `there` and its `places` to choose between. |
-| `POST /api/topics/{id}/visuals` | `records:write` | Asks one of the page's project's agents for a visual of it (`std/visualise`): `kind` (`passage` or `simulation`), `passage`, `on` (the words, as a comment on words keeps them), `heading`, `around`, `agent` (its tutor where none is named); or `again` (a visual's id) with `asked`, the changes. The page's visual as it is now, being made, and its `project`. |
-| `DELETE /api/topics/{id}/visuals/{visual}` | `records:write` | Takes one of a page's visuals away, its file into the Trash. The page as it is then. |
-| `POST /api/topics/{id}/visuals/{visual}/stop` | `records:write` | Stops one of a page's visuals being made: the page says it was stopped and by whom, and the blueprint that asked its agent is stopped, which ends the agent's turn. The page as it is then. |
-| `POST /api/topics/{id}/visuals/pick` | `records:write` | Asks the agent `agent` names (the project's tutor where none is) to name the passages of the page a moving picture would help most, as many as the page lacks of the most its project's setting says, and asks for a visual of each it names (`std/visualise`, `kind: pick`, which reads the setting's row). `{ "most" }`, how many at most; refused where the setting is off, or the page has its most. |
+| `GET /api/pages` | `records:read` | Every page (the code's topics), where it is and how many replies it has; narrowed, as the forum's views are, by `discussion` (`on` or `off`), `status` and `followed` (`true`: what whoever asks follows). |
+| `POST /api/pages` | `records:write` (`admin` for the first) | Makes a page: `title`, `body`, `discussion` (true for New discussion; none otherwise unless a `status` is said), `status`, `workspace`, `project` or `under`. |
+| `GET /api/pages/{id}` | `records:read` | A page, by id or title, with its replies, where it is in its wiki (`path`) and the pages under it (`pages`). |
+| `PATCH /api/pages/{id}` | `records:write` | Saves what its page says as it is written: `fields`, `base` (what each document began from), `sitting`, and `live` (the `room` of the document written with others it saves from, and its `version` there). What was changed elsewhere meanwhile is put together; where both changed the same lines differently nothing is written, and `conflicts` hands back each such document with `there` and its `places` to choose between. |
+| `POST /api/pages/{id}/visuals` | `records:write` | Asks one of the page's project's agents for a visual of it (`std/visualise`): `kind` (`passage` or `simulation`), `passage`, `on` (the words, as a comment on words keeps them), `heading`, `around`, `agent` (its tutor where none is named); or `again` (a visual's id) with `asked`, the changes. The page's visual as it is now, being made, and its `project`. |
+| `DELETE /api/pages/{id}/visuals/{visual}` | `records:write` | Takes one of a page's visuals away, its file into the Trash. The page as it is then. |
+| `POST /api/pages/{id}/visuals/{visual}/stop` | `records:write` | Stops one of a page's visuals being made: the page says it was stopped and by whom, and the blueprint that asked its agent is stopped, which ends the agent's turn. The page as it is then. |
+| `POST /api/pages/{id}/visuals/pick` | `records:write` | Asks the agent `agent` names (the project's tutor where none is) to name the passages of the page a moving picture would help most, as many as the page lacks of the most its project's setting says, and asks for a visual of each it names (`std/visualise`, `kind: pick`, which reads the setting's row). `{ "most" }`, how many at most; refused where the setting is off, or the page has its most. |
 | `GET /api/projects/{id}/visuals` | `projects:read` | Visuals picked as a page is written: whether a page's writer picks them as it writes or revises a page of the project, and how many at most a page: `{ "on", "most" }` (on, and 3, unless it was set), as the one row of the project's `page-visuals` table says. Asking for a visual at will is never limited by it. |
 | `PUT /api/projects/{id}/visuals` | `projects:write` | Sets it: `on` and `most` (0 to 10), each where it is said, written to that row (said as `record.updated`, and in the project's `pages` settings file). What it is now. |
-| `POST /api/topics/{id}/live` | `records:read` | Joins a document written by several at once (`field`, `client`): its text, version and the steps since, and who is here. |
-| `POST /api/topics/{id}/live/steps` | `records:write` | Steps of a document at a `version` of the `room` joined: `taken`, or the steps the page has not seen, or `rejoin`. |
-| `POST /api/topics/{id}/live/here` | `records:read` | Where the page `client` is (`field`, `anchor`, `head`, `version`), or that it went (`gone`); who is here. |
-| `POST /api/topics/{id}/replies` | `records:write` | Replies: `body`, `parent`. |
-| `POST /api/topics/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did. |
-| `POST /api/topics/{id}/follow` | `inbox`, `records`, a person or a key | Follows a topic or stops: `follows`, `pages`, `often`. |
-| `GET /api/topics/{id}/linked` | `records:read` | The pages that link to a topic. |
+| `POST /api/pages/{id}/live` | `records:read` | Joins a document written by several at once (`field`, `client`): its text, version and the steps since, and who is here. |
+| `POST /api/pages/{id}/live/steps` | `records:write` | Steps of a document at a `version` of the `room` joined: `taken`, or the steps the page has not seen, or `rejoin`. |
+| `POST /api/pages/{id}/live/here` | `records:read` | Where the page `client` is (`field`, `anchor`, `head`, `version`), or that it went (`gone`); who is here. |
+| `POST /api/pages/{id}/replies` | `records:write` | Replies: `body`, `parent`; refused, with how to switch it on, where the page's discussion is off. |
+| `POST /api/pages/{id}/answer` | `records:write` | Which reply answered it (`reply`), or that none did; refused where its discussion is off. |
+| `POST /api/pages/{id}/follow` | `inbox`, `records`, a person or a key | Follows a page's discussion or stops: `follows`, `pages`, `often`; following is refused where its discussion is off. |
+| `GET /api/pages/{id}/linked` | `records:read` | The pages that link to a page. |
 | `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
-| `GET /api/topics/{id}/revisions` | `records:read` | What a topic said before, oldest first. |
-| `POST /api/topics/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
-| `POST /api/topics/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |
+| `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
+| `POST /api/pages/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
+| `POST /api/pages/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |
 
 ## Secrets and the Trash
 

@@ -1,4 +1,4 @@
-// A topic's revisions as its History reads them (`GET /api/topics/<topic>/revisions`,
+// A topic's revisions as its History reads them (`GET /api/pages/<topic>/revisions`,
 // oldest first): what the daemon keeps of each change of its title, its post
 // (the article) or its summary, whatever door it came by, and what History
 // works out from them: what each changed, which one a later one brought back,

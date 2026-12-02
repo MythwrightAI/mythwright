@@ -214,10 +214,12 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
         // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
         Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
+        // Whether it has a discussion: replies, an answer, a status, followers (`kernel::topics::discussion_of`).
+        Has { name: kernel::topics::DISCUSSION, kind: "flag", required: false, own: false },
     ],
     home: None,
-    doors: "the topic's own commands (New page, Move to… and Follow in the Topics panel and on its page, \
-            `topic make --under`, `topic move` and `topic follow`)",
+    doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
+            `page make --under`, `page move` and `page follow`)",
     // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
     // to begin with.
     aside: &[
@@ -229,6 +231,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
         kernel::topics::visual::VISUALS,
+        kernel::topics::DISCUSSION,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(kernel::topics::fits),
@@ -293,7 +296,7 @@ pub const RESPONSE: Model = Model {
 
 /// What a project's setting of visuals picked as its pages are written is (`kernel::topics::visual::TABLE`): the one
 /// row the keeper of topics reads before a writer is asked for passages, and `std/visualise` reads after, checked
-/// at every door that writes it (a cell, a settings file, `topic visuals`).
+/// at every door that writes it (a cell, a settings file, `page visuals`).
 pub const PAGE_VISUALS: Model = Model {
     name: kernel::topics::visual::MODEL,
     fields: &[
@@ -676,6 +679,9 @@ pub struct Topic {
     /// (`kernel::topics::visual::visuals_of` reads them).
     #[serde(default, deserialize_with = "kept")]
     pub visuals: Vec<String>,
+    /// Whether it has a discussion; nothing, for a topic of a program from before, is that it has.
+    #[serde(default, deserialize_with = "kept")]
+    pub discussion: Option<bool>,
 }
 
 impl Topic {

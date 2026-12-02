@@ -532,6 +532,13 @@ impl Records {
         if !answered {
             collection.may_change(by)?;
         }
+        // An agent's answer is to what was asked when it could be; the rest said of the whole is its keeper's to refuse.
+        let quiet = self.collections.keeper_of(&collection).and_then(|keeper| keeper.quiet(&record));
+        if let Some(why) = quiet.filter(|_| anchor.is_none() && !answered)
+            && !self.on_words(&record, parent).await?
+        {
+            return Err(Error::invalid(why));
+        }
         let body = words(body)?;
         if rule_for(&collection.history, COMMENTED).is_none() {
             return Err(Error::invalid(unkept(&collection)));

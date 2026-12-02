@@ -28,8 +28,8 @@ export const COMMANDS: CommandSpec[] = [
   // The log under the bell at the top right (`views/bell.tsx`), which takes nobody anywhere.
   { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Packages in the side panel', context: 'anywhere' },
-  { id: 'side.topics', name: 'Show Topics in the side panel', context: 'anywhere' },
-  // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Topics panel's head.
+  { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },
+  // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   // A project's Blueprints page, which has no line of the side panel (the owner, 2026-12-01): from any page of the project.
   { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },

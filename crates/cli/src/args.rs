@@ -20,18 +20,18 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
-    // A colour and an icon, of a page's icon (`topic icon`) and of a board's kind (`board kinds add`), and a kind's description.
+    // A colour and an icon, of a page's icon (`page icon`) and of a board's kind (`board kinds add`), and a kind's description.
     "colour",
     "description",
     "icon",
-    // A page's cover from a picture of its project's library, and how far down it the band shows (`topic cover`).
+    // A page's cover from a picture of its project's library, and how far down it the band shows (`page cover`).
     "library",
     "position",
-    // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`topic visualise`); not `asked`, which `compare` takes as a switch.
+    // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`page visualise`); not `asked`, which `compare` takes as a switch.
     "heading",
     "again",
     "changes",
-    // A visual being made, stopped with its agent's turn (`topic visualise --stop`).
+    // A visual being made, stopped with its agent's turn (`page visualise --stop`).
     "stop",
     // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
     "select",

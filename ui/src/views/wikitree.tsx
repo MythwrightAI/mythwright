@@ -68,6 +68,7 @@ import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useTreeCarry } from './treedrag.tsx';
 import { WikiMoved } from './wikimoved.tsx';
+import { offer } from './rowmenu.tsx';
 
 /** What the daemon said, as a page says it: its own sentence, without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
@@ -87,13 +88,17 @@ effect(() => {
 
 /**
  * Makes a page under `under`, or a wiki of the workspace the panel is of
- * where nothing, called Untitled: read, unfolded where it is, opened, and
- * its title in its line to be written. What the daemon refuses is said.
+ * where nothing, called Untitled, with its discussion on where it is made
+ * as one (New discussion) and off otherwise (New page): read, unfolded
+ * where it is, opened, and its title in its line to be written. What the
+ * daemon refuses is said.
  */
-async function makePage(under: TopicLine | null): Promise<void> {
+async function makePage(under: TopicLine | null, discussion = false): Promise<void> {
   try {
     const now = held.value;
-    const made = under ? await topicsApi.makeUnder(UNTITLED, under.id) : await topicsApi.make(UNTITLED, now.kind === 'space' ? { workspace: now.id } : {});
+    const made = under
+      ? await topicsApi.makeUnder(UNTITLED, under.id, discussion)
+      : await topicsApi.make(UNTITLED, now.kind === 'space' ? { workspace: now.id } : {}, '', discussion);
     await readTopics();
     if (under) unfolded(TOPICS.page(under.id));
     // On a phone the panel is put away as a page is opened, and the title is written in it first: the page is
@@ -130,6 +135,7 @@ function pageLines(line: TopicLine): Offered[] {
   };
   return [
     { label: 'New page', mark: signs.plus(), act: () => void makePage(line) },
+    { label: 'New discussion', mark: signs.chat(), act: () => void makePage(line, true) },
     { label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) },
     { label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) },
     ...newTabLines(tab),
@@ -137,11 +143,23 @@ function pageLines(line: TopicLine): Offered[] {
   ];
 }
 
-/** New topic, at the panel's head, for whoever may make one: a wiki of the workspace the panel is of, made at once. */
+/**
+ * New, at the panel's head, for whoever may make one: a wiki of the workspace the panel is of, made at once as a page
+ * (New page) or with its discussion on (New discussion), chosen from a menu.
+ */
 export function NewWikiButton() {
   if (!mayMakeTopic()) return null;
+  const choose = (event: MouseEvent) => {
+    const from = event.currentTarget as HTMLElement;
+    const box = from.getBoundingClientRect();
+    const items = [
+      { label: 'New page', mark: signs.page(), act: () => void makePage(null) },
+      { label: 'New discussion', mark: signs.chat(), act: () => void makePage(null, true) },
+    ];
+    offer({ x: box.left, y: box.bottom + 2 }, items, { from, label: 'New' });
+  };
   return (
-    <button class="ghost icon brand-act" aria-label="New topic" title="New topic" onClick={() => void makePage(null)}>
+    <button class="ghost icon brand-act pages-new" aria-label="New page or discussion" aria-haspopup="menu" title="New page or discussion" onClick={choose}>
       +
     </button>
   );
@@ -330,7 +348,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
           ))}
         </Fold>
       )}
-      {!found && !topicsRead.value && <span class="nav-who faint">Reading the topics</span>}
+      {!found && !topicsRead.value && <span class="nav-who faint">Reading the pages</span>}
       {!found &&
         topicsRead.value &&
         listed.length === 0 &&
@@ -338,7 +356,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
         (may ? (
           <button class="nav-item topics-first" onClick={() => void makePage(null)}>
             <span class="glyph">+</span>
-            <span>Start the first topic</span>
+            <span>Start the first page</span>
           </button>
         ) : (
           <span class="nav-who faint">No wikis here yet</span>

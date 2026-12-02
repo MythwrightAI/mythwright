@@ -1009,7 +1009,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and title (`drawnOf` in `ui/src/graph.ts`, which counts links again among what is drawn). It is one of two routes that
   take a workspace (Activity's History is the other) (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
   a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
-  the mark at the Topics panel's head (`views/graphbutton.tsx`, which runs the command by its id).
+  the mark at the Pages panel's head (`views/graphbutton.tsx`, which runs the command by its id).
 - **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for
   several things said together, where what is said changes its shape (`touched`, `FOLLOWED`, with cases): a thing
   or a link made or taken away of a table it drew, a field its links are read from changed, a table declared, a page

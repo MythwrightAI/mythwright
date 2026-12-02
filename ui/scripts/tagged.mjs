@@ -111,8 +111,8 @@ try {
   await cli('record', 'add', 'shop', 'sprints', 'title=November');
   await cli('record', 'add', 'shop', 'notes', 'title=Pricing');
   await cli('channel', 'create', 'general');
-  await cli('topic', 'make', 'Deploying');
-  await nell('topic', 'follow', 'Deploying');
+  await cli('page', 'make', '--discussion', 'Deploying');
+  await nell('page', 'follow', 'Deploying');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -378,7 +378,7 @@ try {
 
   // ── Naming somebody in a topic's replies ─────────────────────────────────
   await cli('agent', 'add', 'scout');
-  await cli('topic', 'make', 'Which linker', '--body', 'The build links for minutes.');
+  await cli('page', 'make', '--discussion', 'Which linker', '--body', 'The build links for minutes.');
   const unread = async () => Number(/(\d+) unread/.exec((await theirs.locator('.rail .rail-inbox').getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   const toldBefore = await unread();
   const forum = await signedIn('ada@example.com');
@@ -386,7 +386,7 @@ try {
   // here as it was written while they were its talk.
   await forum.goto(`${url}/topic/${encodeURIComponent('Which linker')}#talk`);
   const topicAt = await inPane(forum, 'comments', 'the address of its talk opening its drawer at Comments');
-  const replyBox = topicAt.getByLabel('Reply to the topic', { exact: true });
+  const replyBox = topicAt.getByLabel('Reply to the page', { exact: true });
   await replyBox.click();
   await forum.keyboard.type('@');
   const inTopic = forum.locator('.tag-offered');

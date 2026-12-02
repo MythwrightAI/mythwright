@@ -136,3 +136,6 @@
 2026-11-29	page guides/behaviours.md is no longer written	what decides how work goes is called a blueprint, written in JavaScript: mw blueprint, mw help blueprints, the guide blueprints and the events blueprint.loaded, blueprint.current, blueprint.refused and blueprint.removed are what said behaviour
 2026-11-29	page help/behaviour.md is no longer written	what decides how work goes is called a blueprint, written in JavaScript: mw blueprint, mw help blueprints, the guide blueprints and the events blueprint.loaded, blueprint.current, blueprint.refused and blueprint.removed are what said behaviour
 2026-12-01	page events/topic.visuals.written.md is no longer written	visuals picked as a page is written became a row of the project's settings (page-visuals), whose changes are said as record.updated like any row's
+2026-12-02	page commands/topic.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages
+2026-12-02	page guides/topics.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages
+2026-12-02	page help/topic.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages

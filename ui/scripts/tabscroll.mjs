@@ -69,7 +69,7 @@ try {
   const long = ['# A long page', '', ...Array.from({ length: 120 }, (_, at) => `Line ${at + 1} of a page that is longer than the window.\n`)].join('\n');
   await writeFile(join(data, 'projects/shop/docs/long.md'), long);
   await cli('project', 'scan', 'shop');
-  const topicMade = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const topicMade = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   // One long article with its Contents, and one without, each read in a tab of its own.
   const sections = Array.from({ length: 8 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH} Part ${at + 1}, first.\n\n${PARAGRAPH} Part ${at + 1}, second.`).join('\n\n');
   const ledger = await topicMade('The quince ledger', '--body', sections);

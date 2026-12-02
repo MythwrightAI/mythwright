@@ -1,5 +1,5 @@
 // A forum's topic, as the page has it: what the daemon hands of
-// one (`GET /api/topics`, `GET /api/topics/<id>`) read into plain values,
+// one (`GET /api/pages`, `GET /api/pages/<id>`) read into plain values,
 // and what the Topics panel and a topic's page work out from them. It
 // holds nothing of the page, so that its cases can read it.
 //
@@ -26,8 +26,13 @@ export interface TopicLine {
   id: string;
   number: number;
   title: string;
-  /** Where it stands: nothing for a topic that is not tracked as a question. */
+  /** Where it stands: nothing for a page that is not tracked as a question, or whose discussion is off. */
   status: Status | null;
+  /**
+   * Whether it has a discussion (replies, an answer, a status, followers): `false` where it is switched off, and on
+   * otherwise, as the daemon reads a page of a program from before (`kernel::topics::discussion_of`).
+   */
+  discussion?: boolean;
   /** The first line of its summary, which the panel's box finds it by; nothing where it has none. */
   summary: string | null;
   workspace: string | null;
@@ -103,7 +108,7 @@ export function statusChoices(status: Status | null): StatusChoice[] {
     label: named[value],
     value,
     chosen: status === value,
-    ...(value === 'answered' && status !== 'answered' ? { closed: 'A topic is answered by Mark as the answer under one of its replies' } : {}),
+    ...(value === 'answered' && status !== 'answered' ? { closed: 'A page is answered by Mark as the answer under one of its replies' } : {}),
   }));
   return [...choices, { label: 'Not tracked', value: null, chosen: status === null }];
 }
@@ -125,6 +130,7 @@ export function lineOf(handed: Handed): TopicLine {
     number: handed.number ?? 0,
     title: text(data.title) || handed.id,
     status: statusOf(data.status),
+    discussion: data.discussion !== false,
     summary: firstLine(text(data.summary)),
     workspace: placeOf(data.workspace),
     project: placeOf(data.project),
@@ -201,8 +207,8 @@ export function topicOfEvent(event: { topic: string; data?: unknown }): { topic:
 /** What a title would come to as a topic is made, and why it would be refused, as the daemon refuses it (`kernel::topics::titled`). */
 export function titled(typed: string): { title: string; refused: string | null } {
   const title = typed.split(/\s+/).filter(Boolean).join(' ');
-  if (title === '') return { title, refused: 'A topic is called something: write its title.' };
-  if ([...title].length > 200) return { title, refused: "A topic's title is 200 characters at most." };
+  if (title === '') return { title, refused: 'A page is called something: write its title.' };
+  if ([...title].length > 200) return { title, refused: "A page's title is 200 characters at most." };
   return { title, refused: null };
 }
 
@@ -225,7 +231,8 @@ export interface PartsShown {
 
 /**
  * What a topic's page draws, from the topic alone and what this reader
- * pressed on it, with nothing stored. A question that is tracked (open,
+ * pressed on it, with nothing stored. A page whose discussion is off is an
+ * article whatever it says. A question that is tracked (open,
  * answered or closed) is talked out, so it is a thread whatever its post
  * says, its post drawn over its replies where it says something. Any other
  * is an article where its post says something or it is a page under
@@ -237,13 +244,15 @@ export interface PartsShown {
  * post on a question.
  */
 export function partsOf(
-  topic: Pick<TopicWhole, 'body' | 'summaryWhole' | 'parent'> & { status?: Status | null },
+  topic: Pick<TopicWhole, 'body' | 'summaryWhole' | 'parent'> & { status?: Status | null; discussion?: boolean },
   how: { mayChange: boolean; writing: boolean; summing: boolean },
 ): PartsShown {
   const question = topic.status === 'open' || topic.status === 'answered' || topic.status === 'closed';
   const says = topic.body.trim() !== '';
   const writing = how.mayChange && how.writing;
-  const article = !question && (says || topic.parent !== null || writing);
+  // A page whose discussion is off has no thread to be: it is its article alone.
+  const quiet = topic.discussion === false;
+  const article = quiet || (!question && (says || topic.parent !== null || writing));
   const post = question && (says || writing);
   const summary = topic.summaryWhole.trim() !== '' || (how.mayChange && how.summing);
   return {
@@ -251,7 +260,7 @@ export function partsOf(
     summary,
     post,
     addSummary: how.mayChange && !summary,
-    writeArticle: how.mayChange && !question && !article,
+    writeArticle: how.mayChange && !question && !article && !quiet,
     writePost: how.mayChange && question && !post,
   };
 }

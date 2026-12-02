@@ -14,7 +14,7 @@ use kernel::{Error, Principal, Result};
 use serde_json::Value;
 
 use crate::collections::Record;
-use crate::records::{COMMENTED, Records, Saying};
+use crate::records::{ANCHOR, COMMENTED, Records, Saying};
 
 /// What something said on a record says of what it answers.
 pub const PARENT: &str = "parent";
@@ -59,7 +59,7 @@ impl Records {
                 wanted = *above;
                 continue;
             }
-            match self.said_at(record, seq).await? {
+            match self.said_at(record, seq).await?.map(|(above, _)| above) {
                 Some(above) => {
                     replies.push((seq, above));
                     // Each answers something said before it, so the walk up ends.
@@ -91,10 +91,29 @@ impl Records {
         Ok(self.said_at(record, seq).await?.is_some())
     }
 
-    /// What something said on `record` at `seq` answers, read from the
-    /// journal: `None` where nothing was said there at that number, and
-    /// `Some(None)` where it answers the record itself.
-    async fn said_at(&self, record: &Record, seq: u64) -> Result<Option<Option<u64>>> {
+    /// Whether what answers `parent` on `record` is in a chain begun on a few of its words.
+    pub(crate) async fn on_words(&self, record: &Record, parent: Option<u64>) -> Result<bool> {
+        let (lines, mut at) = (self.collections.history(&record.id).await?, parent);
+        for _ in 0..=kernel::topics::DEPTH {
+            let Some(seq) = at else { break };
+            let said = match lines.iter().find(|line| line.seq == seq && line.topic == COMMENTED) {
+                Some(line) => {
+                    Some((line.data.get(PARENT).and_then(Value::as_u64), line.data.get(ANCHOR).is_some()))
+                }
+                None => self.said_at(record, seq).await?,
+            };
+            let Some((above, on)) = said else { return Ok(false) };
+            if above.is_none_or(|above| above >= seq) {
+                return Ok(on);
+            }
+            at = above;
+        }
+        Ok(false)
+    }
+
+    /// What something said on `record` at `seq` answers, read from the journal, and whether it is on a few
+    /// of its words: `None` where nothing was said there, an answer of `None` where it answers the record.
+    async fn said_at(&self, record: &Record, seq: u64) -> Result<Option<(Option<u64>, bool)>> {
         let query = EventQuery {
             after: seq.saturating_sub(1),
             topics: COMMENTED.to_string(),
@@ -107,6 +126,6 @@ impl Records {
             .find(|event| {
                 event.seq == seq && event.data.get("id").and_then(Value::as_str) == Some(record.id.as_str())
             })
-            .map(|event| event.data.get(PARENT).and_then(Value::as_u64)))
+            .map(|event| (event.data.get(PARENT).and_then(Value::as_u64), event.data.get(ANCHOR).is_some())))
     }
 }

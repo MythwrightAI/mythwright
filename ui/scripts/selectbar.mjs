@@ -55,8 +55,8 @@ const PALETTE = [
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const palette = JSON.parse((await cli('topic', 'make', 'Palette', '--body', PALETTE, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', palette, '--json')).stdout).topic?.data?.body ?? '';
+  const palette = JSON.parse((await cli('page', 'make', '--discussion', 'Palette', '--body', PALETTE, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', palette, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

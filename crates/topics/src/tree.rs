@@ -31,7 +31,7 @@ use crate::{FACTORY, Topics, revised, said_place, shown};
 pub(crate) const ARRANGING: &str = "the tree of the factory's topics";
 
 /// The cells of a topic the tree is read from, and nothing of what it says.
-const CELLS: &[&str] = &["title", "status", PARENT, "workspace", "project"];
+const CELLS: &[&str] = &["title", "status", kernel::topics::DISCUSSION, PARENT, "workspace", "project"];
 
 /// A page as the tree reads it.
 pub(crate) struct Page {
@@ -100,7 +100,7 @@ impl Topics {
         by.require("records:write")?;
         let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| {
             Error::not_found(format!(
-                "this factory has no topics yet: `{} topic make` makes the first",
+                "this factory has no pages yet: `{} page make` makes the first",
                 brand::CLI
             ))
         })?;
@@ -110,13 +110,13 @@ impl Topics {
 
     /// Makes a page called `title`, with `body`, under the page `under`
     /// names: of that page's wiki's place, after every page there is. It
-    /// has the `status` said, and none where none is.
+    /// has a discussion, and the `status` said, as [`Topics::make`] says.
     pub async fn make_under(
         &self,
         title: &str,
         body: &str,
         under: &str,
-        status: Option<&str>,
+        (status, discussion): (Option<&str>, bool),
         by: &Principal,
     ) -> Result<Value> {
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
@@ -131,7 +131,7 @@ impl Topics {
                 studio::models::Topic::read(&above.data).title
             ))
         })?;
-        crate::make_in(self, &table, (title, body, status), place, Some(&above.id), by).await
+        crate::make_in(self, &table, (title, body, status, discussion), place, Some(&above.id), by).await
     }
 
     /// Moves the page `named` names under the page `under` names, or to the
@@ -209,7 +209,7 @@ impl Topics {
                 |id: &str| pages.iter().find(|page| page.id == id).map(Page::title).unwrap_or_default();
             return Err(Error::invalid(format!(
                 "`{}` is a page of the wiki `{}`, and is where its wiki is: the wiki is put somewhere else (`{cli} \
-                 topic move <wiki> --workspace W`), or the page is moved to the top first (`{cli} topic move \
+                 page move <wiki> --workspace W`), or the page is moved to the top first (`{cli} page move \
                  <page> --top`)",
                 title(&wiki),
                 title(of),
@@ -361,7 +361,7 @@ impl Topics {
             }
             Refused::Elsewhere => Error::invalid(format!(
                 "`{}` is a page of a wiki of another workspace: a page moves among the wikis of its own workspace, \
-                 and a whole wiki is put in another with `{} topic move <wiki> --workspace W`",
+                 and a whole wiki is put in another with `{} page move <wiki> --workspace W`",
                 under.map(title).unwrap_or_default(),
                 brand::CLI
             )),
