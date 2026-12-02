@@ -269,7 +269,7 @@ test_run_s = 450
 # Raised to 480 on 2026-12-02 for `precompiled`, a crate of our own and no
 # library besides: the one `unsafe` of the workspace, which loads the
 # JavaScript engine as the build compiled it, alone so that every other
-# crate forbids `unsafe_code` and the compiler holds it (card 764).
+# crate forbids `unsafe_code` (card 764).
 packages = 480
 
 # How much the Rust may grow, in percent, before a build has to be measured

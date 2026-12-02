@@ -1,24 +1,26 @@
 //! No code here is `unsafe`, but in the one crate listed with its reason.
 //!
-//! The compiler holds the rule: the workspace forbids `unsafe_code`, which
-//! no `#[allow]` or `#[expect]` inside a crate can lower (rustc refuses
-//! that, E0453), nor a flag handed to the compiler (`-A`, `--cap-lints`).
-//! What can is a crate's own manifest: a `[lints]` table of its own
-//! replaces the workspace's, and one that has none has no lints. So this gate reads
-//! manifests, and the size of one crate's two files:
+//! This keeps `unsafe` from coming in unnoticed: by accident, or by
+//! somebody or an agent that did not know the rule. It is not a wall
+//! against one who sets out to hide it, who could change this file as
+//! well: that is what review is for. So the checks are plain ones:
 //!
-//! - the workspace's lints forbid `unsafe_code`;
-//! - every member but the one listed takes the workspace's lints
-//!   (`[lints] workspace = true`) and says nothing of its own, nor has a
-//!   text of several lines, in which a table could be written that is none;
-//! - the one listed says the workspace's lints again, every one as it is
+//! - the workspace's lints forbid `unsafe_code`, which an attribute in a
+//!   crate cannot lower (rustc refuses that, E0453);
+//! - every manifest but the listed crate's is read as a crate's and takes
+//!   the workspace's lints first thing under `[lints]`, saying none of its
+//!   own, and has no text of several lines, where a table could be
+//!   written that is none;
+//! - `.cargo/config.toml` hands the compiler no flags (`--cap-lints` lets
+//!   through what is forbidden);
+//! - outside the listed crate the word is on no line of Rust but a comment
+//!   (`//`), unless a `-` follows it (a page's `'unsafe-inline'`): the lint
+//!   passes over what another crate's macro writes, and a crate of this
+//!   workspace is another crate to the next;
+//! - the listed crate says the workspace's lints again, every one as it is
 //!   there but `unsafe_code`, which it denies, so that its one load may be
-//!   expected with its reason;
-//! - and its Rust is its build script and one file of source, each held to
-//!   a size a reviewer reads whole.
-//!
-//! It reads no Rust: what is written in a crate that forbids `unsafe` is
-//! the compiler's to refuse.
+//!   expected with its reason; and its Rust is its build script and one
+//!   file of source, each held to a size a reviewer reads whole.
 
 use crate::gates::{GateResult, Scope};
 use crate::repo::Repo;
@@ -35,6 +37,12 @@ const LET_THROUGH: (&str, &str) = (
 /// The most lines each of its two Rust files may have.
 const MOST_LINES: &[(&str, usize)] = &[("build.rs", 80), ("src/lib.rs", 60)];
 
+/// This gate and its test, which say the word.
+const OWN: &[&str] = &["xtask/src/unsafety.rs", "xtask/tests/suite/unsafety.rs"];
+
+/// What the gate is called, said here so that nothing else says the word.
+pub const NAME: &str = "unsafe";
+
 pub fn unsafety(repo: &Repo, _: &Scope) -> GateResult {
     let mut problems = Vec::new();
     let (listed, why) = LET_THROUGH;
@@ -43,12 +51,39 @@ pub fn unsafety(repo: &Repo, _: &Scope) -> GateResult {
     if !workspace.iter().any(|(name, value)| name == "rust.unsafe_code" && value == "\"forbid\"") {
         problems.push(
             "Cargo.toml: the workspace's lints say `unsafe_code = \"forbid\"` under [workspace.lints.rust], \
-             which no crate's code can lower"
+             which no attribute in a crate can lower"
                 .to_string(),
         );
     }
+    if repo.read(".cargo/config.toml").is_some_and(|text| text.to_lowercase().contains("rustflags")) {
+        problems.push(
+            ".cargo/config.toml: hands the compiler flags (`rustflags`), which can let through what the \
+             workspace's lints forbid"
+                .to_string(),
+        );
+    }
+    let members = repo.members();
+    for file in repo.files() {
+        if let Some(dir) = file.strip_suffix("/Cargo.toml")
+            && !members.iter().any(|member| member.dir == dir)
+        {
+            problems.push(format!(
+                "{file}: no package is read in it; write its header as `[package]` and nothing else on the line"
+            ));
+        }
+        let elsewhere = file.ends_with(".rs") && !OWN.contains(&file.as_str());
+        if elsewhere && !file.starts_with(&format!("{listed}/")) {
+            let text = repo.read(&file).unwrap_or_default();
+            for (at, _) in text.lines().enumerate().filter(|(_, line)| says_it(line)) {
+                problems.push(format!(
+                    "{file}:{}: says `unsafe`, which only {listed} may; write it another way",
+                    at + 1
+                ));
+            }
+        }
+    }
     let mut found = false;
-    for member in repo.members() {
+    for member in members {
         let file = format!("{}/Cargo.toml", member.dir);
         if ["\"\"\"", "'''"].iter().any(|several| member.manifest.contains(several)) {
             problems.push(format!(
@@ -56,7 +91,8 @@ pub fn unsafety(repo: &Repo, _: &Scope) -> GateResult {
             ));
         }
         let own = lints(&member.manifest, "lints.");
-        let inherits = section(&member.manifest, "lints").iter().any(|line| line == "workspace=true");
+        let inherits =
+            section(&member.manifest, "lints").first().is_some_and(|line| line == "workspace=true");
         if member.dir != listed {
             if !inherits || !own.is_empty() || member.manifest.contains("unsafe_code") {
                 problems.push(format!(
@@ -116,6 +152,17 @@ pub fn unsafety(repo: &Repo, _: &Scope) -> GateResult {
     } else {
         Err(problems)
     }
+}
+
+/// Whether a line of Rust says the word, and is no comment; one that a `-`
+/// follows is a page's policy's.
+fn says_it(line: &str) -> bool {
+    let word = |c: char| c == '_' || c.is_alphanumeric();
+    !line.trim_start().starts_with("//")
+        && line.match_indices(NAME).any(|(at, found)| {
+            let (before, after) = (line[..at].chars().next_back(), line[at + found.len()..].chars().next());
+            !before.is_some_and(word) && !after.is_some_and(|c| word(c) || c == '-')
+        })
 }
 
 /// The lines of a TOML table `[name]`, without spaces, comments or blanks.

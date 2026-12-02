@@ -51,11 +51,12 @@ pub const ALL: &[Gate] = &[
         run: crate::general::general,
     },
     Gate {
-        name: "unsafe",
+        name: crate::unsafety::NAME,
         slow: false,
-        why: "the workspace forbids `unsafe_code`, which no attribute in a crate can lower, so the compiler holds \
-              it wherever a crate takes the workspace's lints; what the compiler cannot hold to being sound is \
-              in one crate, small enough to be read whole, listed with the reason it is worth it",
+        why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
+              listed with the reason it is worth it; this keeps any other from coming in unnoticed, by accident \
+              or by one that did not know the rule, and is no wall against somebody who sets out to hide one, \
+              whom review is for",
         run: crate::unsafety::unsafety,
     },
     Gate {
