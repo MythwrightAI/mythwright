@@ -6,7 +6,7 @@ views, windowed reading of large tables and live updates, column icons, column h
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
 Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
-`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`,
+`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`, `colourpart.tsx`,
 `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
 
@@ -462,13 +462,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/tabledetails.tsx`). In one order: **View settings** (`viewLines` in `views/viewparts.tsx`:
   Layout, Property visibility where the layout shows some columns or a board's cards some of what
   every row has, Filter, Sort, Group where the layout gathers rows and something can gather them,
-  Load limit for a table and a board, Chart where the page hands one, Copy link to view, Remove this
-  view where it is not the last);
+  Load limit for a table and a board, Conditional colour for a table, a list, a gallery and a board,
+  Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
   settings: a board's Card types, a table's Rename…, Source, the blueprint that declares it, Edit
   properties, Automations, View archived rows); Data; Its tables; the board's tools; Pin; Activity;
-  Last edited. Left out as lines that do nothing: Conditional colour (card 725), Dependencies (card
-  726), Turn into, Linked events, Connections and Customize page layout.
+  Last edited. Left out as lines that do nothing: Dependencies (card 726), Turn into, Linked events, Connections and Customize page layout.
 - **A line with more opens a part in the list's place** (`opens`, a path: `filter`, `filter/2`,
   `edit/points/type`), headed by its name, with the way back at the panel's head (`Back to
   Details`, `backOf`); a part may open one of its own, a step deeper. Escape, and Backspace where
@@ -517,6 +516,56 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again. What the reader chose is kept in their browser by the table and its view. Only a
   project's table's page hands one (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
   A view laid out as a chart has no such line: what it draws is the view's (below).
+
+## A view's conditional colour
+
+- **A view's rows and cells are coloured by rules** (card 725, after Notion's conditional colour): the
+  view's `colours` (`typed::coloured::Colouring`, `Colouring` in `ui/src/tinting.ts`), in order, each a
+  condition of the filter's own kind (`field`, `is`, `value`: what `filtering.json` offers its column, and
+  `filtering.ts`'s meaning of it, so a rule and a filter never differ on what a row meets), a `colour` and,
+  to colour one cell and not the row, that cell's column (`cell`, any column, the condition's own at
+  first). The first rule a row meets colours the row; of the rules that colour a cell, the first it meets
+  colours that cell, over the row's colour. A rule given nothing to go by colours nothing (a filter's holds
+  nothing back), as does one of a column, a cell or a colour there is not.
+- **The colours are the theme's own quiet set**, by name: grey, amber, green, blue, red, purple, rose,
+  olive (`TINTS`, the same in `typed::coloured`, held equal by a test), each a tag's colour of the theme
+  (`.tint-<name>` in `ui/src/tints.css`) mixed into the ground the row or card stands on, so that its words
+  read as they do on the plain ground, in light and in dark (`condcolour.mjs` holds 4.5 to 1). The accent
+  is none of them: it is what the page asks of the reader. A new rule is given the first colour no rule
+  uses yet (`nextTint`).
+- **Said in words**: a coloured row, cell, line or card has an accessible description (`aria-description`)
+  saying which colour and by which rule (`Row coloured red: Result is failed`, `Seconds coloured amber:
+  Seconds > 300`, `tintSaid`); a line or card that stands for the row says its row's rule, then those of
+  the cells it shows (`tintsSaid`).
+- **Drawn in a table, a list, a gallery and a board**: a table's row and cell (opaque, so that a column that
+  stays as the rest scroll sideways is coloured too; a cell being written in keeps its own ground), a
+  list's line, a gallery's card, a board's card (the cards of a table's view laid out as a board in
+  `laid.tsx`, and the project's board's in `boardcolumn.tsx`), and a cell's value where a line or card
+  shows it. A calendar, an order, a study, a chart and a layout a page draws itself (a library's list
+  by folder, `own` of `ViewsTools`) colour nothing, and offer no line for it.
+- **Worked out once a row, as rows are read**: `tinter` makes the rules ready once (each condition's test
+  for the reader, `testOf`) and keeps what each row comes to by the row (a `WeakMap`), and `useTint` keeps
+  that function while the rules and the columns are the same. A table drawn a window at a time
+  (`windowed.tsx`) asks it as it draws a row, which it does only for a row read in or changed
+  (`Kept`), and has it among what every row is drawn from (`shape`), so that rules changed draw every row
+  again once; nothing of it is asked at a frame. A board's cards are drawn again only where what colours
+  them changed (`same` in `boardcolumn.tsx`). `boardrows.mjs` holds the scroll to its budget.
+- **Set up from Details**: the line Conditional colour (with `None`, or how many rules) opens a part
+  (`ColoursPart` in `views/colourpart.tsx`): a line for each rule in order (its colour, its condition in
+  words, `Whole row` or the cell it colours), its arrows moving it up or down, its × taking it away, and
+  Add a rule, which lists the columns (`ColumnPick`) and opens the rule made. A rule opened is its condition
+  drawn by the filter's own editor (`FilterEditor`, its Remove saying a colour rule), what it colours (the
+  whole row or a column's cell) and its colour as a row of radios. Every press is a change to the view as
+  any is, held as the filter is (`useTuned`, which keeps what was chosen until the view says it back): the
+  reader's draft of a view everybody sees until Save for everyone, saved at once for one's own.
+- **The daemon keeps and checks them** (`typed::coloured`): read as a page sends them or a blueprint
+  declares them (`views.*.colours`, `docs/blueprints.md`), checked as the view is declared or saved
+  (`View::shows`: a column there is, a condition its kind has, a colour of the set, a cell that is a
+  column, at most 20), each refusal a sentence, never as it is kept; a column taken away takes its rules
+  out (`View::forget_whole`), and a choice's option called something else or taken away is followed in
+  what the rules go by (`options_changed`), as the filter's is. A view laid out another way keeps them
+  (`goes` in `table.ts`, less the rules of a column that is gone).
+- `condcolour.mjs` checks it.
 
 ## A view laid out as a chart
 

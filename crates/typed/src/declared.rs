@@ -256,6 +256,7 @@ impl Spec {
                 stamps,
                 pages: View::pages_read(&view_name, about.get("pages"))?,
                 chart: crate::charted::Chart::read(&view_name, about.get("chart"))?,
+                colours: crate::coloured::Colouring::read(&view_name, about.get("colours"))?,
                 ..View::default()
             };
             // Whether it goes by a field there is, is asked when the

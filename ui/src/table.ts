@@ -9,6 +9,7 @@
 
 import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
+import type { Colouring } from './tinting.ts';
 
 /** A field as its collection declares it. */
 export interface Field {
@@ -537,6 +538,8 @@ export interface View {
   pages?: number | null;
   /** What it draws laid out as a chart (`chartviews.ts`), kept however it is laid out so that it is the same chart laid out as one again. */
   chart?: ChartSaid | null;
+  /** What colours its rows and cells, in order, the first a row meets colouring it (`tinting.ts`), kept however it is laid out. */
+  colours?: Colouring[] | null;
   /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
@@ -666,8 +669,10 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
   // How many rows a page shows goes with it however it is laid out: a table's rows and a board's columns are paged alike.
-  // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by.
-  const shown = { chart: view.chart ?? null, ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by; and what colours
+  // its rows, less the rules of a column that is gone.
+  const colours = (view.colours ?? []).filter((rule) => there(rule.field) && (!rule.cell || there(rule.cell)));
+  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -694,6 +699,7 @@ export interface Carried {
   stamps: string[] | null;
   pages?: number | null;
   chart?: ChartSaid | null;
+  colours?: Colouring[] | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -718,6 +724,7 @@ export interface Saved {
   stamps?: string[] | null;
   pages?: number | null;
   chart?: ChartSaid | null;
+  colours?: Colouring[] | null;
 }
 
 /**
