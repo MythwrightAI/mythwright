@@ -606,6 +606,7 @@ page help/apart.md
 page help/api.md
 page help/apply.md
 page help/ask.md
+page help/automations.md
 page help/blueprint.md
 page help/bots.md
 page help/caller.md

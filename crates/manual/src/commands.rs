@@ -162,6 +162,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["channel", "channels", "speaker", "post", "read", "thread", "threads"],
     &["inbox", "to", "conversation", "conversations"],
     &["notices", "notice", "bell"],
+    &["automations", "automation"],
     &["follow", "unfollow", "following"],
     &["bots", "bot"],
     &["ask", "asked", "approve", "decline"],
