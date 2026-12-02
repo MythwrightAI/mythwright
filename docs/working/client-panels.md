@@ -484,7 +484,8 @@ checks in `client-checks.md`.
 - The foot (`SpaceFoot`) holds the workspace alone; before workspaces are read it says nothing.
 - **Help is at the top right of the window** (`ui/src/views/help.tsx`, card 706, where Split was):
   in the desktop window at the end of the row of tabs that reaches the window's right, in
-  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both;
+  `.tabs-tail` with the bell after it (`views/bell.tsx`) and the window's own buttons after both
+  (the + that opens a new tab stands just before it, `client.md`);
   in a browser at the right of the bar over what is shown (which is therefore always drawn:
   `barShown`). Its menu holds a support link, what to say in a report, and what is new, and opens
   downward with its right edge at the button's, kept inside the window by `RowMenu`.

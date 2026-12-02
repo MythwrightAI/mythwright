@@ -1,4 +1,5 @@
-// The start page: where things stand, and the next thing worth doing.
+// The start page: a search of everything, where things stand, and the next thing worth doing. A new tab is one too
+// (`blanktab.ts`), which is why the search is at its top.
 
 import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -7,8 +8,10 @@ import { agentsTable, hasRealAgent, whatNext } from '../next.ts';
 import type { Next } from '../next.ts';
 import { agents, asking, channels, collections, meta, openTab, projects, providers, side, toast, used } from '../store.ts';
 import { giveBoard } from './giveboard.tsx';
+import { StartSearch } from './startsearch.tsx';
 
-export function Home() {
+/** The start page that is tab `at`. */
+export function Home({ at }: { at: string }) {
   const firstChannel = channels.value.find((one) => !one.conversation);
   const anyAgent = agents.value.some((slot) => slot.active);
   // The factory's own projects (its parts, and the notes on them) are not what its first steps are about.
@@ -87,6 +90,7 @@ export function Home() {
   return (
     <div class="view-body" style="max-width:720px;padding-top:28px">
       <div class="stack">
+        <StartSearch at={at} />
         <div class="panel">
           <div class="panel-head">
             <h2>Setup Guide</h2>
