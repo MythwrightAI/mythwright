@@ -8,7 +8,11 @@
 //
 // An agent's seat is a turn of that agent asked in the thread, which it
 // answers there as itself, in its project's folder as any turn of it in
-// the channel is. Each seat is asked by a word of its own
+// the channel is. A person's seat is told in their inbox, the line opening
+// the thread, and is what they next say there, waited for as long as the
+// council says (`waits`). A bot's seat is what its command prints, run
+// with what was asked in its environment and never in the command. The
+// word a person or a command chose is read from its words by the tally. Each seat is asked by a word of its own
 // (`<root>:seat-<n>`), so one in hand as the daemon stops is found again
 // and nobody is asked twice; what a seat answered is kept with its step.
 
@@ -34,7 +38,7 @@ var meta = {
     { name: "within", kind: "text", default: "", says: "How long an agent's seat may take." },
     { name: "waits", kind: "text", default: "1d", says: "How long a person's seat is waited for." },
   ],
-  does: ["channel.post", "discussion.next", "text.put", "agent.task", "council.tally", "inbox.tell"],
+  does: ["channel.post", "discussion.next", "text.put", "agent.task", "shell", "council.tally", "inbox.tell"],
   ends: ["done"],
   cases: [
     {
@@ -135,9 +139,49 @@ function discussed(s, about, agents) {
   return at;
 }
 
+// How a person answers, as they are told it: what their answer begins with.
+function answering(about) {
+  if (about.outcome === "verdict") return "Answer in its thread, beginning with `" + about.yes + "` or `" + about.no + "`.";
+  if (about.outcome === "score") return "Answer in its thread, beginning with a score from 0 to " + or(about.scale, 10) + ".";
+  return "Answer in its thread with what you make of it.";
+}
+
+// A person's seat: told in their inbox, the line opening the thread, and
+// their answer what they next say in it, waited for as long as the
+// council says. What they said is their seat's whole answer.
+function person(s, about, seat, key, opened) {
+  var told = s.decide(key + "-told", "inbox.tell", {
+    to: "@" + seat.who,
+    says: "@" + about.council + " in #" + about.channel_name + " asks you as one of its seats: " + about.asked + " " + answering(about),
+    why: "seat",
+    about: about.root,
+    once: key,
+    parts: [{ kind: "message", channel: about.channel, message: opened.id }],
+  });
+  // Not told yet, its seat is not yet waited for; not told at all, it could not be asked.
+  if (!told) return null;
+  if (told.status === "failed") return told;
+  var who = ((told.output || {}).told || [])[0];
+  if (!who) return { status: "failed", why: "@" + seat.who + " has no inbox to be asked in" };
+  return s.decide(key, "wait", {
+    event: "channel.message",
+    scope: "fleet",
+    where: "event.data.thread == '" + about.root + "' && event.data.author == '" + who + "'",
+    timeout: or(about.waits, "1d"),
+  });
+}
+
+// A bot's seat: its command, run with what was asked, and what it printed.
+function bot(s, about, seat, key) {
+  return s.decide(key, "shell", {
+    run: seat.who,
+    env: { ASKED: about.asked, ASKER: about.asker_name, CHANNEL: about.channel_name, COUNCIL: about.council },
+  });
+}
+
 // What each seat said, in the order of the seats, once all have; a seat
 // that could not answer said nothing, in the words of why.
-function seated(s, about, prompt) {
+function seated(s, about, prompt, opened) {
   var all = true;
   var said = [];
   (about.seats || []).forEach(function (seat, at) {
@@ -148,9 +192,15 @@ function seated(s, about, prompt) {
         slot: seat.who, channel: about.channel, thread: "thread:" + about.root, prompt: prompt,
         options: options(about), asking: about.root + ":" + key, within: or(about.within, ""),
       });
+    } else {
+      one = seat.kind === "person" ? person(s, about, seat, key, opened) : bot(s, about, seat, key);
     }
     if (!one) {
       all = false;
+      return;
+    }
+    if (seat.kind !== "agent") {
+      said.push(other(seat, one, about));
       return;
     }
     var out = one.output || {};
@@ -167,13 +217,26 @@ function seated(s, about, prompt) {
   return said;
 }
 
+// What a person or a command said, as a seat's answer: the word it is
+// counted by is read from its words (`reads`), by the tally.
+function other(seat, one, about) {
+  var by = seat.kind === "person" ? "@" + seat.who : seat.who;
+  var out = one.output || {};
+  if (one.status === "failed") return { by: by, decision: "", words: "could not answer: " + or(one.why, "") };
+  if (seat.kind === "person") {
+    if (out.timed_out) return { by: by, decision: "", words: "did not answer in " + or(about.waits, "1d") };
+    return { by: by, decision: "", words: or(((out.event || {}).data || {}).body, ""), reads: true };
+  }
+  return { by: by, decision: "", words: or(out.stdout, "").trim(), reads: true };
+}
+
 function next(view) {
   var s = new Steps(view);
   var about = view.about || {};
   var seats = about.seats || [];
   try {
     var how = about.mode === "discuss" ? "after talking it over" : "each for itself";
-    s.need("opened", "channel.post", {
+    var opened = s.need("opened", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",
       body: "Asking " + seats.length + (seats.length === 1 ? " seat: " : " seats: ") + listed(seats.map(named)) + ", " + how +
         ", for a" + (about.outcome === "verdict" ? " verdict." : " " + about.outcome + "."),
@@ -186,12 +249,13 @@ function next(view) {
       mode: [{ from: about.mode === "discuss" ? "council/discussed.md" : "council/independent.md" }],
       how: [{ from: "council/" + about.outcome + ".md", with: { yes: about.yes, no: about.no, scale: about.scale } }],
     } }] });
-    var said = seated(s, about, asks.text);
+    var said = seated(s, about, asks.text, opened);
     var tally = s.need("tally", "council.tally", {
       outcome: about.outcome, seats: said, needed: about.needed, yes: about.yes, no: about.no, scale: about.scale,
     });
-    var lines = said.map(function (one) {
-      return "- " + one.by + (one.decision !== "" ? " (" + one.decision + ")" : "") + ": " + one.words.split("\n")[0];
+    var lines = said.map(function (one, at) {
+      var word = or((tally.decisions || [])[at], one.decision);
+      return "- " + one.by + (word !== "" ? " (" + word + ")" : "") + ": " + one.words.split("\n")[0];
     });
     var final = s.need("said", "channel.post", {
       channel: about.channel, thread: about.root, as: about.council, kind: "council",

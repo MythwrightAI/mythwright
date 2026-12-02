@@ -174,3 +174,31 @@ pub fn seated(
     }
     Ok(read)
 }
+
+/// The word a seat that is no agent chose, read from what it said: a
+/// command's last `DECISION: <word>` line, as an agent ends with; else the
+/// first word, as a person begins an answer (`approve, it is right`, `7`).
+/// Of a verdict one of its two words, of a score a number from 0 to
+/// `scale`; nothing where it is neither, or of a summary.
+pub fn read(words: &str, outcome: &str, (yes, no): (&str, &str), scale: i64) -> String {
+    let bare = |word: &str| {
+        word.trim()
+            .trim_matches(|one: char| !one.is_alphanumeric() && one != '_' && one != '.')
+            .to_lowercase()
+    };
+    let said = words
+        .lines()
+        .rev()
+        .find_map(|line| {
+            let (label, word) = line.trim().trim_matches(['*', '`', '_']).split_once(':')?;
+            label.trim().eq_ignore_ascii_case("decision").then(|| bare(word))
+        })
+        .or_else(|| words.split_whitespace().next().map(bare))
+        .unwrap_or_default();
+    let fits = match outcome {
+        "verdict" => said == yes.to_lowercase() || said == no.to_lowercase(),
+        "score" => said.parse::<f64>().is_ok_and(|score| (0.0..=scale as f64).contains(&score)),
+        _ => false,
+    };
+    if fits { said } else { String::new() }
+}

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use deciding::council::{OUTCOMES, Seat, counted, seated};
+use deciding::council::{OUTCOMES, Seat, counted, read, seated};
 use serde_json::json;
 
 fn seat(by: &str, decision: &str, words: &str) -> Seat {
@@ -139,5 +139,23 @@ fn a_councils_seats_are_read_as_their_kinds_and_settings_that_make_no_sense_are_
     for (seats, settings, needed, why) in refused {
         let got = seated(&seats, settings, needed).unwrap_err();
         assert!(got.contains(why), "{seats:?}: {got}");
+    }
+}
+
+#[test]
+fn the_word_a_person_or_a_command_chose_is_read_from_how_their_answer_begins_or_its_last_decision_line() {
+    let cases: [(&str, &str, &str); 9] = [
+        ("Approve, it reads well.", "verdict", "approve"),
+        ("**reject**: the total is wrong", "verdict", "reject"),
+        ("I am not sure.", "verdict", ""),
+        ("Checked it.\nDECISION: reject\n", "verdict", "reject"),
+        ("checked\nDECISION: maybe", "verdict", ""),
+        ("7, mostly right", "score", "7"),
+        ("8.5 out of ten", "score", "8.5"),
+        ("11", "score", ""),
+        ("Approve", "summary", ""),
+    ];
+    for (words, outcome, word) in cases {
+        assert_eq!(read(words, outcome, WORDS, 10), word, "{words:?} as a {outcome}");
     }
 }

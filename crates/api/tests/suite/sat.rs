@@ -296,3 +296,39 @@ async fn a_council_that_discusses_has_its_agents_talk_it_over_in_the_thread_unti
     assert!(said.last().unwrap().starts_with("council:review: Approved: 2 of 2"), "{said:?}");
     assert_eq!((turns_of(&rig, "ann").await, turns_of(&rig, "bo").await), (2, 2));
 }
+
+#[tokio::test]
+async fn a_person_seat_answers_in_the_thread_from_their_inbox_and_a_bot_seat_with_what_its_command_prints() {
+    let approves: &[&str] = &["read", "say", "Fine.", "say", "DECISION: approve"];
+    let rig = rig("api-sat-kinds", &[("ann", approves)]).await;
+    let (_, channel) = shop(&rig, &["ann"]).await;
+    // What was asked reaches the command in its environment.
+    let check = crate::standin::line(&["say", "Checked %ASKED%.", "say", "DECISION: reject"]);
+    let seats = json!(["agent:ann", "person:ada", format!("bot:{check}")]);
+    let applied = council(&rig, json!({ "seats": seats })).await;
+    assert!(applied["instance"].is_string(), "{applied}");
+    let after = rig.mark();
+    let root = say(&rig, &channel, "@review look at shop-12").await;
+
+    // Ada is asked in her inbox, the line opening the thread, and answers there.
+    let asked = rig.event("inbox.told", move |event| event.seq > after && event.data["kind"] == "told").await;
+    let (_, line) = rig.get(&format!("/api/inbox/{}", asked.data["line"].as_str().unwrap_or_default())).await;
+    assert!(line.to_string().contains("asks you as one of its seats"), "{line}");
+    assert!(line.to_string().contains("beginning with `approve` or `reject`"), "{line}");
+    rig.send(
+        &format!("/api/channels/{channel}/messages"),
+        json!({ "body": "Approve, it reads well.", "thread": root }),
+    )
+    .await;
+
+    let came = ended(&rig, after).await;
+    assert_eq!(came["outputs"]["came"], "passed", "{came}");
+    assert_eq!(came["outputs"]["figures"]["approved"], 2, "{came}");
+    let said = thread(&rig, &channel, &root).await;
+    let last = said.last().unwrap();
+    assert!(last.starts_with("council:review: Approved: 2 of 3 chose `approve` (2 needed)."), "{said:?}");
+    assert!(last.contains("- @ada (approve): Approve, it reads well."), "{last}");
+    assert!(last.contains("(reject): Checked @review look at shop-12."), "{last}");
+    // What Ada said in the thread was her seat's answer, and no agent's to take up.
+    assert_eq!(turns_of(&rig, "ann").await, 1, "{said:?}");
+}
