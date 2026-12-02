@@ -1121,6 +1121,32 @@ environment deployment)". Nothing is in both.
   the bell), `inbox.rs`, `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads both
   shelves for what every line shares); the CLI suite's `noticed.rs`; `ui/scripts/notices.mjs`.
 
+## Saved messages (card 707)
+
+- A person saves a message to come back to (Slack's Save): a row of `saved_messages` (`talk::saved`, a table step
+  at the end of the channels' list: who, the message, its channel, when), the factory's own, kept with its channel:
+  into the Trash and back with it (`trashed::HELD`), gone with it for good (`Channels::remove`), in a copy
+  (`studio::copy::TABLES`, `studio::apart`). At most `saved::MOST` (1,000) a person.
+- Whose: always the asker's (`Principal::actor`; a key's is its maker's), a person's only. Saving takes
+  `inbox:write` and reading the message (`may_read_message`: one kept from them is no message); listing takes
+  `inbox:read`; unsaving takes `inbox:write` alone, so what is hidden can still be taken off.
+- **Never shown what is not read.** `Channels::saved` reads the list and passes over every message of a channel its
+  owner may not read now (`found` per channel, `channels:read`): left, or kept without them. Not listed, counted or
+  in `ids`; back when they read it again. The row stays meanwhile.
+- `GET /api/saved` (`limit` at most `saved::WINDOW`, 100; `before` a message), answered by `served::marked::saved`
+  with each line's message as it reads now (`seen_all`), `ids` of every one, and `more`; `PUT` and `DELETE
+  /api/saved/{message}`; `mw saved [--after <message>]`, `mw save <message>`, `mw unsave <message>` (printed by
+  `told::printed::saved`). Each change is one write with `inbox.saved` (`owner`, `message`, `channel`, `saved`),
+  taking `member:own:<owner>`: heard by its owner alone. Saved again or unsaved where it is not, nothing is written.
+- Client (`ui/src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
+  joined or left; pure parts in `marking.ts`): the bookmark on a message's actions (`views/marked.tsx`); a Saved line
+  at the head of the inbox (`SavedEntry`) and one over the bell's foot (`BellSaved`), each showing the inbox's
+  panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
+  message where it was said, in its thread where it was said in one (`openMessage`), and its bookmark takes it off.
+  Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
+  reader's own and said to them alone, a message no longer readable hidden and back, with its channel in the Trash)
+  and the CLI suite's `savedpinned.rs`.
+
 ## Conversations
 
 - A conversation is a message to one or several people and agents, stored as

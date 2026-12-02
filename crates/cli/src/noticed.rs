@@ -13,7 +13,7 @@ use crate::work::{list, show, text};
 /// what it opens; a line of something said or followed as the inbox's.
 fn printed(line: &Value) -> String {
     if line["kind"] != "notice" {
-        return crate::inbox::printed(line);
+        return told::printed::line(line);
     }
     let waits = if line["read"].is_null() { "unread" } else { "read  " };
     let times = line["count"].as_u64().filter(|times| *times > 1).map(|times| format!(" ({times} times)"));

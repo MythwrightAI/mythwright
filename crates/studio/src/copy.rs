@@ -86,6 +86,7 @@ pub const TABLES: &[&str] = &[
     "channel_members",
     "channel_docs",
     "channel_pins",
+    "saved_messages",
     "discussing",
     "discussions",
     "messages",

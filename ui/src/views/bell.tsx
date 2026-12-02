@@ -8,7 +8,8 @@
 // Pressed, it drops a log down under itself (`Log`): what happened that
 // whoever is signed in may want to know of, the latest first, a window at
 // a time (their bell, `noticed.ts`), and a line for each other workspace
-// where something waits unread. Not their inbox, which keeps what waits on
+// where something waits unread, after a line that leads to what they saved
+// (`savedside.tsx`). Not their inbox, which keeps what waits on
 // them. Opening it takes nobody anywhere. A line pressed opens what it is
 // of (`openNotice`: a card, a row, a page, a run, a project's
 // environments; a line of something said or followed as the inbox's line
@@ -39,6 +40,7 @@ import { ago, classes, when } from '../util.ts';
 import { openLine } from './inbox.tsx';
 import { openRow } from './records.tsx';
 import { signs } from './signs.tsx';
+import { BellSaved } from './savedside.tsx';
 
 /** What had the keyboard as the log opened, to be given it back as the log is put away by keys. */
 let before: HTMLElement | null = null;
@@ -238,6 +240,8 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
           <p class="bell-none faint">Nothing yet. What happens in the projects you work in, the pages you follow, and messages that name you are listed here.</p>
         )}
       </div>
+      {/* What the reader saved of what was said: a line of its own over the foot, out of the arrows' way (`savedside.tsx`). */}
+      <BellSaved onGo={() => putAway(false)} />
       <div class="bell-foot">
         <button
           class="ghost link bell-choose"

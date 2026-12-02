@@ -3,7 +3,7 @@
 //! whether each is the one that came, to whoever may read them, and where
 //! this factory keeps its data, to whoever may manage it. All of it came with the program
 //! (`manual::guides`), as the notes of each release did, and nothing is
-//! fetched to show it.
+//! fetched to show it. A guide made a page is `served::documented`'s.
 
 use axum::extract::{Path, State};
 use axum::routing::get;
@@ -13,10 +13,7 @@ use serde_json::{Value, json};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
-
-/// The guide that says what the program is for: a page of its own, and no
-/// guide among the others.
-const ABOUT: &str = "about";
+use served::documented::{ABOUT, guide_page as page_of, guide_title as title_of};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -34,37 +31,6 @@ async fn routes_served(Auth(_): Auth) -> Json<Value> {
         "routes": manual::routes::routes(),
         "sender": manual::routes::sender(),
     }))
-}
-
-/// A guide as a page, made as any document's page is, without the block
-/// of settings at its head. No picture is drawn (one beside a guide in the
-/// repository is no part of the program, and one on the web would be
-/// fetched as the page is read), and a link to a file no copy of the
-/// program carries (`../README.md`, a design record) leads nowhere: each
-/// keeps its words. A link to another guide, to a place in the page or to
-/// the web is kept, and the client follows it only when it is pressed.
-fn page_of(name: &str, text: &str) -> String {
-    let markdown = manual::guides::body(text);
-    let inside = studio::pages::body_with(markdown, &mut |picture, to| {
-        let guide = |stem: &str| {
-            manual::guides::GUIDES
-                .iter()
-                .any(|(guide, _)| *guide == stem.trim_start_matches("./") && *guide != ABOUT)
-        };
-        let carried = !picture
-            && (to.contains(':')
-                || to.split('#').next().and_then(|file| file.strip_suffix(".md")).is_none_or(guide));
-        match carried {
-            true => studio::pages::Leads::To(to.to_string()),
-            false => studio::pages::Leads::Nowhere,
-        }
-    });
-    studio::pages::shell(&studio::pages::title(markdown).unwrap_or_else(|| name.to_string()), &inside)
-}
-
-/// What a guide calls itself: its first heading, or its name.
-fn title_of(name: &str, text: &str) -> String {
-    studio::pages::title(manual::guides::body(text)).unwrap_or_else(|| name.to_string())
 }
 
 /// What the program is for, as a page; the guides there are, by name and

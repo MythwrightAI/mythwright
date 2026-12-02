@@ -41,12 +41,12 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
 }
 
 /// The same, read back, with how many messages are under it.
-const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, \
+pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, \
                        (SELECT COUNT(*) FROM messages AS under WHERE under.thread = messages.id)";
 
 impl Channels {
     /// Gives each of these messages what is attached to it.
-    async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
+    pub(crate) async fn with_attached(&self, mut messages: Vec<Message>) -> Result<Vec<Message>> {
         let ids: Vec<String> = messages.iter().map(|message| message.id.clone()).collect();
         let mut found = self.attachments.of(&ids).await?;
         for message in &mut messages {

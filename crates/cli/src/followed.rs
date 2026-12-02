@@ -179,7 +179,7 @@ impl Followed {
             }
             match client.json {
                 true => println!("{}", shown(line)),
-                false => println!("{}", plain(&crate::inbox::printed(line).replace(['\n', '\r'], " "))),
+                false => println!("{}", plain(&told::printed::line(line).replace(['\n', '\r'], " "))),
             }
             self.printed.insert(id.to_string(), count);
         }

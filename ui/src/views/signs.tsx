@@ -36,6 +36,8 @@ const SHEETS = 'M3.4 2.6h9.2v10.8H3.4zM5.6 5.6h4.8M5.6 8h4.8M5.6 10.4h2.8';
 // saved from the page and one read into it, where a file is, and what anybody may read.
 const LINK = 'M6.9 9.1a2.5 2.5 0 0 0 3.5 0l2.3-2.3a2.5 2.5 0 0 0-3.5-3.5l-.9.9M9.1 6.9a2.5 2.5 0 0 0-3.5 0L3.3 9.2a2.5 2.5 0 0 0 3.5 3.5l.9-.9';
 const PIN = 'M9.6 2.4l4 4-1.2.5-2.2 2.2-.3 2.5-5.5-5.5 2.5-.3 2.2-2.2zM7.1 8.9L2.8 13.2';
+// A message saved to come back to (card 707): a bookmark, filled while it is saved.
+const BOOKMARK = 'M4.5 2.5h7v11l-3.5-2.7-3.5 2.7z';
 const SHARE = 'M8 10V2.6M5.3 5.2L8 2.5l2.7 2.7M3.5 8.6v4.6h9V8.6';
 // A bell: what is followed tells whoever follows it.
 const BELL = 'M4.2 11.2V7.4a3.8 3.8 0 0 1 7.6 0v3.8l1.2 1.2H3zM6.6 13.4a1.5 1.5 0 0 0 2.8 0';
@@ -134,6 +136,7 @@ export const signs = {
   link: () => <Sign d={LINK} />,
   /** Filled once the thing is pinned. */
   pin: (on = false) => <Sign d={PIN} filled={on} />,
+  bookmark: (on = false) => <Sign d={BOOKMARK} filled={on} />,
   share: () => <Sign d={SHARE} />,
   clock: () => <Sign d={CLOCK} />,
   bell: (on = false) => <Sign d={BELL} filled={on} />,

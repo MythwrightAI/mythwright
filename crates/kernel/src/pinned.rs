@@ -1,7 +1,8 @@
 //! What a tab pinned to a channel's Tools panel shows: a page of the
 //! factory (Activity, Measurements, the API), or a thing of a project or
 //! of the forum (a board, a table or one of its views, a document, a
-//! wiki's page), named as the client names a tab of its own.
+//! wiki's page), named as the client names a tab of its own; or a message
+//! said in the channel, which the channel pins as it pins a tab.
 //!
 //! A pin is somebody's (kept with their account, `people::arranged`) or
 //! the channel's (`talk::pins`, for everybody in it). Both say what they
@@ -40,6 +41,8 @@ pub const KINDS: &[(&str, &[&str], &[&str])] = &[
     ("blueprints", &["project"], &[]),
     ("run", &["id"], &[]),
     ("topic", &["id"], &["title", "wiki"]),
+    // A message said in the channel, pinned there for everybody in it (card 707): never a tab of one's own.
+    ("message", &["id"], &[]),
 ];
 
 /// The most letters any word of a tab has.

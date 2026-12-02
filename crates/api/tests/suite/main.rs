@@ -266,6 +266,7 @@ mod rows;
 mod ruled;
 mod running;
 mod saved;
+mod savedpinned;
 mod scoped;
 mod scripted;
 mod searched;
