@@ -20,7 +20,7 @@ running it
   down [--drain [--within T]]        stop the daemon, at once or once what is in hand is done (help down)
   repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own (help repack, help apart)
   status | names [add|remove <name>]  what is running here | the names this daemon answers to besides its address
-  profiles                            the factories here that have a profile, as prod and dev1 (help profile)
+  profiles | folders [add <folder> [--reader R] | remove <folder>]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders)
 
 signing in
   register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register | the keys you bound to the client's commands yourself (help keymap)
@@ -837,6 +837,7 @@ stays in doing, and the channel says that no agent is available."
             return crate::help_copies::topic(name)
                 .or_else(|| crate::help_who::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
+                .or_else(|| crate::help_folders::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
                 .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))

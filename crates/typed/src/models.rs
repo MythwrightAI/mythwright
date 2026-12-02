@@ -46,30 +46,10 @@ impl Has {
     /// where it is a choice.
     pub fn field(&self, of: Vec<String>) -> Field {
         Field {
-            name: self.name.into(),
-            kind: self.kind.into(),
-            of,
             required: self.required,
             quiet: self.own,
-            takes: Default::default(),
-            takes_of: std::collections::BTreeMap::new(),
-            takes_each: false,
-            stands: false,
-            unsaid: Vec::new(),
             hidden: self.own,
-            suggests: Vec::new(),
-            zoned: false,
-            said: false,
-            writer_of: None,
-            icon: None,
-            icon_chosen: None,
-            added: false,
-            label_chosen: None,
-            of_chosen: Vec::new(),
-            of_added: None,
-            rewording: false,
-            calls: None,
-            indexed: false,
+            ..Field::plain(self.name.into(), self.kind.into(), of)
         }
     }
 

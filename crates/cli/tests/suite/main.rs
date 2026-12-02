@@ -31,6 +31,7 @@ mod filed;
 mod first;
 mod flagged;
 mod fleets;
+mod folders;
 mod followed;
 mod guarded;
 mod histories;

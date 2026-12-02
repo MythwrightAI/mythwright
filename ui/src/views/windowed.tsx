@@ -52,6 +52,8 @@ import { AddHead, useShaping } from './shaping.tsx';
 import { Editing, Shown } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
+import { OpenFile } from './machinefile.tsx';
+import { opensFile } from '../machinefile.ts';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
 
@@ -265,6 +267,8 @@ export function TableLayout(props: TableProps) {
                 {field === title && mark && <span class="grid-live-said faint">{markSaid(mark)}</span>}
                 {/* What a relation names is opened from its cell, as a row is from its title's (`relation.tsx`). */}
                 {field.kind === 'record' && !here && props.of && <OpensNamed project={props.of.project} field={field} value={value} named={props.named ?? {}} />}
+                {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
+                {!here && typeof value === 'string' && opensFile(field) && <OpenFile class="grid-open-file" path={value} project={props.of?.project} label={heading(field)} />}
                 {field === title && !here && (
                   <button class="grid-open" aria-label={`Open ${said(value) || row.id}`} title={`Open this ${what}`} onClick={() => props.onOpen(row)}>
                     Open

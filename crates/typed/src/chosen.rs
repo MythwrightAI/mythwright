@@ -11,7 +11,6 @@ use kernel::{Error, Result};
 
 use crate::Collection;
 use crate::fields::Field;
-use crate::views::View;
 
 /// What a column is headed by: what somebody called it, else its name as it reads.
 pub fn heading(field: &Field) -> String {
@@ -120,24 +119,4 @@ pub fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
         )));
     }
     Ok(of)
-}
-
-/// Takes what a view says of the column `name` out of it: the column is gone.
-pub fn forget(view: &mut View, name: &str) {
-    for names in view.hides.iter_mut().chain(view.shown.order.iter_mut()) {
-        names.retain(|one| one != name);
-    }
-    if view.shown.freezes.as_deref() == Some(name) {
-        view.shown.freezes = None;
-    }
-    if let Some(figures) = &mut view.shown.figures {
-        figures.remove(name);
-    }
-    if let Some(widths) = &mut view.shown.widths {
-        widths.remove(name);
-    }
-    view.shown.widths.take_if(|widths| widths.is_empty());
-    view.forget_column(name);
-    view.group.take_if(|group| group == name);
-    view.done.take_if(|done| done == name);
 }

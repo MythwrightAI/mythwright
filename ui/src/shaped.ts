@@ -47,3 +47,8 @@ export function renameOption(project: string, table: string, field: string, from
 export function removeColumn(project: string, table: string, field: string): Promise<Collection> {
   return call('DELETE', at(project, table, field));
 }
+
+/** Says whether a column's words name a file (`true`, `false`), or with nothing what its declaration says again. */
+export function markFile(project: string, table: string, field: string, file: boolean | null): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { file });
+}

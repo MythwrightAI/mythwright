@@ -163,6 +163,8 @@ const TAKES_VALUE: &[&str] = &[
     "on-stop",
     "order",
     "queue",
+    // Who reads the files of a folder of this machine (`folders add --reader`).
+    "reader",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,
