@@ -88,8 +88,9 @@ export function useFileText(project: string, path: string, marks: (unsaved: bool
   };
   const once = async (): Promise<boolean> => {
     const content = latest.current.text;
-    // Nothing to write: asked for by something that saves first, as applying does.
-    if (content === latest.current.saved) return true;
+    // Nothing to write: asked for by something that saves first, as applying does; or the file is not read yet, and
+    // what is here is nothing of it (saved then, it was written empty).
+    if (latest.current.saved === null || content === latest.current.saved) return true;
     sending.current = content;
     const done = await attempt(() => api.writeFile(project, path, content));
     sending.current = null;
@@ -105,7 +106,7 @@ export function useFileText(project: string, path: string, marks: (unsaved: bool
   };
   /** Saves what is written now, after any save on its way: whether all of it is kept. */
   const save = (): Promise<boolean> => (chain.current = chain.current.then(once, once));
-  /** Whether what is written now is what was last saved. */
-  const kept = () => latest.current.text === latest.current.saved;
+  /** Whether what is written now is what was last saved: a file not read yet has nothing written here to save. */
+  const kept = () => latest.current.saved === null || latest.current.text === latest.current.saved;
   return { saved, text, missing, loaded, tab, dirty, typed, save, kept };
 }

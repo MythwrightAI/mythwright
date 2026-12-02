@@ -20,6 +20,7 @@ behaviour = { workspace = true }
 design = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
+precompiled = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 tokio = { workspace = true }

@@ -11,9 +11,11 @@
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
 .grid th, .grid td { position: relative; height: calc(34px * var(--tall)); padding: 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); min-width: 130px; max-width: 280px; }
 .grid th { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
-/* The page's ground a little above the head too: where the density or the zoom puts the head a part of a pixel down,
-   the rows scrolling under it would show through that sliver. */
-.grid thead tr:first-child th::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: var(--bg0); pointer-events: none; }
+/* Where what scrolls begins a part of a pixel down, it is clipped at the pixel line that part is in and its head drawn from
+   the next: the rows scrolled under it would show in that line. The page's ground lies over it from outside what scrolls,
+   where no clip takes it away, and a pixel over the head, which may be drawn over a part of that line only. */
+.table-body:has(> .grid-scroll) { position: relative; }
+.table-body:has(> .grid-scroll)::before { content: ""; position: absolute; z-index: 7; top: -2px; left: 0; right: 0; height: 3px; background: var(--bg0); pointer-events: none; }
 /* Each cell after the first, said as not the first (`:not(:first-child)`) and not as one after another (`td + td`): a
    rule of one cell after another had every row drawn worked out again each time a row was put in or taken out, which a
    table drawn a window at a time does at each step of the wheel (`boardrows.mjs`). So has every rule of the kind that a

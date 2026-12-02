@@ -155,7 +155,7 @@ async fn a_workspace_is_made_called_something_else_and_listed_by_name_with_what_
     // The same name again is refused, and says which there is.
     let again = rig.studio.workspaces.create("shop front", &ada()).await.unwrap_err();
     assert_eq!(again.kind, ErrorKind::Conflict, "{again}");
-    assert!(again.message.contains("there is already a workspace called `shop-front`"), "{again}");
+    assert!(again.message.contains("there is already a workspace called `Shop Front`"), "{again}");
     let unnamed = rig.studio.workspaces.create(" ! ", &ada()).await.unwrap_err();
     assert_eq!(unnamed.kind, ErrorKind::Invalid, "{unnamed}");
 
@@ -175,6 +175,32 @@ async fn a_workspace_is_made_called_something_else_and_listed_by_name_with_what_
     // The same name again says nothing a second time.
     rig.studio.workspaces.rename("shop-front", "The whole shop", &ada()).await.unwrap();
     assert_eq!(rig.events("workspace.renamed").await.len(), 1);
+    assert_eq!(rig.events("workspace.created").await.len(), 2);
+}
+
+#[tokio::test]
+async fn no_two_workspaces_are_called_so_as_to_read_the_same_whether_made_or_called_something_else() {
+    let rig = Rig::new().await;
+    let workspaces = &rig.studio.workspaces;
+    workspaces.create("Orchard", &ada()).await.unwrap();
+    let annex = workspaces.create("Annex", &ada()).await.unwrap();
+    // Another called as one there is, whatever its capitals and spaces, is refused in a sentence that says which
+    // has the name and what to do, and nothing is written or said.
+    let refused = workspaces.rename(&annex.id, " ORCHARD ", &ada()).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Conflict, "{refused}");
+    assert!(
+        refused.message.contains("there is already a workspace called `Orchard`")
+            && refused.message.contains("call this one something other than `ORCHARD`"),
+        "{refused}"
+    );
+    assert_eq!(workspaces.get(&annex.id).await.unwrap().name, "Annex");
+    assert!(rig.events("workspace.renamed").await.is_empty());
+    // Nor is one made under the name another was given, though its id is another's.
+    workspaces.rename("orchard", "Studio", &ada()).await.unwrap();
+    let made = workspaces.create("studio", &ada()).await.unwrap_err();
+    assert!(made.message.contains("there is already a workspace called `Studio`"), "{made}");
+    // Its own name again, in other capitals, is its own.
+    assert_eq!(workspaces.rename("orchard", "STUDIO", &ada()).await.unwrap().name, "STUDIO");
     assert_eq!(rig.events("workspace.created").await.len(), 2);
 }
 

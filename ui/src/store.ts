@@ -693,12 +693,16 @@ export async function refreshChannels(): Promise<void> {
   lost.forEach(forgetChannel);
 }
 
+/** How many times a turn was heard to wait, begin or end. */
+let turnsHeard = 0;
 export async function refreshAgents(): Promise<void> {
+  const heard = turnsHeard;
   const answer = await api.agents();
   agents.value = answer.agents;
-  // Who is at work and what waits, as the list says: what the events said before this page heard them.
-  working.value = workingFrom(answer.agents as Handed[], working.value);
-  waiting.value = waitingFrom(answer.agents as Handed[]);
+  // Who is at work and what waits, as the list says: what the events said before this page heard them. One heard while it
+  // was on its way may be after it, and stands: it is read again.
+  if (heard === turnsHeard) [working.value, waiting.value] = [workingFrom(answer.agents as Handed[], working.value), waitingFrom(answer.agents as Handed[])];
+  else agentsChanged();
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
@@ -862,6 +866,7 @@ stream.on(['agent.turn.queued', 'agent.turn.handed', 'agent.turn.started', 'agen
     if (working.value[slot]) working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };
     return;
   }
+  if (event.topic !== 'agent.output') turnsHeard += 1;
   working.value = workingAfter(working.value, event, Date.now());
   waiting.value = waitingAfter(waiting.value, event, Date.now());
 });

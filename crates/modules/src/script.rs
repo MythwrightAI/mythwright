@@ -25,8 +25,10 @@ use crate::crashed;
 use crate::held::{self, Limits};
 use crate::system::{self, Io};
 
-/// The engine, as javy releases it.
-pub const ENGINE: &[u8] = include_bytes!("../engine/javy-plugin-9.1.0.wasm");
+/// The engine, as javy releases it (`engine/`): the file the `precompiled`
+/// crate's build script names, and compiles ahead of time for the program
+/// to load ready ([`crate::ahead`]).
+pub const ENGINE: &[u8] = precompiled::ENGINE;
 
 /// What the engine is set up with as it starts: reading and writing its
 /// input and output (`Javy.IO`), and text to bytes and back.
@@ -91,7 +93,7 @@ pub fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String> {
 /// The engine, linked to answer its system calls with nothing of the
 /// machine's: once for the program.
 pub(crate) fn linked() -> Result<InstancePre<Io>, String> {
-    let module = crate::compiled(ENGINE)?;
+    let module = crate::ahead::module()?;
     let mut linker = Linker::new(crate::engine());
     system::link(&mut linker).map_err(|error| format!("{error:#}"))?;
     linker.instantiate_pre(&module).map_err(|error| format!("the engine cannot be linked: {error:#}"))

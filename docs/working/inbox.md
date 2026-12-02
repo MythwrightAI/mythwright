@@ -632,6 +632,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   page's width, the Contents, how the page is read (`data-read-page`) or
   the column itself change; a phone's width keeps it at the head's left.
   `toolsline.mjs` checks it.
+- **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
+  Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
+  neither (`write/tooled.ts`).
 - **Comment on the tools line** under an article's title (`EditingTools`
   in `views/topicheld.tsx`), after a divider: with words chosen in the
   article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt

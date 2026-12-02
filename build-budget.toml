@@ -265,7 +265,12 @@ test_run_s = 450
 # Raised to 479 on 2026-12-01 for `ran`, a crate of our own and no library
 # besides: a page's blocks of code run behind the wall (card 675), kept out
 # of `api` and `studio`, each within a few hundred lines of its ceiling.
-packages = 479
+#
+# Raised to 480 on 2026-12-02 for `precompiled`, a crate of our own and no
+# library besides: the one `unsafe` of the workspace, which loads the
+# JavaScript engine as the build compiled it, alone so that every other
+# crate forbids `unsafe_code` (card 764).
+packages = 480
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

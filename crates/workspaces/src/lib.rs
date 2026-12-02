@@ -270,6 +270,35 @@ fn nameless() -> Error {
     Error::invalid("a workspace needs a name with at least one letter or digit")
 }
 
+/// The workspace other than `but` that is called as `name` reads, whatever
+/// its capitals, spaces and marks (what makes its id the same): read in
+/// the write that would name another so, so that two never read the same
+/// in the list to choose one from.
+fn called_so(
+    transaction: &rusqlite::Connection,
+    name: &str,
+    but: Option<&str>,
+) -> rusqlite::Result<Option<String>> {
+    let wanted = kernel::text::slug(name);
+    let mut statement = transaction.prepare("SELECT id, name FROM workspaces")?;
+    let rows = statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+    for row in rows {
+        let (id, called) = row?;
+        if Some(id.as_str()) != but && (kernel::text::slug(&called) == wanted || id == wanted) {
+            return Ok(Some(called));
+        }
+    }
+    Ok(None)
+}
+
+/// What naming a workspace as another is called is refused with.
+fn taken_name(name: &str, other: &str) -> Error {
+    Error::conflict(format!(
+        "there is already a workspace called `{other}`, and two would read the same: call this one something \
+         other than `{name}`"
+    ))
+}
+
 /// What a write of this module's came to, where it may find things
 /// other than they were when it was asked for.
 enum Wrote {
@@ -469,16 +498,22 @@ impl Workspaces {
         }
         let (row, source) = ((id.clone(), name, self.journal.now_ms()), Source::actor(by.actor()));
         let written = self.journal.write(move |writing| {
+            if let Some(other) = called_so(writing.transaction(), &row.1, None)? {
+                return Ok(Err(taken_name(&row.1, &other)));
+            }
             writing.transaction().execute(MAKE, params![row.0, row.1, row.2])?;
             writing.say("workspace.created", source, json!({ "workspace": row.0, "name": row.1 }))?;
-            Ok(())
+            Ok(Ok(()))
         });
-        written.await.map_err(|err| match err.kind {
-            kernel::ErrorKind::Conflict => {
-                Error::conflict(format!("there is already a workspace called `{id}`"))
-            }
-            _ => err,
-        })?;
+        written
+            .await
+            .map_err(|err| match err.kind {
+                kernel::ErrorKind::Conflict => {
+                    Error::conflict(format!("there is already a workspace called `{id}`"))
+                }
+                _ => err,
+            })?
+            .0?;
         self.get(&id).await
     }
 
@@ -496,6 +531,9 @@ impl Workspaces {
         }
         let (id, before, source) = (was.id.clone(), was.name, Source::actor(by.actor()));
         let written = self.journal.write(move |writing| {
+            if let Some(other) = called_so(writing.transaction(), &name, Some(&id))? {
+                return Ok(Err(taken_name(&name, &other)));
+            }
             writing
                 .transaction()
                 .execute("UPDATE workspaces SET name = ?2 WHERE id = ?1", params![id, name])?;
@@ -504,9 +542,9 @@ impl Workspaces {
                 source,
                 json!({ "workspace": id, "name": name, "was": before }),
             )?;
-            Ok(())
+            Ok(Ok(()))
         });
-        written.await?;
+        written.await?.0?;
         self.get(&was.id).await
     }
 

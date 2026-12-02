@@ -14,7 +14,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [workspace.lints.rust]
-unsafe_code = "deny"
+unsafe_code = "forbid"
 unused_must_use = "deny"
 
 [workspace.lints.clippy]
@@ -65,6 +65,7 @@ behaviours = { path = "crates/behaviours" }
 ran = { path = "crates/ran" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
+precompiled = { path = "crates/precompiled" }
 setup = { path = "crates/setup" }
 settings = { path = "crates/settings" }
 served = { path = "crates/served" }
