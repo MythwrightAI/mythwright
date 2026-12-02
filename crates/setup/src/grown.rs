@@ -115,8 +115,21 @@ async fn say_owed(engine: &Engine, studio: &Studio, project: &str) {
                 listed(&worded)
             ),
         };
+        // A relation now named back: the field given for it is filled, not empty.
+        let paired = match named("paired").as_slice() {
+            [] => String::new(),
+            said => format!(
+                "; and {} {} now named back, each row naming back the rows that name it",
+                listed(said),
+                if said.len() == 1 { "is" } else { "are" }
+            ),
+        };
+        let given = match paired.is_empty() {
+            true => given,
+            false => given.replace(", with nothing in them", ""),
+        };
         let body = format!(
-            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}{worded}. Every row, value and \
+            "`{project}`'s `{name}` was made by an earlier version{given}{retyped}{worded}{paired}. Every row, value and \
              view, every column somebody added and the words of its history somebody wrote, are as they were."
         );
         post(engine, studio, project, &body).await;

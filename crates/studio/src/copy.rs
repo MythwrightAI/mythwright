@@ -51,7 +51,7 @@ pub const KNOWS: &[(&str, usize)] = &[
     people::KNOWS[6],
     people::KNOWS[7],
     ("projects", crate::projects::SCHEMA.len()),
-    ("files", crate::tables::FILES.len()),
+    ("files", ::windowed::tables::FILES.len()),
     talk::KNOWS[0],
     talk::KNOWS[1],
     talk::KNOWS[2],

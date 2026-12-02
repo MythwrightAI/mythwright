@@ -68,3 +68,6 @@
 /* Load limit's own number (`views/loadpart.tsx`): a line as the others are, the box at its end. */
 .tools-load-own > .tools-load-number { width: calc(72px * var(--size)); margin-left: auto; padding: 2px 6px; font-size: calc(13px * var(--size)); }
 .tools-load-own > .tools-chosen { color: var(--dim); }
+/* A board's ways with a card that is blocked, each its name over what it does (`DependenciesPart`). */
+.dependencies-choice { display: grid; gap: 1px; min-width: 0; flex: 1; text-align: left; white-space: normal; }
+.dependencies-part .tools-choice { height: auto; padding-block: 4px; align-items: start; }

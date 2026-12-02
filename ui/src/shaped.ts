@@ -52,3 +52,13 @@ export function removeColumn(project: string, table: string, field: string): Pro
 export function markFile(project: string, table: string, field: string, file: boolean | null): Promise<Collection> {
   return call('PATCH', at(project, table, field), { file });
 }
+
+/** Turns a table's dependencies on: two columns, Blocked by and Blocking, each the other's reverse (`blocked.ts`). */
+export function turnOnDependencies(project: string, table: string): Promise<{ table: Collection; field: string }> {
+  return call('POST', at(project, table), { kind: 'dependencies' });
+}
+
+/** Says what moving a blocked card to Doing does, of a board's dependency `field`. */
+export function startBlocked(project: string, table: string, field: string, start: string): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { blocked_start: start });
+}

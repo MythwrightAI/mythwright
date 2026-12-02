@@ -204,6 +204,10 @@ pub struct Rows {
     pub columns: Option<Vec<String>>,
     /// By its name; nothing for the project's own.
     pub channel: Option<String>,
+    /// What moving a card that waits on cards not done to where cards are
+    /// begun does (`blocked_start`, `typed::depends::Start`), where the
+    /// board has dependencies: the board's file says it.
+    pub blocked_start: Option<String>,
     pub tables: Vec<Table>,
 }
 
@@ -283,6 +287,9 @@ pub fn body(rows: &Rows) -> String {
     }
     if let Some(channel) = &rows.channel {
         let _ = writeln!(out, "channel = {}", quoted(channel));
+    }
+    if let Some(start) = &rows.blocked_start {
+        let _ = writeln!(out, "blocked_start = {}", quoted(start));
     }
     for table in &rows.tables {
         if table.unnamed > 0 {
@@ -588,12 +595,30 @@ pub fn read(kind: &Kind, text: &str, collections: &[Collection]) -> Result<Said,
                 said.rows.channel = (!named.is_empty()).then(|| named.to_string());
             }
             ("channel", _) if kind.channel => wrong.push(format!("line {line}: {CHANNEL_IS}")),
+            // The board's file, which says its columns, says this of it too.
+            ("blocked_start", Top::Value(toml::Value::String(word))) if kind.columns => {
+                match typed::depends::Start::read(&word) {
+                    // The usual is what saying nothing says, and is written so.
+                    Ok(start) => {
+                        said.rows.blocked_start =
+                            (start != typed::depends::Start::Allow).then(|| start.word().to_string());
+                    }
+                    Err(_) => wrong.push(format!("line {line}: {}", typed::depends::Start::wrong(&word))),
+                }
+            }
+            ("blocked_start", other) if kind.columns => {
+                let other = match other {
+                    Top::Value(value) => written(&kept(value)),
+                    Top::Rows(_) => "a list".into(),
+                };
+                wrong.push(format!("line {line}: {}", typed::depends::Start::wrong(&other)));
+            }
             (name, value) => match kind.tables.iter().position(|table| *table == table_called(name)) {
                 None => {
                     let said = kind.tables.iter().map(|table| said_as(table));
-                    let tops = ["kind", "name", "version", "columns", "channel"];
+                    let tops = ["kind", "name", "version", "columns", "channel", "blocked_start"];
                     let near = nearest(name, said.clone().chain(tops.into_iter().filter(|top| match *top {
-                        "columns" => kind.columns,
+                        "columns" | "blocked_start" => kind.columns,
                         "channel" => kind.channel,
                         _ => true,
                     })));

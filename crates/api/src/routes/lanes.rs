@@ -122,12 +122,16 @@ pub(crate) async fn firsts(
         .filter_map(|item| part_of(item).map(|parent| json!([item.id, item.status, parent])))
         .collect();
     let parents: HashSet<&str> = answered.iter().filter_map(|item| part_of(item)).collect();
-    let called: serde_json::Map<String, Value> = left
-        .iter()
-        .filter(|item| parents.contains(item.id.as_str()))
-        .map(|item| (item.id.clone(), json!(item.title)))
-        .collect();
-    Ok(json!({ "items": answered, "windows": windows, "rest": rest, "called": called }))
+    // And what the cards answered wait on, where it was left out, with its column: whether each is blocked.
+    let waits = |item: &&Item| item.more.get("after").and_then(Value::as_array).cloned().unwrap_or_default();
+    let waited: HashSet<String> =
+        answered.iter().flat_map(waits).filter_map(|id| id.as_str().map(str::to_string)).collect();
+    let named = left.iter().filter(|item| parents.contains(item.id.as_str()) || waited.contains(&item.id));
+    let called: serde_json::Map<String, Value> =
+        named.clone().map(|item| (item.id.clone(), json!(item.title))).collect();
+    let ends: serde_json::Map<String, Value> =
+        named.map(|item| (item.id.clone(), json!(item.status))).collect();
+    Ok(json!({ "items": answered, "windows": windows, "rest": rest, "called": called, "ends": ends }))
 }
 
 /// Where a column is read on from.

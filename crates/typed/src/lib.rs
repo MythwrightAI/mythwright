@@ -4,7 +4,8 @@
 //! takes (`takes`, `stood`), what an event of a record carries of it
 //! (`fieldsaid`) and which of its earlier words a change keeps
 //! (`earlier`), what a behaviour says a collection is and
-//! what reading or changing one takes (`declared`), its views (`views`)
+//! what reading or changing one takes (`declared`), the rows a row
+//! waits on and those it blocks (`depends`), its views (`views`)
 //! and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`), the icon a field declares (`icons`), how a
@@ -21,6 +22,7 @@ pub mod chosen;
 mod collection;
 pub mod coloured;
 pub mod declared;
+pub mod depends;
 pub mod documents;
 pub mod earlier;
 pub mod fields;
