@@ -18,6 +18,7 @@ mod here;
 pub mod kept;
 pub mod machine;
 pub mod named;
+pub mod placed;
 pub mod ports;
 mod proc;
 pub mod repository;

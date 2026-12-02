@@ -62,7 +62,6 @@ mod path;
 pub mod performed;
 mod picking;
 pub mod pins;
-mod placed;
 mod plans;
 pub mod present;
 pub mod prompts;
@@ -510,7 +509,7 @@ impl Agents {
             in_hand.chain(waiting.into_iter().map(|turn| (turn, asked::Left::Waiting))).collect();
         // The client its programs call, leading to the program this daemon is.
         if let Some(program) = &config.program {
-            placed::place(&config.bin, program);
+            hosting::placed::place(&config.bin, program);
         }
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {

@@ -1,5 +1,5 @@
 //! The command-line client an agent's program finds first on its path: the
-//! product's command name in the folder `Config::bin`, leading to the
+//! product's command name in the folder `agents::Config::bin`, leading to the
 //! program the daemon was started from.
 //!
 //! It is put there as each daemon starts, and in one step. A program that
@@ -14,7 +14,7 @@ use std::path::Path;
 /// made beside and renamed over, and where one in use cannot be written over
 /// (Windows), that one moved aside first, as an install moves a program.
 /// Nothing is put where there is no program to lead to.
-pub(crate) fn place(bin: &Path, program: &Path) {
+pub fn place(bin: &Path, program: &Path) {
     if !program.is_file() || std::fs::create_dir_all(bin).is_err() {
         return;
     }
