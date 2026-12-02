@@ -442,6 +442,11 @@ part of itself; that one is not run alone.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.
+- `headstrip.mjs`: what is above a table's heads as its rows scroll under them, at each density and a
+  zoom of 1 and 1.25, for a table of ten columns and one whose columns are in groups: by the boxes,
+  the heads at the top of what scrolls and no room between the band of headings and the heads, no
+  row at any point from the tools to the heads' foot, and by what is painted, every line of pixels
+  there as it is with the rows hidden (in Chromium: what WebKitGTK paints is not held).
 - `boardrows.mjs`: the board's table with three thousand cards, drawn a window at a time: the
   wheel down and up, jumps along the scrollbar and the pointer down a hundred rows, each frame to
   a budget, no frame with a band of the table bare, the table not drawn again and nothing laid out
