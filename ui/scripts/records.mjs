@@ -138,9 +138,10 @@ try {
   };
   await addView('Table');
   const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
+  // No Release column while the board has no releases: it comes with the first one (below).
   expect(
-    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited, got ${heads.join()}`,
-    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited',
+    `the columns to be Title,Status,Assignee,After,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited, got ${heads.join()}`,
+    heads.join() === 'Title,Status,Assignee,After,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited',
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
