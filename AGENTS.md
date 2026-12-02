@@ -387,7 +387,18 @@ When a gate fails it says why it exists.
 - **No sleeping in tests** (`sleeps`). Time is a `kernel::Clock`; tests
   use `ManualClock` and wait on events.
 - **Formatting and lints** (`fmt`, `clippy`): `cargo fmt` and
-  `clippy -D warnings`, no exceptions and no `#[allow]`.
+  `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
+  `#[expect(unsafe_code)]` said next.
+- **No `unsafe`, but in the one place listed** (`unsafe`). The workspace
+  denies `unsafe_code`. The one exception is `crates/modules/src/ahead.rs`:
+  one `unsafe` block, with an `#[expect(unsafe_code)]` on it, that loads
+  the JavaScript engine as the build compiled it (`Module::deserialize`);
+  compiling it at every start was nearly two seconds of every daemon's
+  start. What makes it sound is its `// SAFETY:` comment: the bytes are
+  embedded in the program with `include_bytes!`, made from the file it
+  runs by the one locked wasmtime. Any other `unsafe`, or a lint attribute
+  that lets `unsafe_code` through, fails the gate (`xtask/src/unsafety.rs`
+  lists the place with its reason).
 - **Build time, test time and what one card costs are measured and held
   to `build-budget.toml`** (`budget`; the card cost in
   `crates/api/tests/suite/costed.rs`). A figure is raised only for

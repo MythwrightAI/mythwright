@@ -299,7 +299,9 @@ mod system {
 /// ended well does. Nothing tells the two apart by the code.
 ///
 /// The system's own interface takes `unsafe`, which this workspace
-/// denies, so a job object is the `win32job` crate's: a job made, a
+/// denies (but in one place, the JavaScript engine loaded as the build
+/// compiled it, listed with its reason in `xtask/src/unsafety.rs`; a job
+/// object is not worth a second), so a job object is the `win32job` crate's: a job made, a
 /// process put in it, and everything in it ended when the last hold on
 /// it is let go (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`). That crate
 /// offers no job by a name, no hold on a job another process made and no
