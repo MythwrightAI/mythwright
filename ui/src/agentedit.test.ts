@@ -60,13 +60,16 @@ test('the form begins as the slot stands, and says everything again under the te
       git: 'read',
       web: 'off',
       outlives: 'off',
+      steps: 'off',
       signins: ['key'],
       secrets: ['REMOTE_TOKEN=remote-bot'],
     },
   });
   // A slot from before says less, and is read as what a new one is.
-  const before = writtenOf({ ...helper, wall: undefined, git: undefined, web: undefined, outlives: undefined, secrets: undefined, signins: undefined });
-  assert.deepEqual([before.wall, before.git, before.web, before.secrets], [true, 'read', false, '']);
+  const before = writtenOf({ ...helper, wall: undefined, git: undefined, web: undefined, outlives: undefined, steps: undefined, secrets: undefined, signins: undefined });
+  assert.deepEqual([before.wall, before.git, before.web, before.steps, before.secrets], [true, 'read', false, false, '']);
+  // Asked to list its steps, it is said so, as `on`.
+  assert.equal(bodyOf('helper', writtenOf({ ...helper, steps: true })).params.steps, 'on');
 });
 
 test('a form said the same, laid out otherwise in its boxes of lines or its scopes in another order, is no change', () => {

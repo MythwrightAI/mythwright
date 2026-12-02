@@ -778,6 +778,23 @@ factory's own, words are read from it, a package's manifest is what came (and
 a setting is what a blueprint is applied with where nothing else is said.
 A file put back as it shipped is as it ships again.
 
+Among the words are those {product} tells agents itself, each read as it is
+told: an agent's brief (`prompts/brief.md`, and `prompts/brief/` for each
+part of it: where it works, its wall and what it may do with git, its keys,
+what its slot lets it do), how it ends a turn that may end more than one way
+(`prompts/decision/`), where a message or a thread asks it
+(`prompts/channel/`), a channel's discussions and documents
+(`prompts/discussion/`, `prompts/docs/`), what it is shown of a card
+(`prompts/card/`), how its work is finished (`prompts/finish.md`), what to do
+where its branch no longer merges (`prompts/merge/`) and what a judge is
+shown (`prompts/judge/`). Changed, they are told from the next turn; a
+project may have its own `prompts/<file>` among its own files, read first.
+Each fills its `${{blanks}}` with what is so; a blank it is not handed, or
+one whose words are read back from what the agent answers left out (the
+`${{step}}`, `${{done}}` and `${{not_done}}` of `finish.md`, the `${{decision}}`
+and `${{options}}` of `prompts/decision/`), and the file is not used as it
+is: you are told why, and the words as they ship are told instead.
+
 What each file shipped as is kept beside the project. When {product} is
 upgraded, a file you have not changed takes the new version quietly. One you
 changed is never replaced without your word: where its new version changed

@@ -489,7 +489,10 @@ happens when the daemon stops in the middle of any of this is in
   are files of the factory's place for the project
   (`projects::own::kept_at`). The node installs where (`Engine::set_words`).
   A behaviour and its words are released together, so nothing holds an
-  instance to the words it began with.
+  instance to the words it began with. Words the daemon tells agents
+  itself (a brief, a checklist, a decision line) are found the same way
+  by `blocks::told::Prompt`, a project's own first, and filled in code;
+  `docs/working/agents.md`, *The words an agent is told are files*.
 - What moved between two definitions is said by version (`conductor::Moved`
   went with texts); how many definitions an instance has had is shown in
   the client as which time it was applied (`called` in `ui/src/versions.ts`).

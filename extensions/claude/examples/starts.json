@@ -6,5 +6,6 @@
   {"permission": "edit", "web": true, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(<cli> *),Bash(<cli-path> *),WebSearch,WebFetch"]},
   {"permission": "read", "web": true, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "plan", "--allowedTools", "Bash(<cli> *),Bash(<cli-path> *),WebSearch,WebFetch"]},
   {"permission": "edit", "web": true, "cli": false, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "acceptEdits", "--allowedTools", "WebSearch,WebFetch"]},
-  {"permission": "full", "web": true, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "bypassPermissions"]}
+  {"permission": "full", "web": true, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "bypassPermissions"]},
+  {"permission": "edit", "steps": true, "env": {"CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"}, "args": ["--print", "--output-format", "stream-json", "--verbose", "--append-system-prompt", "<system>", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(<cli> *),Bash(<cli-path> *)"]}
 ]

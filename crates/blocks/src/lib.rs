@@ -14,7 +14,9 @@
 //! and whatever makes a registry for a factory adds them ([`register`]).
 //!
 //! Who a pool gives a place to is `kernel::pool`, a function of plain
-//! values, and what parts come to is [`parts`]. The variables of the
+//! values, and what parts come to is [`parts`]. Words the daemon tells
+//! agents itself, found and filled as the runner finds words, are
+//! [`told`]. The variables of the
 //! profile are the engine's to keep (`Engine::set_variables`). What is
 //! here is the asking: what a behaviour hands, what it is handed back,
 //! and the little each needs of the engine to answer.
@@ -25,6 +27,7 @@ pub mod flagged;
 pub mod parts;
 pub mod pool;
 pub mod profile;
+pub mod told;
 pub mod words;
 
 use conductor::Registry;

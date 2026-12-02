@@ -94,3 +94,19 @@ fn the_themes_that_ship_are_said_as_the_client_says_them() {
         assert_eq!(read["stands_for"], theme.id);
     }
 }
+
+#[test]
+fn every_word_the_daemon_tells_agents_itself_is_a_part_that_ships_as_it_is_built_in_and_will_do() {
+    let told = agents::prompts::PROMPTS.iter().chain(deciding::prompts::PROMPTS);
+    let parts = shaped::catalog::shipped(None);
+    for prompt in told {
+        let path =
+            shaped::catalog::of_words(prompt.name).unwrap_or_else(|| panic!("{} is no words", prompt.name));
+        let part = parts.iter().find(|part| part.path == path);
+        let part = part.unwrap_or_else(|| {
+            panic!("{} is not among the parts: list it in `behaviours::WORDS`", prompt.name)
+        });
+        assert_eq!(part.text, prompt.ships, "{} ships as it is built in", prompt.name);
+        assert_eq!(prompt.unfit(prompt.ships), None, "{} as it ships", prompt.name);
+    }
+}

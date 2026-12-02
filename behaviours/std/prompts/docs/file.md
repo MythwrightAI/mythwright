@@ -1,0 +1,1 @@
+- ${title}: the file `${path}` of `${project}` (`${cli} file read ${project} ${path}`)

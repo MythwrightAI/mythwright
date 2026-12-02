@@ -523,3 +523,91 @@ async fn a_node_let_go_of_gives_back_the_keeper_of_its_parts_and_nothing_it_hand
     })
     .await;
 }
+
+#[tokio::test]
+async fn the_words_an_agent_asked_to_list_its_steps_is_told_are_a_part_and_changed_are_told_from_the_next_turn()
+ {
+    let mut rig = Rig::with("api-parts-steps", |config, _| {
+        config.makes_owner = true;
+        config.gives_workspace = true;
+        config.adapters.push(("echo".into(), crate::standin::argv(&["cat"])));
+    })
+    .await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let (application, folder) = application(&rig).await;
+    let shipped = std::fs::read_to_string(folder.join("prompts/steps.md")).unwrap();
+    assert!(shipped.starts_with("Before you start on what you are asked"), "{shipped}");
+    rig.send("/api/channels", json!({ "name": "general" })).await;
+    let agent = json!({ "name": "lister", "adapter": "echo", "channel": "general", "steps": true });
+    rig.send("/api/agents", agent).await;
+    // What it was told, said back whole by a program that says what it reads.
+    let told = async |rig: &Rig, asked: &str| -> String {
+        let mark = rig.mark();
+        rig.send("/api/channels/general/messages", json!({ "body": format!("@lister {asked}") })).await;
+        let said = rig
+            .event("channel.message", |event| {
+                event.seq > mark && event.data["author"].as_str().is_some_and(|by| by.ends_with("lister"))
+            })
+            .await;
+        said.data["body"].as_str().unwrap_or_default().to_string()
+    };
+    let first = told(&rig, "look").await;
+    assert!(first.contains(shipped.trim()), "the words as they ship: {first}");
+
+    // Changed in the factory's application project while the daemon runs, as an editor in the client changes it.
+    write(&rig, &application, "prompts/steps.md", "Number your steps before you begin.\n").await;
+    let next = told(&rig, "look again").await;
+    // Its brief, before the conversation so far, which says the first answer again.
+    let brief = &next[..next.find("@lister look").unwrap_or(next.len())];
+    assert!(
+        brief.contains("Number your steps before you begin.") && !brief.contains(shipped.trim()),
+        "the words as the factory has them now, from the next turn: {next}"
+    );
+}
+
+#[tokio::test]
+async fn the_words_of_an_agents_brief_are_a_part_told_from_the_next_turn_and_one_that_drops_what_is_read_back_is_refused()
+ {
+    let mut rig = Rig::with("api-parts-brief", |config, _| {
+        config.makes_owner = true;
+        config.gives_workspace = true;
+        config.adapters.push(("echo".into(), crate::standin::argv(&["cat"])));
+    })
+    .await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let (application, folder) = application(&rig).await;
+    let shipped = std::fs::read_to_string(folder.join("prompts/brief.md")).unwrap();
+    assert!(shipped.starts_with("You are `${name}`, an agent in a"), "{shipped}");
+    rig.send("/api/channels", json!({ "name": "general" })).await;
+    rig.send("/api/agents", json!({ "name": "teller", "adapter": "echo", "channel": "general" })).await;
+    // What it was told, said back whole by a program that says what it reads.
+    let told = async |rig: &Rig, asked: &str| -> String {
+        let mark = rig.mark();
+        rig.send("/api/channels/general/messages", json!({ "body": format!("@teller {asked}") })).await;
+        let said = rig
+            .event("channel.message", |event| {
+                event.seq > mark && event.data["author"].as_str().is_some_and(|by| by.ends_with("teller"))
+            })
+            .await;
+        said.data["body"].as_str().unwrap_or_default().to_string()
+    };
+    let first = told(&rig, "look").await;
+    assert!(first.starts_with("You are `teller`, an agent in a"), "the words as they ship: {first}");
+
+    // Changed in the factory's application project while the daemon runs, as an editor in the client changes it.
+    write(&rig, &application, "prompts/brief.md", "You are ${name}, and this factory's own.\n").await;
+    let next = told(&rig, "look again").await;
+    assert!(next.starts_with("You are teller, and this factory's own."), "from the next turn: {next}");
+
+    // Words whose blank is read back from what the agent answers, left
+    // out: refused, the owner told why, and what ships told in their place.
+    let refused = rig.follow("part.refused");
+    let finish = std::fs::read_to_string(folder.join("prompts/finish.md")).unwrap();
+    assert!(finish.contains("`${step} <number>: ${done}`"), "{finish}");
+    write(&rig, &application, "prompts/finish.md", &finish.replace("${step}", "STEP")).await;
+    let mut refused = refused;
+    let said = refused.next().await.unwrap();
+    assert_eq!(said.data["path"], "prompts/finish.md", "{:?}", said.data);
+    let why = said.data["why"].as_str().unwrap_or_default();
+    assert!(why.contains("does not say `${step}`") && why.contains("read back"), "{why}");
+}

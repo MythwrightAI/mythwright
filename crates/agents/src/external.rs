@@ -171,6 +171,8 @@ impl Agents {
             secrets: Default::default(),
             outlives: false,
             web: false,
+            // Nothing it is told is the factory's: it tells itself.
+            steps: false,
             active: true,
             leaving: false,
             created: existing.as_ref().map_or(now, |slot| slot.created),

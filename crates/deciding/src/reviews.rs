@@ -19,6 +19,7 @@ use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
+use crate::prompts::{self, Teller};
 
 /// What an item said to be due a review is asked of.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -298,7 +299,7 @@ pub const VERDICT_WORDS: &[&str] = &["merge", "on", "back", "stuck", "left", "no
 /// What a verdict on an item comes to, and what is said of it where the
 /// work is reported, if its row says verdicts are said there (nothing,
 /// otherwise).
-pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
+pub fn verdict(asked: &Verdict, tell: Teller<'_>) -> Result<(VerdictCame, String), String> {
     if asked.here.is_empty() {
         return Err("`here` is the column whose items are looked at, and none is said".into());
     }
@@ -340,13 +341,11 @@ pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
                     "" => VerdictCame::Merge,
                     "merged" => on(true),
                     "nothing" => on(false),
-                    "conflict" if asked.begun => VerdictCame::Back(behind(asked)),
+                    "conflict" if asked.begun => VerdictCame::Back(behind(asked, tell)),
                     "conflict" if !asked.why.is_empty() => stuck(asked, ""),
-                    "conflict" => VerdictCame::Back(format!(
-                        "It was {did}, and its branch lane/{item} no longer merges into the project's branch as \
-                         that is now. Merge the project's branch into yours, put right what conflicts, and hand it \
-                         in again. What git said: {}",
-                        asked.conflict
+                    "conflict" => VerdictCame::Back(tell(
+                        &prompts::CONFLICT,
+                        &[("did", did), ("item", item.as_str()), ("conflict", &asked.conflict)],
                     )),
                     "stuck" => stuck(asked, "the merge failed"),
                     other => {
@@ -391,29 +390,20 @@ pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
 const NAMED: usize = 20;
 
 /// What whoever works an item is told where its branch no longer merged,
-/// and the project's branch is being merged into it for them.
-fn behind(asked: &Verdict) -> String {
-    let item = &asked.item;
+/// and the project's branch is being merged into it for them: the words
+/// of `merge/behind.md`, as `tell` tells them.
+fn behind(asked: &Verdict, tell: Teller<'_>) -> String {
     let mut files = asked.files.iter().take(NAMED).map(String::as_str).collect::<Vec<_>>().join(", ");
     if asked.files.len() > NAMED {
-        files = format!(
-            "{files} and {} more (`git diff --name-only --diff-filter=U` lists them all)",
-            asked.files.len() - NAMED
-        );
+        let more = (asked.files.len() - NAMED).to_string();
+        files = tell(&prompts::BEHIND_MORE, &[("files", &files), ("more", &more)]);
     }
-    let said = if asked.conflict.trim().is_empty() {
-        String::new()
-    } else {
-        format!(" What git said: {}", asked.conflict.trim())
+    let said = match asked.conflict.trim() {
+        "" => String::new(),
+        conflict => format!(" {}", tell(&prompts::GIT_SAID, &[("conflict", conflict)])),
     };
     let did = if asked.person { "passed" } else { "approved" };
-    format!(
-        "It was {did}, and its branch lane/{item} no longer merges into the project's branch as that is now. \
-         The project's branch is being merged into yours where you work, and that merge is under way for you: \
-         what conflicts is marked in {files}, as git marks it. Put each right, keeping what both sides meant, and \
-         leave no marker. Change files and nothing else: do not run git to commit, merge or call the merge off. \
-         What you leave is committed as the end of that merge, and it is looked at again.{said}"
-    )
+    tell(&prompts::BEHIND, &[("did", did), ("item", &asked.item), ("files", &files), ("said", &said)])
 }
 
 /// The sentence for a merge something is in the way of.
@@ -624,7 +614,7 @@ pub fn register(registry: &mut Registry) {
         .output("word", "the same as the word a thing done with an item ends with: `on`, `back`, `left` (for `stuck` too), `nothing`; empty for `merge`")
         .output("behind", "for `back`: it goes back only to be brought up to date with the project's branch, which is no verdict on it and is not counted among the times it was sent back")
         .idempotent(),
-        move |_, args| async move {
+        move |cx, args| async move {
             let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
             let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
             let count = |key: &str| args.get(key).and_then(Value::as_i64).unwrap_or(0);
@@ -654,7 +644,7 @@ pub fn register(registry: &mut Registry) {
                 reports: flag("reports"),
                 person: flag("person"),
             };
-            let (came, told) = verdict(&asked).map_err(ActionError::new)?;
+            let (came, told) = verdict(&asked, &crate::prompts::now(&cx)).map_err(ActionError::new)?;
             let word = crate::decided::word(&came);
             let behind = matches!(came, VerdictCame::Back(_)) && asked.merged == "conflict";
             Ok(json!({ "came": came.word(), "says": came.words(), "told": told, "word": word, "behind": behind }))

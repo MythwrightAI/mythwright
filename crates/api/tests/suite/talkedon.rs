@@ -399,3 +399,70 @@ async fn an_agent_named_on_a_card_answers_once_wherever_the_daemon_is_stopped_in
         simulate("an agent named on a card", Named, Grain::asked_or(Grain::Where(in_the_asking))).await;
     found.holds();
 }
+
+/// The file `tests/suite/told/<name>.txt`, which `text` must be byte for
+/// byte, or which is written from it where `WRITE_TOLD` is set: what an
+/// agent asked on a card is told of it was written in the code before it
+/// was words of `prompts/`, and as they ship they say what was kept then.
+fn as_kept(name: &str, text: &str) {
+    let at =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
+    if std::env::var_os("WRITE_TOLD").is_some() {
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(&at, text).unwrap();
+        return;
+    }
+    let kept = std::fs::read_to_string(&at)
+        .unwrap_or_else(|_| panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p api writes it"));
+    assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
+}
+
+#[tokio::test]
+async fn what_an_agent_asked_on_a_card_is_told_of_it_as_the_words_ship_is_what_was_kept() {
+    let rig = rig("api-talkedon-kept", &[("echo", &["cat"])]).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "echo" })).await;
+    // One with nothing said of it, and one given, labelled, wanted by a day, held to a policy and worked on a branch.
+    let bare = card(&rig, "Sell cups", "").await;
+    let id = card(&rig, "Sell mugs", "Mugs with the shop's name on them.").await;
+    let change = json!({ "labels": ["merch", "blue"], "seats": 2, "assignee": "Ada", "due": "2026-12-24" });
+    let (status, changed) =
+        rig.call(Method::PATCH, &format!("/api/board/items/{id}"), Some(&rig.token), Some(change)).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
+    let git = |args: &[&str]| {
+        let who = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
+        crate::lanes::git(&dir, &[&who[..], args].concat())
+    };
+    crate::lanes::git(&dir, &["init", "--quiet", "--initial-branch", "main", "."]);
+    std::fs::write(dir.join("README.md"), "Shop\n").unwrap();
+    git(&["add", "README.md"]);
+    git(&["commit", "--quiet", "-m", "A shop"]);
+    git(&["switch", "--quiet", "-c", &format!("lane/{id}")]);
+    for (file, subject) in [("mugs.md", "Mugs"), ("cups.md", "Cups too")] {
+        std::fs::write(dir.join(file), "Blue\n").unwrap();
+        git(&["add", file]);
+        git(&["commit", "--quiet", "-m", subject]);
+    }
+    let commits = git(&["log", "--format=%H", "main..HEAD"]);
+    git(&["switch", "--quiet", "main"]);
+    let mut shown = Vec::new();
+    for (card, count) in [(&bare, 2), (&id, 2)] {
+        say(&rig, card, "@assistant what is left to decide here?").await;
+        let lines = said(&rig, card, count).await;
+        let given = body(&lines[1]).to_string();
+        let from = given.find("The card ").expect("the card is shown");
+        let to = given.find("What was said on it before").expect("and what was said on it");
+        let mut text = given[from..to].replace(card.as_str(), "<card>");
+        // Whom it is given to, by an account made for this run.
+        if let Some((before, after)) = text.split_once("It is given to user:") {
+            let rest = after.split_once('.').map_or("", |(_, rest)| rest);
+            text = format!("{before}It is given to <ada>.{rest}");
+        }
+        for commit in commits.lines() {
+            text = text.replace(&commit[..10], "<commit>");
+        }
+        shown.push(text);
+    }
+    as_kept("card-bare", &shown[0]);
+    as_kept("card-worked", &shown[1]);
+}

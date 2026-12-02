@@ -1,0 +1,9 @@
+Before you say shop-7 is done, see to each of these, in order:
+
+1. its tests pass
+2. the docs it changes say what is new
+
+Checked later by somebody else, once the work has left you, and never yours to wait on or to run: the whole gate, run when the work lands; a review by a person.
+
+When you end, say of each of them, a line each above your last line: `STEP <number>: done`; `STEP <number>: later`, where it waits only on something checked later; or `STEP <number>: not done: <why>`. A step you say nothing of is taken as not done.
+

@@ -10,13 +10,18 @@ use deciding::contested::described::{self, NO, YES};
 use deciding::contested::outcome::{Asked, Entry as Kept, OUTCOME_WORDS, outcome};
 use deciding::contested::pending::{Contest, PENDING_WORDS, pending};
 use deciding::contested::scores::{Reply, SCORES_WORDS, scores};
-use deciding::contested::shown::{Shown, seated, shown};
+use deciding::contested::shown::{Shown, seated};
 use deciding::contested::talked::{Said, TALKED_WORDS, heard, talked};
 use deciding::contested::tally::{Pick, TALLY_WORDS, tally};
 use deciding::contested::ways::{
     ALL_PATCH, LEAST_PATCH, MOST_PATCH, Member, Setup, WAYS_WORDS, own, owned, ways,
 };
 use deciding::contested::{Known, letter};
+
+/// What judges are shown, in the words as they ship.
+fn shown(entries: &[Shown], blind: bool) -> (String, Vec<String>) {
+    deciding::contested::shown::shown(entries, blind, &deciding::prompts::shipped)
+}
 
 fn words(of: &[&str]) -> Vec<String> {
     of.iter().map(|one| one.to_string()).collect()

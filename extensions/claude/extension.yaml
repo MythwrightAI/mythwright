@@ -53,6 +53,15 @@ agent:
   # What it is asked goes in on standard input.
   input: ${ turn.prompt }
 
+  # Its tools for a list of tasks are on only for some models unless it
+  # is told otherwise: an agent asked to list its steps before it starts
+  # has them on whatever it runs on, and one that is not is started as it
+  # always is. Written from the program's documentation (2026-12-01) and
+  # NOT tried against the program.
+  env:
+    - when: ${ turn.steps == true }
+      set: { CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" }
+
   # What it prints: one JSON value a line, each called `event` here.
   output:
     - when: ${ event.session_id != null }
@@ -74,6 +83,31 @@ agent:
       output_tokens: ${ event.usage.output_tokens }
       failed: ${ event.is_error == true }
       error: ${ event.result ?? event.subtype }
+    # Its list of tasks, where it keeps one: nothing asks it to, unless
+    # its agent is asked to list its steps (`env`, below). It keeps one
+    # in one of two ways, by its version and the model it runs on. Its
+    # task tools say one task at a time: made (`TaskCreate`, whose id is
+    # in what the tool answered, a line of its own after it) and changed
+    # by that id (`TaskUpdate`). Its older to-do tool (`TodoWrite`) says
+    # the whole list each time. Written from the program's documentation
+    # (2026-12-01) and NOT tried against the program: where its lines say
+    # these otherwise, no plan is read and nothing else changes.
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      plan:
+        tasks: '${ item.type == "tool_use" && item.name == "TodoWrite" ? item.input.todos : null }'
+        words: ${ task.content }
+        state: '${ task.status == "completed" ? "done" : task.status == "in_progress" ? "doing" : "pending" }'
+    - when: ${ event.type == "user" && event.tool_use_result.task.id != null }
+      task:
+        id: ${ event.tool_use_result.task.id }
+        words: ${ event.tool_use_result.task.subject }
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      task:
+        id: '${ item.type == "tool_use" && item.name == "TaskUpdate" ? (item.input.taskId ?? item.input.task_id ?? item.input.id) : null }'
+        words: ${ item.input.subject }
+        state: '${ item.input.status == "completed" ? "done" : item.input.status == "in_progress" ? "doing" : item.input.status == "deleted" ? "gone" : item.input.status == "pending" ? "pending" : null }'
     # What it was refused as it went, each by the name of the tool: what
     # its result says it asked leave for and was not given. Written from
     # the program's documentation and not tried against the program.

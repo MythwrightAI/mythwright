@@ -6,38 +6,25 @@ use journal::optional;
 use kernel::Event;
 
 use crate::filed::NTH;
-use crate::{Agents, Slot, TurnRequest};
+use crate::{Agents, Slot, TurnRequest, prompts};
 
 /// How many earlier messages of a channel an agent is shown with a new one.
 const CONTEXT_MESSAGES: usize = 12;
 
-/// How a file is shown to whoever reads a channel, as an agent asked there
-/// is told: attached with this program's own command. Told nothing, one
-/// said where its file was, in a folder of the device the reader has no
-/// way to.
-fn attaching(channel: &str) -> String {
-    format!(
-        "To show somebody a file, attach it, since where it is on this device means nothing to whoever \
-         reads the channel: `{cli} post {channel} --attach <file> <words>`",
-        cli = brand::CLI
-    )
-}
-
-/// What an agent asked in a channel that is not its project's own is
-/// told first: that it answers for its own project there, since the
-/// fleets of others may report there too. Nothing in its project's own.
-fn whose(agent: &str, projects: &[(String, String)], channel: Option<&str>) -> String {
-    match projects.iter().find(|(name, _)| name == agent) {
-        Some((_, project)) if Some(project.as_str()) != channel => format!(
-            "You are {agent}, of the project {project}. This channel is not {project}'s own, and other projects' \
-             agents may be in it: what you are asked here you answer for {project} alone, as its agent, and what \
-             you change is {project}'s. "
-        ),
-        _ => String::new(),
-    }
-}
-
 impl Agents {
+    /// What an agent asked in a channel that is not its project's own is
+    /// told first: that it answers for its own project there, since the
+    /// fleets of others may report there too. Nothing in its project's own.
+    fn told_whose(&self, agent: &str, projects: &[(String, String)], channel: Option<&str>) -> String {
+        match projects.iter().find(|(name, _)| name == agent) {
+            Some((_, project)) if Some(project.as_str()) != channel => {
+                let with = [("agent", agent), ("project", project.as_str())];
+                format!("{} ", self.told(&prompts::WHOSE, Some(project), &with))
+            }
+            _ => String::new(),
+        }
+    }
+
     /// Each of `listening` with the project it is of, by its id and by
     /// what it is called; one of no project is of none here. Read only
     /// where there are several to choose among.
@@ -348,6 +335,11 @@ impl Agents {
         // What the agent is shown: in a thread, the thread; otherwise the
         // channel's recent messages. An agent in a thread can still read
         // the channel for itself when it needs to.
+        // How a file is shown to whoever reads it: attached with this
+        // program's own command. Told nothing, one said where its file
+        // was, in a folder of the device the reader has no way to.
+        let (name, whose) = (channel.name.as_str(), channel.project.as_deref());
+        let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
         let (mut prompt, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
@@ -361,20 +353,12 @@ impl Agents {
                 // is said here for it, and a file it has made it posts
                 // itself, which lands here while it answers and in the
                 // channel at any other time unless it says the thread.
-                let opening = format!(
-                    "You are in a thread in the channel #{name}. Only the thread is shown here; \
-                     `{cli} read {name}` shows what was said in the channel itself, if you need it. \
-                     What you answer is said in this thread, and so is what you post in #{name} while you \
-                     answer. {attach} (with `--thread {root}` at any other time, and `--top` to say it in \
-                     the channel itself).",
-                    name = channel.name,
-                    cli = brand::CLI,
-                    attach = attaching(&channel.name),
-                );
-                (opening, shown)
+                let with =
+                    [("channel", name), ("cli", brand::CLI), ("attach", &attach), ("root", root.as_str())];
+                (self.told(&prompts::IN_THREAD, whose, &with), shown)
             }
             None => (
-                format!("You are in the channel #{}. {}.", channel.name, attaching(&channel.name)),
+                self.told(&prompts::IN_CHANNEL, whose, &[("channel", name), ("attach", &attach)]),
                 studio
                     .channels
                     .messages(own, &channel_id, Some(&message_id), CONTEXT_MESSAGES)
@@ -414,7 +398,7 @@ impl Agents {
                 .collect()
         };
         if !history.is_empty() {
-            prompt.push_str(" Earlier messages, oldest first:\n");
+            prompt.push_str(&format!(" {}\n", self.told(&prompts::EARLIER, whose, &[])));
             for message in &history {
                 let attached = files(&message.attachments);
                 // A line of another project's than the channel's says whose it is.
@@ -426,12 +410,10 @@ impl Agents {
             }
         }
         let newest = studio.channels.message(own, &message_id).await.map(|message| message.attachments);
-        prompt.push_str(&format!(
-            "\nThe newest message, from {}, is for you:\n{}{}",
-            text("author_name"),
-            text("body"),
-            files(&newest.unwrap_or_default())
-        ));
+        let newest = format!("{}{}", text("body"), files(&newest.unwrap_or_default()));
+        let author = text("author_name");
+        let with = [("author", author.as_str()), ("message", newest.as_str())];
+        prompt.push_str(&format!("\n{}", self.told(&prompts::NEWEST, whose, &with)));
         // A thread is a conversation of its own, and remembered as one.
         let conversation = match &thread {
             Some(root) => format!("thread:{root}"),
@@ -447,7 +429,7 @@ impl Agents {
                 slot: name.to_string(),
                 kind: "message".into(),
                 thread: conversation.clone(),
-                prompt: format!("{}{prompt}", whose(name, &projects, channel.project.as_deref())),
+                prompt: format!("{}{prompt}", self.told_whose(name, &projects, channel.project.as_deref())),
                 channel: Some(channel_id.clone()),
                 reply_to: Some(message_id.clone()),
                 // Where the channel takes plans, the agent says whether its answer is one.

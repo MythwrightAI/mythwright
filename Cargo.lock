@@ -900,6 +900,7 @@ name = "deciding"
 version = "0.2.0"
 dependencies = [
  "behaviour",
+ "blocks",
  "brand",
  "conductor",
  "kernel",
@@ -3583,6 +3584,7 @@ dependencies = [
  "behaviours",
  "brand",
  "conductor",
+ "deciding",
  "hosting",
  "journal",
  "kernel",

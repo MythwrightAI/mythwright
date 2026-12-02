@@ -79,7 +79,7 @@ interface FloatingProps {
   /** Its own box, for whoever has to tell a press inside it from one outside. */
   own?: RefObject<HTMLDivElement | null>;
   class: string;
-  role: 'listbox' | 'menu' | 'tooltip';
+  role: 'listbox' | 'menu' | 'tooltip' | 'dialog';
   label: string;
   children: ComponentChildren;
 }

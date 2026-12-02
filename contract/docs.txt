@@ -272,6 +272,7 @@ page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
 page events/agent.output.md
+page events/agent.planned.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
 page events/agent.signin.released.md
@@ -332,6 +333,7 @@ page events/channel.placed.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
+page events/channel.typing.md
 page events/channel.unarchived.md
 page events/client.updated.md
 page events/clock.kept.md
@@ -624,6 +626,7 @@ page help/settings.md
 page help/signin.md
 page help/site.md
 page help/status.md
+page help/steps.md
 page help/stores.md
 page help/topic.md
 page help/trash.md

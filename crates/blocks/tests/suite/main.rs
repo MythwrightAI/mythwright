@@ -4,4 +4,5 @@
 //! table of cases. What each does in a factory is played through the API
 //! suite, where behaviours decide them.
 
+mod told;
 mod words;

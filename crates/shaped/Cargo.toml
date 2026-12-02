@@ -30,6 +30,7 @@ hosting = { workspace = true }
 studio = { workspace = true }
 settings = { workspace = true }
 agents = { workspace = true }
+deciding = { workspace = true }
 behaviours = { workspace = true }
 setup = { workspace = true }
 modules = { workspace = true }

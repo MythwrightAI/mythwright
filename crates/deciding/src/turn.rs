@@ -473,7 +473,8 @@ pub fn register(registry: &mut Registry) {
         .output("asker", "for `asks`: who asked")
         .output("question", "for `asks`: what")
         .idempotent(),
-        move |_, args| async move {
+        move |cx, args| async move {
+            let tell = crate::prompts::now(&cx);
             let ends = ends_of(&args).map_err(ActionError::new)?;
             let answer = Answer {
                 item: said(&args, "item"),
@@ -492,7 +493,8 @@ pub fn register(registry: &mut Registry) {
             // Those who look at once are counted by two words, and are
             // not told how the work is finished: that is whoever did it's.
             let finish = if ends.of_a_council() { Vec::new() } else { listed(&args, "finish") };
-            let checklist = crate::finished::told(&answer.item, &finish, &listed(&args, "later"), &said(&args, "text"));
+            let (later, text) = (listed(&args, "later"), said(&args, "text"));
+            let checklist = crate::finished::told(&answer.item, &finish, &later, &text, &tell);
             let (asking, given) = (said(&args, "asking"), args.get("given").and_then(Value::as_i64).unwrap_or(0));
             let asking = match (asking.is_empty(), given > 0) {
                 (false, true) => format!("{asking}:again{given}"),
@@ -502,7 +504,7 @@ pub fn register(registry: &mut Registry) {
             Ok(json!({
                 "options": options, "came": came.came, "chose": came.chose, "says": came.says,
                 "why": came.why, "asker": came.asker, "question": came.question,
-                "after": crate::finished::after(&answer.item, &checklist),
+                "after": crate::finished::after(&answer.item, &checklist, &tell),
                 "checklist": checklist, "asking": asking, "cut": cut,
             }))
         },
