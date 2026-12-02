@@ -457,7 +457,7 @@ await addView('Table');
 const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
 // A card's own, and with them what the standard board keeps of a card besides: the cards it waits on, how often it was sent back, what is asked on it, what it waits for. What is kept on its row for whatever looks after the cards (who asked, where it was taken from, what its agent is next to be told) the board says is left out of a view to begin with.
 // A new view shows when its rows were made and last edited too, after the rest (`stamps.ts`).
-const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
+const columnsAtFirst = 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Due,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Waiting,Created,Last edited';
 if (heads.join() !== columnsAtFirst) problems.push(`the table's columns are ${heads.join()}`);
 // How a table is drawn is said where its layout is chosen, and moves nothing under it.
 await openLayout(page);
@@ -477,12 +477,12 @@ await columnsShown.getByRole('switch', { name: 'Taken' }).click();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
 await columnsShown.getByRole('switch', { name: 'Due' }).click();
 await page.locator('.grid thead th', { hasText: 'Due' }).waitFor({ state: 'detached' });
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`with a column shown and one left out the table's columns are ${await headsNow()}`);
 await shot('board-table-columns');
 await closeLayout();
 await page.reload();
 await page.locator('.grid thead th', { hasText: 'Taken' }).waitFor();
-if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
+if ((await headsNow()) !== 'Title,Priority,Status,Assignee,Kind,Part of,After,Blocking,Fixes,Labels,Needed,Rounds,Seats,Body,Decides,Picks,Plan,Question,Seating,Taken,Waiting,Created,Last edited') problems.push(`read again, the view does not show what it was left showing: ${await headsNow()}`);
 await openProperties(page);
 // Put back, both switches pressed in the time one of them takes to be
 // saved, which on a busy machine is how any two are pressed: the answer
