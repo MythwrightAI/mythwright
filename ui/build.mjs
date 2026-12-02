@@ -21,7 +21,7 @@
 import { build, context } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { RECORD, hashOf, sourcesOf } from './scripts/built.ts';
 import { generations, leftovers } from './scripts/generations.ts';
 import { LOCK, whileHolding } from './scripts/publishing.ts';
@@ -76,8 +76,29 @@ const withoutElk = {
 };
 
 const watch = process.argv.includes('--watch');
+
+// A script run as a worker (`import code from 'worker:./graphwork.ts'`) is
+// built on its own, as one script, and handed to what imports it as its
+// text, which makes it a worker from a blob: nothing is fetched for it, it
+// is always the build of the page that starts it, and it needs no name of
+// its own among the files served. What it was built from is noted with
+// what the page was (`workerInputs`), so a check knows it was built.
+const workerInputs = new Set();
+const workers = {
+  name: 'workers',
+  setup(b) {
+    b.onResolve({ filter: /^worker:/ }, (args) => ({ path: join(args.resolveDir, args.path.slice('worker:'.length)), namespace: 'worker' }));
+    b.onLoad({ filter: /.*/, namespace: 'worker' }, async (args) => {
+      const made = await build({ entryPoints: [args.path], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !watch, metafile: true, logLevel: 'silent' });
+      const inputs = Object.keys(made.metafile.inputs);
+      for (const input of inputs) workerInputs.add(input);
+      return { contents: `export default ${JSON.stringify(made.outputFiles[0].text)};`, loader: 'js', watchFiles: inputs.map((input) => resolve(input)) };
+    });
+  },
+};
+
 const options = {
-  plugins: [icons, withoutElk],
+  plugins: [icons, withoutElk, workers],
   entryPoints: { app: 'src/main.tsx' },
   outdir: 'dist/assets',
   bundle: true,
@@ -158,7 +179,7 @@ async function published({ metafile, outputFiles }) {
   await replace('dist/index.html', html);
   // What it was built from, after the page that loads it: a check holds
   // the files beside it to this before it reads a page (`scripts/built.ts`).
-  const sources = sourcesOf(Object.keys(metafile.inputs));
+  const sources = sourcesOf([...Object.keys(metafile.inputs), ...workerInputs]);
   const read = await Promise.all(sources.map((path) => readFile(path).then(hashOf)));
   await replace(RECORD, JSON.stringify({ id, files: Object.fromEntries(sources.map((path, at) => [path, read[at]])) }));
 
@@ -230,6 +251,7 @@ if (watch) {
     plugins: [
       icons,
       withoutElk,
+      workers,
       {
         name: 'publish',
         setup: (b) =>

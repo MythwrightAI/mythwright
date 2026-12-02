@@ -26,14 +26,11 @@
 }
 .graph-stage:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .graph-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.graph-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.graph-name {
-  position: absolute; left: 0; top: 0; max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--dim); font-size: calc(11.5px * var(--size)); line-height: 16px;
-  text-shadow: 0 0 3px var(--bg0), 0 0 3px var(--bg0), 0 0 2px var(--bg0);
-}
-.graph-name[data-strong] { z-index: 1; color: var(--text); font-weight: 600; }
-.graph-name-dim { opacity: 0.28; }
+.graph-names { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+/* The names are written on the canvas above (`graphnames.ts`) in these letters; the elements of this class only say
+ * where each was written, for whoever reads the page, and are never shown. */
+.graph-name { font-size: calc(11.5px * var(--size)); }
+.graph-marks { display: none; }
 .graph-status {
   position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px;
   max-width: calc(100% - 56px); margin: 0; padding: 4px 11px; pointer-events: none;

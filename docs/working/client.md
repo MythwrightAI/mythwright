@@ -951,29 +951,50 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   takes a workspace (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
   a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
   the mark at the Topics panel's head (`views/graphbutton.tsx`, which runs the command by its id).
-- **Read once, followed.** It is read as it is shown and again, once for several things said together, on what may
-  change it (`touches`, `FOLLOWED`: a page, a card or a record written, a document saved, a table declared, a project
-  placed), and when the stream comes back; never on a timer. Of two readings on their way only the last asked is
-  kept. What was read, which thing is chosen, the filters and 2D or 3D are kept by the tab (`useKept`), and where each
-  thing stood (`graph.was`), so a tab shown again is as it was left, still.
+- **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for
+  several things said together, where what is said changes its shape (`touched`, `FOLLOWED`, with cases): a thing
+  or a link made or taken away of a table it drew, a field its links are read from changed, a table declared, a page
+  placed, a document written, where a project is; and when the stream comes back; never on a timer. What it reads
+  says, of each table it read, the field its things are called by and the fields its links are read from (`tables`,
+  `topics::graph`), which is how the page tells a link changed from a new title. A new title (said in the event's
+  `now`) names that thing anew where it is drawn: nothing is read, nothing is laid out again, and the canvas is drawn
+  again. Anything else said of a thing (its column, who has it, a comment) is not heard. Of two readings on their way
+  only the last asked is kept; one that comes back the same shape moves nothing. What was read, which thing is chosen,
+  the filters and 2D or 3D are kept by the tab (`useKept`), and where each thing stood (`graph.was`), so a tab shown
+  again is as it was left, still.
 - **Where each thing stands** is `ui/src/graphlayout.ts`: a force simulation of our own (many bodies by a tree of
-  boxes, links as springs, a pull to the middle, cooling), seeded so that the same graph is laid out the same way, and
-  handed where each stood when a graph read again is laid out, a new thing beside what it is linked to. It moves a
-  frame at a time (at most `FRAME` ms of a frame) while it is warm and stops once still; nothing runs while the graph
-  is only looked at. `graphlayout.test.ts` holds it to the same positions for the same input and to linked things
-  ending nearer than unlinked ones; a thousand things in 3D are laid out in about half a second.
+  boxes held in typed arrays, links as springs, a pull to the middle, cooling), seeded so that the same graph is laid
+  out the same way, and handed where each stood when a graph read again is laid out, a new thing beside what it is
+  linked to. It runs in a **worker** (`graphwork.ts`, started by `graphlaid.ts`), never on the page's thread: the
+  page asks with the ids and the edges' ends and is handed where each stands as a `Float32Array`. A graph laid out for
+  the first time is handed over once still, so it is first drawn settled, with `Laying out … things… n%` over the
+  stage meanwhile (`data-laying`); one read again is handed over a slice (`SLICE` ms of steps) at a time as it moves,
+  and stops once still. The build makes the worker a script of its own and hands it to the page as its text
+  (`worker:` in `build.mjs`, made a worker from a blob), so nothing is fetched for it. `graphlayout.test.ts` holds it to
+  the same positions for the same input and to linked things ending nearer than unlinked ones, `graphwork.test.ts` to
+  what is handed over when; eight thousand things in 2D settle in about three seconds on the machine this was written on.
 - **Drawing** is a `Surface` (`ui/src/graphdraw.ts`): flat on a canvas (`Flat`, dragged and zoomed about the pointer,
   pinched), or in 3D (`Deep`, `ui/src/graph3d.ts`, three.js loaded with `import()` the first time 3D is asked for, so
-  no other page pays for it: instanced spheres, line segments, the orbit controls, far things faded into the ground).
+  no other page pays for it: instanced spheres, line segments, the orbit controls, far things fade into the ground).
   Each kind is drawn in a theme token (`KIND_INK`: `--info`, `--ok`, `--card`, `--agent`), read from the page
-  (`lookNow`) and again on `themechange`; never the accent. What is pointed at, or chosen, lights itself and what is
-  beside it (`litOf`). Where WebGL 2 is missing, or three throws, a sentence says so over the stage
+  (`lookNow`) with every shade a thing or a line is drawn in, once for each theme and again on `themechange`; never
+  the accent. What is pointed at, or chosen, lights itself and what is beside it (`litOf`). Flat stamps each thing
+  as a dot of its colour drawn once a theme (`dot`), a colour at a time (`kindsOf`), each edge by its ends looked up
+  once (`Drawn.ends`), a thing under 1.6 px across as a square; and draws every line and thing once on a canvas of its
+  own (`Layer`, in their colours, or quiet under what is lit) for as long as nothing moves, so that a frame where only
+  what is pointed at or chosen changed stamps that canvas and draws the few things lit over it; 3D hands the graphics where things stand only when they moved and their colours
+  only when what is lit changes. Where WebGL 2 is missing, or three throws, a sentence says so over the stage
   (`.graph-unable`), with Show it flat. The stage says what it holds and is drawn in (`data-nodes`, `data-edges`,
-  `data-drawn`: `flat`, `deep`, `unable`, `none` until made; `data-settled`; `data-chosen`), which checks wait for.
-- **Names are words on the page**, laid over the drawing (`.graph-name`, placed each frame by `placeNames`, one that
-  would lie over another left out unless it is chosen or pointed at): every name in a graph of up to `ALL_NAMED`
-  things, else the most linked and what is chosen or pointed at. Each says where its thing is seen
-  (`data-cx`, `data-cy`), which is how a check presses a thing.
+  `data-drawn`: `flat`, `deep`, `unable`, `none` until made; `data-settled`; `data-laying`; `data-chosen`), which
+  checks wait for.
+- **What the pointer is over** is found by a grid of the stage's cells (`ui/src/graphseen.ts`, `Spots`, with cases),
+  made from where each thing was last seen, and is held in a ref, no state: the pointer moving draws the canvases again
+  and the component not at all.
+- **Names are written on a canvas** of their own over the drawing (`.graph-names`, `ui/src/graphnames.ts`), in the
+  page's letters (`.graph-name`'s size) and colours, one that would lie over another left out unless it is chosen or
+  pointed at: every name in a graph of up to `ALL_NAMED` things, else the most linked and what is chosen or pointed
+  at. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
+  `data-cy`), which is how a check presses a thing.
 - **The drawer**: a thing pressed, or Enter, opens the shared drawer (`views/graphinfo.tsx`): where it lives, its first
   lines (`summaryOf`, of the record read once by `GET /api/records/{id}`), when and by whom it was edited, Open
   (`pagedOf`, through `openedOut`), Links out and Links in, each going to its thing in the graph (the drawer follows)
@@ -982,7 +1003,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Keys** are the `graph` context's (`graphcommands.ts`, taken up whole in `commandspecs.ts`; heard where the
   keyboard is on `.graph-stage` and not in its box or on a button, `keyed.ts`): the arrows and h, j, k, l to the thing
   linked nearest that way (`toward`, with cases), Enter, `o`, Escape (the drawer, then the choice), `/`, `d`, `0`, `+`
-  and `-`. `ui/scripts/graph.mjs` checks all of it.
+  and `-`. `ui/scripts/graph.mjs` checks all of it; `ui/scripts/graphspeed.mjs` holds a graph of eight thousand
+  things to its frames, idle, pointed at and while records change.
 
 ## Long lists and repeated messages
 
