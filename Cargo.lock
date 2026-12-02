@@ -3552,6 +3552,7 @@ dependencies = [
  "conductor",
  "deciding",
  "folders",
+ "hosting",
  "journal",
  "kernel",
  "projects",

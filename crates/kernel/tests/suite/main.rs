@@ -235,10 +235,11 @@ fn leave_to_use_one_extension_package_is_not_leave_for_another_or_for_a_shell() 
     assert!(!with(&["shell"]).can("extensions:example"), "and a shell is not a package");
 
     // A person may use them unless that was taken away; an agent may not
-    // unless it was given.
+    // unless it was given. Neither runs commands unless given that
+    // (the owner holds it by their role).
     use kernel::principal::{AGENT_SCOPES, MEMBER_SCOPES, SCOPES};
     assert!(SCOPES.iter().any(|(scope, _)| *scope == "extensions"), "it is one of the scopes there are");
-    assert!(with(MEMBER_SCOPES).can("extensions:example") && with(MEMBER_SCOPES).can("shell"));
+    assert!(with(MEMBER_SCOPES).can("extensions:example") && !with(MEMBER_SCOPES).can("shell"));
     assert!(!with(AGENT_SCOPES).can("extensions:example") && !with(AGENT_SCOPES).can("shell"));
 }
 

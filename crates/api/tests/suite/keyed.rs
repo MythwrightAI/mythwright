@@ -44,7 +44,11 @@ async fn withdrawing_the_key_that_applied_a_fleet_stops_it_and_calls_its_turn_of
     let columns = ["draft", "ready", "doing", "review", "done"];
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": { "columns": columns }, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
-    let key: Value = rig.send("/api/credentials", json!({ "name": "deploys" })).await;
+    // Holding what its maker does, and the commands a fleet runs, asked for by name.
+    let unsaid: Value = rig.send("/api/credentials", json!({ "name": "deploys" })).await;
+    let mut scopes = unsaid["scopes"].as_array().unwrap().clone();
+    scopes.push(json!("shell"));
+    let key: Value = rig.send("/api/credentials", json!({ "name": "deploys", "scopes": scopes })).await;
     let (id, token) = (key["id"].as_str().unwrap(), key["token"].as_str().unwrap());
     let fleet =
         json!({ "blueprint": "std/fleet", "project": "shop", "params": params(json!({})), "wait": true });

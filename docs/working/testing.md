@@ -264,7 +264,13 @@ the test program in `crates/hosting/standin`.
   read a user's text calls `script::command`.
 - Something new that starts a program to be found again goes through
   `proc::Launch` or `hosting::kept`; something new that stops one goes
-  through `group::stop`.
+  through `group::stop`. One started for somebody is walled unless it is
+  the owner's (`hosting::fenced`, asked by `Hosting::fence`): something
+  new that runs a command for a step asks it, as `shell` and
+  `service.start` do. Told nothing of who the owner is, hosting walls
+  everybody but the factory itself, so the hosting and gateway suites'
+  rigs hold no walls (`Walls::Open`); the API suite's `fenced.rs` holds
+  the system's, and skips where it holds none.
 - A step sent to another device may run twice if that device's daemon
   restarts mid-step; the gateway removes every other way it could (module
   docs in `crates/gateway`).
