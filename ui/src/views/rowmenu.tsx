@@ -76,7 +76,10 @@ export function offer(at: { x: number; y: number }, items: (Offered | Said)[], h
   // What had the keyboard has it back as the menu goes, whoever opened it; opened by keys, the menu takes the keyboard.
   const had = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : undefined;
   forgetTyped();
-  menu.value = { ...at, items, ...how, back: how.from ?? had, had, keys: byKeys() };
+  // What opened it has the keyboard back only where it had it: a line's ⋯ pressed for it by a key on the line (Shift
+  // and F10, `treeMenu`) gives it back to the line, not to a ⋯ seen only under the pointer.
+  const back = how.from && (how.from === had || !had) ? how.from : had;
+  menu.value = { ...at, items, ...how, back, had, keys: byKeys() };
 }
 
 /** The keyboard back where the menu was opened from: what opened it, or where that cannot have it (a grip shown only under the pointer), what had it. */

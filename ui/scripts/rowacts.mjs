@@ -222,12 +222,12 @@ try {
   await atRest(channelRow, "a channel's row");
   await pointedAt(channelRow, "a channel's row", 1);
 
-  // ── Topics: a wiki's ⋯ and + ─────────────────────────────────────────────
+  // ── Pages: a wiki's ⋯ alone, its menu making a page under it (no + beside it, the owner's word, 2026-12-01) ──
   const topics = await toPanel(page, 'Pages');
   const wikiRow = topics.locator('.topic-line').filter({ hasText: WIKI }).first().locator(':scope > .nav-row');
   await wikiRow.waitFor();
   await atRest(wikiRow, "a wiki's row");
-  await pointedAt(wikiRow, "a wiki's row", 2);
+  await pointedAt(wikiRow, "a wiki's row", 1);
   await page.screenshot({ path: `${out}/rowacts-06-topics-dark.png`, clip: { x: 0, y: 0, width: 420, height: 320 } });
 
   // ── In the light ─────────────────────────────────────────────────────────
