@@ -11,7 +11,8 @@
 // is Ada's own: its menu offers Share with everyone and Remove too. Rename writes the name in the tab itself: Escape
 // leaves it as it was, Enter keeps what was written, and the page opened
 // again shows it. Copy link copies the address that opens the table at that
-// view; Settings opens the layout panel. Remove takes the view away. Shift
+// view; Settings opens the Tools panel beside the table at its Layout tab, which is where a page with that panel
+// has its layout (its head has no Layout button). Remove takes the view away. Shift
 // and F10 on a tab open its menu, Escape puts it away. At a phone's width a
 // finger resting on a tab opens the menu, a press does not.
 //
@@ -26,6 +27,7 @@ import { sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold } from './folded.mjs';
+import { closeTools, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -141,10 +143,11 @@ try {
   expect(`the address of the table at the view copied, got ${copied}`, copied.startsWith(url) && copied.includes('/shop/runs') && copied.toLowerCase().includes('recent'));
   await tab(page, 'Recent').click({ button: 'right' });
   await choose(page, 'Settings');
-  await page.getByRole('dialog', { name: 'Layout' }).waitFor();
-  expect('the layout panel of the view the menu was opened on', (await page.getByLabel('What this view is called', { exact: true }).last().inputValue()) === 'Recent');
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Layout' }).waitFor({ state: 'detached' });
+  const laying = toolsOf(page).locator('.layout-panel');
+  await laying.waitFor();
+  expect('the Tools panel open at Layout', (await toolsOf(page).getByRole('tab', { name: 'Layout', exact: true }).getAttribute('aria-selected')) === 'true');
+  expect('the layout of the view the menu was opened on', (await laying.getByLabel('What this view is called', { exact: true }).inputValue()) === 'Recent');
+  await closeTools(page);
 
   // ── The keyboard: Shift and F10 ────────────────────────────────────────
   await tab(page, 'Runs').focus();

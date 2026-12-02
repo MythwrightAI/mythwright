@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { closeTools, openLayout, toolsOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -143,8 +144,8 @@ try {
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first().click();
   await page.getByRole('heading', { name: 'Shop docs', level: 1 }).waitFor();
   await line('Prices').waitFor();
-  await page.getByRole('button', { name: /^Layout/ }).click();
-  const grouping = page.getByRole('combobox', { name: 'Group by' });
+  // How it is laid out is the Layout tab of its Tools panel.
+  const grouping = (await openLayout(page)).getByRole('combobox', { name: 'Group by' });
   await grouping.waitFor();
   await grouping.selectOption({ label: 'Tags' });
   const band = (name) => page.locator('.bands-band', { has: page.locator('.bands-head', { hasText: name }) });
@@ -152,13 +153,12 @@ try {
   await band('visiting').locator('.library-line', { hasText: 'Opening hours' }).waitFor();
   const inBand = async (name) => (await band(name).locator('.library-line .rows-line > .truncate:first-child').allInnerTexts()).sort();
   expect(`Prices in both money and visiting, got ${JSON.stringify([await inBand('money'), await inBand('visiting')])}`, JSON.stringify(await inBand('money')) === JSON.stringify(['Prices', 'Returns']) && JSON.stringify(await inBand('visiting')) === JSON.stringify(['Opening hours', 'Prices']));
-  await page.keyboard.press('Escape');
   await page.screenshot({ path: `${out}/docprops-3-grouped.png` });
 
-  // Held to one tag, only what has it is listed.
-  await page.getByRole('button', { name: /^Layout/ }).click();
-  await page.getByRole('switch', { name: 'Only Tags visiting' }).click();
-  await page.keyboard.press('Escape');
+  // Held to one tag, by the panel's Filter tab: only what has it is listed.
+  await toolsOf(page).getByRole('tab', { name: 'Filter', exact: true }).click();
+  await toolsOf(page).getByRole('switch', { name: 'Only Tags visiting' }).click();
+  await closeTools(page);
   await line('Returns').waitFor({ state: 'detached' });
   const shown = (await page.locator('.library-line .rows-line > .truncate:first-child').allInnerTexts()).sort();
   expect(`only the documents tagged visiting, got ${JSON.stringify(shown)}`, JSON.stringify([...new Set(shown)]) === JSON.stringify(['Opening hours', 'Prices']));
