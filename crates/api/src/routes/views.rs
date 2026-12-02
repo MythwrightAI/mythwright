@@ -73,36 +73,6 @@ pub(crate) async fn one(app: &App, table: Collection, who: &Principal) -> Result
     Ok(seen(app, vec![table], who, Some(&project)).await?.pop().unwrap_or(Value::Null))
 }
 
-/// A view as a page or a command sends it, under `name`.
-fn view_of(body: &Value, name: &str) -> Result<View, Error> {
-    Ok(View {
-        name: name.to_string(),
-        kind: text(body, "kind").unwrap_or("table").to_string(),
-        by: text(body, "by").map(str::to_string),
-        saved: true,
-        // The fields it leaves out; said or not, a view somebody saves is kept with which.
-        hides: body
-            .get("hides")
-            .and_then(Value::as_array)
-            .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect()),
-        group: text(body, "group").filter(|field| !field.is_empty()).map(str::to_string),
-        done: text(body, "done").filter(|field| !field.is_empty()).map(str::to_string),
-        only: View::held_to(name, body.get("only"))?,
-        // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
-        shown: match body.as_object() {
-            Some(said) => kernel::columns::Columns::read(name, said)?,
-            None => Default::default(),
-        },
-        lanes: View::lanes_of(name, body.get("lanes"))?,
-        // The order its records are shown in where nothing else orders them; as placed is nothing said.
-        sort: text(body, "sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
-        // What every row has that it shows: not said, it was never offered them; said empty, it said no.
-        stamps: View::stamps_read(name, body.get("stamps"))?,
-        // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
-        ..View::default()
-    })
-}
-
 /// The table, read for whoever asks: one they may not read is not there for them.
 async fn readable(app: &App, project: &str, name: &str, who: &Principal) -> Result<Collection, Error> {
     let table = app.studio.collections.get(project, name).await?;
@@ -134,7 +104,7 @@ async fn save(
     Path((project, name)): Path<(String, String)>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let view = view_of(&body, text(&body, "name").unwrap_or_default())?;
+    let view = View::sent(&body, text(&body, "name").unwrap_or_default())?;
     let was = text(&body, "was").filter(|was| *was != view.name.trim()).map(str::to_string);
     let saving = Saving { was: was.clone(), share: false };
     let kept = app.studio.collections.save_view(&project, &name, view.clone(), &saving, &who).await?;
@@ -184,7 +154,7 @@ async fn draft_keep(
     if table.views.iter().any(|one| one.name == view && !one.seen_by(&who.actor())) {
         return Err(Error::not_found(format!("`{name}` has no view called `{view}`")).into());
     }
-    let draft = view_of(&body, &view)?.into_saved();
+    let draft = View::sent(&body, &view)?.into_saved();
     draft.check(&table.fields)?;
     draft.shows(&table.fields)?;
     app.studio.drafted.keep(&who, &project, &name, &view, &json!(draft)).await?;

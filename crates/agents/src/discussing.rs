@@ -8,8 +8,9 @@
 //!
 //! And what holds agents back that answer each other where no discussion
 //! does: so many turns an hour that messages of agents, and apart from
-//! them of bots, may start in one channel, kept across a restart, after
-//! which they wait for a person, who is told in their inbox.
+//! them of bots, may start in one channel (as the channel says, else the
+//! factory's usual: `talk::limited`), kept across a restart, after which
+//! they wait for a person, who is told in their inbox.
 
 use kernel::discussed::Takes;
 use kernel::{Event, Principal};
@@ -17,9 +18,6 @@ use serde_json::{Value, json};
 
 use crate::Agents;
 
-/// Turns one channel's agents may start by their own messages within an
-/// hour, and its bots by theirs, each counted apart.
-const MOST_AN_HOUR: usize = 30;
 const HOUR: i64 = 3_600_000;
 
 /// What a message comes to where its channel offers discussions.
@@ -105,7 +103,8 @@ impl Agents {
     /// Whether a message by `author` in `channel` may start turns: a
     /// person's always, and lets agents and bots that were waiting go on;
     /// an agent's or a bot's while that channel's agents, or its bots,
-    /// have started fewer than so many in the last hour. The one that
+    /// have started fewer than its limits say in the last hour, read as
+    /// each message comes, so a change holds from the next. The one that
     /// would be the next after that is answered by nobody: it is said in
     /// the channel, once, and the person last talking there is told.
     pub(crate) async fn may_start(&self, channel: &studio::Channel, author: &str) -> bool {
@@ -129,7 +128,8 @@ impl Agents {
             kept["at"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
         at.retain(|then| now - then < HOUR);
         let noted = kept["noted"].as_i64().filter(|then| now - then < HOUR);
-        if at.len() < MOST_AN_HOUR {
+        let most = self.inner.studio.channels.limits_of(&channel.id).await.turns_an_hour;
+        if (at.len() as i64) < most {
             at.push(now);
             let _ = journal.kv_set("agents", &key, &json!({ "at": at, "noted": noted })).await;
             return true;

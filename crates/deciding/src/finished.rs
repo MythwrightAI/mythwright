@@ -152,15 +152,16 @@ pub fn said(reply: &str, count: usize) -> Vec<Said> {
 /// What it comes to that `by` said a piece of work was done, where how it
 /// is finished was said (`finish`), by what it said of each step (`reply`,
 /// read by [`said`]); how often it has been given again for being nearly
-/// done (`given`); and whether its time ran out and this is what it said
-/// when asked (`cut`). `None` where no step was said: there is nothing to
-/// check.
+/// done (`given`) and how often it may be at most (`most`, as its stage's
+/// `again_most` says: [`AGAIN_MOST`] where nothing does); and whether its
+/// time ran out and this is what it said when asked (`cut`). `None` where
+/// no step was said: there is nothing to check.
 pub fn checked(
     item: &str,
     by: &str,
     finish: &[String],
     reply: &str,
-    given: i64,
+    (given, most): (i64, i64),
     cut: bool,
 ) -> Option<Checked> {
     if finish.is_empty() {
@@ -207,7 +208,7 @@ pub fn checked(
             format!("none of how it is finished is done: {left}"),
         ));
     }
-    if given < 1 {
+    if given < most {
         return Some(Checked {
             came: "again",
             why: format!("{time}not all of how it is finished is done; what is left: {left}"),
@@ -215,17 +216,36 @@ pub fn checked(
             ..Checked::default()
         });
     }
-    Some(as_left(
-        "unfinished",
-        format!("{time}{who} was given it again once for what was left, and this is left still: {left}"),
-        format!("what is left of how it is finished: {left}"),
-    ))
+    let says = match given {
+        0 => format!(
+            "{time}{who} said not all of how it is finished is done, and it is given again no more: {left}"
+        ),
+        _ => format!(
+            "{time}{who} was given it again {} for what was left, and this is left still: {left}",
+            times(given)
+        ),
+    };
+    Some(as_left("unfinished", says, format!("what is left of how it is finished: {left}")))
+}
+
+/// How often a piece of work is given again at most for being nearly
+/// done, or for its time running out, where its stage says nothing.
+pub const AGAIN_MOST: i64 = 1;
+
+/// So many times, in words.
+fn times(n: i64) -> String {
+    match n {
+        1 => "once".into(),
+        2 => "twice".into(),
+        n => format!("{n} times"),
+    }
 }
 
 /// What a turn whose time ran out comes to where no step was said and
 /// its agent, asked then, chose no word: what it said is what is left,
-/// given again once and then left; and where it said nothing, left.
-pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
+/// given again as often as `most` says (once, as it ships) and then left;
+/// and where it said nothing, left.
+pub fn cut(item: &str, by: &str, reply: &str, (given, most): (i64, i64)) -> Checked {
     let who = if by.is_empty() { "its agent" } else { by };
     let reply = reply.trim();
     let left = |says: String, why: String, left_as: &str| Checked {
@@ -235,7 +255,7 @@ pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
         left_as: left_as.into(),
         nearly: false,
     };
-    match (reply.is_empty(), given < 1) {
+    match (reply.is_empty(), given < most) {
         (true, _) => left(
             format!("the time {who} was given ran out, and asked then it said nothing of what it had done"),
             "its time ran out, and it said nothing of what it had done".into(),
@@ -247,9 +267,17 @@ pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
             nearly: true,
             ..Checked::default()
         },
+        (false, false) if given == 0 => left(
+            format!("the time {who} was given ran out, and it is given again no more: {reply}"),
+            format!("its time ran out; what it said is left: {reply}"),
+            "unfinished",
+        ),
         (false, false) => left(
-            format!("the time {who} was given ran out again after it was given it again once: {reply}"),
-            format!("its time ran out twice; what it said is left: {reply}"),
+            format!(
+                "the time {who} was given ran out again after it was given it again {}: {reply}",
+                times(given)
+            ),
+            format!("its time ran out {}; what it said is left: {reply}", times(given + 1)),
             "unfinished",
         ),
     }

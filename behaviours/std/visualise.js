@@ -35,6 +35,7 @@ var meta = {
     { name: "shows", kind: "text", default: "", says: "What it is to show and why that helps, where the page's writer named its passage." },
     { name: "have", kind: "number", default: 0, says: "With `pick`: how many visuals the page has, counted against the most its project's setting says (`page-visuals`)." },
     { name: "asked_at", kind: "number", default: 0, says: "When it was asked for, which its outcome says, so that a late answer to an asking since replaced changes nothing." },
+    { name: "within", kind: "text", default: "30m", says: "How long the agent's turn may take before it is stopped, as `30m`." },
   ],
   does: ["fs.read", "text.put", "agent.task", "fs.write", "topic.visual", "topic.visualise", "rows.read"],
   holds: ["agents", "records", "projects"],
@@ -66,6 +67,20 @@ var meta = {
         } }] } },
         { key: "turn", must: true, do: "agent.task", with: {
           slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
+      ] },
+    },
+    {
+      name: "the agent's turn lasts as long as `within` says",
+      view: { about: about({ within: "5m" }), done: [{ key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } }] },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/passage.md" }], changes: [], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "5m",
           thread: "visual:@-topics-3:v1:7",
         } },
       ] },
@@ -245,7 +260,7 @@ function pick(view, about) {
   if (!asks) return steps.answer();
   var turn = steps.need("turn", "agent.task", {
     slot: about.agent || "", role: about.agent ? "" : "tutor", prompt: asks.text, if_available: true,
-    asking: "pick", within: "30m", thread: "pick:" + about.topic + ":" + about.asked_at,
+    asking: "pick", within: about.within || "30m", thread: "pick:" + about.topic + ":" + about.asked_at,
   });
   if (!turn) return steps.answer();
   var picks = turn.available ? picksOf(turn.reply, most) : [];
@@ -277,7 +292,7 @@ function next(view) {
   if (!asks) return steps.answer();
   var turn = steps.need("turn", "agent.task", {
     slot: about.agent || "", role: about.agent ? "" : "tutor", prompt: asks.text, if_available: true,
-    asking: "visual-" + about.visual, within: "30m",
+    asking: "visual-" + about.visual, within: about.within || "30m",
     // A conversation of this asking's own, which the page that asked knows it by (`ui/src/making.ts`).
     thread: "visual:" + about.topic + ":" + about.visual + ":" + about.asked_at,
   });

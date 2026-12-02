@@ -696,3 +696,23 @@ async fn a_train_whose_gates_fail_with_on_fail_fix_adds_a_card_for_the_fixer_and
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
     assert!(holds(&dir, &branch).is_empty());
 }
+
+#[tokio::test]
+async fn a_train_gathered_as_often_as_its_row_says_leaves_what_did_not_land_for_a_person() {
+    let (rig, _) = rig().await;
+    // Its gates fail with the second card's work among what is gathered:
+    // sending it back takes the one gathering the row allows.
+    let train = json!({
+        "merges": "std/merge-train", "size": 2, "wait": "1h", "gates": "test ! -e shop-2.md", "train_most": 1,
+    });
+    let stages = json!([work("review"), stage("review", "done", train)]);
+    chain(&rig, &["draft", "ready", "doing", "review", "done"], stages).await;
+    let ids = cards(&rig, &["One", "Two"]).await;
+    moved(&rig, &ids[1], "draft", 0).await;
+    let first = ids[0].clone();
+    let left = rig.event("train.left", move |event| event.data["card"] == first.as_str()).await;
+    assert_eq!(left.data["why"], "stuck", "{left:?}");
+    assert!(left.data["said"].as_str().unwrap().contains("was gathered once and never landed"), "{left:?}");
+    let said = said_of(&rig).await;
+    assert_eq!(said[&ids[1]], ["train.refused train-review"]);
+}

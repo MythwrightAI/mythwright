@@ -10,7 +10,7 @@
 //! any of the words of `ends`, each with what it comes to; or, given
 //! `seats`, so many look at once, each for itself. Where its time ran out
 //! it is asked once, briefly, what is done and what is left; nearly done,
-//! it is given the card once more. Each decision's key is the text's
+//! it is given the card once more, or as often as `again_most` says. Each decision's key is the text's
 //! step's name, and its agent's turn is asked for by the word the text
 //! asks with, so a turn in hand is found again whichever began it.
 
@@ -82,6 +82,13 @@ pub fn behaviour() -> Stands {
         ("later", "list", list(), "With `finish`: what somebody else checks after it."),
         ("lasts", "text", text(""), "How long its turn may take, as `45m`; no bound, if empty."),
         ("given", "int", int(0), "How often it was given again for being nearly done."),
+        (
+            "again_most",
+            "int",
+            int(1),
+            "How often at most it is given again for being nearly done, or for its time running out, before \
+             it is left for a person.",
+        ),
     ]);
     let does = ["board.get", "turn.came", "text.put", "agent.task", "work.worked"];
     Stands {
@@ -196,16 +203,18 @@ fn turned(steps: &mut Steps) -> Option<Value> {
             "refused_means": steps.text("refused_means"),
             "finish": steps.about("finish"),
             "given": steps.about("given"),
+            "again_most": steps.about("again_most"),
             "cut": turn.or("/cut", json!(false)),
         }),
     )?;
-    // Nearly done: given again once, to the same agent in the same
-    // conversation, told what is left of how it is finished.
+    // Nearly done: given again, as often as `again_most` says, to the same
+    // agent in the same conversation, told what is left of how it is
+    // finished.
     let mut again = Did::skipped();
     if comes.holds("/nearly") {
         let with = beside(
             &steps.view.about,
-            json!({ "agent": turn.at("/slot"), "note": comes.at("/why"), "given": 1 }),
+            json!({ "agent": turn.at("/slot"), "note": comes.at("/why"), "given": steps.int("given") + 1 }),
         );
         let called = json!({ "blueprint": NAME, "as": format!("again-{item}"), "with": with });
         again = steps.must("again", "call", called)?;

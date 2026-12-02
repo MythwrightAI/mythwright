@@ -163,8 +163,20 @@ impl Said {
 
 /// The cells of a row that a segment may be handed, where it declares
 /// a param of that name.
-pub const CELLS: &[&str] =
-    &["role", "picks", "seats", "needed", "ends", "yes", "no", "command", "record_to", "warn_after"];
+pub const CELLS: &[&str] = &[
+    "role",
+    "picks",
+    "seats",
+    "needed",
+    "ends",
+    "yes",
+    "no",
+    "command",
+    "record_to",
+    "warn_after",
+    "tail",
+    "again_most",
+];
 
 /// The cells of a row that say a time (`20m`), which a segment is handed
 /// only where it is one.
@@ -837,6 +849,11 @@ pub fn register(registry: &mut Registry) {
         .arg("also", T::String, "and what it printed where errors go")
         .arg("why", T::String, "why it could not be run, where it could not")
         .arg("unrun", T::String, "why it was not run at all, where it was not: it is left for a person")
+        .arg(
+            "tail",
+            T::Int,
+            "how many characters of the end of what it printed are said of it; 1200, if 0 or not said",
+        )
         .output("came", "`on`, `back` or `left`")
         .output("says", "what is said with the word")
         .idempotent(),
@@ -852,6 +869,7 @@ pub fn register(registry: &mut Registry) {
                     .filter(|said| !said.trim().is_empty())
                     .collect::<Vec<_>>()
                     .join("\n"),
+                tail: number(&args, "tail"),
                 why: text(&args, "why"),
                 unrun: text(&args, "unrun"),
             };

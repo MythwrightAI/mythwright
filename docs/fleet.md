@@ -1458,7 +1458,8 @@ on a card follows it is the board's to say: `follows` of its
 `std/cards`, `on` unless it is set `off`:
 
 ```sh
-mw apply std/cards --project shop --param project=shop --param follows=off
+mw instances --all                 # the board's std/cards, by its id
+mw apply --instance <id> --param follows=off
 ```
 
 What an agent says never starts a ring of agents: an agent that names

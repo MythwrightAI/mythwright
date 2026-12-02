@@ -53,6 +53,7 @@ mod kept;
 mod keymap;
 mod kinds;
 mod lanes;
+mod limits;
 mod membered;
 mod outlined;
 mod outside;

@@ -39,7 +39,7 @@ what runs
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
-  channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
+  channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end|limits <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
   bots     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots)
   read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | topic list|make|show|reply|answer|move|follow|icon|cover ...: a forum's topics beside the channels (help topic) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
@@ -391,12 +391,13 @@ it starts (`{cli} blueprint show <name>`): one of yours loaded since is what
 begins after, and what is running goes on with the version it began with
 until it is applied again by name.
 
-{cli} apply --instance <id> [--force] [--no-wait]
+{cli} apply --instance <id> [--param k=v]... [--force] [--no-wait]
 
 Applies an instance that is running again as it is, with the settings, the key
 and the place it was started with: for one that something else started (a
 card's round, started when a card became ready), which nobody can start by
-name.
+name. Each `--param` changes one setting over what it has, the rest as they
+were: a board's `std/cards` told `comments=80` (help limits).
 
 Exits 1 if the run fails.",
             prefix = brand::ENV_PREFIX
@@ -826,7 +827,8 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_who::topic(name))
                 .or_else(|| crate::help_elevated::topic(name))
                 .or_else(|| crate::help_pins::topic(name))
-                .or_else(|| crate::help_steps::topic(name));
+                .or_else(|| crate::help_steps::topic(name))
+                .or_else(|| crate::help_limits::topic(name));
         }
     })
 }

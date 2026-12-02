@@ -86,7 +86,11 @@ reviews, segments and its tables) is in `fleet.md`.
   the agents' listener asks it (`agents::carded`; `inbox.md`, *An agent
   talked with on a card*), reading two of `std/cards`' params, `follows`
   (whether an agent named follows the card, `on` by default) and `done`.
-  Changing them is applying `std/cards` again with them.
+  Changing them is applying the board's `std/cards` again with them
+  changed (`mw apply --instance <id> --param follows=off`,
+  `POST /api/instances/{id}/apply` with `params`, each over what it had),
+  read from the next comment; beside them it takes `history` (30) and
+  `comments` (40), how much of a card an agent asked on it is shown.
 - A new thing a card can do starts as a handler in `std/cards` that says
   `turn` by the card. What the handler decides is a block
   (`studio::cards`: `board.came`, `board.said`, `board.waits`,

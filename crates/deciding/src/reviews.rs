@@ -233,6 +233,9 @@ pub struct Verdict {
     /// into the item's where it was worked, and these files conflict.
     pub begun: bool,
     pub files: Vec<String>,
+    /// How many of those files are named, git naming the rest: [`NAMED`]
+    /// where nothing is said (0).
+    pub named: i64,
     /// Who decided it, what they said, and how many of how many.
     pub by: String,
     pub words: String,
@@ -386,16 +389,18 @@ pub fn verdict(asked: &Verdict, tell: Teller<'_>) -> Result<(VerdictCame, String
 }
 
 /// How many files that conflict are named in what whoever works an item
-/// is told; git names the rest.
-const NAMED: usize = 20;
+/// is told where its stage's row says nothing (`conflicts_named`); git
+/// names the rest.
+pub const NAMED: usize = 20;
 
 /// What whoever works an item is told where its branch no longer merged,
 /// and the project's branch is being merged into it for them: the words
 /// of `merge/behind.md`, as `tell` tells them.
 fn behind(asked: &Verdict, tell: Teller<'_>) -> String {
-    let mut files = asked.files.iter().take(NAMED).map(String::as_str).collect::<Vec<_>>().join(", ");
-    if asked.files.len() > NAMED {
-        let more = (asked.files.len() - NAMED).to_string();
+    let named = usize::try_from(asked.named).ok().filter(|named| *named > 0).unwrap_or(NAMED);
+    let mut files = asked.files.iter().take(named).map(String::as_str).collect::<Vec<_>>().join(", ");
+    if asked.files.len() > named {
+        let more = (asked.files.len() - named).to_string();
         files = tell(&prompts::BEHIND_MORE, &[("files", &files), ("more", &more)]);
     }
     let said = match asked.conflict.trim() {
@@ -601,6 +606,7 @@ pub fn register(registry: &mut Registry) {
         .arg("conflict", T::String, "what was said of a conflict")
         .arg("begun", T::Bool, "where it no longer merged: the project's branch is being merged into the item's where it was worked, for whoever works it")
         .arg("files", T::List, "and the files that conflict there")
+        .arg("named", T::Int, "how many of those files are named, git naming the rest; 20, if 0 or not said")
         .arg("by", T::String, "who decided it")
         .arg("words", T::String, "what they said")
         .arg("approved", T::Int, "how many approved")
@@ -636,6 +642,7 @@ pub fn register(registry: &mut Registry) {
                     .and_then(Value::as_array)
                     .map(|files| files.iter().filter_map(Value::as_str).map(str::to_string).collect())
                     .unwrap_or_default(),
+                named: count("named"),
                 by: text("by"),
                 words: text("words"),
                 approved: count("approved"),

@@ -114,6 +114,17 @@ pub fn stages(project: &Value) -> Value {
             "gates": { "type": "text", "takes": "shell" },
             "on_fail": { "type": "choice", "of": ["back", "fix"] },
             "fixer": { "type": "text" },
+            // How many times at most, where each says nothing: a card
+            // given again for being nearly done or out of time, a card
+            // gathered onto a branch that moved, a check that never exited
+            // begun, a train gathered in one run; and how many files that
+            // conflict are named to whoever works a card
+            // (`docs/working/fleet.md`, *Limits a stage says*).
+            "again_most": { "type": "number" },
+            "regather_most": { "type": "number" },
+            "rerun_most": { "type": "number" },
+            "train_most": { "type": "number" },
+            "conflicts_named": { "type": "number" },
             "in_flight": { "type": "choice", "of": ["finish", "restart"] },
             "reports": { "type": "choice", "of": ["trouble", "verdicts"] },
             "after_restart": { "type": "choice", "of": ["again", "leave"] },
@@ -168,6 +179,11 @@ pub fn segments(project: &Value) -> Value {
             "with": { "type": "list", "takes": ["shell", "secrets:use"], "stands": true },
             "record_to": { "type": "text", "takes": "shell", "stands": true, "suggests": ["test-runs"] },
             "warn_after": { "type": "text", "suggests": ["20m"] },
+            // How many characters of the end of what a failing command
+            // printed its card goes back with, and how many times at most
+            // its turn is given again for being nearly done.
+            "tail": { "type": "number" },
+            "again_most": { "type": "number" },
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },

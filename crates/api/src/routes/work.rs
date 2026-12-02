@@ -520,7 +520,8 @@ async fn instance_versions(
 /// what its behaviour's name finds now for its project (a project's own
 /// loaded since, or what ships once that is taken away). It is an apply
 /// like any other, and the answer says how the instance came to it
-/// (`took`): it was carried over, or its steps ran again.
+/// (`took`): it was carried over, or its steps ran again. `params` says
+/// settings changed, each over what it has.
 async fn instance_apply(
     State(app): State<App>,
     Auth(who): Auth,
@@ -530,7 +531,8 @@ async fn instance_apply(
     let body = body.map(|Json(body)| body).unwrap_or_default();
     let flag = |name: &str| body.get(name).and_then(Value::as_bool).unwrap_or(false);
     let asks = who.clone();
-    let applied = app.engine.apply_again(&id, who, flag("force"), flag("take")).await?;
+    let changed = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
+    let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run

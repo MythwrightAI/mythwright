@@ -149,6 +149,8 @@ const TAKES_VALUE: &[&str] = &[
     "follows",
     "may",
     "turns",
+    // How many of a channel's messages an agent is shown with a new one (`channel limits`).
+    "shown",
     "cost",
     "notify",
     "filter",

@@ -365,6 +365,7 @@ what they held.",
 {cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
 {cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
 {cli} channel belongs <name> --project P | --workspace W
+{cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
 {cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss]

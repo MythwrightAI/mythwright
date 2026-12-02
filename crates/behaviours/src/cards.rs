@@ -49,6 +49,18 @@ pub fn behaviour() -> Stands {
              named again, until the card is in `done`, somebody tells it to stop (`@<agent> stop`) or another agent \
              is named there: `on` or `off`.",
         ),
+        (
+            "history",
+            "int",
+            Some(json!(30)),
+            "How many lines of what happened to a card an agent asked on it is shown, the last of them.",
+        ),
+        (
+            "comments",
+            "int",
+            Some(json!(40)),
+            "How many of what was said on a card an agent asked on it is shown, the newest of them.",
+        ),
     ]);
     let takes = one_of(takes, "follows", &["on", "off"]);
     let does = [

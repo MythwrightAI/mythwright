@@ -241,8 +241,11 @@ pub struct Worked {
     /// its agent sees to before it says it is done (`crate::finished`). A
     /// turn that came to `on` is held to what its agent said of each.
     pub finish: Vec<String>,
-    /// How often it has been given again for being nearly done.
+    /// How often it has been given again for being nearly done, and how
+    /// often it may be at most (`crate::finished::AGAIN_MOST` where none
+    /// is said).
     pub given: i64,
+    pub again_most: Option<i64>,
     /// Its time ran out, its program was stopped, and what it said is
     /// what it said when asked then what it had done.
     pub cut: bool,
@@ -363,17 +366,18 @@ pub fn worked(asked: &Worked) -> Result<WorkedCame, String> {
             }
             // How it is finished, where that was said, or what a turn
             // whose time ran out said when asked.
+            let given = (asked.given, asked.again_most.unwrap_or(crate::finished::AGAIN_MOST).max(0));
             let checked = match (asked.seats > 0, came.came, asked.cut && asked.decision.is_empty()) {
                 (true, ..) => None,
                 (false, _, true) if asked.finish.is_empty() => {
-                    Some(crate::finished::cut(&asked.item, &asked.by, &asked.reply, asked.given))
+                    Some(crate::finished::cut(&asked.item, &asked.by, &asked.reply, given))
                 }
                 (false, "on", _) => crate::finished::checked(
                     &asked.item,
                     &asked.by,
                     &asked.finish,
                     &asked.reply,
-                    asked.given,
+                    given,
                     asked.cut,
                 ),
                 _ => None,

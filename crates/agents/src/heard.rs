@@ -8,9 +8,6 @@ use kernel::Event;
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
 
-/// How many earlier messages of a channel an agent is shown with a new one.
-const CONTEXT_MESSAGES: usize = 12;
-
 impl Agents {
     /// What an agent asked in a channel that is not its project's own is
     /// told first: that it answers for its own project there, since the
@@ -340,13 +337,15 @@ impl Agents {
         // was, in a folder of the device the reader has no way to.
         let (name, whose) = (channel.name.as_str(), channel.project.as_deref());
         let attach = self.told(&prompts::ATTACH, whose, &[("cli", brand::CLI), ("channel", name)]);
+        // How many earlier messages it is shown, as the channel says.
+        let context = studio.channels.limits_of(&channel_id).await.shown.max(0) as usize;
         let (mut prompt, history) = match &thread {
             Some(root) => {
                 let earlier: Vec<_> =
                     said.iter().filter(|message| message.id != message_id).cloned().collect();
                 // The message the thread hangs from is always shown, with
                 // the most recent of what was said under it.
-                let skip = earlier.len().saturating_sub(CONTEXT_MESSAGES).max(1).min(earlier.len());
+                let skip = earlier.len().saturating_sub(context).max(1).min(earlier.len());
                 let mut shown: Vec<_> = earlier.first().cloned().into_iter().collect();
                 shown.extend(earlier.into_iter().skip(skip));
                 // Which thread, and how something is put in it: its answer
@@ -361,7 +360,7 @@ impl Agents {
                 self.told(&prompts::IN_CHANNEL, whose, &[("channel", name), ("attach", &attach)]),
                 studio
                     .channels
-                    .messages(own, &channel_id, Some(&message_id), CONTEXT_MESSAGES)
+                    .messages(own, &channel_id, Some(&message_id), context)
                     .await
                     .unwrap_or_default(),
             ),
