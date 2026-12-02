@@ -20,3 +20,12 @@
 .followed-change { display: flex; gap: 10px; min-width: 0; }
 .followed-change > .truncate { flex: 1 1 auto; min-width: 0; }
 .followed-change > .faint { flex: none; }
+/* Settings → Notifications (views/noticespanel.tsx): one line a kind of notice, what it is called over where it is said
+   from, then its switches; on a narrow page the switches go under what it is called. */
+.notice-kinds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.notice-kind { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; min-width: 0; }
+.notice-kind-said { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; }
+.notice-kind-from { font-size: calc(12px * var(--size)); }
+.notice-kind-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.notices-where select { width: auto; }
+@media (max-width: 560px) { .notice-kind-said { flex-basis: 100%; } }

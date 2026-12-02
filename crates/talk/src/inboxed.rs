@@ -190,7 +190,7 @@ fn message_of(line: &Line) -> Option<&str> {
     match line.kind {
         Kind::Named => Some(&line.about),
         Kind::Message => line.said_by.as_deref(),
-        Kind::Told | Kind::Commented | Kind::Followed | Kind::Following => None,
+        Kind::Told | Kind::Commented | Kind::Followed | Kind::Following | Kind::Notice => None,
     }
 }
 
@@ -225,7 +225,7 @@ impl Channels {
     /// Each of these lines of `by`'s box with the message it is of as
     /// they may read it now; one whose message they may not read, or is
     /// gone, is left out.
-    async fn shown_to(&self, by: &Principal, lines: Vec<Line>) -> Result<Vec<Shown>> {
+    pub(crate) async fn shown_to(&self, by: &Principal, lines: Vec<Line>) -> Result<Vec<Shown>> {
         let ids: Vec<String> = lines.iter().filter_map(message_of).map(str::to_string).collect();
         let said = self.said_for(&ids).await?;
         // Each channel is asked once, as a route asks it: the scope, and

@@ -6,7 +6,7 @@
 // Three projects of folders that were said, Shop with a board and files a
 // few folders down, Depot with one file, and Bulk with more files that say
 // one word than a search draws at once; channels open, private and a
-// project's; and two lines in the inbox, said by somebody else. In each
+// project's; and two lines in the inbox, conversations somebody else wrote to her. In each
 // panel the box stands between the head and what is listed, and what is
 // typed there narrows everything the panel lists to what says every word
 // of it, nothing more being asked of the daemon for it: in Resources a
@@ -93,6 +93,9 @@ try {
   await cli('channel', 'create', 'Pay rises', '--kept');
   await nell('post', 'general', '@ada', 'the', 'quince', 'is', 'in');
   await nell('post', 'ops', '@ada', 'the', 'sloe', 'is', 'ripe');
+  // What names her is on her bell; what waits on her in the inbox is written to her: two conversations, in the same words.
+  await nell('to', 'ada', '--subject', 'Quince', '@ada', 'the', 'quince', 'is', 'in');
+  await nell('to', 'ada', '--subject', 'Sloe', '@ada', 'the', 'sloe', 'is', 'ripe');
   // Two topics, for the Topics panel's box.
   await cli('page', 'make', '--discussion', 'The quince harvest');
   await cli('page', 'make', '--discussion', 'Where the sloes grow');
@@ -370,8 +373,8 @@ try {
   await until(() => inbox.locator('.inbox-line').count(), 2, 'both lines in the inbox');
   await type('Inbox', 'sloe');
   await until(() => linesOf('Inbox'), '@ada the sloe is ripe', 'a line found by its words');
-  await type('Inbox', 'nell #general');
-  await until(() => linesOf('Inbox'), '@ada the quince is in', 'a line found by who said it and where');
+  await type('Inbox', 'nell quince');
+  await until(() => linesOf('Inbox'), '@ada the quince is in', 'a line found by who said it and what it is about');
   await laid('Inbox', 'with a line looked for');
   await page.screenshot({ path: `${out}/sought-4-inbox.png` });
   await type('Inbox', 'damson');

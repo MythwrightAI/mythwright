@@ -3,20 +3,22 @@
 //   DAEMON=../target/debug/factory node scripts/bell.mjs [out-dir]
 //
 // Ada owns the factory; Nell, from a terminal of her own, names her in a
-// channel, and a blueprint Ada applied tells her something. At the end
-// of the row of tabs that reaches the window's right stand Help and then
-// the bell, in that order, with no Split button anywhere and nothing of
-// either at the side panel's foot. The bell says nothing while nothing
-// waits; told twice it says how many wait, in its count and its name.
+// channel and then in another, and a blueprint Ada applied tells her
+// something, which waits on her in her inbox and is no news on the bell.
+// At the end of the row of tabs that reaches the window's right stand Help
+// and then the bell, in that order, with no Split button anywhere and
+// nothing of either at the side panel's foot. The bell says nothing while
+// nothing rings; named twice it says how many wait, in its count and its
+// name, and what was told counts on the inbox's place on the rail alone.
 // Pressed, it drops a log down under itself, inside the window, its right
 // edge at the bell's, and takes her nowhere: the tabs and what is shown
-// are as they were. The log lists the told line first (the latest), then
-// the mention, each saying who and what happened; it takes the keyboard
-// as it opens, the arrows, Home and End go between its lines, Escape puts
-// it away and gives the keyboard back to the bell, a press outside puts it
-// away, and the command's keys (Alt, Shift and N) drop it down too. The
-// mention pressed opens its channel and is read, the count one less; Mark
-// all read reads the rest; the told line pressed opens its own page.
+// are as they were. The log lists the latest mention first, each saying
+// who and what happened, and nothing of what was told; it takes the
+// keyboard as it opens, the arrows, Home and End go between its lines,
+// Escape puts it away and gives the keyboard back to the bell, a press
+// outside puts it away, and the command's keys (Alt, Shift and N) drop it
+// down too. A mention pressed opens its channel and is read, the count one
+// less; Mark all read reads the rest; the other pressed opens its channel.
 // Something said in a channel of another workspace puts a dot on the bell
 // (nothing waiting in the inbox) and a line in the log that shows that
 // workspace; Open the inbox at the log's foot shows the box in the side
@@ -72,6 +74,7 @@ try {
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('channel', 'create', 'general');
+  await cli('channel', 'create', 'lobby');
   // A second workspace with a channel of its own: the panel is of the first, the usual one.
   await cli('workspace', 'create', 'Back', 'office');
   await cli('channel', 'create', 'ops', '--workspace', 'back-office');
@@ -165,12 +168,15 @@ try {
   expect('no count on the bell while nothing waits', (await count()) === '');
   await page.screenshot({ path: `${out}/bell-0-corner.png` });
 
-  // ---- told twice: a mention in a channel, then what a blueprint told her
+  // ---- named twice, and told something that waits on her: the bell counts what names her and nothing of what was told
   await nell('channel', 'join', 'general').catch(() => undefined);
   await nell('post', 'general', '@ada', 'the', 'till', 'is', 'short');
   await listed(called, 'Notifications, 1 unread', 'the bell to count the mention');
   await cli('apply', 'tells', '--key', 'one', '--param', 'says=The night went well.');
-  await listed(called, 'Notifications, 2 unread', 'the bell to count what was told');
+  await page.locator('.rail .rail-inbox').and(page.getByRole('button', { name: 'Inbox, 1 unread', exact: true })).waitFor();
+  expect(`the bell not to count what was told, which waits in the inbox, got "${await called()}"`, (await called()) === 'Notifications, 1 unread');
+  await nell('post', 'lobby', '@ada', 'the', 'night', 'went', 'well');
+  await listed(called, 'Notifications, 2 unread', 'the bell to count the second mention');
   await listed(count, '2', 'the bell\'s count');
   const neutral = await bell.locator('.bell-count').evaluate((one) => {
     const style = getComputedStyle(one);
@@ -190,9 +196,8 @@ try {
   await bell.click();
   await dropped('at the usual width');
   expect('the bell to say its log is down', (await bell.getAttribute('aria-expanded')) === 'true');
-  // A told line is from the factory's bot, by whatever it is called.
-  await listed(async () => (await said()).replace(/^\S+ told you/, 'The bot told you'), 'The bot told you | Nell named you in #general', 'the told line first, the latest, then the mention');
-  expect(`the lines to say what they say, got ${await log.locator('.bell-words').allInnerTexts()}`, (await log.locator('.bell-words').allInnerTexts()).join(' | ') === 'The night went well. | @ada the till is short');
+  await listed(said, 'Nell named you in #lobby | Nell named you in #general', 'the latest mention first, and nothing of what was told');
+  expect(`the lines to say what they say, got ${await log.locator('.bell-words').allInnerTexts()}`, (await log.locator('.bell-words').allInnerTexts()).join(' | ') === '@ada the night went well | @ada the till is short');
   expect('both to wait unread', (await log.locator('.bell-line.unread').count()) === 2);
   expect(`nothing opened by the bell: tabs "${await tabs()}" showing "${await showing()}"`, (await tabs()) === before && (await showing()) === shown && page.url() === address && loads === 0);
   expect(`the log to have the keyboard on its first line, got ${await focused()}`, (await focused()) === (await lineIds())[0]);
@@ -228,7 +233,7 @@ try {
   // ---- the mention pressed: its channel opens at the message, the line is read, and the log is put away
   await bell.click();
   await log.waitFor();
-  await log.locator('.bell-line', { hasText: 'Nell named you in #general' }).click();
+  await log.locator('.bell-line', { hasText: 'the till is short' }).click();
   await log.waitFor({ state: 'detached' });
   await listed(showing, 'general', 'the channel where she was named to be showing');
   await listed(called, 'Notifications, 1 unread', 'the mention read');
@@ -245,10 +250,10 @@ try {
   await listed(count, '', 'no count on the bell');
   await page.screenshot({ path: `${out}/bell-3-all-read.png` });
 
-  // ---- the told line pressed: its own page
-  await log.locator('.bell-line', { hasText: 'told you' }).click();
+  // ---- the other mention pressed, read: its channel
+  await log.locator('.bell-line', { hasText: 'the night went well' }).click();
   await log.waitFor({ state: 'detached' });
-  await listed(showing, 'The night went well.', 'the told line\'s page to be showing');
+  await listed(showing, 'lobby', 'the channel of the other mention to be showing');
 
   // ---- something said in a channel of another workspace: a dot on the bell, and a line in the log that shows it
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];
@@ -290,7 +295,7 @@ try {
   await helpDown('at the usual width');
 
   // ---- told again, and at a phone's width
-  await cli('apply', 'tells', '--key', 'two', '--param', 'says=The till balanced in the morning, and the float was counted twice.');
+  await nell('post', 'general', '@ada', 'the till balanced in the morning, and the float was counted twice');
   await listed(count, '1', 'the bell\'s count again');
   await page.setViewportSize({ width: 390, height: 844 });
   await drawn();

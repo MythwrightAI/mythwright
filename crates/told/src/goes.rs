@@ -235,6 +235,7 @@ impl Asks {
                 said_by: Some(ask.id.clone()),
                 parts: Some(json!([{ "kind": "go", "project": project, "ask": ask.id }])),
                 agent: None,
+                noticed: None,
             };
             self.studio.channels.inbox.tell(tell).await?;
         }

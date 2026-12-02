@@ -1,9 +1,11 @@
 # Topics, the inbox and conversations
 
-This file covers the forum's topics and wikis, everybody's inbox and its six
-kinds of line (somebody named in a message, a conversation, a line a
+This file covers the forum's topics and wikis, everybody's inbox and bell and
+their kinds of line (somebody named in a message, a conversation, a line a
 blueprint told, somebody named in a comment on a record, a page somebody
-follows, anything else somebody follows and a digest), conversations and
+follows, anything else somebody follows and a digest, a notice said from an
+event), which of them wait on their owner (the inbox) and which are news (the
+bell), the kinds of notice and who chooses them, conversations and
 direct messages, the Members line of the side panel, and the parts a told
 line shows beside its words. Read it before changing `crates/topics`,
 `talk::inbox`, `talk::conversed`, `told`, or the client's inbox, topic and
@@ -710,8 +712,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`), its subject, what opens it (`place`), who it is from, how
-  often it was told, and when it was read and put away.
+  `commented`, `followed`, `following`, `notice`), its subject, what opens it (`place`), who it is from, how
+  often it was told, when it was read and put away, and whether it is on the bell
+  (`bell`, *The bell and the inbox*, below).
 - It stores no message text: words are read from the message as the box's owner may
   read it now (`Channels::inbox_of`).
 - One method fills it: `Inbox::tell`, or `Inbox::tell_in` inside the caller's
@@ -833,23 +836,120 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706) is another door to the same
-  box, at the top right of the window after Help (`client-panels.md`, *The foot and Help*), for
-  whoever reads an inbox. Its count is what waits unread (`waiting`), in the theme's text on its
-  ground, never the accent; with nothing waiting in the box, a dot says something waits in a
-  channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it drops a log
-  down under itself on the page's body (`placed`: right edge at the bell's, inside the window with
-  an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The log lists the
-  box's lines as it gives them, the latest first (`listedOf`: an archived conversation left to the
-  inbox, at most `LISTED`), each who it is from and what happened (`happened`), when, and its
-  words; under its head a line per other workspace where something waits, which shows it. It takes
-  the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one, Escape
-  puts it away and gives the keyboard back; a press outside puts it away. A line pressed is opened
-  and read as the inbox's (`openLine`); Mark all read reads all; Open the inbox shows the box in
-  the side panel. It holds still while pointed at (`heldStill`), and reads the box once as it
-  drops down; nothing else is read for it.
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`; routes by `inbox.rs` (API
+- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706; what it lists since card 741 is
+  the bell's lines, *The bell and the inbox* below, read by `ui/src/noticed.ts`) is at the top
+  right of the window after Help (`client-panels.md`, *The foot and Help*), for whoever reads an
+  inbox. Its count is what waits unread on the bell (`ringing`, from `notices` of `inbox.*`), in
+  the theme's text on its ground, never the accent; with nothing ringing, a dot says something
+  waits in a channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it
+  drops a log down under itself on the page's body (`placed`: right edge at the bell's, inside the
+  window with an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The
+  log lists the bell's lines, the latest first, a window at a time (`WINDOW`, 40; Show more reads
+  the next, `moreOfNotices`): a notice as its own words (`bell-said`, two lines at most), and a
+  line of something said or followed as who it is from and what happened (`happened`), when, and
+  its words; under its head a line per other workspace where something waits, which shows it. It
+  takes the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one,
+  Escape puts it away and gives the keyboard back; a press outside puts it away. A line pressed is
+  read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`,
+  a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
+  environments, a channel; any other line as the inbox's, `openLine`); Mark all read reads the
+  bell (`POST /api/notices/read`); Choose what rings shows Settings at Notifications
+  (`settingsPart` `notices`); Open the inbox shows the box in the side panel. It holds still
+  while pointed at (`heldStill`), and reads the bell once as it drops down; a line told on the
+  bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
+
+## The bell and the inbox
+
+The owner's word (card 741): the bell is "simple messages like 'new card added to mythwright
+board'", which open what they are of; the inbox is "for more complex workflows (like approving an
+environment deployment)". Nothing is in both.
+
+- **Which shelf.** A line is on the bell (`inbox.bell`, 1) or in the inbox (0), decided as it is
+  told (`notices::shelf_of`, in `Inbox::tell_in`): a notice (kind `notice`) is on the bell; so,
+  for a person, is a line of something said that names them (`named`), of a page they follow
+  (`followed`) and of anything else they follow (`following`, a digest too). Everything else is in
+  the inbox: a conversation (`message`), somebody named on a record (`commented`: a question put to
+  them on a card is told so), and every told line (an approval, a review asked, a card left for
+  them, what asks a choice). An agent has no bell: every line of an agent's is in its inbox, as it
+  always was, and `mw inbox --as <name>` reads what names it. A line raised is put where its
+  telling says. A line told before there was a bell is where it was, in the inbox: nothing of what
+  the bell listed before is lost or moved.
+- **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
+  `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
+  at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
+  each line shown as the inbox's are (`shown_to`), with how many wait unread there and whether
+  there are `more`. A line of either is read, made unread and put away by its id
+  (`/api/inbox/<id>/…`). `POST /api/inbox/read` with no place reads the inbox alone, with a place
+  every line of it on either (a channel come into view reads its mentions on the bell);
+  `POST /api/notices/read` reads the bell (`Inbox::read_notices`). What is said of a box
+  (`inbox.told`, `.read`, `.unread`, `.away`) says both counts, `unread` the inbox's and `notices`
+  the bell's, and `inbox.told` whether the line is on the bell (`bell`); a change of one line is
+  answered with both too, and `mw` says the count of the shelf the line is on.
+- **Kinds.** What rings the bell from an event is a kind of notice, a row of `notice_kinds`
+  (`talk::notices`): its event (`topic`), which of those it is of (`fits`, `field=value|value`, all
+  of them), whom it is told (`whom`: `members`, whoever is in a channel of the event's project,
+  people only; `followers`, whoever follows that project; `named`, whoever the event's `body` names),
+  its words (`says`: what the event carries as `{field}`, `{who}` for whoever did it and `{project}`
+  for what the project is called; nothing, the event's description), what it opens (`opens`:
+  `what:field`, alternatives with `|`; `card`, `record`, `page`, `run`, `project`, `environment`,
+  `channel`), whether whoever did it is told too (`own`: what comes out of something, a deployment,
+  a train) and whether it is told where nobody chose otherwise (`told`). Checked as it is saved
+  against what the event is described to carry (`notices::checked`, with the spec of
+  `Engine::registry().own_events()`): a word, a field it fits on or opens by that the event does not
+  carry is refused with what it does carry, and an event nobody describes is refused. So an event
+  is given a notice by a row alone (`PUT /api/notices/kinds/<kind>`, `mw notices kind`, `admin`).
+- **Shipped.** `card.added` (`board.item.created`), `card.review` and `card.done`
+  (`board.item.moved` with `to=review`, `to=done`), `deploy.ready` and `deploy.failed`
+  (`project.environment.ready|failed`, `own`, opening the run or else the environments),
+  `train.landed` (`own`; described in `behaviours::events`, open, as an outside tool says it too),
+  each to `members`; and `named`, `followed`, `following`, with no event, for whether the inbox's
+  own lines of news ring (their choices are asked in `shelf_of`; turned off, such a line is told
+  nowhere). Written as the factory opens (`notices::seed`), again as they ship, until somebody
+  changes one (`by` not empty), which is theirs from then; one that ships is turned off, never
+  taken away (`DELETE` answers it so).
+- **Choices.** A row of `notice_choices`: a person's own (`who` their actor; `project` one, or
+  empty for everywhere), or a project's for everybody of it (`who` empty), said by whoever manages
+  it (`projects:write`). What stands is the person's for the project, else theirs, else the
+  project's, else the kind's (`notices::chosen`, asked in the telling write). `PUT
+  /api/notices/chosen/<kind>` `{ told, project, whole }` (`told` null takes one back),
+  `GET /api/notices/kinds?project=` (each with `told_now`, `mine`, `project`), `mw notices
+  on|off|usual <kind> [--project P] [--everybody]`, Settings' Notifications. Every change of a kind
+  or a choice is one write with `inbox.kind` or `inbox.chosen` (a person's own taking their box,
+  `member:inbox:<owner>`).
+- **Telling.** `talk::noticing::tell`, started by the node for its life (`served::told::Told`,
+  which answers what is asked of the factory: who may hear, what people and projects are called, a
+  key's maker, and whether somebody may read a project's environment kept to its members, by
+  `environments::members::Looking`), follows every journal for the topics the kinds are said from
+  (`Journal::follow_every`); a kind changed wakes it (`Inbox::noticed`) and it follows again from
+  where it had heard to. An event no kind is of costs no reading. For one that is, whom each kind
+  says, but whoever did it (a key's maker) unless `own`, each where they may hear the event as the
+  stream would (`Told::may`: `Journal::may_tell_as` and `Engine::may_hear`, as they hold things in
+  the write) and did not choose otherwise, is told in one write that keeps where it has heard to
+  (`noticing`/`heard` in the factory's kv): told once whatever stops. A notice is a line about what
+  it opens (`card:shop-4`; its `place` the record's id for a card, a row or a page), `why` its kind,
+  `says` its words, `said_by` the event's number, `project`, and what hearing the event took
+  (`takes`, `hears`): one a person, kind and thing, raised by the next (a card come to Review
+  again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
+  (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
+  (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
+- **Stored.** One step at the end of the inbox's list (`notices::STEP`, `contract/steps.txt`
+  `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
+  `inbox_bell`, and the tables `notice_kinds` and `notice_choices`, the factory's own (listed in
+  `studio::copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
+- **Settings** (`views/noticespanel.tsx`, after Following): each kind, what it is said from, a box
+  that says whether it rings for whoever reads (Yours where they chose, As usual to take that back),
+  `In` a project or every project, and for whoever manages projects Everybody, the project's own;
+  re-read on `inbox.kind` and `inbox.chosen`.
+- Checked by the API suite's `notices.rs` (a card added by somebody else rings a member's bell once
+  and nobody else's, across a restart; a private table's row rings nobody who cannot read it, and
+  is passed over once they may not; a kind turned off rings nothing until on again, for a person,
+  a project and everybody, and changing a kind takes `admin`; a kind checked against its event,
+  one that ships never taken away; the bell read a window at a time, one by one and all at once, a
+  line named on it and not in the inbox), `asked.rs` (an approval in the inbox, nothing of it on
+  the bell), `inbox.rs`, `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads both
+  shelves for what every line shares); the CLI suite's `noticed.rs`; `ui/scripts/notices.mjs`.
 
 ## Conversations
 

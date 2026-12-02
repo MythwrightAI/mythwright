@@ -589,13 +589,13 @@ async fn a_daemon_started_with_a_visual_being_made_whose_blueprint_failed_says_i
     said_making(&file, &topic, "v1");
     rig.start().await;
     let read = rig.read(&format!("/api/pages/{topic}")).await;
-    let one = visual_of(&read["topic"], "v1");
+    let one = visual_of(&read["page"], "v1");
     assert_eq!(one["status"], "failed", "said so as the daemon started: {read}");
     assert!(one["why"].as_str().unwrap_or_default().ends_with(SPENT), "{one}");
     // Started again, there is nothing left to say: the page is not written again.
-    let updated = read["topic"]["updated"].clone();
+    let updated = read["page"]["updated"].clone();
     rig.restart().await;
     let again = rig.read(&format!("/api/pages/{topic}")).await;
-    assert_eq!(again["topic"]["updated"], updated, "written once: {again}");
-    assert_eq!(visual_of(&again["topic"], "v1")["status"], "failed");
+    assert_eq!(again["page"]["updated"], updated, "written once: {again}");
+    assert_eq!(visual_of(&again["page"], "v1")["status"], "failed");
 }

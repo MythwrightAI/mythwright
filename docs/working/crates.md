@@ -150,7 +150,11 @@ ceilings, one test binary per crate) are at the end.
   commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
   follows something what changed and each digest as it is due
   (`talk::followers`, asking the factory what things are called through
-  `followers::Named`). Knows no project
+  `followers::Named`), and each person's bell: the kinds of notice and
+  the choices of them (`talk::notices`), what tells them from events
+  (`talk::noticing`, asking the factory through `noticing::Factory`) and
+  the bell read a window at a time (`talk::bell`). What both ask of the
+  node is `served::told`. Knows no project
   table or file. Its actions are added from `Studio::register`; its
   events are listed among the studio's (`put_before` in `studio`'s
   `events.rs`). Something new of a conversation, a bot block, or what

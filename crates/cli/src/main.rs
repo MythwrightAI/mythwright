@@ -46,6 +46,7 @@ mod kinded;
 mod mcp;
 mod membered;
 mod moved;
+mod noticed;
 mod offered;
 mod opened;
 mod outlined;
@@ -261,6 +262,7 @@ async fn act(args: &Args) -> ExitCode {
         "attachment" => attached::attachment(&client, args).await,
         "inbox" => inbox::inbox(&client, args).await,
         "to" => inbox::to(&client, args).await,
+        "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,
         "approve" => asked::decide(&client, args, true).await,

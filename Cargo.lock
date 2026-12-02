@@ -493,6 +493,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "tokio",
+ "told",
 ]
 
 [[package]]
@@ -3494,17 +3495,21 @@ dependencies = [
  "brand",
  "conductor",
  "design",
+ "environments",
  "folders",
  "futures-util",
  "hosting",
  "journal",
  "kernel",
  "manual",
+ "people",
  "rusqlite",
  "serde",
  "serde_json",
  "studio",
+ "talk",
  "tokio",
+ "topics",
  "windowed",
 ]
 

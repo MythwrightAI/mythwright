@@ -50,14 +50,20 @@ button.tabs-help, button.bell { position: relative; flex: none; align-self: stre
 .bell-none { margin: 0; padding: 10px 12px; font-size: calc(12.5px * var(--size)); }
 .bell-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 6px 12px 8px; border-top: 1px solid var(--line); font-size: calc(12px * var(--size)); }
 .bell-foot > .faint { margin-right: auto; }
+/* A notice is its own words, a sentence that says who did what, up to two lines; bright while it waits unread. */
+.bell-said { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.35; }
+.bell-line.unread .bell-said { color: var(--text); }
+/* The next window of the bell, under its lines. */
+.bell-more { align-self: center; margin: 4px auto 6px; color: var(--dim); }
+.bell-foot .bell-choose { margin-right: auto; }
 
 /* On a phone the bell is a finger's size and the log as wide as the screen less its gutters. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   button.tabs-help, button.bell { min-width: 44px; padding: 0 10px; }
   :is(.tabs-help, .bell) .sign { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); }
-  .bell-all, .bell-inbox { min-height: calc(36px * var(--tall)); }
+  .bell-all, .bell-inbox, .bell-choose, .bell-more { min-height: calc(36px * var(--tall)); }
   .bell-line { padding: 10px 8px 10px 4px; font-size: calc(14px * var(--size)); }
 }
 /* The way to the inbox is a link in the theme's greys, as the rest of the log is. */
-.bell-foot .bell-inbox { color: var(--dim); }
-.bell-foot .bell-inbox:hover { color: var(--text); }
+.bell-foot :is(.bell-inbox, .bell-choose) { color: var(--dim); }
+.bell-foot :is(.bell-inbox, .bell-choose):hover { color: var(--text); }

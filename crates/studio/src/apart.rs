@@ -99,6 +99,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("inbox", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
+    ("notice_kinds", Told::Factory),
+    ("notice_choices", Told::Factory),
     // A table and its records each say.
     ("collections", Told::Says("project")),
     ("records", Told::Says("project")),

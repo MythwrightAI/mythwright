@@ -246,7 +246,8 @@ try {
   await light.screenshot({ path: `${out}/rowacts-09-chosen-light.png`, clip: { x: 0, y: 0, width: 420, height: 320 } });
 
   // ── Nell's inbox: a line's × ─────────────────────────────────────────────
-  await cli('post', CHANNEL, '@nell', 'the', 'northern', 'warehouse', 'plan', 'is', 'ready', 'for', 'a', 'look', 'before', 'the', 'winter');
+  // What waits on her: a conversation written to her (what names her in a channel is on her bell).
+  await cli('to', 'nell', '--subject', 'Warehouse', 'the', 'northern', 'warehouse', 'plan', 'is', 'ready', 'for', 'a', 'look', 'before', 'the', 'winter');
   const theirs = await signedIn('nell@example.com');
   const box = await toPanel(theirs, 'Inbox');
   const inboxLine = box.locator('.inbox-line').filter({ hasText: 'northern warehouse plan' }).first();

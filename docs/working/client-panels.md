@@ -372,7 +372,7 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the bell at the top right says them (a dot where nothing waits in the inbox, and its
+  card 706): the bell at the top right says them (a dot where nothing rings on the bell, and its
   name), and its log has a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
   `elsewhereOf` in `ui/src/bell.ts`), the most first, which shows that workspace. Each workspace in
   the menu shows its count too.
