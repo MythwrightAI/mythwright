@@ -51,6 +51,15 @@ pub const ALL: &[Gate] = &[
         run: crate::general::general,
     },
     Gate {
+        name: crate::unsafety::NAME,
+        slow: false,
+        why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
+              listed with the reason it is worth it; this keeps any other from coming in unnoticed, by accident \
+              or by one that did not know the rule, and is no wall against somebody who sets out to hide one, \
+              whom review is for",
+        run: crate::unsafety::unsafety,
+    },
+    Gate {
         name: "manifests",
         slow: false,
         why: "one place for versions and features keeps `build` and `test` on the same feature set (a mismatch \
@@ -123,7 +132,7 @@ const LAYERS: &[&[&str]] = &[
     &["deciding", "trash", "places", "told", "outline", "topics", "extensions", "settings", "analytics"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
-    &["folders"],
+    &["folders", "precompiled"],
     &["setup", "served", "modules", "requests"],
     &["shaped"],
     &["api"],

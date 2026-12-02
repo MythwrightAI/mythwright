@@ -275,6 +275,17 @@ async fn the_daemon_starts_answers_and_stops_when_asked() {
     assert_eq!(daemon.run(&["status"]).await.code, 1, "and nothing is listening any more");
 }
 
+/// A daemon has the JavaScript engine its blueprints run on as the build
+/// compiled it, and compiles none of it as it starts: compiling it was
+/// nearly two seconds of every start.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_daemon_starts_with_the_javascript_engine_as_the_build_compiled_it() {
+    let daemon = Daemon::start("serve").await;
+    let measured = daemon.run(&["metrics", "blueprint.engine", "--by", "kind"]).await.ok();
+    assert!(measured.contains("kind=built"), "{measured}");
+    assert!(!measured.contains("kind=compiled"), "{measured}");
+}
+
 /// A daemon has stopped when its address is free, and not when it has
 /// closed what it listened with: a program it was starting as it stopped
 /// has a copy of everything it had open until that program has become
