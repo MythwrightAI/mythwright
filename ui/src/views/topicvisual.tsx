@@ -218,7 +218,7 @@ export function VisualPane({ topic, of }: { topic: TopicWhole; of: Visuals }) {
   if (!visual) {
     return (
       <div class="visual-pane" role="tabpanel" id={`topic-visual-${topic.id}`}>
-        <p class="faint">Nothing on this page has been visualised yet: choose some of its words and press Visualise.</p>
+        <p class="faint">Nothing on this page has been simulated yet: choose some of its words and press Simulate.</p>
       </div>
     );
   }

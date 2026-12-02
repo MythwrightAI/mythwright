@@ -174,10 +174,9 @@ try {
     if (line) await menu.getByRole('menuitem', { name: line, exact: true }).click();
     return menu;
   };
+  // A page made under another by its menu's New page: a page's line has its menu at its end and no `+` beside it.
   const plusOf = async (nav, title) => {
-    const row = lineOf(nav, title);
-    await row.locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
-    await row.locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .wiki-add').click();
+    await menuOf(nav, title, 'New page');
   };
   const field = panel.getByRole('textbox', { name: 'Page title', exact: true });
   const written = async (title) => {
@@ -199,7 +198,17 @@ try {
   await laid(page, 'with a wiki unfolded');
   expect('a fold kept for the page as the panel names it', (await page.evaluate(() => localStorage.getItem('client.turned'))).includes(`channels:topics:page:${handbook}`));
 
-  // ── The `+`: a page made at once, its title written in its line ─────────────
+  // ── A line's menu: pressed again, it is put away (the owner, 2026-12-01) ───
+  const deployingMore = lineOf(panel, 'Deploying').locator(':scope > :is(.nav-row, .nav-line) > .nav-acts > .row-more');
+  await lineOf(panel, 'Deploying').locator(':scope > :is(.nav-row, .nav-line) .nav-item').first().hover();
+  await deployingMore.click();
+  await page.getByRole('menu').waitFor();
+  expect('a page\'s line has its menu and no `+` beside it', (await panel.locator('.topic-line .wiki-add').count()) === 0);
+  await deployingMore.click();
+  await page.getByRole('menu').waitFor({ state: 'detached' });
+  expect('the menu put away by its ⋯ pressed again', (await page.getByRole('menu').count()) === 0);
+
+  // ── New page in the menu: a page made at once, its title written in its line ─
   await plusOf(panel, 'Deploying');
   await page.waitForFunction((said) => [...document.querySelectorAll('.topic-page-title')].some((one) => (one.value ?? one.innerText) === said), 'Untitled');
   expect('no dialog asked for it', (await page.getByRole('dialog').count()) === 0);
@@ -384,10 +393,11 @@ try {
   const small = phone.getByRole('navigation', { name: 'Pages', exact: true });
   await small.getByRole('button', { name: 'Unfold Handbook', exact: true }).tap();
   await until(phone, '▾Handbook | -·First steps(closed)~ | ▸Closed[1]', "the tree at a phone's width");
-  expect('the `+` and the menu drawn under a finger', await small.locator('.topic-line .wiki-add').first().evaluate((one) => getComputedStyle(one).opacity === '1'));
+  expect('the menu drawn under a finger, and no `+` beside it', (await small.locator('.topic-line .wiki-add').count()) === 0 && (await small.locator('.topic-line .row-more').first().evaluate((one) => getComputedStyle(one).opacity === '1')));
   await laid(phone, "at a phone's width, touched");
   await phone.screenshot({ path: `${out}/wikis-08-phone.png` });
-  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .wiki-add').tap();
+  await lineOf(small, 'Handbook').locator(':scope > .nav-row > .nav-acts > .row-more').tap();
+  await phone.getByRole('menu').getByRole('menuitem', { name: 'New page', exact: true }).tap();
   const smallField = small.getByRole('textbox', { name: 'Page title', exact: true });
   await smallField.waitFor();
   await phone.waitForFunction(() => document.activeElement?.matches('.wiki-title-field'));

@@ -265,7 +265,7 @@ try {
     await until('one visual of Shards made', async () => ((await visualsOf('Shards')) ?? []).some((one) => one.status === 'made'));
     expect(`one visual of the two passages named, got ${JSON.stringify(await visualsOf('Shards'))}`, (await visualsOf('Shards')).length === 1);
 
-    // Off: the next page is given none, and Visualise on the bar over its words still makes one.
+    // Off: the next page is given none, and Simulate on the bar over its words still makes one.
     await page.keyboard.press('Control+Shift+KeyP');
     await command.fill('visuals picked');
     await shown(page.locator('[data-command="visuals.picked"][aria-selected="true"]'), 'the setting first in the palette');
@@ -287,7 +287,7 @@ try {
       document.getSelection().addRange(range);
     });
     const bar = page.locator('.select-bar:not([hidden])');
-    await bar.getByRole('button', { name: 'Visualise', exact: true }).click();
+    await bar.getByRole('button', { name: 'Simulate', exact: true }).click();
     await until('the visual asked for at will made', async () => ((await visualsOf('Replicas')) ?? []).some((one) => one.status === 'made'));
     expect(`only the visual asked for at will, got ${JSON.stringify(await visualsOf('Replicas'))}`, (await visualsOf('Replicas')).length === 1 && !(await finished('Replicas')));
     await context.close();

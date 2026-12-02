@@ -86,7 +86,7 @@ export function Making({ topic, visual, mayStop }: { topic: string; visual: Visu
 /** What the setting is called, wherever it is shown (`kernel::topics::visual::ROW`). */
 export const PICKED_SAID = 'Visuals picked as a page is written';
 /** What is said beneath it: the most is of what a writer picks by itself. */
-export const NEVER_LIMITED = 'Asking for a visual at will is never limited: Visualise, Ask for a simulation, Make again and Ask for changes each make one whatever this says.';
+export const NEVER_LIMITED = 'Asking for a visual at will is never limited: Simulate, Ask for a simulation, Make again and Ask for changes each make one whatever this says.';
 /** The table of the project's settings that holds it, beside its board. */
 export const PICKED_TABLE = 'page-visuals';
 

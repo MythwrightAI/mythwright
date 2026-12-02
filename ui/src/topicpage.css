@@ -131,7 +131,8 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
 /* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the head stays in sight as the
-   page scrolls, with the tools on a line under it, its height said as `--held-head` to what else stays in sight (the
+   page scrolls, with the tools on the title's line (the owner, 2026-12-01: "make DNS inline with the formatting tools"),
+   under it only where a long title leaves them no room, its height said as `--held-head` to what else stays in sight (the
    Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
    head, and nothing moves as it is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
@@ -144,10 +145,12 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); }
-.topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
-/* Over the article's reading column, its edges the column's text's and its buttons in its middle (`useOverColumn` in
-   views/topicheld.tsx, which measures where the column is): not over its Contents, however the page stands. */
-.topic-editing-tools.over-column { flex: 1 1 100%; justify-content: center; margin-left: var(--over-left); margin-right: var(--over-right); }
+.topic-editing-tools { display: flex; flex: 0 1 auto; min-width: 0; align-self: center; }
+/* On the title's line, its end where the article's reading column's text ends (`useOverColumn` in views/topicheld.tsx,
+   which measures where the column is): not over its Contents, however the page stands. */
+.topic-editing-tools.over-column { justify-content: flex-end; margin-right: var(--over-right); }
+/* At a phone's width a line of its own, at the head's left, as it always was. */
+@media (max-width: 760px) { .topic-editing-tools { flex: 1 0 100%; margin-top: -4px; } }
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
 .topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
 /* The drawer lies over the right of the workbench, its head too: while it is open, the head's tools are left in the part

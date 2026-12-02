@@ -134,7 +134,7 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
                     </span>
                     <MayAsk slot={slot} />
                     <span class="agent-acts">
-                      <More label={`More that can be done with ${slot.name}`} items={() => items} keys />
+                      <More label={`More that can be done with ${slot.name}`} items={() => items} />
                     </span>
                   </li>
                 );

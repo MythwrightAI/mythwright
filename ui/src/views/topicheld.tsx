@@ -197,8 +197,8 @@ export function SavedMark({ said }: { said: string | null }) {
  * Comments, the box there given the keyboard).
  */
 /**
- * Stands the line of tools over the article's reading column, its edges the column's text's and its buttons in its
- * middle, wherever the column stands (at the left, centred, full width, beside its Contents or not), measured from
+ * Ends the line of tools, on the title's line, where the article's reading column's text ends, wherever the column
+ * stands (at the left, centred, full width, beside its Contents or not), measured from
  * the column's box as anything moves it: the page's width, the column, its Contents, how it is read, the drawer.
  * At a phone's width, and on a page with no article, it stays at the head's left.
  */
