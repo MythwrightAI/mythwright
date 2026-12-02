@@ -10,8 +10,10 @@
 .history-who .analytics-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-said { min-width: 0; overflow-wrap: anywhere; }
 .history-where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
-.history-where > * { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.history-where > * + *::before { content: '›'; margin-right: 6px; color: var(--faint); }
+/* Each step of where by a class of its own, never `> *`: a rule that ends in `*`, the more so with a `::before`, is
+   tried against every element of every page at every style pass, which made a long table scroll at half its pace. */
+.history-step { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.history-step + .history-step::before { content: '›'; margin-right: 6px; color: var(--faint); }
 .history-foot { display: flex; }
 @media (max-width: 640px) {
   .history-line { grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
