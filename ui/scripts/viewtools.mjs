@@ -197,7 +197,7 @@ try {
 
   // ── The tools sit under the tabs, on the left; Add card and the page's buttons stay where they were ──
   const [tabsAt, toolsAt, firstTab, firstTool, act, acts] = [await box(tabs), await box(tools), await box(tabs.getByRole('tab').first()), await box(tools.locator('button').first()), await box(head.locator('.view-bar .board-acts')), await box(head.locator('.head-acts'))];
-  expect(`the tools directly under the tabs: tabs ${said(tabsAt)}, tools ${said(toolsAt)}`, toolsAt.y >= bottom(tabsAt) - 1 && toolsAt.y - bottom(tabsAt) <= 12);
+  expect(`the tools under the tabs with a little room between: tabs ${said(tabsAt)}, tools ${said(toolsAt)}`, toolsAt.y - bottom(tabsAt) >= 6 && toolsAt.y - bottom(tabsAt) <= 16);
   expect(`the tools on the left, under the first tab: ${said(firstTab)}, ${said(firstTool)}`, Math.abs(firstTool.x - firstTab.x) <= 2);
   for (const name of ['Search cards', 'Filter', 'Sort']) expect(`${name} in the row under the tabs`, (await tools.getByRole('button', { name, exact: true }).count()) === 1);
   expect('no search, Filter or Sort left beside Add card', (await head.locator('.board-acts').getByRole('button', { name: /Search|Filter|Sort/ }).count()) === 0);
