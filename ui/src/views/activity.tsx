@@ -1,5 +1,6 @@
 // What is running and what has run, a tab each: instances as a tree, recent
-// runs, and for the factory as a whole its Log, what it has to say for itself.
+// runs, for the factory as a whole its Log, what it has to say for itself,
+// and History, everything's history in one place (`histories.tsx`).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -15,6 +16,7 @@ import { underSaid } from '../projectenvs.ts';
 import { openTab } from '../store.ts';
 import { Badge, Empty, Pills, Prose, useEvents } from '../ui.tsx';
 import { ago, duration, when } from '../util.ts';
+import { HistoryTab } from './histories.tsx';
 import { Narrow } from './narrow.tsx';
 import { showDetails } from './instance.tsx';
 import { Running } from './running.tsx';
@@ -23,11 +25,12 @@ import { reveal, sideways } from './sideways.ts';
 import { usePartAsked } from '../pageparts.ts';
 
 /** The tabs of the Activity page. */
-type ActivityTab = 'instances' | 'runs' | 'log';
+type ActivityTab = 'instances' | 'runs' | 'log' | 'history';
 const TABS: [ActivityTab, string][] = [
   ['instances', 'Instances'],
   ['runs', 'Recent runs'],
   ['log', 'Log'],
+  ['history', 'History'],
 ];
 
 export function Activity() {
@@ -251,6 +254,9 @@ export function Activity() {
             </table>
           </div>
         )}
+
+        {/* Everything's history, of what the page is narrowed to, as everything else here is. */}
+        {showing === 'history' && <HistoryTab />}
       </div>
     </div>
   );

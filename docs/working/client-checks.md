@@ -366,6 +366,12 @@ part of itself; that one is not run alone.
   newest first, held to a person and to a kind and back, a move made from the terminal coming in
   at the top as it happens, a line opening its card in the drawer; nothing over anything else on a
   desk and at a phone's width; Settings' Views with one's own switch and the factory's.
+- `everyhistory.mjs`: Activity's History, the tab after Log: of the workspace the side panel is
+  of until the page's own choice says every workspace; each line's who, words, where (project,
+  table, record, each a button) and when; the next window read as its foot comes into sight;
+  held to a person, to settings and to words; a row opened from its line by the keyboard and a
+  card by a press, each in the drawer; a move made from the terminal coming in at the top; at a
+  phone's width nothing over anything else; History among the side panel's Activity parts.
 - `stamps.mjs`: Created and Last edited: an existing view offered nothing of them, turned on under
   Columns shown as columns, read and not written; sorted by Last edited, held to edited by me and in
   the last day; the board offered nothing of them, Last edited turned on and off on its card's face;

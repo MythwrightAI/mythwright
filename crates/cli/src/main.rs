@@ -37,6 +37,7 @@ mod followed;
 mod follows;
 mod gitseen;
 mod grouped;
+mod histories;
 mod inbox;
 mod joined;
 mod keymapped;
@@ -272,6 +273,7 @@ async fn act(args: &Args) -> ExitCode {
         "following" => follows::following(&client).await,
         "agent" | "agents" => collab::agent(&client, args).await,
         "search" => sought::search(&client, args).await,
+        "history" => histories::history(&client, args).await,
         "events" => collab::events(&client, args).await,
         "emit" => collab::emit(&client, args).await,
         "api" => sent::api(&client, args).await,

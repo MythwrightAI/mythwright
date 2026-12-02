@@ -466,7 +466,9 @@ checks in `client-checks.md`.
   first and then opens, so the page opens in the right tab set; keep that order.
 - **Nothing in the daemon learns which workspace somebody is looking at, and no route takes a
   workspace** but the graph's (`GET /api/workspaces/{id}/graph`, whose wikis may be the workspace's own and no
-  project's: *A workspace's graph* in `client.md`). Pages ask by projects. Agents are read whole and held to the page's projects
+  project's: *A workspace's graph* in `client.md`) and Activity's History (`GET /api/history?workspace=`,
+  for the same reason: a page of the workspace's is no project's; `whereOf` in `ui/src/histories.ts`
+  asks by the one project chosen, else by the workspace, else for everything). Pages ask by projects. Agents are read whole and held to the page's projects
   (`banded`; the factory's own only under All workspaces). Activity asks with `project` repeated
   (`?project=a&project=b`, `named` in `crates/api/src/routes/work.rs`); measurements with the label
   repeated (`labels=project:a,project:b`, `carries` in `crates/journal/src/metrics.rs`). A workspace

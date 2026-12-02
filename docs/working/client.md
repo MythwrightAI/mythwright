@@ -977,8 +977,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The Graph tab (`{ kind: 'graph' }`, `/graph`, `views/graph.tsx`) draws the workspace the side panel is of: its
   wikis' pages, its projects' documents, cards and records, and what links them, read from
   `GET /api/workspaces/{id}/graph` (`topics::graph`, over `kernel::graph`), narrowed there by project and here by kind
-  and title (`drawnOf` in `ui/src/graph.ts`, which counts links again among what is drawn). It is the one route that
-  takes a workspace (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
+  and title (`drawnOf` in `ui/src/graph.ts`, which counts links again among what is drawn). It is one of two routes that
+  take a workspace (Activity's History is the other) (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
   a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
   the mark at the Topics panel's head (`views/graphbutton.tsx`, which runs the command by its id).
 - **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for

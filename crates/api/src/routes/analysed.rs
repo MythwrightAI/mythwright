@@ -1,7 +1,8 @@
 //! A table's Analytics (`analytics`): everything that happened to its
 //! records, a window at a time; who looked at it and who did what; what
 //! the client says it showed; and whether views are kept, the factory's
-//! and each person's own. Which of each pair is asked is the path's.
+//! and each person's own. Which of each pair is asked is the path's. And
+//! everything's history, every table's that whoever asks may read.
 
 use std::collections::HashMap;
 
@@ -25,6 +26,14 @@ pub(super) fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/viewed", post(viewed))
         .route("/system/views", get(told).put(keep))
         .route("/me/views", get(told).put(keep))
+        .route("/history", get(history))
+}
+
+/// Everything's history in one place, a window at a time (`analytics::history`).
+async fn history(app: State<App>, who: Auth, asked: Asked) -> Answer {
+    let settings =
+        settings::file::KINDS.iter().flat_map(|kind| kind.tables.iter().map(|table| (*table, kind.name)));
+    Ok(Json(app.analytics.history(&asked, &settings.collect::<Vec<_>>(), &who.0).await?))
 }
 
 async fn read(
