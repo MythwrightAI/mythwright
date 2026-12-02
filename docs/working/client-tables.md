@@ -169,7 +169,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
   **Kind**, `part_of` **Part of** and `release` **Release**, held first among what the board keeps
   (`inFormOrder`), Release left out while the board has no release and the card names none
-  (`releaseUnmade` in `ui/src/releasing.ts`); and
+  (`releaseUnmade` in `ui/src/releasing.ts`; the form reads the releases itself while the board it
+  was opened from had none, `useFilled`, so one made since is offered); and
   the picker says a card is found by typing part of its title. `blocking` is **Blocking**, the
   reverse of Waits on, which the daemon keeps in step (`board.md`).
 - **A blocked card** (`ui/src/blocked.ts`, with cases): what it waits on that is not in the board's
@@ -349,7 +350,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (a filter), each said by what it names (`calledIn` in `views/layouts.tsx`).
 - **A board's releases** (`board.md`, *Releases*): a card's face says the release it goes out in
   beside its kind (`.card-release`, `views/cardkind.tsx`), nothing where it names none; the board
-  is held to one by its Filter and gathered by Release as by any relation. A row of the table the
+  is held to one by its Filter and gathered by Release as by any relation, as by Kind. Laid out as a
+  table, the board has no Release column until a release exists (`releaseUnmade` over its columns
+  in `views/board.tsx`). A row of the table the
   board's `release` names (`releasesOf`) is a release, whose form has its own page over it
   (`views/releasecards.tsx`, the `review` slot of `One` in `records.tsx`, as a design's review has):
   where it stands, its cards counted by column and listed under each, read from the board once and

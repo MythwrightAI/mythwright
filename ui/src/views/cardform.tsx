@@ -16,6 +16,7 @@ import { RENAMING, asks, extras, flagColumn, inUse, names, planned, renames, sen
 import { namesPages } from '../pagerelation.ts';
 import type { Collection } from '../api.ts';
 import type { Field, Named, Row } from '../table.ts';
+import { RELEASE } from '../releasing.ts';
 import { useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
@@ -402,9 +403,12 @@ export function useOthers(project: string, fields: Field[], kept: string): Named
  * the board read its kinds, and a picker of none would offer nothing for as long as the form is open.
  */
 function useFilled(about: About, project: string): About {
-  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && (namesPages(field) || !about.others[field.of[0]!]));
+  // The releases are read here too while the board had none, so that one made since is offered (`releasing.ts`).
+  const empty = (field: Field) => field.name === RELEASE && about.others[field.of[0]!]?.rows.length === 0;
+  const missing = about.extras.filter((field) => names(field) && field.of[0] !== 'board' && (namesPages(field) || !about.others[field.of[0]!] || empty(field)));
   const read = useOthers(project, missing, `card.filled:${project}`);
-  return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others } };
+  const fresh = Object.fromEntries(missing.filter(empty).flatMap((field) => (read[field.of[0]!] ? [[field.of[0]!, read[field.of[0]!]!]] : [])));
+  return missing.length === 0 ? about : { ...about, others: { ...read, ...about.others, ...fresh } };
 }
 
 /**

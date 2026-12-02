@@ -335,8 +335,9 @@ part of itself; that one is not run alone.
   what it is part of; the board held to a kind (from its Filter) and gathered by what cards are part of (from its
   Settings); no line of the kinds' own in its Details, and in its Settings a card type taken away offered back and
   restored with the card of it.
-- `cardreleases.mjs`: a board's releases: with none, no card's face says one and a card's form has no Release, and the
-  board's Details list Releases with none yet; a release made from the terminal, a card's form offers it by name under
+- `cardreleases.mjs`: a board's releases: with none, no card's face says one, a card's form has no Release, the board
+  laid out as a table has no Release column, and the board's Details list Releases with none yet; a release made from
+  the terminal, the table has the column at once, a card's form offers it by name under
   Release and the saved card's face says 0.3.0, and one given it from the terminal says it without the board being read
   again; held to 0.3.0 from the Filter, its two cards alone; gathered by Release, a band for it and one for the rest;
   from a card's Release, Go to release opens its page: "1 of 2 done", its cards under backlog and done, Planned, and
