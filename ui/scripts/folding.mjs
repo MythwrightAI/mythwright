@@ -223,7 +223,7 @@ try {
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Projects − Shop + Board + Blueprints + Repo −Factory + Activity + Measurements + API + Members + Trash';
+  const unfolded = '−Projects − Shop + Board + Repo −Factory + Activity + Measurements + API + Members + Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -271,7 +271,7 @@ try {
   expect('Recents to be drawn no longer, its one thing pinned', (await panel.getByRole('button', { name: 'Fold Recents', exact: true }).count()) === 0);
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
-  await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo +Factory', 'Factory folded again by its press');
+  await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Repo +Factory', 'Factory folded again by its press');
 
   // ---- Collapse all and Expand all
   await press('Collapse all');
@@ -283,7 +283,7 @@ try {
   // Everything is unfolded but the project's files, whose folder was never looked at.
   // The board's cards were never read, and what runs in it is a page that holds nothing: both are left folded.
   // A Factory line's parts are unfolded too: Activity's tabs, Measurements' charts, the API's areas, the kinds in the Trash.
-  const everything = "−Pinned Shop board −Projects − Shop + Board + Blueprints + Repo −Factory − Activity Instances Recent runs Log − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, instances and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments";
+  const everything = "−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Instances Recent runs Log − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, instances and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments";
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, and the page that holds nothing, got ${JSON.stringify(shut)}`, shut.length === 3);
