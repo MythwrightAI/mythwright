@@ -18,6 +18,11 @@
 // (`data-untipped`): it has no `title`, and nothing around it is said in
 // its place. The ⋯ at the end of a row of a side panel is one: its tip lay
 // over the panel, and what it is called is for whoever hears it read out.
+//
+// While something is carried (a tab, `workbench.tsx`), nothing is said
+// (`hushTips`): a tab's name was shown over the row it was carried along,
+// in the desktop window, where the pointer held by the tab still went
+// over the others.
 
 export interface Box {
   left: number;
@@ -69,8 +74,22 @@ export function placeBeside(list: Box, line: Box, tip: Size, within: Size): { le
   return place(line, tip, within);
 }
 
+/** Hushes the tips while something is carried, and lets them speak again after. */
+let hushing: (on: boolean) => void = () => {};
+
+/**
+ * Says nothing while `on`: what is being said is put away and nothing is taken to be said, wherever the pointer goes.
+ * Let speak again, what the pointer is over is taken to be said once it rests (it has not been gone over since), and
+ * not shown at once.
+ */
+export function hushTips(on: boolean): void {
+  hushing(on);
+}
+
 /** Says every `title` on the page in the client's own tooltip, from now on. */
 export function sayTitles(): void {
+  let hushed = false;
+  let last: { x: number; y: number } | null = null;
   let held: { on: Element; says: string; watch: MutationObserver } | null = null;
   let tip: HTMLElement | null = null;
   let resting: ReturnType<typeof setTimeout> | undefined;
@@ -128,9 +147,28 @@ export function sayTitles(): void {
     held = { on, says, watch };
   };
 
+  hushing = (on) => {
+    if (on === hushed) return;
+    hushed = on;
+    if (on) return letGo();
+    // Taken once the page is drawn again, when what was carried has its own `title` back: the system would say it otherwise.
+    const at = last;
+    if (at && typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(() => {
+        const under = hushed || held ? null : document.elementFromPoint(at.x, at.y)?.closest('[title], [data-untipped]');
+        if (under && !under.hasAttribute('data-untipped') && under.getAttribute('title')) take(under);
+      });
+  };
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      if (hushed) last = { x: event.clientX, y: event.clientY };
+    },
+    true,
+  );
   document.addEventListener('pointerover', (event) => {
     // A finger has nothing to rest: what it touches, it presses.
-    if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+    if (hushed || event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
     if (held?.on.contains(event.target)) return;
     letGo();
     // The nearest that says something, unless something nearer says it is to say nothing.

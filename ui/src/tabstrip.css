@@ -3,7 +3,8 @@
    short divider, gone beside the one shown and the one pointed at. Kept apart from style.css, which is at its size. */
 /* Where there is a desk's width and a pointer: on a phone the row is drawn as phone.css draws it. */
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .tabs { padding-top: 5px; gap: 0; }
+  .tabs { padding-top: 5px; gap: 0; --tab-apart: 2px; }
+  .tabs-gap { flex: 0 1 220px; min-width: 76px; margin: 0 1px; }
   .tab {
     position: relative; flex: 0 1 220px; min-width: 76px; margin: 0 1px; padding: 0 6px 0 12px;
     border: 0; border-radius: calc(9px * var(--round)) calc(9px * var(--round)) 0 0; background: transparent;
@@ -74,3 +75,26 @@
 /* What is left of the row after the + is only what is over: kept at no width, so that with the row scrolled to its end
    the + stands where it stood at every other place, against Help and the bell, and does not move across. */
 .tabs-end { flex: 1 0 0px; }
+
+/* A tab carried along a row (card 772, `tabdrag.ts`): held under the pointer, drawn apart from its row, which would cut
+   it off past its edges, with the shown tab's ground and a small shadow under it; the tab itself is left in its row, not drawn,
+   until it is let go; and the other tabs slide aside to open the place it would go, or to close up behind it. Where less
+   motion is asked for they are put there at once. No accent anywhere in it: the owner does not want orange in a drag. */
+/* Not hidden, which would take the keyboard's focus from it. */
+.tab.dragged { opacity: 0; }
+.panes.dragging .tabs > .tab { transition: transform 150ms cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .panes.dragging .tabs > .tab { transition: none; }
+}
+.tab-held {
+  position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; box-sizing: border-box;
+  display: flex; align-items: center; gap: 7px; padding: 0 6px 0 12px; overflow: hidden; white-space: nowrap;
+  background: var(--bg0); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: calc(9px * var(--round)) calc(9px * var(--round)) 0 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  cursor: grabbing; will-change: transform;
+}
+.tab-held > .truncate { flex: 1; min-width: 0; }
+.tab-held .tab-edited { background: var(--dim); }
+.tab-held .close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(18px * var(--tall)); color: var(--faint); }
+/* The room a row it is carried over and not in makes for it (`.tabs-gap`) is laid out as a tab is, above and in `style.css`. */

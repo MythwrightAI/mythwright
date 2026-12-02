@@ -366,6 +366,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
   position: absolute; height: var(--strip); box-sizing: border-box;
   display: flex; align-items: stretch; background: var(--bg1); overflow-x: auto; scrollbar-width: none;
 }
+.tabs-gap { box-sizing: border-box; flex: 0 1 168px; min-width: 76px; padding: 0 6px 0 12px; }
 .tab {
   display: flex; align-items: center; gap: 7px; flex: 0 1 168px; min-width: 76px; height: auto; padding: 0 6px 0 12px;
   border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--dim);
@@ -949,21 +950,14 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .ext-dot.ok { background: var(--ok); }
 .ext-dot.off { background: var(--faint); }
 button.small { padding: 2px 9px; font-size: calc(12px * var(--size)); }
-/* A tab being moved, and where it would land: before another tab, or in
-   the half of a group that the shaded box covers. */
-.tab.dragged { opacity: 0.45; }
-.tab.drop-before, .tabs .tab.drop-before[aria-selected="true"], .tabs-end.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
+/* Where a tab carried over a group's page would land: the half of it, or the whole, the shaded box covers. In the
+   theme's greys, as the rest of a drag is (`tabstrip.css`): no accent. */
 .panes.dragging { cursor: grabbing; }
 .panes.dragging .tab { cursor: grabbing; }
 .landing {
   position: absolute; z-index: 7; pointer-events: none; box-sizing: border-box;
-  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: calc(4px * var(--round));
+  background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid var(--line-strong); border-radius: calc(4px * var(--round));
   transition: left 80ms, top 80ms, width 80ms, height 80ms;
-}
-.tab-ghost {
-  position: fixed; z-index: 60; pointer-events: none; box-sizing: border-box; padding: 4px 10px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--bg2); color: var(--text); border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); box-shadow: var(--shadow); font-size: calc(12px * var(--size));
 }
 /* The line between two groups. It is wider to the pointer than to the eye. */
 .divider { position: absolute; z-index: 6; touch-action: none; }
