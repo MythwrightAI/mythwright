@@ -346,6 +346,10 @@ part of itself; that one is not run alone.
   behaviours that ran there and what its triggers name) with Run, asked of the triggers where
   they are kept, and a refusal of theirs said.
 - `testruns.mjs`: a segment's command runs recorded into a table named by `record_to`.
+- `logtab.mjs`: a table's column said to name a file from its menu; Open in a cell and in the row's
+  form opens the file in a tab of its own once its folder is added in Settings: its last part,
+  found in and stepped through, Jump to end, a line the check appends shown without a reload, a
+  path in no folder refused with its sentence, and the tab at a phone's width.
 
 ### Tables, board and records
 

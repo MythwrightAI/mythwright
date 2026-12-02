@@ -248,7 +248,7 @@ fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
     // address, a page's address, a picture or font the factory's own
-    // stylesheet names. Not anything that begins or ends as one of them
+    // stylesheet names, a file of this machine followed as it grows. Not anything that begins or ends as one of them
     // does (a project that is called `raw`, an attachment shown as a page,
     // which the page asks for with its key). What is under a way
     // in asks for no one at all (`served::ways`).
@@ -262,6 +262,7 @@ fn shown(parts: &Parts) -> Option<String> {
             | ["mockups", _]
             | ["pages", _, _, ..]
             | ["parts", "style", "file"]
+            | ["machine", "follow"]
     );
     if parts.method != axum::http::Method::GET || !fetched {
         return None;

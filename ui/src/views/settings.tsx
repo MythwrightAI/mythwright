@@ -27,6 +27,7 @@ import { WherePanel } from './where.tsx';
 import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
+import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
 
 const TIERS: [string, string][] = [
@@ -192,6 +193,7 @@ export function Settings() {
 
         {/* The owner's to say, so nobody else is shown it. */}
         {admin && <LogsPanel />}
+        {admin && <FoldersPanel />}
         {admin && <TrashPanel />}
 
         {/* Managing them is the owner's, so nobody else is offered the page. */}

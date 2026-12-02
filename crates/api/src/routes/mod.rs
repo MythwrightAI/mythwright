@@ -54,6 +54,7 @@ mod keymap;
 mod kinds;
 mod lanes;
 mod limits;
+mod machine;
 mod membered;
 mod outlined;
 mod outside;
@@ -157,6 +158,7 @@ pub fn router(app: App) -> Router {
         .merge(builders::routes())
         .merge(git::routes())
         .merge(outside::routes())
+        .merge(machine::routes())
         .merge(secrets::routes())
         .merge(compared::routes())
         .merge(behaved::routes())
