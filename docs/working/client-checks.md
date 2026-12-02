@@ -237,6 +237,12 @@ part of itself; that one is not run alone.
 - `groups.mjs`: channel groups: made, filled by menu and drag, pinned, folded, removed and
   restored; four changes asked with each save's answer held back, every one still drawn as the
   answers come in one at a time.
+- `samename.mjs`: no two headings of the Channels panel the same: a group refused a project's name in
+  its dialog, the sentence inside it; a project's next channel, made from the command line, in the
+  group its others are in, on the page already open; taken out, under its project again; a project
+  named as a group listed in it under one heading; and from both sides of a private channel, its
+  name refused to who is in it, and for who is not the panel the same to the letter, its search
+  finding nothing and the name free; let in, both headings, the private one locked; left, as before.
 - `sideslid.mjs`: the side panel sliding away and back by every way of folding it, laid out once
   each way.
 - `sideedge.mjs`: the side panel's edge beside a channel with a thousand things said: lit when
@@ -442,6 +448,11 @@ part of itself; that one is not run alone.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.
+- `headstrip.mjs`: what is above a table's heads as its rows scroll under them, at each density and a
+  zoom of 1 and 1.25, for a table of ten columns and one whose columns are in groups: by the boxes,
+  the heads at the top of what scrolls and no room between the band of headings and the heads, no
+  row at any point from the tools to the heads' foot, and by what is painted, every line of pixels
+  there as it is with the rows hidden (in Chromium: what WebKitGTK paints is not held).
 - `boardrows.mjs`: the board's table with three thousand cards, drawn a window at a time: the
   wheel down and up, jumps along the scrollbar and the pointer down a hundred rows, each frame to
   a budget, no frame with a band of the table bare, the table not drawn again and nothing laid out
@@ -555,7 +566,8 @@ part of itself; that one is not run alone.
   the same Contents of their three sections and a comment on words chosen in a card in the margin
   at the text's right; the document with its Source, its library and folder over its title;
   written in, saving itself into its file with nothing else of it changed, its title written as
-  its heading; its History its file's (not committed yet) and its Details its discussion and file.
+  its heading; its History its file's (not committed yet) and its Details its discussion and file;
+  left before its file was read, nothing written to it.
 - `selected.mjs`: comments on selected words of a library's document, a page (Comment on the bar over them), marks,
   the page's margin cards, its Source marking the same words and opening them in the drawer, words rewritten said no
   longer there, none drawn as published, the drawer in a narrow window and on a phone.
@@ -715,26 +727,27 @@ part of itself; that one is not run alone.
 
 ### Channels, inbox and topics
 
-- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, the pill
-  of the agents saying none is at work with the keyboard on its Everyone in the channel, which
-  opens everybody in the Tools panel; messages, threads, pastes; runs `sidefolds.mjs` (the side
+- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, the chip
+  of the agents, "0 agents", saying none is at work with the keyboard on its Everyone in the channel,
+  which opens everybody in the Tools panel; messages, threads, pastes; runs `sidefolds.mjs` (the side
   panel folded by its button and by Ctrl and backslash, and the keys listed),
   `attaching.mjs`, `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing (a second person, never an agent) and the pill of the agents,
-  busy while a card is worked or an agent answers, its list then only the one at work, at the top
+- `carried.mjs`: who is writing (a second person, never an agent) and the chip of the agents,
+  "0 agents" while none is at work, "1 agent" while a card is worked or an agent answers, its list then only the one at work, at the top
   of the box (over the box in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `planbar.mjs`: what an agent at work is doing, as a bar, from a stand-in under a package of the
   check's own whose program says a plan of four tasks and advances it, held between: on its line
   among the channel's members four segments, lit, done and waiting as it goes, said as "1 of 4
   done: …", each pointed at showing its task, the same in its About reached segment by segment
   by the keyboard; idle, no bar; with no plan a thin bar said as running Bash; over the box
-  nobody typing, the pill's list open as the turn begins taking its line, and as it ends letting
-  it go and saying none is at work, the pill "1 agent · 1 working" opened by the keyboard with
-  the bar on its line, Escape, Ask putting its name in the box, no @ among the tools; three at
-  work listed with no bot, the arrows between their lines; the setting Ask
+  nobody typing, the chip "0 agents" with a neutral dot, its list open as the turn begins taking
+  its line, and as it ends letting it go and saying none is at work, the chip "1 agent" (read out
+  "1 agent at work") opened by the keyboard with the bar on its line, Escape, Ask putting its name
+  in the box, no @ among the tools; three at work, "3 agents", listed with no bot, the arrows
+  between their lines; one stopped with something waiting listed under none being at work; the setting Ask
   it to list its steps before it starts, off, said, turned on and kept, and its next turn's
   program started as its package says; dark at 1440 and light at a phone's width.
 - `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed eight

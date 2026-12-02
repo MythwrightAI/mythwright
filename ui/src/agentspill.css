@@ -32,6 +32,7 @@
 .agents-line .plan-bar { max-width: none; }
 .agents-line-do { display: flex; gap: 6px; }
 .agents-line-do button { height: calc(26px * var(--tall)); padding: 0 10px; font-size: calc(12px * var(--size)); }
-/* Nobody at work: said in a line, with the way to everybody in the channel. */
+/* Nobody at work: said in a line, over any with something waiting, with the way to everybody in the channel. */
 .agents-none { margin: 0; padding: 7px 8px; font-size: calc(12.5px * var(--size)); }
-.agents-everyone { height: auto; padding: 0; }
+.agents-none .agents-everyone { height: auto; padding: 0; color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.agents-none .agents-everyone:hover { color: var(--text); }

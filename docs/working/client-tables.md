@@ -300,6 +300,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   is no band. `TableLayout` draws a band of headings over the heads (two sticky rows, a divider
   where a group begins), and a row's form has a section per heading (`Whole` in
   `views/records.tsx`). A table without groups is drawn as before.
+- **Nothing of a row shows over the heads** (`headstrip.mjs`). The heads stick at the top of what
+  scrolls (`.grid-scroll`), which has no room of its own above them. That top is often a part of a
+  pixel down (the row of tools above is as tall as its text), and an engine that composites clips the
+  rows at one pixel line and draws the heads from the next. So the page's ground lies over that line
+  from outside what scrolls (`.table-body::before`, `table.css`): a head's own `::before` did not
+  close it, in Chromium or in WebKitGTK. The heads under a band of headings stick at
+  the band's height, which follows the density, less 2 px (`groups.css`).
 - `std/fleet` declares five groups for `agents`; `stages` declares none.
 
 ## Cells that are lists of scopes

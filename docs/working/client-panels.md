@@ -28,7 +28,33 @@ checks in `client-checks.md`.
 - **The daemon stores it and acts on none of it.** Nothing in the daemon may read a group or a pin
   to decide anything (who reads a channel, what a workspace lists, who is told what). A group is not
   something a channel has. An id naming something gone or unreadable is not refused (a channel may
-  come back from the Trash); the client skips it.
+  come back from the Trash); the client skips it. Two things it does about the arrangement alone:
+  it refuses a name (below), and it adds a project's new channel to a group (next).
+- **A project's new channel goes where its owner keeps the project's other channels** (card 769):
+  in the write that makes it (`talk::arranging`, filled by `people::arranged::followed`), every
+  account whose arrangement has all of the project's other channels it may read (not archived) in
+  one group has the new one put at that group's end, said to them as `arranged.kept`. Any door
+  makes it so (`mw`, the client, a blueprint), seen or not. A private one is placed for those it is made with and changes nothing
+  for anybody else; somebody let in later has it under its project. Not all together, or none of them in a
+  group, it is listed under its project as before; taken out again (No group), it stays out. Only
+  a channel made, not one moved to the project, and only for whoever may read it.
+- **No two headings of the Channels panel are the same** (card 769, `headed` in
+  `ui/src/channelgroups.ts`), whatever their capitals and spaces, worked out for each viewer from
+  the channels listed for them and nothing else. A group made or called something else is refused
+  the name of a project that has a channel listed for whoever asks (or Pinned or Archived, the
+  panel's own), in the daemon (`people::arranged::misnamed`, told those names by the route, the
+  first handing over included) and in the dialog, which stays with the sentence. A group kept under
+  a name from before refuses no other change. A project named as a group is that group: its
+  channels are listed in it after the group's own. Two projects of one name: the second says its
+  id. A group named as the panel's own headings says `(group)`.
+- **Private and open are not put together under one name** (the owner, card 769): where one of the
+  two headings lists nothing but private channels for the viewer and the other does not, both stay,
+  called what they were, and the private one has the lock and is read out as private (`HeadLock`).
+  Who is not in the private channel has one heading, unmarked, and may call a group by the name;
+  let in, they have both; out of it again, what they had. Nothing is renamed for anybody.
+- A workspace is no heading of this panel, so one named as a project of it makes no second
+  heading. Two workspaces never read the same (`called_so` in `workspaces`), made or renamed: each is
+  listed to everybody who reads projects, so the refusal says nothing that is kept from anybody.
 - Client: `ui/src/arrangedkept.ts` reads and follows, over plain functions in `ui/src/arranged.ts`;
   changes go one at a time from the account's current arrangement (`arrange`, over `InTurn`); of two
   events, the later `nth` wins. A change is drawn at once, and what is said of the account while

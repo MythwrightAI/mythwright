@@ -1,18 +1,26 @@
-// The agents of a channel, as a pill beside the line over where one writes
-// that says which people are typing: how many there are, and how many are
-// at work, with a quiet dot that breathes while any is. Pressed, it opens
-// over the box a list of the agents of the channel doing something (the
-// owner, 2026-12-01: at work, or with something waiting for them): each
-// one's name and what it runs on, how it stands (answering, at work on a
-// card, which is pressed to open it), what it is doing as a bar of its
-// steps where its program said some (`planbar.tsx`) or a thin one where it
-// said none, and two ways on: Ask, which begins asking it in the box, and
-// Details, which opens it in the Tools panel. Where none is, it says so,
-// with the way to everybody in the channel. An `@` typed in the box offers
-// every agent and bot that can be asked.
+// The agents of a channel, as a chip beside the line over where one writes
+// that says which people are typing: there in a channel that has agents,
+// counting those with a turn in hand and no others (the owner, card 770: "we
+// shouldn't have a raw agent count like this, it should only count agents
+// actively working on something", and at none "0 agents"), with a quiet dot
+// that breathes while any is. What it counts is said where it is pointed at
+// and to whoever hears it read out (`2 agents at work`). It follows the
+// turns as they begin and end (`working`), and asks nothing. A channel with
+// no agents has none.
 //
-// By the keyboard: Tab reaches the pill, Enter opens it at its first line,
-// the arrows go from line to line, and Escape closes it, back on the pill.
+// Pressed, it opens over the box a list of the agents of the channel doing
+// something (the owner, 2026-12-01: at work, or with something waiting for
+// them), those at work first: each one's name and what it runs on, how it
+// stands (answering, at work on a card, which is pressed to open it), what
+// it is doing as a bar of its steps where its program said some
+// (`planbar.tsx`) or a thin one where it said none, and two ways on: Ask,
+// which begins asking it in the box, and Details, which opens it in the
+// Tools panel. Where none is at work it says so, over any with something
+// waiting, with the way to everybody in the channel. An `@` typed in the
+// box offers every agent and bot that can be asked.
+//
+// By the keyboard: Tab reaches the chip, Enter opens it at its first line,
+// the arrows go from line to line, and Escape closes it, back on the chip.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { heldIn } from '../heldin.ts';
@@ -28,13 +36,10 @@ import { reads, runsOn, Standing } from './who.tsx';
 
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
-const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** What the pill says: how many agents there are (or bots, where there are none), and how many are at work. */
-export function pillSaid(those: readonly Mentionable[], busy: number): string {
-  const agentsHere = those.filter((one) => one.kind === 'agent').length;
-  const count = agentsHere > 0 ? counted(agentsHere, 'agent') : counted(those.length, 'bot');
-  return busy > 0 ? `${count} · ${busy} working` : count;
+/** What the chip says: how many of the channel's agents are at work, as a count of agents. */
+export function pillSaid(busy: number): string {
+  return `${busy} agent${busy === 1 ? '' : 's'}`;
 }
 
 /** One agent of the channel doing something, as its line in the list says it. */
@@ -122,19 +127,22 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   }, [open]);
   // The list is of those doing something: at work, or with something waiting for them (`athand.ts`). The rest are
   // the channel's members, read about where its members are.
-  const doing = those.filter((one) => one.kind === 'agent' && (one.handle in working.value || (waiting.value[one.handle]?.length ?? 0) > 0));
+  const busyNow = (one: Mentionable) => one.kind === 'agent' && one.handle in working.value;
+  const doing = those.filter((one) => one.kind === 'agent' && (busyNow(one) || (waiting.value[one.handle]?.length ?? 0) > 0));
+  doing.sort((one, other) => Number(busyNow(other)) - Number(busyNow(one)));
+  const busy = those.filter(busyNow).length;
   const doingNow = doing.map((one) => one.handle).join(' ');
   // A line that had the keyboard goes when its agent's turn ends, and the sentence that none is at work when one
-  // begins: the keyboard, left on nothing, is given to the list's first line again, where Escape and the arrows work.
+  // begins (its agent listed already, as one with something waiting): the keyboard, left on nothing, is given to the
+  // list's first line again, where Escape and the arrows work.
   useEffect(() => {
     if (!open) return;
     const at = document.activeElement;
     if (at && at !== document.body) return;
     list.current?.querySelector<HTMLElement>('.agents-ask, .agents-everyone')?.focus();
-  }, [open, doingNow]);
-  if (those.length === 0) return null;
-  const busy = those.filter((one) => one.kind === 'agent' && one.handle in working.value).length;
-  const says = pillSaid(those, busy);
+  }, [open, doingNow, busy === 0]);
+  if (!those.some((one) => one.kind === 'agent')) return null;
+  const says = pillSaid(busy);
   // The arrows go from line to line, each at the same place in it; Escape closes, back on the pill.
   const keys = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -156,6 +164,8 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
         ref={pill}
         type="button"
         class={classes('agents-pill', busy > 0 && 'busy', open && 'on')}
+        aria-label={`${says} at work`}
+        title={`${says} at work`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onMouseDown={stay}
@@ -176,7 +186,7 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
           label="Agents of this channel at work"
         >
           <div onKeyDown={keys}>
-            {doing.length === 0 && (
+            {busy === 0 && (
               <p class="agents-none faint">
                 None of them is at work.{' '}
                 <button type="button" class="ghost link agents-everyone" onClick={() => (close(false), showMember(null))}>

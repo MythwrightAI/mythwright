@@ -169,7 +169,7 @@ export async function agentsWhole(page, expect, scope, said, shot = null) {
   await opened.waitFor();
   // A line for each at work, or else the one sentence that none is.
   await floatsWhole(page, expect, { list: `.floated[role=dialog][aria-label="${name}"]`, clear: [`${scope} .agents-pill`], lines: '.agents-line, .agents-none', said: `${said}, ${name}` });
-  const busy = await opened.locator('.agents-line').count();
+  const busy = await opened.locator('.agents-line.busy').count();
   expect(`${said}: ${name} to have a line for each at work or say that none is, and not both`, (busy > 0) !== ((await opened.locator('.agents-none').count()) > 0));
   if (shot) await page.screenshot({ path: shot });
   const after = await composerAt(page, scope);
