@@ -322,10 +322,7 @@ fn forget(view: &mut View, name: &str) {
         widths.remove(name);
     }
     view.shown.widths.take_if(|widths| widths.is_empty());
-    if let Some(only) = &mut view.only {
-        only.remove(name);
-    }
-    view.only.take_if(|only| only.is_empty());
+    view.forget_column(name);
     view.group.take_if(|group| group == name);
     view.done.take_if(|done| done == name);
 }
@@ -729,14 +726,8 @@ impl Collections {
                     one.of_chosen = if one.added { Vec::new() } else { now.clone() };
                     one.of = now;
                     let mut views = false;
-                    for only in table.views.iter_mut().filter_map(|view| view.only.as_mut()) {
-                        if let Some(held) =
-                            only.get_mut(&of).filter(|held| held.iter().any(|one| gone.contains(one)))
-                        {
-                            held.retain(|one| !gone.contains(one));
-                            views = true;
-                        }
-                        only.retain(|_, held| !held.is_empty());
+                    for view in &mut table.views {
+                        views |= view.options_gone(&of, &gone);
                     }
                     Ok(Done { views, ..Done::of(&of, "options") })
                 })
@@ -782,10 +773,8 @@ impl Collections {
                         *option = to.clone();
                     }
                     let mut views = false;
-                    for held in table.views.iter_mut().filter_map(|view| view.only.as_mut()?.get_mut(&of)) {
-                        for option in held.iter_mut().filter(|option| **option == from) {
-                            (*option, views) = (to.clone(), true);
-                        }
+                    for view in &mut table.views {
+                        views |= view.option_renamed(&of, &from, &to);
                     }
                     Ok(Done { views, renamed: Some((from, to)), ..Done::of(&of, "options") })
                 })

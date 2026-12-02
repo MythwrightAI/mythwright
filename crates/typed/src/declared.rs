@@ -238,6 +238,7 @@ impl Spec {
             let (group, done, shown) =
                 (said("group"), said("done"), kernel::columns::Columns::read(&name, &about)?);
             let stamps = View::stamps_read(&name, about.get("stamps"))?;
+            let view_name = name.clone();
             let view = View {
                 name,
                 kind,
@@ -247,6 +248,8 @@ impl Spec {
                 group,
                 done,
                 only,
+                filter: View::filter_read(&view_name, about.get("filter"))?,
+                sorts: View::sorts_read(&view_name, about.get("sorts"))?,
                 shown,
                 lanes: None,
                 sort: None,

@@ -147,11 +147,11 @@ fn a_place_is_handed_back_as_it_was_and_is_no_place_in_another_reading() {
     let columns = columns();
     let sort = Sort { field: "points".into(), down: true };
     let order = Order::of(&columns, Some(&sort)).unwrap();
-    let marked = mark("rows", &[], Some(&sort), &[]);
+    let marked = mark("rows", &[], std::slice::from_ref(&sort), &[]);
     let place = order.place(&rows()[1].1, 2);
     let text = cursor(&marked, &place);
     assert_eq!(place_of(&text, &marked).unwrap(), place);
-    let other = mark("rows", &[], Some(&Sort { field: "points".into(), down: false }), &[]);
+    let other = mark("rows", &[], &[Sort { field: "points".into(), down: false }], &[]);
     let refused = place_of(&text, &other).unwrap_err();
     assert_eq!(
         refused.message,
@@ -160,7 +160,7 @@ fn a_place_is_handed_back_as_it_was_and_is_no_place_in_another_reading() {
     assert!(place_of("not a place", &marked).is_err());
     let held_to = held(&columns, &BTreeMap::from([("stage".to_string(), vec!["ready".to_string()])]), None);
     assert_ne!(
-        mark("rows", &held_to, Some(&sort), &[]),
+        mark("rows", &held_to, std::slice::from_ref(&sort), &[]),
         marked,
         "what a view is held to is part of its mark"
     );
@@ -171,7 +171,7 @@ fn a_window_is_walked_by_an_index_and_a_large_table_is_never_sorted_in_a_stateme
     let columns = columns();
     let sort = |field: &str| Sort { field: field.into(), down: false };
     let asked = |sort: Option<&Sort>, count: u64, indexed: &[String], held: &[windowed::window::Held]| {
-        plan(&Asked { columns: &columns, held, sort, count, indexed })
+        plan(&Asked { columns: &columns, held, sort, then: &[], count, indexed })
     };
     let none: Vec<String> = Vec::new();
     // By number, at any size: the index every table has.
@@ -297,14 +297,15 @@ fn a_search_finds_a_row_where_every_word_is_somewhere_in_the_columns_it_looks_th
 #[test]
 fn a_search_is_part_of_the_mark_of_a_reading_and_a_view_searched_for_nothing_is_marked_as_it_was() {
     let sort = Sort { field: "points".into(), down: true };
-    let plain = mark("rows", &[], Some(&sort), &[]);
-    assert_ne!(mark("rows", &[], Some(&sort), &["ab".to_string()]), plain);
-    assert_eq!(plain, mark("rows", &[], Some(&sort), &[]));
+    let plain = mark("rows", &[], std::slice::from_ref(&sort), &[]);
+    assert_ne!(mark("rows", &[], std::slice::from_ref(&sort), &["ab".to_string()]), plain);
+    assert_eq!(plain, mark("rows", &[], std::slice::from_ref(&sort), &[]));
 }
 
 #[test]
 fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_reader_and_the_hour() {
     use kernel::stamped;
+    use windowed::window::filter::Test;
     use windowed::window::{Column, held, key_sql, shows, shows_sql, stamped as at};
     let edited = Column::stamp(stamped::of("edited").unwrap());
     let by = Column::stamp(stamped::of("edited_by").unwrap());
@@ -319,12 +320,16 @@ fn what_every_row_has_is_read_from_the_rows_own_column_and_held_to_from_the_read
             .into();
     let now = 10 * 86_400_000;
     let held = at(held(&[edited, by], &only, None), now, "user:ada");
-    assert_eq!(held[0].since, Some(now - 86_400_000));
-    assert_eq!(held[1].any, ["user:ada"], "`me` is whoever reads");
+    assert_eq!(held[0].test, Test::Moments(Some(now - 86_400_000), None));
+    assert_eq!(
+        held[1].test,
+        Test::Any { any: vec!["user:ada".into()], nothing: false },
+        "`me` is whoever reads"
+    );
     assert_eq!(
         shows_sql(&held),
         format!(
-            "(coalesce(edited, 0) >= {}) AND (trim(coalesce(edited_by, '')) IN ('user:ada'))",
+            "(coalesce(typeof(edited) = 'integer' AND edited >= {}, 0)) AND (trim(coalesce(edited_by, '')) IN ('user:ada'))",
             now - 86_400_000
         )
     );
