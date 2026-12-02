@@ -22,9 +22,10 @@
 //     end of that row, its words over Reset and Save, over none of the
 //     row's own, and the table's head row does not move by a pixel as it
 //     comes or goes; a filter's chip coming under the row leaves the note
-//     where it was; with the Tools panel open the row is too narrow for it
-//     there, and it is a line of its own under the row, still over none of
-//     it;
+//     where it was; with the Tools panel open it stays at the narrower
+//     row's end while it has room there, and where the row has none (the
+//     window narrower too) it is a line of its own under the row, still
+//     over none of it;
 //   - Doing's head says nothing while nothing is at work or waiting, then
 //     a few words on a line of its own: "Paused",
 //     and "The worker is busy" once the bot gave one;
@@ -330,14 +331,22 @@ try {
   expect(`the note where it stood as a chip came under the row: ${said(wide.note)} then ${said(filtered.note)}`, Math.abs(filtered.note.y - wide.note.y) <= 0.5 && Math.abs(right(filtered.note) - right(wide.note)) <= 0.5 && filtered.clear && (await box(chip)).y >= bottom(filtered.note) - 0.5);
   await chip.locator('.view-chip-out').click();
   await chip.waitFor({ state: 'detached' });
-  // With the Tools panel beside the table the row is too narrow for it beside its own: it is a line of its own under
-  // them, over none of them (it once hid Sort).
+  // With the Tools panel beside the table, the row narrower, the note stays at its right end while it has the room
+  // there beside the row's own, over none of them.
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
   await page.locator('.table-with > .table-tools[data-rest]').waitFor();
+  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
+  const beside = await apartFromTools();
+  expect(`the note at the narrower row's right end with the panel open, over none of its own: ${said(beside.note)} in ${said(await box(rowOfTools))}, beside ${beside.own.map(said).join(' | ')}`, Math.abs(right(beside.note) - right(await box(rowOfTools))) <= 1 && beside.clear);
+  // Narrower still, the row has no room for it beside its own: it is a line of its own under them, over none of them
+  // (it once hid Sort).
+  await page.setViewportSize({ width: 1000, height: 860 });
   await table.locator('.view-drafted.view-drafted-under').waitFor();
   const narrow = await apartFromTools();
-  expect(`the note under the row's own with the panel open, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y >= bottom(one) - 0.5));
+  expect(`the note under the row's own with no room beside them, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y >= bottom(one) - 0.5));
   await shoot(page, 'records-drafted-narrow', 'dark');
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
   await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
   await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
   await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
