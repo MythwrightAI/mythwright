@@ -9,13 +9,17 @@
 use kernel::principal::areas;
 
 use crate::signins::{KEY, SUBSCRIPTION};
-use crate::{PERMISSIONS, Slot};
+use crate::{Agents, PERMISSIONS, Slot, prompts};
 
-/// The part of `slot`'s brief that says what it may do and who says so.
+/// The part of `slot`'s brief that says what it may do and who says so,
+/// each part words of `prompts/brief/allowed/` filled with what is so.
 /// `walled`: whether its program works behind a wall this turn;
 /// `grouped`, what the groups it is in hold (`people::groups`), which it
 /// holds beside its slot's.
-pub(crate) fn told(slot: &Slot, walled: bool, grouped: &[String]) -> String {
+pub(crate) fn told(agents: &Agents, slot: &Slot, walled: bool, grouped: &[String]) -> String {
+    let tell = |prompt: &blocks::told::Prompt, with: &[(&str, &str)]| {
+        agents.told(prompt, slot.project.as_deref(), with)
+    };
     let (mut held, mut not) = (Vec::new(), Vec::new());
     let mut scopes = slot.scopes.clone();
     scopes.extend(grouped.iter().filter(|scope| !kernel::principal::covers(&slot.scopes, scope)).cloned());
@@ -27,65 +31,54 @@ pub(crate) fn told(slot: &Slot, walled: bool, grouped: &[String]) -> String {
     }
     let nothing_of = match not.as_slice() {
         [] => String::new(),
-        not => format!("\nAnd nothing of: {}.", not.join(", ")),
+        not => format!("\n{}", tell(&prompts::NOTHING, &[("areas", &not.join(", "))])),
     };
     // How many, and not which: a place that is not there is shown
     // nowhere, and what the wall shows is the wall's to say.
     let device = match (walled, slot.reads.len(), slot.changes.len()) {
-        (false, ..) => {
-            "Your program works with no wall: it sees this device as whoever runs the daemon does.".into()
+        (false, ..) => tell(&prompts::UNWALLED, &[]),
+        (true, 0, 0) => tell(&prompts::WALLED, &[]),
+        (true, reads, changes) => {
+            tell(&prompts::SHOWN, &[("reads", &reads.to_string()), ("changes", &changes.to_string())])
         }
-        (true, 0, 0) => "Your program works behind a wall.".to_string(),
-        (true, reads, changes) => format!(
-            "Your program works behind a wall. Besides your work and your home, your slot shows it {reads} more \
-             place(s) of this device to read and {changes} to change, where they are there."
-        ),
     };
     let mode = PERMISSIONS.iter().find(|(name, _)| *name == slot.permission_mode);
-    let mode = mode.map(|(name, means)| format!(" It is held to `{name}`: {means}.")).unwrap_or_default();
-    let web = match slot.web {
-        true => " It may use the web unasked.",
-        false => " It asks leave before it uses the web, and in a piece of work nobody is there to give it.",
-    };
+    let mode =
+        mode.map(|(name, means)| format!(" {}", tell(&prompts::MODE, &[("mode", name), ("means", means)])));
+    let web = format!(" {}", tell(if slot.web { &prompts::WEB } else { &prompts::NO_WEB }, &[]));
     let signin = match slot.signins.as_slice() {
-        [] => "It signs in to its model's provider as whoever runs the daemon.".to_string(),
+        [] => tell(&prompts::SIGNIN, &[]),
         draws => {
             let said: Vec<String> = draws
                 .iter()
                 .map(|draw| match draw.as_str() {
-                    SUBSCRIPTION => "any subscription the factory holds for it".to_string(),
-                    KEY => "any key the factory holds for it".to_string(),
-                    name => format!("the sign-in `{name}`"),
+                    SUBSCRIPTION => tell(&prompts::SUBSCRIPTION, &[]),
+                    KEY => tell(&prompts::KEY, &[]),
+                    name => tell(&prompts::NAMED, &[("signin", name)]),
                 })
                 .collect();
-            format!(
-                "It signs in with what the factory holds, drawn before each piece of work from, in this order: {}.",
-                said.join("; ")
-            )
+            tell(&prompts::DRAWN, &[("draws", &said.join("; "))])
         }
     };
     let groups = match grouped {
         [] => String::new(),
-        grouped => format!(
-            "\nOf that you hold {} by the groups you are in, which whoever manages the factory changes; you never do.",
-            grouped.iter().map(|scope| format!("`{scope}`")).collect::<Vec<_>>().join(", ")
-        ),
+        grouped => {
+            let scopes: Vec<String> = grouped.iter().map(|scope| format!("`{scope}`")).collect();
+            format!("\n{}", tell(&prompts::GROUPS, &[("scopes", &scopes.join(", "))]))
+        }
     };
-    format!(
-        "\n\nWhat you may do is your slot's, as it stands now.\nOf the factory you may ask, by area:\n{held}{nothing_of}{groups}\n\
-         {device}{mode}{web} {signin}\n\
-         Your slot is set by a person, or by an agent that holds what it gives: changing an agent takes \
-         `agents:write`, taking its wall away, showing it more of this device, the web and going on without the \
-         daemon take `shell`, and a sign-in or a key takes `secrets:use`. Nobody gives what they do not hold, and \
-         you cannot change your own slot, even within what you hold: to be let do more, ask the people you work \
-         with.\n\
-         Where your work needs a change of a record that you may not make (a cell of a table that takes more than \
-         you hold), ask for it rather than for more yourself: `{cli} ask <record> <field>=<value>... --why \
-         <words>`. It is made, as yours, once a person who could make it approves it, and you are told where you \
-         asked. `{cli} asked` says how each stands. Your own slot is not asked for so.",
-        held = held.join("\n"),
-        cli = brand::CLI,
-    )
+    let with = [
+        ("held", held.join("\n")),
+        ("nothing", nothing_of),
+        ("groups", groups),
+        ("device", device),
+        ("mode", mode.unwrap_or_default()),
+        ("web", web),
+        ("signin", signin),
+        ("cli", brand::CLI.to_string()),
+    ];
+    let with: Vec<(&str, &str)> = with.iter().map(|(name, value)| (*name, value.as_str())).collect();
+    format!("\n\n{}", tell(&prompts::ALLOWED, &with))
 }
 
 /// What an agent's program sees of this device, as it is held while the

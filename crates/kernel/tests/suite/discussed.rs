@@ -1,6 +1,6 @@
 //! What a channel's discussions come to, by their cases.
 
-use kernel::discussed::{Message, Next, Settings, Stretch, Takes, Thread, brief, ending, next, takes};
+use kernel::discussed::{Message, Next, Settings, Stretch, Takes, Thread, ending, next, takes};
 use serde_json::json;
 
 fn peers() -> Settings {
@@ -28,6 +28,28 @@ fn said(author: &str, names: &[&str], mark: &str) -> Message {
         reply_to: None,
         answers: None,
     }
+}
+
+/// What tells each sentence of a brief: the words of `prompts/discussion/`
+/// as they ship, each blank filled.
+fn shipped(part: &str, with: &[(&str, &str)]) -> String {
+    let words = match part {
+        "lead" => include_str!("../../../../behaviours/std/prompts/discussion/lead.md"),
+        "advisor" => include_str!("../../../../behaviours/std/prompts/discussion/advisor.md"),
+        "peers" => include_str!("../../../../behaviours/std/prompts/discussion/peers.md"),
+        "plans" => include_str!("../../../../behaviours/std/prompts/discussion/plans.md"),
+        _ => include_str!("../../../../behaviours/std/prompts/discussion/turns.md"),
+    };
+    let mut told = words.strip_suffix('\n').unwrap_or(words).to_string();
+    for (name, value) in with {
+        told = told.replace(&format!("${{{name}}}"), value);
+    }
+    told
+}
+
+/// A brief, told as the words ship.
+fn brief(settings: &Settings, name: &str) -> String {
+    kernel::discussed::brief(settings, name, &shipped)
 }
 
 fn names(list: &[&str]) -> Vec<String> {
@@ -262,14 +284,16 @@ fn a_brief_says_who_else_takes_part_and_how_each_is_asked() {
 /// agent is told of a discussion was written in the code before it was
 /// words of `prompts/`, and as they ship they say what was kept then.
 fn as_kept(name: &str, text: &str) {
-    let at = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
+    let at =
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
     if std::env::var_os("WRITE_TOLD").is_some() {
         std::fs::create_dir_all(at.parent().unwrap()).unwrap();
         std::fs::write(&at, text).unwrap();
         return;
     }
-    let kept = std::fs::read_to_string(&at)
-        .unwrap_or_else(|_| panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p kernel writes it"));
+    let kept = std::fs::read_to_string(&at).unwrap_or_else(|_| {
+        panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p kernel writes it")
+    });
     assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
 }
 

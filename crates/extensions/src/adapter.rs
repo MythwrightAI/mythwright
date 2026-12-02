@@ -27,6 +27,12 @@ pub struct Turn {
     /// What the agent is told about itself and the fleet, ahead of the prompt.
     pub system: String,
     pub prompt: String,
+    /// What it is: `message` (asked in a conversation), `task` or
+    /// `consult` (asked only to choose).
+    pub kind: String,
+    /// What it may end on, where it is asked to choose, or to say which way
+    /// its work came to; the words that ask it are the factory's to say.
+    pub options: Vec<String>,
     /// The adapter's own handle on the conversation so far, if there is one.
     pub session: Option<String>,
     pub model: Option<String>,

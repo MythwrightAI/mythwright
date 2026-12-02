@@ -696,18 +696,11 @@ impl Agents {
         // way is asked which way it ended, in other words: something that
         // can choose but cannot do work (the built-in assistant) tells the
         // two apart by them, and does not answer work with a choice.
-        if turn.kind == "consult" && !turn.options.is_empty() {
-            prompt.push_str(&format!(
-                "\n\nWhen you have done what you can, end your reply with a line of exactly this form, choosing one:\n\
-                 DECISION: <{}>",
-                turn.options.join(" | ")
-            ));
-        } else if !turn.options.is_empty() {
-            prompt.push_str(&format!(
-                "\n\nEnd your reply with a line of exactly this form, saying which of these it came to:\n\
-                 DECISION: <{}>",
-                turn.options.join(" | ")
-            ));
+        // The word the line begins with is the one it is read back by.
+        if !turn.options.is_empty() {
+            let asked = if turn.kind == "consult" { &crate::prompts::CHOOSE } else { &crate::prompts::CAME };
+            let with = [("decision", crate::chosen::DECISION), ("options", &turn.options.join(" | "))];
+            prompt.push_str(&format!("\n\n{}", self.told(asked, slot.project.as_deref(), &with)));
         }
         // A limit is a sign-in's and not the work's: the turn begins again
         // on another, from what it was asked. It does so no more often
@@ -715,10 +708,11 @@ impl Agents {
         // which takes every failure for a limit cannot keep it going.
         let most = self.could_draw(&slot);
         // What the channel it is asked in keeps to hand, as the agent may read it: titles and places, read once.
-        let mut docs = self.docs_told(turn.channel.as_deref(), &slot.principal()).await;
-        docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name));
+        let of = slot.project.as_deref();
+        let mut docs = self.docs_told(turn.channel.as_deref(), &slot.principal(), of).await;
+        docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name, of));
         // And what is attached to the card it is about, by name and size, with what reads each.
-        docs.push_str(&self.attached_told(&turn.thread, &slot.principal()).await);
+        docs.push_str(&self.attached_told(&turn.thread, &slot.principal(), of).await);
         // On a card whose Members say a model for it, its turns there run on that.
         let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
         let (mut again, mut retried) = (0, false);
@@ -812,6 +806,8 @@ impl Agents {
                 principal: slot.principal(),
                 system,
                 prompt: prompt.clone(),
+                kind: turn.kind.clone(),
+                options: turn.options.clone(),
                 session: session.filter(|_| under == held && held_in == Some(own_home)),
                 model: model.clone(),
                 workdir: workdir.clone(),

@@ -174,6 +174,8 @@ fn asked(permission: &str, model: Option<&str>, session: Option<&str>, cli: Opti
         principal: ada(),
         system: SYSTEM.into(),
         prompt: PROMPT.into(),
+        kind: "task".into(),
+        options: Vec::new(),
         session: session.map(str::to_string),
         model: model.map(str::to_string),
         workdir: PathBuf::from("/work"),

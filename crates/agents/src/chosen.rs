@@ -2,13 +2,17 @@
 //! `DECISION: <option>` line, and the reply without it. It came out of
 //! `turns.rs` when that file was at its ceiling.
 
+/// The word the line an agent chooses on begins with, as it is told it
+/// (`decision/*.md`'s `${decision}`) and as it is read back here.
+pub(crate) const DECISION: &str = "DECISION";
+
 /// The option an agent chose, from the last `DECISION: <option>` line of its
 /// reply.
 pub(crate) fn decision(reply: &str, options: &[String]) -> Option<String> {
     reply.lines().rev().find_map(|line| {
         let line = line.trim().trim_matches(['*', '`', '_']);
         let (label, choice) = line.split_once(':')?;
-        if !label.trim().eq_ignore_ascii_case("decision") {
+        if !label.trim().eq_ignore_ascii_case(DECISION) {
             return None;
         }
         let choice = choice.trim().trim_matches(['*', '`', '.', '"', '\'']).to_lowercase();
