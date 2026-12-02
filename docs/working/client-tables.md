@@ -749,6 +749,11 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `useBands`, `BandHead` in `views/ordered.tsx`), a figure at its foot (`figures`), freeze up to
   it (`freezes`), hide it (`hides`), move it (`columns`). Each is a `Change` computed from the
   view as it is and saved in turn (`InTurn`).
+- A switch of Property visibility (a column shown, what a board's cards say) is drawn as it was
+  pressed until its save is answered (`pressed.ts`, held by `LayoutPanel`): the view as last heard
+  of, redrawn in that time by the answer to the press before or the tables read again, still said it
+  was off, and a switch pressed a moment after another went off again for as long as its save took
+  (card 743).
 - The four column keys of a view are plain values checked in `kernel::columns` (`Columns`,
   flattened into `studio::View` as `shown`): `columns` (order; unknown names skipped, never
   refused), `freezes`, `figures` (column to one of `FIGURES`, checked against the column's kind
