@@ -95,8 +95,15 @@ impl Collections {
         say: Vec<Say>,
     ) -> Result<()> {
         let row = record.clone();
+        // What the keeper of pages says of a change of how a document stands (its status, its discussion), in this
+        // write, from what was kept beside its file before.
+        let model = self.also_for(collection, say.first().map(|said| &said.source));
         self.rows(&collection.project)
             .write(move |writing| {
+                let before = match model.is_some() {
+                    true => crate::factory::before(writing, &row.id)?,
+                    false => None,
+                };
                 let transaction = writing.transaction();
                 match kept.is_empty() {
                     true => {
@@ -117,6 +124,9 @@ impl Collections {
                 }
                 for Say { topic, source, data } in say {
                     writing.say(&topic, source, data)?;
+                }
+                if let Some(model) = model {
+                    model(writing, &row, Some(before.unwrap_or_default()))?;
                 }
                 Ok(())
             })
