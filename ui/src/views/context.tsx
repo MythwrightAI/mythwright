@@ -22,6 +22,7 @@ import { boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown 
 import { arrangement } from '../arrangedkept.ts';
 import { hiddenPins, panelTabs } from '../pinned.ts';
 import { pinsOf } from '../toolspins.ts';
+import { CouncilSeen } from './addcouncil.tsx';
 import { AddTab } from './toolspicker.tsx';
 import { PinnedBody, PinnedTab, pinTitle } from './toolspinned.tsx';
 import { held } from '../chosen.ts';
@@ -538,6 +539,7 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
         {kind === 'agent' && <RemoveAgent channel={channel} slot={member.actor.slice('agent:'.length)} />}
         {kind === 'agent' && <AgentSeen slot={member.actor.slice('agent:'.length)} />}
         {kind === 'bot' && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
+        {kind === 'council' && <CouncilSeen member={member} />}
         {kind === 'user' && <PersonSeen channel={channel} member={member} messages={messages} />}
       </div>
     );
@@ -557,6 +559,14 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
             <PersonRow key={one.actor} member={one} />
           ) : one.kind === 'bot' ? (
             <BotRow key={one.actor} member={one} />
+          ) : one.kind === 'council' ? (
+            <MemberCard key={one.actor} member={one}>
+              <span class="row">
+                <span class="context-name truncate">{one.name}</span>
+                <span class="grow" />
+                <span class="faint">council</span>
+              </span>
+            </MemberCard>
           ) : (
             <MemberCard key={one.actor} member={one}>
               <span class="row">

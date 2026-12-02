@@ -86,7 +86,7 @@ export async function participants({ page, out, expect, cli, who }) {
     }
     for (let i = 0; i < at.lines.length; i++) for (let j = i + 1; j < at.lines.length; j++) expect(`${said}: two lines not to lie over each other`, !over(at.lines[i].line, at.lines[j].line));
     const add = at.add;
-    expect(`${said}: the list to end in the line that adds all three the owner may, got ${JSON.stringify(add)}`, !!add && add.last && add.text === 'Add a person, agent or bot');
+    expect(`${said}: the list to end in the line that adds all four the owner may, got ${JSON.stringify(add)}`, !!add && add.last && add.text === 'Add a person, agent, bot or council');
     expect(`${said}: the line to be set apart under who is in it, who scroll above it where they are many, got ${JSON.stringify(add)}`, add.edge !== '0px' && add.y >= add.under.bottom - 0.5);
     expect(`${said}: the line to be inside the list and in view in it, whole and over nothing, got ${JSON.stringify(add)} in ${JSON.stringify(at.menu)}`, add.x >= at.menu.x - 0.5 && add.right <= at.menu.right + 0.5 && add.y >= at.menu.y - 0.5 && add.bottom <= at.menu.bottom + 0.5 && add.scroll <= add.client + 0.5 && !over(add.under, add));
     if (width === 390) expect(`${said}: the line to be a finger's size, got ${add.bottom - add.y}`, add.bottom - add.y >= 40);

@@ -3,11 +3,12 @@
 // adds somebody (Add a person, agent or bot, or what of those is offered),
 // and the one dialog that line opens, Add or invite channel member.
 //
-// There are three kinds of member, chosen at the dialog's head. An agent
+// There are four kinds of member, chosen at the dialog's head. An agent
 // works from a slot, on a model, or is a program from outside that is
 // invited (`addagent.tsx`). A person has an account on this installation,
 // or is invited to make one. A bot is a blueprint taking part under a
-// name of its own: it answers by itself, with no model behind it. Who is
+// name of its own: it answers by itself, with no model behind it. A
+// council is several agents asked one thing (`addcouncil.tsx`). Who is
 // offered which, and what is said, is `memberadded.ts`; the daemon holds
 // each, and what it refuses is said in its sentence with the dialog
 // staying.
@@ -28,6 +29,7 @@ import { agents, me, openTab, toast } from '../store.ts';
 import { actorKind, classes, initials } from '../util.ts';
 import { Modal } from '../ui.tsx';
 import { AddAgent, InvitedInto } from './addagent.tsx';
+import { AddCouncil } from './addcouncil.tsx';
 import type { InvitedHere } from './addagent.tsx';
 import { Invitation, copy } from './external.tsx';
 import { MemberSettings } from './membersettings.tsx';
@@ -57,7 +59,7 @@ function kindOf(member: Member): string {
     if (isExternal(agents.value.find((slot) => slot.name === name))) return 'agent (external)';
     return ['agent', runsOn(name)].filter(Boolean).join(' · ');
   }
-  if (kind === 'bot') return 'bot';
+  if (kind === 'bot' || kind === 'council') return kind;
   return member.actor === me.value?.actor ? 'human · you' : 'human';
 }
 
@@ -75,7 +77,7 @@ export function Face({ actor, name }: { actor: string; name: string }) {
 
 /** People first: theirs are the faces, while there are any. */
 export function peopleFirst<T extends { actor: string }>(all: readonly T[]): T[] {
-  const order = { user: 0, agent: 1, bot: 2, system: 3 };
+  const order = { user: 0, agent: 1, bot: 2, council: 3, system: 4 };
   return [...all].sort((a, b) => order[actorKind(a.actor)] - order[actorKind(b.actor)]);
 }
 
@@ -281,6 +283,7 @@ export function AddChannelMember({ channel, onClose, begins }: { channel: Channe
       {now === 'agent' && <AddAgent key="agent" channel={channel.id} onClose={onClose} focus={!chosen} onInvited={setInvited} />}
       {now === 'person' && <AddPerson key="person" channel={channel} onClose={onClose} focus={!chosen} />}
       {now === 'bot' && <AddBot key="bot" channel={channel} onClose={onClose} focus={!chosen} />}
+      {now === 'council' && <AddCouncil key="council" channel={channel} onClose={onClose} focus={!chosen} />}
     </Modal>
   );
 }
