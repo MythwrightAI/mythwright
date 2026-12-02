@@ -1032,6 +1032,47 @@ some 21,000 times in the simulation, for 40 s of processor time) are
 counted by a second library loaded the same way, which writes each
 program's own time as it exits.
 
+## The column of a thousand cards, 2026-12-02
+
+The API suite's test of a stage's look over a column larger than what
+one run decides (`behaviour::MOST_DECIDED`, 256) laid a column of a
+thousand cards: 41 to 44 s by itself, and begun where its name put it
+(`thousand::`, near the end) it was the last test running for the last
+30 to 40 s of the suite, with the eight processors 31 to 35% busy (card
+761). Two changes, each its own commit (card 765):
+
+- **Begun with the scenarios.** It went under `abreast` in the suite's
+  `main.rs`, which comes first by name. It then began at 92 to 107 s
+  and ran 59 to 85 s beside the rest, and the processors were 80 to 84%
+  busy in the last 40 s.
+- **A column just past a limit the test gives its factory.** The limit
+  became a value a factory can be given (`api::Config::most_decided`,
+  for a factory that is its own test; a factory that is run keeps 256).
+  The test gives 24 and lays 30 cards: about 1 s. It fails as the
+  thousand did when the look says each card as a decision of its own
+  (both were run with that put back by hand: "would make 25 decisions
+  in one run, and at most 24 are made", and 257 and 256), and it checks
+  that the limit is in force, so that it cannot pass by being too short
+  to find the fault. Once it took a second it went back to where its
+  name puts it (`overfull`).
+
+The suite as a gate's lane runs it (one process, `--test-threads=8`,
+`taskset -c 24-31`, through `capped.sh`), two runs of each, taken in
+turn; the slice was not throttled in any of them (`throttled_usec` in
+its `cpu.stat` moved by under 20 ms), and the load was 4 to 17 from
+the other lanes:
+
+| | wall | processor | busy in the last 40 s |
+|---|---|---|---|
+| before | 294.6 s, 282.8 s | 1,605 s, 1,512 s | 31%, 35% |
+| begun first | 269.9 s, 227.0 s | 1,645 s, 1,444 s | 80%, 84% |
+| and 30 cards | 286.5 s, 241.7 s | 1,577 s, 1,504 s | 74%, 81% |
+
+The suite's own spread (40 s and 150 s of processor between two runs
+of the same program) is larger than the second change's gain, which is
+what the test itself took: 41 to 85 s of wall and about 100 s of
+processor (card 761), now one second.
+
 ## What one card costs, 2026-11-20
 
 Not a build or a test, but the same kind of question, asked of what the

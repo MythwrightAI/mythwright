@@ -118,6 +118,9 @@ pub(crate) struct Inner {
     pub compared: Arc<std::sync::OnceLock<crate::comparing::Compared>>,
     /// What finds a behaviour by name, once installed ([`crate::asked`]).
     pub behaviours: Arc<std::sync::OnceLock<Arc<dyn behaviour::Behaviours>>>,
+    /// The most a run decides, where it is not `behaviour::MOST_DECIDED`,
+    /// once installed ([`crate::asked`]).
+    pub most_decided: Arc<std::sync::OnceLock<usize>>,
     /// Where words are found, once installed ([`crate::words`]).
     pub words: Arc<std::sync::OnceLock<Arc<dyn crate::words::Words>>>,
     /// What the factory applies a behaviour with unless told, once installed ([`crate::words`]).
@@ -287,6 +290,7 @@ impl Engine {
                 stops: Default::default(),
                 compared: Default::default(),
                 behaviours: Default::default(),
+                most_decided: Default::default(),
                 words: Default::default(),
                 defaults: Default::default(),
                 set: Arc::default(),
@@ -328,6 +332,7 @@ impl Engine {
                 environs: inner.environs.clone(),
                 compared: inner.compared.clone(),
                 behaviours: inner.behaviours.clone(),
+                most_decided: inner.most_decided.clone(),
                 words: inner.words.clone(),
                 defaults: inner.defaults.clone(),
                 set: inner.set.clone(),

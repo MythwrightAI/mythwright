@@ -23,7 +23,7 @@ import { readsRuns } from './blueprintlist.ts';
 import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
-import { active, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
 import { askTools } from './tabletools.ts';
@@ -73,6 +73,14 @@ export function turnTabs(step: 1 | -1): boolean {
   const pane = groups(layout.value).find((entry) => entry.id === focused.value);
   const next = pane && tabAfter(pane.tabs, pane.active ?? '', step);
   if (me.value && next) select(next);
+  return true;
+}
+
+/** Closes the tab the pane that has the keyboard shows, asking first where it holds unsaved changes (`closeTab`). */
+export function closeShown(): boolean {
+  const pane = groups(layout.value).find((entry) => entry.id === focused.value);
+  if (!me.value || !pane?.active) return false;
+  closeTab(pane.active);
   return true;
 }
 
@@ -227,6 +235,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'tab.new': { run: () => Boolean(me.value) && newTab() },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
+  'tab.close': { run: () => closeShown() },
   // In the desktop window only: in a browser the browser's tabs are the tabs, and nothing is split.
   'tab.split': { run: splitTab, offered: () => !inPlace },
   'page.down': { run: () => movePage(1) },
