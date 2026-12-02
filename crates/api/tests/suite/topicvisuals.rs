@@ -513,13 +513,13 @@ async fn a_visual_whose_tutor_fails_its_turn_is_not_made_and_why_is_the_first_li
 {
     let rig = Rig::new().await;
     let topic = spent_tutor(&rig).await;
-    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     let failed = standing(&rig, &topic, "v1", "failed").await;
     let why = failed["why"].as_str().unwrap_or_default();
     assert!(why.ends_with(SPENT) && !why.contains("resets") && !why.contains("step `"), "{failed}");
     // Asked for again, it is made again, and fails again the same way.
-    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "again": "v1" })).await;
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "again": "v1" })).await;
     let again = standing(&rig, &topic, "v1", "failed").await;
     assert!(again["at"].as_i64() > failed["at"].as_i64(), "{again}");
 }
@@ -541,7 +541,7 @@ async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stop
     )
     .await;
     let asked = rig
-        .send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+        .send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     let thread = format!("visual:{topic}:v1:{}", asked["visual"]["at"]);
     rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
@@ -581,21 +581,21 @@ fn said_making(file: &std::path::Path, topic: &str, id: &str) {
 async fn a_daemon_started_with_a_visual_being_made_whose_blueprint_failed_says_it_not_made_once_with_why() {
     let mut rig = Rig::new().await;
     let topic = spent_tutor(&rig).await;
-    rig.send(&format!("/api/topics/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
+    rig.send(&format!("/api/pages/{topic}/visuals"), json!({ "passage": "A matrix moves every point." }))
         .await;
     standing(&rig, &topic, "v1", "failed").await;
     let file = rig.kept_in(kernel::place::FACTORY);
     rig.stop().await;
     said_making(&file, &topic, "v1");
     rig.start().await;
-    let read = rig.read(&format!("/api/topics/{topic}")).await;
+    let read = rig.read(&format!("/api/pages/{topic}")).await;
     let one = visual_of(&read["topic"], "v1");
     assert_eq!(one["status"], "failed", "said so as the daemon started: {read}");
     assert!(one["why"].as_str().unwrap_or_default().ends_with(SPENT), "{one}");
     // Started again, there is nothing left to say: the page is not written again.
     let updated = read["topic"]["updated"].clone();
     rig.restart().await;
-    let again = rig.read(&format!("/api/topics/{topic}")).await;
+    let again = rig.read(&format!("/api/pages/{topic}")).await;
     assert_eq!(again["topic"]["updated"], updated, "written once: {again}");
     assert_eq!(visual_of(&again["topic"], "v1")["status"], "failed");
 }
